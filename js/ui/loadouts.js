@@ -38,15 +38,26 @@ export function loadoutState(s, l, chosen = null) {
 /** "Out · 12 min", or "Back" once it can be collected. */
 const outText = (trip, left) => (returnsAt(trip) - now() > 0 ? `Out · ${left(returnsAt(trip) - now())}` : 'Back');
 
+/** The loadout a trip out is shown on: the first that holds all its creatures (-1: none does). */
+export const loadoutOfTrip = (s, e) => s.loadouts.findIndex((l) => e.cards.length && e.cards.every((uid) => l.includes(uid)));
+
 /**
  * The loadouts as rows, each with its creatures and its marker.
  * `chosen`: the creatures picked to send (the signpost; null on the Squad tab). `onChoose(can)`: a press on a loadout
  * that can go (the signpost); a loadout is changed only with its own Edit (Fill) button. `left(ms)`: time left as text.
+ * `onCollect(trip, button)`: the signpost: a loadout whose trip is back has Collect in place of Edit.
  * @returns {{ el: HTMLElement, onTick(): void }}
  */
-export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false, left }) {
+export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false, left, onCollect = null }) {
     const s = ui.store.save;
     const timers = [];
+    const tripsOf = s.loadouts.map(() => []);
+    for (const e of s.expeditions) { const i = loadoutOfTrip(s, e); if (i >= 0) tripsOf[i].push(e); }
+    // (a trip that comes back while this is open: drawn again, for its Collect)
+    if (onCollect) {
+        const soon = s.expeditions.filter((e) => returnsAt(e) > now() && loadoutOfTrip(s, e) >= 0);
+        if (soon.length) timers.push(() => { if (soon.some((e) => returnsAt(e) <= now())) { soon.length = 0; ui.refresh(); } });
+    }
     const rows = s.loadouts.map((l, i) => {
         const st = loadoutState(s, l, chosen);
         const name = `Loadout ${i + 1}`;
@@ -59,6 +70,7 @@ export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false
         }));
         const choose = onChoose && st.can.length && !noSlot;
         const edit = () => editLoadout(ui, i);
+        const back = onCollect ? tripsOf[i].find((e) => returnsAt(e) <= now()) : null;
         const names = l.map((uid) => CARDS[s.cards[uid].id].name).join(', ') || 'empty';
         const parts = [h('b', { class: 'lo-name' }, name), socks, tag];
         const label = `${name}: ${names}. ${st.kind === 'out' ? tag.textContent : st.label}.`;
@@ -68,7 +80,8 @@ export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false
                 'aria-label': `${label}${choose ? ' Press to choose it.' : ''}`,
                 onClick: () => onChoose(st.can, l, i),
             }, parts) : h('div', { class: 'lo-main lo-main--still', role: 'group', 'aria-label': label }, parts),
-            button(l.length ? 'Edit' : 'Fill', edit, { cls: 'lo-edit btn--quiet', title: `${l.length ? 'Change' : 'Fill'} ${name}` }));
+            back ? button('Collect', (ev) => onCollect(back, ev.currentTarget), { cls: 'lo-edit btn--go', title: `Collect what ${name} brought back` })
+                : button(l.length ? 'Edit' : 'Fill', edit, { cls: 'lo-edit btn--quiet', title: `${l.length ? 'Change' : 'Fill'} ${name}` }));
     });
     return { el: h('div', { class: 'lo-list' }, rows), onTick() { for (const t of timers) t(); } };
 }

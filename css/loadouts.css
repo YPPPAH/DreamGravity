@@ -43,3 +43,15 @@
 .exp-count { display: grid; gap: 2px; min-width: 0; }
 .exp-luck { font-size: 13px; color: #86c0ff; white-space: nowrap; }
 .send-bar { flex-wrap: wrap; }
+
+/* the Expeditions signpost: one panel (js/ui/screens/expeditions.js): how long, the loadouts, Send */
+.exp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.exp-top .head { margin: 0; }
+.exp-top .mode-when { margin: 0; white-space: nowrap; }
+.exp-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; }
+.exp-tier { min-width: 0; margin: 0; padding: 6px 8px; }
+.exp-tier strong { font-size: 13px; line-height: 1.15; }
+.exp-tier span { font-size: 12px; line-height: 1.2; }
+.exp-how { margin: 10px 0; }
+.exp-panel .exps { margin: 8px 0 0; }
+.send-bar.exp-send { position: static; margin: 12px 0 0; padding: 0; background: none; box-shadow: none; }

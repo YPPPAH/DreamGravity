@@ -570,6 +570,9 @@ async function walk(name) {
         check(back.mark === 'alert' && /mark-alert\.png$/.test(back.src) && back.text === '' && back.moves === 'strip-run', `when it is back, the signpost should show a hopping exclamation mark and no words (${JSON.stringify(back)})`);
         await shot('world-trip-back');
         await visit('trips');
+        // (a trip of a loadout is collected on its row: Collect in place of Edit)
+        check(await page.locator('.lo-row[data-loadout="0"] .lo-edit').innerText() === 'COLLECT' || /^collect$/i.test(await page.locator('.lo-row[data-loadout="0"] .lo-edit').innerText()), 'the loadout that went should have Collect when it is back');
+        await shot('trips-back');
         await click('Collect');
         await page.waitForTimeout(400);
         await shot('trips-loot');
