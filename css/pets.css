@@ -19,14 +19,33 @@ button.animal { padding: 0; border: 0; background: none; font: inherit; color: i
 .animal:has(.animal-heart) { z-index: 2900 !important; }
 .animal-heart { left: 50%; bottom: 55%; z-index: 1; opacity: 0; animation: animal-heart 1.1s ease-out forwards; }
 @keyframes animal-heart { from { transform: translate(-50%, 0); opacity: 1; } 60% { opacity: 1; } to { transform: translate(calc(-50% + var(--dx, 0) * var(--px)), calc(var(--px) * -16)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .animal.is-idle .animal-clip { animation: none; } .animal-heart { animation-duration: .01s; } }
+/* a pet eating (js/ui/world.js eat): its dish on the floor, emptied a bite at a time; the pet dips its head to it */
+.animal-dish { pointer-events: none; }
+.animal-dish > .strip { display: block; width: 100%; height: 100%; }
+.animal-dish img { display: block; width: 400%; height: 100%; max-width: none; image-rendering: pixelated; animation: dish-eat var(--eat, 1.5s) steps(3) .25s forwards; }
+@keyframes dish-eat { to { transform: translateX(-75%); } }
+.animal.is-eating { animation: animal-eat .5s steps(1) infinite; }
+@keyframes animal-eat { 0%, 45% { transform: translateY(0); } 45.01%, 100% { transform: translateY(var(--px)); } }
+/* patted: a hop for joy, and what it brought rises over it */
+.animal.is-hop { animation: animal-hop .7s ease-out; }
+@keyframes animal-hop { 0%, 100% { transform: translateY(0); } 20% { transform: translateY(calc(var(--px) * -4)); } 40% { transform: translateY(0); } 60% { transform: translateY(calc(var(--px) * -2)); } 80% { transform: translateY(0); } }
+.animal:has(.animal-gift) { z-index: 2900 !important; }
+.animal-gift { position: absolute; left: 50%; bottom: 70%; width: calc(var(--gw) * var(--px)); height: calc(var(--gh) * var(--px)); pointer-events: none; animation: animal-gift 1.7s ease-out forwards; }
+.animal-gift img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.animal-gift.is-card img { box-shadow: 0 0 0 var(--px) #ffd76b, 0 0 0 calc(var(--px) * 2) #1a1020; }   /* a material: its picture as a little card */
+@keyframes animal-gift { from { transform: translate(-50%, 0) scale(.4); opacity: 0; } 20% { transform: translate(-50%, calc(var(--px) * -6)) scale(1); opacity: 1; } 75% { opacity: 1; } to { transform: translate(-50%, calc(var(--px) * -12)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .animal.is-idle .animal-clip { animation: none; } .animal-heart { animation-duration: .01s; } .animal.is-eating, .animal.is-hop { animation: none; } }
 /* a still pet in a panel: --s screen pixels a pixel */
 .petpic { position: relative; display: block; flex: none; overflow: hidden; width: calc(18px * var(--s, 3)); height: calc(14px * var(--s, 3)); }
 .petpic .pet-sheet { image-rendering: pixelated; }
 /* a plate over a thing of the shop that is the player's (js/ui/petshop.js petShopInfo): green */
 .place-label[data-tone="own"] { background: #2f7a3a; box-shadow: 0 0 0 2px #0f2a14; color: #eaffd8; }
 /* the mixing table's panel (js/ui/petshop.js mixer): its four bowls as tabs, the picked food's needs a line each */
-.tailor.mixer { display: block; width: min(100% - 28px, 640px); max-height: calc(100% - 40px); overflow-y: auto; padding: 12px 14px; font: 400 17px/1.4 var(--pixel); }
+.tailor.mixer { display: block; width: min(100% - 28px, 640px); max-height: calc(100% - 40px); overflow-y: auto; padding: 12px 14px; font: 600 16px/1.4 var(--read); }
+/* the mixing table's text in the readable font (the pixel one blurs small numbers: the user's word); headings and buttons pixel */
+.mixer-head b, .mix-title b, .mixer .btn { font-family: var(--pixel); font-weight: 700; }
+.mix-what { font-size: 15px; }
+.mix-have, .mix-fish b, .mix-count, .mix-n { font-weight: 800; }
 .mixer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .mixer-head span, .mix-title span { color: #b8e0a8; white-space: nowrap; }
 .mixer .btn img, .mixer-head img, .mix-title img { width: 14px; height: 14px; image-rendering: pixelated; vertical-align: -2px; }
@@ -38,6 +57,18 @@ button.animal { padding: 0; border: 0; background: none; font: inherit; color: i
 }
 .mix-tab img { width: 52px; height: auto; image-rendering: pixelated; }
 .mix-tab span { white-space: nowrap; }
+.mix-gift { display: flex; gap: 1px; font-style: normal; }
+.mix-gift .ico { width: 14px; height: 14px; image-rendering: pixelated; }
+.mix-count { position: absolute; top: 3px; left: 4px; padding: 0 4px; background: #2f7a3a; color: #eaffd8; font-size: 13px; }   /* (top left: the green dot of one ready to make is top right) */
+/* the player's fish of the rarity, under the fish line: each tapped in (lit) or out (dim, crossed) */
+.mix-fishes { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; list-style: none; }
+.mix-fish { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; border: 0; cursor: pointer; font: inherit; font-size: 15px;
+    color: #eaffd8; background: #2f5a3a; box-shadow: inset 0 0 0 2px #5fd85a; }
+.mix-fish img { width: 40px; height: 30px; image-rendering: pixelated; }
+.mix-fish.is-off { color: #8a86a0; background: #262a44; box-shadow: inset 0 0 0 2px #4a4a66; }
+.mix-fish.is-off img { opacity: .35; filter: grayscale(1); }
+.mix-fish.is-off b { text-decoration: line-through; }
+.mixer-note { margin: 2px 0 6px; font-size: 14px; color: #cfd3ea; }
 .mix-tab.is-on { color: #ffe07a; background: #3a2f4a; box-shadow: inset 0 0 0 2px #ffe07a; }
 .mix-tab.is-ready::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: #6fd05a; box-shadow: 0 0 0 2px #0d0f1f; }
 .mix-food { margin-top: 8px; padding: 8px 10px; background: #3a2f4a; box-shadow: inset 0 0 0 2px #1a1020; }
@@ -45,7 +76,7 @@ button.animal { padding: 0; border: 0; background: none; font: inherit; color: i
 .mix-title b { color: #ffe07a; font-size: 20px; }
 .mix-needs { list-style: none; margin: 0; padding: 0; }
 .mix-need { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
-.mix-need + .mix-need { border-top: 2px dashed #2b2140; }
+.mix-need + .mix-need, .mix-fishes + .mix-need { border-top: 2px dashed #2b2140; }
 .mix-art { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; }
 .mix-what { min-width: 0; }
 .mix-have { white-space: nowrap; color: #9fe07a; font-weight: 700; }

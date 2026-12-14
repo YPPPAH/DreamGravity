@@ -5,7 +5,8 @@
 // Pure: the time is always passed in.
 //
 // save.pets: { have: { <pet>: { tag (a tag kind or null), fedAt (ms of its last meal, or 0), days (days fed), last ('YYYY-MM-DD'
-// of its last meal, or null) } }, with (the pet following, or null), tags: [kinds bought], food (meals), patDay ('YYYY-MM-DD' or null) }
+// of its last meal, or null), meal (what it last ate: T.pets.meals, or null) } }, with (the pet following, or null), tags: [kinds
+// bought], food ({ <meal>: how many }: the shop's 'plain' and the foods made at the table), patDay ('YYYY-MM-DD' or null) }
 import { T } from '../data/tuning.js';
 import { PETS } from '../data/pets.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
@@ -18,7 +19,14 @@ export const dayKey = (now) => new Date(Math.floor(now / DAY) * DAY).toISOString
 export const TAG_NAMES = { coin: 'More coins', xp: 'More XP', rare: 'More rare fish', auto: 'Faster auto rod', sell: 'More for fish sold', forage: 'Rarer finds', dmg: 'More damage', hp: 'More health' };
 
 /** A save's pets as they start. */
-export const newPets = () => ({ have: {}, with: null, tags: [], food: 0, patDay: null });
+export const newPets = () => ({ have: {}, with: null, tags: [], food: {}, patDay: null });
+
+/** How many meals a save has, of all kinds together. */
+export const mealsOf = (save) => Object.values(save.pets?.food || {}).reduce((a, b) => a + b, 0);
+/** The best meal a save has (T.pets.meals: the first held), or null. */
+export const bestMeal = (save) => T.pets.meals.find((m) => (save.pets?.food?.[m] || 0) > 0) || null;
+/** Meals put in (`n` of `meal`). */
+export function addMeals(s, meal, n) { s.pets.food[meal] = (s.pets.food[meal] || 0) + n; }
 
 /** A save's pets made sound (anything unknown dropped): what the save normaliser keeps. */
 export function cleanPets(p) {
@@ -27,11 +35,18 @@ export function cleanPets(p) {
     for (const [id, x] of Object.entries(p.have || {})) {
         if (!PETS[id] || !x || typeof x !== 'object') continue;
         out.have[id] = { tag: Object.hasOwn(T.pets.tags, x.tag) ? x.tag : null, fedAt: Number.isFinite(x.fedAt) && x.fedAt > 0 ? x.fedAt : 0,
-            days: Number.isInteger(x.days) && x.days > 0 ? x.days : 0, last: typeof x.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.last) ? x.last : null };
+            days: Number.isInteger(x.days) && x.days > 0 ? x.days : 0, last: typeof x.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.last) ? x.last : null,
+            meal: T.pets.meals.includes(x.meal) ? x.meal : null };
     }
     out.with = out.have[p.with] ? p.with : null;
     out.tags = [...new Set((Array.isArray(p.tags) ? p.tags : []).filter((t) => Object.hasOwn(T.pets.tags, t)))];
-    out.food = Number.isInteger(p.food) ? Math.max(0, Math.min(T.pets.foodMost, p.food)) : 0;
+    // (meals were one count before there were kinds of them: those are the shop's plain ones)
+    const food = Number.isInteger(p.food) ? { plain: p.food } : p.food && typeof p.food === 'object' ? p.food : {};
+    let room = T.pets.foodMost;
+    for (const m of T.pets.meals) {
+        const n = Number.isInteger(food[m]) ? Math.max(0, Math.min(room, food[m])) : 0;
+        if (n) { out.food[m] = n; room -= n; }
+    }
     out.patDay = typeof p.patDay === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.patDay) ? p.patDay : null;
     return out;
 }
@@ -46,7 +61,7 @@ export const EARNED_PETS = {
 export function earnPets(s) {
     if (!s.pets) return [];
     const got = Object.keys(EARNED_PETS).filter((id) => !s.pets.have[id] && EARNED_PETS[id].done(s));
-    for (const id of got) s.pets.have[id] = { tag: null, fedAt: 0, days: 0, last: null };
+    for (const id of got) s.pets.have[id] = { tag: null, fedAt: 0, days: 0, last: null, meal: null };
     if (got.length && !s.pets.with) s.pets.with = got[0];        // (with none following, it follows)
     return got;
 }
@@ -72,32 +87,40 @@ export function petPct(save, key, now) {
 /** Whether the pet following may be patted at `now` (once a day, UTC). */
 export const mayPat = (save, now) => !!following(save) && save.pets.patDay !== dayKey(now);
 
-/** What a pat gives: { coins } or { material: id } or { pack: id }, from the save's seed and the day (the same on the page and the server). */
-export function giftOf(rng) {
-    const G = T.pets.gift, total = Object.values(G.odds).reduce((a, b) => a + b, 0);
-    let roll = rng() * total, kind = 'coins';
-    for (const [k, w] of Object.entries(G.odds)) { if (roll < w) { kind = k; break; } roll -= w; }
-    if (kind === 'coins') return { coins: Math.round((G.coins[0] + rng() * (G.coins[1] - G.coins[0])) / 10) * 10 };
-    if (kind === 'pack') return { pack: G.pack };
+/** What a pat gives after a `meal` (T.pets.gift: the better the food, the rarer): { material: id } or { pack: id }, from the save's
+ * seed and the day (the same on the page and the server). */
+export function giftOf(rng, meal = 'plain') {
+    const G = T.pets.gift[meal] || T.pets.gift.plain;
+    const pick = (weights) => {
+        const all = Object.entries(weights), total = all.reduce((n, [, w]) => n + w, 0);
+        let roll = rng() * total;
+        for (const [k, w] of all) { if (roll < w) return k; roll -= w; }
+        return all[all.length - 1][0];
+    };
+    if (pick(G.odds) === 'pack') return { pack: pick(G.packs) };
     const pool = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].wild && G.material.includes(CARDS[id].rarity) && !CARDS[id].run && !CARDS[id].made);
     return { material: pool[Math.floor(rng() * pool.length)] };
 }
 
-/** How many batches of a recipe a save can make now: what it holds, and the room for meals (T.pets.foodMost). */
-export function batchesOf(save, recipe) {
-    const r = T.pets.food[recipe], st = foodState(save, recipe);
-    const by = [Math.floor(st.fish.have / r.fish[1]), ...st.needs.map((n) => Math.floor(n.have / n.need)), Math.floor((T.pets.foodMost - (save.pets?.food || 0)) / r.makes), T.pets.mixMost];
+/** The kinds of fish a save holds that a recipe may take (its rarity, any water), the most plentiful first. */
+export const fishFor = (save, recipe) => Object.keys(save.stacks || {})
+    .filter((id) => CARDS[id]?.kind === 'fish' && CARDS[id].rarity === T.pets.food[recipe].fish[0] && heldOf(save, id) > 0)
+    .sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
+
+/** How many batches of a recipe a save can make now (`only`: the kinds of fish the player chose, or null for any): what it holds, and the room for meals (T.pets.foodMost). */
+export function batchesOf(save, recipe, only = null) {
+    const r = T.pets.food[recipe], st = foodState(save, recipe, only);
+    const by = [Math.floor(st.fish.have / r.fish[1]), ...st.needs.map((n) => Math.floor(n.have / n.need)), Math.floor((T.pets.foodMost - mealsOf(save)) / r.makes), T.pets.mixMost];
     return Math.max(0, Math.min(...by));
 }
 
 /**
  * What making pet food by a recipe (T.pets.food) takes from a save: { ok, fish: { rarity, need, have }, needs: [{ id, need, have }], use }.
- * Fish of the rarity from any water, the most plentiful first.
+ * Fish of the rarity from any water (`only`: of those kinds alone, the player's choice), the most plentiful first.
  */
-export function foodState(save, recipe) {
+export function foodState(save, recipe, only = null) {
     const r = T.pets.food[recipe];
-    const kinds = Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === 'fish' && CARDS[id].rarity === r.fish[0])
-        .sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
+    const kinds = fishFor(save, recipe).filter((id) => !only || only.includes(id));
     const use = {};
     let left = r.fish[1], fishHave = 0;
     for (const id of kinds) {

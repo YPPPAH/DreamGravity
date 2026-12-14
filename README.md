@@ -522,8 +522,13 @@ player's record in the live channel says which of the two they are in (`s`, abse
   coins, XP, rare fish, a faster auto rod, more for fish sold, rarer finds, more damage or more health, 3% as a baby and 6%
   grown, counted where the treasures' bonuses are (`treasurePct` in `js/game/event.js`), and only while it is fed. A meal
   (200 coins, or made of fish and fruit at the shop's table) keeps it fed a day; hungry, it sits with a bubble over it. Fed on
-  seven different days, it is grown. Tap it in the world: it is fed if it is hungry and there is food, and once a day
-  patted, for a gift (coins, a material, rarely a pack). Its drawings are in [`js/data/pets.js`](js/data/pets.js) (three
+  seven different days, it is grown. Tap it in the world: it is fed if it is hungry and there is food (the best meal you have:
+  honey treat, apple crunch, berry mash, kibble, then the shop's plain food; it eats from a dish put down in front of it), and
+  once a day patted: it hops and brings a gift, a material or a pack (never coins), rarer the better its last meal
+  (`T.pets.gift`, by meal: up to rare and epic materials and an Epic Pack after a honey treat, each pack as likely as its
+  mutated version, no Materials packs; the table's tabs show it in
+  stars). A batch at the table takes ten fish (twenty for kibble). Meals are kept by kind (`pets.food`: { meal: how many }; a
+  save of before the kinds has its one count as plain food). A tap on the pet over a way out takes the way out. Its drawings are in [`js/data/pets.js`](js/data/pets.js) (three
   views, four poses, two sizes), drawn by [`js/ui/pets.js`](js/ui/pets.js); the numbers in `js/data/tuning/pets.js`.
   The shop is a room with no menu ([`js/ui/petshop.js`](js/ui/petshop.js); drawn by `tools/art/petshop.py`, which also
   writes `js/data/pets.js` from `tools/art/pets.json`): walk up to a pen and its baby follows you on trial (again: back in);

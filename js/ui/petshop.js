@@ -12,7 +12,7 @@ import { CARDS } from '../data/cards.js';
 import { PETS } from '../data/pets.js';
 import { PETSHOP } from '../data/petshop.js';
 import { profileOf } from '../game/profile.js';
-import { EARNED_PETS, TAG_NAMES, batchesOf, foodState, following } from '../game/pets.js';
+import { EARNED_PETS, TAG_NAMES, batchesOf, foodState, following, mealsOf, fishFor } from '../game/pets.js';
 import { h, icon, num, pix, short, button } from './dom.js';
 import { createBasket } from './basket.js';
 import { now } from './platform.js';
@@ -27,6 +27,7 @@ const PENS = Object.keys(PETSHOP.places).filter((p) => PEN.test(p)).map((p) => p
 const TAGS = Object.keys(PETSHOP.places).filter((p) => TAG.test(p)).map((p) => p.slice(4));
 const coins = (n) => short(n).replace('.0', '');
 const FOOD_NAMES = { kibble: 'Kibble', berry_mash: 'Berry mash', apple_crunch: 'Apple crunch', honey_treat: 'Honey treat' };
+const GIFT_STARS = { kibble: 2, berry_mash: 3, apple_crunch: 4, honey_treat: 5 };      // (the shop's plain food: 1; T.pets.gift)
 const RARITY = { common: 'common', basic: 'basic', uncommon: 'uncommon', rare: 'rare' };
 
 /** Whether a place of the shop is one of its things (no menu is seen there: it sparkles never). */
@@ -52,8 +53,9 @@ export function petShopInfo(save, t = now()) {
     }
     const ready = Object.keys(T.pets.food).filter((r) => batchesOf(save, r) > 0).length;
     out.mixer = { status: 'Make pet food of fish and fruit', ...(ready ? { plate: { text: `${ready} ready`, tone: 'own' } } : {}) };
-    out.food = { status: `${num(T.pets.foodPrice)} coins a meal; you have ${num(p.food)}`,
-        plate: p.food > 0 ? { text: `You have ${num(p.food)} meals`, tone: 'own' } : { text: coins(T.pets.foodPrice), icon: 'coin' } };
+    const plain = p.food.plain || 0;
+    out.food = { status: `${num(T.pets.foodPrice)} coins a meal; you have ${num(plain)}`,
+        plate: plain > 0 ? { text: `You have ${num(plain)} meals`, tone: 'own' } : { text: coins(T.pets.foodPrice), icon: 'coin' } };
     return out;
 }
 
@@ -65,6 +67,7 @@ export function createPetShop({ ui, store, world, onChange }) {
     let meals = 0;                               // meals on the bill
     let talk = 0, shown = null;                  // (the panel open: 'counter', 'mixer' or none)
     const batches = {};                          // how many batches of each food the table's panel is set to make
+    const skipped = {};                          // the kinds of fish the player left out of each food (tapped off in its panel)
     let pick = null;                             // the food the table's panel shows
     const basket = createBasket({ world });
     const save = () => store.save;
@@ -122,7 +125,7 @@ export function createPetShop({ ui, store, world, onChange }) {
         says(h('ul', { class: 'tailor-bill' },
             pet ? h('li', null, `${PETS[pet].name} follows you.`) : null,
             ...bought.map((k) => h('li', null, worn === k ? `${TAG_NAMES[k]}: on your ${PETS[now_].name}.` : `${TAG_NAMES[k]}: on the wall, yours.`)),
-            food ? h('li', null, `You have ${num(s.pets.food)} meals. Tap your pet to feed it.`) : null));
+            food ? h('li', null, `You have ${num(mealsOf(s))} meals. Tap your pet to feed it.`) : null));
     }
     function counter() {
         const items = lines();
@@ -158,12 +161,17 @@ export function createPetShop({ ui, store, world, onChange }) {
     /**
      * The mixing table's panel: its four bowls on top (one picked; a green dot on those the player can make), and under them
      * the picked food spelled out: a line for each thing it takes, a picture, how many, how many the player has (green, or
-     * red and how many more); then how many batches (- n + All) and a button that makes them.
+     * red and how many more), under the fish the player's fish of that rarity, each tapped in or out; then how many batches
+     * (- n + All) and a button that makes them.
      */
     function mixer(made = null) {
         const s = save(), foods = Object.keys(T.pets.food);
         if (!pick || !T.pets.food[pick]) pick = foods.find((f) => batchesOf(s, f) > 0) || foods[0];
-        const recipe = pick, r = T.pets.food[recipe], st = foodState(s, recipe), most = batchesOf(s, recipe);
+        const recipe = pick, r = T.pets.food[recipe];
+        // the fish the player holds for it, a chip each: tapped, left out (dim), tapped again, put back in
+        const held = fishFor(s, recipe), off = skipped[recipe] ||= new Set();
+        const only = off.size ? held.filter((id) => !off.has(id)) : null;
+        const st = foodState(s, recipe, only || (off.size ? [] : null)), most = only && !only.length ? 0 : batchesOf(s, recipe, only);
         const n = Math.max(1, Math.min(batches[recipe] || 1, most || 1));
         batches[recipe] = n;
         const step = (by) => () => { batches[recipe] = Math.max(1, Math.min(most, n + by)); mixer(); };
@@ -177,15 +185,24 @@ export function createPetShop({ ui, store, world, onChange }) {
         const tabs = h('div', { class: 'mix-tabs', role: 'tablist' }, foods.map((f) => h('button', {
             type: 'button', role: 'tab', class: `mix-tab${f === recipe ? ' is-on' : ''}${batchesOf(s, f) > 0 ? ' is-ready' : ''}`, 'aria-selected': String(f === recipe),
             title: FOOD_NAMES[f], onclick: () => { pick = f; mixer(); },
-        }, pix(`assets/petshop/bowl-${f}.png`, FOOD_NAMES[f]), h('span', null, FOOD_NAMES[f]))));
+        }, pix(`assets/petshop/bowl-${f}.png`, FOOD_NAMES[f]), h('span', null, FOOD_NAMES[f]),
+        // (how good a gift it brings, the shop's plain food being one star; how many the player has of it)
+        h('i', { class: 'mix-gift', 'aria-label': `Gift ${GIFT_STARS[f]} of 5` }, Array.from({ length: GIFT_STARS[f] }, () => icon('star', ''))),
+        s.pets.food[f] ? h('b', { class: 'mix-count' }, `×${num(s.pets.food[f])}`) : null)));
         panel(h('div', { class: 'tailor mixer', role: 'dialog', 'aria-label': 'Mixing table' },
-            h('div', { class: 'mixer-head' }, h('b', null, 'Mixing table'), h('span', null, icon('food', ''), ` You have ${num(s.pets.food)} meals`)),
+            h('div', { class: 'mixer-head' }, h('b', null, 'Mixing table'), h('span', null, icon('food', ''), ` You have ${num(mealsOf(s))} meals`)),
+            h('p', { class: 'mixer-note' }, 'Better food, better gifts when you pat your pet.'),
             tabs,
             made ? h('p', { class: 'mixer-made' }, made) : null,
             h('div', { class: 'mix-food' },
                 h('div', { class: 'mix-title' }, h('b', null, FOOD_NAMES[recipe]), h('span', null, icon('food', ''), ` ${r.makes} meals a batch`)),
                 h('ul', { class: 'mix-needs' },
-                    need(fishOf(r.fish[0]), `${RARITY[r.fish[0]]} fish`, st.fish.have, r.fish[1] * n),
+                    need(held.find((id) => !off.has(id)) || fishOf(r.fish[0]), `${RARITY[r.fish[0]]} fish`, st.fish.have, r.fish[1] * n),
+                    held.length ? h('li', { class: 'mix-fishes' }, held.map((id) => h('button', {
+                        type: 'button', class: `mix-fish${off.has(id) ? ' is-off' : ''}`, 'aria-pressed': String(!off.has(id)),
+                        title: `${CARDS[id].name}: ${off.has(id) ? 'left out (tap to use)' : 'used (tap to leave out)'}`,
+                        onclick: () => { if (off.has(id)) off.delete(id); else off.add(id); mixer(); },
+                    }, pix(`assets/art/${id}.png`, CARDS[id].name), h('b', null, `×${num(s.stacks[id])}`)))) : null,
                     ...st.needs.map((x) => need(x.id, CARDS[x.id].name, x.have, x.need * n))),
                 h('div', { class: 'mix-row' },
                     h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch less', disabled: n <= 1, onclick: step(-1) }, '-'),
@@ -193,7 +210,7 @@ export function createPetShop({ ui, store, world, onChange }) {
                     h('button', { type: 'button', class: 'mix-step', 'aria-label': 'One batch more', disabled: n >= most, onclick: step(1) }, '+'),
                     h('button', { type: 'button', class: 'mix-step mix-all', 'aria-label': 'As many as you can', disabled: n >= most, onclick: step(most) }, 'All'),
                     button(most ? ['Make ', icon('food', ''), ` +${num(r.makes * n)}`] : 'Not enough yet', () => {
-                        const res = ui.act({ type: 'petFoodMake', recipe, n });
+                        const res = ui.act({ type: 'petFoodMake', recipe, n, ...(only ? { fish: only } : {}) });
                         if (res) { batches[recipe] = 1; mixer(`+${num(res.made)} meals of ${FOOD_NAMES[recipe].toLowerCase()}.`); onChange(); }
                     }, { cls: most ? 'btn--go mix-make' : 'mix-make', disabled: !most })))), 'mixer');
     }

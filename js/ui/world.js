@@ -1242,6 +1242,41 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
     }
 
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const DISH = [13, 9], EAT_MS = 1500;           // (a pet's dish: tools/art/petshop.py DISH; a bite each EAT_MS / 3)
+    /** The hero's pet eats `meal` (T.pets.meals) from a dish put down in front of it: three bites, the dish emptied, then it is
+     * taken away (it stays where it was put if the pet walks off). Resolves when it is eaten. */
+    async function eat(meal) {
+        const m = hero.animal;
+        if (!m) return;
+        const [ox, oy] = m.dir === 'up' ? [0, -5] : m.dir === 'side' ? [m.flip ? -12 : 12, 1] : [0, 4];
+        const at = [Math.round(m.x + ox - DISH[0] / 2), Math.round(m.y + oy - DISH[1] + 3)];
+        const dish = thing('span', 'animal-dish', at, DISH, m.y + oy + 1, { 'aria-hidden': 'true' });
+        const food = pix(`assets/petshop/dish-${meal}.png`, '');          // (four frames, full to clean, run once: css/pets.css)
+        food.style.setProperty('--eat', `${EAT_MS}ms`);
+        dish.append(h('span', { class: 'strip' }, food));
+        things.append(dish);
+        m.el.classList.add('is-eating');
+        await wait(EAT_MS);
+        m.el.classList.remove('is-eating');
+        await wait(350);
+        dish.remove();
+    }
+    /** The hero's pet hops for joy and what it brought rises over it (`src`: a picture; `w`, `ht` its size in art pixels; `card`:
+     * a card's picture, framed as one). */
+    function brought(src, w = 12, ht = 9, card = false) {
+        const m = hero.animal;
+        if (!m) return;
+        m.el.classList.remove('is-hop');
+        void m.el.offsetWidth;                     // (again from the start if it was hopping)
+        m.el.classList.add('is-hop');
+        setTimeout(() => m.el.classList.remove('is-hop'), 700);
+        if (!src) return;
+        const el = h('span', { class: `animal-gift${card ? ' is-card' : ''}`, style: { '--gw': w, '--gh': ht } }, pix(src, ''));
+        m.el.append(el);
+        setTimeout(() => el.remove(), 1800);
+    }
+
     // the creature a player brought walks a little behind them (each actor may have one: its `pet`)
     function setPet(a, id) {
         id = id && CARDS[id]?.kind === 'creature' && O.minis[id] ? id : null;
@@ -1683,6 +1718,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         onAnimal(f) { onAnimal = f; },
         /** Hearts rise from the hero's pet. */
         hearts,
+        eat,
+        brought,
         /** The hero's pet as drawn, or null. */
         get animal() { const m = hero.animal; return m && { id: m.id, key: m.key, x: m.x, y: m.y, fed: m.fed, sitting: m.sitting, moving: m.moving }; },
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */

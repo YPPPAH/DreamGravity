@@ -276,7 +276,8 @@ export function openCard(ui, uid) {
     const draw = () => {
         const s = ui.store.save;
         const stack = isStack(uid) ? heldOf(s, uid) : 0;
-        const card = stack ? { id: uid, n: 0, q: {}, xp: 0 } : s.cards[uid];
+        // (a fish or material: shown even with none held, as one a shop asks for)
+        const card = isStack(uid) && CARDS[uid] ? { id: uid, n: 0, q: {}, xp: 0 } : s.cards[uid];
         if (!card) { close(); return; }
         const def = CARDS[card.id];
         if (!hasStats(card)) {                               // a material: nothing to level, carry or feed

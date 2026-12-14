@@ -2147,11 +2147,13 @@ async function walk(name) {
     await page.locator('.tailor button.btn--go').click();
     await page.waitForTimeout(400);
     const pets = await dg('JSON.stringify({ ...__dg.store.save.pets, coins: __dg.store.save.coins })').then(JSON.parse);
-    check(pets.have.bunny?.tag === 'xp' && pets.with === 'bunny' && pets.food === 5 && petPurse - pets.coins === 16000, `and, paid, the bunny is theirs, the tag on it, the meals theirs (${JSON.stringify(pets)}, ${petPurse})`);
+    check(pets.have.bunny?.tag === 'xp' && pets.with === 'bunny' && pets.food.plain === 5 && petPurse - pets.coins === 16000, `and, paid, the bunny is theirs, the tag on it, the meals theirs (${JSON.stringify(pets)}, ${petPurse})`);
     await page.locator('.animal.is-mine').click();
-    await page.waitForTimeout(400);
+    // it eats from a dish first (the meal it ate is what the pat brings by), then the pat: a hop, the gift rising
+    await page.waitForSelector('.animal-dish', { timeout: 2000 }).catch(() => check(false, 'a pet fed should eat from a dish'));
+    await page.waitForSelector('.animal.is-hop', { timeout: 4000 }).catch(() => check(false, 'and, patted, hop'));
     const cared = await dg('JSON.stringify(__dg.store.save.pets)').then(JSON.parse);
-    check(cared.food === 4 && cared.patDay && cared.have.bunny.fedAt > 0, `a tap on the pet should feed it and pat it (${JSON.stringify(cared)})`);
+    check(cared.food.plain === 4 && cared.patDay && cared.have.bunny.fedAt > 0 && cared.have.bunny.meal === 'plain', `a tap on the pet should feed it and pat it (${JSON.stringify(cared)})`);
     await shot('petshop');
     await toastGone().catch(() => {});
     await dg('__dg.world.visit("door")');

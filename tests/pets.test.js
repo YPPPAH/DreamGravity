@@ -8,7 +8,9 @@ import { newSave, migrate } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { treasurePct } from '../js/game/event.js';
-import { EARNED_PETS, batchesOf, cleanPets, petPct, readPetWord, foodState } from '../js/game/pets.js';
+import { makeRng } from '../js/game/rng.js';
+import { CARDS } from '../js/data/cards.js';
+import { EARNED_PETS, batchesOf, cleanPets, petPct, readPetWord, foodState, mealsOf, giftOf } from '../js/game/pets.js';
 
 const DAY = 86400000;
 const NOW = Date.parse('2026-12-13T12:00:00Z');
@@ -46,22 +48,30 @@ test('bought at the shop (from its level), a pet follows at once; tags, food, th
     assert.deepEqual([s.pets.with, s.pets.have.kitten.tag], ['puppy', 'xp']);
     assert.throws(() => op(s, { type: 'petTag', pet: 'kitten', tag: 'rare' }), /not yours/);
     s = after(s, { type: 'petFoodBuy', n: 5 });
-    assert.equal(s.pets.food, 5);
+    assert.deepEqual(s.pets.food, { plain: 5 }, 'the shop\'s sacks: plain food');
     // made at the table of fish and fruit
-    assert.throws(() => op(s, { type: 'petFoodMake', recipe: 'kibble' }), /needs 2 common fish/);
-    const fishy = { ...s, stacks: { ...s.stacks, minnow: 1, perch: 3, seeds: 2 } };
+    assert.throws(() => op(s, { type: 'petFoodMake', recipe: 'kibble' }), /needs 20 common fish/);
+    const fishy = { ...s, stacks: { ...s.stacks, minnow: 10, perch: 12, seeds: 2 } };
     assert.equal(foodState(fishy, 'kibble').ok, true);
     const made = after(fishy, { type: 'petFoodMake', recipe: 'kibble' });
-    assert.equal(made.pets.food, 5 + T.pets.food.kibble.makes);
-    assert.deepEqual([made.stacks.perch, made.stacks.minnow || 0, made.stacks.seeds], [1, 1, 1], 'the most plentiful fish first');
+    assert.deepEqual(made.pets.food, { plain: 5, kibble: T.pets.food.kibble.makes }, 'meals kept by kind');
+    assert.deepEqual([made.stacks.perch || 0, made.stacks.minnow, made.stacks.seeds], [0, 2, 1], 'the most plentiful fish first');
     // several batches at once: as many as the fish and fruit allow
-    const lots = { ...s, stacks: { ...s.stacks, minnow: 5, perch: 4, seeds: 3 } };
+    const lots = { ...s, stacks: { ...s.stacks, minnow: 50, perch: 10, seeds: 3 } };
     assert.equal(batchesOf(lots, 'kibble'), 3);
     const three = after(lots, { type: 'petFoodMake', recipe: 'kibble', n: 3 });
-    assert.equal(three.pets.food, 5 + 3 * T.pets.food.kibble.makes);
-    assert.equal((three.stacks.minnow || 0) + (three.stacks.perch || 0) + (three.stacks.seeds || 0), 3);
-    assert.throws(() => op(lots, { type: 'petFoodMake', recipe: 'kibble', n: 4 }), /needs 2 common fish/, 'not more than there is');
+    assert.equal(mealsOf(three), 5 + 3 * T.pets.food.kibble.makes);
+    assert.equal((three.stacks.minnow || 0) + (three.stacks.perch || 0) + (three.stacks.seeds || 0), 0);
+    assert.throws(() => op(lots, { type: 'petFoodMake', recipe: 'kibble', n: 4 }), /needs 20 common fish/, 'not more than there is');
     assert.throws(() => op(lots, { type: 'petFoodMake', recipe: 'kibble', n: 0 }), /number of batches/);
+    // the fish chosen: only those kinds go in
+    const perchy = { ...lots, stacks: { ...lots.stacks, perch: 25 } };
+    const chosen = after(perchy, { type: 'petFoodMake', recipe: 'kibble', fish: ['perch'] });
+    assert.deepEqual([chosen.stacks.minnow, chosen.stacks.perch], [50, 5], 'the perch, not the more plentiful minnows');
+    assert.equal(batchesOf(lots, 'kibble', ['perch']), 0, 'ten perch are not a batch of twenty');
+    assert.throws(() => op(perchy, { type: 'petFoodMake', recipe: 'kibble', fish: ['perch'], n: 2 }), /needs 20 common fish/);
+    assert.throws(() => op(lots, { type: 'petFoodMake', recipe: 'kibble', fish: ['seeds'] }), /not fish for it/);
+    assert.throws(() => op(lots, { type: 'petFoodMake', recipe: 'kibble', fish: [] }), /not fish for it/);
 });
 
 test('fed, its tag counts (only the pet following); hungry, it does not; fed seven days, it is grown and gives more', () => {
@@ -85,20 +95,51 @@ test('fed, its tag counts (only the pet following); hungry, it does not; fed sev
     assert.deepEqual(readPetWord('fox.b.h'), { id: 'fox', grown: false, fed: false, tag: null });
 });
 
-test('patted once a day: a gift of coins, a material or a pack, the same on every screen', () => {
+test('patted once a day: a gift of a material or a pack, the same on every screen', () => {
     let s = after(rich(), { type: 'petBuy', pet: 'bunny' });
     assert.throws(() => op(newSave(1, NOW), { type: 'petPat' }), /No pet/);
     const kinds = new Set();
     for (let d = 0; d < 60; d++) {
         const t = NOW + d * DAY, r = op(s, { type: 'petPat' }, t);
         assert.deepEqual(op(s, { type: 'petPat' }, t).result, r.result, 'the same of the same save and day');
-        kinds.add(r.result.coins ? 'coins' : r.result.pack ? 'pack' : 'material');
-        if (r.result.coins) assert.ok(r.result.coins >= T.pets.gift.coins[0] && r.result.coins <= T.pets.gift.coins[1]);
+        assert.equal(r.result.coins, undefined, 'no coins');
+        kinds.add(r.result.pack ? 'pack' : 'material');
         if (r.result.material) assert.equal(r.save.stacks[r.result.material], (s.stacks[r.result.material] || 0) + 1);
         s = r.save;
         assert.throws(() => op(s, { type: 'petPat' }, t + 1000), /patted today/);
     }
-    assert.ok(kinds.has('coins') && kinds.has('material'));
+    assert.ok(kinds.has('material'));
+});
+
+test('a hungry pet eats the best meal there is, and the pat after it brings by what it ate', () => {
+    let s = after(rich(), { type: 'petBuy', pet: 'bunny' }, { type: 'petFoodBuy', n: 2 });
+    s = { ...s, pets: { ...s.pets, food: { ...s.pets.food, honey_treat: 1, kibble: 3 } } };
+    const r = op(s, { type: 'petFeed' });
+    assert.equal(r.result.meal, 'honey_treat', 'the best first');
+    assert.deepEqual(r.save.pets.food, { plain: 2, kibble: 3 }, 'none of it left: gone from the list');
+    assert.equal(r.save.pets.have.bunny.meal, 'honey_treat');
+    assert.equal(op(r.save, { type: 'petPat' }).result.meal, 'honey_treat');
+    assert.equal(after(r.save, [{ type: 'petFeed' }, NOW + DAY]).pets.have.bunny.meal, 'kibble', 'then the next best');
+    // the better the food, the better the gift: over many days, more coins and rarer finds
+    const RANK = { junk: 0, uncommon: 1, rare: 2, epic: 3 }, PACK = { beginner: 1, mutated_beginner: 1, advanced: 3, mutated_advanced: 3, epic: 5, mutated_epic: 5 };
+    const worth = (meal) => {
+        let n = 0;
+        for (let d = 0; d < 600; d++) {
+            const g = giftOf(makeRng(d * 7 + 1).next, meal);
+            assert.equal(g.coins, undefined);
+            n += g.pack ? PACK[g.pack] * 2 : RANK[CARDS[g.material].rarity];
+        }
+        return n;
+    };
+    const order = T.pets.meals.slice().reverse().map(worth);
+    for (let k = 1; k < order.length; k++) assert.ok(order[k] > order[k - 1], `${T.pets.meals.slice().reverse()[k]}: ${order}`);
+    for (const meal of T.pets.meals) for (const pack of Object.keys(T.pets.gift[meal].packs)) {
+        assert.ok(!pack.startsWith('materials'), `${meal}: no Materials packs`);
+        const twin = pack.startsWith('mutated_') ? pack.slice(8) : `mutated_${pack}`;
+        assert.equal(T.pets.gift[meal].packs[twin], T.pets.gift[meal].packs[pack], `${meal}: ${pack} as likely as ${twin}`);
+    }
+    // a save of before the kinds: its one count is plain food
+    assert.deepEqual(cleanPets({ have: {}, food: 7 }).food, { plain: 7 });
 });
 
 test('the special pets are earned by what the save shows; a save keeps only sound pets', () => {
@@ -107,7 +148,7 @@ test('the special pets are earned by what the save shows; a save keeps only soun
     assert.deepEqual(r.result.pets, ['slime']);
     assert.ok(r.save.pets.have.slime);
     assert.deepEqual(cleanPets({ have: { puppy: { tag: 'nope', fedAt: -1, days: 2.5 }, unicorn: {} }, with: 'unicorn', tags: ['coin', 'coin', 'gold'], food: -3, patDay: 'x' }),
-        { have: { puppy: { tag: null, fedAt: 0, days: 0, last: null } }, with: null, tags: ['coin'], food: 0, patDay: null });
+        { have: { puppy: { tag: null, fedAt: 0, days: 0, last: null, meal: null } }, with: null, tags: ['coin'], food: {}, patDay: null });
     assert.deepEqual(migrate({ ...s, pets: undefined }).pets, cleanPets(null), 'a save from before has none');
 });
 

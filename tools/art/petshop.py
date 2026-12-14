@@ -320,6 +320,39 @@ def bowl(recipe):
     return outline(im)
 
 
+DISH = (13, 9)                                       # a pet's dish on the floor, a frame of it (js/ui/world.js: the pet eats)
+DISH_FOOD = {**BOWL_FOOD, 'plain': ('#8a5a2e', '#b98450')}
+
+
+def dish_frame(meal, left):
+    """A round tin dish on the floor seen a little from above, `left` of 3 bites of `meal` heaped in it (0: licked clean,
+    a crumb or two)."""
+    im = Img(*DISH)
+    dark, light = DISH_FOOD[meal]
+    cx, cy = 6, 5.5
+    paint(im, ell(cx, cy + 1, 5.6, 2.1), '#8a96aa')                              # its side, in shade
+    paint(im, ell(cx, cy, 5.6, 2.1), '#e4ecf6')                                  # the rim
+    paint(im, {(x, y) for x, y in ell(cx, cy, 5.6, 2.1) if y <= cy - 1.5}, '#ffffff')
+    inside = ell(cx, cy, 4, 1.2)
+    paint(im, inside, '#4a4258')
+    if left:
+        h = (0, 1.4, 2.4, 3.2)[left]                                              # the heap: lower with each bite
+        heap = {(x, y) for x in range(2, 11) for y in range(0, 7)
+                if ((x + .5 - cx) / (1.6 + left * .8)) ** 2 + ((y + .5 - (cy - h / 2 + .3)) / (h / 2 + .8)) ** 2 <= 1 and y <= cy + .5}
+        shade(im, heap, dark, light, blend(dark, '#1a1020', .3))
+        for k, (x, y) in enumerate(sorted(heap)):                                  # bits in it (an apple's are green)
+            if (x * 3 + y * 5) % 7 == 0:
+                im.put(x, y, light if meal != 'apple_crunch' else '#8fd05a')
+    else:
+        paint(im, {(4, 5), (8, 6)}, dark)
+    return outline(im)
+
+
+def dish(meal):
+    """The dish as a pet eats from it: full, two bites, one, clean (a strip of four)."""
+    return strip([dish_frame(meal, k) for k in (3, 2, 1, 0)])
+
+
 def mixtable():
     """The long mixing table: a mortar and a jar at its ends, a bowl of each food's makings on it (js/ui/petshop.js: its panel)."""
     w = BOWL_GAP * (len(RECIPES) - 1) + BOWL[0] + 26
@@ -515,7 +548,8 @@ def build(root, sheets):
     reached = R.check_layout(rows, places, SPAWN, CORE, UNDER, 'petshop')
     wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK), 'pen-none.png': strip([pen()] * 4), 'pen-gold.png': strip([pen(gold=True)] * 4),
               'pen-locked.png': strip([pen(gold=True, locked=True)] * 4), 'tag-none.png': tag(),
-              **{f'bowl-{r}.png': bowl(r) for r in RECIPES}}           # (the bowls on their own: the mixing panel shows them, js/ui/petshop.js)
+              **{f'bowl-{r}.png': bowl(r) for r in RECIPES},           # (the bowls on their own: the mixing panel shows them, js/ui/petshop.js)
+              **{f'dish-{m}.png': dish(m) for m in DISH_FOOD}}         # (a pet eating: js/ui/world.js eat)
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, img in wanted.items():

@@ -6,10 +6,11 @@ import { createQuest } from './quest.js';
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
 import { migrate, SAVE_VERSION } from '../game/save.js';
-import { isPerfect, gotCard } from '../game/cards.js';
+import { isPerfect, gotCard, isStack } from '../game/cards.js';
 import { CARDS } from '../data/cards.js';
 import { clothName } from '../data/looks.js';
 import { packImg } from './screens/packs.js';
+import { openCard } from './screens/cards.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf } from '../game/profile.js';
 import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
@@ -17,7 +18,7 @@ import { createStore } from './store.js';
 import { createLobby, publicKey } from './lobby.js';
 import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSeed, TEST } from './platform.js';
 import { OUTPOST } from '../data/outpost.js';
-import { short, h, fill, icon, pix, num, duration, button } from './dom.js';
+import { short, h, fill, icon, pix, num, duration, button, onHoldWithin } from './dom.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
 import { bossNotice } from './bossnote.js';
@@ -76,6 +77,7 @@ const AFK_IDLE_MS = 120000;
 const LOBBY_RETRY_MS = [20000, 60000, 180000, 300000];     // the live channel gave up: it is asked again after this long, then this, ...
 const app = document.getElementById('app');
 let running = null;                           // { stop() } once the game has started
+let holdUi = null;                            // the running game's ui, for the shops' pictures held (below, in start)
 
 function fatal(title, text, ...extra) {
     fill(app, h('section', { class: 'screen fatal' }, h('h1', { class: 'title' }, title), h('p', { class: 'plain' }, text), ...extra));
@@ -405,6 +407,13 @@ function start(save, backend) {
     let started = false;
     const clothes = createClothes({ ui, store, world: () => world, onChange: () => { if (started) world.setHint(hintNow()); } });
     const petCare = createPetCare({ ui, store, world: () => world, dressed: () => dressed(), trial: () => petShop.trial });
+    // a material or fish pictured in a shop's panel (what a recipe, a polish or an upgrade takes): a right click, or a finger
+    // held on it, shows its card (the listeners once, on the page; the game they open in is the one running)
+    if (!holdUi) onHoldWithin(document.body, '.tailor img[src*="assets/art/"]', (e, el) => {
+        const id = /assets\/art\/([a-z0-9_]+)\.png/.exec(el.getAttribute('src'))?.[1];
+        if (id && CARDS[id] && isStack(id)) openCard(holdUi, id);
+    });
+    holdUi = ui;
     const petShop = createPetShop({ ui, store, world: () => world, onChange: () => { if (started) world.setHint(hintNow()); } });
     const shopChanged = () => { if (!started) return; world.setHint(hintNow()); world.update(placesNow()); };
     const smithy = createSmithy({ ui, store, world: () => world, onChange: shopChanged });

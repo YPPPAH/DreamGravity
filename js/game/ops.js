@@ -19,7 +19,7 @@ import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, rea
 import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
-import { earnPets, following, isFed, mayPat, giftOf, foodState } from './pets.js';
+import { earnPets, following, isFed, mayPat, giftOf, foodState, mealsOf, bestMeal, addMeals } from './pets.js';
 import { PETS } from '../data/pets.js';
 import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
@@ -1472,7 +1472,7 @@ function run(s, op, ctx) {
             if (s.pets.have[op.pet]) throw new Error('That pet is yours already.');
             if (s.coins < T.pets.price) throw new Error(`You need ${T.pets.price - s.coins} more coins.`);
             s.coins -= T.pets.price;
-            s.pets.have[op.pet] = { tag: null, fedAt: 0, days: 0, last: null };
+            s.pets.have[op.pet] = { tag: null, fedAt: 0, days: 0, last: null, meal: null };
             s.pets.with = op.pet;
             return { pet: op.pet, price: T.pets.price };
         }
@@ -1491,12 +1491,12 @@ function run(s, op, ctx) {
         case 'petFoodBuy': {
             if (!isOpen(s, 'petshop')) throw new Error(`The pet shop opens at level ${unlockLevel('petshop')}.`);
             if (!Number.isInteger(op.n) || op.n < 1 || op.n > 100) throw new Error('That is not a number of meals.');
-            if (s.pets.food + op.n > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
+            if (mealsOf(s) + op.n > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
             const price = op.n * T.pets.foodPrice;
             if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
             s.coins -= price;
-            s.pets.food += op.n;
-            return { food: s.pets.food, price };
+            addMeals(s, 'plain', op.n);
+            return { food: mealsOf(s), price };
         }
         // Pet food made at the shop's table, of fish and other cards (T.pets.food): `n` batches at once (1 if not said).
         case 'petFoodMake': {
@@ -1504,15 +1504,19 @@ function run(s, op, ctx) {
             if (!Object.hasOwn(T.pets.food, op.recipe)) throw new Error('There is no such food.');
             const n = op.n ?? 1;
             if (!Number.isInteger(n) || n < 1 || n > T.pets.mixMost) throw new Error('That is not a number of batches.');
+            // the kinds of fish the player chose to put in (none said: any of the rarity, the most plentiful first)
+            const only = op.fish ?? null;
+            if (only !== null && (!Array.isArray(only) || !only.length || only.length > 200 || new Set(only).size !== only.length
+                || only.some((id) => typeof id !== 'string' || CARDS[id]?.kind !== 'fish' || CARDS[id].rarity !== T.pets.food[op.recipe].fish[0]))) throw new Error('Those are not fish for it.');
             const makes = T.pets.food[op.recipe].makes;
-            if (s.pets.food + makes * n > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
+            if (mealsOf(s) + makes * n > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
             for (let i = 0; i < n; i++) {
-                const st = foodState(s, op.recipe);
+                const st = foodState(s, op.recipe, only);
                 if (!st.ok) throw new Error(`It needs ${st.fish.need} ${st.fish.rarity} fish${st.needs.map((x) => `, ${x.need} ${CARDS[x.id].name}`).join('')}${n > 1 ? ' a batch' : ''}.`);
                 takeUse(s, st.use);
             }
-            s.pets.food += makes * n;
-            return { food: s.pets.food, made: makes * n };
+            addMeals(s, op.recipe, makes * n);
+            return { food: mealsOf(s), made: makes * n };
         }
         // Which pet follows the player (null: none).
         case 'petFollow': {
@@ -1527,28 +1531,32 @@ function run(s, op, ctx) {
             s.pets.have[op.pet].tag = op.tag;
             return { pet: op.pet, tag: op.tag };
         }
-        // A meal for the pet following the player: fed for T.pets.fedMs, and a day more towards being grown.
+        // A meal for the pet following the player, the best the player has (T.pets.meals): fed for T.pets.fedMs, a day more
+        // towards being grown, and what it ate is what the day's pat brings by (T.pets.gift).
         case 'petFeed': {
             const pet = following(s);
             if (!pet) throw new Error('No pet is with you.');
             if (isFed(s, pet, ctx.now)) throw new Error('It is not hungry yet.');
-            if (s.pets.food < 1) throw new Error('You have no pet food.');
+            const meal = bestMeal(s);
+            if (!meal) throw new Error('You have no pet food.');
             const x = s.pets.have[pet], today = dateKeyAt(ctx.now);
-            s.pets.food -= 1;
+            s.pets.food[meal] -= 1;
+            if (!s.pets.food[meal]) delete s.pets.food[meal];
             x.fedAt = ctx.now;
+            x.meal = meal;
             if (x.last !== today) { x.days += 1; x.last = today; }
-            return { pet, food: s.pets.food, days: x.days, grown: x.days === T.pets.growDays };
+            return { pet, meal, food: mealsOf(s), days: x.days, grown: x.days === T.pets.growDays };
         }
         // The pet following the player patted, once a day (UTC): what it brings comes of the save's seed and the day.
         case 'petPat': {
             if (!mayPat(s, ctx.now)) throw new Error(following(s) ? 'It was patted today already.' : 'No pet is with you.');
             const today = dateKeyAt(ctx.now);
             s.pets.patDay = today;
-            const gift = giftOf(makeRng(hashSeed(s.seed, 'pat', today)).next);
-            if (gift.coins) s.coins += gift.coins;
+            const meal = s.pets.have[following(s)].meal || 'plain';
+            const gift = giftOf(makeRng(hashSeed(s.seed, 'pat', today)).next, meal);
             if (gift.pack) s.packs[gift.pack] = (s.packs[gift.pack] || 0) + 1;
             const cards = gift.material ? addStack(s, gift.material, 1, ctx.now) : [];
-            return { pet: following(s), ...gift, cards };
+            return { pet: following(s), meal, ...gift, cards };
         }
         // ---- the event (js/game/event.js)
         // A gift picked up. Only the server can say the player got it first: it takes the gift for them

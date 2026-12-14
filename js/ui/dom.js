@@ -69,25 +69,38 @@ export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
  * that ends a held finger does nothing else.
  */
 export function onHold(el, fn, ms = 450) {
+    onHoldWithin(el, null, (e) => fn(e), ms);
+}
+
+/**
+ * The same, for whatever under `root` matches `selector` (null: root itself), even drawn after: `fn(e, el)` with the matching
+ * element. One set of listeners on `root`.
+ */
+export function onHoldWithin(root, selector, fn, ms = 450) {
     let timer = 0;
     let from = null;
     let fired = -1e9;
     let swallow = -1e9;                  // (the lifted finger's tap, after a long press)
+    const hit = (e) => (selector ? e.target.closest?.(selector) : root);
     const cancel = () => { clearTimeout(timer); timer = 0; };
-    const fire = (e) => { fired = performance.now(); fn(e); };
-    el.addEventListener('pointerdown', (e) => {
+    const fire = (e, el) => { fired = performance.now(); fn(e, el); };
+    root.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' || e.button !== 0) return;
+        const el = hit(e);
+        if (!el) return;
         from = [e.clientX, e.clientY];
         cancel();
-        timer = setTimeout(() => { timer = 0; swallow = performance.now(); fire(e); }, ms);
+        timer = setTimeout(() => { timer = 0; swallow = performance.now(); fire(e, el); }, ms);
     });
-    el.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) cancel(); });
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, cancel);
-    el.addEventListener('contextmenu', (e) => {
+    root.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) cancel(); });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(type, cancel);
+    root.addEventListener('contextmenu', (e) => {
+        const el = hit(e);
+        if (!el) return;
         e.preventDefault();
         e.stopPropagation();
         cancel();                                                     // (a phone's own long press, come first: not both)
-        if (performance.now() - fired > 800) fn(e);                   // (or come after ours; a mouse's right clicks may follow each other fast)
+        if (performance.now() - fired > 800) fn(e, el);               // (or come after ours; a mouse's right clicks may follow each other fast)
     });
-    el.addEventListener('click', (e) => { if (performance.now() - swallow < 800) { swallow = -1e9; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    root.addEventListener('click', (e) => { if (performance.now() - swallow < 800) { swallow = -1e9; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
