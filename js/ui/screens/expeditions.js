@@ -86,9 +86,10 @@ function expeditionsPart(ui) {
             h('p', { class: 'mode-when' }, `${s.expeditions.length} of ${T.expedition.slots} out`),
             free > 0 ? h('div', { class: 'exp-tiers', role: 'group', 'aria-label': 'How long' }, T.expedition.tiers.map((t) =>
                 h('button', { type: 'button', class: `chip chip--tall exp-tier ${t.id === pick.tier ? 'is-on' : ''}`, 'aria-pressed': String(t.id === pick.tier), onClick: () => { pick.tier = t.id; ui.refresh(); } },
-                    h('strong', null, t.name), h('span', null, duration(t.ms)), h('span', { class: 'exp-rare' }, `rare x${t.rarePct / 100}`)))) : null,
+                    // (on a phone only the first word: "Short", "Long", "Far")
+                    h('strong', { title: t.name }, t.name.split(' ')[0], h('span', { class: 'exp-more' }, t.name.slice(t.name.split(' ')[0].length))), h('span', { class: 'exp-info' }, `${duration(t.ms)} · `, h('span', { class: 'exp-rare' }, `x${t.rarePct / 100}`))))) : null,
             h('p', { class: 'plain exp-how' }, free > 0
-                ? 'Press a loadout, then Send. Each creature brings back an equipment or blessing of its element.'
+                ? 'Press a loadout, then Send. Each creature brings back an equipment or blessing of its element; the longer the trip, the more often a rare one (x).'
                 : `All ${T.expedition.slots} expeditions are out: a loadout can go when one is back.`),
             loadouts.el,
             others.length ? h('div', { class: 'exps' }, others) : null,
