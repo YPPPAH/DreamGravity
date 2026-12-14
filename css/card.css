@@ -180,4 +180,8 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 .card-menu-lock { position: relative; width: 14px; height: 14px; }
 .card-menu-lock::before { content: ''; position: absolute; left: 1px; right: 1px; bottom: 0; height: 8px; background: #ffd24a; }
 .card-menu-lock::after { content: ''; position: absolute; left: 3px; right: 3px; top: 0; height: 8px; border: 2px solid #ffd24a; border-bottom: 0; box-sizing: border-box; }
-.card[data-uid] { -webkit-touch-callout: none; }
+/* (Details: a small eye) */
+.card-menu { display: grid; gap: 4px; }
+.card-menu-eye { position: relative; width: 14px; height: 10px; border: 2px solid #9fd0ff; border-radius: 50%; box-sizing: border-box; }
+.card-menu-eye::after { content: ''; position: absolute; left: 3px; top: 1px; width: 4px; height: 4px; background: #9fd0ff; }
+.card[data-uid], .card[data-stack] { -webkit-touch-callout: none; }
