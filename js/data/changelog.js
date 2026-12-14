@@ -5,6 +5,17 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.47.0', date: '2026-12-14', title: 'The Plaza\'s shops',
+        notes: [
+            'Your character has hair, skin, a height and clothes of your choice.',
+            'Four shops open in the Plaza: clothes at level 6, pets at 8, the blacksmith at 12, the jeweler at 14.',
+            'Walk in and walk up to things. Try clothes on, then pay at the counter. Keep outfits at the mirror.',
+            'A pet follows you. Feed it and pat it once a day for a gift: the better the food, the rarer.',
+            'The blacksmith upgrades, rerolls and smelts your equipment. The Forge opens at level 7.',
+            'The jeweler polishes gems and makes jewellery. Wear one piece for a small bonus.',
+        ],
+    },
+    {
         v: '0.46.0', date: '2026-12-14', title: 'Write to us',
         notes: [
             'A new button under the bell: tell us about a bug, an idea, the balance or anything else.',
@@ -50,18 +61,6 @@ export const CHANGELOG = [
             'Your game saves much faster, however many cards and fish you hold.',
             'Moves send back only what changed, so big collections no longer slow the game.',
             'Nothing to do: your game moves to the new way by itself the next time you play.',
-        ],
-    },
-    {
-        v: '0.41.0', date: '2026-12-10', title: 'Casino and Market',
-        notes: [
-            'The casino opens in the Plaza at level 20: two floors of games played with chips.',
-            'Slots, roulette, Twenty-One, high or low, dice, a creature duel and more. Drinks at the bar.',
-            'A daily casino leaderboard with prizes for the top three.',
-            'The Market opens at level 10: buy and sell cards with other players.',
-            'Creatures, gear and treasures: buy now or bid in an auction. Compare their stat qualities.',
-            'Materials and fish: an order book. Buy or sell at once, or place an order that waits.',
-            'What sells while you are away reaches you next time, with one letter.',
         ],
     },
 ];

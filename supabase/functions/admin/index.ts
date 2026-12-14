@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"a00f15783f9c88e5ae4a80fb7833ca0fdeb899bc7ab0dcf140f4656b5ab95a7c","files":["js/data/cards.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"3e079051deace766c8599cede42c4c47e2e22e2a752f4ea93e9e2f3548456d4a","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -461,6 +461,142 @@ var casino = {
   }
 };
 
+// js/data/tuning/clothes.js
+var clothes = {
+  // one price for each kind (js/data/looks.js kindOf): every hat the same, every cape, every top, every hairstyle, every dye
+  prices: { hat: 4e3, cape: 6e3, top: 3e3, hair: 2e3, hairc: 1500, boots: 500, face: 3e3, neck: 3e3, back: 5e3 },
+  // the stands whose things change each week (Monday, 00:00 UTC), of each kind (js/data/looks.js WEEKLY)
+  weekly: { hat: 4, cape: 2, top: 2 },
+  season: 12,
+  // the season's stands in the back room: a season with more things takes turns, week by week
+  // each day (00:00 UTC) this many things on the stands that the player has not got are cheaper by `off`
+  sale: { stands: 3, off: 0.2 },
+  // looks kept to put on at once at the shop's mirror: `free` of them, more bought one at a time up to `most`, at `price` each
+  outfits: { free: 1, most: 5, price: 5e3 }
+};
+
+// js/data/tuning/pets.js
+var pets = {
+  price: 1e4,
+  // a pet (the special ones are not sold: js/game/pets.js EARNED_PETS)
+  tagPrice: 5e3,
+  // a tag of a kind: the player's for good, put on any pet
+  foodPrice: 200,
+  // a meal of pet food
+  // the % more a tag gives (as the treasures' bonuses, js/data/tuning/fishing.js treasureBonus, which give 10)
+  bonus: { baby: 3, grown: 6 },
+  // the tags there are, and the bonus each is (the treasures' words: js/game/event.js treasurePct adds the pet's)
+  tags: { coin: "coinPct", xp: "xpPct", rare: "rarePct", auto: "autoPct", sell: "sellPct", forage: "foragePct", dmg: "dmgPct", hp: "hpPct" },
+  fedMs: 24 * 60 * 60 * 1e3,
+  // a meal keeps a pet fed this long
+  growDays: 7,
+  // the meals there are, the best first: a hungry pet eats the best the player has ('plain': the shop's sacks; the rest made
+  // at the table, `food` below)
+  meals: ["honey_treat", "apple_crunch", "berry_mash", "kibble", "plain"],
+  // once a day (UTC) the pet following the player may be patted: it brings a wild material of `material`'s rarities or a pack
+  // (`odds`: weights), by the last meal it ate: the better the food, the rarer (no coins: the user's word). A pack is one of
+  // `packs` (weights: each pack as likely as its mutated version; no Materials packs, the user's word).
+  gift: {
+    plain: { odds: { material: 95, pack: 5 }, material: ["junk", "uncommon"], packs: { beginner: 1, mutated_beginner: 1 } },
+    kibble: { odds: { material: 90, pack: 10 }, material: ["uncommon"], packs: { beginner: 1, mutated_beginner: 1 } },
+    berry_mash: { odds: { material: 85, pack: 15 }, material: ["uncommon", "rare"], packs: { advanced: 1, mutated_advanced: 1 } },
+    apple_crunch: { odds: { material: 80, pack: 20 }, material: ["rare"], packs: { advanced: 1, mutated_advanced: 1 } },
+    honey_treat: { odds: { material: 75, pack: 25 }, material: ["rare", "epic"], packs: { advanced: 2, mutated_advanced: 2, epic: 1, mutated_epic: 1 } }
+  },
+  // pet food made at the shop's table: fish of a rarity (any water), [rarity, how many] (ten times what it was: the user's
+  // word, the gifts being rarer), other cards, and the meals it makes (5 each: the user's word)
+  // (a batch; up to `mixMost` batches at once)
+  food: {
+    kibble: { fish: ["common", 20], needs: { seeds: 1 }, makes: 5 },
+    berry_mash: { fish: ["basic", 10], needs: { wild_berries: 1 }, makes: 5 },
+    apple_crunch: { fish: ["uncommon", 10], needs: { wild_apple: 1 }, makes: 5 },
+    honey_treat: { fish: ["rare", 10], needs: { honeycomb: 1 }, makes: 5 }
+  },
+  mixMost: 99,
+  foodMost: 999
+  // meals kept at most, of all kinds together
+};
+
+// js/data/tuning/smithy.js
+var smithy = {
+  // a roll again at the grindstone: coins by the equipment's rarity, and a material of its own for each rarity
+  reroll: {
+    coins: { common: 400, basic: 600, uncommon: 1e3, rare: 1800, superior: 2500, event: 2500 },
+    needs: {
+      common: { cobblestone: 1 },
+      basic: { tin_ore: 1 },
+      uncommon: { copper_ore: 1 },
+      rare: { obsidian_shard: 1 },
+      superior: { gold_nugget: 1 },
+      event: { gold_nugget: 1 }
+    }
+  },
+  // Smelting an equipment in the furnace: `base` materials, and one more for each point of a game at the fire (one of
+  // three at random, each scored 0 to `rounds`; `hard` makes it harder by the equipment's rarity). Each material is drawn from `pool`, its tier by `odds` (per cent, by the equipment's rarity).
+  smelt: {
+    base: 1,
+    rounds: 3,
+    // (js/ui/smeltgames.js: how much harder each game is, 0 to 1)
+    hard: { common: 0, basic: 0.2, uncommon: 0.4, rare: 0.6, superior: 0.8, event: 0.8 },
+    pool: {
+      junk: ["cobblestone", "gravel"],
+      uncommon: ["coal", "copper_ore", "iron_ore", "tin_ore"],
+      rare: ["gold_nugget", "obsidian_shard"],
+      epic: ["ruby", "sapphire", "emerald"]
+    },
+    odds: {
+      common: { junk: 60, uncommon: 35, rare: 5 },
+      basic: { junk: 45, uncommon: 45, rare: 10 },
+      uncommon: { junk: 25, uncommon: 53, rare: 20, epic: 2 },
+      rare: { junk: 10, uncommon: 45, rare: 38, epic: 7 },
+      superior: { uncommon: 35, rare: 50, epic: 15 },
+      event: { uncommon: 35, rare: 50, epic: 15 }
+    }
+  }
+};
+
+// js/data/tuning/jeweler.js
+var jeweler = {
+  polish: {
+    // a polished gem: one rough gem and coins
+    cut_quartz: { from: "quartz", coins: 500 },
+    cut_amber: { from: "amber", coins: 500 },
+    cut_ruby: { from: "ruby", coins: 1500 },
+    cut_sapphire: { from: "sapphire", coins: 1500 },
+    cut_emerald: { from: "emerald", coins: 1500 },
+    cut_amethyst: { from: "amethyst", coins: 1500 }
+  },
+  polishMost: 99,
+  // at one go
+  // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
+  // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
+  jewels: {
+    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_nugget: 3 } },
+    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_nugget: 3 } },
+    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_nugget: 5 } },
+    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_nugget: 5 } },
+    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_nugget: 5 } },
+    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_nugget: 5 } }
+  },
+  // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
+  // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is
+  // decoration for now (the user's word): not made, not worn.
+  wear: {
+    quartz_bracelet: { coinPct: 3 },
+    // more coins from fights and the Farm
+    amber_amulet: { xpPct: 3 },
+    // more XP
+    ruby_ring: { dmgPct: 5 },
+    // more damage in every fight
+    sapphire_pendant: { hpPct: 5 },
+    // more health for every creature
+    emerald_brooch: { rarePct: 5 },
+    // rarer fish (as the Tide Pearl's)
+    amethyst_studs: { sellPct: 5 }
+    // more coins for fish sold
+  }
+};
+
 // js/data/tuning/forest.js
 var forest = {
   respawnMs: 5 * 60 * 1e3,
@@ -545,8 +681,8 @@ var T = {
   roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
   // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
-  seenMax: 64,
-  // how many opened places a save keeps (there are fewer than that)
+  seenMax: 160,
+  // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
   trade,
   market,
   attach: { matchPct: 150 },
@@ -635,11 +771,15 @@ var T = {
   // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
   // in steps of five) and one material of the item's element (any material for one that fits every
   // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
-  // Charm adds to it. A try that fails costs what was paid, and the item keeps its +.
+  // Charm adds to it. A try that fails costs what was paid, and the item keeps its +. That is at the
+  // blacksmith's anvil; at the Forge (open sooner) a try for +2 and up has `forgeLess` points less, never
+  // under `forgeLeast` (+1 always works).
   // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
   upgrade: {
     charm: "forge_charm",
     charmPct: 15,
+    forgeLess: 15,
+    forgeLeast: 5,
     max: 10,
     pct: { equipment: 15, blessing: 4 },
     first: 100,
@@ -652,6 +792,10 @@ var T = {
   forage,
   merchants,
   casino,
+  clothes,
+  pets,
+  smithy,
+  jeweler,
   advent,
   stage: {
     start: 0.88,
@@ -734,19 +878,17 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 }
+    unlocks: { beginner: 4, forest: 5, clothes: 6, forge: 7, petshop: 8, advanced: 10, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
   // however far you are, and a rare one with no XP yet is still worth a good deal.
   feed: { bonusXp: 100, farmWins: 6, rarityXp: { common: 100, basic: 200, uncommon: 400, rare: 800, superior: 1600, epic: 3200, event: 1600 } },
-  // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
-  // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
-  // number, made from the game's seed.
+  // What other players see of you (a look's hair and colours: js/data/looks.js). A player who has not
+  // chosen a name is one of `words` and a number, made from the game's seed.
   profile: {
     nameMin: 2,
     nameMax: 14,
-    looks: ["teal", "red", "blue", "green", "purple", "gold"],
     auraMs: 60 * 60 * 1e3,
     // a player who found a treasure is in a fire of gold this long (it can be turned off)
     words: ["Fox", "Otter", "Boar", "Hawk", "Owl", "Crab", "Frog", "Mole", "Badger", "Pike", "Moth", "Toad", "Bat", "Swift", "Beetle", "Turtle"]
@@ -808,6 +950,7 @@ var wild = (source, type, rarity) => (id, name) => {
   const { element, ...m } = material(id, name, null, rarity, source);
   return { ...m, type, wild: true };
 };
+var made = (type, rarity) => (id, name) => ({ ...wild("jeweler", type, rarity)(id, name), made: true });
 var fish = (id, name, rarity, price) => ({ id, kind: "fish", name, element: "water", rarity, price, ...ranged({}) });
 var riverFish = (id, name, rarity, price) => ({ ...fish(id, name, rarity, price), water: "river" });
 var runCreature = (...args) => ({ ...creature(...args), run: true });
@@ -2714,6 +2857,20 @@ var LIST = [
   wild("river", "wood", "rare")("bog_oak", "Bog Oak"),
   wild("river", "animal", "rare")("beaver_tooth", "Beaver Tooth"),
   wild("river", "magic", "epic")("naiad_tear", "Naiad Tear"),
+  // the jeweler's (0.46.x): gems polished, and jewellery made of them and gold (pictures drawn by hand: tools/art/jewels.py)
+  made("gem", "rare")("cut_quartz", "Cut Quartz"),
+  made("gem", "rare")("cut_amber", "Cut Amber"),
+  made("gem", "epic")("cut_ruby", "Cut Ruby"),
+  made("gem", "epic")("cut_sapphire", "Cut Sapphire"),
+  made("gem", "epic")("cut_emerald", "Cut Emerald"),
+  made("gem", "epic")("cut_amethyst", "Cut Amethyst"),
+  made("gem", "rare")("quartz_bracelet", "Quartz Bracelet"),
+  made("gem", "rare")("amber_amulet", "Amber Amulet"),
+  made("gem", "epic")("ruby_ring", "Ruby Ring"),
+  made("gem", "epic")("sapphire_pendant", "Sapphire Pendant"),
+  made("gem", "epic")("emerald_brooch", "Emerald Brooch"),
+  made("gem", "epic")("amethyst_studs", "Amethyst Studs"),
+  made("gem", "epic")("jewel_crown", "Jewelled Crown"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
   treasure("meteorite_fragment", "Meteorite Shard", 1e6, "rock", "stone"),
   treasure("ancient_coin", "Ancient Coin", 1e6, "rock", "metal"),
@@ -3086,6 +3243,131 @@ var LIST = [
 var CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));
 var CARD_IDS = LIST.map((c) => c.id);
 
+// js/data/looks.js
+var HAIRS = {
+  short: "Short",
+  bob: "Round",
+  long: "Long",
+  buzz: "Buzz cut",
+  hood: "Hood",
+  pony: "Ponytail",
+  spiky: "Spiky",
+  curly: "Curly",
+  buns: "Buns",
+  braids: "Braids",
+  pigtails: "Pigtails",
+  topknot: "Top knot",
+  afro: "Afro",
+  mohawk: "Mohawk"
+};
+var FREE_HAIRS = ["short"];
+var HAIR_COLOURS = {
+  brown: ["#a06a3c", "#74462a", "#4c2c1e"],
+  black: ["#565470", "#34324a", "#211f33"],
+  blond: ["#ffe58a", "#e8b84a", "#b07f2c"],
+  ginger: ["#f79a4e", "#d0622a", "#94401c"],
+  sandy: ["#ecc893", "#c49a5e", "#87643a"],
+  auburn: ["#c46a4e", "#8e3e2c", "#5c241a"],
+  ash: ["#c4c4d0", "#8e8ea2", "#5c5c70"],
+  white: ["#ffffff", "#d3d8ea", "#989fc0"],
+  pink: ["#ffb3d2", "#ec74a8", "#b04580"],
+  cherry: ["#ff7a7a", "#d02a3a", "#861a2a"],
+  violet: ["#d0a2ff", "#9a5ae0", "#5e2f9e"],
+  sky: ["#8cc8ff", "#4a86dc", "#2d559e"],
+  ocean: ["#7ae0d8", "#2fa0a8", "#1a5f6e"],
+  mint: ["#a2e08a", "#58a858", "#2f6d48"]
+};
+var BODIES = { normal: "Usual", tall: "Tall" };
+var SKINS = {
+  light: ["#f4cfa6", "#dba67c", "#eda58a"],
+  fair: ["#ffe0c4", "#e8b494", "#f5a59a"],
+  tan: ["#d9a06a", "#b87c4a", "#d08058"],
+  brown: ["#a8693f", "#84492a", "#a85a3a"],
+  dark: ["#8c5a3c", "#683f29", "#994f3c"]
+};
+var CLOTHS = {
+  teal: ["#6fd0c8", "#2f8a8a", "#1a5a62"],
+  red: ["#f0704a", "#c8382a", "#7a1c1c"],
+  blue: ["#6fb0ff", "#2f6fc8", "#1b3f86"],
+  green: ["#8fd066", "#4a9a3a", "#245c2a"],
+  purple: ["#b08ae0", "#7a4fb0", "#3d2a6b"],
+  gold: ["#ffd76b", "#d9a52c", "#8a5f12"],
+  cream: ["#fff6dd", "#e9dcb8", "#b9a67c"],
+  grey: ["#8f93b5", "#5f6388", "#3d3f60"],
+  white: ["#ffffff", "#e2e4ee", "#aeb2c6"],
+  black: ["#4a4858", "#2a2834", "#16141c"]
+};
+var HAT_NEEDS = { crown: "sunken_crown" };
+var CAPES = {
+  striped: { name: "Striped cape", cloth: ["#f0704a", "#c8382a", "#7a1c1c"] },
+  trimmed: { name: "Gold-trimmed cape", cloth: ["#4c8a6a", "#24543f", "#143226"] },
+  starry: { name: "Starry cape", cloth: ["#5468d0", "#2b3590", "#191f5c"] },
+  royal: { name: "Royal cape", cloth: ["#e2465a", "#a81c34", "#6a1024"] },
+  leafy: { name: "Leaf cape", cloth: ["#8fd066", "#4a9a3a", "#245c2a"] },
+  flame: { name: "Flame cape", cloth: ["#f0704a", "#c8382a", "#6a1410"] },
+  blossom: { name: "Blossom cape", cloth: ["#ffc6dc", "#ef8ab4", "#b8507e"] },
+  butterfly: { name: "Butterfly cape", cloth: ["#ffb04a", "#f07a1a", "#a84a10"] },
+  tropical: { name: "Palm cape", cloth: ["#9ae6ff", "#4ab4e8", "#2a6fb8"] },
+  mermaid: { name: "Mermaid cape", cloth: ["#9ef0e0", "#40b8c0", "#2a6a9e"] },
+  cowprint: { name: "Cow cape", cloth: ["#ffffff", "#e2e4ee", "#aeb2c6"] },
+  maple: { name: "Maple cape", cloth: ["#b0464e", "#7e2a36", "#4c1624"] },
+  owl: { name: "Owl cape", cloth: ["#b08a60", "#806040", "#503a26"] },
+  snowflake: { name: "Snowflake cape", cloth: ["#8cc8ff", "#4a86dc", "#2d559e"] },
+  aurora: { name: "Aurora cape", cloth: ["#3a4a8a", "#232c5e", "#141a3a"] },
+  melody: { name: "Music cape", cloth: ["#4a4858", "#2a2834", "#16141c"] },
+  checker: { name: "Checkered cape", cloth: ["#ffffff", "#dfe2ee", "#a9aec4"] },
+  rainbow: { name: "Rainbow cape", cloth: ["#ff7a6a", "#e0383a", "#a01c2a"] },
+  polka: { name: "Polka-dot cape", cloth: ["#ff8ac0", "#e04c98", "#9a2a68"] },
+  galaxy: { name: "Galaxy cape", cloth: ["#5a4aa8", "#2e2266", "#170f3a"] },
+  tiger: { name: "Tiger cape", cloth: ["#ffb850", "#e87a1c", "#9a4a10"] },
+  waves: { name: "Wave cape", cloth: ["#6fb8ff", "#2f72c8", "#1b3f86"] },
+  storm: { name: "Storm cape", cloth: ["#9a9ec0", "#5f6388", "#34365a"] },
+  peacock: { name: "Peacock cape", cloth: ["#5ed0a0", "#1f8a6a", "#0f4f40"] },
+  patchwork: { name: "Patchwork cape", cloth: ["#e8c890", "#c49a5e", "#7a5a34"] },
+  hearts: { name: "Heart cape", cloth: ["#fff6dd", "#ecdcbc", "#b9a67c"] },
+  sunset: { name: "Sunset cape", cloth: ["#ffe08a", "#ffc040", "#d08a20"] },
+  superhero: { name: "Hero cape", cloth: ["#ff6a5a", "#d82a2a", "#801418"] }
+};
+var TOPS = {
+  breton: { name: "Striped shirt", cloth: ["#ffffff", "#e6e6ee", "#b8bccc"] },
+  sailor: { name: "Sailor top", cloth: ["#ffffff", "#e6e6ee", "#b8bccc"] },
+  tux: { name: "Tuxedo", cloth: ["#565470", "#34324a", "#211f33"] },
+  argyle: { name: "Argyle vest", cloth: ["#b8d4ff", "#7aa0e8", "#4a6ab8"] },
+  raincoat: { name: "Raincoat", cloth: ["#fff3a8", "#ffd24a", "#d0961c"] },
+  daisy: { name: "Daisy blouse", cloth: ["#c8f5d8", "#86d8a8", "#4a9a70"] },
+  hawaiian: { name: "Hawaiian shirt", cloth: ["#ff8a5a", "#e8503a", "#a02a2a"] },
+  tanktop: { name: "Tank top", cloth: ["#9ef0e0", "#4cc8b8", "#2a8a86"] },
+  swimring: { name: "Duck float", cloth: ["#8cd8ff", "#4aa8e8", "#2a6fb8"] },
+  jersey: { name: "Football jersey", cloth: ["#ff7a7a", "#d02a3a", "#861a2a"] },
+  rainjacket: { name: "Rain jacket", cloth: ["#fff08a", "#f0c420", "#b08410"] },
+  jacko: { name: "Pumpkin sweater", cloth: ["#ffb050", "#e8761e", "#a84a14"] },
+  cardigan: { name: "Cardigan", cloth: ["#f0c866", "#c8922c", "#8a5f12"] },
+  nordic: { name: "Nordic sweater", cloth: ["#f0605a", "#c0283a", "#7a1424"] },
+  puffer: { name: "Puffer jacket", cloth: ["#c8a0ff", "#8a5ae0", "#5a30a8"] },
+  scarfcoat: { name: "Winter coat", cloth: ["#8f93b5", "#5f6388", "#3d3f60"] },
+  kitty: { name: "Kitty sweater", cloth: ["#ffc8e0", "#f088b8", "#b8508a"] },
+  hoodie: { name: "Hoodie", cloth: ["#ffe27a", "#e8ae30", "#9a6a18"] },
+  overalls: { name: "Overalls", cloth: ["#f0704a", "#c8382a", "#7a1c1c"] },
+  varsity: { name: "Varsity jacket", cloth: ["#5aa878", "#2f7a50", "#1a4a30"] },
+  plaid: { name: "Plaid shirt", cloth: ["#f06a5a", "#c8302a", "#7a1a1a"] },
+  labcoat: { name: "Lab coat", cloth: ["#ffffff", "#e2e4ee", "#aeb2c6"] },
+  tabard: { name: "Knight tabard", cloth: ["#6fa0f0", "#3460b8", "#1e3a78"] },
+  bomber: { name: "Bomber jacket", cloth: ["#c88a58", "#8e5432", "#5a301a"] },
+  waistcoat: { name: "Waistcoat", cloth: ["#e2f0ff", "#b0cce8", "#7090b8"] },
+  apron: { name: "Smith\u2019s apron", cloth: ["#fff6dd", "#e9dcb8", "#b9a67c"] },
+  chef: { name: "Chef jacket", cloth: ["#ffffff", "#e2e4ee", "#aeb2c6"] },
+  armour: { name: "Armour", cloth: ["#f0704a", "#c8382a", "#7a1c1c"] },
+  kimono: { name: "Kimono", cloth: ["#7a8ad8", "#3a4a9a", "#202a60"] },
+  bandtee: { name: "Band tee", cloth: ["#5a5868", "#34323e", "#1c1a24"] }
+};
+var BOOTS = ["leather", ...Object.keys(CLOTHS).map((c) => `${c}boots`)];
+var ACCESSORIES = {
+  face: { roundglasses: "Round glasses", shades: "Sunglasses", mask: "Masquerade mask", snorkel: "Snorkel" },
+  neck: { scarf: "Knitted scarf", bowtie: "Bow tie", pearls: "Pearl necklace", medal: "Gold medal", neckerchief: "Neckerchief" },
+  back: { angelwings: "Angel wings", batwings: "Bat wings", quiver: "Quiver of arrows", backpacksmall: "Small daypack", backpack: "Backpack", backpackbig: "Hiking pack", guitar: "Guitar" }
+};
+var OLD_CLOAKS = ["teal", "red", "blue", "green", "purple", "gold"];
+
 // js/game/rng.js
 function hashSeed(...parts) {
   const s = parts.join("|");
@@ -3100,22 +3382,6 @@ function hashSeed(...parts) {
   h = Math.imul(h, 3266489909);
   h ^= h >>> 16;
   return h >>> 0;
-}
-
-// js/game/profile.js
-var isLook = (look) => T.profile.looks.includes(look);
-function defaultProfile(seed) {
-  const h = hashSeed("profile", seed);
-  const { words, looks } = T.profile;
-  return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: looks[(h >>> 20) % looks.length] };
-}
-function profileOf(save) {
-  const made = defaultProfile(save.seed);
-  const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
-  if (save.hat) out.hat = save.hat;
-  if (save.aura && save.settings?.aura !== "off") out.aura = save.aura;
-  if (save.casino?.drink) out.drink = { ...save.casino.drink };
-  return out;
 }
 
 // js/game/cards.js
@@ -3166,6 +3432,81 @@ function coinsOf(card) {
   if (CARDS[card.id].kind === "fish" || CARDS[card.id].kind === "treasure") return CARDS[card.id].price;
   const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1) * (m.rarityTimes[CARDS[card.id].rarity] ?? 1);
   return Math.max(m.step, Math.round(coins / m.step) * m.step);
+}
+
+// js/game/pets.js
+var isFed = (save, id, now) => {
+  const x = save.pets?.have?.[id];
+  return !!x && x.fedAt > 0 && now - x.fedAt < T.pets.fedMs;
+};
+var isGrown = (save, id) => (save.pets?.have?.[id]?.days || 0) >= T.pets.growDays;
+var following = (save) => save.pets?.with && save.pets.have[save.pets.with] ? save.pets.with : null;
+function petWord(save, now) {
+  const id = following(save);
+  if (!id) return null;
+  const tag = save.pets.have[id].tag;
+  return `${id}.${isGrown(save, id) ? "g" : "b"}.${isFed(save, id, now) ? "f" : "h"}${tag ? `.${tag}` : ""}`;
+}
+
+// js/game/profile.js
+var PARTS = {
+  hair: Object.keys(HAIRS),
+  hairc: Object.keys(HAIR_COLOURS),
+  skin: Object.keys(SKINS),
+  top: [...Object.keys(CLOTHS), ...Object.keys(TOPS)],
+  pants: Object.keys(CLOTHS),
+  cape: ["none", ...Object.keys(CLOTHS), ...Object.keys(CAPES)],
+  boots: BOOTS,
+  face: ["none", ...Object.keys(ACCESSORIES.face)],
+  neck: ["none", ...Object.keys(ACCESSORIES.neck)],
+  back: ["none", ...Object.keys(ACCESSORIES.back)],
+  jewel: ["none", ...Object.keys(T.jeweler.wear)]
+  // (one piece of the jeweler's worn: js/data/hero-jewels.js)
+};
+var KEYS = Object.keys(PARTS);
+var LATER = { boots: "leather", face: "none", neck: "none", back: "none", jewel: "none" };
+var FIRST = KEYS.filter((k) => !Object.hasOwn(LATER, k));
+var BEFORE_JEWELS = KEYS.filter((k) => k !== "jewel");
+var writeLook = (parts) => (Object.keys(LATER).every((k) => (parts[k] || LATER[k]) === LATER[k]) ? FIRST : (parts.jewel || "none") === "none" ? BEFORE_JEWELS : KEYS).map((k) => parts[k] || LATER[k]).join(".") + (parts.body === "tall" ? ".tall" : "");
+var OLD_HAIR_COLOURS = { blue: "sky", green: "mint" };
+function readLook(look) {
+  if (typeof look !== "string" || look.length > 160) return null;
+  if (OLD_CLOAKS.includes(look)) return { hair: "hood", hairc: "brown", skin: "light", top: "cream", pants: "grey", cape: look, ...LATER, body: "normal" };
+  const words = look.split(".").map((w, i) => i === 1 && OLD_HAIR_COLOURS[w] || w);
+  const body = [FIRST, BEFORE_JEWELS, KEYS].some((k) => words.length === k.length + 1) && words.at(-1) === "tall" && Object.hasOwn(BODIES, "tall") ? words.pop() : "normal";
+  const keys = [FIRST, BEFORE_JEWELS, KEYS].find((k) => k.length === words.length) || KEYS;
+  if (words.length !== keys.length || !keys.every((k, i) => PARTS[k].includes(words[i]))) return null;
+  if (keys === KEYS && words[KEYS.indexOf("jewel")] === "none") return null;
+  return { ...LATER, ...Object.fromEntries(keys.map((k, i) => [k, words[i]])), body };
+}
+var isLook = (look) => readLook(look) !== null;
+function jewelOf(save) {
+  const id = readLook(save.profile?.look)?.jewel;
+  return id && id !== "none" && (save.stacks?.[id] || 0) > 0 ? id : null;
+}
+var needs = (save, hat) => HAT_NEEDS[hat] && !Object.values(save.cards || {}).some((c) => c.id === HAT_NEEDS[hat]) ? HAT_NEEDS[hat] : null;
+var PLAIN_LOOK = writeLook(readLook(OLD_CLOAKS[0]));
+var BORN = { hair: FREE_HAIRS, hairc: ["brown", "black", "blond", "ginger", "brown", "black", "sandy", "auburn"], top: ["cream", "cream", "green", "red", "blue", "grey"], pants: ["grey", "blue", "grey"] };
+function defaultProfile(seed) {
+  const h = hashSeed("profile", seed);
+  const { words } = T.profile;
+  return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: madeLook(seed, OLD_CLOAKS[(h >>> 20) % OLD_CLOAKS.length]) };
+}
+function madeLook(seed, cape) {
+  const pick = (k, from) => from[hashSeed("look", k, seed) % from.length];
+  return writeLook({ hair: pick("hair", BORN.hair), hairc: pick("hairc", BORN.hairc), skin: pick("skin", PARTS.skin), top: pick("top", BORN.top.filter((c) => c !== cape)), pants: pick("pants", BORN.pants), cape });
+}
+function profileOf(save, now = Date.now()) {
+  const made2 = defaultProfile(save.seed);
+  const own = save.profile?.look;
+  const out = { name: save.profile?.name || made2.name, look: OLD_CLOAKS.includes(own) ? madeLook(save.seed, own) : isLook(own) ? own : made2.look };
+  if (readLook(out.look).jewel !== "none" && !jewelOf(save)) out.look = writeLook({ ...readLook(out.look), jewel: "none" });
+  if (save.hat && !needs(save, save.hat)) out.hat = save.hat;
+  if (save.aura && save.settings?.aura !== "off") out.aura = save.aura;
+  if (save.casino?.drink) out.drink = { ...save.casino.drink };
+  const animal = petWord(save, now);
+  if (animal) out.animal = animal;
+  return out;
 }
 
 // js/game/cardrows.js
@@ -3252,13 +3593,18 @@ async function adminLook({ user, verified, days, now, db }) {
   const { bags, ...rest } = raw;
   return { status: 200, body: {
     ...rest,
-    players: raw.players.map(({ user: id, seed, profile, ...p }) => ({
-      ...p,
-      name: profileOf({ seed, profile }).name,
-      me: id === user,
-      worth: worth.get(id) || 0,
-      stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0)
-    })),
+    players: raw.players.map(({ user: id, seed, profile, ...p }) => {
+      const { name, look } = profileOf({ seed, profile });
+      return {
+        ...p,
+        name,
+        look,
+        me: id === user,
+        // (the look: what they wear, admin/clothes.js)
+        worth: worth.get(id) || 0,
+        stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0)
+      };
+    }),
     odd: raw.odd.map(([k, day, id, v, usual]) => [k, day, who(id), v, usual]),
     mostPacks: raw.mostPacks && [raw.mostPacks[0], who(raw.mostPacks[1]), raw.mostPacks[2]],
     stages: raw.stages.map(([id, ...s]) => [who(id), ...s]),

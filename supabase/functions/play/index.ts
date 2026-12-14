@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"fac88a973bafdee3bb6ef46542a5fd82f8aa218499a3fc8753175df8ed0fa7d1","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/merchant-spots.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/river.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/stages.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"273ab9d9de9f361a47ca5f280e8f78bdff29eb91fa86ecca9cc96fbbd94ceb98","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -461,6 +461,142 @@ var casino = {
   }
 };
 
+// js/data/tuning/clothes.js
+var clothes = {
+  // one price for each kind (js/data/looks.js kindOf): every hat the same, every cape, every top, every hairstyle, every dye
+  prices: { hat: 4e3, cape: 6e3, top: 3e3, hair: 2e3, hairc: 1500, boots: 500, face: 3e3, neck: 3e3, back: 5e3 },
+  // the stands whose things change each week (Monday, 00:00 UTC), of each kind (js/data/looks.js WEEKLY)
+  weekly: { hat: 4, cape: 2, top: 2 },
+  season: 12,
+  // the season's stands in the back room: a season with more things takes turns, week by week
+  // each day (00:00 UTC) this many things on the stands that the player has not got are cheaper by `off`
+  sale: { stands: 3, off: 0.2 },
+  // looks kept to put on at once at the shop's mirror: `free` of them, more bought one at a time up to `most`, at `price` each
+  outfits: { free: 1, most: 5, price: 5e3 }
+};
+
+// js/data/tuning/pets.js
+var pets = {
+  price: 1e4,
+  // a pet (the special ones are not sold: js/game/pets.js EARNED_PETS)
+  tagPrice: 5e3,
+  // a tag of a kind: the player's for good, put on any pet
+  foodPrice: 200,
+  // a meal of pet food
+  // the % more a tag gives (as the treasures' bonuses, js/data/tuning/fishing.js treasureBonus, which give 10)
+  bonus: { baby: 3, grown: 6 },
+  // the tags there are, and the bonus each is (the treasures' words: js/game/event.js treasurePct adds the pet's)
+  tags: { coin: "coinPct", xp: "xpPct", rare: "rarePct", auto: "autoPct", sell: "sellPct", forage: "foragePct", dmg: "dmgPct", hp: "hpPct" },
+  fedMs: 24 * 60 * 60 * 1e3,
+  // a meal keeps a pet fed this long
+  growDays: 7,
+  // the meals there are, the best first: a hungry pet eats the best the player has ('plain': the shop's sacks; the rest made
+  // at the table, `food` below)
+  meals: ["honey_treat", "apple_crunch", "berry_mash", "kibble", "plain"],
+  // once a day (UTC) the pet following the player may be patted: it brings a wild material of `material`'s rarities or a pack
+  // (`odds`: weights), by the last meal it ate: the better the food, the rarer (no coins: the user's word). A pack is one of
+  // `packs` (weights: each pack as likely as its mutated version; no Materials packs, the user's word).
+  gift: {
+    plain: { odds: { material: 95, pack: 5 }, material: ["junk", "uncommon"], packs: { beginner: 1, mutated_beginner: 1 } },
+    kibble: { odds: { material: 90, pack: 10 }, material: ["uncommon"], packs: { beginner: 1, mutated_beginner: 1 } },
+    berry_mash: { odds: { material: 85, pack: 15 }, material: ["uncommon", "rare"], packs: { advanced: 1, mutated_advanced: 1 } },
+    apple_crunch: { odds: { material: 80, pack: 20 }, material: ["rare"], packs: { advanced: 1, mutated_advanced: 1 } },
+    honey_treat: { odds: { material: 75, pack: 25 }, material: ["rare", "epic"], packs: { advanced: 2, mutated_advanced: 2, epic: 1, mutated_epic: 1 } }
+  },
+  // pet food made at the shop's table: fish of a rarity (any water), [rarity, how many] (ten times what it was: the user's
+  // word, the gifts being rarer), other cards, and the meals it makes (5 each: the user's word)
+  // (a batch; up to `mixMost` batches at once)
+  food: {
+    kibble: { fish: ["common", 20], needs: { seeds: 1 }, makes: 5 },
+    berry_mash: { fish: ["basic", 10], needs: { wild_berries: 1 }, makes: 5 },
+    apple_crunch: { fish: ["uncommon", 10], needs: { wild_apple: 1 }, makes: 5 },
+    honey_treat: { fish: ["rare", 10], needs: { honeycomb: 1 }, makes: 5 }
+  },
+  mixMost: 99,
+  foodMost: 999
+  // meals kept at most, of all kinds together
+};
+
+// js/data/tuning/smithy.js
+var smithy = {
+  // a roll again at the grindstone: coins by the equipment's rarity, and a material of its own for each rarity
+  reroll: {
+    coins: { common: 400, basic: 600, uncommon: 1e3, rare: 1800, superior: 2500, event: 2500 },
+    needs: {
+      common: { cobblestone: 1 },
+      basic: { tin_ore: 1 },
+      uncommon: { copper_ore: 1 },
+      rare: { obsidian_shard: 1 },
+      superior: { gold_nugget: 1 },
+      event: { gold_nugget: 1 }
+    }
+  },
+  // Smelting an equipment in the furnace: `base` materials, and one more for each point of a game at the fire (one of
+  // three at random, each scored 0 to `rounds`; `hard` makes it harder by the equipment's rarity). Each material is drawn from `pool`, its tier by `odds` (per cent, by the equipment's rarity).
+  smelt: {
+    base: 1,
+    rounds: 3,
+    // (js/ui/smeltgames.js: how much harder each game is, 0 to 1)
+    hard: { common: 0, basic: 0.2, uncommon: 0.4, rare: 0.6, superior: 0.8, event: 0.8 },
+    pool: {
+      junk: ["cobblestone", "gravel"],
+      uncommon: ["coal", "copper_ore", "iron_ore", "tin_ore"],
+      rare: ["gold_nugget", "obsidian_shard"],
+      epic: ["ruby", "sapphire", "emerald"]
+    },
+    odds: {
+      common: { junk: 60, uncommon: 35, rare: 5 },
+      basic: { junk: 45, uncommon: 45, rare: 10 },
+      uncommon: { junk: 25, uncommon: 53, rare: 20, epic: 2 },
+      rare: { junk: 10, uncommon: 45, rare: 38, epic: 7 },
+      superior: { uncommon: 35, rare: 50, epic: 15 },
+      event: { uncommon: 35, rare: 50, epic: 15 }
+    }
+  }
+};
+
+// js/data/tuning/jeweler.js
+var jeweler = {
+  polish: {
+    // a polished gem: one rough gem and coins
+    cut_quartz: { from: "quartz", coins: 500 },
+    cut_amber: { from: "amber", coins: 500 },
+    cut_ruby: { from: "ruby", coins: 1500 },
+    cut_sapphire: { from: "sapphire", coins: 1500 },
+    cut_emerald: { from: "emerald", coins: 1500 },
+    cut_amethyst: { from: "amethyst", coins: 1500 }
+  },
+  polishMost: 99,
+  // at one go
+  // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
+  // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
+  jewels: {
+    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_nugget: 3 } },
+    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_nugget: 3 } },
+    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_nugget: 5 } },
+    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_nugget: 5 } },
+    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_nugget: 5 } },
+    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_nugget: 5 } }
+  },
+  // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
+  // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is
+  // decoration for now (the user's word): not made, not worn.
+  wear: {
+    quartz_bracelet: { coinPct: 3 },
+    // more coins from fights and the Farm
+    amber_amulet: { xpPct: 3 },
+    // more XP
+    ruby_ring: { dmgPct: 5 },
+    // more damage in every fight
+    sapphire_pendant: { hpPct: 5 },
+    // more health for every creature
+    emerald_brooch: { rarePct: 5 },
+    // rarer fish (as the Tide Pearl's)
+    amethyst_studs: { sellPct: 5 }
+    // more coins for fish sold
+  }
+};
+
 // js/data/tuning/forest.js
 var forest = {
   respawnMs: 5 * 60 * 1e3,
@@ -545,8 +681,8 @@ var T = {
   roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
   // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
-  seenMax: 64,
-  // how many opened places a save keeps (there are fewer than that)
+  seenMax: 160,
+  // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
   trade,
   market,
   attach: { matchPct: 150 },
@@ -635,11 +771,15 @@ var T = {
   // `pct` of the rolled stat. A try costs coins (`coins` x the + it goes for x its rarity's `rarityTimes`,
   // in steps of five) and one material of the item's element (any material for one that fits every
   // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
-  // Charm adds to it. A try that fails costs what was paid, and the item keeps its +.
+  // Charm adds to it. A try that fails costs what was paid, and the item keeps its +. That is at the
+  // blacksmith's anvil; at the Forge (open sooner) a try for +2 and up has `forgeLess` points less, never
+  // under `forgeLeast` (+1 always works).
   // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
   upgrade: {
     charm: "forge_charm",
     charmPct: 15,
+    forgeLess: 15,
+    forgeLeast: 5,
     max: 10,
     pct: { equipment: 15, blessing: 4 },
     first: 100,
@@ -652,6 +792,10 @@ var T = {
   forage,
   merchants,
   casino,
+  clothes,
+  pets,
+  smithy,
+  jeweler,
   advent,
   stage: {
     start: 0.88,
@@ -734,19 +878,17 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, advanced: 10, lake: 10, market: 10, forge: 15, casino: 20, epic: 20, nightshop: 20 }
+    unlocks: { beginner: 4, forest: 5, clothes: 6, forge: 7, petshop: 8, advanced: 10, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, epic: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
   // however far you are, and a rare one with no XP yet is still worth a good deal.
   feed: { bonusXp: 100, farmWins: 6, rarityXp: { common: 100, basic: 200, uncommon: 400, rare: 800, superior: 1600, epic: 3200, event: 1600 } },
-  // What other players see of you in the outpost. `looks` are the cloak colours there are pictures
-  // for (tools/art/world.py draws them). A player who has not chosen a name is one of `words` and a
-  // number, made from the game's seed.
+  // What other players see of you (a look's hair and colours: js/data/looks.js). A player who has not
+  // chosen a name is one of `words` and a number, made from the game's seed.
   profile: {
     nameMin: 2,
     nameMax: 14,
-    looks: ["teal", "red", "blue", "green", "purple", "gold"],
     auraMs: 60 * 60 * 1e3,
     // a player who found a treasure is in a fire of gold this long (it can be turned off)
     words: ["Fox", "Otter", "Boar", "Hawk", "Owl", "Crab", "Frog", "Mole", "Badger", "Pike", "Moth", "Toad", "Bat", "Swift", "Beetle", "Turtle"]
@@ -861,6 +1003,7 @@ var wild = (source, type, rarity) => (id, name) => {
   const { element, ...m } = material(id, name, null, rarity, source);
   return { ...m, type, wild: true };
 };
+var made = (type, rarity) => (id, name) => ({ ...wild("jeweler", type, rarity)(id, name), made: true });
 var fish = (id, name, rarity, price) => ({ id, kind: "fish", name, element: "water", rarity, price, ...ranged({}) });
 var riverFish = (id, name, rarity, price) => ({ ...fish(id, name, rarity, price), water: "river" });
 var runCreature = (...args) => ({ ...creature(...args), run: true });
@@ -2767,6 +2910,20 @@ var LIST = [
   wild("river", "wood", "rare")("bog_oak", "Bog Oak"),
   wild("river", "animal", "rare")("beaver_tooth", "Beaver Tooth"),
   wild("river", "magic", "epic")("naiad_tear", "Naiad Tear"),
+  // the jeweler's (0.46.x): gems polished, and jewellery made of them and gold (pictures drawn by hand: tools/art/jewels.py)
+  made("gem", "rare")("cut_quartz", "Cut Quartz"),
+  made("gem", "rare")("cut_amber", "Cut Amber"),
+  made("gem", "epic")("cut_ruby", "Cut Ruby"),
+  made("gem", "epic")("cut_sapphire", "Cut Sapphire"),
+  made("gem", "epic")("cut_emerald", "Cut Emerald"),
+  made("gem", "epic")("cut_amethyst", "Cut Amethyst"),
+  made("gem", "rare")("quartz_bracelet", "Quartz Bracelet"),
+  made("gem", "rare")("amber_amulet", "Amber Amulet"),
+  made("gem", "epic")("ruby_ring", "Ruby Ring"),
+  made("gem", "epic")("sapphire_pendant", "Sapphire Pendant"),
+  made("gem", "epic")("emerald_brooch", "Emerald Brooch"),
+  made("gem", "epic")("amethyst_studs", "Amethyst Studs"),
+  made("gem", "epic")("jewel_crown", "Jewelled Crown"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
   treasure("meteorite_fragment", "Meteorite Shard", 1e6, "rock", "stone"),
   treasure("ancient_coin", "Ancient Coin", 1e6, "rock", "metal"),
@@ -3283,9 +3440,10 @@ function exactStatsOf(card) {
 }
 var isUpgradable = (card) => ["equipment", "blessing"].includes(CARDS[card.id].kind);
 var upgradeOf = (card) => isUpgradable(card) && Number.isInteger(card.u) ? card.u : 0;
-function upgradeChance(to, charm = false) {
+function upgradeChance(to, charm = false, at = "anvil") {
   const U = T.upgrade;
-  const base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
+  let base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
+  if (at === "forge" && to > 1) base = Math.max(U.forgeLeast, base - U.forgeLess);
   return Math.min(100, base + (charm ? T.upgrade.charmPct : 0));
 }
 function upgradeCost(card) {
@@ -3453,6 +3611,1046 @@ function adventPackBefore(seed, dateKey) {
 var adventOpened = (save, year) => save.advent && save.advent.year === year ? save.advent.days : [];
 var adventDate = (dateKey, day) => `${dateKey.slice(0, 8)}${String(day).padStart(2, "0")}`;
 
+// js/data/looks.js
+var HAIRS = {
+  short: "Short",
+  bob: "Round",
+  long: "Long",
+  buzz: "Buzz cut",
+  hood: "Hood",
+  pony: "Ponytail",
+  spiky: "Spiky",
+  curly: "Curly",
+  buns: "Buns",
+  braids: "Braids",
+  pigtails: "Pigtails",
+  topknot: "Top knot",
+  afro: "Afro",
+  mohawk: "Mohawk"
+};
+var FREE_HAIRS = ["short"];
+var HAIR_COLOURS = {
+  brown: ["#a06a3c", "#74462a", "#4c2c1e"],
+  black: ["#565470", "#34324a", "#211f33"],
+  blond: ["#ffe58a", "#e8b84a", "#b07f2c"],
+  ginger: ["#f79a4e", "#d0622a", "#94401c"],
+  sandy: ["#ecc893", "#c49a5e", "#87643a"],
+  auburn: ["#c46a4e", "#8e3e2c", "#5c241a"],
+  ash: ["#c4c4d0", "#8e8ea2", "#5c5c70"],
+  white: ["#ffffff", "#d3d8ea", "#989fc0"],
+  pink: ["#ffb3d2", "#ec74a8", "#b04580"],
+  cherry: ["#ff7a7a", "#d02a3a", "#861a2a"],
+  violet: ["#d0a2ff", "#9a5ae0", "#5e2f9e"],
+  sky: ["#8cc8ff", "#4a86dc", "#2d559e"],
+  ocean: ["#7ae0d8", "#2fa0a8", "#1a5f6e"],
+  mint: ["#a2e08a", "#58a858", "#2f6d48"]
+};
+var DYES = { white: "White", pink: "Pink", cherry: "Cherry red", violet: "Violet", sky: "Sky blue", ocean: "Ocean", mint: "Mint" };
+var BODIES = { normal: "Usual", tall: "Tall" };
+var SKINS = {
+  light: ["#f4cfa6", "#dba67c", "#eda58a"],
+  fair: ["#ffe0c4", "#e8b494", "#f5a59a"],
+  tan: ["#d9a06a", "#b87c4a", "#d08058"],
+  brown: ["#a8693f", "#84492a", "#a85a3a"],
+  dark: ["#8c5a3c", "#683f29", "#994f3c"]
+};
+var CLOTHS = {
+  teal: ["#6fd0c8", "#2f8a8a", "#1a5a62"],
+  red: ["#f0704a", "#c8382a", "#7a1c1c"],
+  blue: ["#6fb0ff", "#2f6fc8", "#1b3f86"],
+  green: ["#8fd066", "#4a9a3a", "#245c2a"],
+  purple: ["#b08ae0", "#7a4fb0", "#3d2a6b"],
+  gold: ["#ffd76b", "#d9a52c", "#8a5f12"],
+  cream: ["#fff6dd", "#e9dcb8", "#b9a67c"],
+  grey: ["#8f93b5", "#5f6388", "#3d3f60"],
+  white: ["#ffffff", "#e2e4ee", "#aeb2c6"],
+  black: ["#4a4858", "#2a2834", "#16141c"]
+};
+var HAT_NAMES = {
+  santa: "Santa hat",
+  beanie: "Beanie",
+  straw: "Straw hat",
+  tophat: "Top hat",
+  wizard: "Wizard hat",
+  crown: "Crown",
+  cap: "Cap",
+  cowboy: "Cowboy hat",
+  viking: "Viking helmet",
+  flowers: "Flower crown",
+  beehat: "Bee beanie",
+  nest: "Bird\u2019s nest",
+  sunhat: "Sun hat",
+  melon: "Watermelon helmet",
+  nightcap: "Nightcap",
+  paperhat: "Paper hat",
+  witch: "Witch hat",
+  leafwreath: "Autumn wreath",
+  scarecrow: "Scarecrow hat",
+  earmuffs: "Earmuffs",
+  trapper: "Trapper hat",
+  antlers: "Reindeer antlers",
+  frostcrown: "Frost crown",
+  polarbear: "Polar bear hat",
+  laurel: "Laurel wreath",
+  spacehelmet: "Space helmet",
+  beret: "Beret",
+  bowler: "Bowler hat",
+  fedora: "Fedora",
+  tricorn: "Pirate hat",
+  toque: "Chef hat",
+  partyhat: "Party hat",
+  propeller: "Propeller cap",
+  bandana: "Bandana",
+  headphones: "Headphones",
+  halo: "Halo",
+  bunnyears: "Bunny ears",
+  froghat: "Frog hat",
+  fez: "Fez",
+  sombrero: "Sombrero",
+  jester: "Jester hat",
+  mushroom: "Mushroom hat",
+  miner: "Miner helmet",
+  captain: "Captain\u2019s cap",
+  bow: "Big bow",
+  goggles: "Goggles",
+  knight: "Knight helmet",
+  sharkhat: "Shark hat",
+  gradcap: "Graduation cap",
+  catears1: "Cat ears",
+  catears2: "Soft cat ears",
+  catears4: "Lynx ears",
+  catears5: "Black cat ears",
+  catears6: "Calico ears",
+  catears3: "Pink cat ears",
+  candlecrown: "Candle crown",
+  gingerhat: "Gingerbread hat",
+  treehat: "Christmas tree hat",
+  snowbeanie: "Snowflake beanie",
+  horns: "Devil horns"
+};
+var HAT_NEEDS = { crown: "sunken_crown" };
+var CAPES = {
+  striped: { name: "Striped cape", cloth: ["#f0704a", "#c8382a", "#7a1c1c"] },
+  trimmed: { name: "Gold-trimmed cape", cloth: ["#4c8a6a", "#24543f", "#143226"] },
+  starry: { name: "Starry cape", cloth: ["#5468d0", "#2b3590", "#191f5c"] },
+  royal: { name: "Royal cape", cloth: ["#e2465a", "#a81c34", "#6a1024"] },
+  leafy: { name: "Leaf cape", cloth: ["#8fd066", "#4a9a3a", "#245c2a"] },
+  flame: { name: "Flame cape", cloth: ["#f0704a", "#c8382a", "#6a1410"] },
+  blossom: { name: "Blossom cape", cloth: ["#ffc6dc", "#ef8ab4", "#b8507e"] },
+  butterfly: { name: "Butterfly cape", cloth: ["#ffb04a", "#f07a1a", "#a84a10"] },
+  tropical: { name: "Palm cape", cloth: ["#9ae6ff", "#4ab4e8", "#2a6fb8"] },
+  mermaid: { name: "Mermaid cape", cloth: ["#9ef0e0", "#40b8c0", "#2a6a9e"] },
+  cowprint: { name: "Cow cape", cloth: ["#ffffff", "#e2e4ee", "#aeb2c6"] },
+  maple: { name: "Maple cape", cloth: ["#b0464e", "#7e2a36", "#4c1624"] },
+  owl: { name: "Owl cape", cloth: ["#b08a60", "#806040", "#503a26"] },
+  snowflake: { name: "Snowflake cape", cloth: ["#8cc8ff", "#4a86dc", "#2d559e"] },
+  aurora: { name: "Aurora cape", cloth: ["#3a4a8a", "#232c5e", "#141a3a"] },
+  melody: { name: "Music cape", cloth: ["#4a4858", "#2a2834", "#16141c"] },
+  checker: { name: "Checkered cape", cloth: ["#ffffff", "#dfe2ee", "#a9aec4"] },
+  rainbow: { name: "Rainbow cape", cloth: ["#ff7a6a", "#e0383a", "#a01c2a"] },
+  polka: { name: "Polka-dot cape", cloth: ["#ff8ac0", "#e04c98", "#9a2a68"] },
+  galaxy: { name: "Galaxy cape", cloth: ["#5a4aa8", "#2e2266", "#170f3a"] },
+  tiger: { name: "Tiger cape", cloth: ["#ffb850", "#e87a1c", "#9a4a10"] },
+  waves: { name: "Wave cape", cloth: ["#6fb8ff", "#2f72c8", "#1b3f86"] },
+  storm: { name: "Storm cape", cloth: ["#9a9ec0", "#5f6388", "#34365a"] },
+  peacock: { name: "Peacock cape", cloth: ["#5ed0a0", "#1f8a6a", "#0f4f40"] },
+  patchwork: { name: "Patchwork cape", cloth: ["#e8c890", "#c49a5e", "#7a5a34"] },
+  hearts: { name: "Heart cape", cloth: ["#fff6dd", "#ecdcbc", "#b9a67c"] },
+  sunset: { name: "Sunset cape", cloth: ["#ffe08a", "#ffc040", "#d08a20"] },
+  superhero: { name: "Hero cape", cloth: ["#ff6a5a", "#d82a2a", "#801418"] }
+};
+var TOPS = {
+  breton: { name: "Striped shirt", cloth: ["#ffffff", "#e6e6ee", "#b8bccc"] },
+  sailor: { name: "Sailor top", cloth: ["#ffffff", "#e6e6ee", "#b8bccc"] },
+  tux: { name: "Tuxedo", cloth: ["#565470", "#34324a", "#211f33"] },
+  argyle: { name: "Argyle vest", cloth: ["#b8d4ff", "#7aa0e8", "#4a6ab8"] },
+  raincoat: { name: "Raincoat", cloth: ["#fff3a8", "#ffd24a", "#d0961c"] },
+  daisy: { name: "Daisy blouse", cloth: ["#c8f5d8", "#86d8a8", "#4a9a70"] },
+  hawaiian: { name: "Hawaiian shirt", cloth: ["#ff8a5a", "#e8503a", "#a02a2a"] },
+  tanktop: { name: "Tank top", cloth: ["#9ef0e0", "#4cc8b8", "#2a8a86"] },
+  swimring: { name: "Duck float", cloth: ["#8cd8ff", "#4aa8e8", "#2a6fb8"] },
+  jersey: { name: "Football jersey", cloth: ["#ff7a7a", "#d02a3a", "#861a2a"] },
+  rainjacket: { name: "Rain jacket", cloth: ["#fff08a", "#f0c420", "#b08410"] },
+  jacko: { name: "Pumpkin sweater", cloth: ["#ffb050", "#e8761e", "#a84a14"] },
+  cardigan: { name: "Cardigan", cloth: ["#f0c866", "#c8922c", "#8a5f12"] },
+  nordic: { name: "Nordic sweater", cloth: ["#f0605a", "#c0283a", "#7a1424"] },
+  puffer: { name: "Puffer jacket", cloth: ["#c8a0ff", "#8a5ae0", "#5a30a8"] },
+  scarfcoat: { name: "Winter coat", cloth: ["#8f93b5", "#5f6388", "#3d3f60"] },
+  kitty: { name: "Kitty sweater", cloth: ["#ffc8e0", "#f088b8", "#b8508a"] },
+  hoodie: { name: "Hoodie", cloth: ["#ffe27a", "#e8ae30", "#9a6a18"] },
+  overalls: { name: "Overalls", cloth: ["#f0704a", "#c8382a", "#7a1c1c"] },
+  varsity: { name: "Varsity jacket", cloth: ["#5aa878", "#2f7a50", "#1a4a30"] },
+  plaid: { name: "Plaid shirt", cloth: ["#f06a5a", "#c8302a", "#7a1a1a"] },
+  labcoat: { name: "Lab coat", cloth: ["#ffffff", "#e2e4ee", "#aeb2c6"] },
+  tabard: { name: "Knight tabard", cloth: ["#6fa0f0", "#3460b8", "#1e3a78"] },
+  bomber: { name: "Bomber jacket", cloth: ["#c88a58", "#8e5432", "#5a301a"] },
+  waistcoat: { name: "Waistcoat", cloth: ["#e2f0ff", "#b0cce8", "#7090b8"] },
+  apron: { name: "Smith\u2019s apron", cloth: ["#fff6dd", "#e9dcb8", "#b9a67c"] },
+  chef: { name: "Chef jacket", cloth: ["#ffffff", "#e2e4ee", "#aeb2c6"] },
+  armour: { name: "Armour", cloth: ["#f0704a", "#c8382a", "#7a1c1c"] },
+  kimono: { name: "Kimono", cloth: ["#7a8ad8", "#3a4a9a", "#202a60"] },
+  bandtee: { name: "Band tee", cloth: ["#5a5868", "#34323e", "#1c1a24"] }
+};
+var BOOTS = ["leather", ...Object.keys(CLOTHS).map((c) => `${c}boots`)];
+var ACCESSORIES = {
+  face: { roundglasses: "Round glasses", shades: "Sunglasses", mask: "Masquerade mask", snorkel: "Snorkel" },
+  neck: { scarf: "Knitted scarf", bowtie: "Bow tie", pearls: "Pearl necklace", medal: "Gold medal", neckerchief: "Neckerchief" },
+  back: { angelwings: "Angel wings", batwings: "Bat wings", quiver: "Quiver of arrows", backpacksmall: "Small daypack", backpack: "Backpack", backpackbig: "Hiking pack", guitar: "Guitar" }
+};
+var NOT_SOLD_YET = ["back"];
+var SEASONAL = {
+  spring: ["beehat", "nest", "blossom", "butterfly", "argyle", "raincoat", "daisy"],
+  summer: ["sunhat", "melon", "tropical", "mermaid", "hawaiian", "tanktop", "swimring"],
+  autumn: ["witch", "leafwreath", "scarecrow", "maple", "owl", "rainjacket", "jacko", "cardigan"],
+  winter: ["earmuffs", "trapper", "antlers", "polarbear", "snowflake", "aurora", "nordic", "puffer", "scarfcoat", "frostcrown", "gingerhat", "treehat", "snowbeanie"]
+};
+var WEEKLY = [
+  "nightcap",
+  "paperhat",
+  "laurel",
+  "spacehelmet",
+  "beret",
+  "bowler",
+  "fedora",
+  "tricorn",
+  "toque",
+  "partyhat",
+  "propeller",
+  "bandana",
+  "headphones",
+  "halo",
+  "bunnyears",
+  "froghat",
+  "fez",
+  "sombrero",
+  "jester",
+  "mushroom",
+  "bow",
+  "goggles",
+  "sharkhat",
+  "gradcap",
+  "horns",
+  "cowprint",
+  "melody",
+  "checker",
+  "rainbow",
+  "polka",
+  "tiger",
+  "waves",
+  "storm",
+  "peacock",
+  "patchwork",
+  "hearts",
+  "sunset",
+  "superhero",
+  "jersey",
+  "kitty",
+  "hoodie",
+  "overalls",
+  "varsity",
+  "plaid",
+  "labcoat",
+  "tabard",
+  "bomber",
+  "waistcoat",
+  "apron",
+  "chef",
+  "armour",
+  "kimono",
+  "bandtee"
+];
+var REWARDS = {
+  captain: "Reach fishing level 21.",
+  miner: "Beat the Cave boss.",
+  knight: "Win a party boss fight in the Forest.",
+  candlecrown: "Open all 24 doors of the advent calendar.",
+  galaxy: "Reach player level 30."
+};
+var CAT_EARS = ["catears1", "catears2", "catears3", "catears4", "catears5", "catears6"];
+var kindOf = (id) => Object.hasOwn(HAT_NAMES, id) ? "hat" : Object.hasOwn(CAPES, id) ? "cape" : Object.hasOwn(TOPS, id) ? "top" : Object.hasOwn(HAIRS, id) && !FREE_HAIRS.includes(id) ? "hair" : Object.hasOwn(DYES, id) ? "hairc" : BOOTS.includes(id) && id !== "leather" ? "boots" : Object.keys(ACCESSORIES).find((place) => Object.hasOwn(ACCESSORIES[place], id)) || null;
+var forSale = (id) => kindOf(id) !== null && id !== "santa" && !Object.hasOwn(HAT_NEEDS, id) && !Object.hasOwn(REWARDS, id) && !CAT_EARS.includes(id) && !NOT_SOLD_YET.includes(kindOf(id));
+var OLD_CLOAKS = ["teal", "red", "blue", "green", "purple", "gold"];
+
+// js/data/pets.js
+var PETS = {
+  puppy: {
+    name: "Puppy",
+    special: false,
+    colours: { a: "#eab074", A: "#c47e3e", B: "#8a5024", w: "#fff2dc", W: "#e6cfae", e: "#1a1020", n: "#2a1a20", r: "#e0455a", R: "#a01828", p: "#ff8ab4" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaeaaaeaB.....", "....BaawnwaaB.....", ".....aWwwwWa......", "......rRRr........", ".....aAwwAA.......", ".....ww..ww.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaeaaaeaB.....", "....BaawnwaaB.....", ".....aWwwwWa......", "......rRRr........", ".....aAwwAA.......", ".........ww.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaeaaaeaB.....", "....BaawnwaaB.....", ".....aWwwwWa......", "......rRRr........", ".....aAwwAA.......", ".....ww...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaeaaaeaB.....", "....BaawnwaaB.....", ".....aWwwwWa......", "......rRRr........", ".....aAwwAA.......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", ".........aaaa.....", "........aaaaaa....", "...B....Baaeaa....", "....B...BBawwn....", "....aaaaarRww.....", "....aAAAArRA......", "....ww...ww.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", ".........aaaa.....", "........aaaaaa....", "...B....Baaeaa....", "....B...BBawwn....", "....aaaaarRww.....", "....aAAAArRA......", ".........ww.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", ".........aaaa.....", "........aaaaaa....", "...B....Baaeaa....", "....B...BBawwn....", "....aaaaarRww.....", "....aAAAArRA......", "....ww............", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".........aaaa.....", "........aaaaaa....", "........Baaeaa....", "...B....BBawwn....", "....B...arRww.....", "....aaaaArRA......", "....aAAA.ww.......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaaaaaaaB.....", "....BaaaaaaaB.....", ".....aAaaaAa......", "......rRBr........", ".....aAaaAA.......", ".....ww..ww.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaaaaaaaB.....", "....BaaaaaaaB.....", ".....aAaaaAa......", "......rRBr........", ".....aAaaAA.......", ".........ww.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaaaaaaaB.....", "....BaaaaaaaB.....", ".....aAaaaAa......", "......rRBr........", ".....aAaaAA.......", ".....ww...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".....aaaaaaa......", "....BaaaaaaaB.....", "....BaaaaaaaB.....", "....BaaaaaaaB.....", ".....aAaaaAa......", "......rRBr........", ".....aAaaAA.......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaeaaaaeaBB...", "...BBaaawwaaaBB...", "....BawwnnwwaB....", ".....aWwwwwWa.....", ".....rrrRRrrr.....", ".....aAwwwwAA.....", ".....aAwwwwAA.....", "......AA..AA......", "......ww..ww......", ".................."],
+        walk1: ["..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaeaaaaeaBB...", "...BBaaawwaaaBB...", "....BawwnnwwaB....", ".....aWwwwwWa.....", ".....rrrRRrrr.....", ".....aAwwwwAA.....", ".....aAwwwwAA.....", "......AA..AA......", "..........ww......", ".................."],
+        walk2: ["..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaeaaaaeaBB...", "...BBaaawwaaaBB...", "....BawwnnwwaB....", ".....aWwwwwWa.....", ".....rrrRRrrr.....", ".....aAwwwwAA.....", ".....aAwwwwAA.....", "......AA..AA......", "......ww..........", ".................."],
+        sit: ["..................", "..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaeaaaaeaBB...", "...BBaaawwaaaBB...", "....BawwnnwwaB....", ".....aWwwwwWa.....", ".....rrrRRrrr.....", ".....aAwwwwAA.....", ".....aAwwwwAA.....", "......ww..ww......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "...........aaa....", "..........aaaaa...", "..B.......Baeaa...", "..aB......BBawwn..", "...aB.....BBwwW...", "....aaaaaarRWW....", "....aAAAAArRA.....", "....aAAAAAAAA.....", "....AA....AA......", "....ww....ww......", ".................."],
+        walk1: ["..................", "..................", "..................", "...........aaa....", "..........aaaaa...", "..B.......Baeaa...", "..aB......BBawwn..", "...aB.....BBwwW...", "....aaaaaarRWW....", "....aAAAAArRA.....", "....aAAAAAAAA.....", "....AA....AA......", "..........ww......", ".................."],
+        walk2: ["..................", "..................", "..................", "...........aaa....", "..........aaaaa...", "..B.......Baeaa...", "..aB......BBawwn..", "...aB.....BBwwW...", "....aaaaaarRWW....", "....aAAAAArRA.....", "....aAAAAAAAA.....", "....AA....AA......", "....ww............", ".................."],
+        sit: ["..................", "..................", "..................", "...........aaa....", "..........aaaaa...", "..........Baeaa...", "..B.......BBawwn..", "..aB......BBwwW...", "...aB....arRWW....", "....aaaaaArRA.....", "....aAAAAAAAA.....", "....aAAAA.AA......", "....AA....ww......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "....BaaaaaaaaB....", ".....aAaaBaAa.....", ".....rrrBarrr.....", ".....aAaaaaAA.....", ".....aAaaaaAA.....", "......AA..AA......", "......ww..ww......", ".................."],
+        walk1: ["..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "....BaaaaaaaaB....", ".....aAaaBaAa.....", ".....rrrBarrr.....", ".....aAaaaaAA.....", ".....aAaaaaAA.....", "......AA..AA......", "..........ww......", ".................."],
+        walk2: ["..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "....BaaaaaaaaB....", ".....aAaaBaAa.....", ".....rrrBarrr.....", ".....aAaaaaAA.....", ".....aAaaaaAA.....", "......AA..AA......", "......ww..........", ".................."],
+        sit: ["..................", "..................", "..................", ".....aaaaaaaa.....", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "...BBaaaaaaaaBB...", "....BaaaaaaaaB....", ".....aAaaBaAa.....", ".....rrrBarrr.....", ".....aAaaaaAA.....", ".....aAaaaaAA.....", "......ww..ww......", ".................."]
+      }
+    }
+  },
+  kitten: {
+    name: "Kitten",
+    special: false,
+    colours: { a: "#ffc27a", A: "#e88a3a", B: "#a85a1c", w: "#ffffff", W: "#e2e4ee", e: "#1a1020", p: "#ff9ab8" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....apaaaaapA.....", "....aaeaaaeaA.....", "....aawwpwwaA.....", ".....aWwwwWA......", ".....aAwwAAB......", ".....ww..ww.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....apaaaaapA.....", "....aaeaaaeaA.....", "....aawwpwwaA.....", ".....aWwwwWA......", ".....aAwwAAB......", ".........ww.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....apaaaaapA.....", "....aaeaaaeaA.....", "....aawwpwwaA.....", ".....aWwwwWA......", ".....aAwwAAB......", ".....ww...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....apaaaaapA.....", "....aaeaaaeaA.....", "....aawwpwwaA.....", ".....aWwwwWA......", ".....aAwwAAB......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..........a.a.....", ".........aaaaa....", "....A....aaeaa....", ".....a...aawwp....", ".....aaaaaawW.....", ".....aABAAAA......", ".....ww...ww......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..........a.a.....", ".........aaaaa....", "....A....aaeaa....", ".....a...aawwp....", ".....aaaaaawW.....", ".....aABAAAA......", "..........ww......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..........a.a.....", ".........aaaaa....", "....A....aaeaa....", ".....a...aawwp....", ".....aaaaaawW.....", ".....aABAAAA......", ".....ww...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..........a.a.....", ".........aaaaa....", ".........aaeaa....", "....A....aawwp....", ".....a...aawW.....", ".....aaaaAAA......", ".....aABA.ww......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....aAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaAaaaA.....", ".....aAaaaAA......", ".....aAaaAAB......", ".....ww..ww.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....aAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaAaaaA.....", ".....aAaaaAA......", ".....aAaaAAB......", ".........ww.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....aAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaAaaaA.....", ".....aAaaaAA......", ".....aAaaAAB......", ".....ww...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "....a.......A.....", "....aa.....AA.....", "....aAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaAaaaA.....", ".....aAaaaAA......", ".....aAaaAAB......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "....a........A....", "....aa......AA....", "....apaaaaaapA....", "....aaaBaaBaaA....", "....aaeaaaaeaA....", "....aawwppwwaA....", ".....aWwwwwWA.....", ".....aAwwwwAAB....", ".....aABwwBAAB....", "......AA..AAB.....", "......ww..ww......", ".................."],
+        walk1: ["..................", "..................", "....a........A....", "....aa......AA....", "....apaaaaaapA....", "....aaaBaaBaaA....", "....aaeaaaaeaA....", "....aawwppwwaA....", ".....aWwwwwWA.....", ".....aAwwwwAAB....", ".....aABwwBAAB....", "......AA..AAB.....", "..........ww......", ".................."],
+        walk2: ["..................", "..................", "....a........A....", "....aa......AA....", "....apaaaaaapA....", "....aaaBaaBaaA....", "....aaeaaaaeaA....", "....aawwppwwaA....", ".....aWwwwwWA.....", ".....aAwwwwAAB....", ".....aABwwBAAB....", "......AA..AAB.....", "......ww..........", ".................."],
+        sit: ["..................", "..................", "..................", "....a........A....", "....aa......AA....", "....apaaaaaapA....", "....aaaBaaBaaA....", "....aaeaaaaeaA....", "....aawwppwwaA....", ".....aWwwwwWA.....", ".....aAwwwwAAB....", ".....aABwwBAAB....", "......ww..ww......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "...........a.a....", "..........aaaaa...", "..A.......aaaea...", "..aA......aaaawp..", "...a......aawww...", "...aaaaaaaaWw.....", "....aABABAAA......", "....aAAAAAAA......", "....AA....AA......", "....ww....ww......", ".................."],
+        walk1: ["..................", "..................", "..................", "...........a.a....", "..........aaaaa...", "..A.......aaaea...", "..aA......aaaawp..", "...a......aawww...", "...aaaaaaaaWw.....", "....aABABAAA......", "....aAAAAAAA......", "....AA....AA......", "..........ww......", ".................."],
+        walk2: ["..................", "..................", "..................", "...........a.a....", "..........aaaaa...", "..A.......aaaea...", "..aA......aaaawp..", "...a......aawww...", "...aaaaaaaaWw.....", "....aABABAAA......", "....aAAAAAAA......", "....AA....AA......", "....ww............", ".................."],
+        sit: ["..................", "..................", "..................", "...........a.a....", "..........aaaaa...", "..........aaaea...", "..A.......aaaawp..", "..aA......aawww...", "...a.....aaWw.....", "...aaaaaaAAA......", "....aABABAAA......", "....aAAAA.AA......", "....AA....ww......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "....a........A....", "....aa......AA....", "....aAaaaaaaAA....", "....aaaBaABaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", ".....aAaaaaAA.....", ".....aAaaaaAAB....", ".....aABaaBAAB....", "......AA..AAB.....", "......ww..ww......", ".................."],
+        walk1: ["..................", "..................", "....a........A....", "....aa......AA....", "....aAaaaaaaAA....", "....aaaBaABaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", ".....aAaaaaAA.....", ".....aAaaaaAAB....", ".....aABaaBAAB....", "......AA..AAB.....", "..........ww......", ".................."],
+        walk2: ["..................", "..................", "....a........A....", "....aa......AA....", "....aAaaaaaaAA....", "....aaaBaABaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", ".....aAaaaaAA.....", ".....aAaaaaAAB....", ".....aABaaBAAB....", "......AA..AAB.....", "......ww..........", ".................."],
+        sit: ["..................", "..................", "..................", "....a........A....", "....aa......AA....", "....aAaaaaaaAA....", "....aaaBaABaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", ".....aAaaaaAA.....", ".....aAaaaaAAB....", ".....aABaaBAAB....", "......ww..ww......", ".................."]
+      }
+    }
+  },
+  bunny: {
+    name: "Bunny",
+    special: false,
+    colours: { a: "#ffffff", A: "#e2e4ee", B: "#aeb2c6", p: "#ffb3c6", P: "#f07aa0", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......ap.pA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aeaaaeA......", ".....apaPapA......", ".....aAAAAAB......", ".....aaA.aAA......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......ap.pA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aeaaaeA......", ".....apaPapA......", ".....aAAAAAB......", ".........aAA......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......ap.pA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aeaaaeA......", ".....apaPapA......", ".....aAAAAAB......", ".....aaA..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......ap.pA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aeaaaeA......", ".....apaPapA......", ".....aAAAAAB......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".........aA.......", ".........pAaA.....", ".........aAaA.....", "........aaaaa.....", "........aaaeaa....", "....aa..aaaaaP....", "....aAaaaaaAA.....", ".....aaA..aA......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".........aA.......", ".........pAaA.....", ".........aAaA.....", "........aaaaa.....", "........aaaeaa....", "....aa..aaaaaP....", "....aAaaaaaAA.....", "..........aA......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".........aA.......", ".........pAaA.....", ".........aAaA.....", "........aaaaa.....", "........aaaeaa....", "....aa..aaaaaP....", "....aAaaaaaAA.....", ".....aaA..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", ".........aA.......", ".........pAaA.....", ".........aAaA.....", ".........aaaa.....", "........aaaeaa....", "........aaaaaP....", "....aa..aaaAA.....", "....aAaaa.aA......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......aA.AA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aAaaaAA......", ".....aAAAAAB......", ".....aaA.aAA......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......aA.AA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aAaaaAA......", ".....aAAAAAB......", ".........aAA......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......aA.AA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aAaaaAA......", ".....aAAAAAB......", ".....aaA..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "......aA.aA.......", "......aA.AA.......", "......aA.aA.......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aAaaaAA......", ".....aAAAAAB......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "......aA..aA......", "......ap..pA......", "......ap..pA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aeaaaaeA.....", ".....apaPPapA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", ".....aaA..aAA.....", ".................."],
+        walk1: ["..................", "..................", "......aA..aA......", "......ap..pA......", "......ap..pA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aeaaaaeA.....", ".....apaPPapA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", "..........aAA.....", ".................."],
+        walk2: ["..................", "..................", "......aA..aA......", "......ap..pA......", "......ap..pA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aeaaaaeA.....", ".....apaPPapA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", ".....aaA..........", ".................."],
+        sit: ["..................", "..................", "..................", "......aA..aA......", "......ap..pA......", "......ap..pA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aeaaaaeA.....", ".....apaPPapA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", ".........aA.......", ".........pA.......", ".........pAaA.....", ".........aAaA.....", "........aaaaaa....", "........aaaaeaa...", "...aa...aaaaaaP...", "..aaAaaaaaaaAA....", "...aAAAAAAAAB.....", "....aaAA..aA......", ".................."],
+        walk1: ["..................", "..................", "..................", ".........aA.......", ".........pA.......", ".........pAaA.....", ".........aAaA.....", "........aaaaaa....", "........aaaaeaa...", "...aa...aaaaaaP...", "..aaAaaaaaaaAA....", "...aAAAAAAAAB.....", "..........aA......", ".................."],
+        walk2: ["..................", "..................", "..................", ".........aA.......", ".........pA.......", ".........pAaA.....", ".........aAaA.....", "........aaaaaa....", "........aaaaeaa...", "...aa...aaaaaaP...", "..aaAaaaaaaaAA....", "...aAAAAAAAAB.....", "....aaAA..........", ".................."],
+        sit: ["..................", "..................", "..................", ".........aA.......", ".........pA.......", ".........pAaA.....", ".........aAaA.....", ".........aaaaa....", "........aaaaeaa...", "........aaaaaaP...", "...aa...aaaaAA....", "..aaAaaaaAAAB.....", "...aAAAAA.aA......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "......aA..aA......", "......aA..AA......", "......aA..AA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aaaaaaaA.....", ".....aAaaaaAA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", ".....aaA..aAA.....", ".................."],
+        walk1: ["..................", "..................", "......aA..aA......", "......aA..AA......", "......aA..AA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aaaaaaaA.....", ".....aAaaaaAA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", "..........aAA.....", ".................."],
+        walk2: ["..................", "..................", "......aA..aA......", "......aA..AA......", "......aA..AA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aaaaaaaA.....", ".....aAaaaaAA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", ".....aaA..........", ".................."],
+        sit: ["..................", "..................", "..................", "......aA..aA......", "......aA..AA......", "......aA..AA......", "......aA..aA......", ".....aaaaaaaA.....", ".....aaaaaaaA.....", ".....aAaaaaAA.....", "......aaaaAA......", ".....aAAAAAAB.....", ".....aAAAAAAB.....", ".................."]
+      }
+    }
+  },
+  hamster: {
+    name: "Hamster",
+    special: false,
+    colours: { a: "#ffd08a", A: "#e0a050", B: "#a8702a", w: "#fff6e6", W: "#e8dcc8", p: "#ffb3c6", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....Ap...pA......", ".....aaaaaaA......", ".....aeaaaeA......", ".....awwpwwA......", ".....aWwwwWA......", "......p...p.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....Ap...pA......", ".....aaaaaaA......", ".....aeaaaeA......", ".....awwpwwA......", ".....aWwwwWA......", "..........p.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....Ap...pA......", ".....aaaaaaA......", ".....aeaaaeA......", ".....awwpwwA......", ".....aWwwwWA......", "......p...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....Ap...pA......", ".....aaaaaaA......", ".....aeaaaeA......", ".....awwpwwA......", ".....aWwwwWA......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".........Ap.......", "......aaaaaa......", ".....aaaaaaea.....", ".....aaaaawwp.....", ".....AAAAwwW......", "......p...p.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".........Ap.......", "......aaaaaa......", ".....aaaaaaea.....", ".....aaaaawwp.....", ".....AAAAwwW......", "..........p.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".........Ap.......", "......aaaaaa......", ".....aaaaaaea.....", ".....aaaaawwp.....", ".....AAAAwwW......", "......p...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", ".........Ap.......", "......aaaaaa......", ".....aaaaaaea.....", ".....aaaaawwp.....", ".....AAAAwwW......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....AA...AA......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aaaAaaA......", ".....aAaaaAA......", "......p...p.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....AA...AA......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aaaAaaA......", ".....aAaaaAA......", "..........p.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....AA...AA......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aaaAaaA......", ".....aAaaaAA......", "......p...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....AA...AA......", ".....aaaaaaA......", ".....aaaaaaA......", ".....aaaAaaA......", ".....aAaaaAA......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".....Ap....pA.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....awwwppwwwA....", "....awwwwwwwwA....", "....aaWwwwwWAA....", ".....AAAAAAAA.....", "......p....p......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".....Ap....pA.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....awwwppwwwA....", "....awwwwwwwwA....", "....aaWwwwwWAA....", ".....AAAAAAAA.....", "...........p......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".....Ap....pA.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....awwwppwwwA....", "....awwwwwwwwA....", "....aaWwwwwWAA....", ".....AAAAAAAA.....", "......p...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".....Ap....pA.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....awwwppwwwA....", "....awwwwwwwwA....", "....aaWwwwwWAA....", ".....AAAAAAAA.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".........Ap.......", ".....aaaaaaa......", "....aaaaaaaea.....", "...aaaaaaawwwp....", "...aaaaaawwww.....", "...AAAAAAWwW......", "....AAAAAAA.......", ".....p...p........", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".........Ap.......", ".....aaaaaaa......", "....aaaaaaaea.....", "...aaaaaaawwwp....", "...aaaaaawwww.....", "...AAAAAAWwW......", "....AAAAAAA.......", ".........p........", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".........Ap.......", ".....aaaaaaa......", "....aaaaaaaea.....", "...aaaaaaawwwp....", "...aaaaaawwww.....", "...AAAAAAWwW......", "....AAAAAAA.......", ".....p............", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".........Ap.......", ".....aaaaaaa......", "....aaaaaaaea.....", "...aaaaaaawwwp....", "...aaaaaawwww.....", "...AAAAAAWwW......", "....AAAAAAA.......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".....AA....AA.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", "....aaaaaaaaaA....", "....aaAaaaaAAA....", ".....AAAAAAAA.....", "......p....p......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".....AA....AA.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", "....aaaaaaaaaA....", "....aaAaaaaAAA....", ".....AAAAAAAA.....", "...........p......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".....AA....AA.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", "....aaaaaaaaaA....", "....aaAaaaaAAA....", ".....AAAAAAAA.....", "......p...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".....AA....AA.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaAAaaaA....", "....aaaaaaaaaA....", "....aaAaaaaAAA....", ".....AAAAAAAA.....", ".................."]
+      }
+    }
+  },
+  parrot: {
+    name: "Parrot",
+    special: false,
+    colours: { g: "#8fd066", G: "#4a9a3a", K: "#245c2a", r: "#f05a4a", R: "#b02a2a", y: "#ffe14a", b: "#4a86dc", k: "#3a3048", w: "#f0f0e0", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "......gggG........", ".....ggggGG.......", ".....wegGew.......", ".....gGkkGG.......", "....GgyyyyGGK.....", "....GrggggrK......", "......k..k........", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "......gggG........", ".....ggggGG.......", ".....wegGew.......", ".....gGkkGG.......", "....GgyyyyGGK.....", "....GrggggrK......", ".........k........", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "......gggG........", ".....ggggGG.......", ".....wegGew.......", ".....gGkkGG.......", "....GgyyyyGGK.....", "....GrggggrK......", "......k...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......gggG........", ".....ggggGG.......", ".....wegGew.......", ".....gGkkGG.......", "....GgyyyyGGK.....", "....GrggggrK......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", "......ygggGk......", "......ggGrGK......", ".....rgGGbbK......", "........k.k.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", "......ygggGk......", "......ggGrGK......", ".....rgGGbbK......", "..........k.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", "......ygggGk......", "......ggGrGK......", ".....rgGGbbK......", "........k.........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", "......ygggGk......", "......ggGrGK......", ".....rgGGbbK......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", ".......gggG.......", "......ggggGG......", "......ggggGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrbrrbrK.....", ".......k..k.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", ".......gggG.......", "......ggggGG......", "......ggggGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrbrrbrK.....", "..........k.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", ".......gggG.......", "......ggggGG......", "......ggggGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrbrrbrK.....", ".......k..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".......gggG.......", "......ggggGG......", "......ggggGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrbrrbrK.....", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", ".......ggGG.......", "......ggggGG......", "......weggew......", "......ggkkGG......", "......gykkyG......", ".....GgyyyyGK.....", ".....GrgggGrK.....", ".....GrgggGbK.....", ".....KbgggGbK.....", ".......rrRR.......", ".......k..k.......", ".................."],
+        walk1: ["..................", "..................", ".......ggGG.......", "......ggggGG......", "......weggew......", "......ggkkGG......", "......gykkyG......", ".....GgyyyyGK.....", ".....GrgggGrK.....", ".....GrgggGbK.....", ".....KbgggGbK.....", ".......rrRR.......", "..........k.......", ".................."],
+        walk2: ["..................", "..................", ".......ggGG.......", "......ggggGG......", "......weggew......", "......ggkkGG......", "......gykkyG......", ".....GgyyyyGK.....", ".....GrgggGrK.....", ".....GrgggGbK.....", ".....KbgggGbK.....", ".......rrRR.......", ".......k..........", ".................."],
+        sit: ["..................", "..................", "..................", ".......ggGG.......", "......ggggGG......", "......weggew......", "......ggkkGG......", "......gykkyG......", ".....GgyyyyGK.....", ".....GrgggGrK.....", ".....GrgggGbK.....", ".....KbgggGbK.....", ".......rrRR.......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", ".......gggGkk.....", "......yggGGk......", "......gggGGK......", "......ggGrGK......", "......gGGrbK......", ".....rgGGbbK......", "....rR..k.k.......", ".................."],
+        walk1: ["..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", ".......gggGkk.....", "......yggGGk......", "......gggGGK......", "......ggGrGK......", "......gGGrbK......", ".....rgGGbbK......", "........k.........", ".................."],
+        walk2: ["..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", ".......gggGkk.....", "......yggGGk......", "......gggGGK......", "......ggGrGK......", "......gGGrbK......", ".....rgGGbbK......", "....rR....k.......", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "........ggg.......", ".......gggGg......", ".......ggwekk.....", ".......gggGkk.....", "......yggGGk......", "......gggGGK......", "......ggGrGK......", "......gGGrbK......", ".....rgGGbbK......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", ".......ggGG.......", "......ggggGG......", "......ggggGG......", "......ggGGGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrGGGGrK.....", ".....GrbGGbrK.....", ".....KbbrrbbK.....", ".......rrRR.......", ".......k..k.......", ".................."],
+        walk1: ["..................", "..................", ".......ggGG.......", "......ggggGG......", "......ggggGG......", "......ggGGGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrGGGGrK.....", ".....GrbGGbrK.....", ".....KbbrrbbK.....", ".......rrRR.......", "..........k.......", ".................."],
+        walk2: ["..................", "..................", ".......ggGG.......", "......ggggGG......", "......ggggGG......", "......ggGGGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrGGGGrK.....", ".....GrbGGbrK.....", ".....KbbrrbbK.....", ".......rrRR.......", ".......k..........", ".................."],
+        sit: ["..................", "..................", "..................", ".......ggGG.......", "......ggggGG......", "......ggggGG......", "......ggGGGG......", "......gGGGGG......", ".....GgGGGGGK.....", ".....GrGGGGrK.....", ".....GrbGGbrK.....", ".....KbbrrbbK.....", ".......rrRR.......", ".................."]
+      }
+    }
+  },
+  chick: {
+    name: "Chick",
+    special: false,
+    colours: { a: "#fff07a", A: "#ffd24a", B: "#d8a020", o: "#ffa030", O: "#d86a10", w: "#ffffff", W: "#e2e4ee", V: "#aeb2c6", r: "#f05a5a", R: "#b01c2c", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aeaaeA......", "......aaooAA......", ".....AaaOOaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", ".......o..o.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aeaaeA......", "......aaooAA......", ".....AaaOOaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", "..........o.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aeaaeA......", "......aaooAA......", ".....AaaOOaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", ".......o..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aeaaeA......", "......aaooAA......", ".....AaaOOaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".......aaa........", "......aaaaA.......", "......aaaeAo......", ".....Aaaaaaoo.....", ".....BAaaaAA......", ".....BAaaaAB......", "......AAAAB.......", ".......o.o........", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".......aaa........", "......aaaaA.......", "......aaaeAo......", ".....Aaaaaaoo.....", ".....BAaaaAA......", ".....BAaaaAB......", "......AAAAB.......", ".........o........", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......aaa........", "......aaaaA.......", "......aaaeAo......", ".....Aaaaaaoo.....", ".....BAaaaAA......", ".....BAaaaAB......", "......AAAAB.......", ".......o..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".......aaa........", "......aaaaA.......", "......aaaeAo......", ".....Aaaaaaoo.....", ".....BAaaaAA......", ".....BAaaaAB......", "......AAAAB.......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aaaaaA......", "......aaAAAA......", ".....AaaAAaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", ".......o..o.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aaaaaA......", "......aaAAAA......", ".....AaaAAaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", "..........o.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aaaaaA......", "......aaAAAA......", ".....AaaAAaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", ".......o..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......aaaaaA......", "......aaAAAA......", ".....AaaAAaAB.....", ".....BaaaaaAB.....", "......AaaaAB......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......weooeW......", "......wwOOWW......", "......wwrRWW......", ".....VwwwwwWV.....", "....VWwwwwwWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", ".......o..o.......", ".................."],
+        walk1: ["..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......weooeW......", "......wwOOWW......", "......wwrRWW......", ".....VwwwwwWV.....", "....VWwwwwwWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", "..........o.......", ".................."],
+        walk2: ["..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......weooeW......", "......wwOOWW......", "......wwrRWW......", ".....VwwwwwWV.....", "....VWwwwwwWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", ".......o..........", ".................."],
+        sit: ["..................", "..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......weooeW......", "......wwOOWW......", "......wwrRWW......", ".....VwwwwwWV.....", "....VWwwwwwWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", ".........rr.......", "........rRrR......", "........wwwW......", "........wwewo.....", "....V...wwwWoo....", "....VW..wwWrR.....", "....VWwwwwwWr.....", "....VWwwwwWWW.....", ".....VWWwVWWV.....", "......VWWWWV......", "........o.o.......", ".................."],
+        walk1: ["..................", "..................", ".........rr.......", "........rRrR......", "........wwwW......", "........wwewo.....", "....V...wwwWoo....", "....VW..wwWrR.....", "....VWwwwwwWr.....", "....VWwwwwWWW.....", ".....VWWwVWWV.....", "......VWWWWV......", "..........o.......", ".................."],
+        walk2: ["..................", "..................", ".........rr.......", "........rRrR......", "........wwwW......", "........wwewo.....", "....V...wwwWoo....", "....VW..wwWrR.....", "....VWwwwwwWr.....", "....VWwwwwWWW.....", ".....VWWwVWWV.....", "......VWWWWV......", "........o.........", ".................."],
+        sit: ["..................", "..................", "..................", ".........rr.......", "........rRrR......", "........wwwW......", "........wwewo.....", "....V...wwwWoo....", "....VW..wwWrR.....", "....VWwwwwwWr.....", "....VWwwwwWWW.....", ".....VWWwVWWV.....", "......VWWWWV......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......wwWWwW......", "......wwOOWW......", "......wwwWWW......", ".....VwwwwwWV.....", "....VWwVWVWWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", ".......o..o.......", ".................."],
+        walk1: ["..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......wwWWwW......", "......wwOOWW......", "......wwwWWW......", ".....VwwwwwWV.....", "....VWwVWVWWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", "..........o.......", ".................."],
+        walk2: ["..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......wwWWwW......", "......wwOOWW......", "......wwwWWW......", ".....VwwwwwWV.....", "....VWwVWVWWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", ".......o..........", ".................."],
+        sit: ["..................", "..................", "..................", "........rr........", ".......rRrR.......", "......wwwwWW......", "......wwWWwW......", "......wwOOWW......", "......wwwWWW......", ".....VwwwwwWV.....", "....VWwVWVWWWV....", "....VWwwwwwWWV....", ".....VWwwwWWV.....", ".................."]
+      }
+    }
+  },
+  fox: {
+    name: "Fox",
+    special: false,
+    colours: { a: "#ffad5a", A: "#e8782a", B: "#a84a14", w: "#ffffff", W: "#e2e4ee", k: "#3a2834", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....wwaaaaawW.....", ".....wwwkwwW......", ".....aAwwAAaw.....", ".....kk..kk.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....wwaaaaawW.....", ".....wwwkwwW......", ".....aAwwAAaw.....", ".........kk.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....wwaaaaawW.....", ".....wwwkwwW......", ".....aAwwAAaw.....", ".....kk...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....wwaaaaawW.....", ".....wwwkwwW......", ".....aAwwAAaw.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..........k.k.....", ".........aaaa.....", "....aA...aaeaa....", "....waA..awwwk....", "....wwaaaawwW.....", ".....aAAAAAA......", ".....kk...kk......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..........k.k.....", ".........aaaa.....", "....aA...aaeaa....", "....waA..awwwk....", "....wwaaaawwW.....", ".....aAAAAAA......", "..........kk......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..........k.k.....", ".........aaaa.....", "....aA...aaeaa....", "....waA..awwwk....", "....wwaaaawwW.....", ".....aAAAAAA......", ".....kk...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..........k.k.....", ".........aaaa.....", ".........aaeaa....", "....aA...awwwk....", "....waA..awwW.....", "....wwaaaAAA......", ".....aAAA.kk......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaaaaA......", ".....aAawAAA......", ".....kk..kk.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaaaaA......", ".....aAawAAA......", ".........kk.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaaaaA......", ".....aAawAAA......", ".....kk...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "....k.......k.....", "....ka.....aB.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaaaaA......", ".....aAawAAA......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....wwaaaaaawW....", ".....wwwkkwwW.....", "......wwwwwW......", ".....aAwwwwAAA....", ".....aAAwwAAaAw...", "......kk..kk.Aw...", "......kk..kk......", ".................."],
+        walk1: ["..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....wwaaaaaawW....", ".....wwwkkwwW.....", "......wwwwwW......", ".....aAwwwwAAA....", ".....aAAwwAAaAw...", "......kk..kk.Aw...", "..........kk......", ".................."],
+        walk2: ["..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....wwaaaaaawW....", ".....wwwkkwwW.....", "......wwwwwW......", ".....aAwwwwAAA....", ".....aAAwwAAaAw...", "......kk..kk.Aw...", "......kk..........", ".................."],
+        sit: ["..................", "..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....wwaaaaaawW....", ".....wwwkkwwW.....", "......wwwwwW......", ".....aAwwwwAAA....", ".....aAAwwAAaAw...", "......kk..kk......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "...........k.k....", "..........aaaa....", "..........aaeaa...", "..aA......awwwwk..", "..aaA.....wwww....", "..waaAaaaaawwW....", "..wwaaAAAAAAWW....", "....aAAAAAAAA.....", "....kk....kk......", "....kk....kk......", ".................."],
+        walk1: ["..................", "..................", "..................", "...........k.k....", "..........aaaa....", "..........aaeaa...", "..aA......awwwwk..", "..aaA.....wwww....", "..waaAaaaaawwW....", "..wwaaAAAAAAWW....", "....aAAAAAAAA.....", "....kk....kk......", "..........kk......", ".................."],
+        walk2: ["..................", "..................", "..................", "...........k.k....", "..........aaaa....", "..........aaeaa...", "..aA......awwwwk..", "..aaA.....wwww....", "..waaAaaaaawwW....", "..wwaaAAAAAAWW....", "....aAAAAAAAA.....", "....kk....kk......", "....kk............", ".................."],
+        sit: ["..................", "..................", "..................", "...........k.k....", "..........aaaa....", "..........aaeaa...", "..........awwwwk..", "..aA......wwww....", "..aaA....aawwW....", "..waaAaaaAAAWW....", "..wwaaAAAAAAA.....", "....aAAAA.kk......", "....kk....kk......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", ".....aaaaaaaA.....", "......aaaaAA......", ".....aAAAAAAA.....", ".....aAAaaAAA.....", "......kkwwkk......", "......kk..kk......", ".................."],
+        walk1: ["..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", ".....aaaaaaaA.....", "......aaaaAA......", ".....aAAAAAAA.....", ".....aAAaaAAA.....", "......kkwwkk......", "..........kk......", ".................."],
+        walk2: ["..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", ".....aaaaaaaA.....", "......aaaaAA......", ".....aAAAAAAA.....", ".....aAAaaAAA.....", "......kkwwkk......", "......kk..........", ".................."],
+        sit: ["..................", "..................", "..................", "....k........k....", "....ka......aB....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", ".....aaaaaaaA.....", "......aaaaAA......", ".....aAAAAAAA.....", ".....aAAaaAAA.....", "......kk..kk......", ".................."]
+      }
+    }
+  },
+  turtle: {
+    name: "Turtle",
+    special: false,
+    colours: { a: "#d9a06a", A: "#a8693f", B: "#6b4424", g: "#b8e08a", G: "#7ab050", K: "#4a7a30", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG.egGe.G.....", "....GK..GK..K.....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG.egGe.G.....", "........GK........", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG.egGe.G.....", "....GK......K.....", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG.egGe.G.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "....aaaaA.........", "...aAaAaAB.gg.....", "...aAAaAAAggeg....", "...BBBBBBBBgG.....", "....gG...gG.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "....aaaaA.........", "...aAaAaAB.gg.....", "...aAAaAAAggeg....", "...BBBBBBBBgG.....", ".........gG.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "....aaaaA.........", "...aAaAaAB.gg.....", "...aAAaAAAggeg....", "...BBBBBBBBgG.....", "....gG............", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "....aaaaA.........", "...aAaAaAB.gg.....", "...aAAaAAAggeg....", "...BBBBBBBBgG.....", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG..gG..G.....", "....GK......K.....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG..gG..G.....", "............K.....", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG..gG..G.....", "....GK............", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "......aaaaA.......", ".....aAaAaAB......", ".....aAAaAAB......", ".....BBBBBBB......", "....gG..gG..G.....", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG.gggG.Gg....", "....gG.egGe.Gg....", "....GK..GK..KG....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG.gggG.Gg....", "....gG.egGe.Gg....", "........GK........", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG.gggG.Gg....", "....gG.egGe.Gg....", "....GK......KG....", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG.gggG.Gg....", "....gG.egGe.Gg....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "...aaaaA..........", "..aAaAAaA.........", ".aAAaAAAaA..gg....", ".aAaAAaAAaAgggeg..", ".BBBBBBBBBBBgGG...", "..gG....gG........", "..GK....GK........", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "...aaaaA..........", "..aAaAAaA.........", ".aAAaAAAaA..gg....", ".aAaAAaAAaAgggeg..", ".BBBBBBBBBBBgGG...", "..gG....gG........", "........GK........", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "...aaaaA..........", "..aAaAAaA.........", ".aAAaAAAaA..gg....", ".aAaAAaAAaAgggeg..", ".BBBBBBBBBBBgGG...", "..gG....gG........", "..GK..............", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "...aaaaA..........", "..aAaAAaA.........", ".aAAaAAAaA..gg....", ".aAaAAaAAaAgggeg..", ".BBBBBBBBBBBgGG...", "..gG....gG........", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG..gG..Gg....", "....gG..GK..Gg....", "....GK......KG....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG..gG..Gg....", "....gG..GK..Gg....", "............KG....", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG..gG..Gg....", "....gG..GK..Gg....", "....GK............", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "......aaaaaA......", ".....aAaAAaAB.....", "....aAAaAAAaAB....", "....aAaAAaAAaB....", "....BBBBBBBBBB....", "....gG..gG..Gg....", "....gG..GK..Gg....", ".................."]
+      }
+    }
+  },
+  frog: {
+    name: "Frog",
+    special: false,
+    colours: { g: "#8fd066", G: "#4a9a3a", K: "#245c2a", w: "#ffffff", e: "#1a1020", p: "#f0f4b0", P: "#d0d880", r: "#ff8ab4" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gweggGewG.....", "....ggggggggG.....", "....grKKKKKrG.....", "....gGppppPGK.....", "....GK.G.G.KG.....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gweggGewG.....", "....ggggggggG.....", "....grKKKKKrG.....", "....gGppppPGK.....", ".......G...KG.....", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gweggGewG.....", "....ggggggggG.....", "....grKKKKKrG.....", "....gGppppPGK.....", "....GK...G........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gweggGewG.....", "....ggggggggG.....", "....grKKKKKrG.....", "....gGppppPGK.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gweg.......", ".....gggggggK.....", "....gggggrpp......", "....gGGGgpp.......", "....GGK.GG........", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gweg.......", ".....gggggggK.....", "....gggggrpp......", "....gGGGgpp.......", "........GG........", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gweg.......", ".....gggggggK.....", "....gggggrpp......", "....gGGGgpp.......", "....GGK...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gweg.......", ".....gggggggK.....", "....gggggrpp......", "....gGGGgpp.......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gggggGggG.....", "....ggggggggG.....", "....ggKKKKKgG.....", "....gGGGGGGGK.....", "....GK.G.G.KG.....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gggggGggG.....", "....ggggggggG.....", "....ggKKKKKgG.....", "....gGGGGGGGK.....", ".......G...KG.....", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gggggGggG.....", "....ggggggggG.....", "....ggKKKKKgG.....", "....gGGGGGGGK.....", "....GK...G........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", "....ggg...GGG.....", "....gggggGggG.....", "....ggggggggG.....", "....ggKKKKKgG.....", "....gGGGGGGGK.....", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "....ggg....GGG....", "...gwweg..gewwG...", "...gweggggggewG...", "....ggggggggGG....", "....grKKKKKKrG....", "...gggppppppGGG...", "...gGgppppppGGK...", "...gGgPppppPGGK...", "...GGK.GG.GG.KG...", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "....ggg....GGG....", "...gwweg..gewwG...", "...gweggggggewG...", "....ggggggggGG....", "....grKKKKKKrG....", "...gggppppppGGG...", "...gGgppppppGGK...", "...gGgPppppPGGK...", ".......GG....KG...", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "....ggg....GGG....", "...gwweg..gewwG...", "...gweggggggewG...", "....ggggggggGG....", "....grKKKKKKrG....", "...gggppppppGGG...", "...gGgppppppGGK...", "...gGgPppppPGGK...", "...GGK....GG......", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "....ggg....GGG....", "...gwweg..gewwG...", "...gweggggggewG...", "....ggggggggGG....", "....grKKKKKKrG....", "...gggppppppGGG...", "...gGgppppppGGK...", "...gGgPppppPGGK...", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gwweg......", ".....gggweggg.....", "....ggggggggKK....", "...gggggggrppp....", "...ggGGGggppp.....", "...gGGGGgPpp......", "...GGGK.GKGG......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gwweg......", ".....gggweggg.....", "....ggggggggKK....", "...gggggggrppp....", "...ggGGGggppp.....", "...gGGGGgPpp......", "........GKGG......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gwweg......", ".....gggweggg.....", "....ggggggggKK....", "...gggggggrppp....", "...ggGGGggppp.....", "...gGGGGgPpp......", "...GGGK...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "........ggg.......", ".......gwweg......", ".....gggweggg.....", "....ggggggggKK....", "...gggggggrppp....", "...ggGGGggppp.....", "...gGGGGgPpp......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "....ggg....GGG....", "...ggggg..ggggG...", "...gggggggggggG...", "....ggggggggGG....", "....ggKKKKKKgG....", "...gggGGGGGGGGG...", "...gGgGGGGGGGGK...", "...gGgGGGGGGGGK...", "...GGK.GG.GG.KG...", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "....ggg....GGG....", "...ggggg..ggggG...", "...gggggggggggG...", "....ggggggggGG....", "....ggKKKKKKgG....", "...gggGGGGGGGGG...", "...gGgGGGGGGGGK...", "...gGgGGGGGGGGK...", ".......GG....KG...", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "....ggg....GGG....", "...ggggg..ggggG...", "...gggggggggggG...", "....ggggggggGG....", "....ggKKKKKKgG....", "...gggGGGGGGGGG...", "...gGgGGGGGGGGK...", "...gGgGGGGGGGGK...", "...GGK....GG......", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "....ggg....GGG....", "...ggggg..ggggG...", "...gggggggggggG...", "....ggggggggGG....", "....ggKKKKKKgG....", "...gggGGGGGGGGG...", "...gGgGGGGGGGGK...", "...gGgGGGGGGGGK...", ".................."]
+      }
+    }
+  },
+  hedgehog: {
+    name: "Hedgehog",
+    special: false,
+    colours: { a: "#a8693f", A: "#6b4424", B: "#3d2616", w: "#ffe0b0", W: "#e0b080", e: "#1a1020", n: "#2a1a20" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAAwwwAAA.....", "....AAwewewAA.....", "....BAwwnwwAB.....", ".....BAAAAAB......", "......W...W.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAAwwwAAA.....", "....AAwewewAA.....", "....BAwwnwwAB.....", ".....BAAAAAB......", "..........W.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAAwwwAAA.....", "....AAwewewAA.....", "....BAwwnwwAB.....", ".....BAAAAAB......", "......W...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAAwwwAAA.....", "....AAwewewAA.....", "....BAwwnwwAB.....", ".....BAAAAAB......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaw.......", "....AAaAaAwe......", "....BAAAAAwwn.....", ".....BBBBBWW......", "......W...W.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaw.......", "....AAaAaAwe......", "....BAAAAAwwn.....", ".....BBBBBWW......", "..........W.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaw.......", "....AAaAaAwe......", "....BAAAAAwwn.....", ".....BBBBBWW......", "......W...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaw.......", "....AAaAaAwe......", "....BAAAAAwwn.....", ".....BBBBBWW......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAaAAAaAA.....", "....AaAAaAAaA.....", "....BAAaAaAAB.....", ".....BAAAAAB......", "......W...W.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAaAAAaAA.....", "....AaAAaAAaA.....", "....BAAaAaAAB.....", ".....BAAAAAB......", "..........W.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAaAAAaAA.....", "....AaAAaAAaA.....", "....BAAaAaAAB.....", ".....BAAAAAB......", "......W...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "......A.A.A.......", ".....AaAaAaA......", "....AAaAAAaAA.....", "....AaAAaAAaA.....", "....BAAaAaAAB.....", ".....BAAAAAB......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAAwwwwAAA....", "...BAAwewwewAAB...", "....AAwwnnwwAA....", "....BAAwWWwAAB....", ".....BAAAAAAB.....", "......W....W......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAAwwwwAAA....", "...BAAwewwewAAB...", "....AAwwnnwwAA....", "....BAAwWWwAAB....", ".....BAAAAAAB.....", "...........W......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAAwwwwAAA....", "...BAAwewwewAAB...", "....AAwwnnwwAA....", "....BAAwWWwAAB....", ".....BAAAAAAB.....", "......W...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAAwwwwAAA....", "...BAAwewwewAAB...", "....AAwwnnwwAA....", "....BAAwWWwAAB....", ".....BAAAAAAB.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaA.......", "...AaAaAaAaw......", "...AAaAaAaAwwe....", "...BAAAAAAAwwwn...", "....BAAAAAAwwW....", ".....BBBBBBWW.....", ".....W....W.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaA.......", "...AaAaAaAaw......", "...AAaAaAaAwwe....", "...BAAAAAAAwwwn...", "....BAAAAAAwwW....", ".....BBBBBBWW.....", "..........W.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaA.......", "...AaAaAaAaw......", "...AAaAaAaAwwe....", "...BAAAAAAAwwwn...", "....BAAAAAAwwW....", ".....BBBBBBWW.....", ".....W............", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".....A.A.A........", "....AaAaAaA.......", "...AaAaAaAaw......", "...AAaAaAaAwwe....", "...BAAAAAAAwwwn...", "....BAAAAAAwwW....", ".....BBBBBBWW.....", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAaAAAAaAA....", "...BAaAAaaAAaAB...", "....AAaAAAAaAA....", "....BAAaAAaAAB....", ".....BAAAAAAB.....", "......W....W......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAaAAAAaAA....", "...BAaAAaaAAaAB...", "....AAaAAAAaAA....", "....BAAaAAaAAB....", ".....BAAAAAAB.....", "...........W......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAaAAAAaAA....", "...BAaAAaaAAaAB...", "....AAaAAAAaAA....", "....BAAaAAaAAB....", ".....BAAAAAAB.....", "......W...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "......A.AA.A......", ".....AaAaaAaA.....", "....AaAAaaAAaA....", "....AAaAAAAaAA....", "...BAaAAaaAAaAB...", "....AAaAAAAaAA....", "....BAAaAAaAAB....", ".....BAAAAAAB.....", ".................."]
+      }
+    }
+  },
+  piglet: {
+    name: "Piglet",
+    special: false,
+    colours: { a: "#ffc4d0", A: "#f08aa0", B: "#c05a78", n: "#ff9ab0", k: "#8a2a48", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaeaaaeaA.....", "....aaanknaaA.....", ".....aaaaaAA......", ".....aAAAAAB......", "......B...B.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaeaaaeaA.....", "....aaanknaaA.....", ".....aaaaaAA......", ".....aAAAAAB......", "..........B.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaeaaaeaA.....", "....aaanknaaA.....", ".....aaaaaAA......", ".....aAAAAAB......", "......B...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaeaaaeaA.....", "....aaanknaaA.....", ".....aaaaaAA......", ".....aAAAAAB......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", "......aaaaaaa.....", ".....AaaaaaeAn....", "....A.aAAAaaak....", "......aAAAAAB.....", ".......B...B......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", "......aaaaaaa.....", ".....AaaaaaeAn....", "....A.aAAAaaak....", "......aAAAAAB.....", "...........B......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", "......aaaaaaa.....", ".....AaaaaaeAn....", "....A.aAAAaaak....", "......aAAAAAB.....", ".......B..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", ".........aaaa.....", "......aaaaaeAn....", ".....AaaaAaaak....", "....A.aAAAAAB.....", "......aAA..B......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaAaAA......", ".....aAAAAAB......", "......B...B.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaAaAA......", ".....aAAAAAB......", "..........B.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaAaAA......", ".....aAAAAAB......", "......B...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "....A.......A.....", "....AAaaaaaAA.....", "....aaaaaaaaA.....", "....aaaaaaaaA.....", ".....aaaAaAA......", ".....aAAAAAB......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaeaaaaeaA....", "....aaannnnaaA....", "....aaankknaaA....", ".....aaaaaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", "......BB..BB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaeaaaaeaA....", "....aaannnnaaA....", "....aaankknaaA....", ".....aaaaaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", "..........BB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaeaaaaeaA....", "....aaannnnaaA....", "....aaankknaaA....", ".....aaaaaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", "......BB..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaeaaaaeaA....", "....aaannnnaaA....", "....aaankknaaA....", ".....aaaaaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", ".....aaaaaaaaa....", "...AaaaaaaaaeAn...", "..A.aAAAAAaaaak...", "....aAAAAAAAAB....", "....aAAAAAAAAB....", ".....BB....BB.....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", ".....aaaaaaaaa....", "...AaaaaaaaaeAn...", "..A.aAAAAAaaaak...", "....aAAAAAAAAB....", "....aAAAAAAAAB....", "...........BB.....", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", ".....aaaaaaaaa....", "...AaaaaaaaaeAn...", "..A.aAAAAAaaaak...", "....aAAAAAAAAB....", "....aAAAAAAAAB....", ".....BB...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "...........AA.....", "........aaaaaa....", ".....aaaaaaaeAn...", "...AaaaaAAaaaak...", "..A.aAAAAAAAAB....", "....aAAAAAAAAB....", "....aAAA...BB.....", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaAaaaA....", ".....aaaAaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", "......BB..BB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaAaaaA....", ".....aaaAaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", "..........BB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaAaaaA....", ".....aaaAaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", "......BB..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "....A........A....", "....AAaaaaaaAA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaAaaaA....", ".....aaaAaaAA.....", ".....aAAAAAAAB....", ".....aAAAAAAAB....", ".................."]
+      }
+    }
+  },
+  penguin: {
+    name: "Penguin",
+    special: false,
+    colours: { k: "#4a4858", K: "#2a2834", D: "#16141c", w: "#ffffff", W: "#d8dce8", o: "#ffa030", O: "#d86a10", g: "#c8ccdc", G: "#9a9fb8", H: "#6e7390", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HweweH......", "......HwooWH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", "......oo..oo......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HweweH......", "......HwooWH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", "..........oo......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HweweH......", "......HwooWH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", "......oo..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HweweH......", "......HwooWH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHwe.......", "......HHHwWoo.....", ".....GgggggG......", ".....GHgggGG......", "......GgggG.......", ".......ooo........", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHwe.......", "......HHHwWoo.....", ".....GgggggG......", ".....GHgggGG......", "......GgggG.......", "..................", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHwe.......", "......HHHwWoo.....", ".....GgggggG......", ".....GHgggGG......", "......GgggG.......", ".......ooo........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHwe.......", "......HHHwWoo.....", ".....GgggggG......", ".....GHgggGG......", "......GgggG.......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHHHH......", "......HHHHHH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", "......oo..oo......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHHHH......", "......HHHHHH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", "..........oo......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHHHH......", "......HHHHHH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", "......oo..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".......HHHH.......", "......HHHHHH......", "......HHHHHH......", "......HHHHHH......", ".....GgggggGG.....", ".....GgggggGH.....", "......gggggG......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kweWWewK.....", ".....kwwooWWK.....", "....kkwwOOwWKK....", "....kkwwwwwWKK....", "....k.wwwwwW.K....", "......wwwwWW......", "......wwwwWW......", "......oo..oo......", ".................."],
+        walk1: ["..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kweWWewK.....", ".....kwwooWWK.....", "....kkwwOOwWKK....", "....kkwwwwwWKK....", "....k.wwwwwW.K....", "......wwwwWW......", "......wwwwWW......", "..........oo......", ".................."],
+        walk2: ["..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kweWWewK.....", ".....kwwooWWK.....", "....kkwwOOwWKK....", "....kkwwwwwWKK....", "....k.wwwwwW.K....", "......wwwwWW......", "......wwwwWW......", "......oo..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kweWWewK.....", ".....kwwooWWK.....", "....kkwwOOwWKK....", "....kkwwwwwWKK....", "....k.wwwwwW.K....", "......wwwwWW......", "......wwwwWW......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", ".......kkkk.......", "......kkkkkk......", "......kkkwek......", "......kkkwwoo.....", ".....kkkwww.......", ".....kKkwwwW......", ".....kKkwwwW......", ".....kKkwwwW......", "......kkwwW.......", "......oooo........", ".................."],
+        walk1: ["..................", "..................", "..................", ".......kkkk.......", "......kkkkkk......", "......kkkwek......", "......kkkwwoo.....", ".....kkkwww.......", ".....kKkwwwW......", ".....kKkwwwW......", ".....kKkwwwW......", "......kkwwW.......", "..................", ".................."],
+        walk2: ["..................", "..................", "..................", ".......kkkk.......", "......kkkkkk......", "......kkkwek......", "......kkkwwoo.....", ".....kkkwww.......", ".....kKkwwwW......", ".....kKkwwwW......", ".....kKkwwwW......", "......kkwwW.......", "......oooo........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", ".......kkkk.......", "......kkkkkk......", "......kkkwek......", "......kkkwwoo.....", ".....kkkwww.......", ".....kKkwwwW......", ".....kKkwwwW......", ".....kKkwwwW......", "......kkwwW.......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kkkkkkKK.....", ".....kkkkkkKK.....", "....kkkkkkkKKK....", "....kkkkkkkKKK....", "....k.kkkkkK.K....", "......kkkkKK......", "......kkkkKK......", "......oo..oo......", ".................."],
+        walk1: ["..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kkkkkkKK.....", ".....kkkkkkKK.....", "....kkkkkkkKKK....", "....kkkkkkkKKK....", "....k.kkkkkK.K....", "......kkkkKK......", "......kkkkKK......", "..........oo......", ".................."],
+        walk2: ["..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kkkkkkKK.....", ".....kkkkkkKK.....", "....kkkkkkkKKK....", "....kkkkkkkKKK....", "....k.kkkkkK.K....", "......kkkkKK......", "......kkkkKK......", "......oo..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "......kkkkKK......", ".....kkkkkkKK.....", ".....kkkkkkKK.....", ".....kkkkkkKK.....", "....kkkkkkkKKK....", "....kkkkkkkKKK....", "....k.kkkkkK.K....", "......kkkkKK......", "......kkkkKK......", ".................."]
+      }
+    }
+  },
+  dragon: {
+    name: "Baby dragon",
+    special: true,
+    colours: { a: "#c8a8f0", A: "#9a6ad8", B: "#5a3a98", w: "#fff2b0", W: "#e8d080", y: "#fff6dd", Y: "#c8b48a", m: "#6fd0c8", M: "#2f8a8a", e: "#1a1020", n: "#5a3a98" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....maaawaaAM.....", "....mMaAwwAMM.....", ".....aAwwwAA......", ".....BB...BB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....maaawaaAM.....", "....mMaAwwAMM.....", ".....aAwwwAA......", "..........BB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....maaawaaAM.....", "....mMaAwwAMM.....", ".....aAwwwAA......", ".....BB...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaeaaaeaA.....", "....maaawaaAM.....", "....mMaAwwAMM.....", ".....aAwwwAA......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", "..........y.y.....", ".........aaaa.....", ".........aaeaa....", "......mm.aaaan....", ".....mMMaawW......", "....aaaaaAAwW.....", ".....BB...BB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..........y.y.....", ".........aaaa.....", ".........aaeaa....", "......mm.aaaan....", ".....mMMaawW......", "....aaaaaAAwW.....", "..........BB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", "..................", "..........y.y.....", ".........aaaa.....", ".........aaeaa....", "......mm.aaaan....", ".....mMMaawW......", "....aaaaaAAwW.....", ".....BB...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..........y.y.....", ".........aaaa.....", ".........aaeaa....", ".........aaaan....", "......mm.awW......", ".....mMMaAAwW.....", "....aaaaa.BB......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....maaBaBaAM.....", "....mMmAaAMMM.....", ".....aAAaAAA......", ".....BB...BB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....maaBaBaAM.....", "....mMmAaAMMM.....", ".....aAAaAAA......", "..........BB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....maaBaBaAM.....", "....mMmAaAMMM.....", ".....aAAaAAA......", ".....BB...........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".....y.....y......", ".....yaaaaaY......", "....aaaaaaaaA.....", "....aaaaaaaaA.....", "....maaBaBaAM.....", "....mMmAaAMMM.....", ".....aAAaAAA......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....aaaaanaaaA....", "...m.aawwwwaA.M...", "...mm.aAwwAA.MM...", "...mMaAwwwwAAMM...", "....MaAwwwwAAM....", "......aA..AA......", "......BB..BB......", ".................."],
+        walk1: ["..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....aaaaanaaaA....", "...m.aawwwwaA.M...", "...mm.aAwwAA.MM...", "...mMaAwwwwAAMM...", "....MaAwwwwAAM....", "......aA..AA......", "..........BB......", ".................."],
+        walk2: ["..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....aaaaanaaaA....", "...m.aawwwwaA.M...", "...mm.aAwwAA.MM...", "...mMaAwwwwAAMM...", "....MaAwwwwAAM....", "......aA..AA......", "......BB..........", ".................."],
+        sit: ["..................", "..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaeaaaaeaA....", "....aaaaanaaaA....", "...m.aawwwwaA.M...", "...mm.aAwwAA.MM...", "...mMaAwwwwAAMM...", "....MaAwwwwAAM....", "......BB..BB......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "...........y.y....", "...........yaa....", "..........aaaaa...", "..........aaeaan..", ".......mm.aaaaaa..", "......mmMMawwW....", ".....mMMaaaawW....", "..A.aaaaaAAAwW....", "..aAaAAAAAAAW.....", "....aA....aA......", "....BB....BB......", ".................."],
+        walk1: ["..................", "..................", "...........y.y....", "...........yaa....", "..........aaaaa...", "..........aaeaan..", ".......mm.aaaaaa..", "......mmMMawwW....", ".....mMMaaaawW....", "..A.aaaaaAAAwW....", "..aAaAAAAAAAW.....", "....aA....aA......", "..........BB......", ".................."],
+        walk2: ["..................", "..................", "...........y.y....", "...........yaa....", "..........aaaaa...", "..........aaeaan..", ".......mm.aaaaaa..", "......mmMMawwW....", ".....mMMaaaawW....", "..A.aaaaaAAAwW....", "..aAaAAAAAAAW.....", "....aA....aA......", "....BB............", ".................."],
+        sit: ["..................", "..................", "...........y.y....", "...........yaa....", "..........aaaaa...", "..........aaeaan..", "..........aaaaaa..", ".......mmMawwW....", "......mmMaaawW....", ".....mMMaAAAwW....", "..A.aaaaaAAAW.....", "..aAaAAAA.aA......", "....aA....BB......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "...m.aaBaaBaA.M...", "...mmMaAaaAAMMM...", "...mMMmAaaAMmMM...", "....MaAAaaAAAM....", "......aABBAA......", "......BB..BB......", ".................."],
+        walk1: ["..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "...m.aaBaaBaA.M...", "...mmMaAaaAAMMM...", "...mMMmAaaAMmMM...", "....MaAAaaAAAM....", "......aABBAA......", "..........BB......", ".................."],
+        walk2: ["..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "...m.aaBaaBaA.M...", "...mmMaAaaAAMMM...", "...mMMmAaaAMmMM...", "....MaAAaaAAAM....", "......aABBAA......", "......BB..........", ".................."],
+        sit: ["..................", "..................", "..................", ".....y......y.....", ".....yaaaaaaY.....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "....aaaaaaaaaA....", "...m.aaBaaBaA.M...", "...mmMaAaaAAMMM...", "...mMMmAaaAMmMM...", "....MaAAaaAAAM....", "......BB..BB......", ".................."]
+      }
+    }
+  },
+  slime: {
+    name: "Slime",
+    special: true,
+    colours: { a: "#9ae2ff", A: "#4aa8f0", B: "#2a6ab8", w: "#ffffff", e: "#1a1020", p: "#ff8ab4" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", ".....aeaaeAA......", "....aapaapAAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", "....aapaapAAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", ".....aeaaeAA......", ".....aeaaeAA......", "....aapaapAAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaaA.......", "....aaaaaeAA......", "....aaaaaapAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaaA.......", "....aaaaaapAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaaA.......", "....aaaaaeAA......", "....aaaaaeAA......", "....aaaaaapAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaaA.......", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", ".....aaaaaAA......", "....aaaaaaAAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", "....aaaaaaAAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", ".....aaaaaAA......", ".....aaaaaAA......", "....aaaaaaAAA.....", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......awaA........", ".....awaaAA.......", "....aAAAAAAAB.....", ".....BBBBBBB......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "....aaaeaaeaAA....", "....aapaaaapAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "....aapaaaapAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        walk2: ["..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "....aaaeaaeaAA....", "....aaaeaaeaAA....", "....aapaaaapAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", ".......aa.........", "......aaaA........", ".....awaaAA.......", "....awaaaaaA......", "....aaaaaaeaA.....", "...aaaaaaaapAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".......aa.........", "......aaaA........", ".....awaaAA.......", "....awaaaaaA......", "...aaaaaaaapAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        walk2: ["..................", "..................", "..................", ".......aa.........", "......aaaA........", ".....awaaAA.......", "....awaaaaaA......", "....aaaaaaeaA.....", "....aaaaaaeaA.....", "...aaaaaaaapAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".......aa.........", "......aaaA........", ".....awaaAA.......", "....awaaaaaA......", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "....aaaaaaaaAA....", "....aaaaaaaaAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "....aaaaaaaaAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        walk2: ["..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "....aaaaaaaaAA....", "....aaaaaaaaAA....", "....aaaaaaaaAA....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", "........aa........", ".......aaaA.......", "......awaaAA......", ".....awaaaaAA.....", "...aaaaaaaaaAAA...", "...aAAAAAAAAAAB...", "....BBBBBBBBBB....", ".................."]
+      }
+    }
+  },
+  phoenix: {
+    name: "Phoenix chick",
+    special: true,
+    colours: { r: "#ff7a4a", R: "#e0402a", D: "#9a1c1c", y: "#ffe14a", Y: "#ffb030", w: "#fff8c0", o: "#ffe8a0", O: "#e0a040", e: "#1a1020" },
+    baby: {
+      down: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rerreR......", ".....YrrOORRY.....", ".....yRrwwrRy.....", "......yRrRRy......", ".......O..O.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rerreR......", ".....YrrOORRY.....", ".....yRrwwrRy.....", "......yRrRRy......", "..........O.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rerreR......", ".....YrrOORRY.....", ".....yRrwwrRy.....", "......yRrRRy......", ".......O..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rerreR......", ".....YrrOORRY.....", ".....yRrwwrRy.....", "......yRrRRy......", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".........y.y......", ".........YyYy.....", "........rrrR......", "........rreRo.....", ".....y..rrrRO.....", ".....YyrrwwR......", "......yRRrRR......", ".........O.O......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".........y.y......", ".........YyYy.....", "........rrrR......", "........rreRo.....", ".....y..rrrRO.....", ".....YyrrwwR......", "......yRRrRR......", "...........O......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".........y.y......", ".........YyYy.....", "........rrrR......", "........rreRo.....", ".....y..rrrRO.....", ".....YyrrwwR......", "......yRRrRR......", ".........O........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".........y.y......", ".........YyYy.....", "........rrrR......", "........rreRo.....", ".....y..rrrRO.....", ".....YyrrwwR......", "......yRRrRR......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rrrrrR......", ".....YrrRRRRY.....", ".....yRrrrrRy.....", "......yRrRRy......", ".......O..O.......", ".................."],
+        walk1: ["..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rrrrrR......", ".....YrrRRRRY.....", ".....yRrrrrRy.....", "......yRrRRy......", "..........O.......", ".................."],
+        walk2: ["..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rrrrrR......", ".....YrrRRRRY.....", ".....yRrrrrRy.....", "......yRrRRy......", ".......O..........", ".................."],
+        sit: ["..................", "..................", "..................", "..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "......rrrrRR......", "......rrrrrR......", ".....YrrRRRRY.....", ".....yRrrrrRy.....", "......yRrRRy......", ".................."]
+      }
+    },
+    grown: {
+      down: {
+        stand: ["..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......reroeR......", "......rrOORR......", ".....YrwwwwRY.....", "....yYrwwwwRYy....", "....YyRrwwrRyY....", ".....y.RrRR.y.....", ".......O..O.......", ".................."],
+        walk1: ["..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......reroeR......", "......rrOORR......", ".....YrwwwwRY.....", "....yYrwwwwRYy....", "....YyRrwwrRyY....", ".....y.RrRR.y.....", "..........O.......", ".................."],
+        walk2: ["..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......reroeR......", "......rrOORR......", ".....YrwwwwRY.....", "....yYrwwwwRYy....", "....YyRrwwrRyY....", ".....y.RrRR.y.....", ".......O..........", ".................."],
+        sit: ["..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......reroeR......", "......rrOORR......", ".....YrwwwwRY.....", "....yYrwwwwRYy....", "....YyRrwwrRyY....", ".....y.RrRR.y.....", ".................."]
+      },
+      side: {
+        stand: ["..................", "..................", ".........y.y......", "........YyYy......", ".........YrY......", "........rrrR......", "........rreRo.....", "...y....rrrRoO....", "...Yy..rrwwR......", "...yYYrrwwwR......", "....yYYRrwwR......", ".....y.RRRR.......", "........O.O.......", ".................."],
+        walk1: ["..................", "..................", ".........y.y......", "........YyYy......", ".........YrY......", "........rrrR......", "........rreRo.....", "...y....rrrRoO....", "...Yy..rrwwR......", "...yYYrrwwwR......", "....yYYRrwwR......", ".....y.RRRR.......", "..........O.......", ".................."],
+        walk2: ["..................", "..................", ".........y.y......", "........YyYy......", ".........YrY......", "........rrrR......", "........rreRo.....", "...y....rrrRoO....", "...Yy..rrwwR......", "...yYYrrwwwR......", "....yYYRrwwR......", ".....y.RRRR.......", "........O.........", ".................."],
+        sit: ["..................", "..................", "..................", ".........y.y......", "........YyYy......", ".........YrY......", "........rrrR......", "........rreRo.....", "...y....rrrRoO....", "...Yy..rrwwR......", "...yYYrrwwwR......", "....yYYRrwwR......", ".....y.RRRR.......", ".................."]
+      },
+      up: {
+        stand: ["..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......rrrRrR......", "......rrRRRR......", ".....YrrrrrRY.....", "....yYrrrrrRYy....", "....YyRryYrRyY....", ".....y.RYRR.y.....", ".......O..O.......", ".................."],
+        walk1: ["..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......rrrRrR......", "......rrRRRR......", ".....YrrrrrRY.....", "....yYrrrrrRYy....", "....YyRryYrRyY....", ".....y.RYRR.y.....", "..........O.......", ".................."],
+        walk2: ["..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......rrrRrR......", "......rrRRRR......", ".....YrrrrrRY.....", "....yYrrrrrRYy....", "....YyRryYrRyY....", ".....y.RYRR.y.....", ".......O..........", ".................."],
+        sit: ["..................", "..................", "..................", ".......y.y.y......", ".......YyYyY......", "........YrY.......", "......rrrrRR......", "......rrrRrR......", "......rrRRRR......", ".....YrrrrrRY.....", "....yYrrrrrRYy....", "....YyRryYrRyY....", ".....y.RYRR.y.....", ".................."]
+      }
+    }
+  }
+};
+
+// js/game/pets.js
+var DAY2 = 864e5;
+var dayKey = (now) => new Date(Math.floor(now / DAY2) * DAY2).toISOString().slice(0, 10);
+var newPets = () => ({ have: {}, with: null, tags: [], food: {}, patDay: null });
+var mealsOf = (save) => Object.values(save.pets?.food || {}).reduce((a, b) => a + b, 0);
+var bestMeal = (save) => T.pets.meals.find((m) => (save.pets?.food?.[m] || 0) > 0) || null;
+function addMeals(s, meal, n) {
+  s.pets.food[meal] = (s.pets.food[meal] || 0) + n;
+}
+function cleanPets(p) {
+  const out = newPets();
+  if (!p || typeof p !== "object") return out;
+  for (const [id, x] of Object.entries(p.have || {})) {
+    if (!PETS[id] || !x || typeof x !== "object") continue;
+    out.have[id] = {
+      tag: Object.hasOwn(T.pets.tags, x.tag) ? x.tag : null,
+      fedAt: Number.isFinite(x.fedAt) && x.fedAt > 0 ? x.fedAt : 0,
+      days: Number.isInteger(x.days) && x.days > 0 ? x.days : 0,
+      last: typeof x.last === "string" && /^\d{4}-\d\d-\d\d$/.test(x.last) ? x.last : null,
+      meal: T.pets.meals.includes(x.meal) ? x.meal : null
+    };
+  }
+  out.with = out.have[p.with] ? p.with : null;
+  out.tags = [...new Set((Array.isArray(p.tags) ? p.tags : []).filter((t) => Object.hasOwn(T.pets.tags, t)))];
+  const food = Number.isInteger(p.food) ? { plain: p.food } : p.food && typeof p.food === "object" ? p.food : {};
+  let room = T.pets.foodMost;
+  for (const m of T.pets.meals) {
+    const n = Number.isInteger(food[m]) ? Math.max(0, Math.min(room, food[m])) : 0;
+    if (n) {
+      out.food[m] = n;
+      room -= n;
+    }
+  }
+  out.patDay = typeof p.patDay === "string" && /^\d{4}-\d\d-\d\d$/.test(p.patDay) ? p.patDay : null;
+  return out;
+}
+var EARNED_PETS = {
+  phoenix: { how: "Find a treasure.", done: (s) => CARD_IDS.some((id) => CARDS[id].kind === "treasure" && s.index?.[id]) },
+  slime: { how: "Shake trees, bushes and stones 1,000 times.", done: (s) => (s.counters?.shake || 0) >= 1e3 },
+  dragon: { how: "Beat the Cave\u2019s fifth boss.", done: (s) => (s.progress?.cleared || 0) >= T.stage.areaSize * 5 }
+};
+function earnPets(s) {
+  if (!s.pets) return [];
+  const got = Object.keys(EARNED_PETS).filter((id) => !s.pets.have[id] && EARNED_PETS[id].done(s));
+  for (const id of got) s.pets.have[id] = { tag: null, fedAt: 0, days: 0, last: null, meal: null };
+  if (got.length && !s.pets.with) s.pets.with = got[0];
+  return got;
+}
+var isFed = (save, id, now) => {
+  const x = save.pets?.have?.[id];
+  return !!x && x.fedAt > 0 && now - x.fedAt < T.pets.fedMs;
+};
+var isGrown = (save, id) => (save.pets?.have?.[id]?.days || 0) >= T.pets.growDays;
+var following = (save) => save.pets?.with && save.pets.have[save.pets.with] ? save.pets.with : null;
+function petPct(save, key, now) {
+  const id = following(save);
+  if (!id || !isFed(save, id, now)) return 0;
+  const tag = save.pets.have[id].tag;
+  return tag && T.pets.tags[tag] === key ? T.pets.bonus[isGrown(save, id) ? "grown" : "baby"] : 0;
+}
+var mayPat = (save, now) => !!following(save) && save.pets.patDay !== dayKey(now);
+function giftOf(rng, meal = "plain") {
+  const G = T.pets.gift[meal] || T.pets.gift.plain;
+  const pick = (weights) => {
+    const all = Object.entries(weights), total = all.reduce((n, [, w]) => n + w, 0);
+    let roll = rng() * total;
+    for (const [k, w] of all) {
+      if (roll < w) return k;
+      roll -= w;
+    }
+    return all[all.length - 1][0];
+  };
+  if (pick(G.odds) === "pack") return { pack: pick(G.packs) };
+  const pool = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].wild && G.material.includes(CARDS[id].rarity) && !CARDS[id].run && !CARDS[id].made);
+  return { material: pool[Math.floor(rng() * pool.length)] };
+}
+var fishFor = (save, recipe) => Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === "fish" && CARDS[id].rarity === T.pets.food[recipe].fish[0] && heldOf(save, id) > 0).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
+function foodState(save, recipe, only = null) {
+  const r = T.pets.food[recipe];
+  const kinds = fishFor(save, recipe).filter((id) => !only || only.includes(id));
+  const use = {};
+  let left = r.fish[1], fishHave = 0;
+  for (const id of kinds) {
+    fishHave += heldOf(save, id);
+    const k = Math.min(left, heldOf(save, id));
+    if (k > 0) {
+      use[id] = k;
+      left -= k;
+    }
+  }
+  const needs2 = Object.entries(r.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
+  for (const n of needs2) use[n.id] = (use[n.id] || 0) + n.need;
+  return { fish: { rarity: r.fish[0], need: r.fish[1], have: fishHave }, needs: needs2, ok: fishHave >= r.fish[1] && needs2.every((n) => n.have >= n.need), use };
+}
+function petWord(save, now) {
+  const id = following(save);
+  if (!id) return null;
+  const tag = save.pets.have[id].tag;
+  return `${id}.${isGrown(save, id) ? "g" : "b"}.${isFed(save, id, now) ? "f" : "h"}${tag ? `.${tag}` : ""}`;
+}
+
 // js/game/profile.js
 function cleanName(raw) {
   if (typeof raw !== "string" || raw.length > 64) throw new Error("That name cannot be used.");
@@ -3463,18 +4661,75 @@ function cleanName(raw) {
   if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(name)) throw new Error("A name is made of letters, digits, spaces and . _ - ' and starts with a letter or a digit.");
   return name;
 }
-var isLook = (look2) => T.profile.looks.includes(look2);
+var PARTS = {
+  hair: Object.keys(HAIRS),
+  hairc: Object.keys(HAIR_COLOURS),
+  skin: Object.keys(SKINS),
+  top: [...Object.keys(CLOTHS), ...Object.keys(TOPS)],
+  pants: Object.keys(CLOTHS),
+  cape: ["none", ...Object.keys(CLOTHS), ...Object.keys(CAPES)],
+  boots: BOOTS,
+  face: ["none", ...Object.keys(ACCESSORIES.face)],
+  neck: ["none", ...Object.keys(ACCESSORIES.neck)],
+  back: ["none", ...Object.keys(ACCESSORIES.back)],
+  jewel: ["none", ...Object.keys(T.jeweler.wear)]
+  // (one piece of the jeweler's worn: js/data/hero-jewels.js)
+};
+var KEYS = Object.keys(PARTS);
+var LATER = { boots: "leather", face: "none", neck: "none", back: "none", jewel: "none" };
+var FIRST = KEYS.filter((k) => !Object.hasOwn(LATER, k));
+var BEFORE_JEWELS = KEYS.filter((k) => k !== "jewel");
+var writeLook = (parts) => (Object.keys(LATER).every((k) => (parts[k] || LATER[k]) === LATER[k]) ? FIRST : (parts.jewel || "none") === "none" ? BEFORE_JEWELS : KEYS).map((k) => parts[k] || LATER[k]).join(".") + (parts.body === "tall" ? ".tall" : "");
+var OLD_HAIR_COLOURS = { blue: "sky", green: "mint" };
+function readLook(look2) {
+  if (typeof look2 !== "string" || look2.length > 160) return null;
+  if (OLD_CLOAKS.includes(look2)) return { hair: "hood", hairc: "brown", skin: "light", top: "cream", pants: "grey", cape: look2, ...LATER, body: "normal" };
+  const words = look2.split(".").map((w, i) => i === 1 && OLD_HAIR_COLOURS[w] || w);
+  const body = [FIRST, BEFORE_JEWELS, KEYS].some((k) => words.length === k.length + 1) && words.at(-1) === "tall" && Object.hasOwn(BODIES, "tall") ? words.pop() : "normal";
+  const keys = [FIRST, BEFORE_JEWELS, KEYS].find((k) => k.length === words.length) || KEYS;
+  if (words.length !== keys.length || !keys.every((k, i) => PARTS[k].includes(words[i]))) return null;
+  if (keys === KEYS && words[KEYS.indexOf("jewel")] === "none") return null;
+  return { ...LATER, ...Object.fromEntries(keys.map((k, i) => [k, words[i]])), body };
+}
+var isLook = (look2) => readLook(look2) !== null;
+var mayWear = (save, part, id) => part === "jewel" ? id === "none" || (save.stacks?.[id] || 0) > 0 : part === "hat" ? HAT_NEEDS[id] ? !needs(save, id) : save.closet.includes(id) : !SOLD_PARTS.includes(part) || kindOf(id) !== part || save.closet.includes(id);
+var SOLD_PARTS = ["hair", "hairc", "cape", "top", "boots", "face", "neck", "back", "jewel"];
+function jewelOf(save) {
+  const id = readLook(save.profile?.look)?.jewel;
+  return id && id !== "none" && (save.stacks?.[id] || 0) > 0 ? id : null;
+}
+var jewelPct = (save, key) => T.jeweler.wear[jewelOf(save)]?.[key] || 0;
+var needs = (save, hat) => HAT_NEEDS[hat] && !Object.values(save.cards || {}).some((c) => c.id === HAT_NEEDS[hat]) ? HAT_NEEDS[hat] : null;
+var needsSay = (hat) => `The ${HAT_NAMES[hat] || hat} is only for who holds the ${CARDS[HAT_NEEDS[hat]].name}, a treasure of the Lake.`;
+function ownLook(save, look2) {
+  const parts = readLook(look2);
+  const plain = readLook(defaultProfile(save.seed).look);
+  const off = SOLD_PARTS.filter((part) => !mayWear(save, part, parts[part]));
+  if (!off.length) return look2;
+  for (const part of off) parts[part] = part === "cape" ? "none" : plain[part];
+  return writeLook(parts);
+}
+var PLAIN_LOOK = writeLook(readLook(OLD_CLOAKS[0]));
+var BORN = { hair: FREE_HAIRS, hairc: ["brown", "black", "blond", "ginger", "brown", "black", "sandy", "auburn"], top: ["cream", "cream", "green", "red", "blue", "grey"], pants: ["grey", "blue", "grey"] };
 function defaultProfile(seed) {
   const h = hashSeed("profile", seed);
-  const { words, looks } = T.profile;
-  return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: looks[(h >>> 20) % looks.length] };
+  const { words } = T.profile;
+  return { name: `${words[h % words.length]} ${100 + (h >>> 8) % 900}`, look: madeLook(seed, OLD_CLOAKS[(h >>> 20) % OLD_CLOAKS.length]) };
 }
-function profileOf(save) {
-  const made = defaultProfile(save.seed);
-  const out = { name: save.profile?.name || made.name, look: isLook(save.profile?.look) ? save.profile.look : made.look };
-  if (save.hat) out.hat = save.hat;
+function madeLook(seed, cape) {
+  const pick = (k, from) => from[hashSeed("look", k, seed) % from.length];
+  return writeLook({ hair: pick("hair", BORN.hair), hairc: pick("hairc", BORN.hairc), skin: pick("skin", PARTS.skin), top: pick("top", BORN.top.filter((c) => c !== cape)), pants: pick("pants", BORN.pants), cape });
+}
+function profileOf(save, now = Date.now()) {
+  const made2 = defaultProfile(save.seed);
+  const own = save.profile?.look;
+  const out = { name: save.profile?.name || made2.name, look: OLD_CLOAKS.includes(own) ? madeLook(save.seed, own) : isLook(own) ? own : made2.look };
+  if (readLook(out.look).jewel !== "none" && !jewelOf(save)) out.look = writeLook({ ...readLook(out.look), jewel: "none" });
+  if (save.hat && !needs(save, save.hat)) out.hat = save.hat;
   if (save.aura && save.settings?.aura !== "off") out.aura = save.aura;
   if (save.casino?.drink) out.drink = { ...save.casino.drink };
+  const animal = petWord(save, now);
+  if (animal) out.animal = animal;
   return out;
 }
 
@@ -3571,7 +4826,7 @@ var RIVER_SPOTS = { "runs": [[307, 92], [284, 318], [298, 506], [284, 612], [304
 // js/data/gift-spots.js
 var GIFT_SPOTS = {
   outpost: [[70, 102], [94, 90], [118, 90], [122, 106], [138, 114], [90, 130], [94, 146], [114, 142], [142, 154], [146, 174], [146, 190], [122, 218], [138, 218]],
-  plaza: [[198, 118], [94, 122], [118, 138], [162, 134], [242, 138], [310, 122], [86, 190], [118, 166], [170, 170], [230, 166], [246, 190], [298, 182], [74, 238], [94, 218], [166, 218], [238, 218], [314, 222], [114, 250], [154, 254], [186, 262], [214, 254], [242, 254], [110, 286], [174, 298], [218, 282], [230, 310], [246, 286], [266, 310], [274, 282], [294, 302]],
+  plaza: [[198, 118], [94, 122], [118, 138], [162, 134], [242, 138], [310, 122], [86, 190], [118, 166], [170, 170], [230, 166], [246, 190], [298, 182], [94, 218], [166, 218], [238, 218], [314, 222], [114, 250], [154, 254], [186, 262], [214, 254], [242, 254], [110, 286], [174, 298], [218, 282], [230, 310], [246, 286], [266, 310], [274, 282], [294, 302]],
   forest: [[546, 58], [418, 86], [514, 106], [650, 106], [694, 86], [778, 98], [342, 146], [814, 138], [378, 174], [502, 198], [554, 198], [858, 162], [390, 226], [438, 234], [594, 238], [658, 214], [722, 206], [766, 210], [706, 262], [854, 266], [166, 314], [350, 318], [590, 290], [670, 314], [774, 298], [970, 294], [1046, 302], [238, 338], [306, 322], [406, 358], [566, 350], [706, 346], [842, 358], [910, 326], [202, 386], [298, 370], [462, 386], [638, 370], [698, 398], [742, 382], [902, 398], [966, 362], [166, 422], [266, 402], [322, 426], [378, 438], [422, 418], [526, 410], [602, 438], [802, 414], [958, 418], [1034, 426], [1106, 414], [118, 466], [218, 446], [262, 454], [466, 470], [554, 454], [642, 466], [682, 442], [754, 442], [862, 454], [1006, 466], [1138, 474], [166, 482], [254, 514], [338, 518], [418, 482], [546, 514], [682, 486], [750, 506], [818, 482], [902, 494], [950, 494], [154, 550], [438, 554], [498, 526], [794, 522], [838, 546], [962, 558], [1018, 558], [1194, 534], [138, 594], [366, 566], [410, 598], [562, 590], [706, 582], [766, 578], [186, 614], [258, 610], [302, 630], [518, 614], [602, 610], [666, 610], [846, 602], [1010, 614], [1062, 630], [154, 666], [210, 678], [294, 674], [502, 658], [594, 658], [654, 654], [702, 646], [894, 658], [938, 646], [1162, 650], [258, 706], [330, 718], [550, 682], [734, 718], [966, 714], [1102, 702], [214, 734], [514, 754], [554, 726], [606, 750], [854, 742], [906, 726], [1030, 754], [338, 766], [402, 766], [894, 782], [958, 778], [194, 814], [246, 834], [346, 830], [394, 834], [438, 802], [502, 814], [786, 802], [854, 822], [938, 818], [582, 866], [690, 866], [1022, 842], [506, 898], [550, 914], [630, 886], [758, 890], [806, 902], [426, 926], [474, 946], [650, 934], [714, 934], [782, 958], [922, 926], [538, 994], [602, 974], [670, 982]],
   lake: [[238, 118], [162, 122], [198, 190], [202, 162], [46, 214], [78, 234], [110, 234], [198, 222], [322, 238], [354, 218], [38, 274], [66, 258], [130, 262], [198, 278], [202, 250], [178, 318], [226, 286], [314, 314], [346, 318], [346, 282], [62, 322], [90, 322], [262, 322]],
   river: [[86, 46], [186, 50], [90, 118], [126, 86], [154, 102], [190, 138], [238, 138], [74, 174], [162, 186], [146, 302], [502, 330], [562, 358], [170, 378], [242, 366], [66, 430], [258, 438], [102, 494], [146, 510], [238, 506], [126, 554], [202, 522], [418, 550], [90, 598], [154, 590], [382, 582], [74, 646], [122, 650], [222, 662], [138, 714], [154, 686], [194, 698], [174, 738], [546, 758], [598, 746], [38, 762], [230, 762]]
@@ -3627,9 +4882,13 @@ function boosted(n, id, share = 1, extra = 0) {
   const pct = T.items[id][id === "luck" ? "coinPct" : "xpPct"] || 0;
   return Math.floor(n * (100 + pct * share + extra) / 100);
 }
-function treasurePct(save, key) {
+var moveNow = null;
+var setMoveNow = (t) => {
+  moveNow = Number.isFinite(t) ? t : null;
+};
+function treasurePct(save, key, now = moveNow ?? Date.now()) {
   const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
-  return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0);
+  return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
 }
 function withTreasures(unit, save) {
   if (!unit) return unit;
@@ -3701,7 +4960,7 @@ var rodOf = (save) => {
   const id = T.fishing.rods[save?.fishing?.rod] ? save.fishing.rod : "wooden";
   return { id, ...T.fishing.rods[id] };
 };
-var autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 - (dishOn(save, "smoked_fish", now) ? T.items.smoked_fish.autoPct : 0) - treasurePct(save, "autoPct")) / 100);
+var autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 - (dishOn(save, "smoked_fish", now) ? T.items.smoked_fish.autoPct : 0) - treasurePct(save, "autoPct", now || void 0)) / 100);
 var dishOn = (save, id, now) => Boolean(save?.boosts?.[id] && save.boosts[id].until > now);
 var ROD_IDS = Object.keys(T.fishing.rods);
 function runAt(now) {
@@ -3956,8 +5215,8 @@ var cookedAt = (pan) => pan.at + R2().cook[pan.dish].ms;
 function upNext(save, list, done) {
   const want = list[done || 0];
   if (!want) return null;
-  const needs = Object.entries(want).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
-  return { needs, ok: needs.every((n) => n.have >= n.need), use: Object.fromEntries(needs.map((n) => [n.id, n.need])) };
+  const needs2 = Object.entries(want).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
+  return { needs: needs2, ok: needs2.every((n) => n.have >= n.need), use: Object.fromEntries(needs2.map((n) => [n.id, n.need])) };
 }
 var panNext = (save) => upNext(save, R2().pans.more, save.river?.panUp);
 var rackNext = (save) => upNext(save, R2().shed.racks.more, save.river?.rackUp);
@@ -3974,13 +5233,13 @@ function cookState(save, dish) {
       left -= k;
     }
   }
-  const needs = Object.entries(c.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
-  for (const n of needs) use[n.id] = (use[n.id] || 0) + n.need;
-  return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHave }, needs, ok: fishHave >= c.fish[1] && needs.every((n) => n.have >= n.need), use };
+  const needs2 = Object.entries(c.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
+  for (const n of needs2) use[n.id] = (use[n.id] || 0) + n.need;
+  return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHave }, needs: needs2, ok: fishHave >= c.fish[1] && needs2.every((n) => n.have >= n.need), use };
 }
 
 // js/game/save.js
-var SAVE_VERSION = 23;
+var SAVE_VERSION = 24;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], first: false, today: null, autoWater: "lake" });
@@ -4044,6 +5303,13 @@ function newSave(seed, now) {
     // boosts that were used: id -> { from, until } (ms)
     hat: null,
     // what the character wears on its head ('santa'), for everyone to see
+    closet: [],
+    // the hats, capes, tops, hairstyles, dyes, boots and accessories that are the player's (js/data/looks.js), worn or not
+    outfits: [],
+    // looks kept at the clothes shop's mirror ({ look, hat? } or null for an empty place), and how many places there are
+    outfitSlots: T.clothes.outfits.free,
+    pets: newPets(),
+    // the pet shop's pets, tags and food (js/game/pets.js says what each part is)
     aura: 0,
     // until when a fire of gold burns round the character (a treasure found: js/game/ops.js addCards)
     letters: [],
@@ -4153,6 +5419,10 @@ var MIGRATIONS = {
   20: (s) => ({ ...s, v: 21, night: null }),
   // 21 -> 22: the casino and the Market. A save from before has no chips and nothing up for sale.
   21: (s) => ({ ...s, v: 22, casino: newCasino(), trade: { open: [], got: [] } }),
+  // 23 -> 24: a look is hair, skin and clothes (js/game/profile.js), where it was a cloak's colour; a colour
+  // chosen before still reads, as that player's cape
+  // (the hat of the Event Shop, and the hairstyle and hair colour worn, chosen when they were free: kept as the player's)
+  23: (s) => ({ ...s, v: 24, closet: [s.hat, ...["hair", "hairc"].map((k) => readLook(s.profile?.look)?.[k])].filter((id) => id && kindOf(id)) }),
   // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
   // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
   22: (s) => ({ ...s, v: 23, stacks: {} }),
@@ -4299,7 +5569,12 @@ function validate(save) {
   } : null;
   save.items = Object.fromEntries(Object.entries(isObj2(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
   save.boosts = Object.fromEntries(Object.entries(isObj2(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj2(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
-  save.hat = save.hat === "santa" ? save.hat : null;
+  save.closet = [...new Set(Array.isArray(save.closet) ? save.closet : [])].filter((id) => typeof id === "string" && kindOf(id) !== null && !Object.hasOwn(HAT_NEEDS, id));
+  save.hat = Object.hasOwn(HAT_NAMES, save.hat ?? "") && (save.closet.includes(save.hat) || Object.hasOwn(HAT_NEEDS, save.hat)) ? save.hat : null;
+  const { free, most } = T.clothes.outfits;
+  save.outfitSlots = Number.isInteger(save.outfitSlots) ? Math.min(most, Math.max(free, save.outfitSlots)) : free;
+  save.outfits = (Array.isArray(save.outfits) ? save.outfits : []).slice(0, save.outfitSlots).map((o) => isObj2(o) && isLook(o.look) ? { look: o.look, ...Object.hasOwn(HAT_NAMES, o.hat ?? "") ? { hat: o.hat } : {} } : null);
+  save.pets = cleanPets(save.pets);
   save.aura = Number.isFinite(save.aura) && save.aura > 0 ? save.aura : 0;
   save.letters = keepLetters((Array.isArray(save.letters) ? save.letters : []).filter((l) => isObj2(l) && Number.isFinite(l.at) && typeof l.kind === "string").map((l) => ({ ...l, read: l.read === true, held: l.held === true && HOLDING.includes(l.kind) })));
   if (!Number.isInteger(save.counters.buy) || save.counters.buy < 0) save.counters.buy = 0;
@@ -4439,7 +5714,7 @@ function validate(save) {
     } catch {
       ok = false;
     }
-    if (ok) save.profile = { name: save.profile.name, look: save.profile.look };
+    if (ok) save.profile = { name: save.profile.name, look: ownLook(save, save.profile.look) };
     else delete save.profile;
   }
   if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
@@ -4485,7 +5760,7 @@ function rollDesign(rng, pool, odds) {
   return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
 function rollDesigns(pack, rng) {
-  const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && !CARDS[id].run && (!element || CARDS[id].element === element));
+  const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made && (!element || CARDS[id].element === element));
   const elements = rng.shuffle(T.elements);
   const out = [];
   for (const kind of KINDS) {
@@ -5054,6 +6329,100 @@ function expeditionLoot({ seed, no, tier, elements, luck: luck2 = [], serials, g
 }
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
+// js/game/stock.js
+var DAY3 = 864e5;
+var GRACE_MS = 10 * 6e4;
+var SOLD = [
+  ...Object.keys(HAT_NAMES),
+  ...Object.keys(CAPES),
+  ...Object.keys(TOPS),
+  ...Object.keys(HAIRS),
+  ...Object.keys(DYES),
+  ...BOOTS,
+  ...Object.values(ACCESSORIES).flatMap((place) => Object.keys(place))
+].filter(forSale);
+var NOW_AND_THEN = /* @__PURE__ */ new Set([...Object.values(SEASONAL).flat(), ...WEEKLY]);
+var ALWAYS = SOLD.filter((id) => !NOW_AND_THEN.has(id));
+var seasonOf = (now) => ["winter", "spring", "summer", "autumn"][Math.floor((new Date(now).getUTCMonth() + 1) % 12 / 3)];
+var weekOf2 = (now) => Math.floor((Math.floor(now / DAY3) + 3) / 7);
+var dayOf = (now) => Math.floor(now / DAY3);
+var shuffled = (ids, ...seed) => [...ids].sort((a, b) => hashSeed(...seed, a) - hashSeed(...seed, b) || (a < b ? -1 : 1));
+function weeklyAt(now) {
+  const week = weekOf2(now);
+  return Object.fromEntries(Object.entries(T.clothes.weekly).map(([kind, n]) => {
+    const pool = WEEKLY.filter((id) => kindOf(id) === kind);
+    return [kind, pool.length <= n ? pool : turnOf(pool, n, week, "weekly", kind)];
+  }));
+}
+function turnOf(pool, n, week, ...seed) {
+  if (pool.length <= n) return [...pool];
+  const turns = Math.ceil(pool.length / n);
+  const order = shuffled(pool, ...seed, Math.floor(week / turns));
+  const from = week % turns * n;
+  return Array.from({ length: n }, (_, i) => order[(from + i) % order.length]);
+}
+var seasonalAt = (now) => turnOf(SEASONAL[seasonOf(now)], T.clothes.season, weekOf2(now), "season", seasonOf(now));
+var stockAt = (now) => /* @__PURE__ */ new Set([...ALWAYS, ...seasonalAt(now), ...Object.values(weeklyAt(now)).flat()]);
+function saleAt(save, now) {
+  const stock = [...stockAt(now)].filter((id) => !["hairc", "boots"].includes(kindOf(id)));
+  return shuffled(stock, "sale", dayOf(now), save.seed).filter((id) => !save.closet.includes(id)).slice(0, T.clothes.sale.stands);
+}
+var priceAt = (save, id, now) => {
+  const price = T.clothes.prices[kindOf(id)];
+  return saleAt(save, now).includes(id) ? Math.round(price * (1 - T.clothes.sale.off) / 10) * 10 : price;
+};
+function chargeAt(save, id, now) {
+  const at = [now, now - GRACE_MS].filter((t) => stockAt(t).has(id));
+  return at.length ? Math.min(...at.map((t) => priceAt(save, id, t))) : null;
+}
+
+// js/game/rewards.js
+var EARNED_BY = {
+  captain: (s) => masteryLevel(s.fishing?.xp || 0) >= 21,
+  // fishing level 21
+  miner: (s) => (s.progress?.cleared || 0) >= T.stage.areaSize,
+  // the Cave's first boss beaten
+  knight: (s) => (s.forest?.claimed?.length || 0) > 0,
+  // a Forest party boss fight won (and its loot taken)
+  candlecrown: (s) => (s.advent?.days?.length || 0) >= T.advent.days,
+  // every door of a year's advent calendar opened
+  galaxy: (s) => playerLevel(s) >= 30
+  // player level 30
+};
+function earnRewards(s) {
+  if (!Array.isArray(s.closet)) return [];
+  const got = Object.keys(EARNED_BY).filter((id) => !s.closet.includes(id) && EARNED_BY[id](s));
+  if (got.length) s.closet = [...s.closet, ...got];
+  return got;
+}
+
+// js/game/smithy.js
+function rerollPrice(card) {
+  const def = CARDS[card?.id];
+  if (def?.kind !== "equipment") return null;
+  const R3 = T.smithy.reroll;
+  return { coins: R3.coins[def.rarity] ?? R3.coins.event, needs: R3.needs[def.rarity] ?? R3.needs.event };
+}
+function smeltOdds(rarity) {
+  const S = T.smithy.smelt, odds = S.odds[rarity] ?? S.odds.event;
+  return Object.entries(odds).map(([tier, pct]) => ({ tier, pct, ids: S.pool[tier] }));
+}
+function rollSmelt(rng, rarity, hits) {
+  const odds = smeltOdds(rarity);
+  return Array.from({ length: T.smithy.smelt.base + hits }, () => rng.pick(odds[rng.weighted(odds.map((o) => o.pct))].ids));
+}
+function payState(save, price) {
+  const needs2 = Object.entries(price.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
+  return { ok: save.coins >= price.coins && needs2.every((n) => n.have >= n.need), coins: { need: price.coins, have: save.coins }, needs: needs2 };
+}
+
+// js/game/jeweler.js
+function polishPrice(id, n = 1) {
+  const p = T.jeweler.polish[id];
+  return p ? { coins: p.coins * n, needs: { [p.from]: n } } : null;
+}
+var jewelPrice = (id) => Object.hasOwn(T.jeweler.jewels, id) ? T.jeweler.jewels[id] : null;
+
 // js/game/forest.js
 var SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
 var byTier = {};
@@ -5191,7 +6560,7 @@ var M = () => T.merchants;
 var MERCHANT_KINDS = Object.keys(T.merchants.kinds);
 var MATS_OF = Object.fromEntries(["junk", "uncommon", "rare", "epic"].map((tier) => [
   tier,
-  CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].source && CARDS[id].rarity === tier)
+  CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].source && !CARDS[id].made && CARDS[id].rarity === tier)
 ]));
 var tens = (n) => Math.max(10, Math.round(n / 10) * 10);
 function packCoins(id) {
@@ -5301,7 +6670,7 @@ function tradesLeft(save, visit, offer) {
 function payable(save, kind, tier) {
   return Object.keys(save.stacks || {}).filter((id) => {
     const d = CARDS[id];
-    return kind === "fish" ? d.kind === "fish" && d.rarity === tier : d.kind === "material" && !!d.source && d.rarity === tier;
+    return kind === "fish" ? d.kind === "fish" && d.rarity === tier : d.kind === "material" && !!d.source && !d.made && d.rarity === tier;
   });
 }
 var heldOf2 = (save, kind, tier) => payable(save, kind, tier).reduce((a, id) => a + save.stacks[id], 0);
@@ -5524,7 +6893,7 @@ function listingOf(card, price) {
 
 // js/game/night.js
 var HOUR = 60 * 60 * 1e3;
-var DAY2 = 24 * HOUR;
+var DAY4 = 24 * HOUR;
 var fmt = null;
 function wall(now) {
   if (!fmt || fmt.resolvedOptions().timeZone !== T.night.zone) {
@@ -5533,7 +6902,7 @@ function wall(now) {
   const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
   return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (now % 1e3 + 1e3) % 1e3;
 }
-var hourOf = (now) => (wall(now) % DAY2 + DAY2) % DAY2 / HOUR;
+var hourOf = (now) => (wall(now) % DAY4 + DAY4) % DAY4 / HOUR;
 function isNight(now) {
   const h = hourOf(now);
   const { from, to } = T.night;
@@ -5542,7 +6911,7 @@ function isNight(now) {
 function nightKey(now) {
   if (!isNight(now)) return null;
   const w = wall(now);
-  return new Date(hourOf(now) >= T.night.from ? w : w - DAY2).toISOString().slice(0, 10);
+  return new Date(hourOf(now) >= T.night.from ? w : w - DAY4).toISOString().slice(0, 10);
 }
 function marketOffers(key) {
   if (!key) return [];
@@ -5581,6 +6950,7 @@ var teamsOf = (save) => save.teams.map((team, i) => i === save.team ? save.squad
 function teamUids(save) {
   return [...new Set(teamsOf(save).flatMap((team) => team.flatMap((slot) => [slot.c, slot.e, slot.b])))].filter((uid) => uid && save.cards[uid]);
 }
+var busyUids = (save) => /* @__PURE__ */ new Set([...teamUids(save), ...awayUids(save)]);
 function fightingUids(save) {
   return save.squad.filter((slot) => save.cards[slot.c]).flatMap((slot) => [slot.c, slot.e, slot.b]).filter((uid) => uid && save.cards[uid]);
 }
@@ -5937,8 +7307,17 @@ function casinoOpen(s) {
 }
 function applyOp(save, op, ctx = {}) {
   const s = structuredClone(save);
-  const result = run2(s, op, ctx);
-  return { save: s, result: result || {} };
+  setMoveNow(ctx.now);
+  let result;
+  try {
+    result = run2(s, op, ctx) || {};
+  } finally {
+    setMoveNow(null);
+  }
+  const earned = earnRewards(s);
+  const pets2 = earnPets(s);
+  const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {} };
+  return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 function run2(s, op, ctx) {
   switch (op.type) {
@@ -6018,15 +7397,17 @@ function run2(s, op, ctx) {
       const rng = makeRng(hashSeed(s.seed, "craft", s.counters.craft || 0));
       s.counters.craft = (s.counters.craft || 0) + 1;
       const giver = serialGiver(s.serials, op.serials || null);
-      const made = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
+      const made2 = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
       s.serials = giver.counters;
-      return { cards: addCards(s, [made], ctx.now), used };
+      return { cards: addCards(s, [made2], ctx.now), used };
     }
     // An equipment or blessing goes up one + at the Forge, or tries to: it costs coins and a material of
     // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
     // used up); a try that fails costs what was paid, and the item keeps its +.
     case "upgrade": {
-      if (!isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
+      const at = op.at === "anvil" ? "anvil" : "forge";
+      if (at === "anvil" && !isOpen(s, "smithy")) throw new Error(`The blacksmith opens at level ${unlockLevel("smithy")}.`);
+      if (at === "forge" && !isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
       const card = s.cards[op.uid];
       if (!card) throw new Error("You do not have that card.");
       const cost = upgradeCost(card);
@@ -6039,13 +7420,13 @@ function run2(s, op, ctx) {
       s.coins -= cost.coins;
       takeStack(s, mat.id);
       if (charm) takeStack(s, T.upgrade.charm);
-      const chance = upgradeChance(cost.to, charm);
+      const chance = upgradeChance(cost.to, charm, at);
       const rng = makeRng(hashSeed(s.seed, "upgrade", s.counters.upgrade));
       s.counters.upgrade += 1;
       const from = upgradeOf(card);
       const ok = rng.next() * 100 < chance;
       if (ok) card.u = cost.to;
-      return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm };
+      return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at };
     }
     // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
     // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
@@ -6815,11 +8196,228 @@ function run2(s, op, ctx) {
       const next = { name, look: look2 };
       if (op.name !== void 0) next.name = cleanName(op.name);
       if (op.look !== void 0) {
-        if (!isLook(op.look)) throw new Error("There is no such cloak.");
+        if (!isLook(op.look)) throw new Error("There is no such look.");
+        const parts = readLook(op.look);
+        for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error(`That ${{ hair: "hairstyle", hairc: "hair colour", boots: "pair of boots", face: "accessory", neck: "accessory", back: "accessory", jewel: "piece of jewellery" }[part] || part} is not yours yet.`);
         next.look = op.look;
+      }
+      if (op.hat !== void 0) {
+        if (op.hat !== null && !Object.hasOwn(HAT_NAMES, op.hat ?? "")) throw new Error("There is no such hat.");
+        if (op.hat !== null && needs(s, op.hat)) throw new Error(needsSay(op.hat));
+        if (op.hat !== null && !mayWear(s, "hat", op.hat)) throw new Error("That hat is not yours yet.");
+        s.hat = op.hat;
+        if (op.name === void 0 && op.look === void 0) return {};
       }
       s.profile = next;
       return {};
+    }
+    // Hats, capes, tops, hairstyles, hair dyes, boots and accessories bought at the clothes shop (js/ui/clothes.js), for coins:
+    // all of `items` or none, one of each kind at most, and only what is on its stands (js/game/stock.js), at what it costs
+    // there. They are the player's for good (save.closet), and put on at once.
+    case "clothesBuy": {
+      if (!isOpen(s, "clothes")) throw new Error(`The clothes shop opens at level ${unlockLevel("clothes")}.`);
+      const items = [...new Set(Array.isArray(op.items) ? op.items : [])];
+      if (!items.length || !items.every((id) => typeof id === "string" && forSale(id))) throw new Error("The shop has no such thing.");
+      if (new Set(items.map(kindOf)).size !== items.length) throw new Error("One of each at a time.");
+      if (items.some((id) => s.closet.includes(id))) throw new Error("That is yours already.");
+      const charges = items.map((id) => chargeAt(s, id, ctx.now));
+      if (charges.includes(null)) throw new Error("That is not in the shop today.");
+      const price = charges.reduce((sum, p) => sum + p, 0);
+      if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
+      s.coins -= price;
+      s.closet = [...s.closet, ...items];
+      for (const id of items) {
+        if (kindOf(id) === "hat") {
+          s.hat = id;
+          continue;
+        }
+        const { name, look: look2 } = profileOf(s);
+        s.profile = { name, look: writeLook({ ...readLook(look2), [kindOf(id)]: id }) };
+      }
+      return { items, price };
+    }
+    // A look kept at the clothes shop's mirror (js/ui/screens/wardrobe.js), to put on at once: in one of the player's
+    // places for outfits (T.clothes.outfits: `free` of them, the others bought), of what is theirs to wear.
+    case "outfitSave": {
+      const slots = s.outfitSlots;
+      if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= slots) throw new Error("There is no such outfit.");
+      if (!isLook(op.look)) throw new Error("There is no such look.");
+      const parts = readLook(op.look);
+      for (const part of SOLD_PARTS) if (!mayWear(s, part, parts[part])) throw new Error("Something in that look is not yours yet.");
+      const hat = op.hat ?? null;
+      if (hat !== null && (!Object.hasOwn(HAT_NAMES, hat) || !mayWear(s, "hat", hat))) throw new Error("That hat is not yours yet.");
+      const kept = [...s.outfits];
+      while (kept.length < op.slot) kept.push(null);
+      kept[op.slot] = { look: op.look, ...hat ? { hat } : {} };
+      s.outfits = kept;
+      return { slot: op.slot };
+    }
+    case "outfitBuy": {
+      const { most, price } = T.clothes.outfits;
+      if (s.outfitSlots >= most) throw new Error(`${most} outfits are the most there can be.`);
+      if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
+      s.coins -= price;
+      s.outfitSlots += 1;
+      return { slots: s.outfitSlots, price };
+    }
+    // ---- the blacksmith (js/game/smithy.js; js/ui/smithy.js)
+    // An equipment's stats rolled again at the grindstone (as a new card's are: js/game/cards.js mint); its +, level and
+    // number stay. What comes is what it has, better or worse.
+    case "smithReroll": {
+      if (!isOpen(s, "smithy")) throw new Error(`The blacksmith opens at level ${unlockLevel("smithy")}.`);
+      const card = s.cards[op.uid];
+      if (!card) throw new Error("You do not have that card.");
+      const price = rerollPrice(card);
+      if (!price) throw new Error("Only equipment is ground again.");
+      const st = payState(s, price);
+      if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(" and ")}.`);
+      s.coins -= price.coins;
+      for (const n of st.needs) takeStack(s, n.id, n.need);
+      const rng = makeRng(hashSeed(s.seed, "reroll", s.counters.reroll || 0));
+      s.counters.reroll = (s.counters.reroll || 0) + 1;
+      const from = { ...card.q };
+      card.q = mint(card.id, rng, card.n, card.at).q;
+      return { uid: op.uid, from, to: { ...card.q }, coins: price.coins };
+    }
+    // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
+    // T.smithy.smelt's pool with its rarity's odds: one, and one more for each of the heat game's `hits` (the player
+    // pumps the bellows while the needle is in the white heat: js/ui/smithy.js). One in use is not smelted.
+    case "smithSmelt": {
+      noBattle(s);
+      if (!isOpen(s, "smithy")) throw new Error(`The blacksmith opens at level ${unlockLevel("smithy")}.`);
+      const card = s.cards[op.uid];
+      if (!card) throw new Error("You do not have that card.");
+      if (CARDS[card.id].kind !== "equipment") throw new Error("Only equipment is smelted.");
+      if (busyUids(s).has(op.uid)) throw new Error("That is in a team or out on an expedition. Take it out first.");
+      const hits = op.hits ?? 0;
+      if (!Number.isInteger(hits) || hits < 0 || hits > T.smithy.smelt.rounds) throw new Error("That is not a heat.");
+      const rng = makeRng(hashSeed(s.seed, "smelt", s.counters.smelt || 0));
+      s.counters.smelt = (s.counters.smelt || 0) + 1;
+      const got = rollSmelt(rng, CARDS[card.id].rarity, hits);
+      delete s.cards[op.uid];
+      addCards(s, got.map((id) => ({ id })), ctx.now);
+      return { uid: op.uid, item: card.id, hits, got };
+    }
+    // ---- the pet shop (js/game/pets.js; js/ui/petshop.js)
+    // Gems polished at the jeweler's wheel: `n` rough ones and coins make as many polished (counts, not numbered cards).
+    case "jewelPolish": {
+      if (!isOpen(s, "jeweler")) throw new Error(`The jeweler opens at level ${unlockLevel("jeweler")}.`);
+      const n = op.n ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > T.jeweler.polishMost) throw new Error("That is not a number of gems.");
+      const price = polishPrice(op.gem, n);
+      if (!price) throw new Error("There is no such gem to polish.");
+      const st = payState(s, price);
+      if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${n} ${CARDS[T.jeweler.polish[op.gem].from].name}.`);
+      s.coins -= price.coins;
+      for (const x of st.needs) takeStack(s, x.id, x.need);
+      addCards(s, Array.from({ length: n }, () => ({ id: op.gem })), ctx.now);
+      return { gem: op.gem, n, coins: price.coins };
+    }
+    // A piece of jewellery made at the jeweler's bench of polished gems, gold and coins (a count; one is worn: T.jeweler.wear).
+    case "jewelMake": {
+      if (!isOpen(s, "jeweler")) throw new Error(`The jeweler opens at level ${unlockLevel("jeweler")}.`);
+      const price = jewelPrice(op.item);
+      if (!price) throw new Error("The jeweler makes no such thing.");
+      const st = payState(s, price);
+      if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(" and ")}.`);
+      s.coins -= price.coins;
+      for (const x of st.needs) takeStack(s, x.id, x.need);
+      const [got] = addCards(s, [{ id: op.item }], ctx.now);
+      return { item: op.item, coins: price.coins, isNew: got.isNew };
+    }
+    // A pet bought (a baby): it follows the player at once.
+    case "petBuy": {
+      if (!isOpen(s, "petshop")) throw new Error(`The pet shop opens at level ${unlockLevel("petshop")}.`);
+      if (!PETS[op.pet] || PETS[op.pet].special) throw new Error("The shop has no such pet.");
+      if (s.pets.have[op.pet]) throw new Error("That pet is yours already.");
+      if (s.coins < T.pets.price) throw new Error(`You need ${T.pets.price - s.coins} more coins.`);
+      s.coins -= T.pets.price;
+      s.pets.have[op.pet] = { tag: null, fedAt: 0, days: 0, last: null, meal: null };
+      s.pets.with = op.pet;
+      return { pet: op.pet, price: T.pets.price };
+    }
+    // A tag of a kind (T.pets.tags), the player's for good: it goes on the pet following them if that one has none.
+    case "petTagBuy": {
+      if (!isOpen(s, "petshop")) throw new Error(`The pet shop opens at level ${unlockLevel("petshop")}.`);
+      if (!Object.hasOwn(T.pets.tags, op.tag)) throw new Error("The shop has no such tag.");
+      if (s.pets.tags.includes(op.tag)) throw new Error("That tag is yours already.");
+      if (s.coins < T.pets.tagPrice) throw new Error(`You need ${T.pets.tagPrice - s.coins} more coins.`);
+      s.coins -= T.pets.tagPrice;
+      s.pets.tags = [...s.pets.tags, op.tag];
+      const pet = following(s);
+      if (pet && !s.pets.have[pet].tag) s.pets.have[pet].tag = op.tag;
+      return { tag: op.tag, price: T.pets.tagPrice };
+    }
+    case "petFoodBuy": {
+      if (!isOpen(s, "petshop")) throw new Error(`The pet shop opens at level ${unlockLevel("petshop")}.`);
+      if (!Number.isInteger(op.n) || op.n < 1 || op.n > 100) throw new Error("That is not a number of meals.");
+      if (mealsOf(s) + op.n > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
+      const price = op.n * T.pets.foodPrice;
+      if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
+      s.coins -= price;
+      addMeals(s, "plain", op.n);
+      return { food: mealsOf(s), price };
+    }
+    // Pet food made at the shop's table, of fish and other cards (T.pets.food): `n` batches at once (1 if not said).
+    case "petFoodMake": {
+      if (!isOpen(s, "petshop")) throw new Error(`The pet shop opens at level ${unlockLevel("petshop")}.`);
+      if (!Object.hasOwn(T.pets.food, op.recipe)) throw new Error("There is no such food.");
+      const n = op.n ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > T.pets.mixMost) throw new Error("That is not a number of batches.");
+      const only = op.fish ?? null;
+      if (only !== null && (!Array.isArray(only) || !only.length || only.length > 200 || new Set(only).size !== only.length || only.some((id) => typeof id !== "string" || CARDS[id]?.kind !== "fish" || CARDS[id].rarity !== T.pets.food[op.recipe].fish[0]))) throw new Error("Those are not fish for it.");
+      const makes = T.pets.food[op.recipe].makes;
+      if (mealsOf(s) + makes * n > T.pets.foodMost) throw new Error(`${T.pets.foodMost} meals are the most there can be.`);
+      for (let i = 0; i < n; i++) {
+        const st = foodState(s, op.recipe, only);
+        if (!st.ok) throw new Error(`It needs ${st.fish.need} ${st.fish.rarity} fish${st.needs.map((x) => `, ${x.need} ${CARDS[x.id].name}`).join("")}${n > 1 ? " a batch" : ""}.`);
+        takeUse(s, st.use);
+      }
+      addMeals(s, op.recipe, makes * n);
+      return { food: mealsOf(s), made: makes * n };
+    }
+    // Which pet follows the player (null: none).
+    case "petFollow": {
+      if (op.pet !== null && !s.pets.have[op.pet]) throw new Error("That pet is not yours.");
+      s.pets.with = op.pet;
+      return { pet: op.pet };
+    }
+    // A tag of the player's put on one of their pets (null: taken off).
+    case "petTag": {
+      if (!s.pets.have[op.pet]) throw new Error("That pet is not yours.");
+      if (op.tag !== null && !s.pets.tags.includes(op.tag)) throw new Error("That tag is not yours.");
+      s.pets.have[op.pet].tag = op.tag;
+      return { pet: op.pet, tag: op.tag };
+    }
+    // A meal for the pet following the player, the best the player has (T.pets.meals): fed for T.pets.fedMs, a day more
+    // towards being grown, and what it ate is what the day's pat brings by (T.pets.gift).
+    case "petFeed": {
+      const pet = following(s);
+      if (!pet) throw new Error("No pet is with you.");
+      if (isFed(s, pet, ctx.now)) throw new Error("It is not hungry yet.");
+      const meal = bestMeal(s);
+      if (!meal) throw new Error("You have no pet food.");
+      const x = s.pets.have[pet], today = dateKeyAt(ctx.now);
+      s.pets.food[meal] -= 1;
+      if (!s.pets.food[meal]) delete s.pets.food[meal];
+      x.fedAt = ctx.now;
+      x.meal = meal;
+      if (x.last !== today) {
+        x.days += 1;
+        x.last = today;
+      }
+      return { pet, meal, food: mealsOf(s), days: x.days, grown: x.days === T.pets.growDays };
+    }
+    // The pet following the player patted, once a day (UTC): what it brings comes of the save's seed and the day.
+    case "petPat": {
+      if (!mayPat(s, ctx.now)) throw new Error(following(s) ? "It was patted today already." : "No pet is with you.");
+      const today = dateKeyAt(ctx.now);
+      s.pets.patDay = today;
+      const meal = s.pets.have[following(s)].meal || "plain";
+      const gift = giftOf(makeRng(hashSeed(s.seed, "pat", today)).next, meal);
+      if (gift.pack) s.packs[gift.pack] = (s.packs[gift.pack] || 0) + 1;
+      const cards = gift.material ? addStack(s, gift.material, 1, ctx.now) : [];
+      return { pet: following(s), meal, ...gift, cards };
     }
     // ---- the event (js/game/event.js)
     // A gift picked up. Only the server can say the player got it first: it takes the gift for them
@@ -6837,10 +8435,10 @@ function run2(s, op, ctx) {
       if (!r) return { kind: op.kind, tier: null, cards: [] };
       const rng = makeRng(hashSeed(s.seed, "shake-mint", shakeKey(op.scene, op.kind, op.slot), op.gen));
       const giver = serialGiver(s.serials, op.serials || null);
-      const made = mint(r.id, rng, giver.next(countOf(r.id)), ctx.now);
-      if (CARDS[r.id].kind === "treasure") made.by = profileOf(s).name;
+      const made2 = mint(r.id, rng, giver.next(countOf(r.id)), ctx.now);
+      if (CARDS[r.id].kind === "treasure") made2.by = profileOf(s).name;
       s.serials = giver.counters;
-      return { kind: op.kind, tier: r.tier, cards: addCards(s, [made], ctx.now) };
+      return { kind: op.kind, tier: r.tier, cards: addCards(s, [made2], ctx.now) };
     }
     // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
     case "openGeode": {
@@ -6851,9 +8449,9 @@ function run2(s, op, ctx) {
       takeStack(s, "geode");
       const rng = makeRng(hashSeed(s.seed, "geode-mint", no));
       const giver = serialGiver(s.serials, op.serials || null);
-      const made = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
+      const made2 = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
       s.serials = giver.counters;
-      return { gem: got.gem, cards: addCards(s, [made], ctx.now) };
+      return { gem: got.gem, cards: addCards(s, [made2], ctx.now) };
     }
     case "pickGift": {
       const ev = eventAt(ctx.now);
@@ -6879,7 +8477,8 @@ function run2(s, op, ctx) {
         s.packs[item.pack] = (s.packs[item.pack] || 0) + 1;
         out.pack = item.pack;
       } else if (item.kind === "hat") {
-        if (s.hat === item.hat) throw new Error("You have it on already.");
+        if (s.closet.includes(item.hat)) throw new Error("You have it already.");
+        s.closet = [...s.closet, item.hat];
         s.hat = item.hat;
       } else if (item.kind === "item") {
         s.items[item.item] = (s.items[item.item] || 0) + 1;
@@ -6889,9 +8488,9 @@ function run2(s, op, ctx) {
         const rng = makeRng(hashSeed(s.seed, "event-buy", s.counters.buy || 0));
         s.counters.buy = (s.counters.buy || 0) + 1;
         const giver = serialGiver(s.serials, op.serials || null);
-        const made = mint(id, rng, giver.next(countOf(id)), ctx.now);
+        const made2 = mint(id, rng, giver.next(countOf(id)), ctx.now);
         s.serials = giver.counters;
-        out.cards = addCards(s, [made], ctx.now);
+        out.cards = addCards(s, [made2], ctx.now);
       }
       rec.flakes -= price;
       rec.bought[item.id] = (rec.bought[item.id] || 0) + 1;
@@ -6917,10 +8516,10 @@ function run2(s, op, ctx) {
         const rng = makeRng(hashSeed(s.seed, "night-buy", s.counters.buy || 0));
         s.counters.buy = (s.counters.buy || 0) + 1;
         const giver = serialGiver(s.serials, op.serials || null);
-        const made = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
-        if (offer.m) made.m = offer.m;
+        const made2 = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
+        if (offer.m) made2.m = offer.m;
         s.serials = giver.counters;
-        out.cards = addCards(s, [made], ctx.now);
+        out.cards = addCards(s, [made2], ctx.now);
       }
       s.coins -= offer.coins;
       s.night.bought[offer.id] = (s.night.bought[offer.id] || 0) + 1;
@@ -6979,9 +8578,9 @@ function run2(s, op, ctx) {
       const ids = each.map((k) => cardGot(s, offer, k)).filter(Boolean);
       if (ids.length) {
         const giver = serialGiver(s.serials, op.serials || null);
-        const made = ids.map((id, k) => mint(id, makeRng(hashSeed(s.seed, "merchant-mint", no + k)), giver.next(countOf(id)), ctx.now));
+        const made2 = ids.map((id, k) => mint(id, makeRng(hashSeed(s.seed, "merchant-mint", no + k)), giver.next(countOf(id)), ctx.now));
         s.serials = giver.counters;
-        out.cards = addCards(s, made, ctx.now);
+        out.cards = addCards(s, made2, ctx.now);
       }
       s.counters.merchant = no + times;
       if (s.merchant?.visit !== v.id) s.merchant = { visit: v.id, bought: {} };
@@ -7642,7 +9241,18 @@ var MOVES = {
   claimExpedition: ["no"],
   dismissAway: [],
   setting: ["key", "value"],
-  setProfile: ["name", "look"],
+  setProfile: ["name", "look", "hat"],
+  clothesBuy: ["items"],
+  outfitSave: ["slot", "look", "hat"],
+  outfitBuy: [],
+  petBuy: ["pet"],
+  petTagBuy: ["tag"],
+  petFoodBuy: ["n"],
+  petFoodMake: ["recipe", "n", "fish"],
+  petFollow: ["pet"],
+  petTag: ["pet", "tag"],
+  petFeed: [],
+  petPat: [],
   forestBuddy: ["uid"],
   forestFight: ["spot", "gen"],
   forestClaim: ["boss", "attempt"],
@@ -7654,7 +9264,11 @@ var MOVES = {
   dropClaimed: [],
   claimLetter: ["at", "kind", "board"],
   seePlace: ["place"],
-  upgrade: ["uid", "charm"],
+  upgrade: ["uid", "charm", "at"],
+  smithReroll: ["uid"],
+  smithSmelt: ["uid", "hits"],
+  jewelPolish: ["gem", "n"],
+  jewelMake: ["item"],
   fishCast: ["water", "at"],
   fishReel: ["hits"],
   fishAuto: [],
@@ -7763,7 +9377,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     let save = migrate(row.data);
     if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
     const ctx = { now, dateKey: dateKeyOf(now) };
-    const made = (op) => {
+    const made2 = (op) => {
       const out = applyOp(save, op, ctx);
       try {
         rec.move(save, out.save, op, out.result, now);
@@ -7773,10 +9387,10 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
       save = out.save;
       return out;
     };
-    made({ type: "tick", wall: now, visible: true, exact: true });
+    made2({ type: "tick", wall: now, visible: true, exact: true });
     if (Object.keys(save.owed || {}).length) {
       const counts = mintPlan(save, { type: "payOwed" }, now);
-      made({ type: "payOwed", serials: await mintAll(db, user, counts) });
+      made2({ type: "payOwed", serials: await mintAll(db, user, counts) });
     }
     if (save.forest?.joined) {
       const was = save;
@@ -7791,7 +9405,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     if (save.fishing.boardDay !== ctx.dateKey) {
       const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
       if (due) {
-        for (const p of due) made({ type: "boardPrize", board: p.board, day: p.day, place: p.place || 1 });
+        for (const p of due) made2({ type: "boardPrize", board: p.board, day: p.day, place: p.place || 1 });
         save.fishing.boardDay = ctx.dateKey;
         boardNew = true;
       }
@@ -7800,7 +9414,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     if (save.casino.boardDay !== ctx.dateKey) {
       const due = await quiet(() => db.casinoPrizes(user, ctx.dateKey));
       if (due) {
-        for (const p of due) made({ type: "casinoPrize", board: p.board, day: p.day, place: p.place });
+        for (const p of due) made2({ type: "casinoPrize", board: p.board, day: p.day, place: p.place });
         save.casino.boardDay = ctx.dateKey;
         casinoNew = true;
       }
@@ -7809,7 +9423,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     if (!("owed" in row)) await quiet(() => db.marketSweep(now));
     const owed = "owed" in row ? row.owed : await quiet(() => db.marketOwed(user));
     if (owed?.length) {
-      made({ type: "marketGot", rows: owed });
+      made2({ type: "marketGot", rows: owed });
       owedGiven = owed.map((r) => r.id);
     }
     const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
@@ -7946,7 +9560,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
           op.serials = await mintAll(db, user, counts);
         }
-        const out = made(op);
+        const out = made2(op);
         if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake") {
           for (const c of out.result?.cards || []) {
             const card = save.cards[c.uid];
@@ -8356,12 +9970,12 @@ function database(admin) {
     async lock(user, now, fresh) {
       const got = must(await admin.rpc("play_begin", { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
       if (got) return saveOf(got);
-      const made = await admin.from("saves").insert({ user_id: user, data: fresh(), rev: 1, lock_until: iso(now + LOCK_MS) }).select("data, rev");
-      if (made.error) {
-        if (made.error.code === "23505") return null;
-        throw new Error(`database: ${made.error.message}`);
+      const made2 = await admin.from("saves").insert({ user_id: user, data: fresh(), rev: 1, lock_until: iso(now + LOCK_MS) }).select("data, rev");
+      if (made2.error) {
+        if (made2.error.code === "23505") return null;
+        throw new Error(`database: ${made2.error.message}`);
       }
-      return { data: made.data[0].data, rev: 1, inline: true };
+      return { data: made2.data[0].data, rev: 1, inline: true };
     },
     async mint(user, counts) {
       return must(await admin.rpc("mint_cards", { owner: user, ids: counts })).map(Number);
