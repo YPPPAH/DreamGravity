@@ -130,9 +130,10 @@
 .up-pay.is-short { box-shadow: 0 0 0 2px #ff8a8a; color: #ff8a8a; }
 .up-pay .ico { height: 20px; }
 .up-mat { width: 40px; height: 30px; }
-.up-charm { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: var(--read); font-weight: 700; font-size: 15px; }
-.up-charm .ico { height: 20px; }
-.up-charm.is-on { color: var(--gold); }
+/* the Forge Charm among the costs: grey and dim until tapped, then gold (js/ui/screens/forge.js) */
+.up-pay.up-charm { cursor: pointer; border: 0; color: #b8b4c8; box-shadow: 0 0 0 2px #6a6680; opacity: .8; }
+.up-pay.up-charm i { font-style: normal; font-size: 14px; color: inherit; }
+.up-pay.up-charm.is-on { color: var(--gold); box-shadow: 0 0 0 2px var(--gold); opacity: 1; }
 .up-why, .up-max { margin: 0; color: var(--soft); font-family: var(--read); font-size: 15px; }
 .up-go { min-width: 170px; }
 .up-gains { display: grid; gap: 4px; }

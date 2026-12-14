@@ -3,11 +3,9 @@
 One room seen from above and a little from the front: a back wall of soot-dark brick with tools hung on it, a floor of
 grey flagstones and the door in the wall nearest to us. At the back the furnace, its fire alive, and the smith at the
 anvil (who swings the hammer when something is made or upgraded: js/ui/smithy.js puts the anvil-hit picture up); on the
-right the grindstone, its wheel turning; between them the bellows and the quenching trough. On the floor eight stands,
-four a side of the runner, each with one of the day's pieces of equipment on it in miniature (js/game/smithy.js stockOf;
-js/ui/smithy.js puts the right picture up): a weapon on a rack, a cloak or armour on a dummy, a shield, a ring or a charm
-on a stump. The miniatures are cut out of the cards' own pictures (tools/art/build.py: the pixels of the thing, not of its
-backdrop) at half size. By the door the bins of the ores it is paid in, coal, a workbench with a vice.
+right the grindstone, its wheel turning; between them the bellows and the quenching trough. On the floor two fine
+tables, a side of the runner each, for the crafting to come (props for now). By the door the bins of ores, coal, a
+workbench with a vice.
 No menu: one walks up to a thing.
 
 build() draws the pictures into assets/smithy/, writes js/data/smithy.js and a picture of the whole room into build/sheets/.
@@ -37,14 +35,8 @@ DOOR = (MID - 11, MID + 10)
 SPAWN = (MID, ROOM[3] - 23)
 DARK = '#121016'
 
-STAND = (28, 40)                        # a stand with its piece on it: every picture of one this size, so they swap
-STAND_ROWS = (196,)                     # where the feet of the row of stands are
-STAND_COLS = (60, 90, 120, 150, 202, 232, 262, 292)       # the middle of each stand: four a side of the runner
-PLATFORMS = ((42, 167), (185, 310))     # the raised stone slab each four stand on (x from, to)
-# what each piece stands on: a weapon on a rack, what is worn on a dummy (a helm on its head), the rest on a stump
-DUMMY = {'ash_cloak', 'feather_cloak', 'cloud_cape', 'magma_plate', 'bark_vest', 'kelp_wrap', 'stone_helm'}
-STUMP = {'coal_gauntlet', 'coral_shield', 'wave_buckler', 'ironbark_shield', 'pearl_ring', 'cloud_charm', 'storm_crown',
-         'elemental_totem', 'phoenix_plume'}
+TABLES = (('table_plans', 100), ('table_gems', 252))     # the fine tables for crafting (to come): the middle of each
+TABLE_FOOT = 196                        # where their feet stand
 SMITH = dict(hair='buzz', hairc='black', skin='brown', top='apron', pants='black', boots='leather')
 ANVIL_AT, ANVIL_SPOT = (146, 40), (178, 112)
 GRIND_AT, GRIND_SPOT = (258, 60), (276, 118)
@@ -92,15 +84,6 @@ def land():
         paint(g, rect(x, BACK_FOOT + 40, x, y1 - WALL), CLOTH_D)
     for y in range(BACK_FOOT + 44, y1 - WALL, 8):
         paint(g, rect(rx0 + 3, y, rx1 - 3, y), CLOTH_L)
-    # the raised slabs the stands are on: darker stone, a lit front edge
-    base = STAND_ROWS[0]
-    for px0, px1 in PLATFORMS:
-        paint(g, rect(px0, base - 14, px1, base + 4), STONE_D)
-        paint(g, rect(px0 + 1, base - 13, px1 - 1, base + 2), '#5c5a66')
-        for x in range(px0 + 1, px1, 10):
-            paint(g, rect(x, base - 13, x, base + 2), STONE_D)
-        paint(g, rect(px0, base + 3, px1, base + 4), STONE_L)
-        paint(g, rect(px0, base + 5, px1, base + 6), '#3a3844')
     # the glow of the furnace on the floor in front of it
     fx, fy = FURNACE_AT[0] + 30, BACK_FOOT + 6
     for y in range(BACK_FOOT + 1, BACK_FOOT + 40):
@@ -430,70 +413,6 @@ def grind_frame(i):
     return outline(im)
 
 
-def stand(kind):
-    """An empty stand (STAND): an oak pole on a round iron foot, and what holds the piece on top of it: 'rack' an iron
-    fork (a weapon), 'dummy' a shoulder bar and a knob of a head (what is worn), 'stump' a little round plate (the rest)."""
-    w, h = STAND
-    im = Img(w, h)
-    cx = w // 2
-    shade(im, ell(cx - .5, h - 3, 9, 2.5), IRON, IRON_L, IRON_D)
-    shade(im, rect(cx - 1, 20, cx, h - 4), WOOD, WOOD_L, WOOD_D)
-    if kind == 'rack':
-        paint(im, rect(cx - 5, 20, cx + 4, 21) | rect(cx - 5, 16, cx - 4, 21) | rect(cx + 3, 16, cx + 4, 21), IRON_L)
-    elif kind == 'dummy':
-        shade(im, rect(cx - 8, 12, cx + 7, 14), WOOD, WOOD_L, WOOD_D)
-        shade(im, rect(cx - 1, 6, cx, 12), WOOD, WOOD_L, WOOD_D)
-        shade(im, ell(cx - .5, 5, 3, 3), '#c8a070', '#e0c090', '#8a6a44')
-    else:
-        shade(im, ell(cx - .5, 20, 7, 2), WOOD, WOOD_L, WOOD_D)
-        paint(im, ell(cx - .5, 19.5, 5, 1.2), CLOTH)
-    return outline(im)
-
-
-def kind_of(item):
-    return 'dummy' if item in DUMMY else 'stump' if item in STUMP else 'rack'
-
-
-def display(item, mini):
-    """A stand with a piece on it, its miniature (a cut-out of the card at half size): a weapon in the fork, what is worn
-    hung from the shoulders (a helm on the head), the rest standing on the plate."""
-    kind = kind_of(item)
-    im = stand(kind)
-    x = (STAND[0] - mini.w) // 2
-    if kind == 'rack':
-        y = 19 - mini.h * 2 // 3
-    elif kind == 'dummy':
-        y = 6 - mini.h // 2 if item == 'stone_helm' else 10
-    else:
-        y = 21 - mini.h
-    im.paste(mini, x, max(0, y))
-    return im
-
-
-def miniatures():
-    """Each piece of equipment the racks may hold, cut out of its card picture at half size: {id: Img}."""
-    import build
-    from world import cut_out, halve
-    cards = build.all_cards()
-    out = {}
-    for item in sorted(c['id'] for c in _equipment()):
-        art, _, subject = build.draw(item, cards[item])
-        out[item] = halve(cut_out(art, subject))
-    return out
-
-
-def _equipment():
-    """The equipment the racks sell (js/data/cards.js: of the rarities of js/data/tuning/smithy.js mix), read from the
-    game's own data by node."""
-    import subprocess
-    root = os.path.dirname(os.path.dirname(HERE))
-    code = ("import('./js/data/cards.js').then(async ({ CARDS }) => { const { T } = await import('./js/data/tuning.js');"
-            " console.log(JSON.stringify(Object.values(CARDS).filter((c) => c.kind === 'equipment' && c.rarity in T.smithy.mix)"
-            ".map((c) => ({ id: c.id })))); })")
-    node = os.environ.get('DG_NODE', os.path.join(os.path.dirname(root), '.tools', 'node', 'bin', 'node'))
-    return json.loads(subprocess.run([node, '-e', code], cwd=root, capture_output=True, text=True, check=True).stdout)
-
-
 def trough():
     """The quenching trough: water in a long wooden box, steam off it."""
     im = Img(36, 22)
@@ -582,6 +501,146 @@ def workbench():
     return outline(im)
 
 
+WAL, WAL_L, WAL_D, WAL_DD = '#6a3a22', '#94583a', '#46240f', '#2c160a'       # walnut, polished
+FELT, FELT_L, FELT_D = '#2e5e44', '#3f7a58', '#1d3e2c'                          # the green leather of the tops
+
+
+def _fine_table(w=74, h=46):
+    """A fine crafting table seen a little from above (the crafting to come is done at them): a walnut top framed in
+    brass with a green leather inlay, a carved apron with a brass medallion, turned legs on brass feet.
+    Returns (picture, the inlay's box x0, y0, x1, y1) for what lies on it."""
+    im = Img(w, h)
+    t0, t1 = 8, 22                                                                    # the top, as seen from above
+    shade(im, rect(1, t0, w - 2, t1), WAL, WAL_L, WAL_D)
+    paint(im, rect(2, t0, w - 3, t0), WAL_L)                                         # a lit back edge
+    for x in range(3, w - 3, 9):                                                     # a faint grain
+        paint(im, {(x + (y * 3) % 5, y) for y in range(t0 + 1, t1) if (x + y) % 4 == 0}, '#5e321c')
+    paint(im, rect(4, t0 + 2, w - 5, t0 + 2) | rect(4, t1 - 2, w - 5, t1 - 2) |      # the brass frame round the inlay
+          rect(4, t0 + 2, 4, t1 - 2) | rect(w - 5, t0 + 2, w - 5, t1 - 2), GOLD)
+    paint(im, rect(5, t0 + 2, w - 6, t0 + 2), GOLD_L)
+    for x, y in ((4, t0 + 2), (w - 5, t0 + 2), (4, t1 - 2), (w - 5, t1 - 2)):       # its corners, a stud each
+        paint(im, {(x, y)}, GOLD_L)
+    box = (5, t0 + 3, w - 6, t1 - 3)
+    shade(im, rect(*box), FELT, FELT_L, FELT_D)
+    for x in range(box[0] + 1, box[2], 2):                                           # the leather's tooled edge
+        im.put(x, box[1] + 1, FELT_D if x % 4 else FELT)
+        im.put(x, box[3] - 1, FELT_D if x % 4 else FELT)
+    # the front: a thick lip, then an apron with a brass line inlaid along it and a medallion in the middle
+    shade(im, rect(0, t1 + 1, w - 1, t1 + 3), WAL, WAL_L, WAL_D)
+    paint(im, rect(0, t1 + 1, w - 1, t1 + 1), WAL_L)
+    paint(im, rect(0, t1 + 3, w - 1, t1 + 3), WAL_DD)
+    a0, a1 = t1 + 4, t1 + 9
+    shade(im, rect(2, a0, w - 3, a1), WAL_D, WAL, WAL_DD)
+    paint(im, rect(6, a0 + 2, w - 7, a0 + 2), GOLD_D)
+    paint(im, rect(6, a0 + 2, w - 7, a0 + 2) - rect(w // 2 - 6, a0, w // 2 + 5, a1), GOLD)
+    for x in (5, w - 6):                                                             # a rosette at each end of the line
+        paint(im, {(x, a0 + 1), (x - 1, a0 + 2), (x + 1, a0 + 2), (x, a0 + 3)}, GOLD)
+        paint(im, {(x, a0 + 2)}, GOLD_L)
+    mid = (w - 1) / 2
+    shade(im, ell(mid, a0 + 2.5, 4.6, 3.4), GOLD, GOLD_L, GOLD_D)                     # the medallion: a dark gem set in it
+    paint(im, ell(mid, a0 + 2.5, 2, 1.4), '#7a1a2a')
+    paint(im, {(round(mid) - 1, a0 + 2)}, '#e8607a')
+    # tall turned legs: a block under the apron, a bead, a long waist, a bead, a brass foot
+    for lx in (3, w - 8):
+        shade(im, rect(lx, a1 + 1, lx + 4, h - 4), WAL, WAL_L, WAL_D)
+        for y in (a1 + 4, h - 8):
+            shade(im, rect(lx - 1, y, lx + 5, y + 1), WAL, WAL_L, WAL_D)
+        paint(im, rect(lx + 1, a1 + 6, lx + 3, h - 10), WAL_D)
+        paint(im, rect(lx + 1, a1 + 6, lx + 1, h - 10), WAL)
+        shade(im, rect(lx - 1, h - 3, lx + 5, h - 1), GOLD, GOLD_L, GOLD_D)
+    shade(im, rect(8, h - 7, w - 9, h - 6), WAL_D, WAL, WAL_DD)                      # a stretcher between the legs
+    return im, box
+
+
+def _book(im, x, y):
+    """An open pattern book, a sword drawn on its pages, a red ribbon out of it."""
+    paint(im, rect(x, y, x + 17, y + 9), '#5a2a1e')                                    # the cover, open under the pages
+    paint(im, rect(x + 1, y, x + 8, y + 8), '#f2e6c8')
+    paint(im, rect(x + 9, y, x + 16, y + 8), '#e8d8b4')
+    paint(im, rect(x + 8, y, x + 9, y + 8), '#c4ae86')                                 # the gutter
+    paint(im, rect(x + 1, y + 8, x + 16, y + 8), '#d4c098')
+    paint(im, {(x + 2 + k, y + 6 - k // 2) for k in range(6)}, '#4a5a7a')             # the drawing: a blade, its guard
+    paint(im, {(x + 3, y + 4), (x + 4, y + 7), (x + 2, y + 7)}, '#4a5a7a')
+    for k in range(4):                                                                  # lines of writing on the right page
+        paint(im, rect(x + 11, y + 2 + k * 2, x + 14 - (k % 2), y + 2 + k * 2), '#9a8a6e')
+    paint(im, {(x + 9, y + 9), (x + 9, y + 10), (x + 10, y + 11)}, '#c8302a')
+
+
+def _compass(im, x, y):
+    """A pair of brass dividers, open."""
+    paint(im, {(x + 3, y), (x + 3, y + 1)}, GOLD_L)
+    paint(im, {(x + 3 - k // 2, y + 2 + k) for k in range(6)} | {(x + 3 + k // 2, y + 2 + k) for k in range(6)}, GOLD)
+    paint(im, {(x, y + 7), (x + 6, y + 7)}, '#d8dce8')
+
+
+def _inkwell(im, x, y):
+    """A glass inkwell with a quill in it."""
+    shade(im, rect(x, y + 3, x + 4, y + 6), '#2a2a3a', '#5a6a8a', '#14141e')
+    paint(im, rect(x + 1, y + 2, x + 3, y + 2), GOLD)
+    paint(im, {(x + 3 + k // 2, y + 2 - k) for k in range(7)}, '#f4f0e8')               # the quill, its feather
+    paint(im, {(x + 5 + k // 2, y + 1 - k) for k in range(5)}, '#d8d2c8')
+
+
+def _candle(im, x, y):
+    """A candle in a brass holder, lit."""
+    shade(im, ell(x + 2, y + 9, 3, 1.2), GOLD, GOLD_L, GOLD_D)
+    paint(im, rect(x + 1, y + 3, x + 3, y + 8), '#f2ead6')
+    paint(im, rect(x + 3, y + 3, x + 3, y + 8), '#d0c4a4')
+    paint(im, {(x + 2, y + 2)}, '#3a2a20')
+    paint(im, {(x + 2, y), (x + 2, y + 1), (x + 1, y + 1)}, '#ffd76b')
+    paint(im, {(x + 2, y - 1)}, '#fff6c8')
+
+
+def _plan(im, x, y):
+    """A plan of a sword on blue paper, drawn in white lines, its corners pinned down."""
+    paint(im, rect(x, y, x + 15, y + 8), '#3e6aa8')
+    paint(im, rect(x, y, x + 15, y), '#6a94cc')
+    paint(im, rect(x + 15, y + 1, x + 15, y + 8), '#2c4c7c')
+    blade = {(x + 5 + k, y + 5 - k // 2) for k in range(9)}                          # a sword, in white lines: the blade
+    paint(im, blade, '#d8e8ff')
+    paint(im, {(x + 4, y + 3), (x + 4, y + 4), (x + 5, y + 6), (x + 5, y + 7)}, '#d8e8ff')   # the guard across it
+    paint(im, {(x + 3, y + 6), (x + 2, y + 6), (x + 1, y + 7)}, '#b8d0f8')            # the grip and pommel
+    paint(im, rect(x + 9, y + 6, x + 13, y + 6) | rect(x + 10, y + 7, x + 13, y + 7), '#9ab8e8')  # notes under it
+    paint(im, {(x + 1, y + 1), (x + 14, y + 1)}, GOLD_L)                               # pins
+
+
+def _gems(im, x, y):
+    """A little brass dish of cut gems."""
+    shade(im, ell(x + 4, y + 3, 4.5, 2), GOLD, GOLD_L, GOLD_D)
+    paint(im, ell(x + 4, y + 2.6, 3, 1.1), GOLD_D)
+    for (dx, dy), c, l in (((2, 2), '#c8283a', '#ff8a96'), ((4, 1), '#2a68d8', '#9ac4ff'), ((6, 2), '#22a05a', '#8af0b0')):
+        paint(im, {(x + dx, y + dy), (x + dx + 1, y + dy)}, c)
+        paint(im, {(x + dx, y + dy)}, l)
+
+
+def _loupe(im, x, y):
+    """A jeweller's loupe on its stand."""
+    paint(im, rect(x + 2, y + 4, x + 2, y + 7), GOLD_D)
+    paint(im, rect(x, y + 7, x + 4, y + 7), GOLD)
+    paint(im, ell(x + 2, y + 2, 2.2, 2.2) - ell(x + 2, y + 2, 1.1, 1.1), GOLD)
+    paint(im, {(x + 2, y + 2), (x + 1, y + 2)}, '#cfeaff')
+
+
+def table_plans():
+    """The left fine table: an open pattern book, brass dividers, an inkwell and quill, a candle."""
+    im, (x0, y0, x1, y1) = _fine_table()
+    _book(im, x0 + 9, y0 - 1)
+    _compass(im, x0 + 31, y0)
+    _inkwell(im, x0 + 44, y0 + 1)
+    _candle(im, x1 - 8, y0 - 3)
+    return outline(im)
+
+
+def table_gems():
+    """The right fine table: a blue plan of a sword, a dish of cut gems, a loupe, a candle."""
+    im, (x0, y0, x1, y1) = _fine_table()
+    _candle(im, x0 + 2, y0 - 3)
+    _plan(im, x0 + 12, y0)
+    _gems(im, x0 + 33, y0 + 2)
+    _loupe(im, x0 + 46, y0)
+    return outline(im)
+
+
 def ingots():
     """Bars of iron and copper stacked crosswise on a little pallet, ready to be worked."""
     im = Img(34, 26)
@@ -647,14 +706,6 @@ def scene():
             p.update(frames=frames, ms=ms)
         props.append(p)
 
-    k = 0
-    for base in STAND_ROWS:
-        for x in STAND_COLS:
-            # a stand: the piece on it is put up by the game (an empty rack till then)
-            at = (x - STAND[0] // 2, base - STAND[1] + 1)
-            place(f'rack_{k}', 'Stand', 'stand-rack', stand('rack'), at, (x, base + 10), whole=True)
-            places[f'rack_{k}']['label'] = (x, at[1] - 2)
-            k += 1
     place('anvil', 'Smith', 'anvil', strip([smith_frame(p) for p in ('rest', 'rest', 'breathe', 'breathe')]), ANVIL_AT, ANVIL_SPOT)
     places['anvil']['label'] = (ANVIL_AT[0] + 32, ANVIL_AT[1] + 12)
     place('grind', 'Grindstone', 'grind', strip([grind_frame(i) for i in range(4)]), GRIND_AT, GRIND_SPOT)
@@ -666,6 +717,9 @@ def scene():
     for sprite, at in DECOR:
         img, at = fit(drawn[sprite], at)
         prop(sprite, img, at)
+    for sprite, x in TABLES:                                                         # the fine tables, a side of the runner each
+        img = globals()[sprite]()
+        prop(sprite, img, (x - img.w // 2, TABLE_FOOT - img.h + 1))
     return places, props
 
 
@@ -674,17 +728,12 @@ def feet(places):
     out = {'anvil': (ANVIL_AT[0] + 2, ANVIL_AT[1] + 36, ANVIL_AT[0] + 58, ANVIL_AT[1] + 45),
            'grind': (GRIND_AT[0] + 2, GRIND_AT[1] + 36, GRIND_AT[0] + 33, GRIND_AT[1] + 45),
            'furnace': (FURNACE_AT[0] + 2, BACK_FOOT, FURNACE_AT[0] + FURNACE[0] - 3, FURNACE_AT[1] + FURNACE[1] - 1)}
-    for base in STAND_ROWS:
-        for x in STAND_COLS:
-            out[f'stand_{x}_{base}'] = (x - 9, base - 4, x + 8, base)
     return out
 
 
 HEADER = """\
 // The inside of the blacksmith: a room of the Plaza the player walks around in. It is read like the Library
-// (js/data/library.js). A place "rack_<n>" is a stand holding the day's n-th piece (js/game/smithy.js stockOf; js/ui/smithy.js
-// puts up "gear-<id>", or "stand-<kind>" once it is taken: `gear` says each piece's kind); "anvil" the smith at the anvil
-// (pays, makes, upgrades), "grind" the grindstone.
+// (js/data/library.js). "anvil" the smith at the anvil (upgrades), "grind" the grindstone, "furnace" the furnace (smelts).
 //
 // Written by tools/art/build.py (tools/art/smithy.py), which also draws the pictures: change it there.
 """
@@ -707,11 +756,6 @@ def build(root, sheets):
     wanted = {'ground.png': ground, 'front.png': front, 'tile.png': Img(32, 32, DARK),
               'anvil-hit.png': strip([smith_frame(p) for p in ('up', 'hit', 'after', 'rest')]),
               'furnace-blow.png': strip([furnace_frame(i, True) for i in range(4)])}
-    minis = miniatures()
-    for kind in ('rack', 'dummy', 'stump'):
-        wanted[f'stand-{kind}.png'] = stand(kind)
-    for item, mini in minis.items():
-        wanted[f'gear-{item}.png'] = display(item, mini)
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
     for name, img in wanted.items():
@@ -722,11 +766,8 @@ def build(root, sheets):
 
     out = ground.copy()
     who = outline(herodata.figure(hair='pony', hairc='ginger', top='cream'))
-    sample = sorted(minis)[::max(1, len(minis) // 8)]
     todo = [(p['base'], i, crop(p['img'], 0, 0, p['size'][0] - 1, p['size'][1] - 1), p['at']) for i, p in enumerate(list(places.values()) + props)
-            if p['sprite'] != 'stand-rack']
-    for k, (pid, p) in enumerate(sorted((i, q) for i, q in places.items() if i.startswith('rack_'))):
-        todo.append((p['base'], 50 + k, wanted[f'gear-{sample[k % len(sample)]}.png'], p['at']))
+            ]
     todo.append((SPAWN[1], 99, who, (SPAWN[0] - 10, SPAWN[1] - 27)))
     for _, _, img, at in sorted(todo, key=lambda t: t[:2]):
         out.paste(img, *at)
@@ -737,8 +778,7 @@ def build(root, sheets):
              f'    "cell": {CELL}', '    "ground": "ground"', '    "front": "front"', '    "tile": "tile"',
              '    "walk": [\n' + ',\n'.join(f'        {flat(v)}' for v in rows) + '\n    ]',
              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {flat(R._place(v))}' for k, v in places.items()) + '\n    }',
-             '    "props": [\n' + ',\n'.join(f'        {flat(R._prop(v))}' for v in props) + '\n    ]',
-             '    "gear": ' + json.dumps({item: kind_of(item) for item in sorted(minis)}, separators=(', ', ': '))]
+             '    "props": [\n' + ',\n'.join(f'        {flat(R._prop(v))}' for v in props) + '\n    ]']
     with open(os.path.join(root, 'js', 'data', 'smithy.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const SMITHY = {\n' + ',\n'.join(lines) + '\n};\n')
     return f'blacksmith {W}x{H}: {len(places)} places, {len(props)} props, {reached} squares to walk on'

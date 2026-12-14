@@ -533,11 +533,10 @@ player's record in the live channel says which of the two they are in (`s`, abse
   with an x a line, is in the room's corner.
 - **The blacksmith.** On the Plaza, level 12 ([`js/ui/smithy.js`](js/ui/smithy.js); the room drawn by
   `tools/art/smithy.py`; the rules in [`js/game/smithy.js`](js/game/smithy.js), the numbers in `js/data/tuning/smithy.js`).
-  Eight stands hold the day's pieces of equipment in miniature (three common, two basic, two uncommon, one rare, the same
-  for everyone, chosen by the day; on slim stands, a weapon in a fork, armour on shoulders, the rest on a plate; cut out of the cards' own
-  pictures at half size by `tools/art/smithy.py`): walk up to one to take it, and the smith at the anvil makes it for its coins and ores
-  (copper, iron, tin, gold), the hammer going (`smithBuy`, a new card numbered by the server). The smith also upgrades
-  equipment as the Forge does, +1 to +10, likelier than at the Forge (`upgrade` with `at: 'anvil'`); at the grindstone an
+  It sells no equipment: two fine tables stand on its floor for the crafting to come (for now they only stand there).
+  The smith at the anvil upgrades equipment as the Forge does, +1 to +10, likelier than at the Forge (`upgrade` with
+  `at: 'anvil'`), the hammer going; a Forge Charm can be used there too (at both, it is one more chip among the costs,
+  its picture and how many, tapped to use one: +15%); at the grindstone an
   equipment's stats are rolled again for coins and a material by its rarity: Cobblestone, Tin Ore, Copper Ore, Obsidian Shard,
   a Gold Nugget above (`smithReroll`: its +, level and number kept, the new roll better or worse). At the furnace an equipment
   not in a team nor on an expedition is smelted (`smithSmelt`): first a game at the fire, one of three at random

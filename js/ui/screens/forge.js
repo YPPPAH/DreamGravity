@@ -84,10 +84,12 @@ export function openUpgrade(ui, uid) {
                         h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },
                             mat ? pix(`assets/art/${mat.id}.png`, CARDS[mat.id].name, 'up-mat')
                                 : cost.element === 'any' ? 'any material' : icon(`el-${cost.element}-lg`, T.elementNames[cost.element]),
-                            ` ${num(mats)}/1`)),                  // (owned/needed, as everywhere)
-                    charms ? h('label', { class: `up-charm ${charm ? 'is-on' : ''}`.trim() },
-                        h('input', { type: 'checkbox', checked: charm, onChange: (e) => { charm = e.target.checked; draw(); } }),
-                        icon('charm', CARDS[T.upgrade.charm].name), ` ${CARDS[T.upgrade.charm].name} +${T.upgrade.charmPct}% (${charms})`) : null,
+                            ` ${num(mats)}/1`),                   // (owned/needed, as everywhere)
+                        // the Forge Charm, one more chip of the same kind: its picture and how many, tapped to use one
+                        charms ? h('button', { type: 'button', class: `up-pay up-charm${charm ? ' is-on' : ''}`, 'aria-pressed': String(charm),
+                            title: `${CARDS[T.upgrade.charm].name}: +${T.upgrade.charmPct}% (tap to use one)`, onClick: () => { charm = !charm; draw(); } },
+                            pix(`assets/art/${T.upgrade.charm}.png`, CARDS[T.upgrade.charm].name, 'up-mat'), ` ${num(charms)}${charm ? '/1' : ''}`,
+                            h('i', null, `+${T.upgrade.charmPct}%`)) : null),
                     why ? h('p', { class: 'up-why' }, why) : null,
                 ],
                 h('div', { class: 'row row--wrap' },

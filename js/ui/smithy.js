@@ -1,75 +1,48 @@
 // The blacksmith (its room: js/data/smithy.js; the rules: js/game/smithy.js). No menu: one walks up to a thing.
-//   a stand         holds one of the day's pieces in miniature (js/game/smithy.js stockOf): walked up to, it goes in the
-//                   basket (again: back on its stand)
-//   the smith       at the anvil: adds up the basket and makes each piece, the hammer going; and upgrades an equipment as the
-//                   Forge does (+1 to +10), the hammer going
+//   the smith       at the anvil: upgrades an equipment as the Forge does (+1 to +10, a better chance), a Forge Charm
+//                   for more, the hammer going
 //   the grindstone  rolls an equipment's stats again
 //   the furnace     smelts an equipment not in use into materials: a game at the fire first (js/ui/smeltgames.js, one of
 //                   three at random): each point of it is one more material
-// What is taken and not paid for is in the hero's basket (js/ui/basket.js), its list in the room's corner.
+// The two fine tables on the floor are for the crafting to come: for now they only stand there (props).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { SMITHY } from '../data/smithy.js';
-import { stockOf, smithPrice, rerollPrice, payState, smeltOdds } from '../game/smithy.js';
+import { rerollPrice, payState, smeltOdds } from '../game/smithy.js';
 import { uidOf, upgradeOf, upgradeCost, upgradeChance, statKeys, heldOf, qualityOf, gotCard } from '../game/cards.js';
 import { upgradeMaterial, busyUids } from '../game/ops.js';
-import { h, icon, num, pix, short, button } from './dom.js';
-import { now } from './platform.js';
+import { h, icon, num, pix, button } from './dom.js';
 import { heroPicture } from './hero.js';
 import { cardEl } from './card.js';
-import { createBasket } from './basket.js';
 import { startGame, pickGame } from './smeltgames.js';
 
 export const SMITHY_ROOMS = ['smithy'];
 const SMITH = 'buzz.black.brown.apron.black.none';               // (as he is drawn: tools/art/smithy.py SMITH)
 const AWAY = 24;                                                 // art pixels from a place at which its panel closes
-const RACK = /^rack_(\d+)$/;
 const SWING_MS = 210;                                            // a frame of the hammer's swing (4 frames: up, hit, after, down)
-const coins = (n) => short(n).replace('.0', '');
-const oresOf = (needs) => Object.entries(needs).map(([id, n]) => `${n} ${CARDS[id].name}`).join(' + ');
 const STAT = { damage: 'Damage', health: 'Health' };
 const TIER = { junk: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic' };
 const BLOW_MS = 420;                                             // the bellows pumped hard, the fire roaring, after a pump
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Whether a place of the blacksmith is one of its things (no menu is seen there: it sparkles never). */
-export const isSmithThing = (place) => RACK.test(place) || place === 'anvil' || place === 'grind' || place === 'furnace';
+export const isSmithThing = (place) => place === 'anvil' || place === 'grind' || place === 'furnace';
 
 /** The plates and words of the blacksmith's things for a save at `t`. */
-export function smithInfo(save, t = now()) {
-    const out = { smithy: { status: 'Go in' }, anvil: { status: 'The smith: pay here, upgrades' }, grind: { status: 'Grind stats again' },
+export function smithInfo() {
+    return { smithy: { status: 'Go in' }, anvil: { status: 'The smith: upgrades' }, grind: { status: 'Grind stats again' },
         furnace: { status: 'Smelt equipment into materials' } };
-    stockOf(t).forEach((id, k) => {
-        const p = smithPrice(id);
-        out[`rack_${k}`] = { name: CARDS[id].name, status: `${num(p.coins)} coins + ${oresOf(p.needs)}`, plate: { text: coins(p.coins), icon: 'coin' } };
-    });
-    return out;
 }
 
 /** @param {{ ui: object, store: object, world: () => object, onChange: () => void }} opts */
 export function createSmithy({ ui, store, world, onChange }) {
     let here = false;
-    let taken = [];                              // the cases emptied into the basket (their numbers), not paid for
     let talk = 0, shown = null, busy = false;
-    const basket = createBasket({ world });
+    let charm = false;                           // a Forge Charm to be used on the next strike
     const save = () => store.save;
-    const stock = () => stockOf(now());
-    const lines = () => taken.map((k) => {
-        const id = stock()[k], p = smithPrice(id);
-        return { name: `${CARDS[id].name} (+ ${oresOf(p.needs)})`, price: p.coins, needs: p.needs, drop: () => { taken = taken.filter((x) => x !== k); } };
-    });
     const gear = () => Object.values(save().cards).filter((c) => CARDS[c.id].kind === 'equipment')
         .sort((a, b) => upgradeOf(b) - upgradeOf(a) || qualityOf(b) - qualityOf(a) || (CARDS[a.id].name < CARDS[b.id].name ? -1 : 1));
 
-    function cases() {
-        // (a piece on its stand, in miniature; once taken, the stand empty: js/data/smithy.js gear says which stand)
-        stock().forEach((id, k) => world().setSprite(`rack_${k}`, taken.includes(k) ? `stand-${SMITHY.gear[id] || 'rack'}` : `gear-${id}`));
-    }
-    function dress() {
-        cases();
-        if (here) basket.show(lines().map((l) => ({ ...l, drop: () => { l.drop(); dress(); if (shown === 'anvil') smith(); } })), 'Pay the smith.');
-        onChange();
-    }
     function hush() { clearInterval(talk); talk = 0; shown = null; if (!busy) stopHeat(); world().setPanel(null); }
     /** A panel that stays while the hero stands by `place`. */
     function panel(el, place) {
@@ -94,52 +67,31 @@ export function createSmithy({ ui, store, world, onChange }) {
     };
     const pay = (have, need, pic, label) => h('span', { class: `smith-pay${have < need ? ' is-short' : ''}`, title: label }, pic, h('b', null, `${num(have)}/${num(need)}`));
 
-    // ------------------------------------------------------------ the smith: the bill, and upgrades
+    // ------------------------------------------------------------ the smith: upgrades
     function smith(said = null) {
-        const items = lines(), s = save();
-        const total = items.reduce((sum, l) => sum + l.price, 0);
-        const ores = {};
-        for (const l of items) for (const [id, n] of Object.entries(l.needs)) ores[id] = (ores[id] || 0) + n;
-        const st = payState(s, { coins: total, needs: ores });
-        const bill = items.length ? [
-            h('ul', { class: 'tailor-bill' }, items.map((l) => h('li', null, h('span', null, l.name), h('span', null, icon('coin', 'Coins'), ` ${num(l.price)}`)))),
-            h('div', { class: 'smith-pays' }, pay(s.coins, total, icon('coin', ''), 'Coins'),
-                ...st.needs.map((n) => pay(n.have, n.need, pix(`assets/art/${n.id}.png`, '', 'smith-ore'), CARDS[n.id].name))),
-            h('div', { class: 'row' },
-                button(['Make it ', icon('coin', 'coins'), ` ${num(total)}`], () => make(), { cls: st.ok && !busy ? 'btn--go' : '', disabled: !st.ok || busy }),
-                button('Put back', () => { taken = []; dress(); smith(); })),
-        ] : [];
         panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'The smith' },
             h('div', { class: 'smith-top' }, face(), h('div', { class: 'tailor-says' },
-                said || h('p', null, items.length ? 'I\'ll make these for you.' : 'Pick a piece from the cases, or bring me one of yours to upgrade.'))),
-            ...bill,
+                said || h('p', null, 'Bring me one of yours and I\'ll upgrade it.'))),
             h('p', { class: 'smith-head' }, 'Upgrade at the anvil'),
             pickGrid((uid) => upgrade(uid), 'You have no equipment yet.')), 'anvil');
     }
-    async function make() {
-        if (busy) return;
-        busy = true;
-        const ks = [...taken], made = [];
-        const hammer = swing(2);
-        for (const k of ks) {
-            const out = await ui.ask({ type: 'smithBuy', item: stock()[k] });
-            if (!out) break;
-            made.push(...(out.cards || []));
-            taken = taken.filter((x) => x !== k);
-        }
-        await hammer;
-        busy = false;
-        dress();
-        if (!here) return;
-        smith(made.length ? h('div', null, h('p', null, made.length > 1 ? 'Here they are. Fresh off the anvil!' : 'Here it is. Fresh off the anvil!'),
-            h('div', { class: 'smith-made' }, made.map((c) => gotCard(save(), c)).filter(Boolean).map((c) => cardEl(c)))) : null);
-    }
+    /** The Forge Charm as one more thing among what it costs: its picture and how many there are, tapped to use one. */
+    const charmChip = (s) => {
+        const n = heldOf(s, T.upgrade.charm);
+        if (!n) { charm = false; return null; }
+        return h('button', { type: 'button', class: `smith-pay smith-charm${charm ? ' is-on' : ''}`, 'aria-pressed': String(charm),
+            title: `${CARDS[T.upgrade.charm].name}: +${T.upgrade.charmPct}% (tap to use one)`, onClick: () => { charm = !charm; upgrade(shownUid); } },
+        pix(`assets/art/${T.upgrade.charm}.png`, '', 'smith-ore'), h('b', null, `${num(n)}${charm ? '/1' : ''}`), h('i', null, `+${T.upgrade.charmPct}%`));
+    };
+    let shownUid = null;
     function upgrade(uid, result = null) {
         const s = save(), card = s.cards[uid];
         if (!card) { smith(); return; }
+        shownUid = uid;
         const u = upgradeOf(card), cost = upgradeCost(card);
         const mat = cost ? upgradeMaterial(s, cost.element) : null;
-        const chance = cost ? Math.round(upgradeChance(cost.to, false, 'anvil')) : 0;
+        const chip = charmChip(s);
+        const chance = cost ? Math.round(upgradeChance(cost.to, charm, 'anvil')) : 0;
         const can = cost && s.coins >= cost.coins && mat && !busy;
         panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Upgrade' },
             h('div', { class: 'smith-up' },
@@ -152,7 +104,8 @@ export function createSmithy({ ui, store, world, onChange }) {
                         h('p', { class: 'smith-chance' }, `${chance}% it takes`),
                         h('div', { class: 'smith-pays' }, pay(s.coins, cost.coins, icon('coin', ''), 'Coins'),
                             mat ? pay(heldOf(s, mat.id), 1, pix(`assets/art/${mat.id}.png`, '', 'smith-ore'), CARDS[mat.id].name)
-                                : h('span', { class: 'smith-pay is-short' }, cost.element === 'any' ? 'a material' : `a ${T.elementNames[cost.element].toLowerCase()} material`)),
+                                : h('span', { class: 'smith-pay is-short' }, cost.element === 'any' ? 'a material' : `a ${T.elementNames[cost.element].toLowerCase()} material`),
+                            chip),
                     ],
                     h('div', { class: 'row' },
                         cost ? button('Strike!', () => strike(uid), { cls: can ? 'btn--go' : '', disabled: !can }) : null,
@@ -162,7 +115,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         if (busy) return;
         busy = true;
         upgrade(uid);
-        const [out] = await Promise.all([ui.ask({ type: 'upgrade', uid, at: 'anvil' }), swing(1)]);
+        const [out] = await Promise.all([ui.ask({ type: 'upgrade', uid, at: 'anvil', ...(charm ? { charm: true } : {}) }), swing(1)]);
         busy = false;
         if (here) upgrade(uid, out);
         onChange();
@@ -288,26 +241,17 @@ export function createSmithy({ ui, store, world, onChange }) {
             if (place === 'furnace') { furnace(); return true; }
             if (place === 'anvil') { smith(); return true; }
             if (place === 'grind') { grind(); return true; }
-            const m = RACK.exec(place);
-            if (!m) return false;
-            const k = Number(m[1]);
-            taken = taken.includes(k) ? taken.filter((x) => x !== k) : [...taken, k];
-            dress();
-            return true;
+            return false;
         },
-        /** The line under the room (what is taken is in the basket). */
-        hint() { return 'Walk up to a stand to take a piece. Pay the smith at the anvil.'; },
-        /** Came into the blacksmith, or left it: what was not paid for stays behind. */
+        /** The line under the room. */
+        hint() { return 'Anvil: upgrade. Grindstone: new stats. Furnace: smelt.'; },
+        /** Came into the blacksmith, or left it. */
         setHere(yes) {
-            if (yes === here) { if (yes) dress(); return; }
-            if (!yes && taken.length) ui.toast(`Not paid for, so it stayed on its stand: ${lines().map((l) => CARDS[stock()[taken[0]]] && l.name.replace(/ \(\+.*$/, '')).join(', ')}.`);
-            if (!yes) { clearInterval(talk); talk = 0; shown = null; basket.hide(); }
+            if (yes === here) return;
+            if (!yes) { clearInterval(talk); talk = 0; shown = null; }
             here = yes;
-            taken = [];
-            if (yes) dress();
+            charm = false;
+            onChange();
         },
-        /** The save changed: the cases follow. */
-        refresh() { if (here) cases(); },
-        get taken() { return [...taken]; },
     };
 }

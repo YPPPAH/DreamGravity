@@ -2174,24 +2174,33 @@ async function walk(name) {
         cloud.db.saves[cloud.user.id].rev += 1;
         data.coins = Math.max(data.coins, 60000);
         data.player = { ...data.player, xp: Math.max(data.player?.xp || 0, playerXpFor(14)) };
-        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 6, ruby: 2 };
+        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 6, ruby: 2, forge_charm: 1 };
+        // two pieces of equipment to work on (the blacksmith sells none: its stands gave way to the crafting tables)
+        const { mint } = await import('./js/game/cards.js');
+        const { makeRng } = await import('./js/game/rng.js');
+        const { packCard } = await import('./js/game/cardrows.js');
+        const rows = cloud.db.saveCards[cloud.user.id] ||= {};
+        for (const [k, id] of ['torch', 'ash_cloak'].entries()) {
+            const card = mint(id, makeRng(7 + k), 900 + k, Date.now());
+            rows[`${card.id}#${card.n}`] = packCard(`${card.id}#${card.n}`, card);
+        }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
     await walkUp('smithy');
     await page.waitForSelector('.world-ground[src*="assets/smithy/"]', { timeout: 12000 }).catch(() => check(false, 'the blacksmith should be walked into'));
     const smithBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
-    check(!smithBroken.length && await page.locator('.place[data-place^="rack_"] img[src*="/gear-"]').count() === 8, `the blacksmith should show the day's eight pieces on their stands, every picture loaded (${smithBroken.join(', ')})`);
-    await walkUp('rack_0');
-    check(/stand-/.test(await page.locator('.place[data-place="rack_0"] img').getAttribute('src')) && await page.locator('.basket-head').count() === 1, 'a stand walked up to should empty into the basket');
+    check(!smithBroken.length && await page.locator('.world img[src*="/smithy/table_"]').count() === 2, `the blacksmith should have its two fine tables, every picture loaded (${smithBroken.join(', ')})`);
     await walkUp('anvil');
-    const gear = await dg('Object.keys(__dg.store.save.cards).length');
-    await page.locator('.smith button.btn--go').first().click();
-    await page.waitForFunction((n) => Object.keys(window.__dg.store.save.cards).length > n, gear, { timeout: 12000 }).catch(() => check(false, 'paid, the smith should make the piece'));
-    await page.waitForSelector('.smith .smith-made .card', { timeout: 6000 }).catch(() => check(false, 'and show it'));
-    await shot('smithy-made');
+    await shot('smithy-anvil');
     await page.locator('.smith-grid .card').first().click();
     await page.locator('.smith button', { hasText: 'Strike!' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'an equipment picked at the anvil should show its upgrade'));
+    // the Forge Charm, a chip of its own among what it costs: tapped, it is used and the chance goes up
+    const chanceOf = async () => Number((await page.locator('.smith .smith-chance').innerText()).match(/\d+/)[0]);
+    const plain = await chanceOf();
+    await page.locator('.smith .smith-charm').click();
+    check(await page.locator('.smith .smith-charm.is-on').count() === 1 && await chanceOf() > plain, 'the charm tapped at the anvil should raise the chance');
+    await shot('smithy-charm');
     await walkUp('grind');
     check(await page.locator('.smith-grid .card').count() >= 1, 'the grindstone should offer the equipment to grind');
     // the furnace: an equipment out of use smelted after a game at the fire (holding the heat here: it ends by itself),

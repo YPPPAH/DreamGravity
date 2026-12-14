@@ -7,13 +7,17 @@
 .smith-pick { position: relative; }
 .smith .card.card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
 .smith-pick .card { cursor: pointer; }
-.smith-card .card.card--tile, .smith-made .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }
+.smith-card .card.card--tile { --u: 3px; --f-big: 18px; --f-name: 13px; --f-bar: 13px; --f-small: 12px; --f-meta: 11px; --f-tag: 10px; }
 .smith-plus { position: absolute; top: 2px; right: 4px; padding: 0 4px; background: #e6b84a; color: #2a1830; font-size: 12px; box-shadow: 0 0 0 2px #0d0f1f; }
 .smith-pays { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; }
 .smith-pay { display: inline-flex; align-items: center; gap: 4px; color: #9fe07a; font-weight: 700; white-space: nowrap; }
 .smith-pay.is-short { color: #ff8a7a; }
 .smith-pay img { width: 20px; height: 20px; image-rendering: pixelated; object-fit: contain; }
 .smith-pay img.smith-ore { width: 36px; height: 36px; }
+/* the Forge Charm among the costs at the anvil: grey until tapped, then gold (js/ui/smithy.js charmChip) */
+.smith-charm { padding: 0 6px 0 0; border: 0; background: none; color: #b8b4c8; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 2px #6a6680; opacity: .8; }
+.smith-charm i { font-style: normal; font-size: .9em; }
+.smith-charm.is-on { color: var(--gold); box-shadow: 0 0 0 2px var(--gold); opacity: 1; }
 .smith .row img { width: 14px; height: 14px; image-rendering: pixelated; vertical-align: -2px; }
 .smith-up { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
 .smith-card { position: relative; }
@@ -32,7 +36,6 @@
 .smith-stats li.is-up b { color: #9fe07a; }
 .smith-stats li.is-down b { color: #ff8a7a; }
 .smith-was { color: #b8b0c8; }
-.smith-made { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 @media (max-width: 640px) {
     .tailor.smith { bottom: 122px; max-height: calc(100% - 136px); padding: 8px; font-size: 14px; }   /* (clear of the chat button) */
     .smith-card .card.card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }

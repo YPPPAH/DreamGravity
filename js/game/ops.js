@@ -21,7 +21,7 @@ import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
 import { earnPets, following, isFed, mayPat, giftOf, foodState } from './pets.js';
 import { PETS } from '../data/pets.js';
-import { stockOf, smithPrice, rerollPrice, payState, rollSmelt } from './smithy.js';
+import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
 import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
@@ -240,7 +240,6 @@ function countsOf(save, op, now) {
         return id ? [countOf(id)] : [];
     }
     if (op.type === 'craft') return T.recipes[op.recipe] ? [countOf(T.recipes[op.recipe].makes)] : [];
-    if (op.type === 'smithBuy') return stockOf(now).includes(op.item) ? [countOf(op.item)] : [];
     if (op.type === 'claimExpedition') {
         const e = save.expeditions.find((x) => x.no === op.no);
         if (!e) return [];
@@ -1402,21 +1401,6 @@ function run(s, op, ctx) {
             return { slots: s.outfitSlots, price };
         }
         // ---- the blacksmith (js/game/smithy.js; js/ui/smithy.js)
-        // A piece off today's racks, made for the player: its coins and ores paid, a new card of it.
-        case 'smithBuy': {
-            if (!isOpen(s, 'smithy')) throw new Error(`The blacksmith opens at level ${unlockLevel('smithy')}.`);
-            if (!stockOf(ctx.now).includes(op.item)) throw new Error('The racks have no such thing today.');
-            const price = smithPrice(op.item), st = payState(s, price);
-            if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(' and ')}.`);
-            s.coins -= price.coins;
-            for (const n of st.needs) takeStack(s, n.id, n.need);
-            const rng = makeRng(hashSeed(s.seed, 'smith', s.counters.smith || 0));
-            s.counters.smith = (s.counters.smith || 0) + 1;
-            const giver = serialGiver(s.serials, op.serials || null);
-            const made = mint(op.item, rng, giver.next(countOf(op.item)), ctx.now);
-            s.serials = giver.counters;
-            return { item: op.item, coins: price.coins, cards: addCards(s, [made], ctx.now) };
-        }
         // An equipment's stats rolled again at the grindstone (as a new card's are: js/game/cards.js mint); its +, level and
         // number stay. What comes is what it has, better or worse.
         case 'smithReroll': {

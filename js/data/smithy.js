@@ -1,7 +1,5 @@
 // The inside of the blacksmith: a room of the Plaza the player walks around in. It is read like the Library
-// (js/data/library.js). A place "rack_<n>" is a stand holding the day's n-th piece (js/game/smithy.js stockOf; js/ui/smithy.js
-// puts up "gear-<id>", or "stand-<kind>" once it is taken: `gear` says each piece's kind); "anvil" the smith at the anvil
-// (pays, makes, upgrades), "grind" the grindstone.
+// (js/data/library.js). "anvil" the smith at the anvil (upgrades), "grind" the grindstone, "furnace" the furnace (smelts).
 //
 // Written by tools/art/build.py (tools/art/smithy.py), which also draws the pictures: change it there.
 export const SMITHY = {
@@ -62,8 +60,8 @@ export const SMITHY = {
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
-        "0000000000110000001000000010000001000000011111100000001000000100000001000000110000000000",
-        "0000000000110000001000000010000001000000011111100000001000000100000001000000110000000000",
+        "0000000000111110000000000000000000011111111111111111100000000000000000000111110000000000",
+        "0000000000111110000000000000000000011111111111111111100000000000000000000111110000000000",
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
         "0000000000111111111111111111111111111111111111111111111111111111111111111111110000000000",
@@ -104,14 +102,6 @@ export const SMITHY = {
         "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     ],
     "places": {
-        "rack_0": {"name": "Stand", "sprite": "stand-rack", "at": [46, 157], "size": [28, 40], "base": 196, "spot": [60, 206], "face": "up", "label": [60, 155]},
-        "rack_1": {"name": "Stand", "sprite": "stand-rack", "at": [76, 157], "size": [28, 40], "base": 196, "spot": [90, 206], "face": "up", "label": [90, 155]},
-        "rack_2": {"name": "Stand", "sprite": "stand-rack", "at": [106, 157], "size": [28, 40], "base": 196, "spot": [120, 206], "face": "up", "label": [120, 155]},
-        "rack_3": {"name": "Stand", "sprite": "stand-rack", "at": [136, 157], "size": [28, 40], "base": 196, "spot": [150, 206], "face": "up", "label": [150, 155]},
-        "rack_4": {"name": "Stand", "sprite": "stand-rack", "at": [188, 157], "size": [28, 40], "base": 196, "spot": [202, 206], "face": "up", "label": [202, 155]},
-        "rack_5": {"name": "Stand", "sprite": "stand-rack", "at": [218, 157], "size": [28, 40], "base": 196, "spot": [232, 206], "face": "up", "label": [232, 155]},
-        "rack_6": {"name": "Stand", "sprite": "stand-rack", "at": [248, 157], "size": [28, 40], "base": 196, "spot": [262, 206], "face": "up", "label": [262, 155]},
-        "rack_7": {"name": "Stand", "sprite": "stand-rack", "at": [278, 157], "size": [28, 40], "base": 196, "spot": [292, 206], "face": "up", "label": [292, 155]},
         "anvil": {"name": "Smith", "sprite": "anvil", "at": [146, 40], "size": [64, 46], "base": 85, "spot": [178, 112], "face": "up", "label": [178, 52], "frames": 4, "ms": 650},
         "grind": {"name": "Grindstone", "sprite": "grind", "at": [258, 60], "size": [36, 46], "base": 105, "spot": [276, 118], "face": "up", "label": [276, 61], "frames": 4, "ms": 160},
         "door": {"name": "Door", "sprite": "door", "at": [164, 317], "size": [24, 12], "base": 317, "spot": [176, 324], "face": "down", "label": [176, 316], "to": "plaza"},
@@ -125,7 +115,8 @@ export const SMITHY = {
         {"sprite": "ingots", "at": [212, 266], "size": [34, 22], "base": 287},
         {"sprite": "firewood", "at": [38, 96], "size": [36, 24], "base": 119},
         {"sprite": "sacks", "at": [113, 100], "size": [26, 26], "base": 125},
-        {"sprite": "barrel", "at": [295, 104], "size": [24, 36], "base": 139}
-    ],
-    "gear": {"ash_cloak": "dummy", "bark_vest": "dummy", "cloud_cape": "dummy", "cloud_charm": "stump", "coal_gauntlet": "stump", "coral_shield": "stump", "crystal_mace": "rack", "elemental_totem": "stump", "ember_dagger": "rack", "feather_cloak": "dummy", "flame_lash": "rack", "flint_axe": "rack", "frost_spear": "rack", "ironbark_shield": "stump", "kelp_wrap": "dummy", "lightning_rod": "rack", "magma_plate": "dummy", "oak_club": "rack", "pearl_ring": "stump", "phoenix_plume": "stump", "shell_blade": "rack", "sky_bow": "rack", "stone_helm": "dummy", "storm_crown": "stump", "talon_blade": "rack", "thorn_whip": "rack", "tidal_trident": "rack", "torch": "rack", "wave_buckler": "stump"}
+        {"sprite": "barrel", "at": [295, 104], "size": [24, 36], "base": 139},
+        {"sprite": "table_plans", "at": [63, 151], "size": [74, 46], "base": 196},
+        {"sprite": "table_gems", "at": [215, 151], "size": [74, 46], "base": 196}
+    ]
 };

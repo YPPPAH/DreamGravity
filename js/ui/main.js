@@ -632,7 +632,6 @@ function start(save, backend) {
         cave.refresh();
         clothes.refresh();
         petShop.refresh();
-        smithy.refresh();
         jeweler.refresh();
         lakeFish.refresh();
         riverFish.refresh();
