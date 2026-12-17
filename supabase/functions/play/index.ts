@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"273ab9d9de9f361a47ca5f280e8f78bdff29eb91fa86ecca9cc96fbbd94ceb98","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"a39f10dabd295e675b38af8d95b4943cd292fa6c376132bc8f699c87784232d8","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -7921,7 +7921,7 @@ function run2(s, op, ctx) {
       return { coins, n };
     }
     // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
-    // A card locked (`on`) or unlocked: a locked card cannot be fed, put up at the Market nor used at the Forge.
+    // A card locked (`on`) or unlocked: a locked card cannot be fed, smelted, put up at the Market nor used at the Forge.
     case "lockCard": {
       const card = s.cards[op.uid];
       if (!card) throw new Error("You do not have that card.");
@@ -8281,13 +8281,14 @@ function run2(s, op, ctx) {
     }
     // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
     // T.smithy.smelt's pool with its rarity's odds: one, and one more for each of the heat game's `hits` (the player
-    // pumps the bellows while the needle is in the white heat: js/ui/smithy.js). One in use is not smelted.
+    // pumps the bellows while the needle is in the white heat: js/ui/smithy.js). One in use, or locked, is not smelted.
     case "smithSmelt": {
       noBattle(s);
       if (!isOpen(s, "smithy")) throw new Error(`The blacksmith opens at level ${unlockLevel("smithy")}.`);
       const card = s.cards[op.uid];
       if (!card) throw new Error("You do not have that card.");
       if (CARDS[card.id].kind !== "equipment") throw new Error("Only equipment is smelted.");
+      if (card.lock) throw new Error("A locked card cannot be smelted. Unlock it first.");
       if (busyUids(s).has(op.uid)) throw new Error("That is in a team or out on an expedition. Take it out first.");
       const hits = op.hits ?? 0;
       if (!Number.isInteger(hits) || hits < 0 || hits > T.smithy.smelt.rounds) throw new Error("That is not a heat.");

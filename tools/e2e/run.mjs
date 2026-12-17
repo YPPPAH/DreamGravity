@@ -2267,7 +2267,17 @@ async function walk(name) {
     // the furnace: an equipment out of use smelted after a game at the fire (holding the heat here: it ends by itself),
     // materials out of it
     await page.evaluate(() => localStorage.setItem('dreamgravity.smeltgame', 'heat'));
+    // (a locked one is not among what it offers, and is again once unlocked)
+    const lockable = 'torch#900';                // (put up above: in no team)
+    await dg(`__dg.ui.act({ type: 'lockCard', uid: ${JSON.stringify(lockable)}, on: true })`);
     await walkUp('furnace');
+    const offered = () => page.locator('.smith-grid .card').count();
+    const unlocked = await offered();
+    check(await page.locator('.smith-grid .card-lock').count() === 0, 'the furnace should not offer a locked equipment');
+    await dg(`__dg.ui.act({ type: 'lockCard', uid: ${JSON.stringify(lockable)}, on: false })`);
+    await walkUp('grind');
+    await walkUp('furnace');
+    check(await offered() === unlocked + 1, 'unlocked, it should be offered at the furnace again');
     const beforeSmelt = await dg('({ cards: Object.keys(__dg.store.save.cards).length, mats: Object.values(__dg.store.save.stacks).reduce((a, b) => a + b, 0) })');
     await page.locator('.smith-grid .card').first().click();
     await page.locator('.smith button', { hasText: 'Fire it up' }).click();

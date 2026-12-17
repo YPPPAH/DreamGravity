@@ -2,7 +2,7 @@
 //   the smith       at the anvil: upgrades an equipment as the Forge does (+1 to +10, a better chance), a Forge Charm
 //                   for more, the hammer going
 //   the grindstone  rolls an equipment's stats again
-//   the furnace     smelts an equipment not in use into materials: a game at the fire first (js/ui/smeltgames.js, one of
+//   the furnace     smelts an equipment not in use nor locked into materials: a game at the fire first (js/ui/smeltgames.js, one of
 //                   three at random): each point of it is one more material
 // The two fine tables on the floor are for the crafting to come: for now they only stand there (props).
 import { T } from '../data/tuning.js';
@@ -179,11 +179,11 @@ export function createSmithy({ ui, store, world, onChange }) {
         }
         if (!card) {
             const busyNow = busyUids(s);
-            const free = gear().filter((c) => !busyNow.has(uidOf(c)));
+            const free = gear().filter((c) => !c.lock && !busyNow.has(uidOf(c)));
             panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Furnace' },
                 h('p', { class: 'smith-head' }, 'Furnace: smelt an equipment into materials'),
-                h('p', { class: 'smith-step' }, 'It is gone for good. What is in a team or on an expedition is not shown.'),
-                pickGrid((id) => furnace(id), 'You have no equipment out of use.', free)), 'furnace');
+                h('p', { class: 'smith-step' }, 'It is gone for good. What is locked, in a team or on an expedition is not shown.'),
+                pickGrid((id) => furnace(id), 'You have no equipment free to smelt.', free)), 'furnace');
             return;
         }
         const rarity = CARDS[card.id].rarity;
@@ -207,6 +207,7 @@ export function createSmithy({ ui, store, world, onChange }) {
     function startHeat(uid) {
         const card = save().cards[uid];
         if (!card || busy) return;
+        if (card.lock) { furnace(); return; }                       // (locked since its panel opened)
         stopHeat();
         const rarity = CARDS[card.id].rarity, S = T.smithy.smelt;
         const game = startGame(pickGame(), {

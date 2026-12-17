@@ -1106,7 +1106,7 @@ function run(s, op, ctx) {
             return { coins, n };
         }
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
-        // A card locked (`on`) or unlocked: a locked card cannot be fed, put up at the Market nor used at the Forge.
+        // A card locked (`on`) or unlocked: a locked card cannot be fed, smelted, put up at the Market nor used at the Forge.
         case 'lockCard': {
             const card = s.cards[op.uid];
             if (!card) throw new Error('You do not have that card.');
@@ -1456,13 +1456,14 @@ function run(s, op, ctx) {
         }
         // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
         // T.smithy.smelt's pool with its rarity's odds: one, and one more for each of the heat game's `hits` (the player
-        // pumps the bellows while the needle is in the white heat: js/ui/smithy.js). One in use is not smelted.
+        // pumps the bellows while the needle is in the white heat: js/ui/smithy.js). One in use, or locked, is not smelted.
         case 'smithSmelt': {
             noBattle(s);
             if (!isOpen(s, 'smithy')) throw new Error(`The blacksmith opens at level ${unlockLevel('smithy')}.`);
             const card = s.cards[op.uid];
             if (!card) throw new Error('You do not have that card.');
             if (CARDS[card.id].kind !== 'equipment') throw new Error('Only equipment is smelted.');
+            if (card.lock) throw new Error('A locked card cannot be smelted. Unlock it first.');
             if (busyUids(s).has(op.uid)) throw new Error('That is in a team or out on an expedition. Take it out first.');
             const hits = op.hits ?? 0;
             if (!Number.isInteger(hits) || hits < 0 || hits > T.smithy.smelt.rounds) throw new Error('That is not a heat.');

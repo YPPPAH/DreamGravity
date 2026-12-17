@@ -345,7 +345,7 @@ export function openCard(ui, uid) {
                 isAway || link ? h('h3', { class: 'head head--small' }, isAway ? 'Out on an expedition' : `In your squad, slot ${link.slot + 1}`) : null,
                 carry ? h('div', { class: 'carry' }, carry) : null,
                 link && !isAway ? h('div', { class: 'row row--wrap' }, button('Take out', () => { if (ui.act({ type: 'setSquad', slot: link.slot, role, uid: null })) draw(); })) : null,
-                card.lock ? h('p', { class: 'plain soft lock-note' }, 'Locked: it cannot be fed, sold or used at the Forge.') : null,
+                card.lock ? h('p', { class: 'plain soft lock-note' }, 'Locked: it cannot be fed, smelted, sold or used at the Forge.') : null,
                 artVote(ui, def, draw),
                 h('div', { class: 'row row--wrap' },
                     hasLevels(card) ? button('Feed cards to it', () => openFeed(ui, uid, draw)) : null,

@@ -91,6 +91,10 @@ test('smelting: an equipment not in use is gone, materials from the pool come ou
     // not one in use, nor a creature, nor before the blacksmith's level
     const used = { ...s, squad: s.squad.map((slot, i) => (i === 0 ? { ...slot, e: uid } : slot)) };
     assert.throws(() => op(used, { type: 'smithSmelt', uid, hits: 0 }), /in a team/);
+    // a locked one is kept, until it is unlocked
+    const locked = op(s, { type: 'lockCard', uid, on: true }).save;
+    assert.throws(() => op(locked, { type: 'smithSmelt', uid, hits: 0 }), /locked card cannot be smelted/);
+    assert.ok(op(op(locked, { type: 'lockCard', uid, on: false }).save, { type: 'smithSmelt', uid, hits: 0 }).result.got.length);
     const creature = Object.keys(s.cards).find((u) => CARDS[s.cards[u].id].kind === 'creature');
     if (creature) assert.throws(() => op(s, { type: 'smithSmelt', uid: creature, hits: 0 }), /Only equipment/);
     assert.throws(() => op({ ...s, player: { xp: 0 } }, { type: 'smithSmelt', uid, hits: 0 }), /opens at level/);

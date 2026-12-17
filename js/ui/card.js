@@ -158,7 +158,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
     if (card.n && !isStack(card.id)) el.dataset.uid = uidOf(card);         // (a right click or long press on it: js/ui/cardmenu.js)
     else if (isStack(card.id)) el.dataset.stack = card.id;                  // (a fish or material held: its menu has Details only)
-    // locked by the player: kept from feeding, the Market and the Forge
+    // locked by the player: kept from feeding, the furnace, the Market and the Forge
     if (card.lock) el.append(h('span', { class: 'card-lock', title: 'Locked' }));
     const perfect = isPerfect(card);
     if (perfect) {
