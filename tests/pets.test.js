@@ -100,7 +100,10 @@ test('patted once a day: a gift of a material or a pack, the same on every scree
     assert.throws(() => op(newSave(1, NOW), { type: 'petPat' }), /No pet/);
     const kinds = new Set();
     for (let d = 0; d < 60; d++) {
-        const t = NOW + d * DAY, r = op(s, { type: 'petPat' }, t);
+        const t = NOW + d * DAY;
+        if (d === 1) assert.throws(() => op({ ...s, pets: { ...s.pets, have: { bunny: { ...s.pets.have.bunny, fedAt: 0 } } } }, { type: 'petPat' }, t), /hungry/, 'a hungry pet is fed first');
+        s = { ...s, pets: { ...s.pets, have: { ...s.pets.have, bunny: { ...s.pets.have.bunny, fedAt: t } } } };      // (fed that day)
+        const r = op(s, { type: 'petPat' }, t);
         assert.deepEqual(op(s, { type: 'petPat' }, t).result, r.result, 'the same of the same save and day');
         assert.equal(r.result.coins, undefined, 'no coins');
         kinds.add(r.result.pack ? 'pack' : 'material');

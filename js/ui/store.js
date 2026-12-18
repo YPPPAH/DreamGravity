@@ -21,6 +21,10 @@ import { now, dateKey, storeCache, syncClock } from './platform.js';
 const ELSEWHERE = 'The game is open in another tab.';
 const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
 const QUICK_MS = 1000;
+// The most moves that wait to be sent (the server takes 400 in one request: server/play.js MAX_MOVES; room is left for
+// the moves only the server makes). Past it, a move waits for the connection: the list could never be sent.
+const QUEUE_MOST = 390;
+const WAITING = 'Reconnecting: your last moves are still waiting to be sent. Try again in a moment.';
 // This page's own id, and each queued move's number (`page`, `seq`): a move the server did but whose answer was lost
 // is sent again with the rest, and the server then knows it is done (server/play.js) and does not do it twice.
 const PAGE = Math.random().toString(36).slice(2, 12).padEnd(10, '0');
@@ -95,7 +99,9 @@ export function createStore(initial, backend) {
                 cache();
             }
             tell({ type: refused ? 'refused' : 'synced' }, { error: refused?.error });
-            return body.results.slice(sent);
+            // (the server stops at the first move it refuses: what was sent behind it gets an answer here)
+            const mine = body.results.slice(sent);
+            return extra.map((_, i) => mine[i] ?? { error: 'That did not go through. Try again.' });
         };
         const next = chain.then(run, run);
         chain = next.catch(() => {});
@@ -152,6 +158,7 @@ export function createStore(initial, backend) {
         dispatch(op) {
             if (frozen) return { error: ELSEWHERE };
             if (store.updating) return { error: store.updating };
+            if (queue.length >= QUEUE_MOST) return { error: WAITING };
             let out;
             try {
                 out = local(op);

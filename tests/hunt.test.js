@@ -246,3 +246,172 @@ test('another player\'s pet word naming what every object has ("constructor.b.h"
     const { readPetWord } = await import('../js/game/pets.js');
     for (const w of ['constructor.b.h', 'tostring.g.f', 'valueof.b.f']) assert.equal(readPetWord(w), null, w);
 });
+
+// ---- the smaller ones (0.47.4)
+
+test('the night market never offers a made thing (jewellery, cut gems) nor a fish run creature', async () => {
+    const { marketOffers } = await import('../js/game/night.js');
+    for (let d = 0; d < 800; d++) {
+        const key = new Date(Date.UTC(2026, 0, 1) + d * DAY).toISOString().slice(0, 10);
+        for (const o of marketOffers(key)) if (o.card) assert.ok(!CARDS[o.card].made && !CARDS[o.card].run, `${key}: ${o.card}`);
+    }
+});
+
+test('the Farm keeps no time while the squad is empty, and time away has no limit', () => {
+    let s = newSave(1, NOW);
+    s.farm = { ...s.farm, on: true, stage: 1, creditMs: 0 };
+    s.progress.cleared = 1;
+    s = applyOp(s, { type: 'tick', wall: NOW + 72 * 3600_000, visible: true, exact: true }, { now: NOW }).save;
+    assert.equal(s.farm.creditMs, 0, 'nobody to fight: nothing kept for later');
+    assert.equal(s.farm.on, false);
+    assert.equal(T.farm.capMs, undefined);
+});
+
+test('feeding a creature at its top level is refused: the cards are not taken for nothing', async () => {
+    const w = world();
+    await rich(w, 'eve');
+    w.edit('eve', (sv) => { sv.packs.starter = 1; });
+    const held = (await w.send('eve', [{ type: 'openPack', pack: 'starter' }])).body.save;
+    const squad = new Set(held.squad.flatMap((x) => [x.c, x.e, x.b]));
+    const creatures = Object.keys(held.cards).filter((u) => CARDS[held.cards[u].id].kind === 'creature');
+    const target = creatures.find((u) => squad.has(u));
+    const food = creatures.find((u) => !squad.has(u));
+    w.db.unlock('eve');
+    const v = structuredClone(w.save('eve'));
+    const r = await w.send('eve', []);
+    const card = r.body.save.cards[target];
+    // (its XP set to its top through the database's row)
+    const { maxLevelOf, totalXpFor } = await import('../js/game/cards.js');
+    const top = { ...card, xp: totalXpFor(maxLevelOf(card)) };
+    const s = migrate({ ...v, cards: { ...r.body.save.cards, [target]: top } });
+    assert.throws(() => applyOp(s, { type: 'feed', target, fodder: [food] }, { now: NOW }), /top level/);
+});
+
+test('a coin flip left on the table over midnight counts on the day it was put down, not on the new day', () => {
+    let s = newSave(1, NOW);
+    s.player.xp = playerXpFor(Math.max(unlockLevel('casino'), 30));
+    s.casino.chips = 1000;
+    const day1 = '2027-01-14', day2 = '2027-01-15';
+    let r;
+    for (let i = 0; i < 40; i++) {
+        r = applyOp(s, { type: 'casinoFlip', bet: 100, call: 'heads', luck: [i % 2 ? 0.2 : 0.7] }, { now: NOW, dateKey: day1 });
+        if (r.result.won) break;
+    }
+    s = r.save;
+    const pot = r.result.pot;
+    assert.equal(s.casino.flip.d, day1);
+    s = migrate(s);
+    assert.equal(s.casino.flip.d, day1, 'kept through a load');
+    s = applyOp(s, { type: 'casinoFlip', take: true }, { now: NOW + DAY, dateKey: day2 }).save;
+    const { casinoStats } = awaitCasino;
+    assert.equal(casinoStats(s, day2).day, null, 'nothing on the new day');
+    assert.equal(s.casino.today.net, pot - 100, 'the old day: its bet, and what the pot paid');
+});
+const awaitCasino = await import('../js/game/casino.js');
+
+test('the grindstone keeps the card\'s Best value up to date', () => {
+    let s = newSave(1, NOW);
+    s.player.xp = playerXpFor(Math.max(unlockLevel('smithy'), 30));
+    s.coins = 1e7;
+    const id = Object.keys(CARDS).find((x) => CARDS[x].kind === 'equipment' && CARDS[x].rarity === 'rare');
+    const card = mint(id, makeRng(3), 900, NOW);
+    card.q = Object.fromEntries(Object.keys(card.q).map((k) => [k, 0]));
+    s.cards[uidOf(card)] = card;
+    s.index[id] = { n: 1, first: NOW, best: 0 };
+    s.stacks = { ...s.stacks, ...Object.fromEntries(Object.keys(CARDS).filter((x) => CARDS[x].kind === 'material').map((x) => [x, 999])) };
+    for (let i = 0; i < 5; i++) s = applyOp(s, { type: 'smithReroll', uid: uidOf(card) }, { now: NOW }).save;
+    const { valueOf } = awaitCards;
+    assert.ok(s.index[id].best >= valueOf(s.cards[uidOf(card)]));
+    assert.ok(s.index[id].best > 0);
+});
+const awaitCards = await import('../js/game/cards.js');
+
+test('a gift on a map the player has not opened is refused', () => {
+    const at = Date.UTC(2026, 11, 18, 12);
+    const ev = eventAt(at);
+    if (!ev) return;
+    const s = newSave(1, at);
+    assert.throws(() => applyOp(s, { type: 'pickGift', scene: 'forest', slot: 0, gen: 0, taken: true }, { now: at }), /opens at level|no such gift/);
+});
+
+test('the server throws the dice of packs, upgrades, the grindstone and the furnace: the save\'s seed does not tell them', async () => {
+    // the same save, two requests with other server luck: other cards
+    const got = new Set();
+    for (const seed of [11, 12, 13, 14]) {
+        let value = null;
+        const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+        let n = seed;
+        await play({ user: 'eve', ops: [], db, now: NOW, seed: () => 5 });           // (the same save each time: seed 5)
+        const r = await play({ user: 'eve', ops: [{ type: 'openPack', pack: 'starter' }], db, now: NOW + 1000, seed: () => n++ });
+        got.add(r.body.results[0].result.cards.map((c) => r.body.save.cards[c.uid].id).sort().join());
+    }
+    assert.ok(got.size > 1, 'the pack is not known from the save');
+});
+
+test('starting over: the old game\'s card at the Auction House stays up; sold, it pays nobody', async () => {
+    const w = world();
+    await rich(w, 'eve');
+    await rich(w, 'bob');
+    w.edit('eve', (sv) => { sv.packs.starter = 1; });
+    const held = (await w.send('eve', [{ type: 'openPack', pack: 'starter' }])).body.save;
+    const squad = new Set(held.squad.flatMap((x) => [x.c, x.e, x.b]));
+    const uid = Object.keys(held.cards).find((u) => !squad.has(u));
+    const listed = await w.send('eve', [{ type: 'tradeList', uid, price: 500 }]);
+    const id = listed.body.results[0].result.id ?? listed.body.save.trade.open[0].id;
+    w.edit('eve', (sv) => { sv.stacks.pebble = 50; });
+    const order = await w.send('eve', [{ type: 'bazaarOrder', side: 'sell', item: 'pebble', price: 9999, qty: 50 }]);
+    assert.ok(order.body.results[0].result);
+    await w.send('eve', [{ type: 'restart' }]);
+    const fresh = w.save('eve');
+    assert.deepEqual(fresh.trade.dead, [id]);
+    assert.equal(fresh.stacks.pebble ?? 0, 0);
+    // bob buys it: eve's new game gets nothing for it
+    const bought = await w.send('bob', [{ type: 'tradeBuy', id }]);
+    assert.ok(bought.body.results[0].result, bought.body.results[0].error);
+    const after = await w.send('eve', []);
+    assert.equal(after.body.save.coins, T.start.coins, 'no coins for the old game\'s sale');
+    // the old Bazaar order is off the book, and its pebbles did not come back
+    const look = (await w.send('eve', [{ type: 'tradeLook' }])).body.results[0].result;
+    assert.equal(look.orders.length, 0);
+    assert.equal(w.save('eve').stacks.pebble ?? 0, 0);
+});
+
+test('a lone player never fights the boss, and is not waited for: the save lets go of it once the boss is gone', async () => {
+    const { bossState: state } = await import('../js/game/forest.js');
+    const boss = { ...bossById('b3'), start: NOW, end: NOW + 1800_000 };
+    const joins = [{ attempt: 0, user: 'ana', name: 'Ana', unit: {}, at: NOW + 1000 }];
+    const st = state(boss, joins, NOW + 3600_000);
+    assert.deepEqual([st.attempts[0].startsAt, st.attempts[0].started], [null, false]);
+});
+
+test('leaderboard prizes: a day nobody played is skipped, so the day before it still gets its prizes, once', async () => {
+    const w = world();
+    const day = (n) => new Date(Date.UTC(2027, 0, 10 + n)).toISOString().slice(0, 10);
+    await w.db.boardSet('ana', { day: day(0), name: 'Ana', best: 900, bestFish: 'asp', bestN: 0, fish: 5, xp: 100 });
+    // day 1: nobody; day 2: someone opens the game
+    const due = await w.db.boardPrizes('ben', day(2));
+    assert.deepEqual(due, []);
+    const ana = await w.db.boardPrizes('ana', day(2));
+    assert.equal(ana.length, 3, 'Ana\'s three tabs of day 0');
+    // day 3: nothing new to decide (day 0 was decided by day 2)
+    assert.equal((await w.db.boardPrizes('ana', day(3))).length, 3, 'the same three, not three more');
+});
+
+test('the page stops taking moves at 390 waiting, and a move sent behind a refused one is told it did not go through', async () => {
+    const calls = [];
+    const backend = { user: () => ({ id: 'me' }), play: (ops) => new Promise((answer, fail) => calls.push({ ops, answer, fail })) };
+    const st = createStore(newSave(1, Date.now()), backend);
+    let last;
+    for (let i = 0; i < 400; i++) last = st.dispatch({ type: 'setting', key: 'speed', value: 1 + (i % 2) });
+    assert.match(last.error, /Reconnecting/);
+    st.sync();
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(calls[0].ops.length, 390, 'all that waits goes in one request the server takes');
+    calls[0].fail(new Error('offline'));
+    await new Promise((r) => setTimeout(r, 5));
+    // a move only the server makes, sent behind the queue, whose first move the server refuses
+    const asked = st.request([{ type: 'giftLook' }]);
+    await new Promise((r) => setTimeout(r, 5));
+    calls.at(-1).answer({ save: newSave(1, Date.now()), results: [{ error: 'No.' }], now: Date.now() });
+    assert.deepEqual(await asked, [{ error: 'That did not go through. Try again.' }]);
+});

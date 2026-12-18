@@ -62,7 +62,8 @@ export function marketOffers(key) {
     // a card of a kind: tonight's, the same for everybody (its own draw, so that the rest stays as it is)
     return out.map((o) => {
         if (!o.pick) return o;
-        const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity)).sort();
+        // (never one that is only made (jewellery, cut gems: the jeweler's) nor one of the fish run's own creatures)
+        const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run).sort();
         return { ...o, card: ids[makeRng(hashSeed('night-market', key, o.id)).int(ids.length)] };
     });
 }

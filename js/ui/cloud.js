@@ -262,7 +262,8 @@ async function supabaseBackend({ url, anonKey }) {
             check((await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: back() } })).error);
         },
         async signOut() {
-            check((await client.auth.signOut()).error);
+            // (this device only: the player's other devices stay signed in and go on with the game)
+            check((await client.auth.signOut({ scope: 'local' })).error);
             const made = await client.auth.signInAnonymously();
             check(made.error);
             set(made.data.session);

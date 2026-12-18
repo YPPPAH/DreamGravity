@@ -56,11 +56,12 @@ create index if not exists cards_owner on public.cards (owner);
 alter table public.serials enable row level security;
 alter table public.cards enable row level security;
 revoke all on public.serials, public.cards from anon, authenticated;
-grant select on public.serials, public.cards to anon, authenticated;
+-- (how many of each card there are is for everybody; who holds which is the server's alone: the Market keeps its
+-- sellers' and buyers' names to itself)
+grant select on public.serials to anon, authenticated;
 drop policy if exists "serials: read" on public.serials;
 create policy "serials: read" on public.serials for select to anon, authenticated using (true);
 drop policy if exists "cards: read" on public.cards;
-create policy "cards: read" on public.cards for select to anon, authenticated using (true);
 
 create or replace function public.mint_cards(owner uuid, ids text[]) returns bigint[]
 language plpgsql security definer set search_path = public as $$
@@ -440,10 +441,14 @@ grant execute on function public.fish_board_top(uuid, int, text) to service_role
 create or replace function public.fish_prizes_due(p_user uuid, p_day text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-    v_before text := to_char(p_day::date - 1, 'YYYY-MM-DD');
+    v_before text;
 begin
     insert into public.fish_prize_days (day) values (p_day) on conflict (day) do nothing;
     if found then
+        -- the day decided: the last one before p_day that had players (a day nobody played skipped, so its day
+        -- before still gets its prizes), and never one an earlier day already decided
+        select max(b.day) into v_before from public.fish_board b
+            where b.day < p_day and b.day >= coalesce((select max(d.day) from public.fish_prize_days d where d.day < p_day), '');
         insert into public.fish_prizes (day, board, user_id, place)
             -- (the first three of each tab: rows even share a place)
             select p_day, 'best', user_id, k from (select user_id, rank() over (order by best desc, best_n desc) as k
@@ -560,10 +565,14 @@ grant execute on function public.casino_board_top(uuid, int, text) to service_ro
 create or replace function public.casino_prizes_due(p_user uuid, p_day text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-    v_before text := to_char(p_day::date - 1, 'YYYY-MM-DD');
+    v_before text;
 begin
     insert into public.casino_prize_days (day) values (p_day) on conflict (day) do nothing;
     if found then
+        -- the day decided: the last one before p_day that had players (a day nobody played skipped, so its day
+        -- before still gets its prizes), and never one an earlier day already decided
+        select max(b.day) into v_before from public.casino_board b
+            where b.day < p_day and b.day >= coalesce((select max(d.day) from public.casino_prize_days d where d.day < p_day), '');
         insert into public.casino_prizes (day, board, user_id, place)
             select p_day, 'win', user_id, k from (select user_id, rank() over (order by d_win desc) as k
                 from public.casino_board where day = v_before and d_win > 0) x where k <= 3
@@ -1283,6 +1292,8 @@ grant select, insert, update, delete on public.feedback to service_role;
 create or replace function public.feedback_send(p_user uuid, p_kind text, p_body text, p_info jsonb, p_now timestamptz) returns text
 language plpgsql security definer set search_path = public as $$
 begin
+    -- (one player's messages counted and saved one at a time: sent all at once, they still stop at 10)
+    perform pg_advisory_xact_lock(hashtext('feedback_send'), hashtext(p_user::text));
     if (select count(*) from public.feedback where user_id = p_user and made_at > p_now - interval '24 hours') >= 10 then return 'many'; end if;
     insert into public.feedback (user_id, kind, body, info, made_at) values (p_user, p_kind, p_body, coalesce(p_info, '{}'::jsonb), p_now);
     return 'ok';

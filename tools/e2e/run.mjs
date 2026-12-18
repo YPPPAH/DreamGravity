@@ -2335,11 +2335,12 @@ async function cloudWalk() {
     const settings = async () => { await leave(); await click('Settings'); await page.waitForSelector('.placepanel[data-place="settings"]'); };
     await page.waitForSelector('.worldview');
     // other players have already taken the first 100 of every creature
-    await page.evaluate(() => {
+    // (every creature: the server throws a pack's dice, so which ones it gives is not known from the save)
+    await page.evaluate((ids) => {
         const state = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
-        for (const id of ['ember_fox', 'fire_salamander', 'cinder_moth', 'fire_ant', 'lava_toad', 'sun_lion', 'river_otter', 'reef_crab', 'snapping_turtle', 'pond_frog', 'pike', 'tide_orca', 'wild_boar', 'stag_beetle', 'burrow_mole', 'badger', 'hedgehog', 'moss_bear', 'gale_hawk', 'storm_owl', 'dragonfly', 'dusk_bat', 'cloud_swift', 'thunder_eagle']) state.db.serials[id] = 100;
+        for (const id of ids) state.db.serials[id] = 100;
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(state));
-    });
+    }, Object.keys(CARDS).filter((id) => CARDS[id].kind === 'creature'));
     // no connection: a pack cannot be opened, and nothing is lost
     await visit('chest');
     await page.evaluate(() => { window.__dgOffline = true; });
@@ -2428,7 +2429,9 @@ async function cloudWalk() {
     await settings();
     await page.locator('.field[type="email"]').fill('friend@example.com');
     await click('Send me a link');
-    await page.locator('.confirm').getByRole('button', { name: 'Sign in', exact: true }).click();
+    // (a guest game with nothing in it is not worth a question: the email's game is simply signed in to)
+    await page.waitForTimeout(300);
+    check(await page.locator('.confirm').count() === 0, 'an empty guest game should be replaced by the email\'s game without a question');
     await page.waitForFunction((want) => window.__dg && JSON.stringify(Object.keys(window.__dg.store.save.cards).sort()) === want, mine);
     await shoot(page, 'server-03-back');
 

@@ -139,6 +139,7 @@ const MOVES = {
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
+const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
@@ -290,7 +291,11 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             // The player stays who they were: a chosen name and cloak go over to the new game, and what the old
             // one was already given (leaderboard prizes, boss loot, advent doors) is not given again.
             if (raw?.type === 'restart') {
-                save = startOver(save, newSave(seed(), now));
+                // (what the old game has at the Market: the auctions it leads go with it, its Bazaar orders are taken off
+                // the book with nothing given back)
+                const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
+                for (const o of (await quiet(() => db.bazaarMine(user))) || []) await quiet(() => db.bazaarCancel(o.id, user));
+                save = startOver(save, newSave(seed(), now), (list || []).filter((l) => l.bidder === user).map((l) => l.id));
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: {} });
                 continue;
@@ -320,6 +325,8 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             const marks = [listedNow.length, boughtNow.length, bidNow.length];
             // the casino's luck is this server's own, never the save's (whose seed the page knows)
             if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
+            // (and the dice of packs, upgrades, the grindstone and the furnace: the save's seed is known to its page)
+            if (DICE.includes(op.type)) op.luck = [luckOf(seed())];
             if (op.type === 'casinoWheel') op.verified = verified;
             try {
                 // a wild creature is shared: the player takes it first (after the move is known to be
@@ -598,7 +605,9 @@ async function payBoss(save, user, db, now, ctx) {
     let waiting = false;
     for (const a of st.attempts) {
         if (!a.members.some((m) => m.user === user)) continue;
-        if (!a.started || now < a.startsAt + T.forest.boss.payMs) { waiting = true; continue; }
+        // (one alone never fights: their attempt is settled once the boss is gone, or a newer one is out)
+        if (!a.started) { if (a.startsAt != null || (boss.end != null && now < boss.end)) waiting = true; continue; }
+        if (now < a.startsAt + T.forest.boss.payMs) { waiting = true; continue; }
         if (!a.won || save.forest.claimed.includes(`${boss.id}.${a.attempt}`)) continue;
         const op = { type: 'forestClaim', boss: boss.id, attempt: a.attempt, party: a.members.map((m) => m.unit), ...(Number.isFinite(boss.start) ? { start: boss.start } : {}) };
         const counts = mintPlan(save, op, now);

@@ -248,7 +248,7 @@ test('the server: a party joins the boss, the fight starts by itself, every memb
     assert.match((await w.send('ana', [{ type: 'forestJoin', boss: 'b2' }], t0)).body.results[0].error, /not here/);
     assert.match((await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], boss.end)).body.results[0].error, /not here/, 'nor after its half hour');
     const one = (await w.send('ana', [{ type: 'forestJoin', boss: boss.id }], t0)).body.results[0].result;
-    assert.deepEqual(one.boss.attempts.map((a) => [a.attempt, a.members.length, a.startsAt]), [[0, 1, boss.end]], 'one alone does not start it before the boss\'s time is up');
+    assert.deepEqual(one.boss.attempts.map((a) => [a.attempt, a.members.length, a.startsAt]), [[0, 1, null]], 'one alone never fights it, not even when the boss\'s time is up');
     assert.equal(one.boss.attempts[0].members[0].me, true);
     const two = (await w.send('ben', [{ type: 'forestJoin', boss: boss.id }], t0 + 5000)).body.results[0].result;
     assert.equal(two.boss.attempts[0].startsAt, t0 + 5000 + T.forest.boss.waitMs);

@@ -247,7 +247,7 @@ export function memoryDb(store) {
         async boardPrizes(user, day) {
             const db = read();
             if (!db.prizes[day]) {
-                const before = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+                const before = lastPlayed(Object.values(db.board).map((r) => r.day), Object.keys(db.prizes), day);
                 const rows = Object.entries(db.board).filter(([, r]) => r.day === before).map(([u, r]) => ({ user: u, ...r }));
                 // (the first three of each tab, [user, place]: rows even share a place)
                 db.prizes[day] = rows.length ? Object.fromEntries(Object.keys(BOARDS).map((tab) => [tab, boardRanks(rows, tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k])])) : {};
@@ -286,7 +286,7 @@ export function memoryDb(store) {
         async casinoPrizes(user, day) {
             const db = read();
             if (!db.casinoPrizes[day]) {
-                const before = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+                const before = lastPlayed(Object.values(db.casino).map((r) => r.date), Object.keys(db.casinoPrizes), day);
                 const rows = Object.entries(db.casino).filter(([, r]) => r.date === before && r.day).map(([u, r]) => ({ user: u, ...r.day }));
                 // (a prize for a win, or chips won, only above nothing)
                 const counts = { win: (r) => r.win > 0, net: (r) => r.net > 0, bet: (r) => r.bet > 0 };
@@ -521,6 +521,13 @@ export function memoryDb(store) {
         },
     };
     return api;
+}
+
+/** The day a day's prizes are decided from (as fish_prizes_due): the last before it that had players, and not one an
+ * earlier day decided already (`decided`: the days whose prizes were worked out). */
+function lastPlayed(days, decided, day) {
+    const since = decided.filter((d) => d < day).sort().at(-1) || '';
+    return days.filter((d) => typeof d === 'string' && d < day && d >= since).sort().at(-1) ?? null;
 }
 
 /** The cards a player holds, from the stand-in database's stored value (for tests): their rows, unpacked (or the

@@ -128,7 +128,7 @@ export function createJeweler({ ui, store, world, onChange }) {
         await hands;
         busy = false;
         dress();
-        if (!here) return;
+        if (!here || shown !== 'bench') return;          // (walked off to the mirror or the chest meanwhile: left there)
         bench(made.length ? h('div', null, h('p', null, made.length > 1 ? 'There. Each one a beauty.' : 'There. A beauty, isn\'t it?'),
             h('div', { class: 'jewel-have' }, made.map((id) => h('span', { title: CARDS[id].name }, art(id, 'jewel-art'), h('b', null, CARDS[id].name))))) : null);
     }

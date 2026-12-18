@@ -377,7 +377,9 @@ export function validate(save) {
         save.trade = { open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj(l.card) && CARDS[l.card.id]
             && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most || Infinity)
             .map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends, ...(l.auction === true ? { auction: true } : {}) })),
-            got: (Array.isArray(t.got) ? t.got : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.trade.keepGot) };
+            got: (Array.isArray(t.got) ? t.got : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.trade.keepGot),
+            // the listings of a game started over (its own, and those it bid on): what they bring pays nobody
+            ...(Array.isArray(t.dead) && t.dead.length ? { dead: t.dead.filter((id) => Number.isSafeInteger(id) && id > 0).slice(-200) } : {}) };
     }
     // the casino: whole numbers of chips; a coin flip's pot is whole, and flipped at most the most times
     {
@@ -388,7 +390,8 @@ export function validate(save) {
         save.casino = {
             chips: whole(c.chips), day: typeof c.day === 'string' ? c.day.slice(0, 10) : '', cashed: whole(c.cashed),
             spun: typeof c.spun === 'string' ? c.spun.slice(0, 10) : '',
-            flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n, bet: whole(f.bet) } : null,
+            flip: isObj(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most
+                ? { pot: f.pot, n: f.n, bet: whole(f.bet), ...(typeof f.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.d) ? { d: f.d } : {}) } : null,
             bj: null, hl: null,
             // a drink from the bar in hand: which, and until when
             drink: isObj(c.drink) && Object.hasOwn(T.casino.bar.drinks, c.drink.id) && Number.isFinite(c.drink.until) && c.drink.until > 0 ? { id: c.drink.id, until: c.drink.until } : null,
@@ -541,7 +544,7 @@ export function migrate(raw, extra = {}) {
  * A new game made over an old one (starting over): what the old one was already given stays given. Its
  * leaderboard prizes, boss loot and advent doors are not given again, and the moves already done stay done.
  */
-export function startOver(old, fresh) {
+export function startOver(old, fresh, also = []) {
     const s = structuredClone(fresh);
     if (old?.profile) s.profile = old.profile;
     s.fishing.won = [...(old?.fishing?.won || [])];
@@ -551,5 +554,9 @@ export function startOver(old, fresh) {
     s.forest.claimed = [...(old?.forest?.claimed || [])];
     if (old?.advent) s.advent = structuredClone(old.advent);
     s.sent = structuredClone(old?.sent || []);
+    // the old game is gone: its cards up at the Auction House stay there for others, and what they bring (a sale's
+    // coins, a card come back, an auction it bid on) pays nobody (marketGot). (`also`: the listings it bid on.)
+    const dead = [...(old?.trade?.dead || []), ...(old?.trade?.open || []).map((l) => l.id), ...also];
+    if (dead.length) s.trade.dead = [...new Set(dead)].slice(-200);
     return s;
 }

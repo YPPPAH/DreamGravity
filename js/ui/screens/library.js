@@ -115,7 +115,7 @@ function idleTab(save) {
             h('table', { class: 'wiki-table' },
                 h('thead', null, h('tr', null, h('th', null, 'Stage'), h('th', null, icon('xp', 'XP'), ' a win'), h('th', null, icon('coin', 'Coins'), ' an hour'))),
                 h('tbody', null, stages.map((n) => h('tr', { class: n === top ? 'is-mine' : '' }, h('td', null, num(n)), h('td', null, num(farmXp(n))), h('td', null, num(coinsPerHour(n))))))),
-            h('p', { class: 'fact-line soft' }, `It runs while you are away, for up to ${duration(T.farm.capMs)} at a time.`)),
+            h('p', { class: 'fact-line soft' }, 'It runs while you are away, however long.')),
         part('Expeditions',
             h('table', { class: 'wiki-table wiki-table--trips' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Away'), ITEM_TIERS.map((r) => h('th', null, tag(r))))),

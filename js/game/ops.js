@@ -162,7 +162,9 @@ function farmRun(s, span = [0, 0]) {
     const share = (id) => boostShare(s, id, span[0], span[1]);
     const sides = farmSides(s, share('fury') >= 0.5, FIGHT_DISHES.filter((id) => share(id) >= 0.5));
     if (!sides) {
+        // (an empty squad cannot fight: the Farm stops, and the time it was given is gone, not kept for later)
         s.farm.on = false;
+        s.farm.creditMs = 0;
         return out;
     }
     const stage = s.farm.stage;
@@ -234,7 +236,7 @@ export function mintPlan(save, op, now = 0) {
     return countsOf(save, op, now).filter((count) => !isStack(count));
 }
 function countsOf(save, op, now) {
-    if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
+    if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack });
     if (op.type === 'eventBuy') {
         const id = shopCard(shopItem(eventAt(now), op.item));
         return id ? [countOf(id)] : [];
@@ -541,6 +543,16 @@ const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['
  * still finds its card (a list as a key is its text), but slips past every "already used" check (a Set or
  * includes compares the list itself). And no field of the move is one of the names every object has.
  */
+/**
+ * The seed a move's dice are thrown with: the server's (`luck`, a number in [0, 1) it draws for packs, upgrades, the
+ * grindstone and the furnace: server/play.js) when it gave one, so a page cannot work out beforehand which try
+ * fails or which pack is the good one; otherwise the save's own (the tests, a save played without a server).
+ */
+const diceSeed = (s, op) => {
+    const x = Array.isArray(op.luck) ? op.luck[0] : null;
+    return typeof x === 'number' && x >= 0 && x < 1 ? hashSeed(s.seed, 'dice', Math.floor(x * 2 ** 32)) : s.seed;
+};
+
 function checkOp(op) {
     if (!op || typeof op !== 'object') throw new Error('That move is not allowed.');
     for (const [key, v] of Object.entries(op)) {
@@ -559,7 +571,7 @@ function run(s, op, ctx) {
             if (!T.packs[op.pack]) throw new Error('There is no such pack.');
             if (!(s.packs[op.pack] > 0)) throw new Error('You have no pack of that kind.');
             s.packs[op.pack]--;
-            const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
+            const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = opened.serials;
             if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;     // (a Pack of Packs)
             if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;   // (a pack on top: the Epic Pack's)
@@ -654,7 +666,7 @@ function run(s, op, ctx) {
             takeStack(s, mat.id);
             if (charm) takeStack(s, T.upgrade.charm);
             const chance = upgradeChance(cost.to, charm, at);
-            const rng = makeRng(hashSeed(s.seed, 'upgrade', s.counters.upgrade));
+            const rng = makeRng(hashSeed(diceSeed(s, op), 'upgrade', s.counters.upgrade));
             s.counters.upgrade += 1;
             const from = upgradeOf(card);
             const ok = rng.next() * 100 < chance;
@@ -809,6 +821,7 @@ function run(s, op, ctx) {
         // outbid player gets them back; the winner gets the card when the auction is over (marketGot).
         case 'tradeBid': {
             tradeOpen(s, op);
+            if ((s.trade.dead || []).includes(op.id)) throw new Error('Your old game had a part in that auction. Bid on another card.');
             if (!priceOk(op.amount)) throw new Error('A bid is a whole number of coins.');
             if (s.coins < op.amount) throw new Error(`You have ${s.coins} coins: not enough for a bid of ${op.amount}.`);
             if (!op.bid) return { check: true };
@@ -884,7 +897,11 @@ function run(s, op, ctx) {
         // come back, coins of a bid outdone. All of it at once, each row once (its id kept), with one letter.
         case 'marketGot': {
             const seen = new Set(s.trade.got);
-            const rows = (op.rows || []).filter((r) => !seen.has(r.id));
+            const dead = new Set(s.trade.dead || []);
+            // (what a game started over left at the Market is gone with it: marked given, nothing paid)
+            const gone = (op.rows || []).filter((r) => !seen.has(r.id) && r.listing && dead.has(r.listing));
+            if (gone.length) s.trade.got = [...s.trade.got, ...gone.map((r) => r.id)].slice(-T.trade.keepGot);
+            const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !(r.listing && dead.has(r.listing)));
             if (!rows.length) return { again: true };
             const lines = [];
             let coins = 0;
@@ -1182,6 +1199,8 @@ function run(s, op, ctx) {
             const target = s.cards[op.target];
             if (!target) throw new Error('You do not have that card.');
             if (!hasLevels(target)) throw new Error(CARDS[target.id].kind === 'material' ? 'That card has no levels to gain.' : 'Equipment and blessings are upgraded at the Forge.');
+            // (one at its top level would take the cards for nothing)
+            if (isMaxLevel(target)) throw new Error('That creature is at its top level: feeding it gives nothing.');
             const fodder = [...new Set(op.fodder || [])];
             if (!fodder.length) throw new Error('Choose at least one card to feed.');
             const busy = new Set(squadUids(s));
@@ -1343,7 +1362,7 @@ function run(s, op, ctx) {
             const r = advanceClock(s.clock, op.wall, op.visible, !!op.exact);
             s.clock = r.clock;
             let done = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
-            const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
+            const ms = r.openMs + r.awayMs;           // (all of an absence counts, however long)
             if (s.farm.on && ms > 0) {
                 s.farm.creditMs += ms;
                 done = farmRun(s, [op.wall - ms, op.wall]);
@@ -1475,10 +1494,12 @@ function run(s, op, ctx) {
             if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(' and ')}.`);
             s.coins -= price.coins;
             for (const n of st.needs) takeStack(s, n.id, n.need);
-            const rng = makeRng(hashSeed(s.seed, 'reroll', s.counters.reroll || 0));
+            const rng = makeRng(hashSeed(diceSeed(s, op), 'reroll', s.counters.reroll || 0));
             s.counters.reroll = (s.counters.reroll || 0) + 1;
             const from = { ...card.q };
             card.q = mint(card.id, rng, card.n, card.at).q;
+            const ix = s.index[card.id];                  // (the best of its kind held, as feeding keeps it)
+            if (ix) ix.best = Math.max(ix.best, valueOf(card));
             return { uid: op.uid, from, to: { ...card.q }, coins: price.coins };
         }
         // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
@@ -1494,7 +1515,7 @@ function run(s, op, ctx) {
             if (busyUids(s).has(op.uid)) throw new Error('That is in a team or out on an expedition. Take it out first.');
             const hits = op.hits ?? 0;
             if (!Number.isInteger(hits) || hits < 0 || hits > T.smithy.smelt.rounds) throw new Error('That is not a heat.');
-            const rng = makeRng(hashSeed(s.seed, 'smelt', s.counters.smelt || 0));
+            const rng = makeRng(hashSeed(diceSeed(s, op), 'smelt', s.counters.smelt || 0));
             s.counters.smelt = (s.counters.smelt || 0) + 1;
             const got = rollSmelt(rng, CARDS[card.id].rarity, hits);
             delete s.cards[op.uid];
@@ -1613,6 +1634,8 @@ function run(s, op, ctx) {
         // The pet following the player patted, once a day (UTC): what it brings comes of the save's seed and the day.
         case 'petPat': {
             if (!mayPat(s, ctx.now)) throw new Error(following(s) ? 'It was patted today already.' : 'No pet is with you.');
+            // (the page feeds a hungry pet first: its last meal, which decides the gift, counts only while it is fed)
+            if (!isFed(s, following(s), ctx.now)) throw new Error('It is hungry. Feed it first.');
             const today = dateKeyAt(ctx.now);
             s.pets.patDay = today;
             const meal = s.pets.have[following(s)].meal || 'plain';
@@ -1660,6 +1683,7 @@ function run(s, op, ctx) {
             if (!ev) throw new Error('There are no gifts now.');
             const gift = giftAt(ev, op.scene, op.slot, op.gen);
             if (!gift) throw new Error('There is no such gift.');
+            sceneCheck(s, op.scene);                     // (only on a map the player has opened)
             if (!op.taken) throw new Error('Someone got to it first.');
             return { flakes: addFlakes(s, ev, gift.flakes, ctx.now), total: s.event.flakes };
         }
@@ -1826,7 +1850,7 @@ function run(s, op, ctx) {
                 if (!c.flip) throw new Error('There is nothing on the table.');
                 const pot = c.flip.pot;
                 c.chips += pot;
-                casinoPaid(s, ctx.dateKey, 'flip', c.flip.bet ?? 0, pot);
+                casinoPaid(s, ctx.dateKey, 'flip', c.flip.bet ?? 0, pot, c.flip.d || ctx.dateKey);
                 c.flip = null;
                 return { took: pot };
             }
@@ -1845,20 +1869,21 @@ function run(s, op, ctx) {
             const side = x < 0.5 ? 'heads' : 'tails';
             const n = op.again ? c.flip.n + 1 : 1;
             const bet = op.again ? c.flip.bet ?? 0 : stake;          // (the round's stake: what the leaderboard counts)
+            const day = (op.again && c.flip.d) || ctx.dateKey;         // (and the day it was put down: the round counts there)
             if (!op.again) { c.chips -= stake; casinoStaked(s, ctx.dateKey, stake); }
             if (side !== op.call) {
                 c.flip = null;
-                casinoPaid(s, ctx.dateKey, 'flip', bet, 0);
+                casinoPaid(s, ctx.dateKey, 'flip', bet, 0, day);
                 return { side, won: false, lost: stake };
             }
             const pot = payOf(stake, F.pays);
             if (n >= F.most) {
                 c.chips += pot;
                 c.flip = null;
-                casinoPaid(s, ctx.dateKey, 'flip', bet, pot);
+                casinoPaid(s, ctx.dateKey, 'flip', bet, pot, day);
                 return { side, won: true, pot, n, took: pot };
             }
-            c.flip = { pot, n, bet };
+            c.flip = { pot, n, bet, d: day };
             return { side, won: true, pot, n };
         }
         case 'casinoSlots': {

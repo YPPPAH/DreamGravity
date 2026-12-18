@@ -83,9 +83,13 @@ export function settingsScreen(ui) {
         const value = email.value.trim();
         if (!/^\S+@\S+\.\S+$/.test(value)) { ui.toast('Type your email address first.'); return; }
         try {
+            // one way in: a new email keeps this game; one that already has an account signs in to it (its game,
+            // from the server). Only a guest game with something in it is worth a word first.
             const r = await cloud.addEmail(value);
             if (r.taken) {
-                if (!await ui.confirm('That email already has a game. Sign in to it? The guest game on this device is left behind.', 'Sign in')) return;
+                const now = ui.store.save;
+                const played = now.player.xp > 0 || Object.keys(now.cards).length > 0;
+                if (played && !await ui.confirm('That email has a game already. Signing in to it replaces the guest game on this device.', 'Sign in')) return;
                 await cloud.signIn(value);
             }
             note.textContent = `A link is on its way to ${value}. Open it on this device to finish.`;
@@ -100,7 +104,7 @@ export function settingsScreen(ui) {
     const account = h('div', { class: 'panel' },
         h('h2', { class: 'head' }, 'Account'),
         me.guest
-            ? [h('p', { class: 'plain' }, 'You are playing as a guest: your game is on the server, but only this browser can reach it. Add your email to keep it and play on any device. No password: you get a link by email.'),
+            ? [h('p', { class: 'plain' }, 'You are playing as a guest: your game is on the server, but only this browser can reach it. Type your email to keep it and play on any device, or to sign in to the game you already have. No password: you get a link by email.'),
                 h('div', { class: 'row row--wrap' }, email, button('Send me a link', send, { cls: 'btn--go' })), note]
             : [h('p', { class: 'plain' }, `Signed in as ${me.email}. Your game is saved on the server after every move.`),
                 h('div', { class: 'row' }, button('Sign out', signOut))]);

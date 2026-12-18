@@ -263,9 +263,15 @@ const todayOf = (s, dateKey) => {
 export function casinoStaked(s, dateKey, n) {
     for (const t of todayOf(s, dateKey)) { t.bet += n; t.net -= n; }
 }
-/** Counts what a round paid (`paid` chips, its stake `bet`, at `game`), at its end. */
-export function casinoPaid(s, dateKey, game, bet, paid) {
-    for (const t of todayOf(s, dateKey)) {
+/**
+ * Counts what a round paid (`paid` chips, its stake `bet`, at `game`), at its end. A round started on an earlier day
+ * (`from`: a coin flip's pot left on the table over midnight) counts on that day, as its stake did: never on the new
+ * day's tab, which never had its stake.
+ */
+export function casinoPaid(s, dateKey, game, bet, paid, from = dateKey) {
+    if (from !== dateKey && !s.casino.ever) s.casino.ever = blank();
+    const rows = from === dateKey ? todayOf(s, dateKey) : [...(s.casino.today?.d === from ? [s.casino.today] : []), s.casino.ever];
+    for (const t of rows) {
         t.net += paid;
         if (paid - bet > t.win) { t.win = paid - bet; t.game = game; }
     }

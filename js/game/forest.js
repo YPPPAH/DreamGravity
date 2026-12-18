@@ -183,7 +183,8 @@ export function bossUnit(boss) {
  * How the attempts on a boss stand, from who joined: `joins` is [{ attempt, user, name, unit, at }] in
  * any order. Each attempt: { attempt, members (in the order they joined), startsAt (null: not yet
  * settled), started, won (null until started) }. A party still gathering when the boss's time is up
- * (`boss.end`; unknown for a boss looked up by its id alone) starts then, however few they are.
+ * (`boss.end`; unknown for a boss looked up by its id alone) starts then, if it is two at least: one alone never
+ * fights the boss.
  * @returns {{ attempts: object[], beaten: boolean, open: number }} `open` is the attempt a player who
  *   joins now goes into
  */
@@ -194,7 +195,7 @@ export function bossState(boss, joins, now) {
     const attempts = Object.keys(by).map(Number).sort((a, b) => a - b).map((attempt) => {
         const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B.party);
         let startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
-        if (members.length && boss.end != null && (startsAt == null || startsAt > boss.end)) startsAt = boss.end;
+        if (members.length >= 2 && boss.end != null && startsAt > boss.end) startsAt = boss.end;
         const started = startsAt != null && now >= startsAt;
         const won = started ? bossFight(boss, attempt, members.map((m) => m.unit)).won : null;
         return { attempt, members, startsAt, started, won };

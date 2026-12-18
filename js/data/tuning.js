@@ -186,7 +186,6 @@ export const T = {
     farm: {
         actionMs: 1100,
         pauseMs: 2000,
-        capMs: 8 * 3600 * 1000, // most away time one absence counts
         sample: 24,          // a long absence is settled by really fighting this many and scaling up
         xpBase: 15,          // XP per Farm win = xpBase + xpPerStage * stage, rounded
         xpPerStage: 1,       // a whole number, so that every stage gives more than the one before it

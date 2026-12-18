@@ -186,6 +186,15 @@ export function runBattle(ui, { world, foes, mine }) {
         const r = await ui.ask({ type: 'finishBattle' });
         if (!open) return;
         if (!r) {
+            // (the answer may be what was lost: when the server's save no longer has the battle, it was settled there,
+            // and its rewards were given; trying again could only fail)
+            if (await ui.store.sync() && !ui.store.save.battle) {
+                if (!open) return;
+                fill(info, h('p', { class: 'plain' }, 'The battle was already counted. Whatever it gave is yours.'),
+                    h('div', { class: 'row' }, button('Exit', () => close(), { cls: 'btn--go' })));
+                return;
+            }
+            if (!open) return;
             fill(info, h('p', { class: 'plain' }, 'The result could not be sent. Your moves are kept.'),
                 h('div', { class: 'row' }, button('Try again', () => finish(), { cls: 'btn--go' })));
             return;

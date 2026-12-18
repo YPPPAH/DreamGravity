@@ -456,10 +456,9 @@ test('the Farm keeps going while the game is away, up to its cap, and reports wh
     assert.deepEqual(back.save.away, { ms: 3 * H, fights: fought, wins, xp: fought * farmXp(2), pxp: fought * winXp.farm(2), coins: back.result.coins });
     assert.equal(back.save.player.xp, save.player.xp + fought * winXp.farm(2), 'every Farm win gives the player a little XP too');
     assert.equal(op(back.save, { type: 'dismissAway' }).save.away, null);
-    // the cap
-    const capped = op(save, { type: 'tick', wall: NOW + 100 * H, visible: true }).result.fought;
-    assert.equal(capped, op(save, { type: 'tick', wall: NOW + T.farm.capMs, visible: true }).result.fought);
-    assert.ok(capped > fought);
+    // no cap: four days away count all four days (the fights are a sample, scaled up: no slower for it)
+    const long = op(save, { type: 'tick', wall: NOW + 100 * H, visible: true }).result.fought;
+    assert.ok(long > 30 * fought, `${long} fights for 100 hours, ${fought} for 3`);
     // moving the clock back earns nothing, and forward-then-back has to be repaid by real time
     const cheat = op(back.save, { type: 'tick', wall: NOW + 1 * H, visible: true });
     assert.deepEqual([cheat.result.fought, cheat.save.coins, cheat.save.clock.lastSeen], [0, back.save.coins, NOW + 3 * H]);

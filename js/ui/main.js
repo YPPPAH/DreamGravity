@@ -31,7 +31,7 @@ import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
 import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
-import { rodOf } from '../game/fishing.js';
+import { rodOf, riverOpen } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
@@ -105,11 +105,18 @@ function waitForVersions(stale) {
     setTimeout(again, stale && !tried() ? 0 : 30000);
 }
 
+/** Whether a game has opened a map or room (its upper floors go with the room; the River opens by fishing level). */
+const sceneOpen = (save, id) => (id === 'river' ? riverOpen(save) : isOpen(save, { casinoup: 'casino', clothesback: 'clothes' }[id] || id));
+
+// (set when a newer tab took the game over: this one then never starts it, even if it was still starting)
+let tabLost = false;
+
 async function boot() {
     // no right-click menu over the game (a misclick on a phone or a mouse should not pop it up); text boxes keep theirs
     document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); });
     await claimTab(() => {
         // a newer tab took over (opening the game twice, or a sign-in link from an email)
+        tabLost = true;
         if (running) running.stop();
         fatal('Continued in another tab', 'DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot get in each other\'s way.',
             button('Play here instead', () => location.reload(), { cls: 'btn--go' }));
@@ -138,6 +145,7 @@ async function boot() {
             return;
         }
     }
+    if (tabLost) return;                  // (another tab was opened while this one was starting: it has the game)
     start(save, backend);
 }
 
@@ -288,7 +296,8 @@ function start(save, backend) {
     let sceneId = HOME;                       // the place the player walks around in: the outpost, the Plaza or the Library's inside
     // the page loaded anew (an update, or a reload): the player goes on where they were (the place, the spot, fishing)
     const kept = takeKept();
-    const goOn = kept && SCENES[kept.scene] && Array.isArray(kept.xy) ? kept : null;
+    // (only to a place this game has opened: signed out in a shop, a new guest game starts outside)
+    const goOn = kept && SCENES[kept.scene] && Array.isArray(kept.xy) && sceneOpen(save, kept.scene) ? kept : null;
     if (goOn) sceneId = goOn.scene;
     const makeWorld = (from = null, at = null) => createWorld({
         // (somebody who came through a door stands at that door, not where the others start)
@@ -780,7 +789,7 @@ function start(save, backend) {
         awayOpen = true;
         const close = ui.modal(h('div', { class: 'away' },
             h('h2', { class: 'head' }, 'While you were away'),
-            h('p', { class: 'plain' }, `Gone ${duration(away.ms)}${away.ms > T.farm.capMs ? ` (the Farm counts ${duration(T.farm.capMs)} at most)` : ''}. Your squad won ${num(away.wins)} of ${num(away.fights)} Farm fights.`),
+            h('p', { class: 'plain' }, `Gone ${duration(away.ms)}. Your squad won ${num(away.wins)} of ${num(away.fights)} Farm fights.`),
             h('p', { class: 'reward', title: 'XP for each card of the squad' }, icon('xp', 'XP for each card of the squad'), ` +${num(away.xp)}`),
             away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', 'XP for your own level'), ` +${num(away.pxp)}`) : null,
             h('p', { class: 'reward', title: 'Coins' }, icon('coin', 'Coins'), ` +${num(away.coins)}`),
@@ -812,7 +821,8 @@ function start(save, backend) {
     window.addEventListener('pagehide', () => { if (!stopped) keepNow(); });
     // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
     build = watchBuild({
-        busy: () => ui.busy,
+        // (nor while something is being written: a message to the owner, a chat line, still unsent)
+        busy: () => ui.busy || [...document.querySelectorAll('textarea, input[type="text"]')].some((t) => t.value.trim() && (t.tagName === 'TEXTAREA' || t === document.activeElement)),
         behind: () => store.stale,
         sync: () => store.sync(),
         toast: (text) => ui.toast(text),
@@ -989,7 +999,9 @@ function start(save, backend) {
         lobbyTries = 0;
         enter();
     });
-    backend.onChange(() => location.reload());            // another player, or an email was added: start from the server's word
+    // another player, or an email was added: start from the server's word (not in a tab that has stopped: the newer one,
+    // a sign-in link's, has the game, and this one reloading would take it back)
+    backend.onChange(() => { if (!stopped && !tabLost) location.reload(); });
     // an account whose sign-in was lost (js/ui/cloud.js): said once, with the way back
     {
         let lost = null;

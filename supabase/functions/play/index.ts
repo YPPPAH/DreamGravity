@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1cd7e5184038eda9fa20915de1efed5ed888b00ea244b9daf8817bc51dcfecd9","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"e3916abf05622b8a5645dbb7f39c5f74542c6b57344d70b4e954c9d98486c860","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -819,8 +819,6 @@ var T = {
   farm: {
     actionMs: 1100,
     pauseMs: 2e3,
-    capMs: 8 * 3600 * 1e3,
-    // most away time one absence counts
     sample: 24,
     // a long absence is settled by really fighting this many and scaling up
     xpBase: 15,
@@ -5594,7 +5592,9 @@ function validate(save) {
     const t = isObj2(save.trade) ? save.trade : {};
     save.trade = {
       open: (Array.isArray(t.open) ? t.open : []).filter((l) => isObj2(l) && Number.isSafeInteger(l.id) && l.id > 0 && isObj2(l.card) && CARDS[l.card.id] && Number.isInteger(l.card.n) && Number.isSafeInteger(l.price) && l.price > 0 && Number.isFinite(l.ends)).slice(0, T.trade.most || Infinity).map((l) => ({ id: l.id, card: l.card, price: l.price, ends: l.ends, ...l.auction === true ? { auction: true } : {} })),
-      got: (Array.isArray(t.got) ? t.got : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.trade.keepGot)
+      got: (Array.isArray(t.got) ? t.got : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.trade.keepGot),
+      // the listings of a game started over (its own, and those it bid on): what they bring pays nobody
+      ...Array.isArray(t.dead) && t.dead.length ? { dead: t.dead.filter((id) => Number.isSafeInteger(id) && id > 0).slice(-200) } : {}
     };
   }
   {
@@ -5607,7 +5607,7 @@ function validate(save) {
       day: typeof c.day === "string" ? c.day.slice(0, 10) : "",
       cashed: whole2(c.cashed),
       spun: typeof c.spun === "string" ? c.spun.slice(0, 10) : "",
-      flip: isObj2(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n, bet: whole2(f.bet) } : null,
+      flip: isObj2(f) && Number.isInteger(f.pot) && f.pot > 0 && Number.isInteger(f.n) && f.n >= 1 && f.n <= T.casino.flip.most ? { pot: f.pot, n: f.n, bet: whole2(f.bet), ...typeof f.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.d) ? { d: f.d } : {} } : null,
       bj: null,
       hl: null,
       // a drink from the bar in hand: which, and until when
@@ -5749,7 +5749,7 @@ function migrate(raw, extra = {}) {
   }
   return validate(save);
 }
-function startOver(old, fresh) {
+function startOver(old, fresh, also = []) {
   const s = structuredClone(fresh);
   if (old?.profile) s.profile = old.profile;
   s.fishing.won = [...old?.fishing?.won || []];
@@ -5759,6 +5759,8 @@ function startOver(old, fresh) {
   s.forest.claimed = [...old?.forest?.claimed || []];
   if (old?.advent) s.advent = structuredClone(old.advent);
   s.sent = structuredClone(old?.sent || []);
+  const dead = [...old?.trade?.dead || [], ...(old?.trade?.open || []).map((l) => l.id), ...also];
+  if (dead.length) s.trade.dead = [...new Set(dead)].slice(-200);
   return s;
 }
 
@@ -6539,7 +6541,7 @@ function bossState(boss, joins, now) {
   const attempts = Object.keys(by).map(Number).sort((a, b) => a - b).map((attempt) => {
     const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B.party);
     let startsAt = members.length >= B.party ? members[B.party - 1].at : members.length >= 2 ? members[1].at + B.waitMs : null;
-    if (members.length && boss.end != null && (startsAt == null || startsAt > boss.end)) startsAt = boss.end;
+    if (members.length >= 2 && boss.end != null && startsAt > boss.end) startsAt = boss.end;
     const started = startsAt != null && now >= startsAt;
     const won = started ? bossFight(boss, attempt, members.map((m) => m.unit)).won : null;
     return { attempt, members, startsAt, started, won };
@@ -6863,8 +6865,10 @@ function casinoStaked(s, dateKey, n) {
     t.net -= n;
   }
 }
-function casinoPaid(s, dateKey, game, bet, paid) {
-  for (const t of todayOf(s, dateKey)) {
+function casinoPaid(s, dateKey, game, bet, paid, from = dateKey) {
+  if (from !== dateKey && !s.casino.ever) s.casino.ever = blank();
+  const rows = from === dateKey ? todayOf(s, dateKey) : [...s.casino.today?.d === from ? [s.casino.today] : [], s.casino.ever];
+  for (const t of rows) {
     t.net += paid;
     if (paid - bet > t.win) {
       t.win = paid - bet;
@@ -6941,7 +6945,7 @@ function marketOffers(key) {
   while (out.length < n && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
   return out.map((o) => {
     if (!o.pick) return o;
-    const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity)).sort();
+    const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run).sort();
     return { ...o, card: ids[makeRng(hashSeed("night-market", key, o.id)).int(ids.length)] };
   });
 }
@@ -7025,6 +7029,7 @@ function farmRun(s, span = [0, 0]) {
   const sides = farmSides(s, share("fury") >= 0.5, FIGHT_DISHES.filter((id) => share(id) >= 0.5));
   if (!sides) {
     s.farm.on = false;
+    s.farm.creditMs = 0;
     return out;
   }
   const stage = s.farm.stage;
@@ -7083,7 +7088,7 @@ function mintPlan(save, op, now = 0) {
   return countsOf(save, op, now).filter((count) => !isStack(count));
 }
 function countsOf(save, op, now) {
-  if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: save.seed, packNo: save.counters.pack });
+  if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack });
   if (op.type === "eventBuy") {
     const id = shopCard(shopItem(eventAt(now), op.item));
     return id ? [countOf(id)] : [];
@@ -7341,6 +7346,10 @@ function applyOp(save, op, ctx = {}) {
 }
 var BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
 var UID_LISTS = { feed: ["fodder"], startExpedition: ["cards"], setLoadout: ["cards"] };
+var diceSeed = (s, op) => {
+  const x = Array.isArray(op.luck) ? op.luck[0] : null;
+  return typeof x === "number" && x >= 0 && x < 1 ? hashSeed(s.seed, "dice", Math.floor(x * 2 ** 32)) : s.seed;
+};
 function checkOp(op) {
   if (!op || typeof op !== "object") throw new Error("That move is not allowed.");
   for (const [key, v] of Object.entries(op)) {
@@ -7358,7 +7367,7 @@ function run2(s, op, ctx) {
       if (!T.packs[op.pack]) throw new Error("There is no such pack.");
       if (!(s.packs[op.pack] > 0)) throw new Error("You have no pack of that kind.");
       s.packs[op.pack]--;
-      const opened = openPack(op.pack, { seed: s.seed, packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
+      const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
       s.serials = opened.serials;
       if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;
       if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;
@@ -7454,7 +7463,7 @@ function run2(s, op, ctx) {
       takeStack(s, mat.id);
       if (charm) takeStack(s, T.upgrade.charm);
       const chance = upgradeChance(cost.to, charm, at);
-      const rng = makeRng(hashSeed(s.seed, "upgrade", s.counters.upgrade));
+      const rng = makeRng(hashSeed(diceSeed(s, op), "upgrade", s.counters.upgrade));
       s.counters.upgrade += 1;
       const from = upgradeOf(card);
       const ok = rng.next() * 100 < chance;
@@ -7609,6 +7618,7 @@ function run2(s, op, ctx) {
     // outbid player gets them back; the winner gets the card when the auction is over (marketGot).
     case "tradeBid": {
       tradeOpen(s, op);
+      if ((s.trade.dead || []).includes(op.id)) throw new Error("Your old game had a part in that auction. Bid on another card.");
       if (!priceOk(op.amount)) throw new Error("A bid is a whole number of coins.");
       if (s.coins < op.amount) throw new Error(`You have ${s.coins} coins: not enough for a bid of ${op.amount}.`);
       if (!op.bid) return { check: true };
@@ -7684,7 +7694,10 @@ function run2(s, op, ctx) {
     // come back, coins of a bid outdone. All of it at once, each row once (its id kept), with one letter.
     case "marketGot": {
       const seen = new Set(s.trade.got);
-      const rows = (op.rows || []).filter((r) => !seen.has(r.id));
+      const dead = new Set(s.trade.dead || []);
+      const gone = (op.rows || []).filter((r) => !seen.has(r.id) && r.listing && dead.has(r.listing));
+      if (gone.length) s.trade.got = [...s.trade.got, ...gone.map((r) => r.id)].slice(-T.trade.keepGot);
+      const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !(r.listing && dead.has(r.listing)));
       if (!rows.length) return { again: true };
       const lines = [];
       let coins = 0;
@@ -8003,6 +8016,7 @@ function run2(s, op, ctx) {
       const target = s.cards[op.target];
       if (!target) throw new Error("You do not have that card.");
       if (!hasLevels(target)) throw new Error(CARDS[target.id].kind === "material" ? "That card has no levels to gain." : "Equipment and blessings are upgraded at the Forge.");
+      if (isMaxLevel(target)) throw new Error("That creature is at its top level: feeding it gives nothing.");
       const fodder = [...new Set(op.fodder || [])];
       if (!fodder.length) throw new Error("Choose at least one card to feed.");
       const busy = new Set(squadUids(s));
@@ -8173,7 +8187,7 @@ function run2(s, op, ctx) {
       const r = advanceClock(s.clock, op.wall, op.visible, !!op.exact);
       s.clock = r.clock;
       let done = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
-      const ms = r.openMs + Math.min(r.awayMs, T.farm.capMs);
+      const ms = r.openMs + r.awayMs;
       if (s.farm.on && ms > 0) {
         s.farm.creditMs += ms;
         done = farmRun(s, [op.wall - ms, op.wall]);
@@ -8306,10 +8320,12 @@ function run2(s, op, ctx) {
       if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(" and ")}.`);
       s.coins -= price.coins;
       for (const n of st.needs) takeStack(s, n.id, n.need);
-      const rng = makeRng(hashSeed(s.seed, "reroll", s.counters.reroll || 0));
+      const rng = makeRng(hashSeed(diceSeed(s, op), "reroll", s.counters.reroll || 0));
       s.counters.reroll = (s.counters.reroll || 0) + 1;
       const from = { ...card.q };
       card.q = mint(card.id, rng, card.n, card.at).q;
+      const ix = s.index[card.id];
+      if (ix) ix.best = Math.max(ix.best, valueOf(card));
       return { uid: op.uid, from, to: { ...card.q }, coins: price.coins };
     }
     // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
@@ -8325,7 +8341,7 @@ function run2(s, op, ctx) {
       if (busyUids(s).has(op.uid)) throw new Error("That is in a team or out on an expedition. Take it out first.");
       const hits = op.hits ?? 0;
       if (!Number.isInteger(hits) || hits < 0 || hits > T.smithy.smelt.rounds) throw new Error("That is not a heat.");
-      const rng = makeRng(hashSeed(s.seed, "smelt", s.counters.smelt || 0));
+      const rng = makeRng(hashSeed(diceSeed(s, op), "smelt", s.counters.smelt || 0));
       s.counters.smelt = (s.counters.smelt || 0) + 1;
       const got = rollSmelt(rng, CARDS[card.id].rarity, hits);
       delete s.cards[op.uid];
@@ -8445,6 +8461,7 @@ function run2(s, op, ctx) {
     // The pet following the player patted, once a day (UTC): what it brings comes of the save's seed and the day.
     case "petPat": {
       if (!mayPat(s, ctx.now)) throw new Error(following(s) ? "It was patted today already." : "No pet is with you.");
+      if (!isFed(s, following(s), ctx.now)) throw new Error("It is hungry. Feed it first.");
       const today = dateKeyAt(ctx.now);
       s.pets.patDay = today;
       const meal = s.pets.have[following(s)].meal || "plain";
@@ -8492,6 +8509,7 @@ function run2(s, op, ctx) {
       if (!ev) throw new Error("There are no gifts now.");
       const gift = giftAt(ev, op.scene, op.slot, op.gen);
       if (!gift) throw new Error("There is no such gift.");
+      sceneCheck(s, op.scene);
       if (!op.taken) throw new Error("Someone got to it first.");
       return { flakes: addFlakes(s, ev, gift.flakes, ctx.now), total: s.event.flakes };
     }
@@ -8669,7 +8687,7 @@ function run2(s, op, ctx) {
         if (!c.flip) throw new Error("There is nothing on the table.");
         const pot2 = c.flip.pot;
         c.chips += pot2;
-        casinoPaid(s, ctx.dateKey, "flip", c.flip.bet ?? 0, pot2);
+        casinoPaid(s, ctx.dateKey, "flip", c.flip.bet ?? 0, pot2, c.flip.d || ctx.dateKey);
         c.flip = null;
         return { took: pot2 };
       }
@@ -8688,23 +8706,24 @@ function run2(s, op, ctx) {
       const side = x < 0.5 ? "heads" : "tails";
       const n = op.again ? c.flip.n + 1 : 1;
       const bet = op.again ? c.flip.bet ?? 0 : stake2;
+      const day = op.again && c.flip.d || ctx.dateKey;
       if (!op.again) {
         c.chips -= stake2;
         casinoStaked(s, ctx.dateKey, stake2);
       }
       if (side !== op.call) {
         c.flip = null;
-        casinoPaid(s, ctx.dateKey, "flip", bet, 0);
+        casinoPaid(s, ctx.dateKey, "flip", bet, 0, day);
         return { side, won: false, lost: stake2 };
       }
       const pot = payOf(stake2, F3.pays);
       if (n >= F3.most) {
         c.chips += pot;
         c.flip = null;
-        casinoPaid(s, ctx.dateKey, "flip", bet, pot);
+        casinoPaid(s, ctx.dateKey, "flip", bet, pot, day);
         return { side, won: true, pot, n, took: pot };
       }
-      c.flip = { pot, n, bet };
+      c.flip = { pot, n, bet, d: day };
       return { side, won: true, pot, n };
     }
     case "casinoSlots": {
@@ -9366,6 +9385,7 @@ var MINTS = [
   "damTap",
   "shedTake"
 ];
+var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt"];
 var OTTER_SEEN_MS = 60 * 60 * 1e3;
 var MAX_MOVES = 400;
 var FIND_MS = 24 * 3600 * 1e3;
@@ -9486,7 +9506,9 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
         continue;
       }
       if (raw?.type === "restart") {
-        save = startOver(save, newSave(seed(), now));
+        const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
+        for (const o of await quiet(() => db.bazaarMine(user)) || []) await quiet(() => db.bazaarCancel(o.id, user));
+        save = startOver(save, newSave(seed(), now), (list || []).filter((l) => l.bidder === user).map((l) => l.id));
         if (numbered) markDone(raw.page, raw.seq);
         results.push({ result: {} });
         continue;
@@ -9517,6 +9539,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
       }
       const marks = [listedNow.length, boughtNow.length, bidNow.length];
       if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf2(seed()));
+      if (DICE.includes(op.type)) op.luck = [luckOf2(seed())];
       if (op.type === "casinoWheel") op.verified = verified;
       try {
         if (op.type === "forestFight") {
@@ -9786,7 +9809,11 @@ async function payBoss(save, user, db, now, ctx) {
   let waiting = false;
   for (const a of st.attempts) {
     if (!a.members.some((m) => m.user === user)) continue;
-    if (!a.started || now < a.startsAt + T.forest.boss.payMs) {
+    if (!a.started) {
+      if (a.startsAt != null || boss.end != null && now < boss.end) waiting = true;
+      continue;
+    }
+    if (now < a.startsAt + T.forest.boss.payMs) {
       waiting = true;
       continue;
     }
