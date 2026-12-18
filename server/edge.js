@@ -11,24 +11,7 @@ const checkToken = tokenChecker({ url: Deno.env.get('SUPABASE_URL') });
 
 const iso = (ms) => new Date(ms).toISOString();
 
-// A request slower than this writes one line to the function's logs (Supabase: Edge Functions, play, Logs;
-// search "slow"): how long each part took, so a spike says where it was spent. (Others write a shorter "move" line.) `cold`: the first request
-// of a freshly started function (its start-up counts in it).
-const SLOW_MS = 2000;
-let warm = false;
-/** The database, each call timed into `steps` ([name, ms]). */
-function timed(db, steps) {
-    return new Proxy(db, {
-        get(t, k) {
-            const f = t[k];
-            if (typeof f !== 'function') return f;
-            return async (...args) => {
-                const t0 = performance.now();
-                try { return await f.apply(t, args); } finally { steps.push([k, Math.round(performance.now() - t0)]); }
-            };
-        },
-    });
-}
+// (The function writes nothing to its logs: the owner's stats page has the speed of every move, server/record.js.)
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -255,11 +238,6 @@ function database(admin) {
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
     if (req.method !== 'POST') return json(405, { error: 'POST only.' });
-    const t0 = performance.now();
-    const cold = !warm;
-    warm = true;
-    const steps = [];
-    let ops = [], status = 0, auth = 0;
     try {
         const admin = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
         const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -275,12 +253,10 @@ Deno.serve(async (req) => {
             if (!data?.user) return whoError && !(whoError.status >= 400 && whoError.status < 500) ? json(503, { error: 'The sign-in could not be checked. Try again in a moment.' }) : json(401, { error: 'Sign in first.' });
             who = { user: data.user, verified: !data.user.is_anonymous && !!data.user.email && !!data.user.email_confirmed_at };
         }
-        auth = Math.round(performance.now() - t0);
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'Not a move list.' }); }
-        ops = Array.isArray(body?.ops) ? body.ops : [];
         const out = await play({
-            user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, db: timed(database(admin), steps), now: Date.now(),
+            user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, db: database(admin), now: Date.now(),
             // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
             // once confirmed: an email being added waits elsewhere until its link is followed)
             verified: who.verified,
@@ -288,24 +264,8 @@ Deno.serve(async (req) => {
             defer: (f) => { const p = f(); if (globalThis.EdgeRuntime?.waitUntil) globalThis.EdgeRuntime.waitUntil(p); else return p; },
             seed: () => crypto.getRandomValues(new Uint32Array(1))[0],
         });
-        status = out.status;
         return json(out.status, out.body);
-    } catch (e) {
-        status = 500;
-        console.error(e);
+    } catch {
         return json(500, { error: 'The server had a problem. Try again.' });
-    } finally {
-        const ms = Math.round(performance.now() - t0);
-        const db = steps.reduce((a, [, t]) => a + t, 0);
-        const kinds = {};
-        for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
-        // (only the slow ones, and failures: a line for every move doubled what the project's logs take in, and
-        // the usual time is known now; the stats page has the speed of every move: server/record.js)
-        if (ms >= SLOW_MS || status >= 500) {
-            // where the time went: the sign-in check, each database call (the slowest first), and what is left
-            // over (the rules themselves, and reading and writing the request)
-            console.log(JSON.stringify({ slow: ms, cold, status, auth, db, rest: ms - auth - db, calls: steps.length,
-                top: [...steps].sort((a, b) => b[1] - a[1]).slice(0, 8), ops: kinds, bytes: Number(req.headers.get('content-length')) || 0 }));
-        }
     }
 });

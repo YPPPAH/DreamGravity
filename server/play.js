@@ -167,7 +167,6 @@ function plain(v, depth = 0) {
 /** What a move that failed tells the player: a rule's own words; a bug (anything but a plain Error) only that it failed. */
 function refusal(e) {
     if (e?.constructor === Error) return e.message;
-    console.error(e);
     return 'That move went wrong, and was not made.';
 }
 
@@ -228,7 +227,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         // a move made: the save goes on from it, and it is counted
         const made = (op) => {
             const out = applyOp(save, op, ctx);
-            try { rec.move(save, out.save, op, out.result, now); } catch (e) { console.error(e); }
+            try { rec.move(save, out.save, op, out.result, now); } catch { /* (only the stats page's count) */ }
             save = out.save;
             return out;
         };
@@ -242,7 +241,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (save.forest?.joined) {
             const was = save;
             save = await payBoss(save, user, db, now, ctx);
-            try { if (save.letters !== was.letters) rec.move(was, save, { type: 'forestClaim' }, {}, now); } catch (e) { console.error(e); }
+            try { if (save.letters !== was.letters) rec.move(was, save, { type: 'forestClaim' }, {}, now); } catch { /* (only the stats page's count) */ }
         }
         // the fishing leaderboard's prizes: looked for once a day (the day's first look by anyone decides the winners)
         let boardNew = false;
@@ -715,7 +714,7 @@ async function shakeLook(user, db, now, scene = null) {
 const TRADES = ['tradeList', 'tradeBuy', 'tradeBid', 'bazaarSell', 'bazaarBuy', 'bazaarOrder', 'bazaarCancel'];
 
 async function market(call) {
-    try { return await call(); } catch (e) { console.error(e); throw new Error('The Market cannot be reached now. Try again later.'); }
+    try { return await call(); } catch { throw new Error('The Market cannot be reached now. Try again later.'); }
 }
 
 /**
@@ -723,7 +722,7 @@ async function market(call) {
  * its answer, or null.
  */
 async function quiet(call) {
-    try { return await call(); } catch (e) { console.error(e); return null; }
+    try { return await call(); } catch { return null; }
 }
 
 export const LOCK_MS = 15000;

@@ -43,8 +43,7 @@ Deno.serve(async (req) => {
         const who = { user: user.id, verified, now: Date.now(), db };
         const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
         return json(out.status, out.body);
-    } catch (e) {
-        console.error(e);
+    } catch {
         return json(500, { error: 'The server had a problem. Try again.' });
     }
 });

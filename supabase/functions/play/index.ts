@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3a08cf68e95d2b2be38a5cc489c8dd41a21db7c95d4797d0053961ff15edaa00","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"1cd7e5184038eda9fa20915de1efed5ed888b00ea244b9daf8817bc51dcfecd9","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -9386,7 +9386,6 @@ function plain(v, depth = 0) {
 }
 function refusal(e) {
   if (e?.constructor === Error) return e.message;
-  console.error(e);
   return "That move went wrong, and was not made.";
 }
 function clean(op) {
@@ -9429,8 +9428,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
       const out = applyOp(save, op, ctx);
       try {
         rec.move(save, out.save, op, out.result, now);
-      } catch (e) {
-        console.error(e);
+      } catch {
       }
       save = out.save;
       return out;
@@ -9445,8 +9443,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
       save = await payBoss(save, user, db, now, ctx);
       try {
         if (save.letters !== was.letters) rec.move(was, save, { type: "forestClaim" }, {}, now);
-      } catch (e) {
-        console.error(e);
+      } catch {
       }
     }
     let boardNew = false;
@@ -9898,16 +9895,14 @@ var TRADES = ["tradeList", "tradeBuy", "tradeBid", "bazaarSell", "bazaarBuy", "b
 async function market2(call) {
   try {
     return await call();
-  } catch (e) {
-    console.error(e);
+  } catch {
     throw new Error("The Market cannot be reached now. Try again later.");
   }
 }
 async function quiet(call) {
   try {
     return await call();
-  } catch (e) {
-    console.error(e);
+  } catch {
     return null;
   }
 }
@@ -9978,24 +9973,6 @@ function tokenChecker({ url, fetch = globalThis.fetch, subtle = globalThis.crypt
 // server/edge.js
 var checkToken = tokenChecker({ url: Deno.env.get("SUPABASE_URL") });
 var iso = (ms) => new Date(ms).toISOString();
-var SLOW_MS2 = 2e3;
-var warm = false;
-function timed(db, steps) {
-  return new Proxy(db, {
-    get(t, k) {
-      const f = t[k];
-      if (typeof f !== "function") return f;
-      return async (...args) => {
-        const t0 = performance.now();
-        try {
-          return await f.apply(t, args);
-        } finally {
-          steps.push([k, Math.round(performance.now() - t0)]);
-        }
-      };
-    }
-  });
-}
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -10276,11 +10253,6 @@ function database(admin) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json2(405, { error: "POST only." });
-  const t0 = performance.now();
-  const cold = !warm;
-  warm = true;
-  const steps = [];
-  let ops = [], status = 0, auth = 0;
   try {
     const admin = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -10293,19 +10265,17 @@ Deno.serve(async (req) => {
       if (!data?.user) return whoError && !(whoError.status >= 400 && whoError.status < 500) ? json2(503, { error: "The sign-in could not be checked. Try again in a moment." }) : json2(401, { error: "Sign in first." });
       who = { user: data.user, verified: !data.user.is_anonymous && !!data.user.email && !!data.user.email_confirmed_at };
     }
-    auth = Math.round(performance.now() - t0);
     let body;
     try {
       body = await req.json();
     } catch {
       return json2(400, { error: "Not a move list." });
     }
-    ops = Array.isArray(body?.ops) ? body.ops : [];
     const out = await play({
       user: who.user.id,
       ops: body?.ops ?? [],
       base: Number.isInteger(body?.base) ? body.base : null,
-      db: timed(database(admin), steps),
+      db: database(admin),
       now: Date.now(),
       // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
       // once confirmed: an email being added waits elsewhere until its link is followed)
@@ -10318,30 +10288,8 @@ Deno.serve(async (req) => {
       },
       seed: () => crypto.getRandomValues(new Uint32Array(1))[0]
     });
-    status = out.status;
     return json2(out.status, out.body);
-  } catch (e) {
-    status = 500;
-    console.error(e);
+  } catch {
     return json2(500, { error: "The server had a problem. Try again." });
-  } finally {
-    const ms = Math.round(performance.now() - t0);
-    const db = steps.reduce((a, [, t]) => a + t, 0);
-    const kinds = {};
-    for (const o of ops) kinds[o?.type] = (kinds[o?.type] || 0) + 1;
-    if (ms >= SLOW_MS2 || status >= 500) {
-      console.log(JSON.stringify({
-        slow: ms,
-        cold,
-        status,
-        auth,
-        db,
-        rest: ms - auth - db,
-        calls: steps.length,
-        top: [...steps].sort((a, b) => b[1] - a[1]).slice(0, 8),
-        ops: kinds,
-        bytes: Number(req.headers.get("content-length")) || 0
-      }));
-    }
   }
 });
