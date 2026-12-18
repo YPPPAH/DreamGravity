@@ -37,6 +37,12 @@ export function keepLetters(list) {
 }
 
 /** A casino part of a save with nothing in it. */
+// The leaderboards' prizes paid ('day/tab', up to 3 tabs a day for the 30 days the server looks back) and the boss
+// fights whose loot was taken: kept so many that none drops out while it can still come again.
+export const PRIZES_KEPT = 200;
+export const CLAIMS_KEPT = 200;
+const SENT_KEPT = 5;                 // (pages whose last move done is kept: server/play.js)
+
 export const newCasino = () => ({ chips: 0, day: '', cashed: 0, spun: '', flip: null, bj: null, hl: null, drink: null, today: null, ever: null, boardDay: '', won: [], first: false });
 
 export function newSave(seed, now) {
@@ -62,6 +68,7 @@ export function newSave(seed, now) {
         expeditions: [],                 // { no, tier, start, cards: [uid] }
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
+        sent: [],                                    // the moves already done, by page: [page id, last move's number] (server/play.js)
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
@@ -320,10 +327,13 @@ export function validate(save) {
     const fo = isObj(save.forest) ? save.forest : {};
     save.forest = {
         buddy: typeof fo.buddy === 'string' && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === 'creature' ? fo.buddy : null,
-        claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-50) : [],
+        claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-CLAIMS_KEPT) : [],
         joined: typeof fo.joined === 'string' && /^b\d{1,9}$/.test(fo.joined) ? fo.joined : null,
     };
     if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
+    // the moves already done, by the page that sent them (server/play.js): a page's id and its last move's number
+    save.sent = (Array.isArray(save.sent) ? save.sent : []).filter((x) => Array.isArray(x) && x.length === 2 && typeof x[0] === 'string'
+        && x[0].length <= 24 && Number.isSafeInteger(x[1]) && x[1] >= 0).slice(-SENT_KEPT);
     // the event: an event the game knows, a whole count of its currency, and what was bought of its shop
     const count = (x) => Number.isInteger(x) && x > 0;
     const ev = isObj(save.event) ? save.event : null;
@@ -386,7 +396,7 @@ export function validate(save) {
             today: isObj(c.today) && typeof c.today.d === 'string' ? { d: c.today.d.slice(0, 10), ...stats(c.today) } : null,
             ever: isObj(c.ever) ? stats(c.ever) : null,
             boardDay: typeof c.boardDay === 'string' ? c.boardDay.slice(0, 10) : '',            // (the day the leaderboard's prizes were last looked for)
-            won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/tab')
+            won: (Array.isArray(c.won) ? c.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-PRIZES_KEPT),     // (the prizes paid: 'day/tab')
             // whether they were ever first on a tab of it (the badge); a first from before this was kept: told by its letter
             first: c.first === true || save.letters.some((l) => l.kind === 'casinoWon' && l.place === 1),
         };
@@ -420,7 +430,7 @@ export function validate(save) {
             // whether they were ever first on a tab of its leaderboard (the badge); a first from before this was kept: told by
             // its letter (one with no place is from when only the first was paid)
             first: f.first === true || save.letters.some((l) => l.kind === 'boardWon' && (l.place ?? 1) === 1),
-            won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-60),     // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
+            won: (Array.isArray(f.won) ? f.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-PRIZES_KEPT),     // (the prizes paid: 'day/board')     // (the rarities whose every fish was caught: rewarded)
             // the day's numbers for the leaderboard (js/game/fishing.js dayStats): of one day, whole, a known fish
             today: (() => {
                 const t = f.today;
@@ -525,4 +535,21 @@ export function migrate(raw, extra = {}) {
         if (save.v !== from + 1) fail(`the step from version ${from} is broken`);
     }
     return validate(save);
+}
+
+/**
+ * A new game made over an old one (starting over): what the old one was already given stays given. Its
+ * leaderboard prizes, boss loot and advent doors are not given again, and the moves already done stay done.
+ */
+export function startOver(old, fresh) {
+    const s = structuredClone(fresh);
+    if (old?.profile) s.profile = old.profile;
+    s.fishing.won = [...(old?.fishing?.won || [])];
+    s.fishing.boardDay = old?.fishing?.boardDay || '';
+    s.casino.won = [...(old?.casino?.won || [])];
+    s.casino.boardDay = old?.casino?.boardDay || '';
+    s.forest.claimed = [...(old?.forest?.claimed || [])];
+    if (old?.advent) s.advent = structuredClone(old.advent);
+    s.sent = structuredClone(old?.sent || []);
+    return s;
 }

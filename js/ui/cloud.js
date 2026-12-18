@@ -162,9 +162,26 @@ function workerRuns() {
 export async function openClient(url, anonKey, realtime = {}) {
     if (!window.supabase) await loadScript('assets/vendor/supabase.js');
     return window.supabase.createClient(url, anonKey, {
+        global: { fetch: patientFetch((...a) => fetch(...a)) },
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
         realtime: { worker: await workerRuns(), ...realtime },
     });
+}
+
+/**
+ * The sign-in service answering "too many at once" (429) or "over the plan's use" (402) says nothing about the
+ * sign-in itself, but the Supabase client takes every answer it does not know as temporary (only 5xx) as the
+ * sign-in being gone: it forgets it, and a guest, whose game is held by nothing else, would start anew. So those
+ * two are passed on to it as "busy" (503): it keeps the sign-in and tries again later.
+ */
+export const BUSY_STATUS = new Set([402, 429]);
+export function patientFetch(base) {
+    return async (input, init) => {
+        const res = await base(input, init);
+        const href = typeof input === 'string' ? input : input?.url || String(input);
+        if (!BUSY_STATUS.has(res.status) || !href.includes('/auth/v1/')) return res;
+        return new Response(await res.text(), { status: 503, statusText: 'Busy', headers: res.headers });
+    };
 }
 
 /** Where the page keeps, for its next start, that an account's sign-in was lost (its email): it then says so. */
@@ -193,7 +210,8 @@ async function supabaseBackend({ url, anonKey }) {
         try { fresh = await client.auth.refreshSession(); } catch (e) { fresh = { error: e }; }
         if (fresh?.data?.session) { set(fresh.data.session); return; }
         // no answer (offline, the server busy): nothing is known to be wrong with the account
-        if (!fresh?.error || !(fresh.error.status >= 400 && fresh.error.status < 500)) throw new Error('The server could not be reached.');
+        const status = fresh?.error?.status;
+        if (!(status >= 400 && status < 500) || BUSY_STATUS.has(status) || status === 408) throw new Error('The server could not be reached.');
         // the sign-in holds no more (the account was removed, or signed out everywhere): a new guest.
         // An account with an email is only left with a word: it is kept, and can be signed in to again.
         if (user && !user.guest) remember(SIGNED_OUT_KEY, user.email || 'your account');

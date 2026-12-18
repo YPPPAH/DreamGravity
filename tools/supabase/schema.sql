@@ -141,6 +141,10 @@ begin
     -- (the move does not wait for the disk to confirm the write: see play_begin)
     perform set_config('synchronous_commit', 'off', true);
     if p_data ? 'cards' then raise exception 'save_write: the save is written without its cards'; end if;
+    -- only over the save the request read (rev): one that took longer than its lock may find that another request
+    -- took the lock and wrote the save meanwhile. Its write would undo that one's, so it is refused.
+    perform 1 from public.saves where user_id = p_user and rev = p_rev for update;
+    if not found then raise exception 'save_write: the save was written meanwhile'; end if;
     if p_fresh then
         delete from public.save_cards where user_id = p_user;
     elsif coalesce(array_length(p_drop, 1), 0) > 0 then
@@ -149,7 +153,7 @@ begin
     insert into public.save_cards (user_id, uid, card)
         select p_user, e.key, e.value from jsonb_each(coalesce(p_put, '{}'::jsonb)) as e
         on conflict (user_id, uid) do update set card = excluded.card;
-    update public.saves set data = p_data, rev = p_rev + 1, lock_until = null where user_id = p_user;
+    update public.saves set data = p_data, rev = p_rev + 1, lock_until = null where user_id = p_user and rev = p_rev;
     if not found then raise exception 'save_write: no save'; end if;
     if coalesce(array_length(p_owed, 1), 0) > 0 then
         update public.market_owed set state = 'given' where player = p_user and id = any(p_owed);

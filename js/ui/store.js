@@ -21,6 +21,10 @@ import { now, dateKey, storeCache, syncClock } from './platform.js';
 const ELSEWHERE = 'The game is open in another tab.';
 const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
 const QUICK_MS = 1000;
+// This page's own id, and each queued move's number (`page`, `seq`): a move the server did but whose answer was lost
+// is sent again with the rest, and the server then knows it is done (server/play.js) and does not do it twice.
+const PAGE = Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+let seqNo = 0;
 
 export function createStore(initial, backend) {
     let save = initial;
@@ -156,7 +160,7 @@ export function createStore(initial, backend) {
                 return { error: e.message };
             }
             save = out.save;
-            queue.push(op);
+            queue.push({ ...op, page: PAGE, seq: seqNo++ });
             cache();
             clearTimeout(timer);
             timer = setTimeout(() => store.sync(), 400);          // a burst of moves goes in one request

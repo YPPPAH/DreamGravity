@@ -243,8 +243,11 @@ function database(admin) {
             const rows = must(await admin.from('market_orders').select('id, side, item, price, qty, left_n, at').eq('player', user).eq('state', 'open').order('id'));
             return rows.map((r) => ({ id: Number(r.id), side: r.side, item: r.item, price: Number(r.price), qty: r.qty, left: r.left_n, at: Date.parse(r.at) }));
         },
-        async unlock(user) {
-            await admin.from('saves').update({ lock_until: null }).eq('user_id', user);
+        async unlock(user, now) {
+            // (only the lock that request took, `now` its start: once it ran out another request may have taken it)
+            let q = admin.from('saves').update({ lock_until: null }).eq('user_id', user);
+            if (now != null) q = q.eq('lock_until', iso(now + LOCK_MS));
+            await q;
         },
     };
 }

@@ -6,7 +6,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { emptySquad, PLACE_ID, keepLetters } from './save.js';
+import { emptySquad, PLACE_ID, keepLetters, PRIZES_KEPT, CLAIMS_KEPT } from './save.js';
 import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
@@ -517,14 +517,40 @@ function casinoOpen(s) {
 }
 
 export function applyOp(save, op, ctx = {}) {
+    checkOp(op);
     const s = structuredClone(save);
     setMoveNow(ctx.now);                            // (the pet's bonus counts if it is fed at the move's time: js/game/event.js)
     let result;
     try { result = run(s, op, ctx) || {}; } finally { setMoveNow(null); }
+    // (a move that left the coins not a number (NaN), endless or below none went wrong: nothing of it stands)
+    if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error('That move went wrong.');
     const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
     const pets = earnPets(s);                       // (and the special pets: js/game/pets.js)
     const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
+}
+
+/** The names every plain object has ('constructor', 'toString', '__proto__'...): never an id in the game. One
+ * sent as an id would find something (`T.fishing.rods.constructor` is a function) where nothing is. */
+export const BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
+// the moves whose `cards` are a list of card ids (the merchant's are counts of a kind: { id: n })
+const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['cards'] };
+
+/**
+ * What any move's fields must be before it is looked at. A card id is text: one sent inside a list (['uid'])
+ * still finds its card (a list as a key is its text), but slips past every "already used" check (a Set or
+ * includes compares the list itself). And no field of the move is one of the names every object has.
+ */
+function checkOp(op) {
+    if (!op || typeof op !== 'object') throw new Error('That move is not allowed.');
+    for (const [key, v] of Object.entries(op)) {
+        if (typeof v === 'string' && BUILT_IN.has(v)) throw new Error('That move is not allowed.');
+        if ((key === 'uid' || key === 'target') && v != null && typeof v !== 'string') throw new Error('You do not have that card.');
+    }
+    for (const key of UID_LISTS[op.type] || []) {
+        const list = op[key];
+        if (list != null && !(Array.isArray(list) && list.every((uid) => typeof uid === 'string'))) throw new Error('You do not have that card.');
+    }
 }
 
 function run(s, op, ctx) {
@@ -566,7 +592,7 @@ function run(s, op, ctx) {
         case 'setSquad': {
             noBattle(s);
             const { slot, role, uid = null } = op;
-            if (!s.squad[slot] || !KIND[role]) throw new Error('There is no such squad slot.');
+            if (!Number.isInteger(slot) || !s.squad[slot] || !Object.hasOwn(KIND, role)) throw new Error('There is no such squad slot.');
             if (uid != null) {
                 const card = s.cards[uid];
                 if (!card) throw new Error('You do not have that card.');
@@ -703,7 +729,7 @@ function run(s, op, ctx) {
             return { rod: op.rod, coins: rod.price };
         }
         case 'buyBait': {
-            const bait = T.fishing.bait[op.bait];
+            const bait = Object.hasOwn(T.fishing.bait, op.bait) ? T.fishing.bait[op.bait] : null;
             const n = op.n ?? 1;
             if (!bait || !isOpen(s, 'lake') || bait.sold === false) throw new Error('There is no such bait.');
             if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error('That is not a number of bait.');
@@ -722,7 +748,7 @@ function run(s, op, ctx) {
             const key = `${op.day}/${op.board}`;
             if (!prize || !['best', 'most', 'mastery'].includes(op.board)) throw new Error('There is no such leaderboard.');
             if (s.fishing.won.includes(key)) return { board: op.board, again: true };     // (paid already)
-            s.fishing.won = [...s.fishing.won, key].slice(-60);
+            s.fishing.won = [...s.fishing.won, key].slice(-PRIZES_KEPT);
             if (place === 1) s.fishing.first = true;               // (kept for good: the badge, js/game/sheet.js)
             // (the prize waits in the letter until it is claimed in the mailbox)
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
@@ -734,7 +760,7 @@ function run(s, op, ctx) {
             const key = `${op.day}/${op.board}`;
             if (!prize || !['win', 'net', 'bet'].includes(op.board)) throw new Error('There is no such leaderboard.');
             if (s.casino.won.includes(key)) return { board: op.board, again: true };     // (paid already)
-            s.casino.won = [...s.casino.won, key].slice(-60);
+            s.casino.won = [...s.casino.won, key].slice(-PRIZES_KEPT);
             if (op.place === 1) s.casino.first = true;             // (kept for good: the badge, js/game/sheet.js)
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'casinoWon', board: op.board, day: String(op.day || ''), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
             return { board: op.board, place: op.place, ...prize };
@@ -901,7 +927,7 @@ function run(s, op, ctx) {
         // The otters' rod (one for whichever otter works): a rod of the shop, at its price, a better one than theirs.
         case 'buyOtterRod': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            const rod = T.fishing.rods[op.rod];
+            const rod = Object.hasOwn(T.fishing.rods, op.rod) ? T.fishing.rods[op.rod] : null;
             if (!rod || rod.built) throw new Error('There is no such rod.');
             if (s.river.otterRod && ROD_IDS.indexOf(op.rod) <= ROD_IDS.indexOf(s.river.otterRod)) throw new Error('The otters have that rod or a better one.');
             if (masteryLevel(s.fishing.xp) < rod.mastery) throw new Error(`${rod.name}: fishing level ${rod.mastery} first.`);
@@ -1108,7 +1134,7 @@ function run(s, op, ctx) {
         // Another team comes into use: the squad is put away as it is, and that team becomes the squad.
         // A card locked (`on`) or unlocked: a locked card cannot be fed, smelted, put up at the Market nor used at the Forge.
         case 'lockCard': {
-            const card = s.cards[op.uid];
+            const card = Object.hasOwn(s.cards, op.uid) ? s.cards[op.uid] : null;
             if (!card) throw new Error('You do not have that card.');
             if (op.on) card.lock = true;
             else delete card.lock;
@@ -1286,14 +1312,15 @@ function run(s, op, ctx) {
             const key = `${boss.id}.${op.attempt}`;
             if (s.forest.claimed.includes(key)) throw new Error('You already took what that fight gave.');
             if (!bossFight(boss, op.attempt, op.party).won) throw new Error('That fight was lost.');
-            s.forest.claimed = [...s.forest.claimed, key].slice(-50);
+            s.forest.claimed = [...s.forest.claimed, key].slice(-CLAIMS_KEPT);
             const loot = bossLoot({ save: s, boss, attempt: op.attempt, serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = loot.serials;
             const coins = luck(s, loot.coins, ctx.now);
             s.coins += coins;
             s.packs[loot.pack] = (s.packs[loot.pack] || 0) + 1;
-            // in an event the boss is its own (the frozen boss of winter), and gives its currency too
-            const ev = eventAt(boss.start);
+            // in an event the boss is its own (the frozen boss of winter), and gives its currency too. (When the boss
+            // came is the server's: `start`. The rules alone do not know it, and take the move's time.)
+            const ev = eventAt(Number.isFinite(op.start) ? op.start : ctx.now);
             return {
                 pack: loot.pack, coins, cards: addCards(s, loot.cards, ctx.now),
                 player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now),
@@ -1504,8 +1531,8 @@ function run(s, op, ctx) {
         // A pet bought (a baby): it follows the player at once.
         case 'petBuy': {
             if (!isOpen(s, 'petshop')) throw new Error(`The pet shop opens at level ${unlockLevel('petshop')}.`);
-            if (!PETS[op.pet] || PETS[op.pet].special) throw new Error('The shop has no such pet.');
-            if (s.pets.have[op.pet]) throw new Error('That pet is yours already.');
+            if (!Object.hasOwn(PETS, op.pet) || PETS[op.pet].special) throw new Error('The shop has no such pet.');
+            if (Object.hasOwn(s.pets.have, op.pet)) throw new Error('That pet is yours already.');
             if (s.coins < T.pets.price) throw new Error(`You need ${T.pets.price - s.coins} more coins.`);
             s.coins -= T.pets.price;
             s.pets.have[op.pet] = { tag: null, fedAt: 0, days: 0, last: null, meal: null };
@@ -1556,13 +1583,13 @@ function run(s, op, ctx) {
         }
         // Which pet follows the player (null: none).
         case 'petFollow': {
-            if (op.pet !== null && !s.pets.have[op.pet]) throw new Error('That pet is not yours.');
+            if (op.pet !== null && !Object.hasOwn(s.pets.have, op.pet)) throw new Error('That pet is not yours.');
             s.pets.with = op.pet;
             return { pet: op.pet };
         }
         // A tag of the player's put on one of their pets (null: taken off).
         case 'petTag': {
-            if (!s.pets.have[op.pet]) throw new Error('That pet is not yours.');
+            if (!Object.hasOwn(s.pets.have, op.pet)) throw new Error('That pet is not yours.');
             if (op.tag !== null && !s.pets.tags.includes(op.tag)) throw new Error('That tag is not yours.');
             s.pets.have[op.pet].tag = op.tag;
             return { pet: op.pet, tag: op.tag };

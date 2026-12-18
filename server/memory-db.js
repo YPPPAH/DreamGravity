@@ -54,8 +54,10 @@ export function memoryDb(store) {
             return out;
         },
         async write(user, rest, rev, { put = {}, drop = [], fresh = false, owed = [] } = {}) {
-            // (as save_write: the save without its cards, and its cards' rows changed, together)
+            // (as save_write: the save without its cards, and its cards' rows changed, together; only over the save
+            // this request read: one that took longer than its lock may find another request wrote it meanwhile)
             const db = read();
+            if (db.saves[user]?.rev !== rev) throw new Error('save_write: the save was written meanwhile');
             db.saveCards = db.saveCards || {};
             const rows = fresh ? {} : { ...(db.saveCards[user] || {}) };
             for (const uid of drop) delete rows[uid];
@@ -511,9 +513,10 @@ export function memoryDb(store) {
             if (!(db.owners || []).includes(user)) return null;
             return statsOf(db, days, now, new Set(skip));
         },
-        async unlock(user) {
+        async unlock(user, now) {
+            // (only the lock that request took: once it ran out another request may have taken it)
             const db = read();
-            if (db.saves[user]) db.saves[user].lockUntil = 0;
+            if (db.saves[user] && (now == null || db.saves[user].lockUntil === now + LOCK_MS)) db.saves[user].lockUntil = 0;
             store.set(db);
         },
     };

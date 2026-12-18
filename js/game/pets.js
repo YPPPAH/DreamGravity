@@ -146,7 +146,7 @@ export function petWord(save, now) {
 /** A pet word read back: { id, grown, fed, tag }, or null for anything else. */
 export function readPetWord(word) {
     const m = typeof word === 'string' && /^([a-z]{1,16})\.([bg])\.([fh])(?:\.([a-z]{1,10}))?$/.exec(word);
-    if (!m || !PETS[m[1]] || (m[4] && !Object.hasOwn(T.pets.tags, m[4]))) return null;
+    if (!m || !Object.hasOwn(PETS, m[1]) || (m[4] && !Object.hasOwn(T.pets.tags, m[4]))) return null;
     return { id: m[1], grown: m[2] === 'g', fed: m[3] === 'f', tag: m[4] || null };
 }
 

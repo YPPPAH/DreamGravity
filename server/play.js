@@ -40,7 +40,7 @@
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
-import { applyOp, mintPlan } from '../js/game/ops.js';
+import { applyOp, mintPlan, BUILT_IN } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
@@ -48,7 +48,7 @@ import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
 import { cleanNote } from '../js/game/polls.js';
 import { cleanFeedback } from '../js/game/feedback.js';
-import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION } from '../js/game/save.js';
+import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION, startOver } from '../js/game/save.js';
 import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats } from '../js/game/fishing.js';
@@ -153,11 +153,30 @@ async function mintAll(db, user, counts) {
 
 export const dateKeyOf = (now) => new Date(now).toISOString().slice(0, 10);       // the day changes at midnight UTC for everyone
 
+/** Whether a value sent with a move is plain: no name every object has ('constructor', '__proto__'...), as text or as
+ * a key, at any depth, and of a sane size. (js/game/ops.js checks the move's own fields the same way.) */
+function plain(v, depth = 0) {
+    if (typeof v === 'string') return !BUILT_IN.has(v);
+    if (v === null || typeof v !== 'object') return true;
+    if (depth >= 4) return false;
+    if (Array.isArray(v)) return v.length <= 5000 && v.every((x) => plain(x, depth + 1));
+    const keys = Object.keys(v);
+    return keys.length <= 200 && keys.every((k) => !BUILT_IN.has(k) && plain(v[k], depth + 1));
+}
+
+/** What a move that failed tells the player: a rule's own words; a bug (anything but a plain Error) only that it failed. */
+function refusal(e) {
+    if (e?.constructor === Error) return e.message;
+    console.error(e);
+    return 'That move went wrong, and was not made.';
+}
+
 function clean(op) {
     if (!Object.hasOwn(MOVES, op?.type)) return null;
     const fields = MOVES[op.type];
     const out = { type: op.type };
     for (const key of fields) if (op[key] !== undefined) out[key] = op[key];
+    if (!plain(out)) return null;
     if (out.type === 'setting' && !((out.key === 'speed' && (out.value === 1 || out.value === 2)) || (out.key === 'finds' && ['card', 'line', 'chat'].includes(out.value)) || (out.key === 'chat' && (out.value === 'one' || out.value === 'two')) || (out.key === 'aura' && (out.value === 'on' || out.value === 'off')))) return null;
     return out;
 }
@@ -260,14 +279,20 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
         const otterBefore = JSON.stringify(otterRow(save, now));
         const results = [];
+        // A move the page numbered (`page`, `seq`: js/ui/store.js) is done once: a page that never got the answer
+        // sends it again, and it is then only answered.
+        const doneOf = (page) => save.sent.find((x) => x[0] === page)?.[1] ?? -1;
+        const markDone = (page, seq) => { save = { ...save, sent: [...save.sent.filter((x) => x[0] !== page), [page, seq]].slice(-5) }; };
         for (const raw of ops) {
+            const numbered = typeof raw?.page === 'string' && raw.page.length >= 4 && raw.page.length <= 24 && Number.isSafeInteger(raw.seq) && raw.seq >= 0;
+            if (numbered && raw.seq <= doneOf(raw.page)) { results.push({ result: {}, again: true }); continue; }
             // starting over is the one move that is not in the rules: the save is simply made anew.
             // Cards the old game held stay in the ledger under the player's name; they are gone from play.
-            // The player stays who they were: a chosen name and cloak go over to the new game.
+            // The player stays who they were: a chosen name and cloak go over to the new game, and what the old
+            // one was already given (leaderboard prizes, boss loot, advent doors) is not given again.
             if (raw?.type === 'restart') {
-                const profile = save.profile;
-                save = newSave(seed(), now);
-                if (profile) save.profile = profile;
+                save = startOver(save, newSave(seed(), now));
+                if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: {} });
                 continue;
             }
@@ -275,8 +300,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             if (LOOKS.has(raw?.type)) {
                 try { results.push(await look(raw, { user, verified, db, now, dateKey: ctx.dateKey })); }
                 catch (e) {
-                    if (e.constructor !== Error) throw e;
-                    results.push({ error: e.message });
+                    results.push({ error: refusal(e) });
                     break;
                 }
                 continue;
@@ -286,14 +310,15 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                     await forestJoin(save, user, raw.boss, db, now);
                     results.push({ result: await forestLook(user, db, now) });
                 } catch (e) {
-                    if (e.constructor !== Error) throw e;
-                    results.push({ error: e.message });
+                    results.push({ error: refusal(e) });
                     break;
                 }
                 continue;
             }
             const op = clean(raw);
             if (!op) { results.push({ error: 'That move is not allowed.' }); break; }
+            // (what this move did at the Market, undone if the move itself then fails: the save goes on without it)
+            const marks = [listedNow.length, boughtNow.length, bidNow.length];
             // the casino's luck is this server's own, never the save's (whose seed the page knows)
             if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
             if (op.type === 'casinoWheel') op.verified = verified;
@@ -327,6 +352,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                     const at = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
                     if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error('You were not in that fight.');
                     op.party = at.members.map((m) => m.unit);
+                    if (Number.isFinite(boss.start)) op.start = boss.start;
                 }
                 // the Market: checked by the rules first, then the shared step, then the move with what the server says
                 if (TRADES.includes(op.type)) op.verified = verified;
@@ -401,10 +427,16 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                 }
                 // every Forest win brings the next boss closer, for everybody
                 if (op.type === 'forestFight' && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
+                if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: out.result });
             } catch (e) {
-                if (e.constructor !== Error) throw e;             // a bug, not a refused move
-                results.push({ error: e.message });
+                // A move that fails stops the rest, and the save is written as it was before it: the moves before
+                // it stand (a bet lost, a Bazaar trade made: the database has them, and so must the save). What it
+                // did itself at the Market is undone. One that failed by a bug, not a rule, is told as a refusal.
+                for (const id of listedNow.splice(marks[0])) await quiet(() => db.tradeCancel(id, user));
+                for (const id of boughtNow.splice(marks[1])) await quiet(() => db.tradeUnbuy(id, user));
+                for (const b of bidNow.splice(marks[2])) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
+                results.push({ error: refusal(e) });
                 break;
             }
         }
@@ -445,7 +477,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));
         for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
         for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
-        await db.unlock(user);
+        await db.unlock(user, now);           // (only the lock this request took: another may hold it by now)
         await quiet(() => db.statsAdd(user, dateKeyOf(now), { all: { error: 1 }, me: {}, cards: {}, stages: [] }));
         throw e;
     }
@@ -569,7 +601,7 @@ async function payBoss(save, user, db, now, ctx) {
         if (!a.members.some((m) => m.user === user)) continue;
         if (!a.started || now < a.startsAt + T.forest.boss.payMs) { waiting = true; continue; }
         if (!a.won || save.forest.claimed.includes(`${boss.id}.${a.attempt}`)) continue;
-        const op = { type: 'forestClaim', boss: boss.id, attempt: a.attempt, party: a.members.map((m) => m.unit) };
+        const op = { type: 'forestClaim', boss: boss.id, attempt: a.attempt, party: a.members.map((m) => m.unit), ...(Number.isFinite(boss.start) ? { start: boss.start } : {}) };
         const counts = mintPlan(save, op, now);
         op.serials = await mintAll(db, user, counts);
         const out = applyOp(save, op, ctx);
