@@ -274,6 +274,8 @@ export function validate(save) {
     }
     if (!Array.isArray(save.squad) || save.squad.length !== 3) fail('the squad is broken');
     if (!Array.isArray(save.expeditions)) fail('the expeditions are broken');
+    // `seats`: which page plays (server/play.js): { now: its id, gone: the ids of pages it took over from }
+    if ('seats' in save && !(isObj(save.seats) && typeof save.seats.now === 'string' && Array.isArray(save.seats.gone) && save.seats.gone.every((x) => typeof x === 'string'))) delete save.seats;
     // fish and materials: held as counts (save.stacks: { id: n }). One still a card (a save from before, one the
     // Market gave back) joins its count; a fish's weight is kept as its kind's heaviest, in the index.
     {

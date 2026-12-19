@@ -110,17 +110,25 @@ function waitForVersions(stale) {
 // (set when a newer tab took the game over: this one then never starts it, even if it was still starting)
 let tabLost = false;
 
+/** The game was opened again, in a newer tab of this browser or on another device (the server said so: js/ui/store.js
+ *  `elsewhere`): this page stops, so the two cannot play on two copies of one game. Loaded again, it takes over. */
+function takenOver(where) {
+    if (tabLost) return;
+    tabLost = true;
+    if (running) running.stop();
+    const tab = where === 'tab';
+    fatal(tab ? 'Continued in another tab' : 'Continued on another device',
+        tab ? 'DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot get in each other\'s way.'
+            : 'Your game was opened on another device, and goes on there. This one has stopped so the two cannot get in each other\'s way.',
+        button('Play here instead', () => location.reload(), { cls: 'btn--go' }));
+}
+
 async function boot() {
     keepCssInStep();         // every looping animation on the one beat (js/ui/clock.js): fewer frames drawn
     // no right-click menu over the game (a misclick on a phone or a mouse should not pop it up); text boxes keep theirs
     document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); });
-    await claimTab(() => {
-        // a newer tab took over (opening the game twice, or a sign-in link from an email)
-        tabLost = true;
-        if (running) running.stop();
-        fatal('Continued in another tab', 'DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot get in each other\'s way.',
-            button('Play here instead', () => location.reload(), { cls: 'btn--go' }));
-    });
+    // a newer tab took over (opening the game twice, or a sign-in link from an email)
+    await claimTab(() => takenOver('tab'));
     fill(app, h('p', { class: 'boot' }, 'Connecting...'));
     const retry = button('Try again', () => location.reload(), { cls: 'btn--go' });
     let backend;
@@ -926,6 +934,7 @@ function start(save, backend) {
     tripsNote();
     setInterval(tripsNote, 5000);
     store.subscribe((op, result) => {
+        if (op.type === 'elsewhere') { takenOver('device'); return; }
         header();
         mailNote();
         marketNote();

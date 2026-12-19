@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"992eee3799bb4807c72e8a26568fdacc6199b9b00d1b70f6bb7c053a884e9d4b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"2286151da640594ffeb4cc825780c42c9bf7ad3907aec8e3d7fdf89fd80000f2","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -5520,6 +5520,7 @@ function validate(save) {
   }
   if (!Array.isArray(save.squad) || save.squad.length !== 3) fail("the squad is broken");
   if (!Array.isArray(save.expeditions)) fail("the expeditions are broken");
+  if ("seats" in save && !(isObj2(save.seats) && typeof save.seats.now === "string" && Array.isArray(save.seats.gone) && save.seats.gone.every((x) => typeof x === "string"))) delete save.seats;
   {
     const st = isObj2(save.stacks) ? save.stacks : {};
     save.stacks = Object.fromEntries(Object.entries(st).filter(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0 && n <= 1e9));
@@ -9439,7 +9440,7 @@ function clean(op) {
   if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && ["card", "line", "chat"].includes(out.value) || out.key === "chat" && (out.value === "one" || out.value === "two") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
   return out;
 }
-async function play({ user, verified = false, ops, db, now, seed, base = null, defer = (f) => f() }) {
+async function play({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {
   let listedNow = [];
   let boughtNow = [];
   let bidNow = [];
@@ -9465,6 +9466,14 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     const before2 = printsOf(row.inline ? {} : row.data?.cards);
     let save = migrate(row.data);
     if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
+    if (typeof seat === "string" && SEAT.test(seat)) {
+      const seats = save.seats || { now: null, gone: [] };
+      if (seats.gone.includes(seat)) {
+        await db.unlock(user, now);
+        return { status: 423, body: { error: ELSEWHERE, elsewhere: true } };
+      }
+      if (seats.now !== seat) save.seats = { now: seat, gone: [seats.now, ...seats.gone].filter(Boolean).slice(0, SEATS_KEPT) };
+    }
     const ctx = { now, dateKey: dateKeyOf(now) };
     const made2 = (op) => {
       const out = applyOp(save, op, ctx);
@@ -9709,6 +9718,9 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     throw e;
   }
 }
+var SEAT = /^[a-z0-9]{6,24}$/;
+var SEATS_KEPT = 12;
+var ELSEWHERE = "Your game goes on on another device.";
 var LOOKS = /* @__PURE__ */ new Set([
   "boardLook",
   "tradeLook",
@@ -10325,6 +10337,7 @@ Deno.serve(async (req) => {
       user: who.user.id,
       ops: body?.ops ?? [],
       base: Number.isInteger(body?.base) ? body.base : null,
+      seat: typeof body?.seat === "string" ? body.seat : null,
       db: database(admin),
       now: Date.now(),
       // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only

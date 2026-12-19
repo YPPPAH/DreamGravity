@@ -378,3 +378,28 @@ test('what others see of a player can be finished after the answer (defer), and 
     assert.equal(later.length, 1, 'one piece of work left for after the answer');
     await later[0]();                                // (and it runs when it is done after)
 });
+
+test('one device plays at a time: the newest page takes over, and the one before is refused, its moves not made', async () => {
+    const w = world();
+    let seeds = 500;
+    const from = (seat, ops, now = NOW) => play({ user: 'ana', ops, db: w.db, now, seed: () => seeds++, seat });
+    assert.equal((await from('phone1234ab', [])).status, 200, 'the phone opens the game');
+    assert.equal((await from('phone1234ab', [{ type: 'openPack', pack: 'starter' }])).status, 200);
+    const pc = await from('desktop99zz', [], NOW + 1000);
+    assert.equal(pc.status, 200, 'the computer opens it: it takes over');
+    const cards = Object.keys(pc.body.save.cards).length;
+    const late = await from('phone1234ab', [{ type: 'claimDaily' }], NOW + 2000);
+    assert.deepEqual([late.status, late.body.elsewhere], [423, true], 'the phone is told the game goes on elsewhere');
+    assert.equal(Object.keys((await from('desktop99zz', [], NOW + 3000)).body.save.cards).length, cards, 'and nothing it sent was made');
+    assert.equal((await from('desktop99zz', [{ type: 'openPack', pack: 'starter' }], NOW + 4000)).status, 200, 'the computer plays on');
+    // the phone loaded again is a new page: it takes over, and the computer is the one refused now
+    assert.equal((await from('phone5678cd', [], NOW + 5000)).status, 200);
+    assert.equal((await from('desktop99zz', [], NOW + 6000)).status, 423);
+    // a page from before (no seat) is let be; a seat that is no seat is not looked at
+    assert.equal((await from(null, [], NOW + 7000)).status, 200);
+    assert.equal((await from('NO SEAT!', [], NOW + 8000)).status, 200);
+    // looks need no save, and are answered whoever asks
+    assert.equal((await from('desktop99zz', [{ type: 'bossLook' }], NOW + 9000)).status, 200);
+    // and the lock was given back each time: the next move is not kept waiting
+    assert.equal((await from('phone5678cd', [], NOW + 9500)).status, 200);
+});

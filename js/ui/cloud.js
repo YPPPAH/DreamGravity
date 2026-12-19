@@ -234,11 +234,12 @@ async function supabaseBackend({ url, anonKey }) {
         },
         user: () => user,
         onChange(f) { listeners.add(f); },
-        async play(ops, base = null) {
+        async play(ops, base = null, seat = null) {
             for (let attempt = 0; ; attempt++) {
-                const { data, error } = await client.functions.invoke('play', { body: base === null ? { ops } : { ops, base } });
+                const { data, error } = await client.functions.invoke('play', { body: { ops, ...(base === null ? {} : { base }), ...(seat ? { seat } : {}) } });
                 if (!error) return data;
                 const status = error.context?.status;
+                if (status === 423) throw Object.assign(new Error('Your game goes on on another device.'), { elsewhere: true });
                 if (status === 409 && attempt < 4) { await wait(300 * (attempt + 1)); continue; }     // our own earlier request is still running
                 if (status === 401 && attempt === 0) {
                     // (a move and a look can be on their way at once: one renewal does for both)
@@ -278,6 +279,10 @@ async function supabaseBackend({ url, anonKey }) {
     };
 }
 
+/** This page's own id, new each time the game is loaded: the server lets the newest page play (server/play.js `seat`),
+ *  so the game cannot go on on two devices at once. */
+export const SEAT = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
+
 /** @returns the backend, started: there is a player from here on */
 export async function connectCloud() {
     const backend = TEST ? TEST.cloud : await supabaseBackend(CLOUD);
@@ -287,7 +292,7 @@ export async function connectCloud() {
     // `stale` when it is this page that is behind: it will not pass until the page is loaded again.
     const play = backend.play;
     backend.play = async (ops, base = null) => {
-        const body = await play(ops, base);
+        const body = await play(ops, base, SEAT);
         const v = body.save ? body.save.v : body.v;          // (an answer to looks only carries no save: its version alone)
         if (v !== SAVE_VERSION) {
             const stale = v > SAVE_VERSION;

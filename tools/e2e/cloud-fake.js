@@ -28,9 +28,10 @@ export function fakeBackend() {
         async start() { if (!read().user) write(guest(read())); },
         user,
         onChange(f) { listeners.add(f); },
-        async play(ops, base = null) {
+        async play(ops, base = null, seat = null) {
             if (window.__dgOffline) throw new Error('The server could not be reached.');
-            const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), base, db, now: now(), seed: () => seeds++ });
+            const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), base, seat, db, now: now(), seed: () => seeds++ });
+            if (out.status === 423) throw Object.assign(new Error(out.body.error), { elsewhere: true });
             if (out.status !== 200) throw new Error(out.body.error);
             const body = JSON.parse(JSON.stringify(out.body));
             // the page and the server on different versions of the save: a server that was not deployed

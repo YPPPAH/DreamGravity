@@ -258,7 +258,7 @@ Deno.serve(async (req) => {
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'Not a move list.' }); }
         const out = await play({
-            user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, db: database(admin), now: Date.now(),
+            user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, seat: typeof body?.seat === 'string' ? body.seat : null, db: database(admin), now: Date.now(),
             // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
             // once confirmed: an email being added waits elsewhere until its link is followed)
             verified: who.verified,

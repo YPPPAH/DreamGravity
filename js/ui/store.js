@@ -73,6 +73,8 @@ export function createStore(initial, backend) {
                     if (moved) queue = queue.slice(sent);
                     versions(e);
                 }
+                // the game was loaded on another device since: this page stops (main.js), its moves not made
+                if (e?.elsewhere === true) { frozen = true; clearTimeout(timer); tell({ type: 'elsewhere' }, {}); throw e; }
                 tell({ type: 'offline' }, {});
                 throw e;
             } finally {

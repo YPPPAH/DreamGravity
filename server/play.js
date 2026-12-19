@@ -185,6 +185,8 @@ function clean(op) {
  * @param {{ user: string, verified?: boolean, ops: object[], db: object, now: number, seed: () => number }} request
  *   verified: the account has a confirmed email (not a guest): only such players are on leaderboards.
  *   base: the rev of the save the page holds (the `rev` it was last sent), or null.
+ *   seat: the page's own id, made anew each time the game is loaded: the newest page to send moves plays, and one it
+ *   took over from (on another device: a newer tab is stopped by the browser itself) is answered 423, { elsewhere }.
  *   defer: runs what can be done after the answer (others' view of the player); by default at once, waited for.
  * @returns {Promise<{ status: number, body: object }>} body is { save, rev, results, now } or { error }; with `base`
  *   the save the server had, { save (no cards), cards: { put, drop }, rev, results, now }; for moves that
@@ -192,7 +194,7 @@ function clean(op) {
  *   results has one entry per move that was looked at: { result } or { error }. The first refused
  *   move stops the rest.
  */
-export async function play({ user, verified = false, ops, db, now, seed, base = null, defer = (f) => f() }) {
+export async function play({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {
     let listedNow = [];                  // (the Market's listings made in this request, until its save is written)
     let boughtNow = [];                  // (and the ones bought: put up again if it never is)
     let bidNow = [];                     // (and the bids made: undone if it never is)
@@ -223,6 +225,17 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         const before = printsOf(row.inline ? {} : row.data?.cards);
         let save = migrate(row.data);
         if (row.data?.v < OWN_COUNTS) save = await recount(save, user, db);
+        // one page plays at a time: a page not seen before takes over (save.seats.now), and one taken over from is
+        // refused, so that two devices cannot play on two copies of the game. (A page that says no seat, one from
+        // before, is let be.)
+        if (typeof seat === 'string' && SEAT.test(seat)) {
+            const seats = save.seats || { now: null, gone: [] };
+            if (seats.gone.includes(seat)) {
+                await db.unlock(user, now);
+                return { status: 423, body: { error: ELSEWHERE, elsewhere: true } };
+            }
+            if (seats.now !== seat) save.seats = { now: seat, gone: [seats.now, ...seats.gone].filter(Boolean).slice(0, SEATS_KEPT) };
+        }
         const ctx = { now, dateKey: dateKeyOf(now) };
         // time first: whatever the Farm did since the last request, by the server's clock
         // a move made: the save goes on from it, and it is counted
@@ -488,6 +501,10 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         throw e;
     }
 }
+
+const SEAT = /^[a-z0-9]{6,24}$/;
+const SEATS_KEPT = 12;                   // (pages taken over from, remembered: more devices than anybody has)
+const ELSEWHERE = 'Your game goes on on another device.';
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
