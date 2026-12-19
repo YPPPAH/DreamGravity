@@ -99,7 +99,7 @@ const MOVES = {
     claimLetter: ['at', 'kind', 'board'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm', 'at'],
-    smithReroll: ['uid'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
+    smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],

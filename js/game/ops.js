@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters, PRIZES_KEPT, CLAIMS_KEPT } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard, statKeys } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -1492,15 +1492,20 @@ function run(s, op, ctx) {
             if (!price) throw new Error('Only equipment is ground again.');
             const st = payState(s, price);
             if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(' and ')}.`);
+            // Forge Charms (op.charm): one for each of its stats, and no stat falls below what it was
+            const charms = op.charm === true ? statKeys(card.id).length : 0;
+            if (charms && heldOf(s, T.upgrade.charm) < charms) throw new Error(`It takes ${charms} ${CARDS[T.upgrade.charm].name}${charms === 1 ? '' : 's'}.`);
             s.coins -= price.coins;
             for (const n of st.needs) takeStack(s, n.id, n.need);
+            if (charms) takeStack(s, T.upgrade.charm, charms);
             const rng = makeRng(hashSeed(diceSeed(s, op), 'reroll', s.counters.reroll || 0));
             s.counters.reroll = (s.counters.reroll || 0) + 1;
             const from = { ...card.q };
-            card.q = mint(card.id, rng, card.n, card.at).q;
+            const rolled = mint(card.id, rng, card.n, card.at).q;
+            card.q = charms ? Object.fromEntries(Object.entries(rolled).map(([key, q]) => [key, Math.max(q, from[key] ?? 0)])) : rolled;
             const ix = s.index[card.id];                  // (the best of its kind held, as feeding keeps it)
             if (ix) ix.best = Math.max(ix.best, valueOf(card));
-            return { uid: op.uid, from, to: { ...card.q }, coins: price.coins };
+            return { uid: op.uid, from, to: { ...card.q }, coins: price.coins, ...(charms ? { charms } : {}) };
         }
         // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
         // T.smithy.smelt's pool with its rarity's odds: one, and one more for each of the heat game's `hits` (the player

@@ -2267,7 +2267,7 @@ async function walk(name) {
         cloud.db.saves[cloud.user.id].rev += 1;
         data.coins = Math.max(data.coins, 200000);
         data.player = { ...data.player, xp: Math.max(data.player?.xp || 0, playerXpFor(14)) };
-        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 10, ruby: 2, forge_charm: 1 };
+        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 10, ruby: 2, forge_charm: 4 };
         // two pieces of equipment to work on (the blacksmith sells none: its stands gave way to the crafting tables)
         const { mint } = await import('./js/game/cards.js');
         const { makeRng } = await import('./js/game/rng.js');
@@ -2296,6 +2296,19 @@ async function walk(name) {
     await shot('smithy-charm');
     await walkUp('grind');
     check(await page.locator('.smith-grid .card').count() >= 1, 'the grindstone should offer the equipment to grind');
+    // Forge Charms at the grindstone: one a stat, tapped on, and no stat falls
+    {
+        await page.locator('.smith-grid .card').first().click();
+        await page.locator('.smith .smith-charm').click({ timeout: 4000 }).catch(() => check(false, 'the grindstone should offer the Forge Charms'));
+        check(await page.locator('.smith-guard').count() === 1, 'tapped, it should say no stat will fall');
+        const held = await dg(`__dg.store.save.stacks.${'forge_charm'} || 0`);
+        await page.locator('.smith button', { hasText: 'Grind' }).click();
+        await page.waitForSelector('.smith-was', { timeout: 6000 }).catch(() => check(false, 'the grind should show the stats it had'));
+        const down = await page.locator('.smith-stats li.is-down').count(), left = await dg(`__dg.store.save.stacks.${'forge_charm'} || 0`);
+        const stats = await page.locator('.smith-stats li').count();
+        check(down === 0 && left === held - stats, `with the charms no stat should fall, one used a stat (${JSON.stringify({ down, held, left, stats })})`);
+        await shot('smithy-grind-charm');
+    }
     // the furnace: an equipment out of use smelted after a game at the fire (holding the heat here: it ends by itself),
     // materials out of it
     await page.evaluate(() => localStorage.setItem('dreamgravity.smeltgame', 'heat'));

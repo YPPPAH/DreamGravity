@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2fbab95f8c9474354134f003efa95be0ed198a8d355972cdddbd41d0cc7e2009","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"992eee3799bb4807c72e8a26568fdacc6199b9b00d1b70f6bb7c053a884e9d4b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -8335,15 +8335,19 @@ function run2(s, op, ctx) {
       if (!price) throw new Error("Only equipment is ground again.");
       const st = payState(s, price);
       if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(" and ")}.`);
+      const charms = op.charm === true ? statKeys(card.id).length : 0;
+      if (charms && heldOf(s, T.upgrade.charm) < charms) throw new Error(`It takes ${charms} ${CARDS[T.upgrade.charm].name}${charms === 1 ? "" : "s"}.`);
       s.coins -= price.coins;
       for (const n of st.needs) takeStack(s, n.id, n.need);
+      if (charms) takeStack(s, T.upgrade.charm, charms);
       const rng = makeRng(hashSeed(diceSeed(s, op), "reroll", s.counters.reroll || 0));
       s.counters.reroll = (s.counters.reroll || 0) + 1;
       const from = { ...card.q };
-      card.q = mint(card.id, rng, card.n, card.at).q;
+      const rolled = mint(card.id, rng, card.n, card.at).q;
+      card.q = charms ? Object.fromEntries(Object.entries(rolled).map(([key, q]) => [key, Math.max(q, from[key] ?? 0)])) : rolled;
       const ix = s.index[card.id];
       if (ix) ix.best = Math.max(ix.best, valueOf(card));
-      return { uid: op.uid, from, to: { ...card.q }, coins: price.coins };
+      return { uid: op.uid, from, to: { ...card.q }, coins: price.coins, ...charms ? { charms } : {} };
     }
     // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
     // T.smithy.smelt's pool with its rarity's odds: one, and one more for each of the heat game's `hits` (the player
@@ -9336,7 +9340,7 @@ var MOVES = {
   claimLetter: ["at", "kind", "board"],
   seePlace: ["place"],
   upgrade: ["uid", "charm", "at"],
-  smithReroll: ["uid"],
+  smithReroll: ["uid", "charm"],
   smithSmelt: ["uid", "hits"],
   jewelPolish: ["gem", "n"],
   jewelMake: ["item"],

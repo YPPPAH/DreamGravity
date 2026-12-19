@@ -39,6 +39,7 @@ export function createSmithy({ ui, store, world, onChange }) {
     let here = false;
     let talk = 0, shown = null, busy = false;
     let charm = false;                           // a Forge Charm to be used on the next strike
+    let guard = false;                           // Forge Charms on the next grind: one a stat, none falls
     const save = () => store.save;
     const gear = () => Object.values(save().cards).filter((c) => CARDS[c.id].kind === 'equipment')
         .sort((a, b) => upgradeOf(b) - upgradeOf(a) || qualityOf(b) - qualityOf(a) || (CARDS[a.id].name < CARDS[b.id].name ? -1 : 1));
@@ -131,6 +132,13 @@ export function createSmithy({ ui, store, world, onChange }) {
             return;
         }
         const price = rerollPrice(card), st = payState(s, price);
+        // Forge Charms: one for each stat, so that none falls below what it is (tapped to use them)
+        const charmsHeld = heldOf(s, T.upgrade.charm), charmsNeed = statKeys(card.id).length;
+        if (charmsHeld < charmsNeed) guard = false;
+        const guardChip = charmsHeld ? h('button', { type: 'button', class: `smith-pay smith-charm${guard ? ' is-on' : ''}${charmsHeld < charmsNeed ? ' is-short' : ''}`, 'aria-pressed': String(guard), disabled: charmsHeld < charmsNeed,
+            title: `${CARDS[T.upgrade.charm].name}: ${charmsNeed} used, and no stat falls (tap to use them)`, onClick: () => { guard = !guard; grind(uid, result); } },
+        pix(`assets/art/${T.upgrade.charm}.png`, '', 'smith-ore'), h('b', null, guard ? `${num(charmsHeld)}/${charmsNeed}` : num(charmsHeld)), h('i', null, `${charmsNeed} keep`)) : null;
+        const ok = st.ok && (!guard || charmsHeld >= charmsNeed);
         const stats = statKeys(card.id).map((key) => {
             const was = result?.from?.[key], q = card.q[key];
             const d = was === undefined ? 0 : q - was;
@@ -145,16 +153,17 @@ export function createSmithy({ ui, store, world, onChange }) {
                     h('p', { class: 'smith-step' }, 'Stat quality (0–100%)'),
                     h('ul', { class: 'smith-stats' }, stats),
                     h('div', { class: 'smith-pays' }, pay(s.coins, price.coins, icon('coin', ''), 'Coins'),
-                        ...st.needs.map((n) => pay(n.have, n.need, pix(`assets/art/${n.id}.png`, '', 'smith-ore'), CARDS[n.id].name))),
+                        ...st.needs.map((n) => pay(n.have, n.need, pix(`assets/art/${n.id}.png`, '', 'smith-ore'), CARDS[n.id].name)), guardChip),
+                    guard ? h('p', { class: 'smith-guard' }, 'No stat will fall.') : null,
                     h('div', { class: 'row' },
-                        button('Grind', () => regrind(uid), { cls: st.ok && !busy ? 'btn--go' : '', disabled: !st.ok || busy }),
+                        button('Grind', () => regrind(uid), { cls: ok && !busy ? 'btn--go' : '', disabled: !ok || busy }),
                         button('Back', () => grind()))))), 'grind');
     }
     async function regrind(uid) {
         if (busy) return;
         busy = true;
         world().setSprite('grind', 'grind', 50);                    // (the wheel spins fast while it grinds)
-        const [out] = await Promise.all([ui.ask({ type: 'smithReroll', uid }), wait(900)]);
+        const [out] = await Promise.all([ui.ask({ type: 'smithReroll', uid, ...(guard ? { charm: true } : {}) }), wait(900)]);
         world().setSprite('grind', 'grind', SMITHY.places.grind.ms);
         busy = false;
         if (here) grind(uid, out);
@@ -250,6 +259,7 @@ export function createSmithy({ ui, store, world, onChange }) {
             if (!yes) { clearInterval(talk); talk = 0; shown = null; }
             here = yes;
             charm = false;
+            guard = false;
             onChange();
         },
     };

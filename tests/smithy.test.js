@@ -24,6 +24,27 @@ const withGear = (s = rich()) => {
     return { s: { ...s, cards: { ...s.cards, [uid]: card } }, uid, id };
 };
 
+test('Forge Charms at the grindstone: one a stat, and no stat falls below what it was', () => {
+    let { s, uid } = withGear();
+    const keys = Object.keys(CARDS[s.cards[uid].id].base);
+    assert.throws(() => op(s, { type: 'smithReroll', uid, charm: true }), /Forge Charm/, 'none held');
+    s = { ...s, stacks: { ...s.stacks, [T.upgrade.charm]: keys.length * 6 } };
+    s.cards[uid] = { ...s.cards[uid], q: Object.fromEntries(keys.map((k) => [k, 60])) };
+    let fell = false;
+    for (let i = 0; i < 6; i++) {
+        const before = s.cards[uid].q, held = s.stacks[T.upgrade.charm];
+        const r = op(s, { type: 'smithReroll', uid, charm: true });
+        for (const k of keys) assert.ok(r.save.cards[uid].q[k] >= before[k], `${k}: ${before[k]} -> ${r.save.cards[uid].q[k]}`);
+        assert.equal(r.save.stacks[T.upgrade.charm] || 0, held - keys.length, 'one charm a stat');
+        assert.equal(r.result.charms, keys.length);
+        if (keys.some((k) => op(s, { type: 'smithReroll', uid }).save.cards[uid].q[k] < before[k])) fell = true;
+        s = r.save;
+    }
+    assert.ok(fell, 'without them, a stat can fall');
+    const short = { ...s, stacks: { ...s.stacks, [T.upgrade.charm]: keys.length - 1 } };
+    if (keys.length > 1) assert.throws(() => op(short, { type: 'smithReroll', uid, charm: true }), /takes/);
+});
+
 test('the blacksmith sells no equipment: its stands gave way to the crafting tables', () => {
     assert.throws(() => op(rich(), { type: 'smithBuy', item: 'torch' }));
 });
