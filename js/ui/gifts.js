@@ -44,7 +44,7 @@ export function createGifts({ ui, world, lobby, looks }) {
     let taking = false;
     let lying = [];                      // the gifts on the map now, [{ x, y }]: what the compass points to
     let needle = null;
-    let steerRaf = 0;
+    let steerRaf = 0, steerWait = 0;
 
     /** The gifts lying here now, on the map; and a wake-up for when the next one is due back. */
     function draw() {
@@ -60,21 +60,36 @@ export function createGifts({ ui, world, lobby, looks }) {
         }
         lying = looked ? list : [];
         world().setGifts(lying, tap);
+        if (lying.length && !steerRaf) restartSteer();
         clearTimeout(dueTimer);
         if (next < Infinity) dueTimer = setTimeout(draw, Math.min(next - t + 50, 2 ** 30));
     }
 
-    /** The compass arrow, each frame: round the hero, to the nearest gift (when the player holds the compass). */
+    /**
+     * The compass arrow, each frame: round the hero, to the nearest gift (when the player holds the compass).
+     * With no compass, the arrow turned off or no gift lying here, it looks again once a second instead of
+     * each frame: a page that asks for every frame keeps the graphics card awake for nothing.
+     */
+    function restartSteer() {
+        cancelAnimationFrame(steerRaf);
+        clearTimeout(steerWait);
+        steer();
+    }
     function steer() {
+        steerRaf = 0;
+        if (!scene) return;
+        if (!(lying.length && store.save?.items?.compass > 0 && compassOn())) {
+            if (needle) needle.style.display = 'none';
+            steerWait = setTimeout(steer, 1000);
+            return;
+        }
         steerRaf = requestAnimationFrame(steer);
         const w = world();
         const me = w.hero;
         let best = null, far = Infinity;
-        if (store.save?.items?.compass > 0 && compassOn()) {
-            for (const g of lying) {
-                const d = Math.hypot(g.x - me.x, g.y - me.y);
-                if (d < far) { far = d; best = g; }
-            }
+        for (const g of lying) {
+            const d = Math.hypot(g.x - me.x, g.y - me.y);
+            if (d < far) { far = d; best = g; }
         }
         if (!best || far < NEEDLE_NEAR) { if (needle) needle.style.display = 'none'; return; }
         if (!needle?.isConnected) {
@@ -156,11 +171,13 @@ export function createGifts({ ui, world, lobby, looks }) {
             looked = false;
             lying = [];
             cancelAnimationFrame(steerRaf);
+            clearTimeout(steerWait);
+            steerRaf = steerWait = 0;
             needle?.remove();
             needle = null;
             scene = eventAt(now()) && GIFT_SCENES.includes(id) ? id : null;
-            if (scene) steerRaf = requestAnimationFrame(steer);
             draw();
+            if (scene && !steerRaf) restartSteer();
             look();
         },
         /** Another player here took a gift: it is gone here too. */

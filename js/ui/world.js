@@ -78,6 +78,10 @@ function picture(src, frames = 1, ms = 0) {
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
  */
+/** The winter snow's three layers, far to near: a tile's width and height (px), and how long it takes to drift one
+ *  tile right and to fall one (ms; 0: no drift). Its pictures: tools/art/snowfall.py. */
+const SNOW = [[223, 241, 0, 10000], [283, 307, 20000, 6667], [353, 379, 20000, 6667]];
+
 export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
@@ -100,7 +104,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         pix(art(S.ground || 'ground'), '', 'world-ground'), ringEl, things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
-    const view = h('div', { class: 'worldview' }, world, crowd, snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }) : null);
+    const snowEl = snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }, ...SNOW.map((_, i) => h('i', { class: `snow-${i + 1}` }))) : null;
+    const view = h('div', { class: 'worldview' }, world, crowd, snowEl);
     if (S.tile) view.style.backgroundImage = `url('${art(S.tile)}')`;
     const box = h('div', { class: 'worldbox' }, view);
 
@@ -680,6 +685,24 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         world.style.transform = `translate3d(${-cx * k}px, ${-cy * k}px, 0)`;
         view.style.backgroundPosition = `${-cx * k}px ${-cy * k}px`;
     }
+    // ------------------------------------------------------------ the winter snow (css/forest.css .snowfall)
+    // Each tile is a layer of its own, moved whole: the graphics card only shifts it, nothing is painted again
+    // (a background sliding inside its box, the snow up to 0.47.4, had the whole screen painted every frame).
+    // Moved from here a whole pixel at a time, not by a CSS animation: a layer the browser moves by itself
+    // is drawn smeared, each flake over two pixels; one standing still between moves stays sharp.
+    let snowRaf = 0;
+    function snowStep(t) {
+        snowRaf = requestAnimationFrame(snowStep);
+        if (!snowEl.offsetParent) return;                       // (a menu is open over the world: no snow shown)
+        SNOW.forEach(([w, ht, xMs, yMs], i) => {
+            const el = snowEl.children[i];
+            const x = xMs ? Math.floor((t / xMs) * w) % w : 0, y = Math.floor((t / yMs) * ht) % ht;
+            const at = `translate(${x}px, ${y}px)`;
+            if (el.style.transform !== at) el.style.transform = at;
+        });
+    }
+    if (snowEl && !calm) snowRaf = requestAnimationFrame(snowStep);
+
     function resize() {
         const vw = box.clientWidth;
         const vh = view.clientHeight;
@@ -702,6 +725,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         // a framed part (a fight) comes as close as it fits
         if (focusBox) k = clamp(down(fit), least, most);
         world.style.setProperty('--k', String(k));
+        // the snow's layers start on a whole pixel of the screen: the world often does not (under a top bar
+        // 55.36 px high), and a layer of its own off by a part of a pixel shows each flake smeared over two
+        if (snowEl) {
+            const r = view.getBoundingClientRect();
+            const part = (x) => (Math.round(x * dpr) - x * dpr) / dpr;
+            snowEl.style.translate = `${part(r.x)}px ${part(r.y)}px`;
+        }
         for (const a of actors) draw(a);
         camera();
     }
@@ -1770,6 +1800,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             clearInterval(ringTimer);
             for (const a of actors) clearTimeout(a.saidTimer);
             if (raf) cancelAnimationFrame(raf);
+            if (snowRaf) cancelAnimationFrame(snowRaf);
             off.abort();
             watcher?.disconnect();
         },
