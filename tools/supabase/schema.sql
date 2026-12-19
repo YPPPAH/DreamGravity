@@ -1306,6 +1306,7 @@ create table if not exists public.feedback (
     hidden     boolean not null default false              -- (the player deleted the answer from their mailbox)
 );
 alter table public.feedback add column if not exists hidden boolean not null default false;   -- (for a table made before it)
+alter table public.feedback add column if not exists completed boolean not null default false;   -- (the owner did what it asked: 0.47.17)
 create index if not exists feedback_user on public.feedback (user_id, made_at desc);
 alter table public.feedback enable row level security;
 revoke all on public.feedback from anon, authenticated;
@@ -1359,11 +1360,13 @@ begin
         update public.feedback set reply = v_reply, replied_at = case when v_reply is null then null else p_now end, hidden = false where id = v_id;
     elsif p_do = 'done' then
         update public.feedback set done = coalesce((p_arg ->> 'done')::boolean, true) where id = v_id;
+    elsif p_do = 'completed' then
+        update public.feedback set completed = coalesce((p_arg ->> 'completed')::boolean, true) where id = v_id;
     elsif p_do = 'delete' then
         delete from public.feedback where id = v_id;
     end if;
     return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'text', x.body, 'info', x.info, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
-            'reply', x.reply, 'replied', floor(extract(epoch from x.replied_at) * 1000)::bigint, 'done', x.done, 'hidden', x.hidden,
+            'reply', x.reply, 'replied', floor(extract(epoch from x.replied_at) * 1000)::bigint, 'done', x.done, 'completed', x.completed, 'hidden', x.hidden,
             'seed', s.data -> 'seed', 'profile', s.data -> 'profile', 'level', s.data #> '{player,xp}') order by x.id desc), '[]'::jsonb)
         from (select * from public.feedback order by id desc limit 300) x left join public.saves s on s.user_id = x.user_id);
 end $$;

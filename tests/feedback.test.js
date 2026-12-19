@@ -36,6 +36,9 @@ test('a message goes to the owner, is answered, and the answer comes back to its
     assert.equal((await g.admin({ do: 'reply', id: 1, reply: '' })).body.messages[0].reply, null, 'an empty answer takes it back');
     assert.equal((await g.admin({ do: 'done', id: 1, done: true })).body.messages[0].done, true);
     assert.equal((await g.admin({ do: 'done', id: 1, done: false })).body.messages[0].done, false);
+    assert.equal((await g.admin({ do: 'completed', id: 1, completed: true })).body.messages[0].completed, true, 'marked completed');
+    assert.equal((await g.admin({ do: 'completed', id: 1, completed: false })).body.messages[0].completed, false);
+    assert.equal((await g.admin({ do: 'list' })).body.messages[0].completed, false, 'never completed: false, not missing');
     assert.deepEqual((await g.admin({ do: 'delete', id: 1 })).body.messages, []);
 });
 
@@ -85,12 +88,25 @@ test('the stats page shows each message with who sent it, from where, and a box 
     await g.player('ana', { type: 'feedbackSend', kind: 'idea', text: 'Duels <b>please</b>' });
     await g.admin({ do: 'reply', id: 1, reply: 'Fixed.' });
     msgState.got = (await g.admin({ do: 'list' })).body;
-    for (const [show, n] of [['open', 1], ['answered', 1], ['all', 2], ['away', 0]]) {
-        msgState.show = show;
-        const html = msgList();
-        assert.ok(!/undefined|NaN|\[object/.test(html), show);
-        assert.equal((html.match(/<article/g) || []).length, n, show);
-    }
+    const counts = async (want) => {
+        msgState.got = (await g.admin({ do: 'list' })).body;
+        for (const [show, n] of Object.entries(want)) {
+            msgState.show = show;
+            const html = msgList();
+            assert.ok(!/undefined|NaN|\[object/.test(html), show);
+            assert.equal((html.match(/<article/g) || []).length, n, show);
+        }
+    };
+    await counts({ open: 1, answered: 1, completed: 0, all: 2, away: 0 });
+    // completed: in its own tab only, put away or not
+    await g.admin({ do: 'completed', id: 1, completed: true });
+    await counts({ open: 1, answered: 0, completed: 1, all: 2, away: 0 });
+    await g.admin({ do: 'done', id: 1, done: true });
+    await counts({ open: 1, answered: 0, completed: 1, all: 2, away: 0 });
+    msgState.show = 'completed';
+    assert.match(msgList(), /Not completed/);
+    await g.admin({ do: 'completed', id: 1, completed: false });
+    await counts({ open: 1, answered: 0, completed: 0, all: 2, away: 1 });
     msgState.show = 'all';
     const html = msgList();
     assert.ok(html.includes('Duels &#60;b&#62;please&#60;/b&#62;'), 'what a player wrote is shown as text, never as the page');

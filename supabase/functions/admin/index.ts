@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3d0c49878dc8fd80051aadf8530d4528a38ebbce28b58727965fc9236af1f3f2","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"514864bbe6f7f7c6b96b008514d86d69336b7d48e70eb47916d9bf3451465f30","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3660,7 +3660,7 @@ async function adminFeedback({ user, verified, feedback, now, db }) {
   const what = feedback?.do;
   let data = {};
   if (what !== "list") {
-    if (!["reply", "done", "delete"].includes(what)) return { status: 400, body: { error: "Messages cannot do that." } };
+    if (!["reply", "done", "completed", "delete"].includes(what)) return { status: 400, body: { error: "Messages cannot do that." } };
     if (!Number.isSafeInteger(feedback.id)) return { status: 400, body: { error: "There is no such message." } };
     data = { id: feedback.id };
     if (what === "reply") {
@@ -3671,11 +3671,13 @@ async function adminFeedback({ user, verified, feedback, now, db }) {
       }
     }
     if (what === "done") data.done = feedback.done !== false;
+    if (what === "completed") data.completed = feedback.completed !== false;
   }
   const list = await db.feedbackAdmin(user, what, data, now);
   if (!list) return no;
   return { status: 200, body: { now, messages: list.map(({ seed, profile, level, ...m }) => ({
     ...m,
+    completed: m.completed === true,
     name: seed == null ? "A player who left" : profileOf({ seed, profile }).name,
     level: Number.isFinite(level) ? playerLevelInfo(level).level : null
   })) } };

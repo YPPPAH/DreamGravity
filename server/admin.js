@@ -100,14 +100,15 @@ export async function adminFeedback({ user, verified, feedback, now, db }) {
     const what = feedback?.do;
     let data = {};
     if (what !== 'list') {
-        if (!['reply', 'done', 'delete'].includes(what)) return { status: 400, body: { error: 'Messages cannot do that.' } };
+        if (!['reply', 'done', 'completed', 'delete'].includes(what)) return { status: 400, body: { error: 'Messages cannot do that.' } };
         if (!Number.isSafeInteger(feedback.id)) return { status: 400, body: { error: 'There is no such message.' } };
         data = { id: feedback.id };
         if (what === 'reply') { try { data.reply = cleanReply(feedback.reply); } catch (e) { return { status: 400, body: { error: e.message } }; } }
         if (what === 'done') data.done = feedback.done !== false;
+        if (what === 'completed') data.completed = feedback.completed !== false;
     }
     const list = await db.feedbackAdmin(user, what, data, now);
     if (!list) return no;
-    return { status: 200, body: { now, messages: list.map(({ seed, profile, level, ...m }) => ({ ...m, name: seed == null ? 'A player who left' : profileOf({ seed, profile }).name,
+    return { status: 200, body: { now, messages: list.map(({ seed, profile, level, ...m }) => ({ ...m, completed: m.completed === true, name: seed == null ? 'A player who left' : profileOf({ seed, profile }).name,
         level: Number.isFinite(level) ? playerLevelInfo(level).level : null })) } };
 }

@@ -200,7 +200,7 @@ dialog h4{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--gold)}dialo
 /* the players' messages (admin/feedback.js) */
 .msgs{display:grid;gap:12px;margin-top:12px}.amsg{padding:12px 14px;background:var(--panel)}.amsg.is-away{opacity:.7}
 .amsg .meta{margin:0 0 8px;font-size:14px;color:var(--soft)}.amsg .meta b{color:var(--text);font-weight:500}
-.amsg .tag{display:inline-block;padding:1px 7px;background:var(--line);color:var(--plain);font-size:13px}.amsg .k-bug{background:#7a2d2a}.amsg .k-idea{background:#2d5a7a}.amsg .k-balance{background:#6a5520}.amsg .k-feedback{background:#2f6a3a}
+.amsg .tag{display:inline-block;padding:1px 7px;background:var(--line);color:var(--plain);font-size:13px}.amsg .k-bug{background:#7a2d2a}.amsg .k-idea{background:#2d5a7a}.amsg .k-balance{background:#6a5520}.amsg .k-feedback{background:#2f6a3a}.amsg .k-completed{background:#3d7a3a;color:#fff}.amsg.is-completed{box-shadow:inset 3px 0 0 #5fbf5a}
 .amsg .text{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--plain)}.amsg .from{margin:8px 0 0;font-size:13px;color:var(--soft);overflow-wrap:anywhere}.amsg .answered{margin:8px 0 0;font-size:14px;color:#8ae89a}
 .amsg .reply{display:block;margin-top:10px;font-size:14px;color:var(--soft)}.amsg .reply textarea{display:block;width:100%;margin-top:6px;min-height:44px;padding:9px 12px;border:2px solid var(--hi);background:var(--line);color:var(--plain);font:inherit;resize:vertical}
 #main .bar .seg{flex-wrap:wrap}

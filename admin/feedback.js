@@ -4,8 +4,10 @@
 import { FEEDBACK, FEEDBACK_KINDS, cleanReply } from '../js/game/feedback.js';
 import { ago, empty, esc, num, pressed } from './view.js';
 
-const SHOWS = [['open', 'To answer'], ['answered', 'Answered'], ['away', 'Put away'], ['all', 'All']];
-const shows = (f, m) => (f === 'all' ? true : f === 'away' ? m.done : f === 'answered' ? !m.done && !!m.reply : !m.done && !m.reply);
+// (completed: what it asked for was done, a bug fixed or an idea in the game. It is under Completed whether or not it was put away)
+const SHOWS = [['open', 'To answer'], ['answered', 'Answered'], ['completed', 'Completed'], ['away', 'Put away'], ['all', 'All']];
+const shows = (f, m) => (f === 'all' ? true : f === 'completed' ? !!m.completed : m.completed ? false
+    : f === 'away' ? m.done : f === 'answered' ? !m.done && !!m.reply : !m.done && !m.reply);
 /** What the part draws from: the messages ({ now, messages }, null: not here yet), the filters, the answers being written. */
 export const msgState = { got: null, show: 'open', kind: 'all', drafts: {}, said: '', bad: false, busy: false };
 
@@ -34,14 +36,15 @@ export function msgList() {
         const draft = s.drafts[m.id] ?? m.reply ?? '';
         const info = m.info || {};
         const from = [info.v && `v${info.v}`, info.place, info.screen, info.ua && shortUa(info.ua)].filter(Boolean).map(esc).join(' · ');
-        return `<article class="amsg${m.done ? ' is-away' : ''}" data-id="${m.id}">
-        <p class="meta"><span class="tag k-${esc(m.kind)}">${esc(FEEDBACK_KINDS[m.kind]?.[0] || m.kind)}</span> <b>${esc(m.name)}</b>${m.level ? ` · level ${num(m.level)}` : ''} · ${esc(ago(m.at, got.now).toLowerCase())}</p>
+        return `<article class="amsg${m.done ? ' is-away' : ''}${m.completed ? ' is-completed' : ''}" data-id="${m.id}">
+        <p class="meta"><span class="tag k-${esc(m.kind)}">${esc(FEEDBACK_KINDS[m.kind]?.[0] || m.kind)}</span>${m.completed ? ' <span class="tag k-completed">Completed</span>' : ''} <b>${esc(m.name)}</b>${m.level ? ` · level ${num(m.level)}` : ''} · ${esc(ago(m.at, got.now).toLowerCase())}</p>
         <p class="text">${esc(m.text)}</p>
         ${from ? `<p class="from" title="${esc(info.ua || '')}">Sent from ${from}</p>` : ''}
         ${m.reply ? `<p class="answered">Answered ${esc(ago(m.replied, got.now).toLowerCase())}: ${m.hidden ? 'they read it and deleted it from their mailbox.' : 'it is in their mailbox.'}</p>` : ''}
         <label class="reply">Your answer<textarea rows="3" maxlength="${FEEDBACK.reply}" data-reply="${m.id}" placeholder="It goes to their mailbox.">${esc(draft)}</textarea></label>
         <div class="acts"><button type="button" class="btn go" data-msg="reply" data-n="${m.id}" ${s.busy ? 'disabled' : ''}>${m.reply ? 'Change the answer' : 'Send the answer'}</button>
         ${m.reply ? `<button type="button" class="btn" data-msg="unreply" data-n="${m.id}">Take the answer back</button>` : ''}
+        <button type="button" class="btn" data-msg="completed" data-n="${m.id}" data-to="${m.completed ? 'false' : 'true'}">${m.completed ? 'Not completed' : 'Completed'}</button>
         <button type="button" class="btn" data-msg="done" data-n="${m.id}" data-to="${m.done ? 'false' : 'true'}">${m.done ? 'Bring back' : 'Put away'}</button>
         <button type="button" class="btn" data-msg="ask-delete" data-n="${m.id}">Delete</button></div></article>`;
     }).join('')}</div>` : empty('None here.')}`;
@@ -82,6 +85,7 @@ export function msgButtons({ ask, draw, show, shut }) {
             if (await send({ do: 'reply', id: n, reply }, 'Sent. It is in their mailbox, and they get a notice.')) delete s.drafts[n];
         } else if (what === 'unreply') { if (await send({ do: 'reply', id: n, reply: '' }, 'Taken back from their mailbox.')) delete s.drafts[n]; }
         else if (what === 'done') send({ do: 'done', id: n, done: b.dataset.to === 'true' }, b.dataset.to === 'true' ? 'Put away.' : 'Brought back.');
+        else if (what === 'completed') send({ do: 'completed', id: n, completed: b.dataset.to === 'true' }, b.dataset.to === 'true' ? 'Marked completed.' : 'No longer completed.');
         else if (what === 'ask-delete') show(`<h3>Delete this message?</h3><p>${esc(s.got.messages.find((m) => m.id === n)?.text.slice(0, 200))}</p><p class="quiet">It goes for good, with your answer, from their mailbox too. This cannot be undone.</p><div class="acts"><button type="button" class="btn danger" data-msg="delete" data-n="${n}">Delete</button><button type="button" class="btn" data-shut>Keep it</button></div>`);
         else if (what === 'delete') { shut(); send({ do: 'delete', id: n }, 'Deleted.'); }
     });

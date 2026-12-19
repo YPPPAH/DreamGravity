@@ -162,3 +162,5 @@
 @media (prefers-reduced-motion: reduce) { .up-burst b, .up-rays i, .up-card--win, .up-card--fail { animation: none; } .up-rays { display: none; } }
 .xpline-up { display: flex; align-items: center; gap: 10px; }
 .xpline-up .xpline-lv { color: var(--gold); }
+/* (the upgrade chances: a column a rarity, so a little tighter to fit a phone) */
+.wiki-upgrades th, .wiki-upgrades td { padding-left: 4px; padding-right: 4px; }

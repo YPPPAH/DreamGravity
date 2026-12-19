@@ -103,7 +103,8 @@ export function createPetShop({ ui, store, world, onChange }) {
     function hush() { clearInterval(talk); talk = 0; shown = null; world().setPanel(null); }
     /** A panel that stays while the hero stands by `place`. */
     function panel(el, place) {
-        world().setPanel(el, hush);
+        // (the keeper's has no X: its X's put things back, and walking away shuts it)
+        world().setPanel(el, place === 'keeper' ? null : hush);
         shown = place === 'keeper' ? 'counter' : place;
         clearInterval(talk);
         const [x, y] = PETSHOP.places[place].spot;

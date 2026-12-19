@@ -84,7 +84,7 @@ function cardsTab() {
                 fact(icon('charm', ''), CARDS[T.upgrade.charm].name, big(`+${T.upgrade.charmPct}%`), 'chance, used up')),
             h('table', { class: 'wiki-table wiki-upgrades' },
                 // (the chance at the blacksmith's anvil, by the item's rarity: a rarer one is harder)
-                h('thead', null, h('tr', null, h('th', null, ''), UP_RARITIES.map((r) => h('th', null, RARITY[r].name)), h('th', null, icon('coin', 'Coins'), ' (Common)'))),
+                h('thead', null, h('tr', null, h('th', null, ''), UP_RARITIES.map((r) => h('th', null, RARITY[r].name)), h('th', { title: 'Coins, for a Common one' }, icon('coin', 'Coins, for a Common one')))),
                 h('tbody', null, Array.from({ length: T.upgrade.max }, (_, i) => i + 1).map((to) => h('tr', null,
                     h('td', null, `+${to}`), UP_RARITIES.map((r) => h('td', null, `${Math.round(upgradeChance(to, false, 'anvil', r))}%`)),
                     h('td', null, num(Math.round(T.upgrade.coins * to / 5) * 5))))))),

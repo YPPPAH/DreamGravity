@@ -208,6 +208,7 @@ export function memoryDb(store) {
             const m = db.feedback.find((x) => x.id === arg.id);
             if (what === 'reply' && m) { const r = String(arg.reply ?? '').trim(); m.reply = r || null; m.replied = r ? now : null; m.hidden = false; }
             if (what === 'done' && m) m.done = arg.done !== false;
+            if (what === 'completed' && m) m.completed = arg.completed !== false;
             if (what === 'delete') db.feedback = db.feedback.filter((x) => x !== m);
             if (what !== 'list') store.set(db);
             return db.feedback.slice().reverse().slice(0, 300).map(({ user: u, ...x }) => {
