@@ -81,6 +81,7 @@ function picture(src, frames = 1, ms = 0) {
 /** The winter snow's three layers, far to near: a tile's width and height (px), and how long it takes to drift one
  *  tile right and to fall one (ms; 0: no drift). Its pictures: tools/art/snowfall.py. */
 const SNOW = [[223, 241, 0, 10000], [283, 307, 20000, 6667], [353, 379, 20000, 6667]];
+const SNOW_FPS = 15;
 
 export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
@@ -688,12 +689,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     // ------------------------------------------------------------ the winter snow (css/forest.css .snowfall)
     // Each tile is a layer of its own, moved whole: the graphics card only shifts it, nothing is painted again
     // (a background sliding inside its box, the snow up to 0.47.4, had the whole screen painted every frame).
-    // Moved from here a whole pixel at a time, not by a CSS animation: a layer the browser moves by itself
-    // is drawn smeared, each flake over two pixels; one standing still between moves stays sharp.
-    let snowRaf = 0;
-    function snowStep(t) {
-        snowRaf = requestAnimationFrame(snowStep);
-        if (!snowEl.offsetParent) return;                       // (a menu is open over the world: no snow shown)
+    // Moved from here in whole pixels, not by a CSS animation: a layer the browser moves by itself is drawn
+    // smeared, each flake over two pixels; one standing still between moves stays sharp. And SNOW_FPS times
+    // a second, not each frame: each frame drawn has the graphics card lay every layer of the world again.
+    let snowTimer = 0;
+    function snowStep() {
+        snowTimer = setTimeout(snowStep, 1000 / SNOW_FPS);
+        if (document.hidden || !snowEl.offsetParent) return;    // (a menu is open over the world: no snow shown)
+        const t = performance.now();
         SNOW.forEach(([w, ht, xMs, yMs], i) => {
             const el = snowEl.children[i];
             const x = xMs ? Math.floor((t / xMs) * w) % w : 0, y = Math.floor((t / yMs) * ht) % ht;
@@ -701,7 +704,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (el.style.transform !== at) el.style.transform = at;
         });
     }
-    if (snowEl && !calm) snowRaf = requestAnimationFrame(snowStep);
+    if (snowEl && !calm) snowStep();
 
     function resize() {
         const vw = box.clientWidth;
@@ -1800,7 +1803,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             clearInterval(ringTimer);
             for (const a of actors) clearTimeout(a.saidTimer);
             if (raf) cancelAnimationFrame(raf);
-            if (snowRaf) cancelAnimationFrame(snowRaf);
+            clearTimeout(snowTimer);
             off.abort();
             watcher?.disconnect();
         },

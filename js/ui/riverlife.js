@@ -15,6 +15,16 @@ const SWIRL = 12;
 const DRIFTERS = 5;
 const DUCKS = 3;                                  // ducklings behind the mother
 const FORD = FLOW ? FLOW.stones.reduce((a, s) => a + s[1], 0) / FLOW.stones.length : 0;      // the stones' row
+// (FPS times a second, not every frame the screen could show: each frame drawn has the graphics card lay the
+// whole world again. The crests, swirls and drifters are drawn on one canvas, not each a thing of the page:
+// 130 things moved 60 times a second had the browser lay out and paint them, a quarter of its time)
+const FPS = 20;
+const LOOKS = {                                   // [colour, its shadow, the shadow's offset in art pixels]
+    crest: ['#d6f1fb', 'rgba(31, 95, 149, .55)', [1, 1]],
+    'is-leaf': ['#c98a2a', '#8a5a2a', [1, 0]],
+    'is-leaf2': ['#6fb04e', '#3f8540', [1, 0]],
+    'is-ice': ['#e4f6ff', '#86bfdc', [0, 1]],
+};
 
 export function createRiverLife({ world }) {
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,7 +32,9 @@ export function createRiverLife({ world }) {
     const MID = (FLOW.lanes.length - 1) / 2;
     // (on the water: just over the ground, under everything standing in the world)
     const WATER = { under: 1 };
-    let bits = [], fixed = [], raf = 0, last = 0, on = false, flockAt = 0;
+    let bits = [], fixed = [], timer = 0, last = 0, on = false, flockAt = 0;
+    let water = null, pen = null, offWater = null;                 // the canvas the water's bits are drawn on, over the water only
+    const [wx0, wx1] = (() => { const xs = FLOW.lanes.flat().map((p) => p[0]); return [Math.max(0, Math.floor(Math.min(...xs)) - 12), Math.min(RIVER.size[0], Math.ceil(Math.max(...xs)) + 12)]; })();
     const rnd = (a, b) => a + Math.random() * (b - a);
 
     /** Where a lane is across at height y. */
@@ -33,24 +45,34 @@ export function createRiverLife({ world }) {
     }
     const place = (el, x, y) => { el.style.setProperty('--x', Math.round(x)); el.style.setProperty('--y', Math.round(y)); };
 
+    // (a bit of the water: where it is now, in art pixels, and how it looks; drawn on the canvas by paint())
     /** A crest on a lane: it shows, rides the current a little way, and fades. */
     function crest(b = null) {
         const li = Math.floor(Math.random() * FLOW.lanes.length);
         const fast = 1 - .5 * Math.abs(li - MID) / MID;                    // the middle runs fastest
-        const el = b?.el || h('span', { class: 'rl-crest' });
-        el.style.setProperty('--w', String(2 + Math.floor(Math.random() * 4)));
-        if (!b) b = { el, off: world().pin([0, 0], el, WATER) };
-        return Object.assign(b, { kind: 'crest', lane: FLOW.lanes[li], y: rnd(top, bottom), side: rnd(-4, 4), speed: rnd(26, 40) * fast, age: 0, life: rnd(1400, 3200) });
+        return Object.assign(b || {}, { kind: 'crest', look: 'crest', w: 2 + Math.floor(Math.random() * 4), h: 1, x: 0, alpha: 0,
+            lane: FLOW.lanes[li], y: rnd(top, bottom), side: rnd(-4, 4), speed: rnd(26, 40) * fast, age: 0, life: rnd(1400, 3200) });
     }
     /** One of the pool's slow ring: round its middle, a little way out. */
     function swirl(i) {
-        const el = h('span', { class: 'rl-crest' });
-        el.style.setProperty('--w', String(2 + (i % 3)));
-        return { kind: 'swirl', el, off: world().pin([0, 0], el, WATER), a: i / SWIRL * Math.PI * 2, r: rnd(.25, .75), spin: rnd(.12, .22), age: rnd(0, 3000), life: rnd(2500, 4500) };
+        return { kind: 'swirl', look: 'crest', w: 2 + (i % 3), h: 1, x: 0, y: 0, alpha: 0, a: i / SWIRL * Math.PI * 2, r: rnd(.25, .75), spin: rnd(.12, .22), age: rnd(0, 3000), life: rnd(2500, 4500) };
     }
     function drifter() {
-        const el = h('span', { class: `rl-drift ${SEASON === 'winter' ? 'is-ice' : Math.random() < .5 ? 'is-leaf' : 'is-leaf2'}` });
-        return { kind: 'drift', el, off: world().pin([0, 0], el, WATER), lane: FLOW.lanes[1 + Math.floor(Math.random() * (FLOW.lanes.length - 2))], y: rnd(top, bottom), side: rnd(-3, 3), speed: rnd(12, 18), wob: rnd(0, 6.3) };
+        return { kind: 'drift', look: SEASON === 'winter' ? 'is-ice' : Math.random() < .5 ? 'is-leaf' : 'is-leaf2', w: 3, h: 2, x: 0, alpha: 1,
+            lane: FLOW.lanes[1 + Math.floor(Math.random() * (FLOW.lanes.length - 2))], y: rnd(top, bottom), side: rnd(-3, 3), speed: rnd(12, 18), wob: rnd(0, 6.3) };
+    }
+    /** The water's bits, as they are now, on the canvas (each centred where it is, in whole art pixels). */
+    function paint() {
+        pen.clearRect(0, 0, water.width, water.height);
+        for (const b of bits) {
+            if (!b.look || !(b.alpha > 0)) continue;
+            const [fill, shade, [sx, sy]] = LOOKS[b.look];
+            const x = Math.round(b.x - b.w / 2) - wx0, y = Math.round(b.y - b.h / 2);
+            pen.globalAlpha = b.alpha;
+            pen.fillStyle = shade; pen.fillRect(x + sx, y + sy, b.w, b.h);
+            pen.fillStyle = fill; pen.fillRect(x, y, b.w, b.h);
+        }
+        pen.globalAlpha = 1;
     }
 
     /** A picture that is a strip of frames, each w x h, run at `ms` a frame. */
@@ -122,52 +144,62 @@ export function createRiverLife({ world }) {
             b.age += dt;
             b.y += b.speed * dt / 1000;
             if (b.age > b.life || b.y > bottom) { crest(b); return; }
-            place(b.el, xAt(b.lane, b.y) + b.side, b.y);
+            b.x = xAt(b.lane, b.y) + b.side;
             const onStones = Math.abs(b.y - FORD) < 7;                     // (not over the stepping stones)
-            b.el.style.opacity = onStones ? '0' : (Math.sin(Math.PI * b.age / b.life) * .9).toFixed(2);
+            b.alpha = onStones ? 0 : Math.sin(Math.PI * b.age / b.life) * .9;
         } else if (b.kind === 'swirl') {
             const [cx, cy, rx, ry] = FLOW.pool;
             b.a += b.spin * dt / 1000;
             b.age += dt;
-            place(b.el, cx + Math.cos(b.a) * rx * b.r, cy + Math.sin(b.a) * ry * b.r);
-            b.el.style.opacity = (Math.abs(Math.sin(Math.PI * b.age / b.life)) * .75).toFixed(2);
+            b.x = cx + Math.cos(b.a) * rx * b.r;
+            b.y = cy + Math.sin(b.a) * ry * b.r;
+            b.alpha = Math.abs(Math.sin(Math.PI * b.age / b.life)) * .75;
         } else {
             b.y += b.speed * dt / 1000;
             if (Math.abs(b.y - FORD) < 7) b.y = FORD + 7;                  // (it slips past the stones)
             if (b.y > bottom) { b.y = top; b.lane = FLOW.lanes[1 + Math.floor(Math.random() * (FLOW.lanes.length - 2))]; }
-            place(b.el, xAt(b.lane, b.y) + b.side + Math.sin(t / 700 + b.wob) * 1.5, b.y);
+            b.x = xAt(b.lane, b.y) + b.side + Math.sin(t / 700 + b.wob) * 1.5;
         }
     }
 
-    function frame(t) {
-        const dt = Math.min(100, t - (last || t));
+    function frame() {
+        timer = setTimeout(frame, 1000 / FPS);
+        if (document.hidden) { last = 0; return; }
+        const t = performance.now();
+        const dt = Math.min(150, t - (last || t));
         last = t;
         for (const b of bits) step(b, dt, t);
         if (bits.some((b) => b.gone)) bits = bits.filter((b) => !b.gone);
         if (t >= flockAt) { bits.push(flock()); flockAt = t + rnd(15000, 35000); }
-        raf = requestAnimationFrame(frame);
+        paint();
     }
 
     function start() {
         if (on || calm || !FLOW) return;
         on = true;
         flockAt = performance.now() + rnd(4000, 12000);
+        water = h('canvas', { class: 'rl-water', width: wx1 - wx0, height: RIVER.size[1], 'aria-hidden': 'true',
+            style: { '--w': wx1 - wx0, '--h': RIVER.size[1] } });
+        pen = water.getContext('2d');
+        offWater = world().pin([wx0, 0], water, WATER);
         bits = [ducks(), ...Array.from({ length: CRESTS }, () => crest()), ...Array.from({ length: SWIRL }, (_, i) => swirl(i)), ...Array.from({ length: DRIFTERS }, drifter)];
         for (const b of bits) if (b.kind === 'crest') b.age = Math.random() * b.life;          // (not all coming up at once)
         // white water breaking below each stone and at the wheel's foot: a few pixels that flicker (css)
         fixed = [...FLOW.stones.map(([x, y]) => [x + 1, y + 6]), FLOW.wheel].map(([x, y], i) =>
             world().pin([x, y], h('span', { class: `rl-foam ${i === FLOW.stones.length ? 'is-wide' : ''}`.trim(), style: { animationDelay: `${-i * 170}ms` } }), WATER));
         last = 0;
-        raf = requestAnimationFrame(frame);
+        frame();
     }
 
     function stop() {
         if (!on) return;
         on = false;
-        cancelAnimationFrame(raf);
+        clearTimeout(timer);
         for (const b of bits) {
-            if (b.kind === 'ducks') { b.mum.off(); for (const k of b.kids) k.off(); } else if (b.kind === 'flock') { for (const k of b.birds) { k.off(); k.offS(); } } else b.off();
+            if (b.kind === 'ducks') { b.mum.off(); for (const k of b.kids) k.off(); } else if (b.kind === 'flock') { for (const k of b.birds) { k.off(); k.offS(); } }
         }
+        offWater?.();
+        water = pen = offWater = null;
         for (const off of fixed) off();
         bits = [];
         fixed = [];
