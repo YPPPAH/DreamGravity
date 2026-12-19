@@ -81,8 +81,8 @@ test('the rooms: a stand for everything that is sold, and nothing else; the door
     assert.deepEqual([CLOTHES.places.door.to, CLOTHES.places.backroom.to, CLOTHESBACK.places.door.to], ['plaza', 'clothesback', 'clothes']);
     for (const season of Object.values(PLAZA.seasons)) {
         const p = season.places.clothes;
-        assert.deepEqual([p.name, p.to, !!p.soon, !!p.site], ['Clothes shop', 'clothes', false, true]);
-        assert.ok(existsSync(asset(`plaza/${p.sprite}.png`)) && existsSync(asset(`plaza/${p.site}.png`)));
+        assert.deepEqual([p.name, p.to, !!p.soon, !!p.site], ['Clothes shop', 'clothes', false, false]);
+        assert.ok(existsSync(asset(`plaza/${p.sprite}.png`)));
     }
 });
 

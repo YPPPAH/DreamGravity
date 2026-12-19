@@ -58,8 +58,8 @@ HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
           (33, 104, False), (27, 168, True), (33, 232, False),
           (W - 79, 104, True), (W - 73, 168, False), (W - 79, 232, True))
 # The shops to come, in the houses' places (by the house's number). Each has two pictures in tools/art/shops
-# (drawn by hand, with a '-snow' twin): '<id>.png', the shop, and '<id>-cover.png', the building site it hides
-# behind until it opens. One that is not in OPENED shows its building site, and opens nothing yet (`soon`).
+# (drawn by hand, with a '-snow' twin): '<id>.png', the shop, and '<id>-cover.png', the building site it hid behind
+# till 0.47.8 (not used now: every shop shows itself, open or not). One that is not in OPENED opens nothing yet (`soon`).
 # HOUSES[1] stays a house: in winter it is the Event Shop.
 SITES = {0: 'museum', 2: 'casino', 3: 'petshop', 4: 'smithy', 5: 'jeweler', 6: 'clothes', 7: 'nightshop'}
 SHOP_NAMES = {'museum': 'Museum', 'casino': 'Casino', 'petshop': 'Pet shop', 'smithy': 'Blacksmith', 'jeweler': 'Jeweler',
@@ -67,13 +67,12 @@ SHOP_NAMES = {'museum': 'Museum', 'casino': 'Casino', 'petshop': 'Pet shop', 'sm
 OPENED = {'casino', 'nightshop', 'clothes', 'petshop', 'smithy', 'jeweler'}
 # a shop with another picture for the night (js/game/night.js): <id>-open[-snow].png in shops/, as `night` in its place
 AT_NIGHT = {'nightshop'}
-SITE_NAME = 'Building site'
 SHOPS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shops')
 
 
 def site_picture(sid, snow=False):
     tag = '-snow' if snow else ''
-    return load_png(os.path.join(SHOPS_DIR, f'{sid}{"" if sid in OPENED else "-cover"}{tag}.png'))
+    return load_png(os.path.join(SHOPS_DIR, f'{sid}{tag}.png'))
 
 
 def slot_box(i):
@@ -851,9 +850,9 @@ def scene(snow):
         if i in SITES:
             sid = SITES[i]
             (ax, ay, w, h), base = slot_box(i)
-            row = (sid, SHOP_NAMES[sid] if sid in OPENED else SITE_NAME, sid if sid in OPENED else f'{sid}-site', (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
+            row = (sid, SHOP_NAMES[sid], sid, (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
             places[sid] = placed(row, site_picture(sid, snow), row[2] + tag)
-            if snow and sid == 'casino':          # (Christmas lights under its eaves, painted in: until it opens, its building site shows, bare)
+            if snow and sid == 'casino':          # (Christmas lights under its eaves, painted in)
                 base_img = places[sid]['img']           # (two frames, lit by turns, as the Event Shop's)
                 places[sid].update(img=strip([xmas.paint_on(base_img, XMAS_CASINO, f) for f in (0, 1)]), frames=2, ms=700)
             if sid in OPENED and sid in AT_NIGHT:
@@ -861,13 +860,6 @@ def scene(snow):
                 if (night_pic.w, night_pic.h) != tuple(places[sid]['size']):
                     sys.exit(f'plaza: {sid}: its night picture must be the size of its day one')
                 places[sid].update(night=f'{sid}-open{tag}', night_img=night_pic)
-            if sid in OPENED:                       # until the player's level opens it, it stands behind its building site
-                cover = load_png(os.path.join(SHOPS_DIR, f'{sid}-cover{"-snow" if snow else ""}.png'))
-                if (cover.w, cover.h) != tuple(places[sid]['size']):
-                    # (a cover drawn bigger than its shop, as the casino's: the part where the shop stands)
-                    (x0, y0), (w, h) = fit(site_picture(sid, snow))[1], places[sid]['size']
-                    cover = crop(cover, x0, y0, x0 + w - 1, y0 + h - 1)
-                places[sid].update(site=f'{sid}-site{tag}', site_img=cover)
             continue
         prop(f'house-{i}{tag}', townhouse(*walls[(i * 3) % len(walls)], roofs[(i * 5) % len(roofs)], snow, mirrored), (x, y))
     for x, y in LAMPS:
@@ -996,8 +988,7 @@ HEADER = """\
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
 //             advent calendar); otherwise a fountain stands there, as a prop. In winter the top row's right
 //             house is the event's shop (`event`); the chest stands by the bottom left lamp in both.
-//             The other houses are shops to come: until one opens it stands behind a building site
-//             (a `soon` place named "Building site").
+//             The other houses are shops, each shown as itself; one not built inside yet is a `soon` place.
 //
 // Written by tools/art/build.py (tools/art/plaza.py), which also draws the pictures: change it there.
 """

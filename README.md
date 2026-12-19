@@ -83,9 +83,9 @@ signpost opens the map again, which leads back. `tools/art/plaza.py` draws it an
 level 10 and the casino at level 20 (see below); the Leaderboards and the Sell shop stand there and can be
 walked to, but open nothing yet (`soon` in the data).
 The other houses are shops to come (`SITES` in `tools/art/plaza.py`; their hand-drawn pictures in
-`tools/art/shops/`, each with a building site, `-cover`, and a winter twin). Until a shop is in `OPENED` it
-stands behind its building site, a `soon` place named "Building site" with no plate (the site's own sign
-says SOON).
+`tools/art/shops/`, each with a winter twin; the `-cover` building sites beside them are not used since
+0.47.8). Every shop stands as itself, open or not: one not in `OPENED` is a `soon` place (no plate; walked to,
+it says it is closed for now), one the player's level has not opened has a plate with that level.
 
 ### The Cave
 
@@ -412,8 +412,8 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
   Cave and the Library are indoors and stay as they are. The page checks every 15 seconds and says
   when night falls or day breaks.
 - **The night market** (the Plaza's right-hand row). It opens at player level 20 (`player.unlocks`):
-  till then it stays a building site like the shops to come (`site` in its place), with no level
-  plate and no light at night, and the server refuses its moves. Then it is a plain house with its
+  till then it stands as itself with a level plate, lit at night like the others, and the server refuses
+  its moves. It is a plain house with its
   shutters closed by day. At night the shutters open into a stall (`night` in its place: `nightshop-open[-snow]`). It sells 1 to 5
   (`count`, `countWeights`) of the things of `night.market.pool`, picked by weight from the night's name
   alone, so everybody sees the same. All are of the best and dear, one of each a player a night:
@@ -1028,8 +1028,8 @@ a newer client library into `assets/vendor/`.
 
 ### The casino
 
-A house in the Plaza's left-hand row (`OPENED` in `tools/art/plaza.py`), behind its building site till
-player level 20 (`site`, as the night market). Its door leads to two floors to walk around in
+A house in the Plaza's left-hand row (`OPENED` in `tools/art/plaza.py`), opened at player level 20 (as the
+night market; till then it stands with a level plate). Its door leads to two floors to walk around in
 (`js/data/casino.js`, `js/data/casinoup.js`, drawn by `tools/art/casinoroom.py`; stairs between them).
 
 - **Chips.** Bought and cashed at the cashier, 10 coins each both ways (`casino.chipCoins`); at most

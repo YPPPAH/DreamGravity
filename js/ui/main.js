@@ -304,11 +304,10 @@ function start(save, backend) {
     const makeWorld = (from = null, at = null) => createWorld({
         // (somebody who came through a door stands at that door, not where the others start)
         scene: { ...SCENES[sceneId], spawn: at || arrival(SCENES[sceneId], from) },
-        // a place that is not built yet can be walked to, and says so; a door leads to another place to walk around in
+        // a place that is not built yet can be walked to, and says it is closed; a door leads to another place to walk around in
         onVisit: (id, at) => {
             const p = SCENES[sceneId].places[id];
-            if (p?.soon || !featureOn(id)) ui.toast(`${p.name}: coming soon.`);       // (or switched off while it is built: js/data/features.js)
-            else if (id === 'nightshop' && !isOpen(store.save, id)) ui.toast('Building site: coming soon.');       // (the night market: its building site still, no level on it)
+            if (p?.soon || !featureOn(id)) ui.toast(`${p.name}: closed for now.`);       // (or switched off while it is built: js/data/features.js)
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (id === 'nightshop' && !isNight(now())) ui.toast(`Night market: opens at night, at ${clockAt(nightTurn(now()))} (in ${duration(nightTurn(now()) - now())}).`);
             else if (p?.to) {                                     // (a menu's sparkle goes when it opens: render)
@@ -349,7 +348,6 @@ function start(save, backend) {
         },
         snow: SEASON === 'winter' && outdoors(),          // (no snow falls indoors)
         night: outdoors() && isNight(now()),
-        shut: shutPlaces(),
         me: profileOf(store.save, now()),
         onAnimal: () => petCare.tap(),
     });
@@ -357,8 +355,6 @@ function start(save, backend) {
     // night falls and day comes on the maps outdoors (js/game/night.js: the same hours for everybody); the
     // world map, the Plaza's night market and its place's words go with it
     function outdoors() { return !INDOORS.includes(sceneId); }
-    /** The places of this map still behind their building site: the player's level has not opened them. */
-    function shutPlaces() { return Object.entries(SCENES[sceneId].places).filter(([id, p]) => p.site && !isOpen(store.save, id)).map(([id]) => id); }
     let nightWas = isNight(now());
     document.body.classList.toggle('is-night', nightWas);
     setInterval(() => {
@@ -657,7 +653,6 @@ function start(save, backend) {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
-        world.setShut(shutPlaces());          // (a shop the new level opens comes out from behind its building site)
         world.update(placesNow());
         cave.refresh();
         clothes.refresh();

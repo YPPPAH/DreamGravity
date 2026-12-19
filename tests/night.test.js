@@ -137,7 +137,10 @@ test('the save of version 21: what was bought at the night market, kept checked'
     validate(migrate(odd));
 });
 
-test('the night market opens at level 20: till then it stands behind its building site', () => {
+test('the night market opens at level 20, and stands in the Plaza as itself before then (no building site)', () => {
     assert.equal(T.player.unlocks.nightshop, 20);
-    for (const season of ['normal', 'winter']) assert.match(PLAZA.seasons[season].places.nightshop.site, /^nightshop-site/);
+    for (const season of ['normal', 'winter']) {
+        const p = PLAZA.seasons[season].places.nightshop;
+        assert.deepEqual([p.name, p.site, /^nightshop(-snow)?$/.test(p.sprite)], ['Night market', undefined, true]);
+    }
 });

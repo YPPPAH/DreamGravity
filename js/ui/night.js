@@ -65,13 +65,13 @@ const OWN = {
 const BULBED = /^(lights-[a-z-]+|tree|eventshop|nightshop-open|casino)$/;      // (lights-<place>: tools/art/xmas.py; the casino's painted in)
 const BULB = new Set(['ff4a4a', 'ffd24a', '5ae06a', '4aa8ff', 'ff5a5a', 'ffe84a', '6ad0ff', 'ff9ae0', 'ff6a8a', '7ad8ff', 'ff8a3a']);
 
-/** The things of a scene that are drawn, as they are at night (not those shut behind a building site). */
-const thingsOf = (scene, shut) => [...Object.entries(scene.places || {}).filter(([id]) => !shut.has(id)).map(([, p]) => p), ...(scene.props || [])];
+/** The things of a scene that are drawn, as they are at night. */
+const thingsOf = (scene) => [...Object.values(scene.places || {}), ...(scene.props || [])];
 
 /** The lights placed by hand of a scene: [x, y, r]. */
-export function lightsOf(scene, shut = new Set()) {
+export function lightsOf(scene) {
     const out = [];
-    for (const t of thingsOf(scene, shut)) {
+    for (const t of thingsOf(scene)) {
         const def = LIGHTS[nameOf(t.night || t.sprite)];
         for (const l of def ? [].concat(def) : []) out.push([t.at[0] + t.size[0] * l.x, t.at[1] + t.size[1] * l.y, l.r]);
     }
@@ -170,7 +170,7 @@ function pool(g, x, y, r, [cr, cg, cb], k = 1) {
  * `cover(figures)`: who may stand in front of what is lit, each { x, y, w, h (their box), z (their feet's y),
  * key (what they look like now), draw(g) (their picture, from 0, 0) }: the lights behind them do not show over them.
  */
-export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/${n}.png`) {
+export function nightLayer(scene, art = (n) => `assets/world/${n}.png`) {
     const [w, h] = scene.size;
     const canvas = (cls) => {
         const c = document.createElement('canvas');
@@ -233,14 +233,14 @@ export function nightLayer(scene, shut = new Set(), art = (n) => `assets/world/$
     }
     g.fillStyle = DARK;
     g.fillRect(0, 0, w, h);
-    for (const [x, y, r] of lightsOf(scene, shut)) pool(g, x, y, r, [255, 226, 180]);
-    for (const t of thingsOf(scene, shut)) {
+    for (const [x, y, r] of lightsOf(scene)) pool(g, x, y, r, [255, 226, 180]);
+    for (const t of thingsOf(scene)) {
         if (!FLAMES.has(nameOf(t.night || t.sprite))) continue;
         for (const l of [].concat(LIGHTS[nameOf(t.night || t.sprite)])) {
             pool(gf, t.at[0] + t.size[0] * l.x, t.at[1] + t.size[1] * l.y, l.r * 0.8, [255, 150, 60], 0.5);
         }
     }
-    for (const t of thingsOf(scene, shut)) {
+    for (const t of thingsOf(scene)) {
         const name = nameOf(t.night || t.sprite);
         const panes = BUILDING.test(name);
         const bulbs = BULBED.test(name);

@@ -11,8 +11,7 @@
 //             and its places and props. In winter the Christmas tree in the middle is a place (the
 //             advent calendar); otherwise a fountain stands there, as a prop. In winter the top row's right
 //             house is the event's shop (`event`); the chest stands by the bottom left lamp in both.
-//             The other houses are shops to come: until one opens it stands behind a building site
-//             (a `soon` place named "Building site").
+//             The other houses are shops, each shown as itself; one not built inside yet is a `soon` place.
 //
 // Written by tools/art/build.py (tools/art/plaza.py), which also draws the pictures: change it there.
 export const PLAZA = {
@@ -127,13 +126,13 @@ export const PLAZA = {
                 "ranks": {"name": "Leaderboards", "sprite": "board", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
                 "map": {"name": "Way out", "sprite": "exitmat", "at": [188, 307], "size": [24, 12], "base": 307, "spot": [200, 314], "face": "down", "label": [200, 306]},
                 "chest": {"name": "Chest", "sprite": "chest", "at": [118, 288], "size": [28, 20], "base": 307, "spot": [132, 314], "face": "up", "label": [132, 287], "open": "chest-open"},
-                "museum": {"name": "Building site", "sprite": "museum-site", "at": [86, 44], "size": [54, 54], "base": 97, "spot": [113, 106], "face": "up", "label": [113, 43], "soon": true},
-                "casino": {"name": "Casino", "sprite": "casino", "at": [28, 54], "size": [57, 106], "base": 159, "spot": [56, 165], "face": "up", "label": [56, 53], "to": "casino", "site": "casino-site"},
-                "petshop": {"name": "Pet shop", "sprite": "petshop", "at": [26, 166], "size": [48, 58], "base": 223, "spot": [50, 229], "face": "up", "label": [50, 165], "to": "petshop", "site": "petshop-site"},
-                "smithy": {"name": "Blacksmith", "sprite": "smithy", "at": [30, 227], "size": [53, 61], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 226], "to": "smithy", "site": "smithy-site"},
-                "jeweler": {"name": "Jeweler", "sprite": "jeweler", "at": [320, 102], "size": [48, 58], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 101], "to": "jeweler", "site": "jeweler-site"},
-                "clothes": {"name": "Clothes shop", "sprite": "clothes", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "to": "clothes", "site": "clothes-site"},
-                "nightshop": {"name": "Night market", "sprite": "nightshop", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open", "site": "nightshop-site"}
+                "museum": {"name": "Museum", "sprite": "museum", "at": [86, 44], "size": [54, 54], "base": 97, "spot": [113, 106], "face": "up", "label": [113, 43], "soon": true},
+                "casino": {"name": "Casino", "sprite": "casino", "at": [28, 54], "size": [57, 106], "base": 159, "spot": [56, 165], "face": "up", "label": [56, 53], "to": "casino"},
+                "petshop": {"name": "Pet shop", "sprite": "petshop", "at": [26, 166], "size": [48, 58], "base": 223, "spot": [50, 229], "face": "up", "label": [50, 165], "to": "petshop"},
+                "smithy": {"name": "Blacksmith", "sprite": "smithy", "at": [30, 227], "size": [53, 61], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 226], "to": "smithy"},
+                "jeweler": {"name": "Jeweler", "sprite": "jeweler", "at": [320, 102], "size": [48, 58], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 101], "to": "jeweler"},
+                "clothes": {"name": "Clothes shop", "sprite": "clothes", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "to": "clothes"},
+                "nightshop": {"name": "Night market", "sprite": "nightshop", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open"}
             },
             "props": [
                 {"sprite": "house-1", "at": [265, 42], "size": [44, 56], "base": 97},
@@ -174,14 +173,14 @@ export const PLAZA = {
                 "ranks": {"name": "Leaderboards", "sprite": "board-snow", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
                 "map": {"name": "Way out", "sprite": "exitmat-snow", "at": [188, 307], "size": [24, 12], "base": 307, "spot": [200, 314], "face": "down", "label": [200, 306]},
                 "chest": {"name": "Chest", "sprite": "chest-winter", "at": [118, 288], "size": [28, 20], "base": 307, "spot": [132, 314], "face": "up", "label": [132, 287], "open": "chest-open-winter"},
-                "museum": {"name": "Building site", "sprite": "museum-site-snow", "at": [86, 44], "size": [54, 54], "base": 97, "spot": [113, 106], "face": "up", "label": [113, 43], "soon": true},
+                "museum": {"name": "Museum", "sprite": "museum-snow", "at": [86, 44], "size": [54, 54], "base": 97, "spot": [113, 106], "face": "up", "label": [113, 43], "soon": true},
                 "event": {"name": "Event Shop", "sprite": "eventshop", "at": [264, 42], "size": [46, 58], "base": 99, "spot": [287, 110], "face": "up", "label": [287, 41], "frames": 2, "ms": 700},
-                "casino": {"name": "Casino", "sprite": "casino-snow", "at": [28, 54], "size": [57, 106], "base": 159, "spot": [56, 165], "face": "up", "label": [56, 53], "frames": 2, "ms": 700, "to": "casino", "site": "casino-site-snow"},
-                "petshop": {"name": "Pet shop", "sprite": "petshop-snow", "at": [26, 166], "size": [48, 58], "base": 223, "spot": [50, 229], "face": "up", "label": [50, 165], "to": "petshop", "site": "petshop-site-snow"},
-                "smithy": {"name": "Blacksmith", "sprite": "smithy-snow", "at": [30, 227], "size": [53, 61], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 226], "to": "smithy", "site": "smithy-site-snow"},
-                "jeweler": {"name": "Jeweler", "sprite": "jeweler-snow", "at": [320, 102], "size": [48, 58], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 101], "to": "jeweler", "site": "jeweler-site-snow"},
-                "clothes": {"name": "Clothes shop", "sprite": "clothes-snow", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "to": "clothes", "site": "clothes-site-snow"},
-                "nightshop": {"name": "Night market", "sprite": "nightshop-snow", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open-snow", "site": "nightshop-site-snow"},
+                "casino": {"name": "Casino", "sprite": "casino-snow", "at": [28, 54], "size": [57, 106], "base": 159, "spot": [56, 165], "face": "up", "label": [56, 53], "frames": 2, "ms": 700, "to": "casino"},
+                "petshop": {"name": "Pet shop", "sprite": "petshop-snow", "at": [26, 166], "size": [48, 58], "base": 223, "spot": [50, 229], "face": "up", "label": [50, 165], "to": "petshop"},
+                "smithy": {"name": "Blacksmith", "sprite": "smithy-snow", "at": [30, 227], "size": [53, 61], "base": 287, "spot": [56, 293], "face": "up", "label": [56, 226], "to": "smithy"},
+                "jeweler": {"name": "Jeweler", "sprite": "jeweler-snow", "at": [320, 102], "size": [48, 58], "base": 159, "spot": [344, 165], "face": "up", "label": [344, 101], "to": "jeweler"},
+                "clothes": {"name": "Clothes shop", "sprite": "clothes-snow", "at": [326, 166], "size": [48, 58], "base": 223, "spot": [350, 229], "face": "up", "label": [350, 165], "to": "clothes"},
+                "nightshop": {"name": "Night market", "sprite": "nightshop-snow", "at": [320, 230], "size": [48, 58], "base": 287, "spot": [344, 293], "face": "up", "label": [344, 229], "night": "nightshop-open-snow"},
                 "advent": {"name": "Advent", "sprite": "tree", "at": [177, 144], "size": [46, 72], "base": 215, "spot": [200, 228], "face": "up", "label": [200, 143], "frames": 2, "ms": 520}
             },
             "props": [

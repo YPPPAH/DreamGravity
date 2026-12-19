@@ -83,7 +83,7 @@ function picture(src, frames = 1, ms = 0) {
  *  tile right and to fall one (ms; 0: no drift). Its pictures: tools/art/snowfall.py. */
 const SNOW = [[223, 241, 0, 10000], [283, 307, 20000, 6667], [353, 379, 20000, 6667]];
 
-export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -122,28 +122,20 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     // ------------------------------------------------------------ night (outdoors: js/ui/night.js)
     let nightEl = null;                 // { layers, cover } (js/ui/night.js nightLayer)
     let nightOn = false;
-    let shut = new Set();               // places with a building site (`site`) that the player's level has not opened yet
-    /** The picture a place is drawn with now: its building site while shut, its night one at night, else its own. */
-    const lookOf = (id) => { const p = S.places[id]; return shut.has(id) && p.site ? p.site : nightOn && p.night ? p.night : p.sprite; };
+    /** The picture a place is drawn with now: its night one at night, else its own. */
+    const lookOf = (id) => { const p = S.places[id]; return nightOn && p.night ? p.night : p.sprite; };
     function redraw() {
         for (const id of Object.keys(S.places)) {
-            if (!places[id] || !(S.places[id].night || S.places[id].site)) continue;
+            if (!places[id] || !S.places[id].night) continue;
             const want = lookOf(id);
             if (places[id].sprite !== want) {
-                // (only its own picture may be a strip: a building site or a night picture is one frame)
+                // (only its own picture may be a strip: a night picture is one frame)
                 const p = S.places[id], f = want === p.sprite ? p.frames || 1 : 1;
                 places[id].frames = f;
                 places[id].img.style.width = f > 1 ? `${f * 100}%` : '';
                 places[id].img.style.animation = f > 1 ? `strip-run ${f * p.ms}ms steps(${f}) infinite` : 'none';
                 places[id].sprite = want;
                 places[id].img.src = art(want);
-            }
-            const name = shut.has(id) ? 'Building site' : S.places[id].name;
-            if (places[id].name !== name) {
-                places[id].name = name;
-                places[id].said = null;              // (update() says it again, with the name it has now)
-                places[id].btn.setAttribute('aria-label', name);
-                places[id].btn.dataset.name = name;
             }
         }
     }
@@ -152,23 +144,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         on = !!on;
         if (on === nightOn) return;
         nightOn = on;
-        if (on && !nightEl) { nightEl = nightLayer(S, shut, art); for (const c of nightEl.layers) world.insertBefore(c, labels); }
+        if (on && !nightEl) { nightEl = nightLayer(S, art); for (const c of nightEl.layers) world.insertBefore(c, labels); }
         if (nightEl) for (const c of nightEl.layers) c.hidden = !on;
         shade();
         view.classList.toggle('is-night', on);
-        redraw();
-    }
-    /** The places that stand behind their building site (ids), until the player's level opens them. */
-    function setShut(ids) {
-        const next = new Set(ids.filter((id) => S.places[id]?.site));
-        if ([...next].join() === [...shut].join()) return;
-        shut = next;
-        if (nightEl) {                          // (a shut stall gives no light)
-            const was = nightEl.layers;
-            nightEl = nightLayer(S, shut, art);
-            nightEl.layers.forEach((c, i) => { c.hidden = !nightOn; was[i].replaceWith(c); });
-            shade();
-        }
         redraw();
     }
     /** At night, whoever stands in front of lit windows and bulbs hides them: their pictures, as they are now. */
@@ -1571,7 +1550,6 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     resize();
-    setShut(shutAt);
     setNight(night);              // (as it is when the world is drawn: main.js keeps it up to date)
     setAnimal(hero, me.animal);   // (the pet following the player, if one does)
 
@@ -1787,7 +1765,6 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setAway(away) { rest(hero, away); },
         setPlayers,
         setNight,
-        setShut,
         get night() { return nightOn; },
         showMoment,
         say,

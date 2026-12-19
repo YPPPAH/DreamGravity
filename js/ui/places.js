@@ -100,8 +100,8 @@ export const PLACES = {
     market: { title: 'Market', screen: marketScreen },          // (the Plaza's stall)
 };
 
-const SOON = { status: 'Coming soon', plate: { name: true, text: 'Coming soon' } };
-const BUILDING = { status: 'Coming soon' };
+/** A place that opens nothing yet: no plate over it (the Plaza shows its buildings as they are, none "coming soon"). */
+const SOON = { status: 'Closed for now' };
 /** A place the player's level has not opened yet says the level it opens at. */
 const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
@@ -144,8 +144,7 @@ export function worldInfo(save) {
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
         library: { status: 'Go in' }, sell: SOON, market: marketInfo(save), ranks: SOON,
-        // the shops to come, behind their building sites (their signs say "soon": no plate)
-        museum: BUILDING,
+        museum: SOON,
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)
@@ -196,7 +195,7 @@ export function worldInfo(save) {
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
     Object.assign(info, casinoInfo(save), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
-    for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = id === 'nightshop' ? BUILDING : shut(id);       // (the night market: its building site till then, no level on it)
+    for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
     // a feature switched off while it is built (js/data/features.js): its place says so, and nothing more
     for (const id of Object.keys(info)) if (!featureOn(id)) info[id] = SOON;
     return info;

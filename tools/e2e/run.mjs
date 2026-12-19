@@ -1156,7 +1156,7 @@ async function walk(name) {
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
     const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare):not(.place-label--mark)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['leaderboards coming soon', 'level 20', 'sell shop coming soon'].join(' | '), `in the Plaza only the places that are not open yet should have a plate with words (the casino: the level it opens at) (${plates.map((p) => p.text).join(' | ')})`);
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['level 20', 'level 20'].join(' | '), `in the Plaza only the shops the player's level has not opened should have a plate with words, the level (the casino and the night market), and nothing should say "coming soon" (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
@@ -1168,22 +1168,23 @@ async function walk(name) {
     check(await seen(), 'the character should be on screen where it arrives');
     await toastGone().catch(() => {});
     await dg('__dg.world.visit("sell")');
-    await page.getByText('Sell shop: coming soon.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say so when walked to'));
+    await page.getByText('Sell shop: closed for now.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say it is closed when walked to'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     check(await seen(), 'the view should have gone with the character to the Sell shop');
     await toastGone().catch(() => {});
     await dg('__dg.world.visit("museum")');
-    await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'a shop behind its building site should say it is coming soon when walked to'));
+    check(/\/museum(-snow)?\.png$/.test(await page.locator('.place[data-place="museum"] img').getAttribute('src')), 'the museum should stand as itself, not behind a building site');
+    await page.getByText('Museum: closed for now.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the museum should say it is closed when walked to'));
     await toastGone().catch(() => {});
     await dg('__dg.world.visit("casino")');
     await page.getByText('Casino: opens at level 20.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the casino should say the level it opens at when walked to before it'));
     check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
     await toastGone().catch(() => {});
-    // the night market opens at level 20: until then it stands behind its building site like the shops to come
-    check(/nightshop-site(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')) && (await page.locator(".place[data-place=\"nightshop\"]").getAttribute("aria-label")).startsWith("Building site"),
-        `below level 20 the night market should be a building site (${await page.locator('.place[data-place="nightshop"] img').getAttribute('src')}, ${await page.locator('.place[data-place="nightshop"]').getAttribute('aria-label')})`);
+    // the night market opens at level 20: until then it stands as itself and says so, like the casino
+    check(/\/nightshop(-open)?(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')) && (await page.locator(".place[data-place=\"nightshop\"]").getAttribute("aria-label")).startsWith("Night market"),
+        `below level 20 the night market should stand as itself (${await page.locator('.place[data-place="nightshop"] img').getAttribute('src')}, ${await page.locator('.place[data-place="nightshop"]').getAttribute('aria-label')})`);
     await dg('__dg.world.visit("nightshop")');
-    await page.getByText('Building site: coming soon.').waitFor({ timeout: 8000 }).catch(() => check(false, 'and say it is coming soon when walked to'));
+    await page.getByText('Night market: opens at level 20.').waitFor({ timeout: 8000 }).catch(() => check(false, 'and say the level it opens at when walked to'));
     check(await page.locator('.placewrap').isHidden(), 'and open no menu');
     await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
@@ -2009,9 +2010,9 @@ async function walk(name) {
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'the night: the walk should get to the Plaza'));
     await clockTo(true);
     const noBanners = async () => { for (const x of await page.locator('.notice .notice-x').all()) await x.click().catch(() => {}); };
-    // below level 20 it stays a building site at night too, with no light of its own
+    // below level 20 it is lit at night as any other (shown always), and only says the level it opens at
     await page.waitForSelector('.worldview.is-night', { timeout: 5000 }).catch(() => {});
-    check(/nightshop-site(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')), 'at night below level 20 the night market should still be a building site');
+    check(/nightshop-open(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')), 'at night below level 20 the night market should stand lit, as itself');
     // level 20, given by the server: it opens
     await toastGone().catch(() => {});
     await page.evaluate(async () => {
