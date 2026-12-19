@@ -883,9 +883,6 @@ The page's files are public, and hold no numbers: the database itself gives them
   owner). `/admin.html?sample`: a made-up month of 14 players; `&fresh`: counted only since yesterday; `?stranger`,
   `?signedout`: what anybody else sees.
 
-[`tools/supabase/reset.sql`](tools/supabase/reset.sql) erases every save, card and number. It is for
-the one time the game moves to the server, never after.
-
 What is not covered: a player can still play their own battles as well as a computer could, and
 can see what their next pack will hold by reading their save. Neither gives them anything the
 rules would not.
