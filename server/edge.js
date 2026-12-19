@@ -105,8 +105,10 @@ function database(admin) {
             })) === true;
         },
         async boardSet(user, e) {
-            if (!e.fish) { must(await admin.from('fish_board').delete().eq('user_id', user)); return; }
-            must(await admin.from('fish_board').upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: new Date().toISOString() }));
+            // (a row: the day's numbers, fish 0 on a day with none, and those of all time, e_*)
+            if (!e.fish && !e.ever?.fish) { must(await admin.from('fish_board').delete().eq('user_id', user)); return; }
+            const ever = e.ever?.fish ? { e_best: e.ever.best, e_best_fish: e.ever.bestFish, e_fish: e.ever.fish, e_xp: e.ever.xp } : {};
+            must(await admin.from('fish_board').upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, ...ever, updated_at: new Date().toISOString() }));
         },
         async boardTop(user, n, day) {
             return must(await admin.rpc('fish_board_top', { p_user: user, p_n: n, p_day: day }));

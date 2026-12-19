@@ -1,7 +1,7 @@
 // The wardrobe: hair, skin, height and clothes to try on, free for everybody, and the hats, capes, tops, hairstyles, hair dyes,
 // boots and accessories that are the player's (the clothes shop sells them; the crown comes with the Sunken Crown treasure, and
 // what js/data/looks.js REWARDS lists is earned: those wear a gold border). What was bought is shown as it looks, on the player.
-// Opened from Settings, and at the shop's mirror, where the player's outfits are kept too (looks put on at once). What is tried
+// Opened at the clothes shop's mirror (Settings has no way to it since 0.47.9), where the player's outfits are kept too (looks put on at once). What is tried
 // on shows on the figure only; Save makes it the player's look (the setProfile move), for the others to see too.
 import { T } from '../../data/tuning.js';
 import { HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, HAT_NAMES, HAT_NEEDS, BODIES, DYES, ACCESSORIES, REWARDS, bootCloth, clothName } from '../../data/looks.js';

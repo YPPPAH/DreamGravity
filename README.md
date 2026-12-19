@@ -229,7 +229,10 @@ writes `js/data/lake.js`; the rules are `js/game/fishing.js`, the numbers `fishi
   catch (the heaviest fish caught that day: its weight goes in `fish_board.best`, in grams), most fish that day, fishing XP got that
   day. Players even on a tab share its place. At midnight each tab's first (all who share it) gets a
   Mutated Advanced Pack and 1,000 coins in a letter (`fish_board`, a row a player with its `day`, and
-  `fish_prizes` on the server; the save counts the day's catches in `fishing.today`).
+  `fish_prizes` on the server; the save counts the day's catches in `fishing.today`). Its **All time** switch
+  (since 0.47.9, no prizes) shows the same three tabs of all time: the heaviest fish ever and the fish got in all
+  (from the save's index: `everStats` in `js/game/fishing.js`), the fishing XP in all (`fish_board.e_*`; a row
+  stays while a player has any fish, its day's `fish` 0 on a day with none).
 - **Others**: everyone fishes in their own save; the others see you at your spot with the rod in hand.
 
 ### The River
@@ -362,7 +365,7 @@ each is also kept under the bell at the top right of the world for as long as wh
 
 ### Travelling merchants
 
-Now and then a merchant comes to the Plaza, the Forest or the Lake with a cart, stays 20 minutes and
+Now and then a merchant comes to the Plaza, the Forest, the Lake or the River with a cart, stays 20 minutes and
 trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data/tuning.js`, the page
 `js/ui/merchants.js` and `js/ui/screens/merchant.js`).
 

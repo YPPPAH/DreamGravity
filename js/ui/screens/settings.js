@@ -3,8 +3,6 @@ import { T } from '../../data/tuning.js';
 import { VERSION } from '../../data/version.js';
 import { profileOf } from '../../game/profile.js';
 import { h, button } from '../dom.js';
-import { heroPicture, wearing } from '../hero.js';
-import { openWardrobe } from './wardrobe.js';
 import { openChangelog } from './changelog.js';
 import { ACTIONS, SLOTS, bindings, bind, bindable, keyOf, keyName, resetKeys } from '../keys.js';
 import { hintsOn, setHints } from '../hints.js';
@@ -128,7 +126,6 @@ export function settingsScreen(ui) {
     const you = h('div', { class: 'panel' },
         h('h2', { class: 'head' }, 'You'),
         h('form', { class: 'row row--wrap', onSubmit: rename }, name, h('button', { type: 'submit', class: 'btn btn--go' }, 'Save')),
-        h('div', { class: 'you-look' }, h('span', { class: 'you-pic' }, heroPicture(wearing(mine.look, mine.hat))), button('Change look', () => openWardrobe(ui), { cls: 'look-btn' })),
         crowd);
 
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });

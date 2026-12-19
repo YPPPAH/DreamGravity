@@ -89,7 +89,7 @@ const stuck = (c) => {
 const everyPlayer = (c) => grid('players', { by: 'seen', first: 25, find: 'Find a player', list: c.p, text: (r) => r.name, cols: [
     { k: 'name', n: 'Name', show: (r) => who(c, r.i), by: (r) => r.name.toLowerCase() }, { k: 'level', n: 'Level', show: (r) => num(r.level) }, { k: 'stage', n: 'Stage', hide: true, show: (r) => num(r.stage) },
     { k: 'coins', n: 'Coins', show: (r) => num(r.coins) }, { k: 'fishing', n: 'Fishing', hide: true, show: (r) => num(r.fishing) }, { k: 'cards', n: 'Cards', hide: true, show: (r) => num(r.cards) },
-    { k: 'worth', n: 'Bag worth', hide: true, show: (r) => brief(r.worth) },
+    { k: 'worth', n: 'Bag worth', show: (r) => brief(r.worth) },          // (on a phone too: the owner looks for it there)
     { k: 'packs', n: 'Packs', hide: true, show: (r) => num(r.packs) }, { k: 'seen', n: 'Last seen', show: (r) => ago(r.seen, c.b.now) }] }) + '<p class="quiet">Press a name for everything about them.</p>';
 
 // ---- coins

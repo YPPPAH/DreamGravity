@@ -754,7 +754,8 @@ async function walk(name) {
         // that fight is still played to its end, with one side down, before the board takes up another.
         const firstNo = await page.evaluate(() => window.__fights[0].no);
         check(await page.evaluate((no) => document.querySelector('.farm-arena').dataset.fight === no, firstNo), 'the fight on the board should go on when the server answers in the middle of it');
-        await page.waitForFunction(() => document.querySelector('.farm-arena').dataset.ended === '1', null, { timeout: 45000 }).catch(() => check(false, 'the fight on the Farm\'s board should come to its end'));
+        await page.waitForFunction(() => document.querySelector('.farm-arena').dataset.ended === '1', null, { timeout: 45000 })
+            .catch(async () => check(false, `the fight on the Farm's board should come to its end (${await page.evaluate(() => JSON.stringify({ fights: window.__fights, arena: { ...document.querySelector('.farm-arena')?.dataset }, log: document.querySelector('.farm-arena .board-log')?.innerText, route: window.__dg.ui.route, farm: window.__dg.store.save.farm }))})`));
         const ending = await page.evaluate(() => ['mine', 'foe'].map((side) => { const u = [...document.querySelectorAll(`.farm-arena .unit--${side}`)]; return u.length > 0 && u.every((x) => x.classList.contains('is-down')); }));
         check(ending.filter(Boolean).length === 1, `at its end, one side of the fight should be down (${JSON.stringify(ending)})`);
         await shot('farm-fight-ended');
@@ -1806,7 +1807,7 @@ async function walk(name) {
         const fb = await page.evaluate(() => ({ tabs: [...document.querySelectorAll('.fishboard .seg-b')].map((b) => b.textContent).join(), guest: !!document.querySelector('.fb-guest'), prize: !!document.querySelector('.fb-prize .pack-img, .fb-prize img') }));
         const clock = await page.locator('.fb-daily').innerText();
         check(/^today · new in \d+ (h|min)/i.test(clock), `the leaderboard should say it is today's, and how long until a new one (${clock})`);
-        check(fb.tabs === 'Best catch,Most fish,Level' && fb.guest && fb.prize, `the fishing leaderboard should have three tabs, its prize, and tell a guest it is not on it (${JSON.stringify(fb)})`);
+        check(fb.tabs === 'Today,All time,Best catch,Most fish,Level' && fb.guest && fb.prize, `the fishing leaderboard should have Today and All time, three tabs, its prize, and tell a guest it is not on it (${JSON.stringify(fb)})`);
         await shot('lake-board');
         // the chest's Items: no selling there any more
         await page.evaluate(() => window.__dg.ui.go('chest/items'));
@@ -2139,7 +2140,8 @@ async function walk(name) {
     await page.waitForFunction(() => window.__dg.store.save.closet.includes('straw'), null, { timeout: 6000 }).catch(() => check(false, 'paying should make them the player\'s'));
     await dg('__dg.store.sync()');
     const bought = await dg('({ coins: __dg.store.save.coins, hat: __dg.store.save.hat, closet: __dg.store.save.closet })');
-    check(purse - bought.coins === due && bought.hat === 'straw' && bought.closet.includes('striped') && (await worn()).endsWith('.striped-straw'), `for their price, and they stay on (${JSON.stringify(bought)}, ${purse}, ${await worn()})`);
+    // (the Farm's coins come in with any move, a coin now and then: a price is in tens, so a coin or two more is the Farm's)
+    check(Math.abs(purse - bought.coins - due) <= 2 && bought.hat === 'straw' && bought.closet.includes('striped') && (await worn()).endsWith('.striped-straw'), `for their price, and they stay on (${JSON.stringify(bought)}, ${purse}, ${await worn()})`);
     const strawTag = await page.locator('.place-label[data-place="hat_straw"]').evaluate((el) => [el.dataset.icon, el.innerText.trim()]);
     check(!strawTag[0] && !/\d|yours/i.test(strawTag[1]), `what is the player's has no tag on its stand (${strawTag})`);
     check(await page.locator('.place[data-place="hat_crown"]').count() === 0, 'the crown is not sold: it comes with the Sunken Crown');
@@ -2207,7 +2209,8 @@ async function walk(name) {
     await page.locator('.tailor button.btn--go').click();
     await page.waitForTimeout(400);
     const pets = await dg('JSON.stringify({ ...__dg.store.save.pets, coins: __dg.store.save.coins })').then(JSON.parse);
-    check(pets.have.bunny?.tag === 'xp' && pets.with === 'bunny' && pets.food.plain === 5 && petPurse - pets.coins === 16000, `and, paid, the bunny is theirs, the tag on it, the meals theirs (${JSON.stringify(pets)}, ${petPurse})`);
+    check(pets.have.bunny?.tag === 'xp' && pets.with === 'bunny' && pets.food.plain === 5 && Math.abs(petPurse - pets.coins - 16000) <= 2,          // (a coin or two of the Farm's, as at the tailor)
+    `and, paid, the bunny is theirs, the tag on it, the meals theirs (${JSON.stringify(pets)}, ${petPurse})`);
     await page.locator('.animal.is-mine').click();
     // it eats from a dish first (the meal it ate is what the pat brings by), then the pat: a hop, the gift rising
     await page.waitForSelector('.animal-dish', { timeout: 2000 }).catch(() => check(false, 'a pet fed should eat from a dish'));
@@ -2216,9 +2219,37 @@ async function walk(name) {
     check(cared.food.plain === 4 && cared.patDay && cared.have.bunny.fedAt > 0 && cared.have.bunny.meal === 'plain', `a tap on the pet should feed it and pat it (${JSON.stringify(cared)})`);
     await shot('petshop');
     await toastGone().catch(() => {});
+    // the pet's own menu (a right click, a long press): fed, it says so; hungry, the meals held, one chosen
+    await page.locator('.animal.is-mine').click({ button: 'right' });
+    await page.getByText(/is not hungry yet/).waitFor({ timeout: 3000 }).catch(() => check(false, 'a right click on a fed pet should say it is not hungry'));
+    await toastGone().catch(() => {});
+    const hungry = 24 * 3600 * 1000 + 60000;
+    await dg(`__dg.shiftClock(${hungry})`);
+    await page.locator('.animal.is-mine').click({ button: 'right' });
+    await page.waitForSelector('.pmenu .pmenu-item', { timeout: 3000 }).catch(() => check(false, 'a right click on a hungry pet should open its menu'));
+    const meals = await page.locator('.pmenu .pmenu-item').allInnerTexts();
+    check(meals.join().toLowerCase() === 'pet food (4)', `the pet's menu should offer the meals held (${meals})`);
+    await shot('pet-menu');
+    await page.locator('.pmenu .pmenu-item').first().click();
+    await page.waitForFunction(() => window.__dg.store.save.pets.food.plain === 3, null, { timeout: 4000 }).catch(() => check(false, 'a meal chosen in the pet\'s menu should feed it'));
+    await dg(`__dg.shiftClock(${-hungry})`);
+    await toastGone().catch(() => {});
     await dg('__dg.world.visit("door")');
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 12000 }).catch(() => check(false, 'the pet shop\'s door should lead back to the Plaza'));
     check((await dg('__dg.world.animal?.id')) === 'bunny', 'and the pet should follow out of it');
+    // a pet standing on something never keeps the player from it: a tap on it goes to what is under it (the Market's stall)
+    await page.waitForFunction(() => !window.__dg.world.hero.moving, null, { timeout: 8000 }).catch(() => {});
+    await page.evaluate(async () => {
+        const { PET_FRAME } = await import('./js/data/pets.js');
+        const m = (await import('./js/ui/scenes.js')).SCENES.plaza.places.market;
+        const el = document.querySelector('.animal.is-mine');
+        el.style.setProperty('--x', Math.round(m.at[0] + m.size[0] / 2 - PET_FRAME[0] / 2));
+        el.style.setProperty('--y', Math.round(m.at[1] + m.size[1] / 2 - PET_FRAME[1] / 2));
+        el.style.zIndex = '99999';
+    });
+    await page.locator('.animal.is-mine').click();
+    await page.waitForSelector('.placepanel[data-place="market"]', { timeout: 8000 }).catch(() => check(false, 'a tap on the pet standing on the Market\'s stall should go to the Market'));
+    await leave();
     }
     // ---- the blacksmith and the jeweler: rooms, no menu: a case walked up to goes in the basket, paid at the smith / the jeweler;
     // the anvil upgrades, the polishing wheel polishes (the player's level, coins, ores and gems put up first)
@@ -2605,13 +2636,14 @@ async function lobbyWalk() {
     check(await ben.page.evaluate(() => window.__dg.store.save.profile) === undefined, 'a name that cannot be shown should be refused');
     await ben.page.getByLabel('Your name').fill('  Zoë   B ');
     await ben.click('Save');
-    // the wardrobe: tried on there only, the player's look once saved
-    await ben.click('Change look');
+    check(!(await ben.page.getByText('Change look').count()), 'Settings should have no way to the wardrobe (the clothes shop\'s mirror has)');
+    // the wardrobe (the clothes shop's mirror's, opened here at once): tried on there only, the player's look once saved
+    await ben.page.evaluate(async () => (await import('./js/ui/screens/wardrobe.js')).openWardrobe(window.__dg.ui, { mirror: true }));
     for (const [part, id] of Object.entries({ hair: 'short', hairc: 'auburn', skin: 'tan', top: 'white', pants: 'black', cape: 'gold', body: 'tall' })) await ben.page.locator(`.wardrobe [data-part="${part}"][data-pick="${id}"]`).click();
     check(await ben.page.evaluate(() => window.__dg.store.save.profile.look) !== NEW_LOOK && await ben.page.locator('.wr-stage .actor-sheet').first().getAttribute('data-look') === NEW_LOOK, 'what is tried on should show in the wardrobe only');
     await shoot(ben.page, 'lobby-02b-wardrobe');
     await ben.page.locator('.wardrobe .wr-foot .btn--go').click();
-    await ben.page.waitForSelector(`.you-pic .actor-sheet[data-look="${NEW_LOOK}"]`);
+    await ben.page.waitForFunction((look) => window.__dg.store.save.profile?.look === look, NEW_LOOK);
     await ben.page.waitForTimeout(250);
     await shoot(ben.page, 'lobby-03-settings');
     check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');

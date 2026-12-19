@@ -386,6 +386,12 @@ create table if not exists public.fish_board (
 alter table public.fish_board add column if not exists best_n int not null default 0;
 -- (0.28: the board starts anew each day (UTC): a row is a player's numbers of its `day` only)
 alter table public.fish_board add column if not exists day text not null default '';
+-- (0.47.9: the numbers of all time too, e_*: the heaviest fish ever and that fish, the fish got in all, the fishing
+-- XP in all; e_fish 0: none yet. A row stays while there are any: on a day with no fish its `fish` is 0)
+alter table public.fish_board add column if not exists e_best int not null default -1;
+alter table public.fish_board add column if not exists e_best_fish text;
+alter table public.fish_board add column if not exists e_fish int not null default 0;
+alter table public.fish_board add column if not exists e_xp bigint not null default 0;
 alter table public.fish_board enable row level security;
 revoke all on public.fish_board from anon, authenticated;
 grant select, insert, update, delete on public.fish_board to service_role;
@@ -408,13 +414,21 @@ alter table public.fish_prizes enable row level security;
 revoke all on public.fish_prize_days, public.fish_prizes from anon, authenticated;
 grant select, insert, update, delete on public.fish_prize_days, public.fish_prizes to service_role;
 
--- The first p_n rows of each tab of the day p_day ({ name, best, bestFish, bestN, fish, xp, me, k }: k its
--- place, rows even sharing one), and where p_user stands on each (null: not on it). (The orders are
--- js/game/fishing.js BOARDS.)
-drop function if exists public.fish_board_top(uuid, int);
-create or replace function public.fish_board_top(p_user uuid, p_n int, p_day text) returns jsonb
+-- One set of tabs: of the day p_day, or of all time (p_ever). The first p_n rows of each tab ({ name, best,
+-- bestFish, bestN, fish, xp, me, k }: k its place, rows even sharing one), and where p_user stands on each (null:
+-- not on it). (The orders are js/game/fishing.js BOARDS.)
+create or replace function public.fish_tabs(p_user uuid, p_n int, p_day text, p_ever boolean) returns jsonb
 language sql stable security definer set search_path = public as $$
-    with b as (select * from public.fish_board where day = p_day), r as (
+    with b as (
+        select user_id, name,
+               case when p_ever then e_best else best end as best,
+               case when p_ever then e_best_fish else best_fish end as best_fish,
+               case when p_ever then 0 else best_n end as best_n,
+               case when p_ever then e_fish else fish end as fish,
+               case when p_ever then e_xp else xp end as xp
+        from public.fish_board
+        where case when p_ever then e_fish > 0 else day = p_day and fish > 0 end
+    ), r as (
         select user_id, name, best, best_fish, best_n, fish, xp,
                row_number() over (order by best desc, best_n desc, user_id) as n_best,
                row_number() over (order by fish desc, best desc, best_n desc, user_id) as n_most,
@@ -433,6 +447,15 @@ language sql stable security definer set search_path = public as $$
         'mine', coalesce((select jsonb_build_object('best', k_best, 'most', k_most, 'mastery', k_mastery) from r where user_id = p_user),
                          '{"best": null, "most": null, "mastery": null}'::jsonb));
 $$;
+revoke all on function public.fish_tabs(uuid, int, text, boolean) from public, anon, authenticated;
+grant execute on function public.fish_tabs(uuid, int, text, boolean) to service_role;
+
+-- The day's tabs (as before 0.47.9, for a page of then), and `ever`: those of all time.
+drop function if exists public.fish_board_top(uuid, int);
+create or replace function public.fish_board_top(p_user uuid, p_n int, p_day text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select public.fish_tabs(p_user, p_n, p_day, false) || jsonb_build_object('ever', public.fish_tabs(p_user, p_n, p_day, true));
+$$;
 revoke all on function public.fish_board_top(uuid, int, text) from public, anon, authenticated;
 grant execute on function public.fish_board_top(uuid, int, text) to service_role;
 
@@ -448,17 +471,17 @@ begin
         -- the day decided: the last one before p_day that had players (a day nobody played skipped, so its day
         -- before still gets its prizes), and never one an earlier day already decided
         select max(b.day) into v_before from public.fish_board b
-            where b.day < p_day and b.day >= coalesce((select max(d.day) from public.fish_prize_days d where d.day < p_day), '');
+            where b.fish > 0 and b.day < p_day and b.day >= coalesce((select max(d.day) from public.fish_prize_days d where d.day < p_day), '');
         insert into public.fish_prizes (day, board, user_id, place)
             -- (the first three of each tab: rows even share a place)
             select p_day, 'best', user_id, k from (select user_id, rank() over (order by best desc, best_n desc) as k
-                from public.fish_board where day = v_before) x where k <= 3
+                from public.fish_board where day = v_before and fish > 0) x where k <= 3
             union all
             select p_day, 'most', user_id, k from (select user_id, rank() over (order by fish desc, best desc, best_n desc) as k
-                from public.fish_board where day = v_before) x where k <= 3
+                from public.fish_board where day = v_before and fish > 0) x where k <= 3
             union all
             select p_day, 'mastery', user_id, k from (select user_id, rank() over (order by xp desc) as k
-                from public.fish_board where day = v_before) x where k <= 3;
+                from public.fish_board where day = v_before and fish > 0) x where k <= 3;
     end if;
     return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place)) from public.fish_prizes
         where user_id = p_user and day <= p_day and day >= to_char(p_day::date - 30, 'YYYY-MM-DD')), '[]'::jsonb);

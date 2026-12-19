@@ -48,6 +48,8 @@
 .mr-pack .held-n { left: auto; right: 4px; top: 0; }
 /* the fishing leaderboard: tabs, the daily prize for the first, the rows (gold, silver, bronze), the player's own */
 .fishboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }       /* (held to the menu's width on a narrow phone) */
+/* Today or All time, over the tabs: a smaller switch (as the casino's board) */
+.fishboard .fb-when .seg-b { min-height: 28px; font-size: 12px; }
 .fb-prize { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); font: 700 14px/1 var(--read); }
 .fb-cup { font: 800 18px/1 var(--read); color: var(--gold); }
 .fb-prize.cb-prize { flex-wrap: wrap; gap: 6px 14px; }                   /* (#1, #2, #3 and their packs: css/casino.css colours the cups) */

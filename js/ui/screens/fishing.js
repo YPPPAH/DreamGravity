@@ -4,7 +4,7 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, kgText, fishOf, setKey, setOf } from '../../game/fishing.js';
+import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, everStats, kgText, fishOf, setKey, setOf } from '../../game/fishing.js';
 import { dateKey } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
@@ -214,7 +214,8 @@ function masteryRow(lv, level, label = '') {
 
 // ---------------------------------------------------------------- the fishing leaderboard
 // Asked of the server (`boardLook`) when opened and every little while it stays open; the last answer is
-// kept, so the menu is drawn at once the next time. Only players with a confirmed email are on it.
+// kept, so the menu is drawn at once the next time. Only players with a confirmed email are on it. Today (prizes)
+// or All time (no prizes: the heaviest fish ever, the fish got in all, the fishing XP in all).
 const BOARD_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Level' };
 const BOARD_MS = 30000;
 let board = { at: 0, data: null, asking: false, failed: false };
@@ -238,15 +239,15 @@ const baitLines = (b) => ['Bait', b.rare > 1 ? `Rare fish x${b.rare}` : null, b.
  * What a row of a tab shows on its right: the heaviest fish (its picture, its rarity, what it weighed),
  * how many fish, or the fishing XP in all.
  */
-function boardValue(tab, r) {
+function boardValue(tab, r, when = 'day') {
     if (tab === 'best') {
         const card = CARDS[r.bestFish];
         return card ? h('span', { class: 'fb-val' }, pix(`assets/art/${r.bestFish}.png`, card.name, 'fb-fish'),
             h('span', { class: 'odds-tag', style: { '--c': RARITY[card.rarity].colors.tag } }, RARITY[card.rarity].name),
-            h('span', { class: 'fb-kg', title: `The heaviest fish caught today: a ${card.name}` }, kgText(Math.max(0, r.best)))) : h('span', { class: 'fb-val' }, '-');
+            h('span', { class: 'fb-kg', title: `The heaviest fish caught ${when === 'ever' ? 'ever' : 'today'}: a ${card.name}` }, kgText(Math.max(0, r.best)))) : h('span', { class: 'fb-val' }, '-');
     }
     if (tab === 'most') return h('span', { class: 'fb-val fb-num' }, num(r.fish));
-    return h('span', { class: 'fb-val fb-num', title: 'Fishing XP got today' }, icon('fxp', 'Fishing XP'), ` ${num(r.xp)} XP`);
+    return h('span', { class: 'fb-val fb-num', title: when === 'ever' ? 'Fishing XP in all' : 'Fishing XP got today' }, icon('fxp', 'Fishing XP'), ` ${num(r.xp)} XP`);
 }
 
 /** "new in 5 h 12 min": the time to the next prize and a new board (midnight UTC), kept up to date while it is on screen. */
@@ -265,30 +266,39 @@ export function prizeClock() {
 export function fishBoardScreen(ui) {
     const s = ui.store.save;
     const tab = BOARD_TABS[ui.route[1]] ? ui.route[1] : 'best';
+    const when = ui.route[2] === 'ever' ? 'ever' : 'day';
     if (!board.asking && Date.now() - board.at > BOARD_MS) setTimeout(() => askBoard(ui), 0);
-    const d = board.data;
+    const all = board.data;
+    const d = when === 'ever' ? all?.ever : all;           // (`ever`: none from a server of before 0.47.9)
     // (k: the row's place; rows even share one)
     const row = (r, k) => h('div', { class: `fb-row ${k <= 3 ? `fb-${k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
-        h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), boardValue(tab, r));
+        h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), boardValue(tab, r, when));
     // (where the player stands: their row when on it; else why not)
     const mineAt = d?.mine?.[tab];
-    const me = !d ? null : !d.verified
+    const mine = when === 'ever' ? everStats(s) : dayStats(s, dateKey());
+    const me = !d ? null : !all.verified
         ? h('div', { class: 'fb-you fb-guest' }, h('span', null, 'Guests are not on it'), button('Add an email', () => ui.go('settings'), { cls: 'btn--go' }))
-        : mineAt ? (!d[tab].some((r) => r.me) ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...dayStats(s, dateKey()) }, mineAt)) : null)
-            : h('div', { class: 'fb-you' }, h('span', null, 'Catch a fish today to be on it'));
-    const seg = (id) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(`fishboard/${id}`) }, BOARD_TABS[id]);
+        : mineAt ? (!d[tab].some((r) => r.me) ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...mine }, mineAt)) : null)
+            : h('div', { class: 'fb-you' }, h('span', null, when === 'ever' ? 'Catch a fish to be on it' : 'Catch a fish today to be on it'));
+    const go = (t, w) => ui.go(`fishboard/${t}${w === 'ever' ? '/ever' : ''}`);
+    const seg = (id) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => go(id, when) }, BOARD_TABS[id]);
+    const whenB = (id, label) => h('button', { type: 'button', class: `seg-b ${when === id ? 'is-on' : ''}`, onClick: () => go(tab, id) }, label);
     return {
         el: h('section', { class: 'screen fishboard' },
+            h('div', { class: 'seg fb-when' }, whenB('day', 'Today'), whenB('ever', 'All time')),
             h('div', { class: 'seg' }, Object.keys(BOARD_TABS).map(seg)),
-            // the day's prizes, as a picture: #1, #2, #3 -> their pack (as the casino's board)
-            h('div', { class: 'fb-prize cb-prize', title: 'The first three when the day changes (midnight UTC): this, by letter (rows even share a place)' },
-                ...T.fishing.board.prizes.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
-                    ...Object.entries(p.packs || {}).map(([id, n]) => [packImg(id, 'fb-pack'), n > 1 ? `x${n}` : '']),
-                    p.coins ? [icon('coin', 'Coins'), ` ${num(p.coins)}`] : null)),
-                prizeClock()),
-            !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
-                : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))
-                    : h('p', { class: 'plain fb-wait' }, 'Nobody yet today.'),
+            // the day's prizes, as a picture: #1, #2, #3 -> their pack (as the casino's board); all time has none
+            when === 'day'
+                ? h('div', { class: 'fb-prize cb-prize', title: 'The first three when the day changes (midnight UTC): this, by letter (rows even share a place)' },
+                    ...T.fishing.board.prizes.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
+                        ...Object.entries(p.packs || {}).map(([id, n]) => [packImg(id, 'fb-pack'), n > 1 ? `x${n}` : '']),
+                        p.coins ? [icon('coin', 'Coins'), ` ${num(p.coins)}`] : null)),
+                    prizeClock())
+                : h('div', { class: 'fb-prize' }, h('span', { class: 'fb-daily' }, 'All time · no prizes')),
+            !all ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
+                : !d ? h('p', { class: 'plain fb-wait' }, 'All time is not there yet.')
+                    : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))
+                        : h('p', { class: 'plain fb-wait' }, when === 'ever' ? 'Nobody yet.' : 'Nobody yet today.'),
             me),
         onSync() {},                       // (what it shows comes from its own question, not the save)
     };

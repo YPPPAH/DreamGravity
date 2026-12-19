@@ -18,10 +18,6 @@
 .wr-hair[aria-pressed=true], .wr-colour[aria-pressed=true] { box-shadow: 0 0 0 3px var(--gold); }
 .wr-hair:focus-visible, .wr-colour:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .wr-foot { margin-top: 6px; }
-/* in Settings: the player as they look now, and the button that opens it */
-.you-look { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
-.you-look .heropic { --s: 2; }
-.you-pic { flex: none; padding: 0 8px 4px; background: #5fae4e; box-shadow: 0 0 0 2px var(--line), inset 0 -6px 0 #4a9a3a; }
 /* a hat: the top of the head, with more room; the height and the shop's tops and capes: the whole player */
 .wr-face--hat .heropic { margin-top: 0; }
 .wr-wholes { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); align-items: end; }

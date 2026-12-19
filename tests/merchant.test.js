@@ -174,6 +174,18 @@ test('trading: coins for a pack, fish for a pack, found materials for a rarer on
     assert.equal(Object.keys(f.stacks).filter((id) => CARDS[id].kind === 'fish').length, 0, 'the fish were given');
 });
 
+test('a merchant comes to the River too, at its spot, for a player whose fishing has opened the River', () => {
+    const v = findVisit('peddler', 'river');
+    assert.deepEqual(v.at, MERCHANT_SPOTS.river[0]);
+    const offer = offersOf(v, 6).find((o) => o.give.coins && !o.give.packs && !o.give.fish && !o.give.mat);
+    const s = newSave(6, BASE);
+    s.coins = 1e7;
+    s.player.xp = playerXpFor(40);
+    assert.throws(() => applyOp(s, { type: 'merchantTrade', visit: v.id, offer: offer.id }, ctxAt(v.start + 1000)), /River opens at fishing level/);
+    s.fishing.xp = 1e9;
+    assert.ok(applyOp(s, { type: 'merchantTrade', visit: v.id, offer: offer.id }, ctxAt(v.start + 1000)).save.coins < 1e7);
+});
+
 test('the save keeps the visit last traded with; an older save traded with none', () => {
     const s = newSave(5, BASE);
     assert.equal(s.merchant, null);

@@ -224,31 +224,37 @@ export function memoryDb(store) {
             return read().finds.filter((f) => f.at >= since).reverse().slice(0, 20);
         },
         // the fishing leaderboard: one row a player ({ day, name, best, bestFish, bestN, fish, xp }: their
-        // numbers of that day); none without a fish
+        // numbers of that day, fish 0 on a day with none; `ever`: those of all time); none without a fish ever
         async boardSet(user, e) {
             const db = read();
-            if (!e.fish) delete db.board[user];
-            else db.board[user] = { day: e.day, name: e.name, best: e.best, bestFish: e.bestFish, bestN: e.bestN || 0, fish: e.fish, xp: e.xp };
+            if (!e.fish && !e.ever?.fish) delete db.board[user];
+            else db.board[user] = { day: e.day, name: e.name, best: e.best, bestFish: e.bestFish, bestN: e.bestN || 0, fish: e.fish, xp: e.xp, ever: e.ever?.fish ? e.ever : db.board[user]?.ever || null };
             store.set(db);
         },
-        // the first n rows of each tab of `day` ({ ..., k: its place, rows even sharing one }), and where `user` stands
+        // the first n rows of each tab of `day` ({ ..., k: its place, rows even sharing one }), and where `user` stands;
+        // `ever`: the same of all time
         async boardTop(user, n, day) {
-            const rows = Object.entries(read().board).filter(([, r]) => r.day === day).map(([u, { day: _, ...r }]) => ({ user: u, bestN: 0, ...r }));
-            const out = { mine: {} };
-            for (const tab of Object.keys(BOARDS)) {
-                const ranked = boardRanks(rows, tab);
-                out[tab] = ranked.slice(0, n).map(({ user: u, ...r }) => ({ ...r, me: u === user }));
-                out.mine[tab] = ranked.find((r) => r.user === user)?.k ?? null;
-            }
-            return out;
+            const all = Object.entries(read().board);
+            const tabs = (rows) => {
+                const out = { mine: {} };
+                for (const tab of Object.keys(BOARDS)) {
+                    const ranked = boardRanks(rows, tab);
+                    out[tab] = ranked.slice(0, n).map(({ user: u, ...r }) => ({ ...r, me: u === user }));
+                    out.mine[tab] = ranked.find((r) => r.user === user)?.k ?? null;
+                }
+                return out;
+            };
+            const day_ = tabs(all.filter(([, r]) => r.day === day && r.fish > 0).map(([u, { day: _, ever: __, ...r }]) => ({ user: u, bestN: 0, ...r })));
+            const ever = tabs(all.filter(([, r]) => r.ever?.fish > 0).map(([u, r]) => ({ user: u, name: r.name, bestN: 0, ...r.ever })));
+            return { ...day_, ever };
         },
         // a day's first look decides who was first on each tab of the day before; a player is told the
         // prizes of theirs from the last 30 days (the save keeps which it was paid)
         async boardPrizes(user, day) {
             const db = read();
             if (!db.prizes[day]) {
-                const before = lastPlayed(Object.values(db.board).map((r) => r.day), Object.keys(db.prizes), day);
-                const rows = Object.entries(db.board).filter(([, r]) => r.day === before).map(([u, r]) => ({ user: u, ...r }));
+                const before = lastPlayed(Object.values(db.board).filter((r) => r.fish > 0).map((r) => r.day), Object.keys(db.prizes), day);
+                const rows = Object.entries(db.board).filter(([, r]) => r.day === before && r.fish > 0).map(([u, r]) => ({ user: u, ...r }));
                 // (the first three of each tab, [user, place]: rows even share a place)
                 db.prizes[day] = rows.length ? Object.fromEntries(Object.keys(BOARDS).map((tab) => [tab, boardRanks(rows, tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k])])) : {};
                 store.set(db);

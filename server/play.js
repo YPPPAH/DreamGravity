@@ -51,7 +51,7 @@ import { cleanFeedback } from '../js/game/feedback.js';
 import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION, startOver } from '../js/game/save.js';
 import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
-import { dayStats } from '../js/game/fishing.js';
+import { dayStats, everStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
 import { ALL_SLOTS, SHAKE_SCENES, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
@@ -86,7 +86,7 @@ const MOVES = {
     setting: ['key', 'value'],
     setProfile: ['name', 'look', 'hat'],
     clothesBuy: ['items'], outfitSave: ['slot', 'look', 'hat'], outfitBuy: [],
-    petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe', 'n', 'fish'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: [], petPat: [],
+    petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe', 'n', 'fish'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: ['meal'], petPat: [],
     forestBuddy: ['uid'],
     forestFight: ['spot', 'gen'],
     forestClaim: ['boss', 'attempt'],
@@ -275,7 +275,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             made({ type: 'marketGot', rows: owed });
             owedGiven = owed.map((r) => r.id);
         }
-        const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
+        const statsBefore = JSON.stringify([dayStats(save, ctx.dateKey), everStats(save)]);
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
         const otterBefore = JSON.stringify(otterRow(save, now));
         const results = [];
@@ -454,7 +454,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         bidNow = [];
         // What others see of this player, updated once the save is written: the player need not wait for it
         // (`defer`: the real server finishes it after the answer has gone).
-        const stats = dayStats(save, ctx.dateKey);
+        const stats = dayStats(save, ctx.dateKey), ever = everStats(save);
         const casino = casinoStats(save, ctx.dateKey);
         const otter = otterRow(save, now);
         const name = profileOf(save).name;
@@ -462,10 +462,10 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         const first = ops[0]?.type;                 // (a page can send any word here: only a move's name is counted)
         rec.took(performance.now() - t0, !ops.length ? 'none' : Object.hasOwn(MOVES, first) || LOOKS.has(first) ? first : 'other');
         await defer(async () => {
-            // on the day's leaderboard: what a confirmed player stands with today, when it changed (or once a day).
+            // on the leaderboard: what a confirmed player stands with today and of all time, when it changed (or once a day).
             // (Only once the day's prizes were looked for: yesterday's row decides them, and is not to go first.)
-            if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
-                await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats }));
+            if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify([stats, ever]) !== statsBefore)) {
+                await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats, ever }));
             }
             if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
                 await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));

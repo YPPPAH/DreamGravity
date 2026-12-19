@@ -151,6 +151,21 @@ export function dayStats(save, dateKey) {
         : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: t && t.d === dateKey ? t.xp : 0 };
 }
 
+/**
+ * The numbers of all time for the leaderboard's All time tabs (as dayStats): the heaviest fish ever (its kind's
+ * heaviest, as the index keeps it), the fish got in all (the index's counts) and the fishing XP in all.
+ */
+export function everStats(save) {
+    let best = -1, bestFish = null, fish = 0;
+    for (const id of FISH_IDS) {
+        const ix = save.index?.[id];
+        if (!ix?.n) continue;
+        fish += ix.n;
+        if ((ix.g || 0) > best) { best = ix.g || 0; bestFish = id; }
+    }
+    return { best: fish ? best : -1, bestFish, fish, xp: save.fishing?.xp || 0 };
+}
+
 /** Counts a catch in the day's numbers (save.fishing.today): a fish of `id` weighing `g` grams (id null: none), `xp` fishing XP. */
 export function countToday(save, dateKey, id, xp, g = 0) {
     const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, g: 0, bestFish: null, fish: 0, xp: 0 };

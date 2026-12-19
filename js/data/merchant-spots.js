@@ -6,4 +6,5 @@ export const MERCHANT_SPOTS = {
     plaza: [[174,274]],
     forest: [[590,970]],
     lake: [[90,242]],
+    river: [[158,742]],
 };

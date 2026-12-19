@@ -52,6 +52,8 @@ export async function openPage(browser, url, { width = 390, height = 844, scale 
     page.on('requestfailed', (r) => {
         // the stand-in lobby's event stream (tools/e2e/serve.mjs) is one long request that ends when the page is left: not a failure
         if (r.url().includes('/__lobby/listen') && r.failure()?.errorText === 'net::ERR_ABORTED') return;
+        // ... and a word to the others (a step, a move) still on its way when the walk reloads the page: cut off, not lost to the game
+        if (r.url().includes('/__lobby/say') && r.failure()?.errorText === 'net::ERR_ABORTED') return;
         // a picture swapped for another before it had loaded (a building site the level just opened) is let go: not a failure
         if (r.resourceType() === 'image' && r.failure()?.errorText === 'net::ERR_ABORTED') return;
         problems.push(`request failed: ${r.url()} ${r.failure()?.errorText ?? ''}`);

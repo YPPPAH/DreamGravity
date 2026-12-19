@@ -27,7 +27,7 @@ export const merchants = {
     arriveMs: 40 * 60 * 1000,
     stayMs: 20 * 60 * 1000,
     graceMs: 60 * 1000,              // a trade asked for just after it left still goes through
-    scenes: { plaza: 3, forest: 4, lake: 3 },        // (not the Outpost: no room there for a cart)
+    scenes: { plaza: 3, forest: 4, lake: 3, river: 3 },        // (not the Outpost: no room there for a cart)
     kinds: {
         peddler: { name: 'Pack Peddler', weight: 35, offers: 4 },
         fishmonger: { name: 'Fishmonger', weight: 25, offers: 4 },

@@ -308,6 +308,9 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     assert.deepEqual(look.best.map((r) => [r.fish, r.best, r.bestFish]), [[43, 2500, 'tench'], [90, 800, 'roach']]);
     assert.deepEqual(look.most.map((r) => r.fish), [90, 43]);
     assert.deepEqual(look.mastery.map((r) => r.xp), [900, 400]);
+    // all time: the fish got ever (the index's counts: the 9999 carp count there), the fishing XP in all
+    assert.deepEqual(look.ever.most.map((r) => r.fish), [9999, 9999]);
+    assert.deepEqual(look.ever.mine, { best: null, most: null, mastery: null });
     const mine = (await send('ana', [{ type: 'boardLook' }], NOW + DAY + 2000)).body.results[0].result;
     assert.deepEqual([mine.verified, mine.mine.most, mine.mine.mastery, mine.most[1].me, mine.most[0].me], [true, 2, 2, true, false]);
     // the next day: ben was first on Most fish and Mastery, second on Best catch: three prizes, by letter, once
@@ -335,6 +338,8 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     // and the new day's board starts empty: everybody from 0
     const fresh = (await send('ana', [{ type: 'boardLook' }], NOW + 2 * DAY + 2000)).body.results[0].result;
     assert.deepEqual([fresh.best, fresh.most, fresh.mastery, fresh.mine.most], [[], [], [], null]);
+    assert.equal(fresh.ever.most.length, 2, 'all time stays');
+    assert.ok(fresh.ever.mine.most >= 1);
     const again = structuredClone(value);
     again.saves.ben.data.fishing.boardDay = '';                // (even asked again that day: not paid twice)
     value = again;

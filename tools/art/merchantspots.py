@@ -20,7 +20,7 @@ from px import load_png
 W, H, FOOT = 39, 26, 8                   # the merchant's picture, and where in it the feet are (from the left)
 # the scenes a merchant comes to (the Outpost is too full for a cart), and how far from where the player
 # arrives its spot is at least
-SCENES = ('plaza', 'forest', 'lake')
+SCENES = ('plaza', 'forest', 'lake', 'river')
 FROM_ARRIVAL = 36
 
 

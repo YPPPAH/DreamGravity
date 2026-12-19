@@ -83,7 +83,7 @@ function picture(src, frames = 1, ms = 0) {
  *  tile right and to fall one (ms; 0: no drift). Its pictures: tools/art/snowfall.py. */
 const SNOW = [[223, 241, 0, 10000], [283, 307, 20000, 6667], [353, 379, 20000, 6667]];
 
-export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null, onAnimalMenu = () => {} }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -896,6 +896,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     // a right click (a long press on a phone) on a player: their menu (on the ground: nothing)
     view.addEventListener('contextmenu', (e) => {
         if (!active) return;
+        // (on the player's own pet: its menu, the food to give it)
+        if (e.target.closest?.('.animal.is-mine')) { e.preventDefault(); onAnimalMenu(e.clientX, e.clientY); return; }
         const [x, y] = pointOf(e);
         const who = playerAtPoint(x, y) || (Math.abs(x - hero.x) <= 7 && y >= hero.y - fh + 2 && y <= hero.y + 1 ? 'me' : null);
         if (!who) return;
@@ -1186,12 +1188,18 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const el = thing(mine ? 'button' : 'span', `animal${mine ? ' is-mine' : ''}`, [0, 0], [AW, AH], 0,
             mine ? { type: 'button', 'aria-label': `Your ${PETS[p.id].name}` } : { 'aria-hidden': 'true' });
         el.append(clip, mood);
-        // (a way out under the pet comes first: a pet sitting on the door must never keep the player in)
+        // (whatever is under the pet comes first: a way out, a place, a tree to shake, a gift, another player; the pet
+        // only when it stands on bare ground: a pet sitting on something must never keep the player from it)
         if (mine) el.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!active) return;
-            const under = placeAt(...pointOf(e));
-            if (under && (S.places[under].to || under === 'map')) visit(under); else onAnimal?.();
+            const below = document.elementsFromPoint(e.clientX, e.clientY).find((n) => !el.contains(n) && n.closest('button') && !n.closest('.place, .animal'))?.closest('button');
+            if (below) { below.click(); return; }
+            const [x, y] = pointOf(e);
+            const who = playerAtPoint(x, y);
+            if (who && onPlayer(who)) return;
+            const under = placeAt(x, y);
+            if (under) visit(under); else onAnimal?.();
         });
         things.append(el);
         const at = animalSpot(a);

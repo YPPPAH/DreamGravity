@@ -114,6 +114,16 @@ test('patted once a day: a gift of a material or a pack, the same on every scree
     assert.ok(kinds.has('material'));
 });
 
+test('a hungry pet eats the meal chosen for it, one the player has', () => {
+    let s = after(rich(), { type: 'petBuy', pet: 'bunny' }, { type: 'petFoodBuy', n: 2 });
+    s = { ...s, pets: { ...s.pets, food: { ...s.pets.food, honey_treat: 1, kibble: 3 } } };
+    const r = op(s, { type: 'petFeed', meal: 'kibble' });
+    assert.equal(r.result.meal, 'kibble', 'not the best: the one chosen');
+    assert.deepEqual(r.save.pets.food, { plain: 2, honey_treat: 1, kibble: 2 });
+    assert.throws(() => op(s, { type: 'petFeed', meal: 'berry_mash' }), /none of that food/);
+    assert.throws(() => op(s, { type: 'petFeed', meal: 'cake' }), /none of that food/);
+});
+
 test('a hungry pet eats the best meal there is, and the pat after it brings by what it ate', () => {
     let s = after(rich(), { type: 'petBuy', pet: 'bunny' }, { type: 'petFoodBuy', n: 2 });
     s = { ...s, pets: { ...s.pets, food: { ...s.pets.food, honey_treat: 1, kibble: 3 } } };

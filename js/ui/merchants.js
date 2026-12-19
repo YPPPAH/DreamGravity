@@ -5,13 +5,14 @@
 import { T } from '../data/tuning.js';
 import { merchantAt } from '../game/merchant.js';
 import { isOpen, unlockLevel } from '../game/player.js';
+import { riverOpen } from '../game/fishing.js';
 import { h, button, pix } from './dom.js';
 import { now } from './platform.js';
 
 const CHECK_MS = 5 * 1000;
 const SHOW_MS = 12 * 1000;
 const TOLD_KEY = 'dreamgravity.merchants';            // the visits told on this device (their numbers)
-const SCENE_NAMES = { outpost: 'the Outpost', plaza: 'the Plaza', forest: 'the Forest', lake: 'the Lake' };
+const SCENE_NAMES = { outpost: 'the Outpost', plaza: 'the Plaza', forest: 'the Forest', lake: 'the Lake', river: 'the River' };
 const LOCK = { forest: 'forest', lake: 'lake' };
 
 const told = () => { try { return new Set(JSON.parse(localStorage.getItem(TOLD_KEY) || '[]')); } catch { return new Set(); } };
@@ -32,7 +33,8 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
     let stopped = false;
 
     const minsLeft = (v) => Math.max(1, Math.ceil((v.end - now()) / 60000));
-    const reachable = (v) => !LOCK[v.scene] || isOpen(ui.store.save, LOCK[v.scene]);
+    // (the River opens with the fishing mastery, not a level)
+    const reachable = (v) => (v.scene === 'river' ? riverOpen(ui.store.save) : !LOCK[v.scene] || isOpen(ui.store.save, LOCK[v.scene]));
 
     function tell(v) {
         // kept with the other notices until the merchant moves on (js/ui/inbox.js)
@@ -45,7 +47,7 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
             h('span', { class: 'notice-text' },
                 h('b', null, v.name),
                 h('span', null, here ? `is here in ${SCENE_NAMES[v.scene]}!` : `was seen in ${SCENE_NAMES[v.scene]}.`),
-                h('span', { class: 'notice-time' }, reachable(v) ? `${minsLeft(v)} min left` : `${SCENE_NAMES[v.scene]} opens at level ${unlockLevel(LOCK[v.scene])}`)),
+                h('span', { class: 'notice-time' }, reachable(v) ? `${minsLeft(v)} min left` : v.scene === 'river' ? `the River opens at fishing level ${T.fishing.river.mastery}` : `${SCENE_NAMES[v.scene]} opens at level ${unlockLevel(LOCK[v.scene])}`)),
             !here && reachable(v) ? button('Go', () => { gone(); travel(v.scene); }, { cls: 'btn--go btn--big notice-go' }) : null,
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);

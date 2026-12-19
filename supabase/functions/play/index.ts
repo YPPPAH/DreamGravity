@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e3916abf05622b8a5645dbb7f39c5f74542c6b57344d70b4e954c9d98486c860","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"7f192d2d805f5dc11d55dce8ea6386779892e23c2a22f10cc59b2b1638a45b2b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -338,7 +338,7 @@ var merchants = {
   stayMs: 20 * 60 * 1e3,
   graceMs: 60 * 1e3,
   // a trade asked for just after it left still goes through
-  scenes: { plaza: 3, forest: 4, lake: 3 },
+  scenes: { plaza: 3, forest: 4, lake: 3, river: 3 },
   // (not the Outpost: no room there for a cart)
   kinds: {
     peddler: { name: "Pack Peddler", weight: 35, offers: 4 },
@@ -5005,6 +5005,19 @@ function dayStats(save, dateKey) {
   const t = save.fishing?.today;
   return t && t.d === dateKey && t.fish ? { best: t.g, bestFish: t.bestFish, bestN: 0, fish: t.fish, xp: t.xp } : { best: -1, bestFish: null, bestN: 0, fish: 0, xp: t && t.d === dateKey ? t.xp : 0 };
 }
+function everStats(save) {
+  let best = -1, bestFish = null, fish2 = 0;
+  for (const id of FISH_IDS) {
+    const ix = save.index?.[id];
+    if (!ix?.n) continue;
+    fish2 += ix.n;
+    if ((ix.g || 0) > best) {
+      best = ix.g || 0;
+      bestFish = id;
+    }
+  }
+  return { best: fish2 ? best : -1, bestFish, fish: fish2, xp: save.fishing?.xp || 0 };
+}
 function countToday(save, dateKey, id, xp, g = 0) {
   const t = save.fishing.today?.d === dateKey ? save.fishing.today : { d: dateKey, g: 0, bestFish: null, fish: 0, xp: 0 };
   t.xp += xp;
@@ -6572,7 +6585,8 @@ var bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 
 var MERCHANT_SPOTS = {
   plaza: [[174, 274]],
   forest: [[590, 970]],
-  lake: [[90, 242]]
+  lake: [[90, 242]],
+  river: [[158, 742]]
 };
 
 // js/game/merchant.js
@@ -8439,13 +8453,14 @@ function run2(s, op, ctx) {
       s.pets.have[op.pet].tag = op.tag;
       return { pet: op.pet, tag: op.tag };
     }
-    // A meal for the pet following the player, the best the player has (T.pets.meals): fed for T.pets.fedMs, a day more
+    // A meal for the pet following the player, the one chosen (`meal`) or else the best the player has (T.pets.meals): fed for T.pets.fedMs, a day more
     // towards being grown, and what it ate is what the day's pat brings by (T.pets.gift).
     case "petFeed": {
       const pet = following(s);
       if (!pet) throw new Error("No pet is with you.");
       if (isFed(s, pet, ctx.now)) throw new Error("It is not hungry yet.");
-      const meal = bestMeal(s);
+      if (op.meal != null && !(T.pets.meals.includes(op.meal) && (s.pets.food?.[op.meal] || 0) > 0)) throw new Error("You have none of that food.");
+      const meal = op.meal ?? bestMeal(s);
       if (!meal) throw new Error("You have no pet food.");
       const x = s.pets.have[pet], today = dateKeyAt(ctx.now);
       s.pets.food[meal] -= 1;
@@ -9304,7 +9319,7 @@ var MOVES = {
   petFoodMake: ["recipe", "n", "fish"],
   petFollow: ["pet"],
   petTag: ["pet", "tag"],
-  petFeed: [],
+  petFeed: ["meal"],
   petPat: [],
   forestBuddy: ["uid"],
   forestFight: ["spot", "gen"],
@@ -9491,7 +9506,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
       made2({ type: "marketGot", rows: owed });
       owedGiven = owed.map((r) => r.id);
     }
-    const statsBefore = JSON.stringify(dayStats(save, ctx.dateKey));
+    const statsBefore = JSON.stringify([dayStats(save, ctx.dateKey), everStats(save)]);
     const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
     const otterBefore = JSON.stringify(otterRow(save, now));
     const results = [];
@@ -9659,7 +9674,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     listedNow = [];
     boughtNow = [];
     bidNow = [];
-    const stats = dayStats(save, ctx.dateKey);
+    const stats = dayStats(save, ctx.dateKey), ever = everStats(save);
     const casino2 = casinoStats(save, ctx.dateKey);
     const otter = otterRow(save, now);
     const name = profileOf(save).name;
@@ -9667,8 +9682,8 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, d
     const first = ops[0]?.type;
     rec.took(performance.now() - t0, !ops.length ? "none" : Object.hasOwn(MOVES, first) || LOOKS.has(first) ? first : "other");
     await defer(async () => {
-      if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify(stats) !== statsBefore)) {
-        await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats }));
+      if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify([stats, ever]) !== statsBefore)) {
+        await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats, ever }));
       }
       if (verified && casino2.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino2) !== casinoBefore)) {
         await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
@@ -10101,11 +10116,12 @@ function database(admin) {
       })) === true;
     },
     async boardSet(user, e) {
-      if (!e.fish) {
+      if (!e.fish && !e.ever?.fish) {
         must(await admin.from("fish_board").delete().eq("user_id", user));
         return;
       }
-      must(await admin.from("fish_board").upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+      const ever = e.ever?.fish ? { e_best: e.ever.best, e_best_fish: e.ever.bestFish, e_fish: e.ever.fish, e_xp: e.ever.xp } : {};
+      must(await admin.from("fish_board").upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, ...ever, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
     },
     async boardTop(user, n, day) {
       return must(await admin.rpc("fish_board_top", { p_user: user, p_n: n, p_day: day }));

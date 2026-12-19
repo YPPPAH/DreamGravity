@@ -1615,13 +1615,15 @@ function run(s, op, ctx) {
             s.pets.have[op.pet].tag = op.tag;
             return { pet: op.pet, tag: op.tag };
         }
-        // A meal for the pet following the player, the best the player has (T.pets.meals): fed for T.pets.fedMs, a day more
+        // A meal for the pet following the player, the one chosen (`meal`) or else the best the player has (T.pets.meals): fed for T.pets.fedMs, a day more
         // towards being grown, and what it ate is what the day's pat brings by (T.pets.gift).
         case 'petFeed': {
             const pet = following(s);
             if (!pet) throw new Error('No pet is with you.');
             if (isFed(s, pet, ctx.now)) throw new Error('It is not hungry yet.');
-            const meal = bestMeal(s);
+            // (`meal`: the food the player chose, from the pet's menu; none: the best there is)
+            if (op.meal != null && !(T.pets.meals.includes(op.meal) && (s.pets.food?.[op.meal] || 0) > 0)) throw new Error('You have none of that food.');
+            const meal = op.meal ?? bestMeal(s);
             if (!meal) throw new Error('You have no pet food.');
             const x = s.pets.have[pet], today = dateKeyAt(ctx.now);
             s.pets.food[meal] -= 1;

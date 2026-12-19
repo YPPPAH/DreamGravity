@@ -350,6 +350,7 @@ function start(save, backend) {
         night: outdoors() && isNight(now()),
         me: profileOf(store.save, now()),
         onAnimal: () => petCare.tap(),
+        onAnimalMenu: (x, y) => petCare.menu(x, y),
     });
     let world = makeWorld(null, goOn?.xy);
     // night falls and day comes on the maps outdoors (js/game/night.js: the same hours for everybody); the

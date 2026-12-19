@@ -207,8 +207,9 @@
 .online-list { overflow-y: auto; overscroll-behavior: contain; padding: 6px; display: grid; gap: 4px; }
 .online-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: rgba(255, 255, 255, .05); }
 .online-row.is-me { box-shadow: inset 3px 0 0 var(--gold); }
-.online-face { flex: none; width: 32px; height: 36px; overflow: hidden; display: grid; place-items: start center; }
-.online-face .heropic { --s: 1.5; }
+/* (the whole player, hat to feet, not cut: twice the art's size, as a 1x screen would round 1.5 up to anyway) */
+.online-face { flex: none; width: 44px; display: flex; align-items: flex-end; justify-content: center; }
+.online-face .heropic { --s: 2; }
 .online-who { flex: 1; min-width: 0; display: grid; gap: 1px; font: 600 13px/1.25 var(--read); color: var(--plain); }
 .online-who b, .online-name { font: 700 14px/1.25 var(--read); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .online-name { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
