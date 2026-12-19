@@ -17,6 +17,7 @@ import { h, pix, icon, num, button } from './dom.js';
 import { packImg, packName } from './screens/packs.js';
 import { cardEl, gearEl } from './card.js';
 import { now } from './platform.js';
+import { every, TICK_MS } from './clock.js';
 import { gotCard } from '../game/cards.js';
 
 const RIVER = SCENES.river;
@@ -27,7 +28,7 @@ const GRID = RIVER ? makeGrid(RIVER) : null;
 const TREES = (RIVER?.props || []).filter((p) => /^(tree|fir)/.test(p.sprite)).map((p) => [p.at[0] + p.size[0] / 2, p.base]);
 // whether something standing in front of (x, y) would hide an otter lying there (its picture over the spot)
 const covered = (x, y) => (RIVER?.props || []).some((p) => p.base > y && x + 9 > p.at[0] && x - 9 < p.at[0] + p.size[0] && y - 10 < p.base && y > p.at[1]);
-const STEP_MS = 50;
+const STEP_MS = TICK_MS;
 const SPEED = 14;                                   // an otter's walk, art pixels a second
 const rand = ([lo, hi]) => lo + Math.random() * (hi - lo);
 // the beavers' calm pool by their dam (middle, radii) and where on the bank they go in and come out
@@ -64,7 +65,7 @@ export function createRiverThings({ ui, store, world, looks }) {
     let dig = null, digAt = -1;
     let digRaf = 0, digNeedle = null;      // the arrow by the hero's feet pointing to the X
     let otters = new Map();         // owner|skin -> the otter as it moves about (see otterActor)
-    let otterTick = 0;
+    let otterTick = null;           // (the otters and the beavers move on the shared beat, js/ui/clock.js)
     let others = [];                // the server's list: [{ name, rarity, skin, since, fullAt, me }]
     let settled = false;            // the otters drawn once since you came: one that turns up after is put to work now
     let gone = 0;
@@ -81,10 +82,10 @@ export function createRiverThings({ ui, store, world, looks }) {
         for (const o of otters.values()) o.off();
         otters.clear();
         settled = false;
-        clearInterval(otterTick); otterTick = 0;
+        otterTick?.(); otterTick = null;
         for (const b of beavers) b.off();
         beavers = [];
-        clearInterval(beaverTick); beaverTick = 0;
+        beaverTick?.(); beaverTick = null;
     };
 
     // ---- the fish run
@@ -253,8 +254,8 @@ export function createRiverThings({ ui, store, world, looks }) {
             else a.off();
         }
         if (here) settled = true;
-        if (otters.size && !otterTick) otterTick = setInterval(otterStep, STEP_MS);
-        if (!otters.size && otterTick) { clearInterval(otterTick); otterTick = 0; }
+        if (otters.size && !otterTick) otterTick = every(otterStep);
+        if (!otters.size && otterTick) { otterTick(); otterTick = null; }
     }
     /** Stopped: it walks back to the otters' house and goes in. */
     function goHome(a) {
@@ -348,7 +349,7 @@ export function createRiverThings({ ui, store, world, looks }) {
     }
     function otterStep() {
         if (!here) return;
-        if (!otters.size) { clearInterval(otterTick); otterTick = 0; return; }
+        if (!otters.size) { otterTick?.(); otterTick = null; return; }
         const t = now();
         for (const a of otters.values()) {
             if (a.key === 'me') {
@@ -464,7 +465,7 @@ export function createRiverThings({ ui, store, world, looks }) {
 
     // ---- the beavers (only for the eye): one swimming round the calm pool; one pottering about on the bank by
     // the dam, now and then slipping into the pool for a swim and climbing out again
-    let beavers = [], beaverTick = 0;
+    let beavers = [], beaverTick = null;
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // in the water: inside the pool (a little in from its edge)
     const inPool = ([x, y]) => ((x - POOL[0]) / POOL[2]) ** 2 + ((y - POOL[1]) / POOL[3]) ** 2 <= .9;
@@ -503,7 +504,7 @@ export function createRiverThings({ ui, store, world, looks }) {
             return b;
         };
         beavers = [mk('swim'), mk('land')];
-        beaverTick = setInterval(beaverStep, STEP_MS);
+        beaverTick = every(beaverStep);
     }
     function beaverStep() {
         if (!here) return;

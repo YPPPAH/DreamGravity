@@ -4,13 +4,12 @@
 // `pads`, the big lily pads. Each player sees their own fish and frog.
 import { SCENES, sceneArt } from './scenes.js';
 import { h } from './dom.js';
+import { every } from './clock.js';
 
 const LAKE = SCENES.lake;
 const LIFE = LAKE.life;
 const FISH = 6;
 const HOP_MS = 520;
-
-const FPS = 20;
 
 export function createLakeLife({ world }) {
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,7 +23,7 @@ export function createLakeLife({ world }) {
         return true;
     };
     const any = (list) => list[Math.floor(Math.random() * list.length)];
-    let fish = [], frog = null, timer = 0, last = 0, on = false, removers = [];
+    let fish = [], frog = null, timer = null, last = 0, on = false, removers = [];
 
     // (on the water: just over the ground, under everything standing in the world and under the page's own
     // things over it, the fishing buttons, the needle and the catch)
@@ -114,12 +113,10 @@ export function createLakeLife({ world }) {
         fr.hop = { from: fr.at, to, start: t, high: 6 + Math.hypot(to[0] - fr.at[0], to[1] - fr.at[1]) * .15 };
     }
 
-    // (FPS times a second, not every frame the screen could show: each frame drawn has the graphics card lay
+    // (on the shared beat, js/ui/clock.js, not every frame the screen could show: each frame drawn has the graphics card lay
     // the whole world again)
-    function frame() {
-        timer = setTimeout(frame, 1000 / FPS);
+    function frame(t) {
         if (document.hidden) { last = 0; return; }
-        const t = performance.now();
         const dt = Math.min(150, t - (last || t));
         last = t;
         for (const f of fish) moveFish(f, dt);
@@ -133,13 +130,14 @@ export function createLakeLife({ world }) {
         fish.forEach(aim);
         frog = newFrog();
         last = 0;
-        frame();
+        frame(performance.now());
+        timer = every(frame);
     }
 
     function stop() {
         if (!on) return;
         on = false;
-        clearTimeout(timer);
+        timer?.(); timer = null;
         for (const off of removers) off();
         removers = [];
         fish = [];

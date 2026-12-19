@@ -58,6 +58,7 @@ import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn } from '../data/features.js';
 import { cardMenu } from './cardmenu.js';
+import { keepCssInStep } from './clock.js';
 
 /** The mailbox with letters in it, for a notice (a strip of 4 frames). */
 const MAIL_PIC = `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`;
@@ -112,6 +113,7 @@ const sceneOpen = (save, id) => (id === 'river' ? riverOpen(save) : isOpen(save,
 let tabLost = false;
 
 async function boot() {
+    keepCssInStep();         // every looping animation on the one beat (js/ui/clock.js): fewer frames drawn
     // no right-click menu over the game (a misclick on a phone or a mouse should not pop it up); text boxes keep theirs
     document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); });
     await claimTab(() => {

@@ -7,6 +7,7 @@
 // player sees their own. Everything moves in whole art pixels.
 import { SCENES, SEASON } from './scenes.js';
 import { h } from './dom.js';
+import { every } from './clock.js';
 
 const RIVER = SCENES.river;
 const FLOW = RIVER?.flow;
@@ -15,10 +16,9 @@ const SWIRL = 12;
 const DRIFTERS = 5;
 const DUCKS = 3;                                  // ducklings behind the mother
 const FORD = FLOW ? FLOW.stones.reduce((a, s) => a + s[1], 0) / FLOW.stones.length : 0;      // the stones' row
-// (FPS times a second, not every frame the screen could show: each frame drawn has the graphics card lay the
+// (on the shared beat, js/ui/clock.js, not every frame the screen could show: each frame drawn has the graphics card lay the
 // whole world again. The crests, swirls and drifters are drawn on one canvas, not each a thing of the page:
 // 130 things moved 60 times a second had the browser lay out and paint them, a quarter of its time)
-const FPS = 20;
 const LOOKS = {                                   // [colour, its shadow, the shadow's offset in art pixels]
     crest: ['#d6f1fb', 'rgba(31, 95, 149, .55)', [1, 1]],
     'is-leaf': ['#c98a2a', '#8a5a2a', [1, 0]],
@@ -32,7 +32,7 @@ export function createRiverLife({ world }) {
     const MID = (FLOW.lanes.length - 1) / 2;
     // (on the water: just over the ground, under everything standing in the world)
     const WATER = { under: 1 };
-    let bits = [], fixed = [], timer = 0, last = 0, on = false, flockAt = 0;
+    let bits = [], fixed = [], timer = null, last = 0, on = false, flockAt = 0;
     let water = null, pen = null, offWater = null;                 // the canvas the water's bits are drawn on, over the water only
     const [wx0, wx1] = (() => { const xs = FLOW.lanes.flat().map((p) => p[0]); return [Math.max(0, Math.floor(Math.min(...xs)) - 12), Math.min(RIVER.size[0], Math.ceil(Math.max(...xs)) + 12)]; })();
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -162,10 +162,8 @@ export function createRiverLife({ world }) {
         }
     }
 
-    function frame() {
-        timer = setTimeout(frame, 1000 / FPS);
+    function frame(t) {
         if (document.hidden) { last = 0; return; }
-        const t = performance.now();
         const dt = Math.min(150, t - (last || t));
         last = t;
         for (const b of bits) step(b, dt, t);
@@ -188,13 +186,14 @@ export function createRiverLife({ world }) {
         fixed = [...FLOW.stones.map(([x, y]) => [x + 1, y + 6]), FLOW.wheel].map(([x, y], i) =>
             world().pin([x, y], h('span', { class: `rl-foam ${i === FLOW.stones.length ? 'is-wide' : ''}`.trim(), style: { animationDelay: `${-i * 170}ms` } }), WATER));
         last = 0;
-        frame();
+        frame(performance.now());
+        timer = every(frame);
     }
 
     function stop() {
         if (!on) return;
         on = false;
-        clearTimeout(timer);
+        timer?.(); timer = null;
         for (const b of bits) {
             if (b.kind === 'ducks') { b.mum.off(); for (const k of b.kids) k.off(); } else if (b.kind === 'flock') { for (const k of b.birds) { k.off(); k.offS(); } }
         }

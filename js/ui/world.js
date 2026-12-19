@@ -17,6 +17,7 @@ import { makeGrid, findPath, nearestOpen, nearestReachable } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
 import { nightLayer } from './night.js';
+import { every } from './clock.js';
 import { PETS, PET_FRAME, PET_FEET, PET_POSES, PET_VIEWS } from '../data/pets.js';
 import { readPetWord } from '../game/pets.js';
 import { petSheet, petFrame, petMark } from './pets.js';
@@ -81,7 +82,6 @@ function picture(src, frames = 1, ms = 0) {
 /** The winter snow's three layers, far to near: a tile's width and height (px), and how long it takes to drift one
  *  tile right and to fall one (ms; 0: no drift). Its pictures: tools/art/snowfall.py. */
 const SNOW = [[223, 241, 0, 10000], [283, 307, 20000, 6667], [353, 379, 20000, 6667]];
-const SNOW_FPS = 15;
 
 export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, shut: shutAt = [], me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
@@ -663,10 +663,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         last = performance.now();
         raf = requestAnimationFrame(loop);
     }
-    const idle = setInterval(() => {
+    // (on the shared beat, js/ui/clock.js: IDLE_MS on the whole, each frame a beat or so more or less)
+    let idleAt = performance.now();
+    const idle = every((t) => {
+        if (t - idleAt < IDLE_MS) return;
+        idleAt = t - idleAt > 2 * IDLE_MS ? t : idleAt + IDLE_MS;
         for (const a of actors) if (!a.moving && !a.away) { a.frame++; draw(a); }
         shade();
-    }, IDLE_MS);
+    });
 
     // ------------------------------------------------------------ the camera and the scale
     function axis(pos, viewSize, worldSize, c0, c1) {
@@ -690,13 +694,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     // Each tile is a layer of its own, moved whole: the graphics card only shifts it, nothing is painted again
     // (a background sliding inside its box, the snow up to 0.47.4, had the whole screen painted every frame).
     // Moved from here in whole pixels, not by a CSS animation: a layer the browser moves by itself is drawn
-    // smeared, each flake over two pixels; one standing still between moves stays sharp. And SNOW_FPS times
-    // a second, not each frame: each frame drawn has the graphics card lay every layer of the world again.
-    let snowTimer = 0;
-    function snowStep() {
-        snowTimer = setTimeout(snowStep, 1000 / SNOW_FPS);
+    // smeared, each flake over two pixels; one standing still between moves stays sharp. And on the shared beat
+    // (js/ui/clock.js), not each frame: each frame drawn has the graphics card lay every layer of the world again.
+    function snowStep(t) {
         if (document.hidden || !snowEl.offsetParent) return;    // (a menu is open over the world: no snow shown)
-        const t = performance.now();
         SNOW.forEach(([w, ht, xMs, yMs], i) => {
             const el = snowEl.children[i];
             const x = xMs ? Math.floor((t / xMs) * w) % w : 0, y = Math.floor((t / yMs) * ht) % ht;
@@ -704,7 +705,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (el.style.transform !== at) el.style.transform = at;
         });
     }
-    if (snowEl && !calm) snowStep();
+    const snowStop = snowEl && !calm ? every(snowStep) : () => {};
 
     function resize() {
         const vw = box.clientWidth;
@@ -1799,11 +1800,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** The hero's sheet (its cloak, and hat), for the walk-through. */
         get wearing() { return hero.look; },
         stop() {
-            clearInterval(idle);
+            idle();
             clearInterval(ringTimer);
             for (const a of actors) clearTimeout(a.saidTimer);
             if (raf) cancelAnimationFrame(raf);
-            clearTimeout(snowTimer);
+            snowStop();
             off.abort();
             watcher?.disconnect();
         },
