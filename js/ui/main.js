@@ -31,7 +31,7 @@ import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
 import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
-import { rodOf, riverOpen } from '../game/fishing.js';
+import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
@@ -46,7 +46,7 @@ import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
-import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival } from './scenes.js';
+import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen } from './scenes.js';
 import { PLACES, worldInfo, ringOf, unreadMail, backNow } from './places.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
@@ -106,8 +106,6 @@ function waitForVersions(stale) {
     setTimeout(again, stale && !tried() ? 0 : 30000);
 }
 
-/** Whether a game has opened a map or room (its upper floors go with the room; the River opens by fishing level). */
-const sceneOpen = (save, id) => (id === 'river' ? riverOpen(save) : isOpen(save, { casinoup: 'casino', clothesback: 'clothes' }[id] || id));
 
 // (set when a newer tab took the game over: this one then never starts it, even if it was still starting)
 let tabLost = false;
@@ -468,7 +466,7 @@ function start(save, backend) {
     // the chat, at the bottom left (js/ui/chat.js): everybody online hears it
     chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save, now()), twoTabs: () => store.save.settings?.chat === 'two' });
     // ---- who is online, and where (js/ui/online.js)
-    online = createOnline({ lobby, me: () => profileOf(store.save, now()), here: () => sceneId, save: () => store.save, go: (id) => travel(id),
+    online = createOnline({ lobby, me: () => profileOf(store.save, now()), here: () => sceneId, save: () => store.save, go: (id) => { if (sceneOpen(store.save, id)) travel(id); },
         profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }), allowed: () => !!backend.user() && !backend.user().guest });
     // a first look round for a new player (js/ui/guide.js), skippable
     const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });

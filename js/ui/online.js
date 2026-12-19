@@ -1,11 +1,12 @@
 // Who is online: a button at the bottom right of the world, with how many are, that opens the list of
 // everybody (this player first): their look, name, the place they are in and whether they are away (AFK).
-// A name opens that player's profile; Go takes this player to the same place, when their level opens it.
+// A name opens that player's profile; Go takes this player to the same place, when they may be there (js/ui/scenes.js
+// sceneOpen: by level, the River by fishing level, the casino's upper floor with the casino...).
 // Only for a signed-in player (one with an email): a guest sees no button.
 import { h, icon } from './dom.js';
 import { heroPicture } from './hero.js';
 import { placeName } from './profile.js';
-import { isOpen } from '../game/player.js';
+import { sceneOpen } from './scenes.js';
 
 /**
  * @param {object} o
@@ -38,7 +39,7 @@ export function createOnline({ lobby, me, here, save, go, profile, allowed }) {
     const face = (look, hat) => h('span', { class: 'online-face' }, heroPicture(hat ? `${look}-${hat}` : look));
     function row(p, mine) {
         const there = p.room === here();
-        const can = !mine && !there && isOpen(save(), p.room);
+        const can = !mine && !there && sceneOpen(save(), p.room);
         return h('div', { class: `online-row${mine ? ' is-me' : ''}`, data: { player: mine ? 'me' : p.key } },
             face(p.look, p.hat),
             h('span', { class: 'online-who' },

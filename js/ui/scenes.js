@@ -15,6 +15,9 @@ import { CAVE } from '../data/cave.js';
 import { FOREST } from '../data/forest-scene.js';
 import { LAKE } from '../data/lake.js';
 import { RIVER } from '../data/river.js';
+import { isOpen } from '../game/player.js';
+import { riverOpen } from '../game/fishing.js';
+import { featureOn } from '../data/features.js';
 
 /** The season the world is dressed for, by the date (js/game/season.js): 'winter' or 'normal'. */
 export const SEASON = seasonAt(now());
@@ -30,6 +33,12 @@ function dressed(scene) {
 // (the Forest and the Cave are seen wider on a narrow, upright screen (a phone): more of them round the character, smaller)
 // the Library is sized as if a little taller than its room (192): with the hint line gone from under the map (2026-12-13)
 // it otherwise came a step closer on a 1080-high screen and filled it to the edges
+/** Whether this game may be in a scene: opened by its level (an upper floor or back room with its shop), the River by
+ *  fishing level, and not switched off (js/data/features.js). (Going there with a player, from the online list, too.) */
+export const sceneOpen = (save, id) => {
+    const shop = { casinoup: 'casino', clothesback: 'clothes' }[id] || id;
+    return !!SCENES[id] && featureOn(id) && featureOn(shop) && (id === 'river' ? riverOpen(save) : isOpen(save, shop));
+};
 export const SCENES = { outpost: dressed(OUTPOST), cave: { ...CAVE, narrowView: [250, 220], zoom: 1.1 }, plaza: dressed(PLAZA), library: { ...LIBRARY, view: [128, 216] }, casino: CASINO, casinoup: CASINOUP, clothes: { ...CLOTHES, zoom: 1.3 }, clothesback: { ...CLOTHESBACK, zoom: 1.3 }, petshop: { ...PETSHOP, zoom: 1.3 }, smithy: { ...SMITHY, zoom: 1.3 }, jeweler: { ...JEWELER, zoom: 1.3 }, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE), river: dressed(RIVER) };
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
