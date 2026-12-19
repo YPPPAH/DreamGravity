@@ -812,12 +812,12 @@ async function walk(name) {
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
     await page.waitForSelector('.odds');
     const odds = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
-    check(odds === 'Basic 60% Uncommon 30% Rare 10% Material 4%', `the Beginner Pack's sheet should give its odds, and no words (${odds})`);
+    check(odds === 'Basic 60% Uncommon 30% Rare 10% Material 4% 1%', `the Beginner Pack's sheet should give its odds, and no words (${odds})`);
     await click('Close');
     await page.locator('.offer[data-pack="advanced"] .offer-pack').click();
     await page.waitForSelector('.odds');
     const odds3 = (await page.locator('.odds-list').innerText()).replace(/\s+/g, ' ').trim();
-    check(odds3 === 'Uncommon 60% Rare 30% Superior 10% Material 4%', `the Advanced Pack's sheet should give its odds (${odds3})`);
+    check(odds3 === 'Uncommon 60% Rare 30% Superior 10% Material 4% 1%', `the Advanced Pack's sheet should give its odds (${odds3})`);
     await shot('shop-odds-advanced');
     await click('Close');
     await page.locator('.offer[data-pack="beginner"] .offer-pack').click();
@@ -2267,7 +2267,7 @@ async function walk(name) {
         cloud.db.saves[cloud.user.id].rev += 1;
         data.coins = Math.max(data.coins, 200000);
         data.player = { ...data.player, xp: Math.max(data.player?.xp || 0, playerXpFor(14)) };
-        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 10, ruby: 2, forge_charm: 4 };
+        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 10, ruby: 2, forge_charm: 4, cobblestone: 6 };
         // two pieces of equipment to work on (the blacksmith sells none: its stands gave way to the crafting tables)
         const { mint } = await import('./js/game/cards.js');
         const { makeRng } = await import('./js/game/rng.js');
@@ -2298,11 +2298,17 @@ async function walk(name) {
     check(await page.locator('.smith-grid .card').count() >= 1, 'the grindstone should offer the equipment to grind');
     // Forge Charms at the grindstone: one a stat, tapped on, and no stat falls
     {
-        await page.locator('.smith-grid .card').first().click();
+        // (one this walk can pay for: the first in the list may want an ore it has none of)
+        const offered = await page.locator('.smith-grid .card').count();
+        for (let i = 0; i < offered; i++) {
+            await page.locator('.smith-grid .card').nth(i).click();
+            if (await page.locator('.smith button', { hasText: 'Grind' }).isEnabled()) break;
+            await page.locator('.smith button', { hasText: 'Back' }).click();
+        }
         await page.locator('.smith .smith-charm').click({ timeout: 4000 }).catch(() => check(false, 'the grindstone should offer the Forge Charms'));
         check(await page.locator('.smith-guard').count() === 1, 'tapped, it should say no stat will fall');
         const held = await dg(`__dg.store.save.stacks.${'forge_charm'} || 0`);
-        await page.locator('.smith button', { hasText: 'Grind' }).click();
+        await page.locator('.smith button', { hasText: 'Grind' }).click({ timeout: 5000 }).catch(() => check(false, 'with the charms on, an equipment that can be paid for should still be ground'));
         await page.waitForSelector('.smith-was', { timeout: 6000 }).catch(() => check(false, 'the grind should show the stats it had'));
         const down = await page.locator('.smith-stats li.is-down').count(), left = await dg(`__dg.store.save.stacks.${'forge_charm'} || 0`);
         const stats = await page.locator('.smith-stats li').count();

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2286151da640594ffeb4cc825780c42c9bf7ad3907aec8e3d7fdf89fd80000f2","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"6354ddbe5e5687780e48fcb278e9f9fb54d865d5e532c758bcfdafefd9765edf","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -732,6 +732,8 @@ var T = {
     // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
     pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} }
   },
+  // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
+  packUpPct: 1,
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
   mutations: {
@@ -786,6 +788,8 @@ var T = {
     pct: { equipment: 15, blessing: 4 },
     first: 100,
     last: 25,
+    // at the blacksmith's anvil, a try that works goes up two in so many of a hundred (never past `max`)
+    twoPct: 10,
     coins: 40,
     rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 }
   },
@@ -5813,7 +5817,9 @@ function rollDesigns(pack, rng) {
 }
 function openPack(packId, { seed, packNo, serials, given = null, now }) {
   const rng = makeRng(hashSeed(seed, "pack", packNo));
-  const pack = packOf(packId);
+  const next = T.packs[packId]?.up;
+  const up = next && T.packs[next] && makeRng(hashSeed(seed, "pack-up", packNo)).next() * 100 < T.packUpPct ? next : null;
+  const pack = packOf(up || packId);
   if (pack.contains === "pack") return { cards: [], serials: { ...serials }, pack: rng.pick(PACK_OF_PACKS_POOL()) };
   const giver = serialGiver(serials, given);
   const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
@@ -5822,7 +5828,7 @@ function openPack(packId, { seed, packNo, serials, given = null, now }) {
     for (const card of cards) if (statKeys(card.id).length) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
   }
   for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
-  return { cards, serials: giver.counters, ...bonusOf(pack, rng) };
+  return { cards, serials: giver.counters, ...bonusOf(pack, rng), ...up ? { up } : {} };
 }
 function bonusOf(pack, rng) {
   if (!pack.bonus) return {};
@@ -7389,7 +7395,7 @@ function run2(s, op, ctx) {
       s.serials = opened.serials;
       if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;
       if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;
-      return { cards: addCards(s, opened.cards, ctx.now), ...opened.pack ? { pack: opened.pack } : {}, ...opened.bonus ? { bonus: opened.bonus } : {} };
+      return { cards: addCards(s, opened.cards, ctx.now), ...opened.pack ? { pack: opened.pack } : {}, ...opened.bonus ? { bonus: opened.bonus } : {}, ...opened.up ? { up: opened.up } : {} };
     }
     case "openAdvent": {
       const today = adventDay(ctx.dateKey);
@@ -7485,8 +7491,9 @@ function run2(s, op, ctx) {
       s.counters.upgrade += 1;
       const from = upgradeOf(card);
       const ok = rng.next() * 100 < chance;
-      if (ok) card.u = cost.to;
-      return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at };
+      const two = ok && at === "anvil" && cost.to < T.upgrade.max && rng.next() * 100 < T.upgrade.twoPct;
+      if (ok) card.u = cost.to + (two ? 1 : 0);
+      return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at, ...two ? { two: true } : {} };
     }
     // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
     // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
@@ -9172,6 +9179,20 @@ function recorder() {
     if (n) to[key] = key.startsWith("max.") ? Math.max(to[key] || 0, n) : (to[key] || 0) + n;
   };
   const cardOf2 = (mode, id) => cards[`${mode}.${id}`] ||= { n: 0, w: 0, en: 0, ew: 0, ex: 0, dn: 0, dmg: 0, team: 0, taken: 0, heal: 0, alive: 0 };
+  const gotOf = (result, after2) => (result?.cards || []).map((c) => c.id ? { id: c.id } : after2.cards[c.uid]).filter((c) => c && CARDS[c.id]);
+  function packOut(op, result, after2) {
+    if (!result) return;
+    const p = result.up || op.pack;
+    if (result.up) add(all, `pk.up.${op.pack}`);
+    if (result.pack) add(all, `pk.p.${op.pack}.${result.pack}`);
+    if (result.bonus) add(all, `pk.b.${p}.${result.bonus}`);
+    add(all, `pk.n.${p}`);
+    for (const c of gotOf(result, after2)) {
+      add(all, `pk.r.${p}.${CARDS[c.id].rarity}`);
+      add(all, `pk.c.${p}.${c.id}`);
+      if (c.m) add(all, `pk.m.${p}.${c.m}`);
+    }
+  }
   function fought(mode, save, slots, n, w, chance = null) {
     const even = chance != null && chance >= EVEN[0] && chance <= EVEN[1];
     add(all, `fights.${mode}`, n);
@@ -9210,6 +9231,12 @@ function recorder() {
       if (t === "openPack") {
         add(all, `pack-.${op.pack}`);
         add(me, "opened");
+        packOut(op, result, after2);
+      }
+      if (t === "shake") {
+        add(all, `shake.n.${op.scene}.${op.kind}`);
+        add(all, `shake.tier.${op.kind}.${result?.tier || "none"}`);
+        for (const c of gotOf(result, after2)) add(all, `shake.got.${c.id}`);
       }
       if (t === "rateArt") {
         const was = before2.artVotes?.[op.card] || 0, now_ = after2.artVotes?.[op.card] || 0;

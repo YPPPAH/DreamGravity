@@ -31,6 +31,10 @@
 .odds-list strong { font-family: var(--pixel); font-size: 16px; min-width: 52px; }
 .odds-tag { min-width: 96px; padding: 1px 8px 2px; background: var(--c, #c9ced8); color: #1a1020; font-family: var(--read); font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 0 0 2px var(--line); }
 .odds-extra { margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--panel-hi); }
+/* the pack it may turn into: its picture small, an arrow up before it (no words: its name on a hover) */
+.odds-up-pic { display: inline-flex; align-items: center; gap: 4px; }
+.odds-up-pic::before { content: ''; width: 0; height: 0; border: 6px solid transparent; border-bottom: 9px solid #8ae89a; border-top: 0; }
+.odds-up-pic img { width: 28px; height: auto; image-rendering: pixelated; }
 /* The Items tab: packs, materials, things to use and bait in one grid, every card the same size: exactly five
    across (three on a narrow phone), the card's art pixel worked out from the room there is (the tab is a container). */
 .items { container-type: inline-size; }

@@ -75,7 +75,9 @@ export function openPacks(ui, first = null) {
         }));
         // a pack that came on top (the Epic Pack's chance of a Materials Pack): told under the cards
         const bonus = r.bonus ? h('p', { class: 'pack-bonus' }, packImg(r.bonus, 'pack-img--small'), ` + ${packName(r.bonus)}! It is in the chest.`) : null;
-        fill(body, h('h2', { class: 'head' }, packName(id)), row, bonus, footer);
+        // a pack that turned into the one above it as it opened (T.packUpPct): its cards are that one's
+        const up = r.up ? h('p', { class: 'pack-bonus pack-up' }, packImg(r.up, 'pack-img--small'), ` Your ${packName(id)} turned into a ${packName(r.up)}!`) : null;
+        fill(body, h('h2', { class: 'head' }, packName(r.up || id)), up, row, bonus, footer);
         row.querySelector('button').focus();
     }
 

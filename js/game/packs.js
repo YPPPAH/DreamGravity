@@ -69,11 +69,15 @@ function rollDesigns(pack, rng) {
  *   `given` are numbers from the shared count, one per card; without them the save's own counters are used
  * @returns {{ cards: object[], serials: Record<string, number>, pack?: string, bonus?: string }} the new cards and the updated serial
  *   counters (a counter per count: see countOf in js/game/cards.js); a Pack of Packs gives no cards but `pack`;
- *   `bonus`: a pack that came on top (a pack with a `bonus`, the Epic Pack)
+ *   `bonus`: a pack that came on top (a pack with a `bonus`, the Epic Pack); `up`: the pack it turned into (T.packUpPct),
+ *   whose cards these are
  */
 export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     const rng = makeRng(hashSeed(seed, 'pack', packNo));
-    const pack = packOf(packId);
+    // the pack may turn into the one above it as it is opened (T.packUpPct): a roll of its own, so the rest is as it was
+    const next = T.packs[packId]?.up;
+    const up = next && T.packs[next] && makeRng(hashSeed(seed, 'pack-up', packNo)).next() * 100 < T.packUpPct ? next : null;
+    const pack = packOf(up || packId);
     if (pack.contains === 'pack') return { cards: [], serials: { ...serials }, pack: rng.pick(PACK_OF_PACKS_POOL()) };
     const giver = serialGiver(serials, given);
     const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
@@ -83,7 +87,7 @@ export function openPack(packId, { seed, packNo, serials, given = null, now }) {
     }
     // numbers last: a variation is numbered in a count of its own
     for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
-    return { cards, serials: giver.counters, ...bonusOf(pack, rng) };
+    return { cards, serials: giver.counters, ...bonusOf(pack, rng), ...(up ? { up } : {}) };
 }
 
 /** The pack that may come on top of a pack's cards (its `bonus`: pack id -> in so many of a hundred): { bonus } or nothing. */

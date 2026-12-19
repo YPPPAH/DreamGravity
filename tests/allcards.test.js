@@ -10,6 +10,9 @@ import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
 import { openPack } from '../js/game/packs.js';
 
+// (what a pack itself holds: its turn into the pack above, T.packUpPct, is tested in tests/data.test.js)
+T.packUpPct = 0;
+
 const NOW = Date.parse('2026-12-12T15:30:00Z');
 const sample = world(NOW);
 const b = JSON.parse(JSON.stringify((await adminLook({ user: sample.owners[0], verified: true, days: 30, now: NOW, db: memoryDb({ get: () => sample, set: () => assert.fail('no writing') }) })).body));

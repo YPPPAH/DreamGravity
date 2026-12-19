@@ -18,7 +18,11 @@ function openOdds(ui, id) {
         h('div', { class: 'odds-top' }, packImg(id), h('p', { class: 'odds-count' }, h('strong', null, packSize(id)), ' creatures')),
         h('ul', { class: 'odds-list' },
             odds.map(([r, share]) => h('li', null, plate(r), h('strong', null, pct(share)))),
-            pack.extra ? h('li', { class: 'odds-extra', title: 'One extra card, in that many packs of a hundred' }, plate(pack.extra.rarity), h('strong', null, `${pack.extra.pct}%`)) : null),
+            pack.extra ? h('li', { class: 'odds-extra', title: 'One extra card, in that many packs of a hundred' }, plate(pack.extra.rarity), h('strong', null, `${pack.extra.pct}%`)) : null,
+            // (it may turn into the pack above it as it opens: T.packUpPct)
+            // (a picture, no words: the pack's name on a hover)
+            pack.up && T.packs[pack.up] ? h('li', { class: 'odds-extra odds-up', title: `Turns into the ${T.packs[pack.up].name} as it opens, in that many packs of a hundred`, 'aria-label': `Turns into the ${T.packs[pack.up].name}: ${T.packUpPct}%` },
+                h('span', { class: 'odds-up-pic' }, packImg(pack.up)), h('strong', null, `${T.packUpPct}%`)) : null),
         h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))),
     { cls: 'sheet--small' });
 }

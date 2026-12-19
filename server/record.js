@@ -17,6 +17,12 @@
 //             max.ms.<move>                    the slowest one (a key starting with max. keeps the highest, not the sum)
 //             refused, error
 //             art.up.<card>, art.down.<card>   likes and dislikes of a card's picture (a changed vote: -1 on the old, +1 on the new)
+//             shake.n.<scene>.<kind>           shakes (a tree, bush or rock), shake.tier.<kind>.<tier> what fell (`none`: nothing),
+//                                              shake.got.<card> each thing that fell
+//             pk.n.<pack>                      packs opened, by the pack whose cards came out (one that turned up: the one above);
+//                                              pk.r.<pack>.<rarity>, pk.c.<pack>.<card>, pk.m.<pack>.<gold|rainbow> what came out;
+//                                              pk.up.<pack> turned into the one above, pk.b.<pack>.<bonus> a pack on top,
+//                                              pk.p.<pack>.<pack> a Pack of Packs' pack
 //   me      the same for this player alone: here, <place> (moves made at it), opened (packs), refused, max.coins (most at once),
 //           casino.<table> (rounds)
 //   cards   { '<mode>.<card>': { n, w, en, ew, ex, dn, dmg, team, taken, heal, alive } }: fights and wins; of those
@@ -66,6 +72,22 @@ export function recorder() {
     const cardOf = (mode, id) => (cards[`${mode}.${id}`] ||= { n: 0, w: 0, en: 0, ew: 0, ex: 0, dn: 0, dmg: 0, team: 0, taken: 0, heal: 0, alive: 0 });
 
     /** `n` fights of the cards `slots` ([{ c, e, b }], uids), `w` of them won; `chance`: how likely a win was, if known. */
+    /** What a move gave, as cards ({ id, m }): a card by its uid in the save after it, a fish or material by its id. */
+    const gotOf = (result, after) => (result?.cards || []).map((c) => (c.id ? { id: c.id } : after.cards[c.uid])).filter((c) => c && CARDS[c.id]);
+    /** What came out of a pack opened (pk. above). */
+    function packOut(op, result, after) {
+        if (!result) return;
+        const p = result.up || op.pack;
+        if (result.up) add(all, `pk.up.${op.pack}`);
+        if (result.pack) add(all, `pk.p.${op.pack}.${result.pack}`);
+        if (result.bonus) add(all, `pk.b.${p}.${result.bonus}`);
+        add(all, `pk.n.${p}`);
+        for (const c of gotOf(result, after)) {
+            add(all, `pk.r.${p}.${CARDS[c.id].rarity}`);
+            add(all, `pk.c.${p}.${c.id}`);
+            if (c.m) add(all, `pk.m.${p}.${c.m}`);
+        }
+    }
     function fought(mode, save, slots, n, w, chance = null) {
         const even = chance != null && chance >= EVEN[0] && chance <= EVEN[1];
         add(all, `fights.${mode}`, n);
@@ -98,7 +120,12 @@ export function recorder() {
             add(all, `${TRADE.has(t) ? 'trade' : 'coin'}${coins > 0 ? '+' : '-'}.${t}`, Math.abs(coins));
             if (coins > 0) add(me, 'max.coins', coins);
             if (PLACE[t]) add(me, PLACE[t]);
-            if (t === 'openPack') { add(all, `pack-.${op.pack}`); add(me, 'opened'); }
+            if (t === 'openPack') { add(all, `pack-.${op.pack}`); add(me, 'opened'); packOut(op, result, after); }
+            if (t === 'shake') {
+                add(all, `shake.n.${op.scene}.${op.kind}`);
+                add(all, `shake.tier.${op.kind}.${result?.tier || 'none'}`);
+                for (const c of gotOf(result, after)) add(all, `shake.got.${c.id}`);
+            }
             if (t === 'rateArt') {          // (a vote changed: the old one taken off, the new one on)
                 const was = before.artVotes?.[op.card] || 0, now_ = after.artVotes?.[op.card] || 0;
                 if (was !== now_) {

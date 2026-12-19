@@ -106,6 +106,8 @@ export const T = {
         // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
         pack_of_packs: { name: 'Pack of Packs', price: null, contains: 'pack', holds: {}, odds: {} },
     },
+    // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
+    packUpPct: 1,
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
     mutations: {
@@ -156,6 +158,8 @@ export const T = {
     upgrade: { charm: 'forge_charm', charmPct: 15, forgeLess: 15, forgeLeast: 5,
         rarityLess: { common: 0, basic: 3, uncommon: 6, rare: 9, superior: 12, event: 12 },
         max: 10, pct: { equipment: 15, blessing: 4 }, first: 100, last: 25,
+        // at the blacksmith's anvil, a try that works goes up two in so many of a hundred (never past `max`)
+        twoPct: 10,
         coins: 40, rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 },
     },
     // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.

@@ -2,6 +2,7 @@
 // its HTML from c = { b: the server's answer, p: its players (numbers.js people), ui: what is picked on the page,
 // fair: the fair test so far }. counted: it starts on the day the counting went live (the part says so).
 import { CARDS } from '../js/data/cards.js';
+import { T } from '../js/data/tuning.js';
 import { kgText } from '../js/game/fishing.js';
 import { stageInfo } from '../js/game/stages.js';
 import { cardLevel } from '../js/game/cards.js';
@@ -290,6 +291,46 @@ const perTable = (c) => {
         { k: 'should', n: 'Meant to be', hide: true, by: (r) => r.should[0], show: (r) => should(r.should) }, { k: 'win', n: 'Biggest win', hide: true, show: (r) => (r.win ? num(r.win) : '–') }] })}
     <p class="quiet"><b>House kept:</b> chips bet less chips paid back; a minus means players are ahead there. <b>Share:</b> that, of the chips bet.<span class="hide"> <b>Meant to be:</b> what the rules keep over thousands of rounds; after a few hundred, luck still decides. “Or more”: it grows with bad play, or by flipping and guessing on.</span>${wheel.packs || wheel.free ? ` The wheel also gave ${many(wheel.packs, 'pack')}, and ${num(wheel.gift)} chips in ${many(wheel.free, 'free spin')}, which are not in the table.` : ' The wheel pays in packs too: those are not in here.'}</p>`;
 };
+// ---- shaking: what fell from the trees, bushes and rocks
+const FROM_SHAKE = 'Counted from version 0.47.18 on: no shake was counted yet.';
+const SHAKE_TIERS = ['none', 'junk', 'uncommon', 'rare', 'epic', 'treasure'];
+const tierWord = (t) => (t === 'none' ? 'Nothing' : tierName(t));
+const shakePart = (c) => {
+    const s = N.shaking(c.b), p100 = (v, of) => (of ? `${few((v / of) * 100)}%` : '–');
+    const top = c.p.filter((p) => p.shakes > 0).sort((a, b) => b.shakes - a.shakes).slice(0, 5);
+    if (!s.n) return empty(FROM_SHAKE) + (top.length ? `<p class="quiet">Shook most, in all: ${top.map((p) => `${who(c, p.i)} ${num(p.shakes)}`).join(' · ')}</p>` : '');
+    const gave = s.n - (s.tiers.none || 0);
+    const kinds = Object.entries(s.kinds).map(([k, t]) => ({ k, name: tierName(k), n: sum(Object.values(t)), t }));
+    const items = Object.entries(s.got).map(([id, n]) => ({ id, n, name: N.nameOf(id), rarity: CARDS[id]?.rarity || 'other' }));
+    return `<p class="lead"><b>${num(s.n)}</b> shakes ${per(c.b)}: <b>${p100(gave, s.n)}</b> gave something</p>
+    ${rows(SHAKE_TIERS.filter((t) => s.tiers[t]).map((t) => ({ lab: `<i class="sw" style="background:${TIER[t] || '#5a5f7a'}"></i>${tierWord(t)} <small>${p100(s.tiers[t], s.n)}</small>`, v: s.tiers[t] })), '128px')}
+    <p class="sub">By what was shaken</p>${grid('shakekinds', { by: 'n', list: kinds, cols: [{ k: 'name', n: 'Shaken', show: (r) => esc(r.name) }, { k: 'n', n: 'Shakes', show: (r) => num(r.n) },
+        ...SHAKE_TIERS.map((t) => ({ k: t, n: tierWord(t), hide: !['none', 'rare'].includes(t), by: (r) => (r.t[t] || 0) / r.n, show: (r) => p100(r.t[t] || 0, r.n) }))] })}
+    <p class="quiet">By map: ${Object.entries(s.scenes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(tierName(k))} ${num(v)}`).join(' · ')}</p>
+    <p class="sub">What fell</p>${grid('shakegot', { by: 'n', first: 10, cls: 'cards', list: items, cols: [{ k: 'name', n: 'Thing', show: (r) => pic(r.id, esc(r.name)) },
+        { k: 'rarity', n: 'Rarity', hide: true, show: (r) => tier(r.rarity) }, { k: 'n', n: 'How many', show: (r) => num(r.n) }] })}
+    ${top.length ? `<p class="quiet">Shook most, in all: ${top.map((p) => `${who(c, p.i)} ${num(p.shakes)}`).join(' · ')}</p>` : ''}`;
+};
+
+// ---- packs: what came out of them, set against what the pack says
+const PACK_TIERS = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'junk'];
+const packGive = (c) => {
+    const l = N.packsGive(c.b);
+    if (!l.length) return empty('Counted from version 0.47.18 on: no pack was counted yet.');
+    const set = (p, r) => { const o = T.packs[p.id]?.odds || {}, all = sum(Object.values(o)); return all && o[r] != null ? (o[r] / all) * 100 : null; };
+    const cell = (p, r) => { const v = p.r[r] || 0, s = set(p, r); if (!v && s == null) return '–'; return `${few(p.cards ? (v / p.cards) * 100 : 0)}%${s == null ? '' : ` <small>(${few(s)}%)</small>`}`; };
+    const used = PACK_TIERS.filter((r) => l.some((p) => p.r[r]));
+    const top = l.flatMap((p) => Object.entries(p.c).map(([id, n]) => ({ id, n, name: N.nameOf(id), pack: p.name, m: 0 }))).sort((a, b) => b.n - a.n);
+    const ups = l.filter((p) => p.up), gold = sum(l.map((p) => p.m.gold || 0)), rainbow = sum(l.map((p) => p.m.rainbow || 0));
+    return `<p class="lead"><b>${num(sum(l.map((p) => p.n)))}</b> packs opened ${per(c.b)}, <b>${num(sum(l.map((p) => p.cards)))}</b> cards out of them${gold + rainbow ? `, ${num(gold)} golden and ${num(rainbow)} rainbow` : ''}</p>
+    ${grid('packgive', { by: 'n', list: l, cols: [{ k: 'name', n: 'Pack', show: (r) => `<span class="lab">${packPic(r.id)}${esc(r.name.replace(/ Pack$/, ''))}</span>` }, { k: 'n', n: 'Opened', show: (r) => num(r.n) },
+        ...used.map((t) => ({ k: t, n: tierName(t), hide: !['rare', 'superior', 'epic'].includes(t), by: (r) => (r.cards ? (r.r[t] || 0) / r.cards : 0), show: (r) => cell(r, t) })),
+        { k: 'gold', n: 'Golden · rainbow', hide: true, by: (r) => (r.m.gold || 0) + (r.m.rainbow || 0), show: (r) => (r.m.gold || r.m.rainbow ? `${num(r.m.gold || 0)} · ${num(r.m.rainbow || 0)}` : '–') }] })}
+    <p class="quiet">Each rarity's share of the cards out of a pack, and in brackets what the pack says. Junk counts the extra cards and materials.${ups.length ? ` Turned into the pack above as they opened: ${ups.map((p) => `${esc(p.name)} ${num(p.up)}`).join(' · ')}.` : ''}</p>
+    <p class="sub">The cards that came out most</p>${grid('packtop', { by: 'n', first: 10, cls: 'cards', list: top, cols: [{ k: 'name', n: 'Card', show: (r) => pic(r.id, esc(r.name)) },
+        { k: 'pack', n: 'Pack', hide: true, show: (r) => esc(r.pack) }, { k: 'n', n: 'How many', show: (r) => num(r.n) }] })}`;
+};
+
 const treasures = (c) => (c.b.finds.length ? grid('finds', { by: 'at', first: 6, cls: 'cards', list: c.b.finds.map(([i, id, n, at]) => ({ i, id, n, at, name: N.nameOf(id) })), cols: [
     { k: 'name', n: 'Treasure', show: (r) => pic(r.id, `${esc(r.name)} <small>#${r.n}</small>`) }, { k: 'who', n: 'Found by', by: (r) => c.p[r.i]?.name || '', show: (r) => who(c, r.i) }, { k: 'at', n: 'When', show: (r) => ago(r.at, c.b.now) }] }) : empty('No treasure was found yet.'));
 
@@ -340,10 +381,10 @@ export const CATS = [
     ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1], ['What people play', 12, whatPlayed, 1], ['Where players get stuck', 12, stuck, 1], ['Every player', 12, everyPlayer]], 1],
     ['coins', 'coin', 'Coins', 'Whether the game gives out too many or too few.', [['Coins earned and spent', 12, coins, 1]], 1],
     ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance], ['Coins traded per day', 7, perDay], ['Prices far from worth', 5, farFrom], ['Most traded', 7, mostTraded], ['Bazaar: what waits', 5, book], ['For sale now', 7, forSale], ['Who trades', 5, traders], ['Last sales', 12, lastSales]], 1],
-    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['Cards that exist', 12, exist], ['Where bag worth comes from', 12, worthFrom], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
+    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['What packs give', 12, packGive, 1], ['Cards that exist', 12, exist], ['Where bag worth comes from', 12, worthFrom], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
     ['all', 'kind-creature', 'All cards', 'Every card of the game, and everything about it; the clothes too, and where each comes from.', [['Every card there is', 12, gallery, 0, 31]]],
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
-    ['games', 'chip', 'Casino and fishing', 'Chips won and lost, and the rarest finds.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Every casino table', 12, perTable, 1, 30]], 1],
+    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Shaking', 12, shakePart, 1], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],

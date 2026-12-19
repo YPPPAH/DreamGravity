@@ -114,3 +114,5 @@
 .jewel-wear.is-off { opacity: .45; cursor: default; }
 .jewel-wear.is-off em { color: #a8a8c0; }
 @media (max-width: 640px) { .jewel-wear .jewel-art { width: 40px; height: 30px; } .jewel-wear i { font-size: 12px; } }
+/* (a try that went up two: a longer word, in green) */
+.smith-card.is-win .smith-burst.is-two { font-size: 16px; color: #9dffb0; }

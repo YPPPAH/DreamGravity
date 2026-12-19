@@ -12,6 +12,9 @@ import { playerXpFor } from '../js/game/player.js';
 import { mint, isStack, gotCard } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
 
+// (what a pack itself holds: its turn into the pack above, T.packUpPct, is tested in tests/data.test.js)
+T.packUpPct = 0;
+
 const M = T.merchants;
 const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 const BASE = Date.UTC(2027, 2, 1);

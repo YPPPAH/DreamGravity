@@ -15,6 +15,10 @@ import { packCoins } from '../js/game/merchant.js';
 import { stageInfo, stageEnemies, stageMult, stageReward, dailyReward, farmXp, feedBonus, dailyEnemies } from '../js/game/stages.js';
 import { creatureText, attachmentText, elementLine, beatenBy } from '../js/game/describe.js';
 
+// (a pack's own cards are what most tests here look at: the turn into the pack above, T.packUpPct, is tested on its own)
+const PACK_UP = T.packUpPct;
+T.packUpPct = 0;
+
 const OPS = ['damage', 'heal', 'shield', 'status', 'charge', 'cleanse'];
 const TARGETS = ['self', 'target', 'attacker', 'allEnemies', 'allAllies', 'randomEnemy', 'weakestEnemy', 'weakestAlly'];
 const TRIGGERS = ['battleStart', 'turnStart', 'attack', 'damaged', 'kill', 'death'];
@@ -762,4 +766,25 @@ test('a card picture is 48x36, or 128x96 from tools/art/hd/ (the bigger pictures
         assert.equal(size(`assets/sil/${id}.png`), '48x36', `${id}: its silhouette`);
     }
     for (const id of hd) assert.ok(CARDS[id], `tools/art/hd/${id}.png is a card's`);
+});
+
+test('a pack may turn into the one above it as it opens: about T.packUpPct in a hundred, its cards the better pack\'s', () => {
+    T.packUpPct = PACK_UP;
+    try {
+    const N = 4000;
+    let ups = 0;
+    for (let i = 0; i < N; i++) {
+        const a = openPack('starter', { seed: 9, packNo: i, serials: {}, now: 0 });
+        if (!a.up) continue;
+        ups++;
+        assert.equal(a.up, 'beginner');
+        assert.ok(a.cards.every((c) => ['basic', 'uncommon', 'rare', 'junk'].includes(CARDS[c.id].rarity)), 'the Beginner Pack\'s cards');
+        assert.deepEqual(packCounts('starter', { seed: 9, packNo: i }), a.cards.map((c) => countOf(c.id, c.m)), 'the server plans the same numbers');
+    }
+    assert.ok(ups > N * T.packUpPct / 100 / 3 && ups < N * T.packUpPct / 100 * 3, `${ups} of ${N}`);
+    for (let i = 0; i < 500; i++) {
+        assert.equal(openPack('epic', { seed: 9, packNo: i, serials: {}, now: 0 }).up, undefined, 'none above the Epic Pack');
+        assert.equal(openPack('pack_of_packs', { seed: 9, packNo: i, serials: {}, now: 0 }).up, undefined);
+    }
+    } finally { T.packUpPct = 0; }
 });

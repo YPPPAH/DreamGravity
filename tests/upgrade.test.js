@@ -160,3 +160,32 @@ test('a version 15 save: an equipment or blessing gets +1 for every two levels i
     const fixed = validate(odd);
     assert.deepEqual([fixed.cards[`${sword}#1`].u, fixed.cards['ember_fox#1'].u, fixed.cards[`${bless}#1`].u], [T.upgrade.max, undefined, undefined]);
 });
+
+test('at the anvil a try that works goes up two now and then, never past the top; at the Forge it does not', () => {
+    let twos = 0, tries = 0;
+    for (let seed = 0; seed < 400; seed++) {
+        const s = smith({ coins: 1e7, mats: 50 });
+        s.seed = seed;
+        s.cards[`${sword}#1`].u = 1;
+        const r = op(s, { type: 'upgrade', uid: `${sword}#1`, at: 'anvil' });
+        if (!r.result.ok) continue;
+        tries++;
+        const got = r.save.cards[`${sword}#1`].u;
+        assert.ok(got === 2 || (got === 3 && r.result.two === true), `+${got}`);
+        if (r.result.two) twos++;
+    }
+    assert.ok(twos > 0 && twos < tries * 0.25, `${twos} of ${tries} went up two`);
+    // never past the top
+    for (let seed = 0; seed < 200; seed++) {
+        const s = smith({ coins: 1e7, mats: 50 }); s.seed = seed; s.cards[`${sword}#1`].u = T.upgrade.max - 1;
+        const r = op(s, { type: 'upgrade', uid: `${sword}#1`, at: 'anvil' });
+        assert.ok(r.save.cards[`${sword}#1`].u <= T.upgrade.max);
+        assert.ok(!r.result.two);
+    }
+    // the Forge: one at a time
+    for (let seed = 0; seed < 200; seed++) {
+        const s = smith({ coins: 1e7, mats: 50 }); s.seed = seed; s.cards[`${sword}#1`].u = 1;
+        const r = op(s, { type: 'upgrade', uid: `${sword}#1` });
+        assert.ok(!r.result.two && r.save.cards[`${sword}#1`].u <= 2);
+    }
+});

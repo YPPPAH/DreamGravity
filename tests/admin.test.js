@@ -50,7 +50,7 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 35);
+    assert.equal(CATS.flatMap((c) => c[4]).length, 37);
 });
 
 test('a bag\'s worth is split by where it comes from: its kinds add up to it, and its three dearest cards', async () => {
@@ -149,4 +149,33 @@ test('a table sorts with what is missing last, either way', () => {
     const html = (dir) => grid(`t${dir}`, { by: 'v', dir, list: [{ v: null, n: 'none' }, { v: 2, n: 'two' }, { v: 10, n: 'ten' }], cols: [{ k: 'v', n: 'V', show: (r) => r.n }] });
     assert.deepEqual([...html(-1).matchAll(/<td class="">(\w+)/g)].map((m) => m[1]), ['ten', 'two', 'none']);
     assert.deepEqual([...html(1).matchAll(/<td class="">(\w+)/g)].map((m) => m[1]), ['two', 'ten', 'none']);
+});
+
+test('shakes and packs opened are counted: what fell, what came out, and the stats page shows them', async () => {
+    const { recorder } = await import('../server/record.js');
+    const { CARDS } = await import('../js/data/cards.js');
+    const mat = Object.keys(CARDS).find((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk');
+    const crit = Object.keys(CARDS).find((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === 'rare');
+    const r = recorder();
+    const save = { coins: 0, packs: {}, cards: {}, stacks: {} };
+    r.move(save, save, { type: 'shake', scene: 'forest', kind: 'tree' }, { kind: 'tree', tier: 'junk', cards: [{ uid: null, id: mat }] }, NOW);
+    r.move(save, save, { type: 'shake', scene: 'forest', kind: 'rock' }, { kind: 'rock', tier: null, cards: [] }, NOW);
+    const after = { ...save, cards: { 'x#1': { id: crit, n: 1, m: 'gold' } } };
+    r.move(save, after, { type: 'openPack', pack: 'advanced' }, { cards: [{ uid: 'x#1', isNew: true }], up: 'epic' }, NOW);
+    const { all } = r.rows();
+    assert.equal(all['shake.n.forest.tree'], 1);
+    assert.equal(all['shake.tier.tree.junk'], 1);
+    assert.equal(all['shake.tier.rock.none'], 1, 'nothing fell: counted too');
+    assert.equal(all[`shake.got.${mat}`], 1);
+    assert.deepEqual([all['pk.n.epic'], all['pk.up.advanced'], all[`pk.r.epic.rare`], all[`pk.c.epic.${crit}`], all['pk.m.epic.gold']], [1, 1, 1, 1, 1], 'counted by the pack whose cards came out');
+    // and drawn
+    const b = await look(7);
+    b.sums = { ...all };                 // (only these: the sample month has its own)
+    const c = ctx(b);
+    const shake = CATS.flatMap((x) => x[4]).find(([t]) => t === 'Shaking')[2](c), packs = CATS.flatMap((x) => x[4]).find(([t]) => t === 'What packs give')[2](c);
+    assert.match(shake, /2<\/b> shakes/);
+    assert.match(shake, /50%<\/b> gave something/);
+    assert.match(packs, /Epic/);
+    assert.match(packs, /Turned into the pack above as they opened: Advanced Pack 1/);
+    for (const html of [shake, packs]) assert.ok(!/undefined|NaN|\[object/.test(html));
 });

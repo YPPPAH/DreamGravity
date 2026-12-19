@@ -81,7 +81,8 @@ function cardsTab() {
             h('ul', { class: 'facts' },
                 fact('Equipment, each +', big(`+${T.upgrade.pct.equipment}%`), 'of its stats'),
                 fact('Blessing, each +', big(`+${T.upgrade.pct.blessing}%`)),
-                fact(icon('charm', ''), CARDS[T.upgrade.charm].name, big(`+${T.upgrade.charmPct}%`), 'chance, used up')),
+                fact(icon('charm', ''), CARDS[T.upgrade.charm].name, big(`+${T.upgrade.charmPct}%`), 'chance, used up'),
+                fact('At the blacksmith\'s anvil', big(`${T.upgrade.twoPct}%`), 'of the upgrades that work go up two')),
             h('table', { class: 'wiki-table wiki-upgrades' },
                 // (the chance at the blacksmith's anvil, by the item's rarity: a rarer one is harder)
                 h('thead', null, h('tr', null, h('th', null, ''), UP_RARITIES.map((r) => h('th', null, RARITY[r].name)), h('th', { title: 'Coins, for a Common one' }, icon('coin', 'Coins, for a Common one')))),

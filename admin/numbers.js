@@ -75,7 +75,7 @@ export function people(body) {
         i, name: p.name, me: p.me, level: playerLevelInfo(p.xp || 0).level, stage: p.cleared || 0, coins: p.coins || 0,
         fishing: masteryLevel(p.fish || 0), cards: p.cards || 0, packs: p.counters?.pack || 0, worth: (p.worth || 0) + (p.stackWorth || 0), cardWorth: p.worth || 0, stackWorth: p.stackWorth || 0, worthBy: p.worthBy || null, dearest: p.dearest || [],
         fights: (p.counters?.battle || 0) + (p.counters?.farm || 0) + (p.counters?.forest || 0),
-        trips: p.counters?.expedition || 0, crafts: p.counters?.craft || 0,
+        trips: p.counters?.expedition || 0, crafts: p.counters?.craft || 0, shakes: p.counters?.shake || 0,
         caught: sum(Object.entries(p.index || {}).filter(([id]) => CARDS[id]?.kind === 'fish').map(([, n]) => n || 0)),
         treasures: sum(Object.entries(p.index || {}).filter(([id]) => CARDS[id]?.kind === 'treasure').map(([, n]) => n || 0)),
         today: p.today?.d === body.today ? p.today : null, heavy: p.heavy,
@@ -105,6 +105,37 @@ export function hardest(body, n = 6) {
         return { stage: Number(stage), boss: stageInfo(Number(stage)).boss, tries: beat.length ? sum(beat.map((x) => x.tries)) / beat.length : null,
             lost: l.filter((x) => x.tries > 1 || x.won == null).length };
     }).filter((s) => s.tries > 2).sort((a, b) => b.tries - a.tries).slice(0, n);
+}
+
+// ---- shaking and packs: what fell and what came out (server/record.js shake. and pk.), in the days shown
+/** { n, scenes: { scene: shakes }, kinds: { kind: { tier: n } }, tiers: { tier: n }, got: { card: n } } (tier `none`: nothing fell). */
+export function shaking(body) {
+    const scenes = {}, kinds = {}, tiers = {}, got = {};
+    for (const [k, v] of Object.entries(body.sums)) {
+        let m;
+        if ((m = /^shake\.n\.([a-z_]+)\.([a-z_]+)$/.exec(k))) scenes[m[1]] = (scenes[m[1]] || 0) + v;
+        else if ((m = /^shake\.tier\.([a-z_]+)\.([a-z_]+)$/.exec(k))) { (kinds[m[1]] ||= {})[m[2]] = v; tiers[m[2]] = (tiers[m[2]] || 0) + v; }
+        else if (k.startsWith('shake.got.')) got[k.slice(10)] = v;
+    }
+    return { n: sum(Object.values(scenes)), scenes, kinds, tiers, got };
+}
+/** Each pack opened: [{ id, name, n, cards, r: { rarity: n }, m: { gold, rainbow }, up (turned into the one above), bonus, packs, c: { card: n } }], the most opened first. */
+export function packsGive(body) {
+    const by = {};
+    const of = (id) => (by[id] ||= { id, name: T.packs[id]?.name || id, n: 0, cards: 0, r: {}, m: {}, up: 0, bonus: 0, packs: 0, c: {} });
+    for (const [k, v] of Object.entries(body.sums)) {
+        const [pk, what, id, x] = k.split('.');
+        if (pk !== 'pk' || !id) continue;
+        const p = of(id);
+        if (what === 'n') p.n += v;
+        else if (what === 'r') { p.r[x] = (p.r[x] || 0) + v; p.cards += v; }
+        else if (what === 'm') p.m[x] = (p.m[x] || 0) + v;
+        else if (what === 'up') p.up += v;
+        else if (what === 'b') p.bonus += v;
+        else if (what === 'p') p.packs += v;
+        else if (what === 'c') p.c[x] = (p.c[x] || 0) + v;
+    }
+    return Object.values(by).filter((p) => p.n || p.up || p.packs).sort((a, b) => b.n - a.n);
 }
 
 // ---- what people play: the places server/record.js counts (PLACE), with their names and pictures here

@@ -575,7 +575,7 @@ function run(s, op, ctx) {
             s.serials = opened.serials;
             if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;     // (a Pack of Packs)
             if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;   // (a pack on top: the Epic Pack's)
-            return { cards: addCards(s, opened.cards, ctx.now), ...(opened.pack ? { pack: opened.pack } : {}), ...(opened.bonus ? { bonus: opened.bonus } : {}) };
+            return { cards: addCards(s, opened.cards, ctx.now), ...(opened.pack ? { pack: opened.pack } : {}), ...(opened.bonus ? { bonus: opened.bonus } : {}), ...(opened.up ? { up: opened.up } : {}) };
         }
         case 'openAdvent': {
             const today = adventDay(ctx.dateKey);
@@ -670,8 +670,10 @@ function run(s, op, ctx) {
             s.counters.upgrade += 1;
             const from = upgradeOf(card);
             const ok = rng.next() * 100 < chance;
-            if (ok) card.u = cost.to;
-            return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at };
+            // at the anvil a try that works may go up two (T.upgrade.twoPct), never past the top
+            const two = ok && at === 'anvil' && cost.to < T.upgrade.max && rng.next() * 100 < T.upgrade.twoPct;
+            if (ok) card.u = cost.to + (two ? 1 : 0);
+            return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at, ...(two ? { two: true } : {}) };
         }
         // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
         // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come

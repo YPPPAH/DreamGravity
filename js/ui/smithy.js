@@ -97,7 +97,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Upgrade' },
             h('div', { class: 'smith-up' },
                 h('div', { class: `smith-card${result ? (result.ok ? ' is-win' : ' is-fail') : ''}` }, cardEl(card),
-                    result ? h('b', { class: 'smith-burst' }, result.ok ? `+${result.to}!` : 'Not this time') : null),
+                    result ? h('b', { class: `smith-burst${result.two ? ' is-two' : ''}` }, result.ok ? (result.two ? `+${result.to}! Two at once!` : `+${result.to}!`) : 'Not this time') : null),
                 h('div', { class: 'smith-upinfo' },
                     h('b', { class: 'smith-name' }, `${CARDS[card.id].name}${u ? ` +${u}` : ''}`),
                     !cost ? h('p', null, `At its highest: +${T.upgrade.max}`) : [
