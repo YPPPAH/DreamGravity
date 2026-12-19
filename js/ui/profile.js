@@ -93,7 +93,7 @@ export function sheetView(p, where = null) {
         section('Squad',
             // (the creature, and its equipment and blessing small under it; a right click or long press on any: its sheet)
             p.sq.some((slot) => slot[0]) ? h('div', { class: 'prof-squad' }, p.sq.map(([c, e, b]) => h('div', { class: 'prof-slot' },
-                c ? looked(cardEl(c, { cls: 'prof-card', links: { creature: c, equipment: e, blessing: b } }), c, { equipment: e, blessing: b }) : h('div', { class: 'prof-empty' }, 'Empty'),
+                c ? looked(cardEl(c, { cls: 'prof-card' }), c, { equipment: e, blessing: b }) : h('div', { class: 'prof-empty' }, 'Empty'),
                 e || b ? h('div', { class: 'prof-gear' }, [e, b].map((x, i) => (x
                     ? looked(cardEl(x, { cls: 'prof-card prof-mini' }), x)
                     : h('div', { class: 'prof-mini-empty', title: i ? 'No blessing' : 'No equipment' }, icon(i ? 'kind-blessing' : 'kind-equipment', ''))))) : null)))
