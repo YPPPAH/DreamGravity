@@ -179,6 +179,19 @@ const exist = (c) => {
     return `<p class="lead"><b>${num(sum(Object.values(by)))}</b> in players’ bags now, worth <b>${brief(cw)}</b> coins (fish and materials: ${brief(sw)} more)</p>${rows(order.map((r) => ({ lab: `<i class="sw" style="background:${TIER[r] || '#b4b9d8'}"></i>${tierName(r)}`, v: by[r] })), '104px')}
     <p class="sub">Golden <b>${num(sum(c.b.held.map((h) => h[3])))}</b> · Rainbow <b>${num(sum(c.b.held.map((h) => h[4])))}</b></p><p class="quiet">Fish and materials are counts, not cards: they are not in here.</p>`;
 };
+/** Where bag worth comes from, by kind ({ kind: coins }): a bar each, the dearest first. */
+const KIND_NAMES = { creature: 'Creatures', equipment: 'Equipment', blessing: 'Blessings', treasure: 'Treasures', fish: 'Fish', material: 'Materials' };
+const byKind = (by) => {
+    const list = Object.entries(by || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const all = sum(list.map(([, v]) => v));
+    return list.length ? rows(list.map(([k, v]) => ({ lab: `${KIND_NAMES[k] || 'Other'} <small>${v / all < 0.01 ? '&lt;1%' : pct((v / all) * 100)}</small>`, v })), '128px') : empty('Nothing in the bag.');
+};
+const worthFrom = (c) => {
+    const by = {};
+    for (const p of c.p) for (const [k, v] of Object.entries(p.worthBy || {})) by[k] = (by[k] || 0) + v;
+    return c.p.some((p) => p.worthBy) ? `<p class="lead">All bags together: <b>${brief(sum(Object.values(by)))}</b> coins</p>${byKind(by)}<p class="quiet">Each card at its worth in coins as the game counts it; fish and materials at their set sums. Press a player's name for theirs.</p>`
+        : empty('Deploy the admin function again to see this.');
+};
 const madeGone = (c) => {
     // cards, or fish and materials (counts: got and used up, counted since the new server); by the day, or the last 24 hours by the hour
     const st = c.ui.flow === 'stacks', h = hours(c), what = st ? 'fish and materials' : 'cards';
@@ -327,7 +340,7 @@ export const CATS = [
     ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1], ['What people play', 12, whatPlayed, 1], ['Where players get stuck', 12, stuck, 1], ['Every player', 12, everyPlayer]], 1],
     ['coins', 'coin', 'Coins', 'Whether the game gives out too many or too few.', [['Coins earned and spent', 12, coins, 1]], 1],
     ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance], ['Coins traded per day', 7, perDay], ['Prices far from worth', 5, farFrom], ['Most traded', 7, mostTraded], ['Bazaar: what waits', 5, book], ['For sale now', 7, forSale], ['Who trades', 5, traders], ['Last sales', 12, lastSales]], 1],
-    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['Cards that exist', 12, exist], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
+    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['Cards that exist', 12, exist], ['Where bag worth comes from', 12, worthFrom], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
     ['all', 'kind-creature', 'All cards', 'Every card of the game, and everything about it; the clothes too, and where each comes from.', [['Every card there is', 12, gallery, 0, 31]]],
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
     ['games', 'chip', 'Casino and fishing', 'Chips won and lost, and the rarest finds.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Every casino table', 12, perTable, 1, 30]], 1],
@@ -340,9 +353,11 @@ export const CATS = [
 /** What the box says about one player. */
 export function playerBox(c, i) {
     const p = c.p[i], bets = c.b.casino.find((x) => x.user === i), t = c.b.traders.find((x) => x[0] === i);
+    const dear = p.dearest.map(([id, m, coins]) => `${m ? `${m === 'gold' ? 'Golden' : 'Rainbow'} ` : ''}${esc(N.nameOf(id))} (${brief(coins)})`).join(', ');
+    const bag = p.worthBy ? `<p class="sub">Bag worth <b>${brief(p.worth)}</b> coins, where it comes from</p>${byKind(p.worthBy)}${dear ? `<p class="quiet">Dearest cards: ${dear}</p>` : ''}` : '';
     return `<h3>${esc(p.name)}</h3><p>Last seen: ${ago(p.seen, c.b.now).toLowerCase()}${p.joined ? ` · joined ${longDay(N.dayOf(p.joined))}` : ''}</p><dl>${[['Level', num(p.level)], ['Cave stage beaten', num(p.stage)], ['Coins', num(p.coins)], ['Cards', num(p.cards)], ['Packs opened', num(p.packs)], ['Fights', num(p.fights)], ['Expeditions', num(p.trips)], ['Crafted', num(p.crafts)],
         ['Fishing level', num(p.fishing)], ['Fish caught', num(p.caught)], ...(p.heavy ? [['Heaviest fish', `${kgText(p.heavy[1])} ${esc(N.nameOf(p.heavy[0]))}`]] : []), ['Treasures', num(p.treasures)], [`Sold at the Auction House, ${per(c.b)}`, num(t?.[1] || 0)], [`Bought there, ${per(c.b)}`, num(t?.[2] || 0)],
-        ['Casino, in all', bets ? `${signed(bets.allNet)} chips` : 'never played'], ['Squad now', p.squad.length ? [...new Set(p.squad)].map((id) => esc(N.nameOf(id))).join(', ') : 'empty']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="quiet">This page only shows things. It cannot change a player’s game.</p><button type="button" class="btn" data-shut>Close</button>`;
+        ['Casino, in all', bets ? `${signed(bets.allNet)} chips` : 'never played'], ['Squad now', p.squad.length ? [...new Set(p.squad)].map((id) => esc(N.nameOf(id))).join(', ') : 'empty']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${bag}<p class="quiet">This page only shows things. It cannot change a player’s game.</p><button type="button" class="btn" data-shut>Close</button>`;
 }
 /** What the box says about one card. */
 export function cardBox(c, id) {

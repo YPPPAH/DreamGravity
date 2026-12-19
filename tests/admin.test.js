@@ -50,7 +50,20 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 34);
+    assert.equal(CATS.flatMap((c) => c[4]).length, 35);
+});
+
+test('a bag\'s worth is split by where it comes from: its kinds add up to it, and its three dearest cards', async () => {
+    const b = await look(7);
+    const withBag = b.players.filter((p) => p.worth + p.stackWorth > 0);
+    assert.ok(withBag.length > 0);
+    for (const p of b.players) {
+        const kinds = Object.values(p.worthBy).reduce((a, v) => a + v, 0);
+        assert.equal(kinds, p.worth + p.stackWorth, `${p.name}: the kinds add up to the bag`);
+        assert.ok(p.dearest.length <= 3 && p.dearest.every((d, i) => !i || p.dearest[i - 1][2] >= d[2]), 'the dearest first');
+    }
+    const c = ctx(b), i = b.players.indexOf(withBag[0]);
+    assert.match(playerBox(c, i), /where it comes from/);
 });
 
 test('a chart keeps to the days that were counted, and an average leaves today out', () => {

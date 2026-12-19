@@ -18,6 +18,16 @@ const no = { status: 403, body: { error: 'This page is only for the game\'s owne
 const SKIP = Object.keys(CARDS).filter((id) => isStack(id));
 /** A card's worth in coins (js/game/cards.js coinsOf), or 0 for one the game no longer knows. */
 const coinsSafe = (card) => { try { return CARDS[card.id] ? coinsOf(card) : 0; } catch { return 0; } };
+/** A bag's worth by kind: `kinds` (its cards') with its counts' (fish, materials) added, by their kind. */
+function stackKinds(stacks, kinds) {
+    const out = { ...kinds };
+    for (const [sid, n] of Object.entries(stacks || {})) {
+        if (!CARDS[sid] || !(n > 0)) continue;
+        const kind = CARDS[sid].kind;
+        out[kind] = (out[kind] || 0) + coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n;
+    }
+    return out;
+}
 
 /**
  * @param {{ user: string, verified: boolean, days: number, now: number, db: { statsRead: Function } }} request
@@ -30,14 +40,25 @@ export async function adminLook({ user, verified, days, now, db }) {
     if (!raw) return no;
     const at = new Map(raw.players.map((p, i) => [p.user, i]));
     const who = (id) => at.get(id) ?? null;
-    // what each bag is worth in coins (each card's worth, as the game shows it): the cards themselves stay here
-    const worth = new Map();
-    for (const [id, uid, row] of raw.bags || []) worth.set(id, (worth.get(id) || 0) + coinsSafe(unpackCard(uid, row)));
+    // what each bag is worth in coins (each card's worth, as the game shows it): the cards themselves stay here.
+    // Split by kind (`by`: creature, equipment, blessing, treasure, then fish and material from the counts), and its
+    // three dearest cards ([card id, golden or rainbow, coins])
+    const worth = new Map(), by = new Map(), top = new Map();
+    for (const [id, uid, row] of raw.bags || []) {
+        const card = unpackCard(uid, row), coins = coinsSafe(card);
+        worth.set(id, (worth.get(id) || 0) + coins);
+        const kinds = by.get(id) || by.set(id, {}).get(id), kind = CARDS[card.id]?.kind || 'other';
+        kinds[kind] = (kinds[kind] || 0) + coins;
+        const best = top.get(id) || top.set(id, []).get(id);
+        best.push([card.id, card.m || null, coins]);
+        if (best.length > 3) { best.sort((a, b) => b[2] - a[2]); best.length = 3; }
+    }
     const { bags, ...rest } = raw;
     return { status: 200, body: {
         ...rest,
         players: raw.players.map(({ user: id, seed, profile, ...p }) => { const { name, look } = profileOf({ seed, profile }); return { ...p, name, look, me: id === user,          // (the look: what they wear, admin/clothes.js)
-            worth: worth.get(id) || 0, stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0) }; }),
+            worth: worth.get(id) || 0, stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0),
+            worthBy: stackKinds(p.stacks, by.get(id) || {}), dearest: (top.get(id) || []).sort((a, b) => b[2] - a[2]) }; }),
         odd: raw.odd.map(([k, day, id, v, usual]) => [k, day, who(id), v, usual]),
         mostPacks: raw.mostPacks && [raw.mostPacks[0], who(raw.mostPacks[1]), raw.mostPacks[2]],
         stages: raw.stages.map(([id, ...s]) => [who(id), ...s]),

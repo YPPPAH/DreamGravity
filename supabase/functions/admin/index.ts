@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"efc2865d8a745cfd7854627f18ee31b80f60f604a5829a4c9fcb42a1102f995d","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"9f2805bd473687582a8b5f1643d4146f255b51fbb945548c9e1e080253511693","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3579,6 +3579,15 @@ var coinsSafe = (card) => {
     return 0;
   }
 };
+function stackKinds(stacks, kinds) {
+  const out = { ...kinds };
+  for (const [sid, n] of Object.entries(stacks || {})) {
+    if (!CARDS[sid] || !(n > 0)) continue;
+    const kind = CARDS[sid].kind;
+    out[kind] = (out[kind] || 0) + coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n;
+  }
+  return out;
+}
 async function adminLook({ user, verified, days, now, db }) {
   if (!verified) return no;
   if (!SPANS.includes(days)) return { status: 400, body: { error: "There is no such span of days." } };
@@ -3586,8 +3595,19 @@ async function adminLook({ user, verified, days, now, db }) {
   if (!raw) return no;
   const at = new Map(raw.players.map((p, i) => [p.user, i]));
   const who = (id) => at.get(id) ?? null;
-  const worth = /* @__PURE__ */ new Map();
-  for (const [id, uid, row] of raw.bags || []) worth.set(id, (worth.get(id) || 0) + coinsSafe(unpackCard(uid, row)));
+  const worth = /* @__PURE__ */ new Map(), by = /* @__PURE__ */ new Map(), top = /* @__PURE__ */ new Map();
+  for (const [id, uid, row] of raw.bags || []) {
+    const card = unpackCard(uid, row), coins = coinsSafe(card);
+    worth.set(id, (worth.get(id) || 0) + coins);
+    const kinds = by.get(id) || by.set(id, {}).get(id), kind = CARDS[card.id]?.kind || "other";
+    kinds[kind] = (kinds[kind] || 0) + coins;
+    const best = top.get(id) || top.set(id, []).get(id);
+    best.push([card.id, card.m || null, coins]);
+    if (best.length > 3) {
+      best.sort((a, b) => b[2] - a[2]);
+      best.length = 3;
+    }
+  }
   const { bags, ...rest } = raw;
   return { status: 200, body: {
     ...rest,
@@ -3600,7 +3620,9 @@ async function adminLook({ user, verified, days, now, db }) {
         me: id === user,
         // (the look: what they wear, admin/clothes.js)
         worth: worth.get(id) || 0,
-        stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0)
+        stackWorth: Object.entries(p.stacks || {}).reduce((a, [sid, n]) => a + (CARDS[sid] ? coinsSafe({ id: sid, n: 0, q: {}, xp: 0 }) * n : 0), 0),
+        worthBy: stackKinds(p.stacks, by.get(id) || {}),
+        dearest: (top.get(id) || []).sort((a, b) => b[2] - a[2])
       };
     }),
     odd: raw.odd.map(([k, day, id, v, usual]) => [k, day, who(id), v, usual]),
