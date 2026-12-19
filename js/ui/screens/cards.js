@@ -356,6 +356,39 @@ export function openCard(ui, uid) {
 }
 
 /**
+ * Another player's card (on their profile, js/ui/profile.js): its sheet to look at only, with nothing to do to it.
+ * `links`: a creature's equipment and blessing, { equipment, blessing }, when it is in their squad.
+ */
+export function lookCard(ui, card, links = null) {
+    const def = CARDS[card.id];
+    if (!def) return;
+    const lv = levelInfo(card.xp);
+    const unit = def.kind === 'creature' && links ? unitOf(card, links.equipment, links.blessing) : null;
+    const stats = statsOf(card);
+    const plus = unit ? { damage: unit.dmg - stats.damage, health: unit.maxHp - stats.health } : {};
+    const exact = hasStats(card) ? exactStatsOf(card) : {}, bestExact = hasStats(card) ? bestExactOf(card) : {};
+    let close = null;
+    close = ui.modal(h('div', { class: 'detail' },
+        h('div', { class: 'detail-card' }, cardEl(card, { size: 'full', links: unit ? { creature: card, ...links } : null })),
+        h('div', { class: 'detail-text' },
+            h('h2', { class: 'head' }, def.name),
+            h('p', { class: 'worth' },
+                hasStats(card) ? h('span', { class: 'worth-value', title: 'Value: from its stat qualities, mutation and rarity' }, 'Value ', h('strong', null, num(valueOf(card)))) : null,
+                h('span', { class: 'worth-coins', title: 'Worth in coins, for the market' }, icon('coin', 'Coins'), ' ', h('strong', null, num(coinsOf(card))))),
+            !hasStats(card) ? null : hasLevels(card)
+                ? h('div', { class: 'xpline' }, h('span', { class: 'xpline-lv' }, `LV ${lv.level}`),
+                    h('div', { class: 'xp-bar' }, h('div', { class: 'xp-fill', style: { width: isMaxLevel(card) ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } })),
+                    h('span', { class: 'xpline-n' }, isMaxLevel(card) ? 'Max level' : `${num(lv.into)}/${num(lv.need)} XP`))
+                : h('div', { class: 'xpline xpline-up', title: 'Upgraded at the Forge' }, h('span', { class: 'xpline-lv' }, `+${upgradeOf(card)}`), pips(upgradeOf(card))),
+            hasStats(card) ? h('div', { class: 'statchips' }, statKeys(card.id).map((key) => statChip(def, key, exact[key], bestExact[key], card.q[key], plus[key] || 0))) : null,
+            ...rulesText(def, card),
+            mutationOf(card) ? h('p', { class: 'perfect-note', data: { mutation: card.m } }, `${mutationOf(card).name}: stats x${mutationOf(card).statPct / 100}`) : null,
+            hasStats(card) && isPerfect(card) ? h('p', { class: 'perfect-note' }, `A perfect card: quality 100${statKeys(card.id).length > 1 ? ' on every stat' : ''}.`) : null,
+            h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' })))),
+    { cls: 'sheet--wide' });
+}
+
+/**
  * Does the player like this card's picture? A like or a dislike (pressed again: taken back), kept in the save and
  * counted for the owner's stats page (server/record.js, art.up / art.down).
  */

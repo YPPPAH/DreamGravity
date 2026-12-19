@@ -51,6 +51,8 @@ export function openMenu(x, y, items, label = 'Player') {
 
 export const placeName = (id) => (id === 'library' ? 'the Library' : id === 'casino' || id === 'casinoup' ? 'the Casino' : id === 'cave' ? 'the Cave' : id === 'clothes' || id === 'clothesback' ? 'the Clothes shop' : id === 'petshop' ? 'the Pet shop' : id === 'smithy' ? 'the Blacksmith' : id === 'jeweler' ? 'the Jeweler' : `the ${WORLDMAP.places[id]?.name || id}`);
 const since = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** A card of theirs keeps the card itself, for its sheet on a right click (js/ui/cardmenu.js). */
+const looked = (el, card, links = null) => { el.look = { card, links }; el.classList.add('has-look'); return el; };
 const section = (title, ...kids) => h('section', { class: 'prof-part' }, h('h3', { class: 'prof-title' }, title), ...kids);
 
 /** The sheet's body, for a sheet that came (js/game/sheet.js cleanSheet's shape). `where`: { room, afk } when known. */
@@ -89,16 +91,17 @@ export function sheetView(p, where = null) {
                 stat('fxp', num(p.s.mastery), 'Fishing level'), stat('compass-arrow', num(p.s.trips), 'Expeditions'), stat('anvil', num(p.s.crafts), 'Crafted')),
             best ? h('p', { class: 'prof-soft prof-best' }, 'Best catch: ', h('b', { style: { color: RARITY[best.rarity].colors.tag } }, best.name)) : null),
         section('Squad',
-            p.sq.some((slot) => slot[0]) ? h('div', { class: 'prof-squad' }, p.sq.map((slot) => h('div', { class: 'prof-slot' },
-                slot[0] ? cardEl(slot[0], { cls: 'prof-card' }) : h('div', { class: 'prof-empty' }, 'Empty'),
-                h('div', { class: 'prof-gear' }, slot.slice(1).map((c, i) => (c
-                    ? h('span', { class: 'prof-geartag', title: CARDS[c.id].name }, icon(i ? 'kind-blessing' : 'kind-equipment', ''), ` ${CARDS[c.id].name}${c.u ? ` +${c.u}` : ''}`)
-                    : null))))))
+            // (the creature, and its equipment and blessing small under it; a right click or long press on any: its sheet)
+            p.sq.some((slot) => slot[0]) ? h('div', { class: 'prof-squad' }, p.sq.map(([c, e, b]) => h('div', { class: 'prof-slot' },
+                c ? looked(cardEl(c, { cls: 'prof-card', links: { creature: c, equipment: e, blessing: b } }), c, { equipment: e, blessing: b }) : h('div', { class: 'prof-empty' }, 'Empty'),
+                e || b ? h('div', { class: 'prof-gear' }, [e, b].map((x, i) => (x
+                    ? looked(cardEl(x, { cls: 'prof-card prof-mini' }), x)
+                    : h('div', { class: 'prof-mini-empty', title: i ? 'No blessing' : 'No equipment' }, icon(i ? 'kind-blessing' : 'kind-equipment', ''))))) : null)))
                 : h('p', { class: 'prof-soft' }, 'No squad yet.')),
         section(`Treasures ${p.tr.length}`,
             // (the cards themselves, three across as the squad's; who found each on its third line)
             p.tr.length ? h('div', { class: 'prof-squad prof-treasures' }, p.tr.map((t) => h('div', { class: 'prof-slot' },
-                cardEl({ id: t.id, n: t.n, q: {}, xp: 0, at: 0, ...(t.by ? { by: t.by } : {}) }, { cls: 'prof-card' }))))
+                ((card) => looked(cardEl(card, { cls: 'prof-card' }), card))({ id: t.id, n: t.n, q: {}, xp: 0, at: 0, ...(t.by ? { by: t.by } : {}) }))))
                 : h('p', { class: 'prof-soft' }, 'None yet.')));
 }
 
