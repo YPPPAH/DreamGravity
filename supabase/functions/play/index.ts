@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7f192d2d805f5dc11d55dce8ea6386779892e23c2a22f10cc59b2b1638a45b2b","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"2fbab95f8c9474354134f003efa95be0ed198a8d355972cdddbd41d0cc7e2009","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -773,13 +773,15 @@ var T = {
   // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
   // Charm adds to it. A try that fails costs what was paid, and the item keeps its +. That is at the
   // blacksmith's anvil; at the Forge (open sooner) a try for +2 and up has `forgeLess` points less, never
-  // under `forgeLeast` (+1 always works).
+  // under `forgeLeast` (+1 always works). A rarer item is harder: a try for +2 and up has `rarityLess` points less
+  // by its rarity (at the anvil, and so at the Forge too), never under `forgeLeast`.
   // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
   upgrade: {
     charm: "forge_charm",
     charmPct: 15,
     forgeLess: 15,
     forgeLeast: 5,
+    rarityLess: { common: 0, basic: 3, uncommon: 6, rare: 9, superior: 12, event: 12 },
     max: 10,
     pct: { equipment: 15, blessing: 4 },
     first: 100,
@@ -3438,9 +3440,10 @@ function exactStatsOf(card) {
 }
 var isUpgradable = (card) => ["equipment", "blessing"].includes(CARDS[card.id].kind);
 var upgradeOf = (card) => isUpgradable(card) && Number.isInteger(card.u) ? card.u : 0;
-function upgradeChance(to, charm = false, at = "anvil") {
+function upgradeChance(to, charm = false, at = "anvil", rarity = "common") {
   const U = T.upgrade;
   let base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
+  if (to > 1) base = Math.max(U.forgeLeast, base - (U.rarityLess[rarity] || 0));
   if (at === "forge" && to > 1) base = Math.max(U.forgeLeast, base - U.forgeLess);
   return Math.min(100, base + (charm ? T.upgrade.charmPct : 0));
 }
@@ -7476,7 +7479,7 @@ function run2(s, op, ctx) {
       s.coins -= cost.coins;
       takeStack(s, mat.id);
       if (charm) takeStack(s, T.upgrade.charm);
-      const chance = upgradeChance(cost.to, charm, at);
+      const chance = upgradeChance(cost.to, charm, at, CARDS[card.id].rarity);
       const rng = makeRng(hashSeed(diceSeed(s, op), "upgrade", s.counters.upgrade));
       s.counters.upgrade += 1;
       const from = upgradeOf(card);

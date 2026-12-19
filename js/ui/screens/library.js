@@ -83,12 +83,15 @@ function cardsTab() {
                 fact('Blessing, each +', big(`+${T.upgrade.pct.blessing}%`)),
                 fact(icon('charm', ''), CARDS[T.upgrade.charm].name, big(`+${T.upgrade.charmPct}%`), 'chance, used up')),
             h('table', { class: 'wiki-table wiki-upgrades' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Chance'), h('th', null, icon('coin', 'Coins'), ' (Common)'))),
+                // (the chance at the blacksmith's anvil, by the item's rarity: a rarer one is harder)
+                h('thead', null, h('tr', null, h('th', null, ''), UP_RARITIES.map((r) => h('th', null, RARITY[r].name)), h('th', null, icon('coin', 'Coins'), ' (Common)'))),
                 h('tbody', null, Array.from({ length: T.upgrade.max }, (_, i) => i + 1).map((to) => h('tr', null,
-                    h('td', null, `+${to}`), h('td', null, `${Math.round(upgradeChance(to))}%`),
+                    h('td', null, `+${to}`), UP_RARITIES.map((r) => h('td', null, `${Math.round(upgradeChance(to, false, 'anvil', r))}%`)),
                     h('td', null, num(Math.round(T.upgrade.coins * to / 5) * 5))))))),
     ];
 }
+
+const UP_RARITIES = ['common', 'basic', 'uncommon', 'rare'];          // (the rarities items come in)
 
 // ------------------------------------------------------- the Farm and trips
 /** In how many of a hundred items an expedition of that length brings each rarity above Common: { rarity: share }. */

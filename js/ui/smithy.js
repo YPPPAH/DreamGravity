@@ -91,7 +91,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         const u = upgradeOf(card), cost = upgradeCost(card);
         const mat = cost ? upgradeMaterial(s, cost.element) : null;
         const chip = charmChip(s);
-        const chance = cost ? Math.round(upgradeChance(cost.to, charm, 'anvil')) : 0;
+        const chance = cost ? Math.round(upgradeChance(cost.to, charm, 'anvil', CARDS[card.id].rarity)) : 0;
         const can = cost && s.coins >= cost.coins && mat && !busy;
         panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'Upgrade' },
             h('div', { class: 'smith-up' },

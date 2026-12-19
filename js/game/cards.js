@@ -177,10 +177,12 @@ export function exactStatsOf(card) {
 export const isUpgradable = (card) => ['equipment', 'blessing'].includes(CARDS[card.id].kind);
 /** Its upgrades: 0 to T.upgrade.max. */
 export const upgradeOf = (card) => (isUpgradable(card) && Number.isInteger(card.u) ? card.u : 0);
-/** The chance, in percent, that a try for +`to` works (with a Forge Charm: `charm`), `at` the blacksmith's 'anvil' or the 'forge'. */
-export function upgradeChance(to, charm = false, at = 'anvil') {
+/** The chance, in percent, that a try for +`to` works (with a Forge Charm: `charm`), `at` the blacksmith's 'anvil' or the
+ *  'forge', for an item of that `rarity` (a rarer one is harder). */
+export function upgradeChance(to, charm = false, at = 'anvil', rarity = 'common') {
     const U = T.upgrade;
     let base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
+    if (to > 1) base = Math.max(U.forgeLeast, base - (U.rarityLess[rarity] || 0));
     if (at === 'forge' && to > 1) base = Math.max(U.forgeLeast, base - U.forgeLess);
     return Math.min(100, base + (charm ? T.upgrade.charmPct : 0));
 }

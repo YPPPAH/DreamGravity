@@ -76,9 +76,9 @@ export function openUpgrade(ui, uid) {
                 !cost ? h('p', { class: 'up-max' }, `At its highest: +${T.upgrade.max}`) : [
                     h('div', { class: 'up-step' }, h('span', null, `+${u}`), h('span', { class: 'up-arrow', 'aria-label': 'to' }), h('strong', null, `+${cost.to}`)),
                     gains(card, cost.to),
-                    h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm, 'forge')) } },
-                        h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm, 'forge'))),
-                        h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm, 'forge')) } }))),
+                    h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm, 'forge', CARDS[card.id].rarity)) } },
+                        h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm, 'forge', CARDS[card.id].rarity))),
+                        h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm, 'forge', CARDS[card.id].rarity)) } }))),
                     h('div', { class: 'up-cost' },
                         h('span', { class: `up-pay ${s.coins >= cost.coins ? '' : 'is-short'}`.trim() }, icon('coin', 'Coins'), ` ${num(cost.coins)}`),
                         h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },

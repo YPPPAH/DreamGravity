@@ -33,6 +33,19 @@ test('the chance falls evenly from 100% for +1 to 25% for +10; a charm adds to i
     assert.equal(upgradeChance(1, true), 100, 'never above 100');
 });
 
+test('each rarity is a little harder to upgrade, +1 still always works, never under the floor', () => {
+    const order = ['common', 'basic', 'uncommon', 'rare', 'superior'];
+    for (const at of ['anvil', 'forge']) {
+        for (const r of order) assert.equal(upgradeChance(1, false, at, r), 100, `+1 ${r} at the ${at}`);
+        for (let to = 2; to <= T.upgrade.max; to++) {
+            for (let i = 1; i < order.length; i++) assert.ok(upgradeChance(to, false, at, order[i]) <= upgradeChance(to, false, at, order[i - 1]), `+${to} ${order[i]} at the ${at}`);
+            assert.ok(upgradeChance(to, false, at, 'superior') >= T.upgrade.forgeLeast);
+        }
+    }
+    assert.equal(upgradeChance(5, false, 'anvil', 'rare'), upgradeChance(5) - T.upgrade.rarityLess.rare);
+    assert.equal(upgradeChance(5, false, 'anvil', 'common'), upgradeChance(5), 'a common one as before');
+});
+
 test('only equipment and blessings are upgraded; they take no XP, each + adds to the roll', () => {
     const card = { id: sword, n: 1, q: evenQuality(sword, 50), xp: 0, at: 0 };
     assert.equal(hasLevels(card), false);

@@ -150,9 +150,11 @@ export const T = {
     // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
     // Charm adds to it. A try that fails costs what was paid, and the item keeps its +. That is at the
     // blacksmith's anvil; at the Forge (open sooner) a try for +2 and up has `forgeLess` points less, never
-    // under `forgeLeast` (+1 always works).
+    // under `forgeLeast` (+1 always works). A rarer item is harder: a try for +2 and up has `rarityLess` points less
+    // by its rarity (at the anvil, and so at the Forge too), never under `forgeLeast`.
     // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
     upgrade: { charm: 'forge_charm', charmPct: 15, forgeLess: 15, forgeLeast: 5,
+        rarityLess: { common: 0, basic: 3, uncommon: 6, rare: 9, superior: 12, event: 12 },
         max: 10, pct: { equipment: 15, blessing: 4 }, first: 100, last: 25,
         coins: 40, rarityTimes: { common: 1, basic: 1.25, uncommon: 1.5, rare: 2, superior: 2.5, event: 2.5 },
     },

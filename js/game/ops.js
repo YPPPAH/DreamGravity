@@ -665,7 +665,7 @@ function run(s, op, ctx) {
             s.coins -= cost.coins;
             takeStack(s, mat.id);
             if (charm) takeStack(s, T.upgrade.charm);
-            const chance = upgradeChance(cost.to, charm, at);
+            const chance = upgradeChance(cost.to, charm, at, CARDS[card.id].rarity);
             const rng = makeRng(hashSeed(diceSeed(s, op), 'upgrade', s.counters.upgrade));
             s.counters.upgrade += 1;
             const from = upgradeOf(card);

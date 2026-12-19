@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"9f2805bd473687582a8b5f1643d4146f255b51fbb945548c9e1e080253511693","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"3d0c49878dc8fd80051aadf8530d4528a38ebbce28b58727965fc9236af1f3f2","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -773,13 +773,15 @@ var T = {
   // element). It works with a chance from `first` % for +1 down to `last` % for +max, evenly; a Forge
   // Charm adds to it. A try that fails costs what was paid, and the item keeps its +. That is at the
   // blacksmith's anvil; at the Forge (open sooner) a try for +2 and up has `forgeLess` points less, never
-  // under `forgeLeast` (+1 always works).
+  // under `forgeLeast` (+1 always works). A rarer item is harder: a try for +2 and up has `rarityLess` points less
+  // by its rarity (at the anvil, and so at the Forge too), never under `forgeLeast`.
   // (charm: the Forge Charm card, used up on an upgrade: its chance + charmPct)
   upgrade: {
     charm: "forge_charm",
     charmPct: 15,
     forgeLess: 15,
     forgeLeast: 5,
+    rarityLess: { common: 0, basic: 3, uncommon: 6, rare: 9, superior: 12, event: 12 },
     max: 10,
     pct: { equipment: 15, blessing: 4 },
     first: 100,

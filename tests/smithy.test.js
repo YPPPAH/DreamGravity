@@ -57,9 +57,9 @@ test('the anvil upgrades as the Forge does, likelier; the Forge opens sooner', (
     for (let to = 2; to <= T.upgrade.max; to++) {
         assert.equal(upgradeChance(to, false, 'forge'), Math.max(T.upgrade.forgeLeast, upgradeChance(to) - T.upgrade.forgeLess), `+${to}`);
     }
-    const s2 = { ...r.save };
-    assert.equal(op(s2, { type: 'upgrade', uid, at: 'anvil' }).result.chance, upgradeChance(2));
-    assert.equal(op(s2, { type: 'upgrade', uid }).result.chance, upgradeChance(2, false, 'forge'));
+    const s2 = { ...r.save }, rarity = CARDS[s.cards[uid].id].rarity;
+    assert.equal(op(s2, { type: 'upgrade', uid, at: 'anvil' }).result.chance, upgradeChance(2, false, 'anvil', rarity), 'by the item\'s rarity');
+    assert.equal(op(s2, { type: 'upgrade', uid }).result.chance, upgradeChance(2, false, 'forge', rarity));
     // the anvil is the blacksmith's: not before its level, though the Forge is open
     const low = { ...s, player: { xp: playerXpFor(unlockLevel('forge')) } };
     assert.throws(() => op(low, { type: 'upgrade', uid, at: 'anvil' }), /blacksmith opens/);
@@ -67,7 +67,7 @@ test('the anvil upgrades as the Forge does, likelier; the Forge opens sooner', (
     // a Forge Charm at the anvil: one used, the chance up by its share
     const charmed = { ...s2, stacks: { ...s2.stacks, [T.upgrade.charm]: 2 } };
     const c = op(charmed, { type: 'upgrade', uid, at: 'anvil', charm: true });
-    assert.equal(c.result.chance, Math.min(100, upgradeChance(2) + T.upgrade.charmPct));
+    assert.equal(c.result.chance, Math.min(100, upgradeChance(2, false, 'anvil', rarity) + T.upgrade.charmPct));
     assert.equal(c.save.stacks[T.upgrade.charm], 1);
 });
 
