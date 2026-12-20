@@ -711,6 +711,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         for (const a of actors) draw(a);
         camera();
+        placeNotes();
     }
     const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
     watcher?.observe(view);     // the screen, or the panel under the world, changed size
@@ -747,10 +748,23 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const p = places[id];
             const el = h('span', { class: `world-note${w.tone ? ` world-note--${w.tone}` : ''}`, role: 'note', data: { note: id } },
                 w.title ? h('b', null, w.title) : null, w.text);
-            // pinned on the place itself, a little above its middle, as a notice on a wall
-            notes.set(id, { el, title: w.title, text: w.text, tone: w.tone || '', off: pin([p.at[0] + p.size[0] / 2, p.at[1] + p.size[1] * 0.45], el) });
+            // above the place, its arrow pointing down at it (under it, pointing up, where the world's top is too near)
+            notes.set(id, { el, title: w.title, text: w.text, tone: w.tone || '', off: pin([p.at[0] + p.size[0] / 2, p.at[1]], el) });
         }
-        for (const n of notes.values()) keepInWorld(n.el);
+        placeNotes();
+    }
+    /** Each note above its place, or under it where the world's top is too near; inside the world's sides. */
+    function placeNotes() {
+        for (const [id, n] of notes) {
+            const p = places[id];
+            n.el.classList.remove('is-below');
+            n.el.style.setProperty('--y', Math.round(p.at[1]));
+            if (n.el.getBoundingClientRect().top < world.getBoundingClientRect().top + 2) {
+                n.el.classList.add('is-below');
+                n.el.style.setProperty('--y', Math.round(p.base));
+            }
+            keepInWorld(n.el);
+        }
     }
 
     /** The place the hero is on its way to: it stays lit until the hero is there. */
@@ -1498,15 +1512,16 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (inView) keepInView(el);
         return () => el.remove();
     }
-    /** Moves a pinned thing in from the screen's sides, to be seen whole. */
-    /** A note shown from anywhere is kept inside the world's edges (not the view's: the view moves). */
+    /** A note shown from anywhere is kept inside the world's edges (not the view's: the view moves); its arrow stays on its place. */
     function keepInWorld(el) {
         el.style.marginLeft = '';
+        el.style.removeProperty('--shift');
         const b = el.getBoundingClientRect();
         const left = world.getBoundingClientRect().left, right = left + W * k;
         const shift = Math.max(0, left + 2 - b.left) - Math.max(0, b.right - (right - 2));
-        if (shift) el.style.marginLeft = `${Math.round(shift)}px`;
+        if (shift) { el.style.marginLeft = `${Math.round(shift)}px`; el.style.setProperty('--shift', `${Math.round(shift)}px`); }
     }
+    /** Moves a pinned thing in from the screen's sides, to be seen whole. */
     function keepInView(el) {
         el.style.marginLeft = '';
         const b = el.getBoundingClientRect();

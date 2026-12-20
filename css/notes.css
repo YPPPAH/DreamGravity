@@ -1,17 +1,31 @@
-/* the pinned notes (js/ui/notes.js, js/ui/world.js setNotes): a slip of paper pinned over a place, what it is for.
-   It is pinned on the place itself, like a notice on a wall, and is never in the way of a press. */
+/* the pinned notes (js/ui/notes.js, js/ui/world.js setNotes): a small box over a place, what it is for, with an
+   arrow pointing down at it (under it, pointing up, where the world's top is too near: .is-below). Never in the way of a press. */
+.world-note {
+    --nb: #1c2040; --no: #0d0f1f; --nt: #ffd75e; --nx: #cfd3ea; --nh: rgba(255, 255, 255, .12);
+}
 .world-note.world-pin {
     z-index: 2500; pointer-events: none;
-    display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 132px; padding: 5px 8px 4px; box-sizing: border-box;
-    background: #f4e6c0; color: #3a2a18; box-shadow: 0 0 0 2px #5a4224, 0 3px 0 2px rgba(13, 15, 31, .35);
+    transform: translate(-50%, calc(-100% - 9px));
+    display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 132px; padding: 4px 8px 4px; box-sizing: border-box;
+    background: var(--nb); color: var(--nx); box-shadow: 0 0 0 2px var(--no), inset 0 2px 0 var(--nh), 0 4px 0 2px rgba(13, 15, 31, .3);
     font: 600 11px/1.2 var(--read); text-align: center; white-space: normal; width: max-content;
 }
+.world-note.world-pin.is-below { transform: translate(-50%, 9px); }
 .world-note[hidden] { display: none; }
-/* the pin: a red head at the top */
-.world-note::before { content: ''; position: absolute; top: -4px; left: 50%; width: 6px; height: 6px; margin-left: -3px; background: #d8322a; box-shadow: 0 0 0 1px #4a0a10, inset -2px -2px 0 #9a1a16; }
-.world-note b { font-weight: 800; font-size: 12px; letter-spacing: .3px; color: #2a1c10; }
-/* the next thing to do: green, shown from anywhere, a little bob */
-.world-note--now { background: #c8f0a8; color: #173a12; box-shadow: 0 0 0 2px #2a5a1c, 0 3px 0 2px rgba(13, 15, 31, .35); animation: note-bob 1.2s steps(1) infinite; }
-.world-note--now b { color: #0f2a0c; }
+.world-note b { font-weight: 800; font-size: 12px; letter-spacing: .3px; color: var(--nt); }
+/* the arrow: an outline under a fill, both in whole steps, pointing at the place (it stays there when the box is moved in) */
+.world-note::before, .world-note::after { content: ''; position: absolute; top: 100%; left: calc(50% - var(--shift, 0px)); }
+.world-note::before {
+    width: 16px; height: 9px; margin-left: -8px; background: var(--no);
+    clip-path: polygon(0 0, 16px 0, 16px 3px, 14px 3px, 14px 5px, 12px 5px, 12px 7px, 10px 7px, 10px 9px, 6px 9px, 6px 7px, 4px 7px, 4px 5px, 2px 5px, 2px 3px, 0 3px);
+}
+.world-note::after {
+    width: 12px; height: 7px; margin-left: -6px; background: var(--nb);
+    clip-path: polygon(0 0, 12px 0, 12px 3px, 10px 3px, 10px 5px, 8px 5px, 8px 7px, 4px 7px, 4px 5px, 2px 5px, 2px 3px, 0 3px);
+}
+.world-note.is-below::before, .world-note.is-below::after { top: auto; bottom: 100%; transform: scaleY(-1); }
+/* the next thing to do: green, a little bob */
+.world-note--now { --nb: #24561f; --no: #0c200a; --nt: #c8ff9a; --nx: #e4f8d4; animation: note-bob 1.2s steps(1) infinite; }
 @keyframes note-bob { 50% { margin-top: -3px; } }
 @media (prefers-reduced-motion: reduce) { .world-note--now { animation: none; } }
+
