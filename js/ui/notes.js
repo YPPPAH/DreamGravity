@@ -1,9 +1,9 @@
 // Pinned notes, in place of a tutorial: a short note pinned on a place in the world, saying what it is for.
-// A place's note is there while the place is open (the player's level, js/game/player.js), and it shows while
-// the character stands near it (js/ui/world.js setNotes), before it is opened and after (back at its door).
-// A new player's next thing to do has a green note that shows from anywhere: the Chest first ("Open your first
-// pack here"), then the Cave, the Farm and the expeditions' signpost: each till it has been opened.
-// A place not open yet says nothing: the Forge's note comes at level 7, when the player walks up to it.
+// A place's note is there while the place is open (the player's level, js/game/player.js), shown from anywhere on
+// the map (js/ui/world.js setNotes), before it is opened and after.
+// A new player's next thing to do has a green note: the Chest first ("Open your first pack here"), then the Cave,
+// the Farm and the expeditions' signpost: each till it has been opened.
+// A place not open yet says nothing: the Forge's note comes at level 7.
 import { isOpen, playerLevel } from '../game/player.js';
 import { featureOn } from '../data/features.js';
 
@@ -47,7 +47,7 @@ const FIRST = ['chest', 'cave', 'farm', 'trips'];
 const NEW_UP_TO = 3;                         // a player up to this level gets the green note
 
 /**
- * The notes for a scene: [{ id, title, text, always, tone }] for world.setNotes.
+ * The notes for a scene: [{ id, title, text, tone }] for world.setNotes.
  * @param save the save
  * @param places the scene's places (js/ui/scenes.js SCENES[id].places)
  * @param scene the scene's id
@@ -62,8 +62,8 @@ export function notesFor(save, places, scene) {
     return Object.keys(NOTES).filter((id) => open(id) || id === next).map((id) => {
         const [title, text] = NOTES[id];
         if (id !== next) return { id, title, text };
-        // the next thing to do: green, and shown from anywhere
-        if (firstPack) return { id, title: 'Open your first pack here', text: '', always: true, tone: 'now' };
-        return { id, title, text, always: true, tone: 'now' };
+        // the next thing to do: green
+        if (firstPack) return { id, title: 'Open your first pack here', text: '', tone: 'now' };
+        return { id, title, text, tone: 'now' };
     });
 }

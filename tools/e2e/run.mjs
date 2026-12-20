@@ -39,7 +39,8 @@ function outpost(page) {
     const scene = () => page.evaluate(() => window.__dg.ui.scene);
     /** Walks through a door (a place that leads to another scene) and waits to be there. */
     const through = async (door, to) => {
-        await page.locator(`.place[data-place="${door}"]`).click();
+        // (pressed, not tapped: every scene is drawn as large as the Outpost, and a place may be off a phone's screen)
+        await page.locator(`.place[data-place="${door}"]`).dispatchEvent('click');
         await page.waitForFunction((id) => window.__dg.ui.scene === id, to);
         await page.waitForTimeout(300);
     };
@@ -50,7 +51,7 @@ function outpost(page) {
         // the camp is in the Cave; every other place is in the Outpost
         if (place === 'tent') await enterCave();
         else if (await scene() === 'cave') await through('door', 'outpost');
-        await page.locator(`.place[data-place="${place}"]`).click();
+        await page.locator(`.place[data-place="${place}"]`).dispatchEvent('click');
         await page.waitForSelector(`.placepanel[data-place="${place}"]`);
     };
     const tab = (text) => page.locator('.placebody .seg-b', { hasText: text }).click();
@@ -97,11 +98,12 @@ async function walk(name) {
     await page.waitForTimeout(400);
     await shot('world-new');
 
-    // ---- pinned notes in place of a tutorial: a new player's Chest says, in green from anywhere, to open the first pack there;
-    // the other places' notes show only when the character is near
+    // ---- pinned notes in place of a tutorial (each shown from anywhere): a new player's Chest says, in green, to open the first pack there;
+    // the other places' notes are plain parchment
     {
         const notes = await dg('__dg.world.notes');
         check(notes.chest === true && await page.locator('.world-note--now:not([hidden])').count() === 1, `a new player should see one green note, over the Chest (${JSON.stringify(notes)})`);
+        check(Object.keys(notes).length > 1 && Object.values(notes).every(Boolean), `every open place's note should show from where the player starts, near or not (${JSON.stringify(notes)})`);
         check((await page.locator('.world-note--now').innerText()).replace(/\s+/g, ' ').trim() === 'Open your first pack here', 'and it should say to open the first pack there');
         check(!('forge' in notes), 'a place not open yet (the Forge, level 7) should have no note');
         await shot('notes-new');
@@ -1162,7 +1164,7 @@ async function walk(name) {
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
     const scale = await page.evaluate(() => Number(getComputedStyle(document.querySelector('.world')).getPropertyValue('--k')));
-    check(scale >= 3, `the Plaza should be drawn as large as the outpost (${scale} screen pixels to one)`);
+    check(scale === k, `the Plaza should be drawn exactly as large as the outpost, the character the same size (${scale} screen pixels to one, the outpost ${k})`);
     await page.waitForTimeout(300);
     await shot('plaza');
     const seen = async () => page.evaluate(() => { const b = document.querySelector('.actor--me').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom; });

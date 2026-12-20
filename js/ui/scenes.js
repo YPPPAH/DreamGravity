@@ -31,16 +31,17 @@ function dressed(scene) {
     return { ...scene, ground, front, tile, places, props };
 }
 
-// (the Forest and the Cave are seen wider on a narrow, upright screen (a phone): more of them round the character, smaller)
-// the Library is sized as if a little taller than its room (192): with the hint line gone from under the map (2026-12-13)
-// it otherwise came a step closer on a 1080-high screen and filled it to the edges
+// every scene is seen as large as the Outpost's frame (124 x 200 of the world) on the screen: the character is the
+// same size on every map and in every room, and the view follows them where a scene is larger (2026-12-20, the user's ask)
+const FRAME = [124, 200];
+const framed = (scene) => ({ ...scene, view: FRAME });
 /** Whether this game may be in a scene: opened by its level (an upper floor or back room with its shop), the River by
  *  fishing level, and not switched off (js/data/features.js). (Going there with a player, from the online list, too.) */
 export const sceneOpen = (save, id) => {
     const shop = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic' }[id] || id;
     return !!SCENES[id] && featureOn(id) && featureOn(shop) && (id === 'river' ? riverOpen(save) : isOpen(save, shop));
 };
-export const SCENES = { outpost: dressed(OUTPOST), cave: { ...CAVE, narrowView: [250, 220], zoom: 1.1 }, plaza: dressed(PLAZA), library: { ...LIBRARY, view: [128, 216] }, casino: CASINO, casinoup: CASINOUP, clothes: { ...CLOTHES, zoom: 1.3 }, clothesback: { ...CLOTHESBACK, zoom: 1.3 }, petshop: { ...PETSHOP, zoom: 1.3 }, smithy: { ...SMITHY, zoom: 1.3 }, jeweler: { ...JEWELER, zoom: 1.3 }, magicroom: { ...MAGICROOM, zoom: 1.3 }, forest: { ...dressed(FOREST), narrowView: [180, 290] }, lake: dressed(LAKE), river: dressed(RIVER) };
+export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER) }).map(([id, scene]) => [id, framed(scene)]));
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
 export const HOME = 'outpost';
