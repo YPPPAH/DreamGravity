@@ -1,7 +1,7 @@
 // Start-up and the page shell: the top bar, the world and the other players in it, the menu a place
 // opens, overlays, and the once-a-second tick.
 import { createChat } from './chat.js';
-import { notesFor } from './notes.js';
+import { notesFor, hasNote } from './notes.js';
 import { createQuest } from './quest.js';
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
@@ -326,10 +326,10 @@ function start(save, backend) {
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at, true); }      // (fishing is done on the pier, not in a menu; at the spot walked to, the float out at once)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
-            else if (CLOTHES_ROOMS.includes(sceneId) && clothes.visit(id)) { if (!isStand(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
-            else if (PETSHOP_ROOMS.includes(sceneId) && petShop.visit(id)) { if (!isPetThing(id)) firstVisit(id); }    // (the pet shop: the same)
-            else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id)) firstVisit(id); }    // (the blacksmith: the same)
-            else if (JEWELER_ROOMS.includes(sceneId) && jeweler.visit(id)) { if (!isJewelThing(id)) firstVisit(id); }  // (the jeweler: the same)
+            else if (CLOTHES_ROOMS.includes(sceneId) && clothes.visit(id)) { if (!isStand(id) || hasNote(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
+            else if (PETSHOP_ROOMS.includes(sceneId) && petShop.visit(id)) { if (!isPetThing(id) || hasNote(id)) firstVisit(id); }    // (the pet shop: the same)
+            else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id) || hasNote(id)) firstVisit(id); }    // (the blacksmith: the same)
+            else if (JEWELER_ROOMS.includes(sceneId) && jeweler.visit(id)) { if (!isJewelThing(id) || hasNote(id)) firstVisit(id); }  // (the jeweler: the same)
             else ui.go(id);
             if (pointed?.id === id) unpoint();
         },

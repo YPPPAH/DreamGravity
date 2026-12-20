@@ -57,11 +57,14 @@ test('the Plaza: the Magic shop has a note till it is used; a place not built ha
     assert.equal(byId(notesFor(s, SCENES.plaza.places, 'plaza')).magic, undefined);
 });
 
-test('the Lake, the River, the Cave and the Forest: every place that does something has a note', () => {
+test('every map and room: each place that does something has a note', () => {
     const s = newSave(1, 0);
     s.player = { xp: playerXpFor(40) };
     s.fishing = { ...s.fishing, xp: 1e9 };
-    for (const [scene, ids] of [['lake', ['rod', 'fishshop', 'fishlog', 'tackle', 'fishboard', 'chest', 'map']], ['river', ['mill', 'hut', 'riverlog', 'workshop', 'otters', 'basket', 'campfire', 'dam', 'shed']], ['cave', ['tent']], ['forest', ['camp', 'chest', 'map']]]) {
+    for (const [scene, ids] of [['lake', ['rod', 'fishshop', 'fishlog', 'tackle', 'fishboard', 'chest', 'map']], ['river', ['mill', 'hut', 'riverlog', 'workshop', 'otters', 'basket', 'campfire', 'dam', 'shed']], ['cave', ['tent']], ['forest', ['camp', 'chest', 'map']],
+        ['smithy', ['anvil', 'grind', 'furnace']], ['jeweler', ['bench', 'polish_wheel', 'jewel_mirror', 'jewel_chest']], ['petshop', ['keeper', 'mixer', 'food']],
+        ['clothes', ['tailor', 'mirror', 'backroom']], ['casino', ['cashier', 'slots', 'wheel', 'shell', 'coinflip']], ['casinoup', ['roulette', 'twentyone', 'hilo', 'dice', 'duel', 'bar']],
+        ['library', ['wiki', 'book', 'forgebook', 'matbook', 'orb']]]) {
         const n = byId(notesFor(s, SCENES[scene].places, scene));
         for (const id of ids) assert.ok(n[id], `${scene}: ${id} has a note`);
     }

@@ -53,7 +53,46 @@ const NOTES = {
     campfire: ['Campfire', 'Cook River fish into dishes'],
     dam: ['Beaver dam', 'Help the beavers for a find'],
     shed: ['Drying shed', 'Dry wood into better wood'],
+    // the Library
+    wiki: ['Wiki', 'How things work'],
+    book: ['Index', 'Every creature found'],
+    forgebook: ['Forge index', 'Equipment and blessings found'],
+    matbook: ['Materials', 'Every material found'],
+    orb: ['Crystal ball', 'What anybody has found'],
+    // the Blacksmith
+    anvil: ['Smith', 'Upgrade equipment'],
+    grind: ['Grindstone', 'Reroll equipment stats'],
+    furnace: ['Furnace', 'Smelt equipment into materials'],
+    // the Jeweler
+    bench: ['Jeweler', 'Order at the displays, pay here'],
+    polish_wheel: ['Polishing wheel', 'Polish found gems'],
+    jewel_mirror: ['Mirror', 'Wear a piece for a bonus'],
+    jewel_chest: ['Jewellery chest', 'Your pieces, to wear'],
+    // the Pet shop
+    keeper: ['Keeper', 'Try a pet from its pen, pay here'],
+    mixer: ['Mixing table', 'Make pet food'],
+    food: ['Pet food', 'Meals for your pet'],
+    // the Clothes shop
+    tailor: ['Tailor', 'Try on from the stands, pay here'],
+    mirror: ['Mirror', 'Your wardrobe'],
+    backroom: ['Back room', 'The season\'s and the week\'s clothes'],
+    // the Casino (one note a game: its tables are one screen)
+    cashier: ['Cashier', 'Coins into chips, and back'],
+    slots: ['Slot machine', 'Spin for chips'],
+    wheel: ['Wheel of Fortune', 'Spin for chips'],
+    shell: ['Shell game', 'Find the ball'],
+    coinflip: ['Coin flip', 'Call it for chips'],
+    stairs: ['Upper floor', 'More games'],
+    roulette: ['Roulette', 'Bet on numbers and colours'],
+    twentyone: ['Twenty-One', 'Get close to 21'],
+    hilo: ['High or low', 'Guess the next card'],
+    dice: ['Dice', 'Roll for chips'],
+    duel: ['Creature duel', 'Bet on a creature fight'],
+    bar: ['Bar', 'A drink, just for fun'],
+    casinoboard: ['Casino leaderboard', 'The day\'s best, a prize for the top 3'],
 };
+/** Whether a place has a note (a thing in a shop's room that opens no menu is still marked used for it: js/ui/main.js). */
+export const hasNote = (id) => id in NOTES;
 /** A new player's next things, in order (the green note): each until it has been opened. */
 const FIRST = ['chest', 'cave', 'farm', 'trips'];
 const NEW_UP_TO = 3;                         // a player up to this level gets the green note
