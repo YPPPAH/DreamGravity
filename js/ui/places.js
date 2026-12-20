@@ -50,7 +50,10 @@ import { featureOn } from '../data/features.js';
 export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
     forge: { title: 'Forge', screen: forgeScreen },
-    magic: { title: 'Magic shop', screen: magicScreen },          // (the Plaza's: stars, Stardust and blessings)
+    magic: { title: 'Magic shop', screen: magicScreen },          // (stars, Stardust and blessings; the Plaza's building leads into its room)
+    altar: { title: 'Star altar', screen: magicScreen },          // (the Magic shop's room: each thing opens its tab)
+    cauldron: { title: 'Cauldron', screen: magicScreen },
+    font: { title: 'Blessing font', screen: magicScreen },
     tent: { title: 'Camp', screen: squadScreen },             // (the Cave's camp: the squad, its teams and what each carries)
     trips: { title: 'Expeditions', screen: tripsScreen },
     book: { title: 'Index', screen: bookScreen },
@@ -145,7 +148,7 @@ export function worldInfo(save) {
         // the Cave's inside: its camp
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
-        library: { status: 'Go in' }, magic: { status: `${num(save.dust || 0)} Stardust` }, market: marketInfo(save), ranks: SOON,
+        library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: SOON,
         museum: SOON,
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)

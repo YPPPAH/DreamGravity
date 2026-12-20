@@ -1174,18 +1174,32 @@ async function walk(name) {
     check(await seen(), 'the view should have gone with the character to the leaderboards');
     await toastGone().catch(() => {});
     // the Magic shop (in the Sell shop's old building): stars for creatures, Stardust from spare ones, blessings
+    // the Magic shop: a room inside the tower, three things in it (the star altar, the cauldron, the blessing font)
     await dg('__dg.world.visit("magic")');
-    await page.waitForSelector('.screen.magic', { timeout: 8000 }).catch(() => check(false, 'the Magic shop should open when walked to'));
+    await page.waitForFunction(() => window.__dg.ui.scene === 'magicroom', null, { timeout: 8000 }).catch(() => check(false, 'the Magic shop should be walked into, a room'));
+    await page.waitForTimeout(400);
+    await shot('magic-room');
+    { const broken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'))); check(!broken.length, `every picture of the Magic shop's room should load (${broken.join(', ')})`); }
+    await dg('__dg.world.visit("altar")');
+    await page.waitForSelector('.screen.magic', { timeout: 8000 }).catch(() => check(false, 'the star altar should open the Magic shop'));
     check((await page.locator('.magic .mg-tabs').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARS STARDUST BLESSINGS', 'it should have its three tabs');
+    check(await page.locator('.magic .seg-b.is-on').innerText().then((t) => t.trim().toUpperCase()) === 'STARS', 'the altar opening Stars');
     await page.locator('.magic .up-grid .card').first().click();
     await page.waitForSelector('.mg-star', { timeout: 4000 }).catch(() => check(false, 'a creature pressed should open its star'));
     { const step = (await page.locator('.mg-star .up-step').innerText()).replace(/\s+/g, ' ').trim(); check(/^LV (\d+) LV (\d+)$/.test(step) && Number(step.split(' ')[3]) === Number(step.split(' ')[1]) + 1, `the star should say the level cap it gives (${step})`); }
     await shot('magic-star');
     await click('Close');
-    await page.locator('.magic .seg-b', { hasText: 'Stardust' }).click();
+    await leave();
+    await dg('__dg.world.visit("cauldron")');
+    await page.waitForSelector('.screen.magic', { timeout: 8000 }).catch(() => check(false, 'the cauldron should open the Magic shop'));
+    check(await page.locator('.magic .seg-b.is-on').innerText().then((t) => t.trim().toUpperCase()) === 'STARDUST', 'the cauldron opening Stardust');
     await page.waitForSelector('.mg-dust, .magic .panel--call', { timeout: 4000 });
     await shot('magic-dust');
     await leave();
+    { const notes = await dg('__dg.world.notes'); check(notes.cauldron === true, `standing at the cauldron, its note should show, opened or not (${JSON.stringify(notes)})`); }
+    await dg('__dg.world.visit("door")');
+    await page.waitForFunction(() => window.__dg.ui.scene === 'plaza', null, { timeout: 8000 }).catch(() => check(false, 'the door should lead back to the Plaza'));
+    await toastGone().catch(() => {});
     await dg('__dg.world.visit("museum")');
     check(/\/museum(-snow)?\.png$/.test(await page.locator('.place[data-place="museum"] img').getAttribute('src')), 'the museum should stand as itself, not behind a building site');
     await page.getByText('Museum: closed for now.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the museum should say it is closed when walked to'));

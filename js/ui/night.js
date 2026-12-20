@@ -32,6 +32,7 @@ const LIGHTS = {
     tent: { x: 0.5, y: 0.78, r: 18 },             // a lamp inside, through the door
     library: [{ x: 0.2, y: 0.68, r: 14 }, { x: 0.8, y: 0.68, r: 14 }],     // its windows of books
     sellshop: { x: 0.3, y: 0.72, r: 18 },         // the shop window
+    magicshop: [{ x: 0.34, y: 0.56, r: 14 }, { x: 0.8, y: 0.8, r: 16 }, { x: 0.34, y: 0.88, r: 12 }],     // the crystal ball, the potion window, the door
     fishshop: [{ x: 0.5, y: 0.1, r: 16 }, { x: 0.5, y: 0.55, r: 22 }],     // the sign on top, the counter
     workshop: { x: 0.5, y: 0.5, r: 18 },
     mill: { x: 0.45, y: 0.75, r: 22 },            // the counter under the awning

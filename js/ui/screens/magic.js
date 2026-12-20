@@ -103,7 +103,8 @@ function dustTab(ui, again) {
 }
 
 export function magicScreen(ui) {
-    const sub = ['dust', 'blessings'].includes(ui.route[1]) ? ui.route[1] : 'stars';
+    // (in the room: the cauldron opens Stardust, the font Blessings, the altar Stars)
+    const sub = ['dust', 'blessings'].includes(ui.route[1]) ? ui.route[1] : { cauldron: 'dust', font: 'blessings' }[ui.route[0]] || 'stars';
     const s = ui.store.save;
     const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'stars' ? 'magic' : `magic/${id}`) }, label);
     const head = h('div', { class: 'mg-head' }, h('div', { class: 'seg mg-tabs' }, tab('stars', 'Stars'), tab('dust', 'Stardust'), tab('blessings', 'Blessings')), dustChip(s.dust));

@@ -121,7 +121,7 @@ export const PLAZA = {
             "tile": "tile",
             "places": {
                 "library": {"name": "Library", "sprite": "library", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "to": "library"},
-                "magic": {"name": "Magic shop", "sprite": "magicshop", "at": [197, 10], "size": [63, 88], "base": 97, "spot": [244, 110], "face": "up", "label": [228, 9]},
+                "magic": {"name": "Magic shop", "sprite": "magicshop", "at": [197, 10], "size": [63, 88], "base": 97, "spot": [244, 110], "face": "up", "label": [228, 9], "to": "magicroom"},
                 "market": {"name": "Market", "sprite": "stall", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172]},
                 "ranks": {"name": "Leaderboards", "sprite": "board", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
                 "map": {"name": "Way out", "sprite": "exitmat", "at": [188, 307], "size": [24, 12], "base": 307, "spot": [200, 314], "face": "down", "label": [200, 306]},
@@ -168,7 +168,7 @@ export const PLAZA = {
             "tile": "tile-winter",
             "places": {
                 "library": {"name": "Library", "sprite": "library-snow", "at": [141, 45], "size": [52, 53], "base": 97, "spot": [167, 110], "face": "up", "label": [167, 44], "to": "library"},
-                "magic": {"name": "Magic shop", "sprite": "magicshop-snow", "at": [197, 10], "size": [63, 88], "base": 97, "spot": [244, 110], "face": "up", "label": [228, 9]},
+                "magic": {"name": "Magic shop", "sprite": "magicshop-snow", "at": [197, 10], "size": [63, 88], "base": 97, "spot": [244, 110], "face": "up", "label": [228, 9], "to": "magicroom"},
                 "market": {"name": "Market", "sprite": "stall-snow", "at": [108, 173], "size": [44, 37], "base": 209, "spot": [130, 222], "face": "up", "label": [130, 172]},
                 "ranks": {"name": "Leaderboards", "sprite": "board-snow", "at": [263, 171], "size": [28, 41], "base": 211, "spot": [277, 222], "face": "up", "label": [277, 170], "soon": true},
                 "map": {"name": "Way out", "sprite": "exitmat-snow", "at": [188, 307], "size": [24, 12], "base": 307, "spot": [200, 314], "face": "down", "label": [200, 306]},

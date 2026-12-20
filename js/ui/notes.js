@@ -1,8 +1,8 @@
-// Pinned notes, in place of a tutorial: a short note pinned over a place in the world, saying what it is for.
-// A place's note is there while the place is open (the player's level, js/game/player.js) and has never been
-// opened (save.seen, as its sparkle), and it shows while the character is near it (js/ui/world.js setNotes).
+// Pinned notes, in place of a tutorial: a short note pinned on a place in the world, saying what it is for.
+// A place's note is there while the place is open (the player's level, js/game/player.js), and it shows while
+// the character stands near it (js/ui/world.js setNotes), before it is opened and after (back at its door).
 // A new player's next thing to do has a green note that shows from anywhere: the Chest first ("Open your first
-// pack here"), then the Cave, the Farm and the expeditions' signpost. A place opened, its note goes for good.
+// pack here"), then the Cave, the Farm and the expeditions' signpost: each till it has been opened.
 // A place not open yet says nothing: the Forge's note comes at level 7, when the player walks up to it.
 import { isOpen, playerLevel } from '../game/player.js';
 import { featureOn } from '../data/features.js';
@@ -29,6 +29,10 @@ const NOTES = {
     casino: ['Casino', 'Games for chips'],
     nightshop: ['Night market', 'Rare packs, at night'],
     advent: ['Advent', 'A gift each day'],
+    // the Magic shop's room
+    altar: ['Star altar', 'A star: one level more for a creature'],
+    cauldron: ['Cauldron', 'Spare creatures into Stardust'],
+    font: ['Blessing font', 'Upgrade blessings'],
     event: ['Event Shop', 'Spend the event\'s Candy Canes'],
     // the Lake
     rod: ['Pier', 'Fish here'],
@@ -50,10 +54,11 @@ const NEW_UP_TO = 3;                         // a player up to this level gets t
  */
 export function notesFor(save, places, scene) {
     const seen = new Set(save.seen || []);
-    const open = (id) => places[id] && !places[id].soon && featureOn(id) && isOpen(save, id) && !seen.has(id);
+    const open = (id) => places[id] && !places[id].soon && featureOn(id) && isOpen(save, id);
+    const fresh = (id) => open(id) && !seen.has(id);
     // the first pack: the Chest's note is about it till a card is had (even after a look in the Chest)
     const firstPack = scene === 'outpost' && places.chest && !Object.keys(save.cards || {}).length && Object.values(save.packs || {}).some((n) => n > 0);
-    const next = firstPack ? 'chest' : scene === 'outpost' && playerLevel(save) <= NEW_UP_TO ? FIRST.find((id) => open(id)) : null;
+    const next = firstPack ? 'chest' : scene === 'outpost' && playerLevel(save) <= NEW_UP_TO ? FIRST.find(fresh) : null;
     return Object.keys(NOTES).filter((id) => open(id) || id === next).map((id) => {
         const [title, text] = NOTES[id];
         if (id !== next) return { id, title, text };

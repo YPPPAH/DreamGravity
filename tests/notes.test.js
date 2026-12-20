@@ -22,18 +22,18 @@ test('a new player: the Chest says to open the first pack, green from anywhere; 
     assert.equal(byId(notesFor(s, outpost, 'outpost')).chest?.title, 'Open your first pack here');
 });
 
-test('the green note moves on as places are opened, and a place opened loses its note', () => {
+test('the green note moves on as places are opened; a place opened keeps its note, shown when near', () => {
     const s = newSave(1, 0);
     s.packs = {};
     s.cards = { 'fox#1': { id: 'fox', xp: 0 } };
     s.seen = ['chest'];
     let n = byId(notesFor(s, outpost, 'outpost'));
-    assert.equal(n.chest, undefined);
+    assert.ok(n.chest && !n.chest.always && n.chest.title === 'Chest');
     assert.equal(n.cave.tone, 'now');
     s.seen.push('cave', 'farm');
     n = byId(notesFor(s, outpost, 'outpost'));
     assert.equal(n.trips.tone, 'now');
-    assert.equal(n.cave, undefined);
+    assert.ok(n.cave && !n.cave.always && !n.cave.tone);
 });
 
 test('the Forge gets its note at level 7, shown only when near; past level 3 no note is green', () => {
@@ -48,12 +48,12 @@ test('the Forge gets its note at level 7, shown only when near; past level 3 no 
     assert.ok(Object.values(n).every((x) => !x.always), 'no green note past level 3');
 });
 
-test('the Plaza: the Magic shop has a note till it is opened; a place not built has none', () => {
+test('the Plaza: the Magic shop has a note, before it is opened and after; a place not built has none', () => {
     const s = newSave(1, 0);
     s.player = { xp: playerXpFor(8) };
     const n = byId(notesFor(s, SCENES.plaza.places, 'plaza'));
     assert.ok(n.magic && n.library);
     assert.equal(n.ranks, undefined);
     s.seen = ['magic'];
-    assert.equal(byId(notesFor(s, SCENES.plaza.places, 'plaza')).magic, undefined);
+    assert.ok(byId(notesFor(s, SCENES.plaza.places, 'plaza')).magic);
 });
