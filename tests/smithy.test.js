@@ -97,6 +97,18 @@ test('the grindstone takes a material of the equipment\'s rarity', () => {
     assert.deepEqual(['common', 'basic', 'uncommon', 'rare'].map(need), [['cobblestone'], ['tin_ore'], ['copper_ore'], ['obsidian_shard']]);
 });
 
+test('an event\'s equipment is ground for coins and Candy Canes', () => {
+    const { s, uid } = withGear();
+    const card = mint('peppermint_blade', makeRng(5), 1, NOW), pid = uidOf(card);
+    const t = { ...s, cards: { ...s.cards, [pid]: card }, stacks: { ...s.stacks, candy_cane: 1 } };
+    assert.deepEqual(rerollPrice(card), { coins: 2500, needs: { candy_cane: 2 } });
+    assert.throws(() => op(t, { type: 'smithReroll', uid: pid }), /Candy Cane/, 'one is not enough');
+    const r = op({ ...t, stacks: { ...t.stacks, candy_cane: 3 } }, { type: 'smithReroll', uid: pid });
+    assert.equal(r.save.coins, t.coins - 2500);
+    assert.equal(r.save.stacks.candy_cane, 1);
+    assert.ok(uid);
+});
+
 test('smelting: an equipment not in use is gone, materials from the pool come out, one more a hit', () => {
     const { s, uid, id } = withGear();
     const before = { ...s.stacks };

@@ -4,11 +4,12 @@
 // grindstone an equipment's stats are rolled again (its +, level and number kept) for coins and ores. At the anvil the
 // Forge's upgrades are done too (T.upgrade: the same costs, a better chance than at the Forge).
 export const smithy = {
-    // a roll again at the grindstone: coins by the equipment's rarity, and a material of its own for each rarity
+    // a roll again at the grindstone: coins by the equipment's rarity, and a material of its own for each rarity (an
+    // event's equipment: coins and the event's own money, Candy Canes)
     reroll: {
         coins: { common: 400, basic: 600, uncommon: 1000, rare: 1800, superior: 2500, event: 2500 },
         needs: { common: { cobblestone: 1 }, basic: { tin_ore: 1 }, uncommon: { copper_ore: 1 }, rare: { obsidian_shard: 1 },
-            superior: { gold_nugget: 1 }, event: { gold_nugget: 1 } },
+            superior: { gold_nugget: 1 }, event: { candy_cane: 2 } },
     },
     // Smelting an equipment in the furnace: `base` materials, and one more for each point of a game at the fire (one of
     // three at random, each scored 0 to `rounds`; `hard` makes it harder by the equipment's rarity). Each material is drawn from `pool`, its tier by `odds` (per cent, by the equipment's rarity).

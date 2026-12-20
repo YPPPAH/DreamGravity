@@ -353,10 +353,12 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .ap-status.is-bad { background: #5a1f2a; }
 .ap-status.is-good { background: #1f4a3a; }
 .arena-floats { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); z-index: 3200; pointer-events: none; }
-.arena-num { left: 0; top: calc(var(--i, 0) * -22px); font-size: 20px; white-space: nowrap; animation: arena-num var(--life, 1.5s) steps(15) forwards; }
+/* (.arena-floats first: forest.css's .fight-num, loaded later, would put every float at one height) */
+.arena-floats .arena-num { left: 0; top: calc(var(--i, 0) * -22px); font-size: 20px; white-space: nowrap; animation: arena-num var(--life, 1.5s) steps(15) forwards; }
 @keyframes arena-num { 0% { transform: translate(-50%, -80%) scale(1.4); } 12% { transform: translate(-50%, -100%) scale(1); } 75% { opacity: 1; } 100% { transform: translate(-50%, calc(-100% - 10px)); opacity: 0; } }
-.arena-num.is-strong { font-size: 21px; }
-.arena-num.is-word, .arena-num.is-bad { font-size: 15px; }
+.arena-floats .arena-num.is-strong { font-size: 21px; }
+.arena-floats .arena-num.is-word, .arena-floats .arena-num.is-bad { font-size: 15px; }
+.arena-floats .arena-num.is-tag { font-size: 13px; letter-spacing: .5px; text-transform: uppercase; }
 .arena-fighter { -webkit-touch-callout: none; user-select: none; }
 .wild { -webkit-touch-callout: none; user-select: none; }
 .fight-num.is-burn { color: #ff9a4a; }

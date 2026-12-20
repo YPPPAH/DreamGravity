@@ -206,9 +206,12 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                     setShield(f, e.shield);
                     const cls = e.kind === 'burn' ? 'is-burn' : e.strong ? 'is-strong' : e.weak ? 'is-weak' : '';      // (strong: gold and larger, weak: grey)
                     float(f, `-${num(e.amount)}`, cls);
+                    // (an element's hit says so as it lands: Strong over its number, or Weak)
+                    const word = e.kind === 'burn' ? '' : e.strong ? 'Strong' : e.weak ? 'Weak' : '';
+                    if (word) float(f, word, `${cls} is-tag`);
                     // (a status hurting at the start of a turn says which, before its number)
                     if (STATUSES[e.kind]) { ensureRow(); begin(e.unit); say(h('i', { class: 'feed-why' }, STATUSES[e.kind].name)); }
-                    say(result(f.u, `-${num(e.amount)}`, cls));
+                    say(result(f.u, word ? `-${num(e.amount)} ${word}` : `-${num(e.amount)}`, cls));
                     flash(f, 'is-hit', 300);
                     await pause('damage');
                     break;

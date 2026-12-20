@@ -152,7 +152,7 @@ export function createSmithy({ ui, store, world, onChange }) {
                     h('b', { class: 'smith-name' }, CARDS[card.id].name),
                     h('p', { class: 'smith-step' }, 'Stat quality (0–100%)'),
                     h('ul', { class: 'smith-stats' }, stats),
-                    h('div', { class: 'smith-pays' }, pay(s.coins, price.coins, icon('coin', ''), 'Coins'),
+                    h('div', { class: 'smith-pays' }, price.coins ? pay(s.coins, price.coins, icon('coin', ''), 'Coins') : null,
                         ...st.needs.map((n) => pay(n.have, n.need, pix(`assets/art/${n.id}.png`, '', 'smith-ore'), CARDS[n.id].name)), guardChip),
                     guard ? h('p', { class: 'smith-guard' }, 'No stat will fall.') : null,
                     h('div', { class: 'row' },

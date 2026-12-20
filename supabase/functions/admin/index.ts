@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4079e4b14021d17ef56590af95a63e726bfb5e786f7e6fb953f8efbf82e14064","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"b18f4e7f66e9bdb590c0eb8e57e632918ef27bca8914f0779dc00c0c091bcd42","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -519,7 +519,8 @@ var pets = {
 
 // js/data/tuning/smithy.js
 var smithy = {
-  // a roll again at the grindstone: coins by the equipment's rarity, and a material of its own for each rarity
+  // a roll again at the grindstone: coins by the equipment's rarity, and a material of its own for each rarity (an
+  // event's equipment: coins and the event's own money, Candy Canes)
   reroll: {
     coins: { common: 400, basic: 600, uncommon: 1e3, rare: 1800, superior: 2500, event: 2500 },
     needs: {
@@ -528,7 +529,7 @@ var smithy = {
       uncommon: { copper_ore: 1 },
       rare: { obsidian_shard: 1 },
       superior: { gold_nugget: 1 },
-      event: { gold_nugget: 1 }
+      event: { candy_cane: 2 }
     }
   },
   // Smelting an equipment in the furnace: `base` materials, and one more for each point of a game at the fire (one of
