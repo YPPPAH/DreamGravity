@@ -57,7 +57,7 @@ export const T = {
     roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
 
     value: { damage: 2, health: 0.5 }, // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
-    seenMax: 160,                      // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
+    seenMax: 300,                      // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
     trade,
     market,
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature

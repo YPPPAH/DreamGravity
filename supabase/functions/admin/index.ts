@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b5f68e72697ccdec8d3dcbdf5ee5b710ba60ffdbc46fc66891b4e3678169a06d","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"729c3d35de23726c35ce890becf7507a1d11d354c6d436786694820e1f2fef3a","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -701,7 +701,7 @@ var T = {
   roll: { minPct: 0, maxPct: 30, perfectOdds: 500 },
   value: { damage: 2, health: 0.5 },
   // card value = (damage * 2 + health / 2) * rarity %, of its rolled stats (no level)
-  seenMax: 160,
+  seenMax: 300,
   // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
   trade,
   market,

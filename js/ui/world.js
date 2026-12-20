@@ -113,7 +113,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let k = 3;                           // screen pixels per art pixel
     let active = true;                   // taps and keys move the hero (off while a menu is open)
     let near = null;                     // the place the hero is standing at
-    const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, tone, off }
+    const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, tone, off, w, h, below, shift, y }
+    let across = [0, 0];                 // the part of the world in view across, [left, width] (camera(): the notes keep inside it)
     let openPlace = null;
     const held = new Set();              // walking actions held down (up, down, left, right)
     let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
@@ -669,6 +670,44 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const cy = Math.round(axis(hero.y - fh / 2, vh, H, c[1] - (focusBox ? 0 : PLATE_PX / k), c[3]));     // with room for the name plates above the top places
         world.style.transform = `translate3d(${-cx * k}px, ${-cy * k}px, 0)`;
         view.style.backgroundPosition = `${-cx * k}px ${-cy * k}px`;
+        across = [cx, vw];
+        fitNotes();
+    }
+    /**
+     * Each note moved in from the sides of the view (of the world, where the world is narrower), its arrow still on
+     * its place; and two notes that would then cover each other: the higher one's goes up over the lower one's.
+     */
+    function fitNotes() {
+        const ARROW = 9;                 // (css/notes.css: the gap the arrow fills, in screen pixels)
+        const lo = Math.max(across[0], 0) + 2 / k, hi = Math.min(across[0] + across[1], W) - 2 / k;
+        const boxes = [];
+        for (const [id, n] of notes) {
+            const p = places[id];
+            if (!p || !n.w) continue;
+            const mid = p.at[0] + p.size[0] / 2, half = n.w / k / 2, ht = n.h / k;
+            const shift = Math.max(0, lo - (mid - half)) - Math.max(0, mid + half - hi);
+            const top = n.below ? p.base + ARROW / k : p.at[1] - ARROW / k - ht;
+            boxes.push({ n, p, shift, x0: mid - half + shift, x1: mid + half + shift, y0: top, y1: top + ht });
+        }
+        boxes.sort((a, b) => b.y1 - a.y1);
+        const put = [];
+        for (const b of boxes) {
+            for (let i = 0; !b.n.below && i < 8; i++) {
+                const o = put.find((o) => o.x0 < b.x1 + 1 && b.x0 < o.x1 + 1 && o.y0 < b.y1 + 1 && b.y0 < o.y1 + 1);
+                if (!o) break;
+                const up = b.y1 - (o.y0 - 2 / k);
+                b.y0 -= up; b.y1 -= up;
+            }
+            put.push(b);
+            const { n } = b, shift = Math.round(b.shift * k), y = n.below ? b.p.base : Math.round((b.y1 + ARROW / k) * 100) / 100;
+            if (shift !== n.shift) {
+                n.shift = shift;
+                n.el.style.marginLeft = shift ? `${shift}px` : '';
+                if (shift) n.el.style.setProperty('--shift', `${shift}px`);
+                else n.el.style.removeProperty('--shift');
+            }
+            if (y !== n.y) { n.y = y; n.el.style.setProperty('--y', y); }
+        }
     }
     // ------------------------------------------------------------ the winter snow (css/forest.css .snowfall)
     // Each tile is a layer of its own, moved whole: the graphics card only shifts it, nothing is painted again
@@ -763,8 +802,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 n.el.classList.add('is-below');
                 n.el.style.setProperty('--y', Math.round(p.base));
             }
-            keepInWorld(n.el);
+            n.w = n.el.offsetWidth;
+            n.h = n.el.offsetHeight;
+            n.below = n.el.classList.contains('is-below');
+            n.shift = n.y = null;
         }
+        fitNotes();
     }
 
     /** The place the hero is on its way to: it stays lit until the hero is there. */
@@ -1511,15 +1554,6 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         if (inView) keepInView(el);
         return () => el.remove();
-    }
-    /** A note shown from anywhere is kept inside the world's edges (not the view's: the view moves); its arrow stays on its place. */
-    function keepInWorld(el) {
-        el.style.marginLeft = '';
-        el.style.removeProperty('--shift');
-        const b = el.getBoundingClientRect();
-        const left = world.getBoundingClientRect().left, right = left + W * k;
-        const shift = Math.max(0, left + 2 - b.left) - Math.max(0, b.right - (right - 2));
-        if (shift) { el.style.marginLeft = `${Math.round(shift)}px`; el.style.setProperty('--shift', `${Math.round(shift)}px`); }
     }
     /** Moves a pinned thing in from the screen's sides, to be seen whole. */
     function keepInView(el) {

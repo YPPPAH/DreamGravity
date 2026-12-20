@@ -21,18 +21,19 @@ test('a new player: the Chest says to open the first pack, green; shut places sa
     assert.equal(byId(notesFor(s, outpost, 'outpost')).chest?.title, 'Open your first pack here');
 });
 
-test('the green note moves on as places are opened; a place opened keeps its note', () => {
+test('the green note moves on as places are opened; a place used loses its note', () => {
     const s = newSave(1, 0);
     s.packs = {};
     s.cards = { 'fox#1': { id: 'fox', xp: 0 } };
     s.seen = ['chest'];
     let n = byId(notesFor(s, outpost, 'outpost'));
-    assert.ok(n.chest && !n.chest.tone && n.chest.title === 'Chest');
+    assert.equal(n.chest, undefined, 'the Chest used (and a card had): its note is gone');
     assert.equal(n.cave.tone, 'now');
     s.seen.push('cave', 'farm');
     n = byId(notesFor(s, outpost, 'outpost'));
     assert.equal(n.trips.tone, 'now');
-    assert.ok(n.cave && !n.cave.tone);
+    assert.equal(n.cave, undefined);
+    assert.ok(n.shop && !n.shop.tone, 'a place not used yet keeps a plain note');
 });
 
 test('the Forge gets its note at level 7; past level 3 no note is green', () => {
@@ -46,12 +47,22 @@ test('the Forge gets its note at level 7; past level 3 no note is green', () => 
     assert.ok(Object.values(n).every((x) => !x.tone), 'no green note past level 3');
 });
 
-test('the Plaza: the Magic shop has a note, before it is opened and after; a place not built has none', () => {
+test('the Plaza: the Magic shop has a note till it is used; a place not built has none', () => {
     const s = newSave(1, 0);
     s.player = { xp: playerXpFor(8) };
     const n = byId(notesFor(s, SCENES.plaza.places, 'plaza'));
     assert.ok(n.magic && n.library);
     assert.equal(n.ranks, undefined);
     s.seen = ['magic'];
-    assert.ok(byId(notesFor(s, SCENES.plaza.places, 'plaza')).magic);
+    assert.equal(byId(notesFor(s, SCENES.plaza.places, 'plaza')).magic, undefined);
+});
+
+test('the Lake, the River, the Cave and the Forest: every place that does something has a note', () => {
+    const s = newSave(1, 0);
+    s.player = { xp: playerXpFor(40) };
+    s.fishing = { ...s.fishing, xp: 1e9 };
+    for (const [scene, ids] of [['lake', ['rod', 'fishshop', 'fishlog', 'tackle', 'fishboard', 'chest', 'map']], ['river', ['mill', 'hut', 'riverlog', 'workshop', 'otters', 'basket', 'campfire', 'dam', 'shed']], ['cave', ['tent']], ['forest', ['camp', 'chest', 'map']]]) {
+        const n = byId(notesFor(s, SCENES[scene].places, scene));
+        for (const id of ids) assert.ok(n[id], `${scene}: ${id} has a note`);
+    }
 });

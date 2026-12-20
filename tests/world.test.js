@@ -266,7 +266,10 @@ test('the River: its own place on the world map, opened by fishing level, fished
     for (const s of Object.values(RIVER.seasons)) for (const id of ['mill', 'chest', 'map']) assert.ok(s.places[id], `${id} in every season`);
 });
 
-test('a save can keep every place there is as opened (save.seen): with a list full, a place would sparkle for good', () => {
-    const ids = new Set([O, PLAZA, L, CASINO, CASINOUP, CLOTHES, C, F, LAKE, RIVER].flatMap((sc) => (sc.seasons ? Object.values(sc.seasons) : [sc]).flatMap((s) => Object.keys(s.places))));
+test('a save can keep every place there is as opened (save.seen): with a list full, a place would sparkle for good', async () => {
+    // (every scene there is, each in every season: js/ui/scenes.js)
+    const { SCENES } = await import('../js/ui/scenes.js');
+    const raw = [O, PLAZA, L, CASINO, CASINOUP, CLOTHES, C, F, LAKE, RIVER, ...Object.values(SCENES)];
+    const ids = new Set(raw.flatMap((sc) => (sc.seasons ? Object.values(sc.seasons) : [sc]).flatMap((s) => Object.keys(s.places))));
     assert.ok(ids.size + 20 <= T.seenMax, `${ids.size} places, room for ${T.seenMax}`);
 });

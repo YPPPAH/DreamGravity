@@ -1198,7 +1198,9 @@ async function walk(name) {
     await page.waitForSelector('.mg-dust, .magic .panel--call', { timeout: 4000 });
     await shot('magic-dust');
     await leave();
-    { const notes = await dg('__dg.world.notes'); check(notes.cauldron === true, `standing at the cauldron, its note should show, opened or not (${JSON.stringify(notes)})`); }
+    // (the altar, the cauldron and the font are one screen's tabs: one used is all three seen)
+    await page.waitForFunction(() => !('cauldron' in window.__dg.world.notes), null, { timeout: 5000 }).catch(() => {});
+    { const notes = await dg('__dg.world.notes'); check(!('cauldron' in notes) && !('font' in notes), `the Magic shop's things used, their notes should go (${JSON.stringify(notes)}; seen ${JSON.stringify(await dg('__dg.store.save.seen'))})`); }
     await dg('__dg.world.visit("door")');
     await page.waitForFunction(() => window.__dg.ui.scene === 'plaza', null, { timeout: 8000 }).catch(() => check(false, 'the door should lead back to the Plaza'));
     await toastGone().catch(() => {});
