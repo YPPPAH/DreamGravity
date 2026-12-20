@@ -116,6 +116,13 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
     box-shadow: 0 0 0 2px #0d0f1f; animation: star-pulse 1.6s steps(4) infinite;
 }
 .card-star::before { content: ''; width: 76%; height: 76%; background: #1a1020; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
+/* a creature's stars (js/game/magic.js): a dark plate on its picture's bottom left, a gold star and the count */
+.card-stars {
+    position: absolute; left: calc(5 * var(--uu)); top: calc(41 * var(--uu)); height: calc(5 * var(--uu)); padding: 0 calc(1 * var(--uu)) 0 calc(0.6 * var(--uu));
+    display: flex; align-items: center; gap: calc(0.5 * var(--uu)); background: #1a1020; box-shadow: 0 0 0 1px #ffd24a; color: #ffd24a;
+    font: 800 var(--f-meta)/1 var(--read); pointer-events: none;
+}
+.card-stars::before { content: ''; width: calc(3.6 * var(--uu)); height: calc(3.6 * var(--uu)); background: #ffd24a; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
 /* a card the player locked: a padlock on its top right corner (drawn here: a shackle over a body) */
 .card-lock {
     position: absolute; right: calc(-3.5 * var(--uu)); top: calc(-4.5 * var(--uu)); width: calc(8 * var(--uu)); height: calc(8 * var(--uu));

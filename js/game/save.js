@@ -51,6 +51,7 @@ export function newSave(seed, now) {
         seed: seed >>> 0,
         createdAt: now,
         coins: T.start.coins,
+        dust: 0,                         // Stardust (the Magic shop: js/game/magic.js)
         packs: { ...T.start.packs },
         cards: {},                       // uid -> { id, n, q, xp, at }, see js/game/cards.js
         stacks: {},                      // fish and materials, held as counts: card id -> how many (isStack in js/game/cards.js)
@@ -269,6 +270,8 @@ export function validate(save) {
     if (save.v !== SAVE_VERSION) fail('its version is not supported');
     if (!Number.isFinite(save.seed)) fail('the seed is missing');
     if (!Number.isFinite(save.coins) || save.coins < 0) fail('the coin count is broken');
+    // `dust`: Stardust, a whole number (a save from before has none)
+    if (!(Number.isInteger(save.dust) && save.dust >= 0 && save.dust <= 1e12)) save.dust = 0;
     for (const key of ['packs', 'cards', 'serials', 'index', 'counters', 'progress', 'farm', 'daily', 'clock', 'settings']) {
         if (!isObj(save[key])) fail(`"${key}" is missing`);
     }
@@ -294,6 +297,8 @@ export function validate(save) {
         const def = CARDS[card?.id];
         if (!def) fail(`it holds an unknown card (${uid})`);
         if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
+        // `st`: a creature's stars, each one more level it reaches (js/game/magic.js); none: not kept
+        if (!(def.kind === 'creature' && Number.isInteger(card.st) && card.st > 0 && card.st <= 1000)) delete card.st;
         card.xp = Math.min(card.xp, xpCapOf(card));          // a level limit added later applies to old cards too
         // `cx` is the part of its XP that catching up gave the card: a whole number, never more than the XP itself
         if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
@@ -416,6 +421,13 @@ export function validate(save) {
         }
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
+    // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust; and the packs bought at the
+    // Shop, by pack (T.shop.most): kept only when whole numbers
+    for (const key of ['star', 'dusted']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
+    if ('bought' in save.counters) {
+        const b = isObj(save.counters.bought) ? save.counters.bought : {};
+        save.counters.bought = Object.fromEntries(Object.entries(b).filter(([id, n]) => T.packs[id] && Number.isInteger(n) && n > 0));
+    }
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
     {
         const f = isObj(save.fishing) ? save.fishing : {};

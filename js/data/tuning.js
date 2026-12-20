@@ -18,6 +18,7 @@ import { casino } from './tuning/casino.js';
 import { clothes } from './tuning/clothes.js';
 import { pets } from './tuning/pets.js';
 import { smithy } from './tuning/smithy.js';
+import { magic } from './tuning/magic.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 
@@ -108,6 +109,10 @@ export const T = {
     },
     // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
     packUpPct: 1,
+    // The Shop at the outpost sells only these packs, each up to `most` in all for a player (so coins cannot be
+    // turned into packs, and their cards into Stardust, at will: js/data/tuning/magic.js). The others come from
+    // playing. (A pack's `price` stays what it is worth: the merchants trade by it.)
+    shop: { packs: ['starter'], most: { starter: 10 } },
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
     mutations: {
@@ -171,6 +176,7 @@ export const T = {
     pets,
     smithy,
     jeweler,
+    magic,
     advent,
 
     stage: {
@@ -242,7 +248,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { beginner: 4, forest: 5, clothes: 6, forge: 7, petshop: 8, advanced: 10, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, epic: 20, nightshop: 20 },
+        unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

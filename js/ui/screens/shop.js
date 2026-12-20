@@ -1,11 +1,11 @@
-// Shop: spend coins on packs. What is bought lies in the chest, under Items.
+// Shop: spend coins on packs, each only so many times in all (T.shop). What is bought lies in the chest, under Items.
 import { T, RARITY } from '../../data/tuning.js';
 import { h, button, icon, num } from '../dom.js';
 import { packSize, packOdds } from '../../game/packs.js';
 import { packImg } from './packs.js';
 import { isOpen, unlockLevel } from '../../game/player.js';
 
-const FOR_SALE = Object.keys(T.packs).filter((id) => T.packs[id].price != null);
+const FOR_SALE = T.shop.packs.filter((id) => T.packs[id]?.price != null);
 
 /** What a pack holds, as a picture: how many cards, and a bar with a slice for each rarity as wide as its odds. */
 function openOdds(ui, id) {
@@ -34,10 +34,14 @@ export function shopScreen(ui) {
         const pack = T.packs[id];
         const short = pack.price > s.coins;
         const shut = !isOpen(s, id);                // the player's level has not opened it: it shows, with the level in place of the price
+        // (how many of the player's `most` are left: on the pack's corner; none left, the button says so)
+        const most = T.shop.most[id] ?? Infinity, left = most - (s.counters.bought?.[id] || 0);
         return h('div', { class: `offer ${shut ? 'is-shut' : ''}`.trim(), data: { pack: id } },
-            h('button', { type: 'button', class: 'offer-pack', onClick: () => openOdds(ui, id), 'aria-label': `${pack.name}: what is in it` }, packImg(id)),
+            h('button', { type: 'button', class: 'offer-pack', onClick: () => openOdds(ui, id), 'aria-label': `${pack.name}: what is in it` }, packImg(id),
+                most < Infinity ? h('span', { class: `offer-left${left > 0 ? '' : ' is-out'}`, title: `${left} of ${most} left for you` }, `${left}/${most}`) : null),
             h('h3', { class: 'head head--small offer-name' }, pack.name),
-            shut ? button(`Level ${unlockLevel(id)}`, () => {}, { cls: 'offer-buy offer-level', disabled: true, title: `Opens at level ${unlockLevel(id)}` })
+            left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true, title: `The Shop sells ${most} to a player` })
+            : shut ? button(`Level ${unlockLevel(id)}`, () => {}, { cls: 'offer-buy offer-level', disabled: true, title: `Opens at level ${unlockLevel(id)}` })
                 : button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { ui.act({ type: 'buyPack', pack: id }); },
                     { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(pack.price - s.coins)} coins short` : `Buy a ${pack.name}` }));
     };

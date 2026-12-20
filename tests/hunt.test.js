@@ -186,7 +186,7 @@ test('starting over keeps what was already given: prizes, boss loot and advent d
 test('a numbered move sent again (its answer was lost) is done once', async () => {
     const w = world();
     await rich(w, 'eve', 10_000);
-    const buy = { type: 'buyPack', pack: 'beginner', page: 'pg-one', seq: 0 };
+    const buy = { type: 'buyPack', pack: 'starter', page: 'pg-one', seq: 0 };
     const first = await w.send('eve', [buy]);
     assert.ok(!first.body.results[0].error, first.body.results[0].error);
     const coins = first.body.save.coins;
@@ -194,12 +194,12 @@ test('a numbered move sent again (its answer was lost) is done once', async () =
     const again = await w.send('eve', [buy, { ...buy, seq: 1 }]);
     assert.equal(again.body.results[0].again, true);
     assert.ok(!again.body.results[1].error);
-    assert.equal(again.body.save.packs.beginner, (first.body.save.packs.beginner || 0) + 1, 'two bought for two moves, not three');
-    assert.equal(coins - again.body.save.coins, T.packs.beginner.price);
+    assert.equal(again.body.save.packs.starter, (first.body.save.packs.starter || 0) + 1, 'two bought for two moves, not three');
+    assert.equal(coins - again.body.save.coins, T.packs.starter.price);
     // another page's numbers are its own
     assert.ok(!(await w.send('eve', [{ ...buy, page: 'pg-two', seq: 0 }])).body.results[0].again);
     // moves with no number are always done
-    assert.ok(!(await w.send('eve', [{ type: 'buyPack', pack: 'beginner' }])).body.results[0].again);
+    assert.ok(!(await w.send('eve', [{ type: 'buyPack', pack: 'starter' }])).body.results[0].again);
 });
 
 test('the page numbers the moves it queues', async () => {

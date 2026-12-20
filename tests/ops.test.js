@@ -105,20 +105,20 @@ test('buying packs costs coins', () => {
     assert.throws(() => op(save, { type: 'buyPack', pack: 'gold' }), /not for sale/);
 });
 
-test('the Beginner Pack: 200 coins, three creatures that are never Common, and now and then a material on top', () => {
+test('the Shop sells only the Starter Pack, ten to a player; a Beginner Pack: three creatures never Common, now and then a material on top', () => {
     let save = newSave(1, NOW);
-    assert.throws(() => op(save, { type: 'buyPack', pack: 'beginner' }), /The Beginner Pack opens at level \d+/, 'a new player\'s level has not opened it');
-    assert.throws(() => op({ ...save, coins: 5000 }, { type: 'buyPack', pack: 'advanced' }), /The Advanced Pack opens at level \d+/, 'nor the better one, whatever the coins');
-    assert.doesNotThrow(() => op(save, { type: 'buyPack', pack: 'starter' }), 'the first pack is for sale from the start');
-    save.player.xp = playerXpFor(unlockLevel('beginner'));
-    assert.throws(() => op(save, { type: 'buyPack', pack: 'beginner' }), /50 more coins/, 'at its level, it still has to be paid for');
-    assert.throws(() => op({ ...save, coins: 5000 }, { type: 'buyPack', pack: 'advanced' }), /opens at level/);
-    assert.equal(op({ ...save, coins: 5000, player: { xp: playerXpFor(unlockLevel('advanced')) } }, { type: 'buyPack', pack: 'advanced' }).save.packs.advanced, 1);
+    save.player.xp = playerXpFor(30);
+    for (const pack of ['beginner', 'advanced', 'epic']) assert.throws(() => op({ ...save, coins: 5000 }, { type: 'buyPack', pack }), /not for sale/, 'the others come from playing');
+    save.coins = T.packs.starter.price * (T.shop.most.starter + 1);
+    for (let i = 0; i < T.shop.most.starter; i++) {
+        const r = op(save, { type: 'buyPack', pack: 'starter' });
+        assert.equal(r.result.left, T.shop.most.starter - i - 1);
+        save = r.save;
+    }
+    assert.throws(() => op(save, { type: 'buyPack', pack: 'starter' }), /sells 10 Starter Packs to a player/);
+    assert.equal(save.coins, T.packs.starter.price, 'the eleventh is not paid for');
     assert.throws(() => op(save, { type: 'openPack', pack: 'beginner' }), /no pack of that kind/);
-    save.coins = 450;
-    save = op(save, { type: 'buyPack', pack: 'beginner' }).save;
-    save = op(save, { type: 'buyPack', pack: 'beginner' }).save;
-    assert.deepEqual([save.coins, save.packs], [50, { starter: 1, beginner: 2 }]);
+    save.packs = { beginner: 2 };
     const opened = op(save, { type: 'openPack', pack: 'beginner' });
     assert.equal(opened.save.packs.beginner, 1);
     const design = (s0, c) => CARDS[s0.cards[c.uid].id];
@@ -967,7 +967,7 @@ test('the player\'s level: every win gives XP, by hand far more than on the Farm
     assert.deepEqual([save.player, playerLevel(save), isOpen(save, 'forge'), isOpen(save, 'chest')], [{ xp: 0 }, 1, false, true]);
     // gaining: the levels crossed, and what they opened
     const up = gainPlayerXp(save, playerXpFor(unlockLevel('forge')));
-    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['beginner', 'forest', 'clothes', 'forge'] });
+    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['forest', 'clothes', 'forge', 'magic'] });
     assert.deepEqual(gainPlayerXp(save, 1), { xp: 1, before: unlockLevel('forge'), level: unlockLevel('forge'), opened: [] });
     assert.equal(gainPlayerXp(save, -50).xp, 0, 'never less');
     // the day's hunt, won: the most a fight gives

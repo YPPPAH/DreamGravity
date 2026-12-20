@@ -13,6 +13,7 @@ import { shopScreen } from './screens/shop.js';
 import { chestScreen } from './screens/chest.js';
 import { bookScreen, forgeBookScreen, materialBookScreen, MATERIAL_IDS } from './screens/cards.js';
 import { forgeScreen } from './screens/forge.js';
+import { magicScreen } from './screens/magic.js';
 import { wikiScreen, orbScreen } from './screens/library.js';
 import { farmScreen } from './screens/play.js';
 import { squadScreen } from './screens/squad.js';
@@ -49,6 +50,7 @@ import { featureOn } from '../data/features.js';
 export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
     forge: { title: 'Forge', screen: forgeScreen },
+    magic: { title: 'Magic shop', screen: magicScreen },          // (the Plaza's: stars, Stardust and blessings)
     tent: { title: 'Camp', screen: squadScreen },             // (the Cave's camp: the squad, its teams and what each carries)
     trips: { title: 'Expeditions', screen: tripsScreen },
     book: { title: 'Index', screen: bookScreen },
@@ -143,7 +145,7 @@ export function worldInfo(save) {
         // the Cave's inside: its camp
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
-        library: { status: 'Go in' }, sell: SOON, market: marketInfo(save), ranks: SOON,
+        library: { status: 'Go in' }, magic: { status: `${num(save.dust || 0)} Stardust` }, market: marketInfo(save), ranks: SOON,
         museum: SOON,
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)

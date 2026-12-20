@@ -100,6 +100,7 @@ const MOVES = {
     seePlace: ['place'],
     upgrade: ['uid', 'charm', 'at'],
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
+    magicDust: ['uids'], magicStar: ['uid', 'copy'],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],

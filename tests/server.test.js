@@ -41,30 +41,23 @@ test('a first request makes a new game, and packs get their numbers from the sha
     assert.deepEqual(w.data().cards.filter((c) => c.owner === 'ana').map((c) => `${c.card}#${c.n}`).sort(), cards.map((c) => `${c.id}#${c.n}`).sort());
 });
 
-test('a Beginner Pack is bought and opened on the server; its creatures get numbers, its extra material goes onto a count with none', async () => {
+test('a Beginner Pack is opened on the server; its creatures get numbers, its extra material goes onto a count with none', async () => {
     const w = world();
-    for (const [pack, name] of [['beginner', 'Beginner Pack'], ['advanced', 'Advanced Pack']]) {
+    for (const pack of ['beginner', 'advanced']) {
         const shut = await w.send('ana', [{ type: 'buyPack', pack }]);
-        assert.equal(shut.body.results[0].error, `The ${name} opens at level ${unlockLevel(pack)}.`, 'a new player\'s level has not opened it');
+        assert.equal(shut.body.results[0].error, 'That pack is not for sale.', 'it comes from playing');
     }
-    const lv = w.data();
-    lv.saves.ana.data.player = { xp: playerXpFor(unlockLevel('beginner')) };
-    w.store.set(lv);
-    const poor = await w.send('ana', [{ type: 'buyPack', pack: 'beginner' }]);
-    assert.match(poor.body.results[0].error, /more coins/, 'at its level, a player without the coins still cannot buy one');
-    assert.match((await w.send('ana', [{ type: 'buyPack', pack: 'advanced' }])).body.results[0].error, /Advanced Pack opens at level/, 'and the better pack stays shut');
     let extras = 0;
     let made = 0;
     for (let i = 0; i < 120; i++) {
         const user = `p${i}`;
         await w.send(user, []);
         const v = w.data();
-        v.saves[user].data.coins = T.packs.beginner.price;          // as if earned on the Farm
-        v.saves[user].data.player = { xp: playerXpFor(unlockLevel('beginner')) };
+        v.saves[user].data.packs = { ...v.saves[user].data.packs, beginner: 1 };          // as if won in the Cave
         w.store.set(v);
-        const r = await w.send(user, [{ type: 'buyPack', pack: 'beginner' }, { type: 'openPack', pack: 'beginner' }]);
-        assert.deepEqual(r.body.results.map((x) => x.error), [undefined, undefined]);
-        const got = r.body.results[1].result.cards;
+        const r = await w.send(user, [{ type: 'openPack', pack: 'beginner' }]);
+        assert.deepEqual(r.body.results.map((x) => x.error), [undefined]);
+        const got = r.body.results[0].result.cards;
         assert.ok(got.length === 3 || got.length === 4);
         const cards = got.slice(0, 3).map((c) => r.body.save.cards[c.uid]);
         assert.ok(cards.every((c) => CARDS[c.id].kind === 'creature' && CARDS[c.id].rarity !== 'common'));
@@ -74,7 +67,7 @@ test('a Beginner Pack is bought and opened on the server; its creatures get numb
             assert.deepEqual([got[3].uid, r.body.save.stacks[got[3].id]], [null, 1], 'a material: a count, no number');
         }
         made += cards.length;
-        assert.deepEqual([r.body.save.coins, r.body.save.packs.beginner], [0, 0]);
+        assert.equal(r.body.save.packs.beginner, 0);
     }
     assert.ok(extras > 0, 'some of 120 packs held a material');
     const ledger = w.data().cards.map((c) => `${c.card}#${c.n}`);

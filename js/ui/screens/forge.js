@@ -1,6 +1,6 @@
 // The Forge, two tabs. Craft: what can be made there, each recipe one short row: the card it makes, small
 // (a press shows it full size), its name, the materials it takes with how many are held, and the button
-// that makes it. Upgrade: the player's equipment and blessings; a press on one opens its upgrade: what
+// that makes it. Upgrade: the player's equipment (blessings are upgraded at the Magic shop: js/ui/magic.js); a press on one opens its upgrade: what
 // the next + costs, its chance, a Forge Charm to raise it, and the button. (The rules: js/data/tuning.js.)
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
@@ -46,8 +46,8 @@ function gains(card, to) {
 export const pips = (u) => h('span', { class: 'up-pips', 'aria-label': `+${u} of +${T.upgrade.max}` },
     Array.from({ length: T.upgrade.max }, (_, i) => h('i', { class: i < u ? 'is-on' : '' })));
 
-/** One equipment or blessing at the anvil: its next +, what that costs and its chance; try it as often as wanted. */
-export function openUpgrade(ui, uid) {
+/** One equipment (at the Forge) or blessing (`at` 'magic': the Magic shop): its next +, what that costs and its chance; try it as often as wanted. */
+export function openUpgrade(ui, uid, { at = 'forge' } = {}) {
     const body = h('div', { class: 'upgrade' });
     const close = ui.modal(body, { cls: 'sheet--wide' });
     let charm = false;
@@ -76,9 +76,9 @@ export function openUpgrade(ui, uid) {
                 !cost ? h('p', { class: 'up-max' }, `At its highest: +${T.upgrade.max}`) : [
                     h('div', { class: 'up-step' }, h('span', null, `+${u}`), h('span', { class: 'up-arrow', 'aria-label': 'to' }), h('strong', null, `+${cost.to}`)),
                     gains(card, cost.to),
-                    h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm, 'forge', CARDS[card.id].rarity)) } },
-                        h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm, 'forge', CARDS[card.id].rarity))),
-                        h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm, 'forge', CARDS[card.id].rarity)) } }))),
+                    h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm, at, CARDS[card.id].rarity)) } },
+                        h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm, at, CARDS[card.id].rarity))),
+                        h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm, at, CARDS[card.id].rarity)) } }))),
                     h('div', { class: 'up-cost' },
                         h('span', { class: `up-pay ${s.coins >= cost.coins ? '' : 'is-short'}`.trim() }, icon('coin', 'Coins'), ` ${num(cost.coins)}`),
                         h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },
@@ -95,7 +95,7 @@ export function openUpgrade(ui, uid) {
                 h('div', { class: 'row row--wrap' },
                     cost ? button(`Upgrade to +${cost.to}`, async () => {
                         busy = true;
-                        const out = await ui.ask({ type: 'upgrade', uid, ...(charm ? { charm: true } : {}) });
+                        const out = await ui.ask({ type: 'upgrade', uid, ...(at === 'forge' ? {} : { at }), ...(charm ? { charm: true } : {}) });
                         busy = false;
                         draw(out || null);
                     }, { cls: 'btn--go up-go', disabled: !can }) : null,
@@ -104,13 +104,13 @@ export function openUpgrade(ui, uid) {
     draw();
 }
 
-/** Upgrade: every equipment and blessing held, the most upgraded first. */
-function upgradeTab(ui) {
+/** Upgrade: every equipment held (`kind` 'blessing': every blessing, at the Magic shop), the most upgraded first. */
+export function upgradeTab(ui, { kind = 'equipment', at = 'forge' } = {}) {
     const s = ui.store.save;
-    const items = Object.values(s.cards).filter(isUpgradable);
-    if (!items.length) return h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, 'No equipment or blessings yet'));
-    return h('div', { class: 'up-grid' }, filteredGrid(items, upView, (card) => pickCard(card, { uid: uidOf(card), onClick: () => openUpgrade(ui, uidOf(card)) }),
-        { levelName: 'Upgrade', kinds: [['all', 'All'], ['equipment', 'Equipment'], ['blessing', 'Blessings']] }));
+    const items = Object.values(s.cards).filter((card) => isUpgradable(card) && CARDS[card.id].kind === kind);
+    if (!items.length) return h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, kind === 'blessing' ? 'No blessings yet' : 'No equipment yet'));
+    return h('div', { class: 'up-grid' }, filteredGrid(items, upView, (card) => pickCard(card, { uid: uidOf(card), onClick: () => openUpgrade(ui, uidOf(card), { at }) }),
+        { levelName: 'Upgrade' }));
 }
 
 export function forgeScreen(ui) {

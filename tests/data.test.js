@@ -370,14 +370,15 @@ test('attachments add to their creature, half as much again when the element mat
     assert.equal(unitOf(null), null);
 });
 
-test('packs: three for sale and three that are won, their size, serial numbers and repeatability', () => {
+test('packs: the Shop sells the Starter Pack only, the rest are won; their size, serial numbers and repeatability', () => {
     assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs']);
+    // (a pack's price is what it is worth to the merchants; the Shop sells only T.shop's, so many to a player)
+    assert.deepEqual([T.shop.packs, T.shop.most], [['starter'], { starter: 10 }]);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
-    // the better packs open with the player's level, the second one early; the first is open from the start
-    assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner < T.player.unlocks.advanced, T.player.unlocks.beginner <= 5], [undefined, true, true]);
+    assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner, T.player.unlocks.advanced], [undefined, undefined, undefined], 'no pack waits for a level');
     assert.deepEqual([T.packs.mutated.price, T.packs.mutated_beginner.price, T.packs.mutated_advanced.price], [null, null, null], 'a mutated pack cannot be bought');
     assert.deepEqual([T.packs.starter.name, T.packs.beginner.name, T.packs.beginner.price], ['Starter Pack', 'Beginner Pack', 200]);
-    assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'both can be bought, the better one for more');
+    assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'the better one is worth more');
     for (const id of PACKS_IN_PACK()) {             // (packs of cards; the Pack of Packs: tests/merchant.test.js)
         const ctx = { seed: 42, packNo: 0, serials: {}, now: 1000 };
         const a = openPack(id, ctx);

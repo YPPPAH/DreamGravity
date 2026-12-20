@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b18f4e7f66e9bdb590c0eb8e57e632918ef27bca8914f0779dc00c0c091bcd42","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"b5f68e72697ccdec8d3dcbdf5ee5b710ba60ffdbc46fc66891b4e3678169a06d","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -556,6 +556,25 @@ var smithy = {
   }
 };
 
+// js/data/tuning/magic.js
+var magic = {
+  star: {
+    // Stardust for the star that raises the cap from L to L+1: dustBase x dustGrow ^ (L - dustFrom), rounded up
+    dustBase: 5,
+    dustGrow: 1.25,
+    dustFrom: 20,
+    coins: 500,
+    // and this many coins, every star
+    copyEvery: 5
+    // every 5th star (the 5th, 10th, ...) also takes a copy of the same creature
+  },
+  // Stardust a spare creature turns into, by its rarity; a golden or rainbow one gives this many times more
+  dust: { common: 1, basic: 2, uncommon: 4, rare: 8, superior: 16, epic: 32, event: 16 },
+  dustMutation: { gold: 2, rainbow: 4 },
+  dustMost: 100
+  // creatures turned into Stardust at once
+};
+
 // js/data/tuning/jeweler.js
 var jeweler = {
   polish: {
@@ -735,6 +754,10 @@ var T = {
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
+  // The Shop at the outpost sells only these packs, each up to `most` in all for a player (so coins cannot be
+  // turned into packs, and their cards into Stardust, at will: js/data/tuning/magic.js). The others come from
+  // playing. (A pack's `price` stays what it is worth: the merchants trade by it.)
+  shop: { packs: ["starter"], most: { starter: 10 } },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
   mutations: {
@@ -803,6 +826,7 @@ var T = {
   pets,
   smithy,
   jeweler,
+  magic,
   advent,
   stage: {
     start: 0.88,
@@ -883,7 +907,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, clothes: 6, forge: 7, petshop: 8, advanced: 10, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, epic: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -3405,7 +3429,7 @@ function levelInfo(xp) {
   return { level, into: left, need: xpForNext(level) };
 }
 var levelOf = (xp) => levelInfo(xp).level;
-var maxLevelOf = (card) => CARDS[card.id].kind !== "creature" ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity;
+var maxLevelOf = (card) => CARDS[card.id].kind !== "creature" ? 1 : (T.level.max[CARDS[card.id].rarity] ?? Infinity) + (Number.isInteger(card.st) && card.st > 0 ? card.st : 0);
 var cardLevel = (card) => Math.min(levelOf(card.xp), maxLevelOf(card));
 var isStack = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
 var mutationOf = (card) => card.m && T.mutations[card.m] ? { id: card.m, ...T.mutations[card.m] } : null;

@@ -2,7 +2,7 @@
 // One CSS value (--u, the size of one art pixel) scales the whole thing; see css/card.css.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack } from '../game/cards.js';
+import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack, maxLevelOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
@@ -158,6 +158,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
     if (card.n && !isStack(card.id)) el.dataset.uid = uidOf(card);         // (a right click or long press on it: js/ui/cardmenu.js)
     else if (isStack(card.id)) el.dataset.stack = card.id;                  // (a fish or material held: its menu has Details only)
+    // a creature's stars (the Magic shop: each one more level it reaches): a plate on its picture's bottom left
+    if (def.kind === 'creature' && Number.isInteger(card.st) && card.st > 0) el.append(h('span', { class: 'card-stars', title: `${card.st} ${card.st === 1 ? 'star' : 'stars'}: level cap ${maxLevelOf(card)}` }, num(card.st)));
     // locked by the player: kept from feeding, the furnace, the Market and the Forge
     if (card.lock) el.append(h('span', { class: 'card-lock', title: 'Locked' }));
     const perfect = isPerfect(card);
@@ -170,7 +172,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     const mutation = mutationOf(card);
     if (mutation) tint(el, mutation.id, !perfect);
     el.setAttribute('aria-label', plain ? `${def.name}, ${def.kind === 'fish' ? `a fish, sells for ${def.price} coins` : def.kind === 'treasure' ? `a treasure, worth ${def.price} coins, number ${card.n}` : 'a crafting material'}`
-        : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, ${def.kind === 'creature' ? `level ${level}` : `+${upgradeOf(card)}`}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
+        : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, ${def.kind === 'creature' ? `level ${level}${card.st > 0 ? `, ${card.st} ${card.st === 1 ? 'star' : 'stars'}` : ''}` : `+${upgradeOf(card)}`}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
     if (card.lock) el.setAttribute('aria-label', `${el.getAttribute('aria-label')}, locked`);
     return el;
 }

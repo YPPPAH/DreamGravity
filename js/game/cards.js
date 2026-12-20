@@ -41,7 +41,8 @@ export const levelOf = (xp) => levelInfo(xp).level;
 
 /** The highest level this card can reach (Infinity when its rarity has no limit) and the XP that takes. */
 // (only creatures have levels: a material has none, and an equipment or blessing is upgraded at the Forge: upgradeOf)
-export const maxLevelOf = (card) => (CARDS[card.id].kind !== 'creature' ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity);
+// (a creature's stars, `st`, raise it one each: js/game/magic.js)
+export const maxLevelOf = (card) => (CARDS[card.id].kind !== 'creature' ? 1 : (T.level.max[CARDS[card.id].rarity] ?? Infinity) + (Number.isInteger(card.st) && card.st > 0 ? card.st : 0));
 export const xpCapOf = (card) => (maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card)));
 export const isMaxLevel = (card) => levelOf(card.xp) >= maxLevelOf(card);
 /** The card's level, never above its limit whatever XP it holds. */

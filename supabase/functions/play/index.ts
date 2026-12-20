@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"753dad93aa533d38c4ab683a6d038693bfb1386c5cc447823855b1fdef6012ba","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"781f34c949e83f1b4b135e5cdf365c2389500581250e6bd21ebe274118d93975","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -556,6 +556,25 @@ var smithy = {
   }
 };
 
+// js/data/tuning/magic.js
+var magic = {
+  star: {
+    // Stardust for the star that raises the cap from L to L+1: dustBase x dustGrow ^ (L - dustFrom), rounded up
+    dustBase: 5,
+    dustGrow: 1.25,
+    dustFrom: 20,
+    coins: 500,
+    // and this many coins, every star
+    copyEvery: 5
+    // every 5th star (the 5th, 10th, ...) also takes a copy of the same creature
+  },
+  // Stardust a spare creature turns into, by its rarity; a golden or rainbow one gives this many times more
+  dust: { common: 1, basic: 2, uncommon: 4, rare: 8, superior: 16, epic: 32, event: 16 },
+  dustMutation: { gold: 2, rainbow: 4 },
+  dustMost: 100
+  // creatures turned into Stardust at once
+};
+
 // js/data/tuning/jeweler.js
 var jeweler = {
   polish: {
@@ -735,6 +754,10 @@ var T = {
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
+  // The Shop at the outpost sells only these packs, each up to `most` in all for a player (so coins cannot be
+  // turned into packs, and their cards into Stardust, at will: js/data/tuning/magic.js). The others come from
+  // playing. (A pack's `price` stays what it is worth: the merchants trade by it.)
+  shop: { packs: ["starter"], most: { starter: 10 } },
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
   mutations: {
@@ -803,6 +826,7 @@ var T = {
   pets,
   smithy,
   jeweler,
+  magic,
   advent,
   stage: {
     start: 0.88,
@@ -883,7 +907,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { beginner: 4, forest: 5, clothes: 6, forge: 7, petshop: 8, advanced: 10, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, epic: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -3375,7 +3399,7 @@ function levelInfo(xp) {
   return { level, into: left, need: xpForNext(level) };
 }
 var levelOf = (xp) => levelInfo(xp).level;
-var maxLevelOf = (card) => CARDS[card.id].kind !== "creature" ? 1 : T.level.max[CARDS[card.id].rarity] ?? Infinity;
+var maxLevelOf = (card) => CARDS[card.id].kind !== "creature" ? 1 : (T.level.max[CARDS[card.id].rarity] ?? Infinity) + (Number.isInteger(card.st) && card.st > 0 ? card.st : 0);
 var xpCapOf = (card) => maxLevelOf(card) === Infinity ? Infinity : totalXpFor(maxLevelOf(card));
 var isMaxLevel = (card) => levelOf(card.xp) >= maxLevelOf(card);
 var cardLevel = (card) => Math.min(levelOf(card.xp), maxLevelOf(card));
@@ -5277,6 +5301,8 @@ function newSave(seed, now) {
     seed: seed >>> 0,
     createdAt: now,
     coins: T.start.coins,
+    dust: 0,
+    // Stardust (the Magic shop: js/game/magic.js)
     packs: { ...T.start.packs },
     cards: {},
     // uid -> { id, n, q, xp, at }, see js/game/cards.js
@@ -5520,6 +5546,7 @@ function validate(save) {
   if (save.v !== SAVE_VERSION) fail("its version is not supported");
   if (!Number.isFinite(save.seed)) fail("the seed is missing");
   if (!Number.isFinite(save.coins) || save.coins < 0) fail("the coin count is broken");
+  if (!(Number.isInteger(save.dust) && save.dust >= 0 && save.dust <= 1e12)) save.dust = 0;
   for (const key of ["packs", "cards", "serials", "index", "counters", "progress", "farm", "daily", "clock", "settings"]) {
     if (!isObj2(save[key])) fail(`"${key}" is missing`);
   }
@@ -5542,6 +5569,7 @@ function validate(save) {
     const def = CARDS[card?.id];
     if (!def) fail(`it holds an unknown card (${uid})`);
     if (!Number.isFinite(card.xp) || card.xp < 0) fail(`card ${uid} has broken XP`);
+    if (!(def.kind === "creature" && Number.isInteger(card.st) && card.st > 0 && card.st <= 1e3)) delete card.st;
     card.xp = Math.min(card.xp, xpCapOf(card));
     if (Number.isInteger(card.cx) && card.cx > 0 && statKeys(card.id).length) card.cx = Math.min(card.cx, Math.floor(card.xp));
     else delete card.cx;
@@ -5653,6 +5681,11 @@ function validate(save) {
     }
   }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
+  for (const key of ["star", "dusted"]) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
+  if ("bought" in save.counters) {
+    const b = isObj2(save.counters.bought) ? save.counters.bought : {};
+    save.counters.bought = Object.fromEntries(Object.entries(b).filter(([id, n]) => T.packs[id] && Number.isInteger(n) && n > 0));
+  }
   {
     const f = isObj2(save.fishing) ? save.fishing : {};
     const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
@@ -6458,6 +6491,24 @@ function rollSmelt(rng, rarity, hits) {
 function payState(save, price) {
   const needs2 = Object.entries(price.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
   return { ok: save.coins >= price.coins && needs2.every((n) => n.have >= n.need), coins: { need: price.coins, have: save.coins }, needs: needs2 };
+}
+
+// js/game/magic.js
+var starsOf = (card) => Number.isInteger(card?.st) && card.st > 0 ? card.st : 0;
+function starPrice(card) {
+  if (CARDS[card?.id]?.kind !== "creature") return null;
+  const S = T.magic.star, cap = maxLevelOf(card), next = starsOf(card) + 1;
+  return {
+    dust: Math.ceil(S.dustBase * S.dustGrow ** (cap - S.dustFrom) - 1e-9),
+    coins: S.coins,
+    copy: next % S.copyEvery === 0,
+    cap: cap + 1
+  };
+}
+function dustOf(card) {
+  const def = CARDS[card?.id];
+  if (def?.kind !== "creature") return 0;
+  return (T.magic.dust[def.rarity] ?? T.magic.dust.event) * (T.magic.dustMutation[card.m] ?? 1);
 }
 
 // js/game/jeweler.js
@@ -7414,12 +7465,15 @@ function run2(s, op, ctx) {
     }
     case "buyPack": {
       const pack = T.packs[op.pack];
-      if (!pack || pack.price == null) throw new Error("That pack is not for sale.");
+      if (!pack || pack.price == null || !T.shop.packs.includes(op.pack)) throw new Error("That pack is not for sale.");
       if (!isOpen(s, op.pack)) throw new Error(`The ${pack.name} opens at level ${unlockLevel(op.pack)}.`);
+      const bought = s.counters.bought || {}, most = T.shop.most[op.pack] ?? Infinity;
+      if ((bought[op.pack] || 0) >= most) throw new Error(`The Shop sells ${most} ${pack.name}s to a player, and you have had them all.`);
       if (s.coins < pack.price) throw new Error(`You need ${pack.price - s.coins} more coins.`);
       s.coins -= pack.price;
       s.packs[op.pack] = (s.packs[op.pack] || 0) + 1;
-      return { pack: op.pack };
+      s.counters.bought = { ...bought, [op.pack]: (bought[op.pack] || 0) + 1 };
+      return { pack: op.pack, left: most - s.counters.bought[op.pack] };
     }
     case "setSquad": {
       noBattle(s);
@@ -7472,11 +7526,15 @@ function run2(s, op, ctx) {
     // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
     // used up); a try that fails costs what was paid, and the item keeps its +.
     case "upgrade": {
-      const at = op.at === "anvil" ? "anvil" : "forge";
+      const at = op.at === "anvil" || op.at === "magic" ? op.at : "forge";
       if (at === "anvil" && !isOpen(s, "smithy")) throw new Error(`The blacksmith opens at level ${unlockLevel("smithy")}.`);
       if (at === "forge" && !isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
+      if (at === "magic" && !isOpen(s, "magic")) throw new Error(`The Magic shop opens at level ${unlockLevel("magic")}.`);
       const card = s.cards[op.uid];
       if (!card) throw new Error("You do not have that card.");
+      const blessing2 = CARDS[card.id].kind === "blessing";
+      if (blessing2 && at !== "magic") throw new Error("Blessings are upgraded at the Magic shop.");
+      if (!blessing2 && at === "magic") throw new Error("The Magic shop upgrades blessings only.");
       const cost = upgradeCost(card);
       if (!cost) throw new Error(["equipment", "blessing"].includes(CARDS[card.id].kind) ? "It is at its highest already." : "Only equipment and blessings are upgraded.");
       if (s.coins < cost.coins) throw new Error(`You need ${cost.coins - s.coins} more coins.`);
@@ -8377,6 +8435,57 @@ function run2(s, op, ctx) {
       delete s.cards[op.uid];
       addCards(s, got.map((id) => ({ id })), ctx.now);
       return { uid: op.uid, item: card.id, hits, got };
+    }
+    // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
+    // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with
+    // stars (the Stardust they cost would be lost) is kept.
+    case "magicDust": {
+      noBattle(s);
+      if (!isOpen(s, "magic")) throw new Error(`The Magic shop opens at level ${unlockLevel("magic")}.`);
+      const uids = [...new Set(Array.isArray(op.uids) ? op.uids : [])];
+      if (!uids.length) throw new Error("Choose at least one creature.");
+      if (uids.length > T.magic.dustMost) throw new Error(`${T.magic.dustMost} at once at most.`);
+      const busy = busyUids(s);
+      let dust = 0;
+      for (const uid of uids) {
+        const card = s.cards[uid];
+        if (!card) throw new Error("You do not have that card.");
+        if (CARDS[card.id].kind !== "creature") throw new Error("Only creatures turn into Stardust.");
+        if (card.lock) throw new Error("A locked card is kept. Unlock it first.");
+        if (busy.has(uid)) throw new Error("That is in a team or out on an expedition. Take it out first.");
+        if (starsOf(card)) throw new Error("A creature with stars is kept.");
+        dust += dustOf(card);
+      }
+      for (const uid of uids) delete s.cards[uid];
+      s.dust += dust;
+      s.counters.dusted = (s.counters.dusted || 0) + uids.length;
+      return { dust, n: uids.length };
+    }
+    // A star for a creature: its level cap one higher, for Stardust and coins (starPrice), and every few stars a
+    // copy of the same creature too (`copy`: its uid; a spare one, as for Stardust).
+    case "magicStar": {
+      noBattle(s);
+      if (!isOpen(s, "magic")) throw new Error(`The Magic shop opens at level ${unlockLevel("magic")}.`);
+      const card = s.cards[op.uid];
+      if (!card) throw new Error("You do not have that card.");
+      const price = starPrice(card);
+      if (!price) throw new Error("Only creatures get stars.");
+      if (s.dust < price.dust) throw new Error(`You need ${price.dust - s.dust} more Stardust.`);
+      if (s.coins < price.coins) throw new Error(`You need ${price.coins - s.coins} more coins.`);
+      let copy = null;
+      if (price.copy) {
+        copy = s.cards[op.copy];
+        if (!copy || op.copy === op.uid || copy.id !== card.id) throw new Error(`This star also takes another ${CARDS[card.id].name}.`);
+        if (copy.lock) throw new Error("A locked card is kept. Unlock it first.");
+        if (busyUids(s).has(op.copy)) throw new Error("That copy is in a team or out on an expedition. Take it out first.");
+        if (starsOf(copy)) throw new Error("A creature with stars is kept.");
+      }
+      s.dust -= price.dust;
+      s.coins -= price.coins;
+      if (copy) delete s.cards[op.copy];
+      card.st = starsOf(card) + 1;
+      s.counters.star = (s.counters.star || 0) + 1;
+      return { uid: op.uid, stars: card.st, cap: price.cap, dust: price.dust, coins: price.coins, ...copy ? { copy: op.copy } : {} };
     }
     // ---- the pet shop (js/game/pets.js; js/ui/petshop.js)
     // Gems polished at the jeweler's wheel: `n` rough ones and coins make as many polished (counts, not numbered cards).
@@ -9373,6 +9482,8 @@ var MOVES = {
   smithSmelt: ["uid", "hits"],
   jewelPolish: ["gem", "n"],
   jewelMake: ["item"],
+  magicDust: ["uids"],
+  magicStar: ["uid", "copy"],
   fishCast: ["water", "at"],
   fishReel: ["hits"],
   fishAuto: [],
