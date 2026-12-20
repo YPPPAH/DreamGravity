@@ -4,7 +4,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf, knowsCard } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
-import { creatureText, attachmentText } from '../../game/describe.js';
+import { creatureText, attachmentText, familyText } from '../../game/describe.js';
 import { feedGain } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
@@ -244,9 +244,11 @@ function rulesOf(def, card) {
         ];
     }
     const t = creatureText(def);
+    const fam = familyText(def.id);
     return [
         rule(t.ability.name, `every ${t.ability.cost} turns`, t.ability.text),
         t.passive ? rule(t.passive.name, 'always on', t.passive.text) : null,
+        fam ? rule(`${fam.name} family`, 'two or three in a squad', `Two: ${fam.two} Three: ${fam.three}`) : null,
         elementWheel(def.element),
     ];
 }

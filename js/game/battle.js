@@ -11,6 +11,7 @@
 // a battle back without reading the state.
 import { T } from '../data/tuning.js';
 import { alive, enemies, statusOf, run, fire, tick, countDown } from './effects.js';
+import { FAMILIES, FAMILY_OF } from '../data/families.js';
 
 export function createBattle({ seed, sides, first = 0 }) {
     const units = [];
@@ -24,6 +25,7 @@ export function createBattle({ seed, sides, first = 0 }) {
         }
     });
     if (!units.slice(0, 3).some(Boolean) || !units.slice(3).some(Boolean)) throw new Error('both sides need a creature');
+    familyPassives(units);
     // turns alternate between the sides, each side going through its creatures in slot order;
     // an empty slot does not cost a side its place in the queue
     // a unit with `turns` (a boss) takes that many places in its side's queue
@@ -37,6 +39,24 @@ export function createBattle({ seed, sides, first = 0 }) {
     for (const id of new Set(order)) fire(s, s.units[id], 'battleStart', {}, ev);
     nextTurn(s, ev);
     return { state: s, events: ev };
+}
+
+/**
+ * Families (js/data/families.js): two creatures of a family on a side each get its small bonus, three its power,
+ * as one more passive. (A boss alone, or creatures of three families, get nothing.)
+ */
+export function familyPassives(units) {
+    for (const side of [0, 1]) {
+        const mine = units.filter((u) => u && u.side === side);
+        const count = {};
+        for (const u of mine) { const f = FAMILY_OF[u.cardId]; if (f) count[f] = (count[f] || 0) + 1; }
+        for (const u of mine) {
+            const f = FAMILY_OF[u.cardId];
+            if (!f || count[f] < 2) continue;
+            u.family = { id: f, n: count[f] };
+            u.passives = [...u.passives, { name: FAMILIES[f].name, ...structuredClone(FAMILIES[f][count[f] >= 3 ? 'three' : 'two']) }];
+        }
+    }
 }
 
 function checkEnd(s, ev) {

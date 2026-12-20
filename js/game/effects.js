@@ -52,8 +52,9 @@ export function hitAmount(s, src, tgt, pct) {
     let amount = Math.floor(src.dmg * pct * (100 + bonus) / 10000);
     amount = Math.floor(amount * elementPct(src.element, tgt.element) * fatiguePct(s.round) * take / 1e6);
     if (!tgt.evaded) {
-        const evade = modsOf(tgt).find((m) => m.mod === 'evadeFirstHit');
-        if (evade) amount = Math.floor(amount * (100 - evade.pct) / 100);
+        // (more than one, from its trait and its family: the biggest counts)
+        const evade = Math.max(0, ...modsOf(tgt).filter((m) => m.mod === 'evadeFirstHit').map((m) => m.pct));
+        if (evade) amount = Math.floor(amount * (100 - evade) / 100);
     }
     return Math.max(1, amount);
 }

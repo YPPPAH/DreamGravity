@@ -4,6 +4,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack, maxLevelOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
+import { abilityFace, passiveFace, blessingFace } from '../game/describe.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
@@ -121,8 +122,9 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         bar.append(h('span', { class: 'card-name-stats' }, stat('dmg', 'Damage', s.damage), stat('hp', 'Health', s.health)));
         watcher?.observe(bar);
         append(body, [
-            h('div', { class: 'card-line' }, def.ability.name),
-            def.passive ? h('div', { class: 'card-line card-line--soft' }, def.passive.name) : null,
+            // what the ability and the trait do, in a few words (their names are in the card's details)
+            h('div', { class: 'card-line card-line--skill', title: def.ability.name }, abilityFace(def.ability)),
+            def.passive ? h('div', { class: 'card-line card-line--skill card-line--soft', title: def.passive.name }, passiveFace(def.passive)) : null,
         ]);
     } else if (def.kind === 'equipment') {
         body.append(
@@ -141,8 +143,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         body.append(h('div', { class: 'card-line' }, def.wild ? T.materialTypes[def.type] : 'Material'), h('div', { class: 'card-line card-line--soft' }, materialText(def)));
     } else {
         body.append(
-            h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${s.power}%`)),
-            h('div', { class: 'card-line' }, 'Blessing'),
+            h('div', { class: 'card-line card-line--skill card-line--bless', title: def.short }, blessingFace(def, card)),
+            h('div', { class: 'card-line card-line--soft' }, 'Blessing'),
         );
     }
     el.append(body);

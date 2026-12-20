@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0c8df31c15c417be87ae9de0450b444d616808cfa205bd468d54f4993c3a6d01","files":["js/data/cards.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"248ab90b1be5a4a02d3bb8bed8d58a1869e627a32ef0a53a5f43d5b09c35507e","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -5932,8 +5932,8 @@ function hitAmount(s, src, tgt, pct) {
   let amount = Math.floor(src.dmg * pct * (100 + bonus) / 1e4);
   amount = Math.floor(amount * elementPct(src.element, tgt.element) * fatiguePct(s.round) * take / 1e6);
   if (!tgt.evaded) {
-    const evade = modsOf(tgt).find((m) => m.mod === "evadeFirstHit");
-    if (evade) amount = Math.floor(amount * (100 - evade.pct) / 100);
+    const evade = Math.max(0, ...modsOf(tgt).filter((m) => m.mod === "evadeFirstHit").map((m) => m.pct));
+    if (evade) amount = Math.floor(amount * (100 - evade) / 100);
   }
   return Math.max(1, amount);
 }
@@ -6109,6 +6109,27 @@ function countDown(u, ev) {
   u.statuses = u.statuses.filter((x) => x.turns > 0);
 }
 
+// js/data/families.js
+var FAMILIES = {
+  hunters: { name: "Hunters", two: { mods: [{ mod: "dealPct", pct: 20, when: "firstAttack" }] }, three: { mods: [{ mod: "dealPct", pct: 40, when: "firstAttack" }] } },
+  wings: { name: "Wings", two: { mods: [{ mod: "evadeFirstHit", pct: 20 }] }, three: { mods: [{ mod: "evadeFirstHit", pct: 40 }] } },
+  sea: { name: "Sea", two: { triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 2 }] }] }, three: { triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 4 }] }] } },
+  shells: { name: "Shells", two: { triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 10 }] }] }, three: { triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 20 }] }] } },
+  bugs: { name: "Bugs", two: { triggers: [{ on: "battleStart", effects: [{ op: "charge", to: "self", n: 1 }] }] }, three: { triggers: [{ on: "battleStart", effects: [{ op: "charge", to: "self", n: 2 }] }] } },
+  scales: { name: "Scales", two: { mods: [{ mod: "dealPct", pct: 12, when: "targetBelowHalf" }] }, three: { mods: [{ mod: "dealPct", pct: 25, when: "targetBelowHalf" }] } },
+  beasts: { name: "Beasts", two: { mods: [{ mod: "takePct", pct: -6 }] }, three: { mods: [{ mod: "takePct", pct: -12 }] } }
+};
+var MEMBERS = {
+  hunters: ["ember_fox", "badger", "ember_lynx", "timber_wolf", "blaze_tiger", "smoke_panther", "sun_lion", "gale_kitsune", "cinder_kirin", "jade_qilin", "flame_chimera"],
+  wings: ["gale_hawk", "storm_owl", "dusk_bat", "cloud_swift", "breeze_sparrow", "squall_gull", "reed_duck", "mist_crane", "storm_raven", "zip_hummingbird", "drift_pelican", "hover_kestrel", "frost_penguin", "flame_falcon", "scarlet_ibis", "thunder_eagle", "tempest_condor", "zephyr_peacock", "storm_petrel", "cyclone_harrier", "gale_frigatebird", "paradise_bird", "gale_quetzal", "aurora_swan", "harpy_eagle", "flare_cassowary", "sunfire_phoenix", "thunderbird", "storm_griffin", "cloud_pegasus", "holly_robin"],
+  sea: ["river_otter", "pike", "moon_jelly", "seahorse", "tide_starfish", "ink_octopus", "manta_ray", "coral_axolotl", "surf_dolphin", "tide_orca", "abyss_shark", "storm_marlin", "kelp_seadragon", "pearl_walrus", "lantern_angler", "aurora_beluga", "prism_shrimp", "glacier_narwhal", "giant_otter", "pink_river_dolphin", "tide_leviathan", "abyss_kraken", "coral_hippocamp", "koi_dragon"],
+  shells: ["reef_crab", "snapping_turtle", "hedgehog", "lava_snail", "armadillo", "thorn_porcupine", "crystal_pangolin", "geode_tortoise", "coral_sea_turtle"],
+  bugs: ["cinder_moth", "fire_ant", "dragonfly", "stag_beetle", "coal_scorpion", "ember_firefly", "leaf_ladybug", "swallowtail", "flare_hornet", "jade_mantis", "solar_scarab"],
+  scales: ["fire_salamander", "lava_toad", "pond_frog", "ash_viper", "spark_gecko", "lava_crocodile", "magma_komodo", "bloom_chameleon", "giant_salamander", "ember_drake", "lava_wyrm", "frost_wyvern", "sky_serpent", "sand_basilisk"],
+  beasts: ["wild_boar", "burrow_mole", "cinder_hare", "rock_goat", "dust_meerkat", "sky_squirrel", "cinder_bull", "bramble_stag", "mud_hippo", "clay_beaver", "moss_bear", "mammoth", "granite_rhino", "oak_gorilla", "inferno_ram", "sequoia_moose", "opal_anteater", "geode_golem", "grove_treant", "spore_behemoth", "frost_stag", "yule_boar", "ginger_golem"]
+};
+var FAMILY_OF = Object.fromEntries(Object.entries(MEMBERS).flatMap(([f, ids]) => ids.map((id) => [id, f])));
+
 // js/game/battle.js
 function createBattle({ seed, sides, first = 0 }) {
   const units = [];
@@ -6130,6 +6151,7 @@ function createBattle({ seed, sides, first = 0 }) {
     }
   });
   if (!units.slice(0, 3).some(Boolean) || !units.slice(3).some(Boolean)) throw new Error("both sides need a creature");
+  familyPassives(units);
   const lists = [0, 1].map((side) => units.filter((u) => u && u.side === side).flatMap((u) => new Array(u.turns || 1).fill(u.id)).slice(0, 3));
   const order = [];
   for (let i = 0; i < 3; i++) {
@@ -6140,6 +6162,22 @@ function createBattle({ seed, sides, first = 0 }) {
   for (const id of new Set(order)) fire(s, s.units[id], "battleStart", {}, ev);
   nextTurn(s, ev);
   return { state: s, events: ev };
+}
+function familyPassives(units) {
+  for (const side of [0, 1]) {
+    const mine = units.filter((u) => u && u.side === side);
+    const count = {};
+    for (const u of mine) {
+      const f = FAMILY_OF[u.cardId];
+      if (f) count[f] = (count[f] || 0) + 1;
+    }
+    for (const u of mine) {
+      const f = FAMILY_OF[u.cardId];
+      if (!f || count[f] < 2) continue;
+      u.family = { id: f, n: count[f] };
+      u.passives = [...u.passives, { name: FAMILIES[f].name, ...structuredClone(FAMILIES[f][count[f] >= 3 ? "three" : "two"]) }];
+    }
+  }
 }
 function checkEnd(s, ev) {
   if (s.winner != null) return true;

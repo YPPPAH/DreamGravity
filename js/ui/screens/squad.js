@@ -9,6 +9,7 @@ import { h, button, icon, pix, num, duration } from '../dom.js';
 import { cardEl, pickCard, bonusText } from '../card.js';
 import { loadoutRows } from '../loadouts.js';
 import { openCard, filteredGrid } from './cards.js';
+import { familyText } from '../../game/describe.js';
 
 // what each picker shows (element, sort), kept between openings: one for creatures, one for equipment, one for blessings
 const views = { c: { element: 'all', sort: 'value' }, e: { element: 'all', sort: 'value' }, b: { element: 'all', sort: 'value' } };
@@ -72,9 +73,21 @@ export function squadScreen(ui) {
         el: h('section', { class: 'screen squad' },
             teamTabs(ui),
             h('p', { class: 'plain' }, `Slot 1 acts first. Equipment and blessings count x${T.attach.matchPct / 100} on a creature of their own element.`),
+            familyLine(s),
             h('div', { class: 'slots' }, [0, 1, 2].map(slotEl)),
             loadoutsPanel(ui)),
     };
+}
+
+/** The family bonus the squad has now (two or three of a family: js/data/families.js), or a hint that there is one. */
+function familyLine(s) {
+    const fams = s.squad.map((slot) => s.cards[slot.c] && familyText(s.cards[slot.c].id)).filter(Boolean);
+    const count = {};
+    for (const f of fams) count[f.id] = (count[f.id] || 0) + 1;
+    const on = fams.find((f) => count[f.id] >= 2);
+    if (!on) return h('p', { class: 'plain soft family-line' }, 'Two or three of one family together get a bonus (see a creature\'s details).');
+    const n = count[on.id];
+    return h('p', { class: 'plain family-line is-on' }, h('b', null, `${on.name} ×${n}: `), n >= 3 ? on.threeFace : `${on.twoFace} (three: ${on.threeFace})`);
 }
 
 // expedition loadouts: also here, as a loadout is a kind of team (the signpost is where they are chosen)

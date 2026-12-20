@@ -68,6 +68,9 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 .card-line { white-space: nowrap; overflow: hidden; }
 .card-line { font-weight: 600; }
 .card-line--soft { opacity: .78; }
+/* what a skill does, in a few words: up to two lines, a little smaller */
+.card-line--skill { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: .86em; line-height: 1.1; }
+.card-line--bless { font-size: 1em; font-weight: 700; }
 .card-line--by { text-overflow: ellipsis; }          /* (a treasure's finder: a long name cut short) */
 /* a creature's box holds the names of its ability and its passive, and nothing else */
 .card[data-kind='creature']:not(.card--design) .card-body { justify-content: center; gap: calc(1 * var(--uu)); font-size: var(--f-name); }

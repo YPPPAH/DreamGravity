@@ -412,3 +412,4 @@ button.unit { cursor: default; }
     .prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .prof-outfit .heropic { --s: 3; }
 }
+.family-line.is-on b { color: var(--gold, #ffd75e); }      /* the squad's family bonus (js/ui/screens/squad.js) */

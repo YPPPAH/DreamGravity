@@ -2,6 +2,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { statsOf } from './cards.js';
+import { FAMILIES, FAMILY_OF } from '../data/families.js';
 
 const times = (n) => (n === 2 ? 'twice' : `${n} times`);
 const turns = (n) => (n === 1 ? '1 turn' : `${n} turns`);
@@ -109,6 +110,12 @@ export const beatenBy = (element) => Object.keys(T.beats).find((k) => T.beats[k]
 /** The element wheel in words, for screen readers; on screen it is drawn (js/ui/elements.js). */
 export const elementLine = (element) => `${T.elementNames[element]}: strong against ${T.elementNames[T.beats[element]]}, weak against ${T.elementNames[beatenBy(element)]}.`;
 
+/** A creature's family in words: { id, name, two, three } (js/data/families.js), or null. */
+export function familyText(cardId) {
+    const f = FAMILY_OF[cardId];
+    return f ? { id: f, name: FAMILIES[f].name, two: passive(FAMILIES[f].two), three: passive(FAMILIES[f].three), twoFace: passiveFace(FAMILIES[f].two), threeFace: passiveFace(FAMILIES[f].three) } : null;
+}
+
 export const cardText = (id) => (CARDS[id].kind === 'creature' ? creatureText(CARDS[id]) : { text: attachmentText(CARDS[id]) });
 
 // A move in one short line, for the battle's buttons: "140% to one, burns 2 turns". The full text
@@ -147,3 +154,54 @@ export function moveLine(ability = null) {
     if (!ability) return '100% to one';
     return ability.effects.map(shortEffect).filter(Boolean).join(', ');
 }
+
+// ------------------------------------------------------------------ on a card's face
+// What a move or a trait does in a few words, for the card itself ("150% hit, 30% burn", "6% self-heal"): the name
+// stays for the card's details. Each part keeps its number where it has one that matters.
+const FACE_WHO = { target: 'hit', allEnemies: 'to all', randomEnemy: 'to random', weakestEnemy: 'to weakest', attacker: 'back' };
+const all = (e) => ({ allEnemies: ' all', attacker: ' back', randomEnemy: ' random' }[e.to] || '');
+function faceEffect(e) {
+    switch (e.op) {
+        case 'damage': return `${e.pct}%${e.hits > 1 ? `×${e.hits}` : ''} ${FACE_WHO[e.to] || 'hit'}${e.pierce ? ' pierce' : ''}${e.leech ? `, ${e.leech}% lifesteal` : ''}`;
+        case 'heal': return `${e.pctMax}% ${e.to === 'self' ? 'self-heal' : e.to === 'allAllies' ? 'team heal' : 'ally heal'}`;
+        case 'shield': return `${e.pctMax}% ${e.to === 'self' ? 'shield' : e.to === 'allAllies' ? 'team shield' : 'ally shield'}`;
+        case 'status':
+            switch (e.id) {
+                case 'burn': return `${e.power}% burn${all(e)}`;
+                case 'weaken': return `${e.power}% weaken${all(e)}`;
+                case 'boost': return `+${e.power}% ${e.to === 'self' ? 'dmg' : 'team dmg'}`;
+                case 'stun': return `stun${all(e)}`;
+                case 'taunt': return 'taunt';
+                case 'primed': return 'next hit ×2';
+                default: return e.id;
+            }
+        case 'charge': return e.n > 0 ? `${e.to === 'self' ? 'ability' : 'team abilities'} ${e.n} sooner` : `delays ${e.to === 'self' ? 'itself' : 'enemies'} ${-e.n}`;
+        case 'cleanse': return 'cleanse';
+        default: return '';
+    }
+}
+const FACE_MOD = {
+    firstAttack: (p) => `+${p}% first hit`, targetBurning: (p) => `+${p}% vs burning`, targetBelowHalf: (p) => `+${p}% vs low HP`,
+    selfBelowHalf: (p) => `+${p}% when low`, targetMoreHealth: (p) => `+${p}% vs bigger`,
+};
+function faceMod(m) {
+    switch (m.mod) {
+        case 'dealPct': return (FACE_MOD[m.when] || ((p) => `+${p}% dmg`))(m.pct);
+        case 'takePct': return m.pct < 0 ? `${-m.pct}% less dmg taken` : `${m.pct}% more dmg taken`;
+        case 'evadeFirstHit': return `${m.pct}% less from 1st hit`;
+        case 'auraDealPct': return `+${m.pct}% team dmg`;
+        default: return '';
+    }
+}
+const FACE_WHEN = { battleStart: 'Start', turnStart: 'Each turn', attack: 'On attack', damaged: 'When hit', kill: 'On kill', death: 'On death' };
+
+/** A creature's ability in a few words, for its card's face. */
+export const abilityFace = (ability) => ability.effects.map(faceEffect).filter(Boolean).join(', ');
+/** A creature's trait (or a blessing's grant) in a few words, for its card's face. */
+export function passiveFace(p) {
+    const parts = (p.mods || []).map(faceMod);
+    for (const tr of p.triggers || []) parts.push(`${FACE_WHEN[tr.on]}: ${tr.effects.map(faceEffect).filter(Boolean).join(', ')}`);
+    return parts.filter(Boolean).join(' · ');
+}
+/** A blessing in a few words, with its own power ("Each turn: 6% self-heal"); without a card, its range's low end. */
+export const blessingFace = (def, card = null) => passiveFace(fill(def.grant, card ? statsOf(card).power : def.stats.power[0]));
