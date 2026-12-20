@@ -1,7 +1,7 @@
 // Start-up and the page shell: the top bar, the world and the other players in it, the menu a place
 // opens, overlays, and the once-a-second tick.
 import { createChat } from './chat.js';
-import { createGuide } from './guide.js';
+import { notesFor } from './notes.js';
 import { createQuest } from './quest.js';
 import { T } from '../data/tuning.js';
 import { VERSION } from '../data/version.js';
@@ -331,7 +331,6 @@ function start(save, backend) {
             else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id)) firstVisit(id); }    // (the blacksmith: the same)
             else if (JEWELER_ROOMS.includes(sceneId) && jeweler.visit(id)) { if (!isJewelThing(id)) firstVisit(id); }  // (the jeweler: the same)
             else ui.go(id);
-            guide?.visited(id);
             if (pointed?.id === id) unpoint();
         },
         onFenced: () => ui.toast('Finish the fight first.'),
@@ -405,7 +404,6 @@ function start(save, backend) {
             lakeFish.setOthers(lobby.players);
             riverFish.setOthers(lobby.players);
             outpost();
-            guide.place();
             unpoint();
         }
         closePlace();
@@ -476,9 +474,6 @@ function start(save, backend) {
     // ---- who is online, and where (js/ui/online.js)
     online = createOnline({ lobby, me: () => profileOf(store.save, now()), here: () => sceneId, save: () => store.save, go: (id) => { if (sceneOpen(store.save, id)) travel(id); },
         profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }), allowed: () => !!backend.user() && !backend.user().guest });
-    // a first look round for a new player (js/ui/guide.js), skippable
-    const guide = createGuide({ world: () => world, scene: () => sceneId, places: () => SCENES[sceneId].places, save: () => store.save });
-    ui.guide = guide;
     const quest = createQuest({ ui, store, scene: () => sceneId });
     // A place shown to walk to (the mill's Workshop button): the window shut, the tutorial's red arrow over the place
     // in this scene, till the player goes in (or a minute passes, or they leave the scene)
@@ -661,6 +656,7 @@ function start(save, backend) {
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.update(placesNow());
+        world.setNotes(notesFor(store.save, SCENES[sceneId].places, sceneId));      // what a place is for, pinned over it (js/ui/notes.js)
         cave.refresh();
         clothes.refresh();
         petShop.refresh();
@@ -860,7 +856,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, guide.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn

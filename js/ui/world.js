@@ -28,6 +28,7 @@ const STEP_MS = 95;                     // how long one walking frame shows
 const IDLE_MS = 560;                    // how long one standing frame shows
 const DUEL_MS = 3200;                   // how long one pair spars in the training ring
 const NEAR = 13;                        // this close to a place's spot counts as standing at it
+const NOTE_NEAR = 28;                   // this close to a place's spot, its pinned note shows (js/ui/notes.js)
 const PLATE_PX = 36;                    // screen pixels kept free above the top places for their name plates
 const SLACK = 2;                        // a tap this many art pixels beside a place's picture still counts
 const KEY_TELL_MS = 700;                // walking with the keys, the others are told where the hero is this often
@@ -113,6 +114,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let k = 3;                           // screen pixels per art pixel
     let active = true;                   // taps and keys move the hero (off while a menu is open)
     let near = null;                     // the place the hero is standing at
+    const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, always, tone, off }
     let openPlace = null;
     const held = new Set();              // walking actions held down (up, down, left, right)
     let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
@@ -726,6 +728,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     /** How far the hero is from a place's picture (0: over it). */
     const boxGap = (p) => Math.hypot(Math.max(p.at[0] - hero.x, 0, hero.x - (p.at[0] + p.size[0])), Math.max(p.at[1] - hero.y, 0, hero.y - p.base));
     function nearby() {
+        // the pinned notes: each shows while the hero is near its place, or all the while (`always`)
+        for (const [id, n] of notes) {
+            const p = places[id];
+            const on = !!p && (n.always || Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NOTE_NEAR);
+            if (on === !n.el.hidden) continue;
+            n.el.hidden = !on;
+            if (on) keepInView(n.el);
+        }
         let found = null;
         for (const p of Object.values(places)) if (Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NEAR || (p.around && boxGap(p) <= NEAR)) found = p.id;
         if (found === near) return;
@@ -734,6 +744,31 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             p.btn.classList.toggle('is-near', p.id === near);
             p.label.classList.toggle('is-near', p.id === near);
         }
+    }
+
+    /**
+     * The pinned notes (js/ui/notes.js): [{ id, title, text, always, tone }], a short note pinned over each place
+     * named; one already there and the same is left as it is. A note shows while the hero is near its place,
+     * or all the while (`always`).
+     */
+    function setNotes(list) {
+        const want = new Map(list.filter((n) => places[n.id]).map((n) => [n.id, n]));
+        for (const [id, n] of notes) {
+            const w = want.get(id);
+            if (w && w.title === n.title && w.text === n.text && !!w.always === n.always && (w.tone || '') === n.tone) continue;
+            n.off();
+            notes.delete(id);
+        }
+        for (const [id, w] of want) {
+            if (notes.has(id)) continue;
+            const p = places[id];
+            const el = h('span', { class: `world-note${w.tone ? ` world-note--${w.tone}` : ''}`, role: 'note', hidden: true, data: { note: id } },
+                w.title ? h('b', null, w.title) : null, w.text);
+            // pinned on the place itself, a little above its middle, as a notice on a wall
+            notes.set(id, { el, title: w.title, text: w.text, always: !!w.always, tone: w.tone || '', off: pin([p.at[0] + p.size[0] / 2, p.at[1] + p.size[1] * 0.45], el) });
+        }
+        nearby();
+        for (const n of notes.values()) if (!n.el.hidden) keepInView(n.el);     // (the view may have moved since it was shown)
     }
 
     /** The place the hero is on its way to: it stays lit until the hero is there. */
@@ -1478,14 +1513,16 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             el.style.zIndex = String(Math.round(under) - 1);
             things.append(el);
         }
-        if (inView) {
-            el.style.marginLeft = '';
-            const b = el.getBoundingClientRect();
-            const v = view.getBoundingClientRect();
-            const shift = Math.max(0, v.left + 4 - b.left) - Math.max(0, b.right - (v.right - 4));
-            if (shift) el.style.marginLeft = `${Math.round(shift)}px`;
-        }
+        if (inView) keepInView(el);
         return () => el.remove();
+    }
+    /** Moves a pinned thing in from the screen's sides, to be seen whole. */
+    function keepInView(el) {
+        el.style.marginLeft = '';
+        const b = el.getBoundingClientRect();
+        const v = view.getBoundingClientRect();
+        const shift = Math.max(0, v.left + 4 - b.left) - Math.max(0, b.right - (v.right - 4));
+        if (shift) el.style.marginLeft = `${Math.round(shift)}px`;
     }
 
     /**
@@ -1614,6 +1651,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             }
         },
         setRing,
+        setNotes,
+        /** The notes pinned now and whether each shows: { id: shown } (tests). */
+        get notes() { return Object.fromEntries([...notes].map(([id, n]) => [id, !n.el.hidden])); },
         setCreatures,
         setWords,
         setGifts,

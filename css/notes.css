@@ -1,0 +1,17 @@
+/* the pinned notes (js/ui/notes.js, js/ui/world.js setNotes): a slip of paper pinned over a place, what it is for.
+   It is pinned on the place itself, like a notice on a wall, and is never in the way of a press. */
+.world-note.world-pin {
+    z-index: 2500; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 132px; padding: 5px 8px 4px; box-sizing: border-box;
+    background: #f4e6c0; color: #3a2a18; box-shadow: 0 0 0 2px #5a4224, 0 3px 0 2px rgba(13, 15, 31, .35);
+    font: 600 11px/1.2 var(--read); text-align: center; white-space: normal; width: max-content;
+}
+.world-note[hidden] { display: none; }
+/* the pin: a red head at the top */
+.world-note::before { content: ''; position: absolute; top: -4px; left: 50%; width: 6px; height: 6px; margin-left: -3px; background: #d8322a; box-shadow: 0 0 0 1px #4a0a10, inset -2px -2px 0 #9a1a16; }
+.world-note b { font-weight: 800; font-size: 12px; letter-spacing: .3px; color: #2a1c10; }
+/* the next thing to do: green, shown from anywhere, a little bob */
+.world-note--now { background: #c8f0a8; color: #173a12; box-shadow: 0 0 0 2px #2a5a1c, 0 3px 0 2px rgba(13, 15, 31, .35); animation: note-bob 1.2s steps(1) infinite; }
+.world-note--now b { color: #0f2a0c; }
+@keyframes note-bob { 50% { margin-top: -3px; } }
+@media (prefers-reduced-motion: reduce) { .world-note--now { animation: none; } }

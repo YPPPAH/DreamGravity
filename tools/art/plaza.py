@@ -40,8 +40,8 @@ MAT_AT = (OX + 148, 307)               # where the way out lies, in the gate
 #        id        name            sprite      canvas at   stands at   faces    not built yet
 PLACES = (
     ('library', 'Library', 'library', (OX + 100, 40), (OX + 127, 110), 'up', False),
-    # the Magic shop (js/ui/magic.js): Stardust, stars and blessings; in the Sell shop's building till its own is drawn
-    ('magic', 'Magic shop', 'sellshop', (OX + 170, 40), (OX + 204, 110), 'up', False),
+    # the Magic shop (js/ui/screens/magic.js): stars, Stardust and blessings; a wizard's tower (magicshop.py) in the Sell shop's old plot
+    ('magic', 'Magic shop', 'magicshop', (OX + 156, 10), (OX + 204, 110), 'up', False),
     ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', False),
     ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', True),
     # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
@@ -90,7 +90,7 @@ BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204,
 LAMPS = tuple((OX + x, y + 9) for x in (92, 228) for y in (150, 262))
 LAMP_FOOT = (8, 43)                     # in its picture (17 x 45: street_lamp)
 # Christmas lights under the eaves in winter (tools/art/xmas.py): x0, x1, y in each house's picture
-XMAS = {'library': [(2, 49, 14)], 'magic': [(2, 23, 30)]}
+XMAS = {'library': [(2, 49, 14)], 'magic': [(2, 39, 43), (38, 54, 63)]}
 XMAS_CASINO = [(3, 47, 30)]
 SNOWMAN = (OX + 241, 136)              # (right of the top right street lamp)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
@@ -818,7 +818,8 @@ def placed(row, img, sprite=None):
 def scene(snow):
     """One season's places and props. A thing that looks different in winter has a picture of its own ('<name>-snow')."""
     tag = '-snow' if snow else ''
-    draw = {'library': library, 'sellshop': sellshop, 'stall': stall, 'board': board}
+    from magicshop import magicshop                  # (its own file; it draws with this one's kit)
+    draw = {'library': library, 'sellshop': sellshop, 'magicshop': magicshop, 'stall': stall, 'board': board}
     places = {}
     for row in PLACES:
         sprite = row[2]
@@ -956,7 +957,8 @@ def check_layout(rows, places, front):
         if sy < p['base'] - 2:
             sys.exit(f'plaza: {pid} would be used from behind')
         corners = (p['spot'], p['label'], p['at'], (p['at'][0] + p['size'][0], p['at'][1] + p['size'][1]))
-        if not all(x0 - 2 <= x <= x1 + 2 and y0 - 12 <= y <= y1 + 4 for x, y in corners):
+        # (a tall roof, the Magic shop's hat, may reach up into the trees behind the top row)
+        if not all(x0 - 2 <= x <= x1 + 2 and y0 - 26 <= y <= y1 + 4 for x, y in corners):
             sys.exit(f'plaza: {pid} does not fit inside the core {CORE}: {corners}')
         for other in ids:
             q = places[other]

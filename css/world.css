@@ -463,7 +463,7 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 /* (the plates of the monsters waiting in the Cave carry icons) */
 .wild-plate .ico { height: 9px; vertical-align: -1px; margin-right: 1px; }
 /* while a battle's panel is under the world, the chat and the tutorial keep out of its way */
-.stage:has(.battle-panel) .chat, .stage:has(.battle-panel) .guide { display: none; }
+.stage:has(.battle-panel) .chat { display: none; }
 .battle-panel .battle-bar { min-height: 48px; }
 .battle-panel.is-over .turn-strip, .battle-panel.is-over .battle-bar, .battle-panel.is-over .battle-feed, .battle-panel.is-over .battle-head .btn { display: none; }
 /* the rewards of a win, one line each */

@@ -325,24 +325,12 @@
 @keyframes chat-wait { 33% { transform: translateX(-3px); } 66% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) { .chat-input.is-wait { animation: none; } }
 
-/* the tutorial (js/ui/guide.js): a box at the bottom of the Outpost, an arrow bouncing over a place */
-.guide { position: absolute; left: 50%; bottom: 8px; z-index: 4; transform: translateX(-50%); width: min(360px, calc(100% - 128px)); box-sizing: border-box; padding: 8px 10px 10px; background: rgba(20, 22, 40, .95); border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0d0f1f, 0 6px 0 rgba(0, 0, 0, .35); color: var(--text); }
-.guide[hidden] { display: none; }
-.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.guide-head b { font: 700 16px/1.2 var(--read); color: var(--gold); }
-.guide-dots { display: flex; gap: 4px; }
-.guide-dots i { width: 8px; height: 8px; background: #3a4060; box-shadow: 0 0 0 1px #0d0f1f; }
-.guide-dots i.is-past { background: #8a7a40; }
-.guide-dots i.is-on { background: var(--gold); }
-.guide-text { margin: 6px 0 8px; font: 600 14px/1.35 var(--read); }
-.guide-row { display: flex; justify-content: space-between; gap: 8px; }
-.guide-row .btn { min-height: 36px; padding: 6px 14px; }
+/* the red arrow bouncing over a place shown to walk to (ui.pointAt in js/ui/main.js, the River's hut) */
 .guide-arrow { pointer-events: none; z-index: 3000; filter: drop-shadow(var(--px) 0 0 #0d0f1f) drop-shadow(calc(-1 * var(--px)) 0 0 #0d0f1f) drop-shadow(0 var(--px) 0 #0d0f1f) drop-shadow(0 calc(-1 * var(--px)) 0 #0d0f1f); animation: guide-bob .7s steps(1) infinite; }
 /* a pixel arrow pointing down, 9 by 10 pixels of the world: red, light on the left, dark on the right */
 .guide-arrow > i { display: block; width: calc(9 * var(--px)); height: calc(10 * var(--px)); clip-path: polygon(33.33% 0%, 66.67% 0%, 66.67% 50%, 100.00% 50%, 100.00% 60%, 88.89% 60%, 88.89% 70%, 77.78% 70%, 77.78% 80%, 66.67% 80%, 66.67% 90%, 55.56% 90%, 55.56% 100%, 44.44% 100%, 44.44% 90%, 33.33% 90%, 33.33% 80%, 22.22% 80%, 22.22% 70%, 11.11% 70%, 11.11% 60%, 0.00% 60%, 0.00% 50%, 33.33% 50%);
     background: linear-gradient(90deg, #ff8a70 0 calc(4 * var(--px)), #ff3a2a calc(4 * var(--px)) calc(5 * var(--px)), #c4161c calc(5 * var(--px))); }
 @keyframes guide-bob { 50% { transform: translate(-50%, calc(-50% + 2 * var(--px))); } }
-@media (max-width: 520px) { .guide { left: 60px; right: 8px; width: auto; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .guide-arrow { animation: none; } }
 /* (no boosts over a fight's panel) */
 .stage:has(.battle-panel) .boosts { display: none; }

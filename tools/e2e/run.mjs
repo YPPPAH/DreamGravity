@@ -64,7 +64,7 @@ const sideways = (page) => page.evaluate(() => [...document.querySelectorAll('.p
 async function walk(name) {
     // the screenshots of an earlier run go first: a step added since then moves the numbers of all that follow
     if (existsSync(SHOTS)) for (const file of readdirSync(SHOTS)) if (file.startsWith(`${name}-`) && file.endsWith('.png')) rmSync(join(SHOTS, file));
-    const { page, problems } = await openPage(browser, `${server.url}/index.html`, { ...SIZES[name], guide: true });
+    const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES[name]);
     let n = 0;
     // every screenshot is also read: a value that was never filled in shows as one of these words
     const shot = async (label) => {
@@ -97,13 +97,15 @@ async function walk(name) {
     await page.waitForTimeout(400);
     await shot('world-new');
 
-    // ---- the tutorial: a new player gets a box, step by step, with an arrow over the place; Skip ends it
-    check(await page.locator('.guide').isVisible() && /open a pack/i.test(await page.locator('.guide').innerText()) && await page.locator('.world .guide-arrow').count() === 1, 'a new player should get the tutorial, its first step pointing at the Chest');
-    await page.locator('.guide-next').click();
-    check(await page.locator('.world .guide-arrow').count() === 1 && /cave/i.test(await page.locator('.guide').innerText()), 'its next step should point at the Cave');
-    await shot('guide');
-    await page.locator('.guide-skip').click();
-    check(await page.locator('.guide').isHidden() && await page.evaluate(() => localStorage.getItem('dreamgravity.guide')) === 'done', 'Skip should end it for good');
+    // ---- pinned notes in place of a tutorial: a new player's Chest says, in green from anywhere, to open the first pack there;
+    // the other places' notes show only when the character is near
+    {
+        const notes = await dg('__dg.world.notes');
+        check(notes.chest === true && await page.locator('.world-note--now:not([hidden])').count() === 1, `a new player should see one green note, over the Chest (${JSON.stringify(notes)})`);
+        check((await page.locator('.world-note--now').innerText()).replace(/\s+/g, ' ').trim() === 'Open your first pack here', 'and it should say to open the first pack there');
+        check(!('forge' in notes), 'a place not open yet (the Forge, level 7) should have no note');
+        await shot('notes-new');
+    }
     // no right-click menu over the game (but in a text box, yes)
     check(await page.evaluate(() => !document.querySelector('.worldview').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))), 'a right-click over the game should not open the menu');
     // the chat: a button at the bottom left; offline or alone it still opens
@@ -164,6 +166,7 @@ async function walk(name) {
     await visit('chest');
     await page.waitForFunction(() => window.__dg.store.save.seen.includes('chest'), null, { timeout: 5000 }).catch(() => {});
     check(!(await sparkle('chest')) && await sparkle('cave'), 'opening the chest should take its sparkle away, and only its');
+    check(/Open your first pack here/.test(await page.locator('.world-note--now').innerText().catch(() => '')), 'but its note should stay till the first pack is opened');
     // (the rest of the walk-through looks at what stands over places once opened: every place counts as opened now)
     await page.evaluate(async () => {
         const { SCENES } = await import('./js/ui/scenes.js');
