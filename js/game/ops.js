@@ -41,7 +41,7 @@ import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.j
 import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
-import { featureOn } from '../data/features.js';
+import { featureOn, offFor, offWords } from '../data/features.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -553,6 +553,8 @@ function casinoOpen(s) {
 
 export function applyOp(save, op, ctx = {}) {
     checkOp(op);
+    const shut = offFor(op);                        // (switched off for a while by the owner: js/data/features.js)
+    if (shut) throw new Error(offWords(shut));
     const s = structuredClone(save);
     setMoveNow(ctx.now);                            // (the pet's bonus counts if it is fed at the move's time: js/game/event.js)
     let result;

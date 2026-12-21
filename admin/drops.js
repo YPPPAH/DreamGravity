@@ -1,0 +1,158 @@
+// Drop chances: what each thing of the game gives, and how often. Worked out from the game's own rules and numbers
+// (js/game/*, js/data/tuning*), so they follow every change by themselves: each table is either read straight from the
+// numbers (`exact`) or found by doing the thing many times with the real rule (`roll`, in a worker: drops-worker.js),
+// anew for each version of the game (kept in this browser by its build).
+//
+// A table's rows: { key, label, rarity, pct (in how many tries of a hundred it comes), avg (how many on average, when
+// it can be more than one) }. `rare`: lines for what is too rare to be seen in so many tries (one in a million).
+import { T } from '../js/data/tuning.js';
+import { CARDS } from '../js/data/cards.js';
+import { makeRng, hashSeed } from '../js/game/rng.js';
+import { openPack, packOdds } from '../js/game/packs.js';
+import { grassWild, fallingPct, bossById, bossLoot } from '../js/game/forest.js';
+import { rollCatch } from '../js/game/fishing.js';
+import { rollShake, crackGeode } from '../js/game/forage.js';
+import { giftOf } from '../js/game/pets.js';
+import { rollSmelt } from '../js/game/smithy.js';
+import { expeditionLoot } from '../js/game/expeditions.js';
+import { adventOdds } from '../js/game/advent.js';
+import { mysteryPack } from '../js/game/merchant.js';
+import { marketOffers } from '../js/game/night.js';
+import { bottleOf, chestOf, damFind } from '../js/game/river.js';
+
+const packName = (id) => T.packs[id]?.name || id;
+const cardKey = (id, m) => `card:${id}${m ? `:${m}` : ''}`;
+const RINGS = ['Outer ring', 'Middle ring', 'Inner ring'];
+const MUT = { gold: 'Golden', rainbow: 'Rainbow' };
+
+/** The name and tier of a row's key. */
+export function labelOf(key) {
+    const [kind, id, m] = key.split(':');
+    if (kind === 'card') return { label: `${m ? `${MUT[m] || m} ` : ''}${CARDS[id]?.name || id}`, rarity: CARDS[id]?.rarity, card: id };
+    if (kind === 'pack') return { label: packName(id), pack: id };
+    if (kind === 'up') return { label: `Turned into the ${packName(id)}`, pack: id };
+    if (kind === 'item') return { label: T.items[id]?.name || id };
+    if (kind === 'otter') return { label: `An otter (${id})`, rarity: id };
+    if (kind === 'bait') return { label: `Bait: ${T.fishing.bait?.[id]?.name || id}` };
+    const words = { coins: 'Coins', chips: 'Casino chips', part: 'A rod part', roe: 'Golden Roe', piece: 'A map piece', nothing: 'Nothing', level: 'Level' };
+    return { label: words[kind] || key };
+}
+
+// ---- the sources, by group. `opts`: the choices that change it ({ name: [[value, words], ...] }), the first the one shown first.
+const fishOpts = { level: [[1, 'Fishing level 1'], [10, '10'], [25, '25'], [40, '40'], [T.fishing.maxLevel, `${T.fishing.maxLevel}`]], how: [['hand', 'Cast by hand'], ['rod', 'The rod by itself']] };
+const fishRoll = (water) => ({ base, i, o }) => {
+    const c = rollCatch(base, i, Number(o.level), o.how === 'rod', 1, 1, { water });
+    if (c.kind === 'card') return [[cardKey(c.id), 1]];
+    if (c.kind === 'pack') return [[`pack:${c.pack}`, 1]];
+    if (c.kind === 'otter') return [[`otter:${c.rarity}`, 1]];
+    return [[c.kind, c.n || 1]];
+};
+const treasureLine = (what, inN) => `A treasure: 1 in ${inN.toLocaleString('en-US')} ${what} (before anything else is rolled).`;
+
+export const SOURCES = [
+    // packs: every pack there is
+    ...Object.keys(T.packs).map((id) => ({
+        group: 'Packs', id: `pack.${id}`, name: packName(id), tries: T.packs[id].contains ? 8000 : 20000,
+        note: T.packs[id].contains ? 'Holds one other pack, each as likely.' : `Holds ${Object.entries(T.packs[id].holds).map(([k, n]) => `${n} ${k}${n > 1 ? 's' : ''}`).join(', ')}. Rarity odds: ${packOdds(id).map(([r, p]) => `${r} ${+p.toFixed(1)}%`).join(', ')}.`
+            + (T.packs[id].up ? ` In ${T.packUpPct} of 100 it turns into the ${packName(T.packs[id].up)} as it is opened.` : ''),
+        per: 'pack',
+        roll: ({ base, i }) => {
+            const r = openPack(id, { seed: base, packNo: i, serials: {}, now: 0 });
+            const out = r.cards.map((c) => [cardKey(c.id, c.m), 1]);
+            if (r.pack) out.push([`pack:${r.pack}`, 1]);
+            if (r.bonus) out.push([`pack:${r.bonus}`, 1]);
+            if (r.up) out.push([`up:${r.up}`, 1]);
+            return out;
+        },
+    })),
+    // the Forest
+    ...RINGS.map((name, ring) => ({
+        group: 'Forest', id: `grass.${ring}`, name: `Tall grass: ${name.toLowerCase()}`, tries: 20000, per: 'creature that jumps out',
+        note: `Levels ${T.forest.rings[ring].levels.join(' to ')}. A creature jumps out ${T.forest.grass.stepPct} times in 100 every ${T.forest.grass.stepPx} pixels walked in the grass, at most once every ${T.forest.grass.gapMs / 1000} s.`,
+        roll: ({ base, i }) => { const w = grassWild(base, i, ring); return w ? [[cardKey(w.id), 1]] : [['nothing', 1]]; },
+    })),
+    {
+        group: 'Forest', id: 'forest.win', name: 'A won Forest fight', per: 'win', opts: { gap: [[0, 'Even fight'], [5, '5 levels above it'], [10, '10 above'], [20, '20 above']], ring: RINGS.map((n, r) => [r, n]) },
+        note: 'Coins come with every win. The Material is the beaten creature\'s element\'s. Being above the wild creature lowers the chances; being below does not raise them.',
+        exact: (o) => {
+            const F = T.forest, over = Number(o.gap), [lo, hi] = F.rings[Number(o.ring)].levels;
+            const packOf = (lvl) => F.packs.find((p) => lvl < p.below).pack;
+            const packs = {};
+            for (let l = lo; l <= hi; l++) packs[packOf(l)] = (packs[packOf(l)] || 0) + 1 / (hi - lo + 1);
+            const pack = fallingPct(F.pack, over);
+            return [
+                { key: 'coins', pct: 100, avg: F.coinBase + F.coinPerLevel * (lo + hi) / 2 },
+                { key: 'material', label: 'A Material (the creature\'s element)', rarity: 'junk', pct: fallingPct(F.junk, over) },
+                { key: `card:${T.upgrade.charm}`, pct: fallingPct(F.charm, over) },
+                ...Object.entries(packs).map(([id, share]) => ({ key: `pack:${id}`, pct: pack * share })),
+            ];
+        },
+    },
+    {
+        group: 'Forest', id: 'forest.boss', name: 'The Forest boss (a won fight)', tries: 20000, per: 'win',
+        note: `Every member of the party that beat it gets this. The boss: ${Object.entries(T.forest.boss.tiers || {}).map(([r, w]) => `${r} ${w}`).join(', ')} (weights).`,
+        roll: ({ base, i }) => {
+            const r = bossLoot({ save: { seed: base }, boss: bossById(`b${i}`), attempt: 0, serials: {}, now: 0 });
+            return [[`pack:${r.pack}`, 1], ['coins', r.coins], ...r.cards.map((c) => [cardKey(c.id), 1])];
+        },
+    },
+    // fishing
+    { group: 'Fishing', id: 'fish.lake', name: 'The Lake', tries: 50000, per: 'catch', opts: fishOpts, roll: fishRoll('lake'),
+        note: 'With the plain rod and no bait (a better rod and bait make the rarer fish more likely). Fish of a rarity are each as likely.',
+        rare: () => [treasureLine('catches', T.fishing.treasureIn)] },
+    { group: 'Fishing', id: 'fish.river', name: 'The River', tries: 50000, per: 'catch', opts: fishOpts, roll: fishRoll('river'),
+        note: 'Outside the fish run, with the plain rod and no bait.', rare: () => [treasureLine('catches', T.fishing.treasureIn)] },
+    { group: 'Fishing', id: 'river.bottle', name: 'A message in a bottle', tries: 20000, per: 'bottle',
+        roll: ({ base, i }) => { const b = bottleOf(base, i); return b.pack ? [[`pack:${b.pack}`, 1]] : b.piece ? [['piece', 1]] : b.bait ? [[`bait:${b.bait[0]}`, b.bait[1]]] : [['coins', b.coins]]; } },
+    { group: 'Fishing', id: 'river.chest', name: 'A buried chest (River)', tries: 20000, per: 'chest',
+        roll: ({ base, i }) => { const c = chestOf(base, i); return [['coins', c.coins], ...Object.entries(c.packs).map(([p, n]) => [`pack:${p}`, n]), ...(c.find ? [[cardKey(c.find), 1]] : [])]; } },
+    { group: 'Fishing', id: 'river.dam', name: 'The beaver dam', tries: 20000, per: 'tap', roll: ({ base, i }) => [[cardKey(damFind(base, i)), 1]] },
+    // shaking, the geode
+    ...['tree', 'bush', 'rock'].map((kind) => ({
+        group: 'Shaking', id: `shake.${kind}`, name: `Shaking a ${kind}`, tries: 50000, per: 'shake', note: 'The same in every place: places differ only in how many sparkle.',
+        roll: ({ base, i }) => { const r = rollShake(base, 'drops', i, kind); return r ? [[cardKey(r.id), 1]] : [['nothing', 1]]; },
+        rare: () => [treasureLine('shakes', T.forage.treasureIn)],
+    })),
+    { group: 'Shaking', id: 'geode', name: 'Cracking a Geode', tries: 20000, per: 'geode', roll: ({ base, i }) => [[cardKey(crackGeode(base, i).id), 1]] },
+    // the Plaza and the outpost
+    { group: 'Shops and pets', id: 'pet.pat', name: 'A pet\'s gift (a pat a day)', tries: 20000, per: 'gift', opts: { meal: Object.keys(T.pets.gift).map((m) => [m, m.replace(/_/g, ' ')]) },
+        note: 'By what the pet last ate.',
+        roll: ({ base, i, o }) => { const g = giftOf(makeRng(hashSeed(base, 'pat', i)).next, o.meal); return g.pack ? [[`pack:${g.pack}`, 1]] : [[cardKey(g.material), 1]]; } },
+    { group: 'Shops and pets', id: 'smelt', name: 'Smelting at the Blacksmith', tries: 20000, per: 'smelt (no hits in the game)', opts: { rarity: Object.keys(T.smithy.smelt.odds).map((r) => [r, `${r[0].toUpperCase()}${r.slice(1)} equipment`]) },
+        note: `${T.smithy.smelt.base} Material, one more for each hit in the game (up to ${T.smithy.smelt.rounds}), each rolled the same way.`,
+        roll: ({ base, i, o }) => rollSmelt(makeRng(hashSeed(base, 'smelt', i)), o.rarity, 0).map((id) => [cardKey(id), 1]) },
+    { group: 'Shops and pets', id: 'mystery', name: 'A merchant\'s mystery pack', tries: 20000, per: 'mystery pack', roll: ({ base, i }) => [[`pack:${mysteryPack(base, i)}`, 1]] },
+    { group: 'Shops and pets', id: 'night', name: 'The night market (what is on sale)', tries: 5000, per: 'night', note: 'Each night is the same for everybody.',
+        roll: ({ base, i }) => marketOffers(`drops-${base}-${i}`).map((o) => [o.card ? cardKey(o.card, o.m) : o.pack ? `pack:${o.pack}` : o.item ? `item:${o.item}` : o.id, 1]) },
+    { group: 'Shops and pets', id: 'advent', name: 'A door of the advent calendar', per: 'door', exact: () => adventOdds().map(([id, pct]) => ({ key: `pack:${id}`, pct })) },
+    // expeditions
+    { group: 'Expeditions', id: 'trip', name: 'An expedition (per creature sent)', tries: 20000, per: 'creature sent',
+        opts: { tier: T.expedition.tiers.map((t) => [t.id, t.name]), luck: [[0, 'A Common creature, level 1'], [60, 'Luck 60'], [90, 'An Epic at level 45']] },
+        note: 'Half equipment, half blessings, of the creature\'s element (Fire here; the others alike).',
+        roll: ({ base, i, o }) => expeditionLoot({ seed: base, no: i, tier: o.tier, elements: ['fire'], luck: [Number(o.luck)], serials: {}, now: 0 }).cards.map((c) => [cardKey(c.id), 1]) },
+    // the Trail, the Daily Hunt, the casino's wheel
+    { group: 'Fights and casino', id: 'daily', name: 'The Daily Hunt (the day\'s first win)', per: 'day',
+        exact: () => { const b = T.rewards.dailyBonus; return [{ key: `pack:${b.pack}`, pct: b.pct }, { key: `pack:${T.rewards.pack}`, pct: 100 - b.pct, avg: T.rewards.daily }]; } },
+    { group: 'Fights and casino', id: 'wheel', name: 'The casino\'s Wheel of Fortune', per: 'spin (times 1)',
+        exact: () => {
+            const s = T.casino.wheel.slices, rows = {};
+            for (const x of s) { const k = x.pack ? `pack:${x.pack}` : `chips:${x.chips}`; rows[k] = (rows[k] || 0) + 100 / s.length; }
+            return Object.entries(rows).map(([key, pct]) => (key.startsWith('chips:') ? { key: 'chips', label: `${key.slice(6)} chips`, pct } : { key, pct }));
+        } },
+];
+
+/** The rows of a source rolled `n` times from `base` (in the worker): { rows, n }. */
+export function rollSource(id, o, base, n) {
+    const src = SOURCES.find((s) => s.id === id);
+    const hits = new Map();
+    for (let i = 0; i < n; i++) {
+        const seen = new Map();
+        for (const [k, amount] of src.roll({ base, i, o })) seen.set(k, (seen.get(k) || 0) + amount);
+        for (const [k, amount] of seen) { const h = hits.get(k) || { n: 0, sum: 0 }; h.n++; h.sum += amount; hits.set(k, h); }
+    }
+    return { n, rows: [...hits].map(([key, h]) => ({ key, pct: (h.n * 100) / n, avg: h.sum / h.n })) };
+}
+
+/** The choices a source is shown with, by default. */
+export const optsOf = (src, ui = {}) => Object.fromEntries(Object.entries(src.opts || {}).map(([k, list]) => [k, list.some(([v]) => String(v) === String(ui[k])) ? ui[k] : list[0][0]]));
+

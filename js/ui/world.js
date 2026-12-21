@@ -410,6 +410,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (a.carry) { a.carry.dataset.dir = a.dir; a.carry.classList.toggle('is-flipped', a.flip); }
         a.el.style.transform = `translate3d(${a.at[0] * k}px, ${a.at[1] * k}px, 0)`;
         a.el.style.zIndex = String(Math.round(a.y));
+        // in tall grass (the Forest's): a strip of it over the feet only, the grass itself lying under the players
+        const deep = !!grassOver && !!inGrass?.(a.x, a.y);
+        if (deep && !a.grass) { a.grass = pix(grassOver, '', 'actor-grass'); a.el.append(a.grass); }
+        if (a.grass) a.grass.hidden = !deep;
         a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.tall ? HERO.tall : 0) - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
     }
 
@@ -477,6 +481,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         return moved;
     }
 
+    let inGrass = null, grassOver = '';  // where the tall grass grows ((x, y) -> truthy), and the picture of its strip over the feet
     let onHeroStep = null;               // told each step the hero takes: (x, y) of their feet (the Forest's tall grass)
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
     setAura(hero, me.aura);
@@ -1887,6 +1892,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setGuests,
         /** Told where the hero's feet are after each step they take ((x, y) => {}), or nobody (null). */
         onStep(f) { onHeroStep = f; },
+        /** The tall grass here: `at(x, y)` whether a point is in it, `src` the strip drawn over the feet of a player in it; null: none. */
+        setGrass(at, src) { inGrass = at; grassOver = src || ''; for (const a of actors) draw(a); },
         setNight,
         get night() { return nightOn; },
         showMoment,

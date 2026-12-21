@@ -50,7 +50,7 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 37);
+    assert.equal(CATS.flatMap((c) => c[4]).length, 39, 'every part: with Drop chances and Switches');
 });
 
 test('a bag\'s worth is split by where it comes from: its kinds add up to it, and its three dearest cards', async () => {

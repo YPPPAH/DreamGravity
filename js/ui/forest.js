@@ -350,6 +350,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
             last = null;
             walked = 0;
             world().onStep?.(here ? stepped : null);
+            world().setGrass?.(here ? (x, y) => grassAt(x, y) !== null : null, `assets/forest/grass-over${FROZEN ? '-winter' : ''}.png`);
             if (!here) { looked = false; boss = null; return; }
             look();
         },

@@ -10,7 +10,7 @@ import { isOpen, unlockLevel } from '../../game/player.js';
 import { riverOpen } from '../../game/fishing.js';
 import { T } from '../../data/tuning.js';
 import { SEASON } from '../scenes.js';
-import { featureOn } from '../../data/features.js';
+import { featureOn, offSwitch, offWords } from '../../data/features.js';
 import { mapNight } from '../night.js';
 
 const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
@@ -32,8 +32,9 @@ export function mapScreen(ui) {
         // the player's level has not opened it yet (the River: their fishing level)
         const shut = !soon && (id === 'river' ? !riverOpen(ui.store.save) : !isOpen(ui.store.save, id));
         const lock = id === 'river' ? `Fishing level ${T.fishing.river.mastery}` : `Level ${unlockLevel(id)}`;
-        const say = () => { if (here) ui.go(''); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: opens at ${lock.toLowerCase()}.`); else ui.travel(id); };
-        const state = here ? 'You are here' : soon ? 'Coming soon' : shut ? lock : 'Go there';
+        const off = offSwitch(id);                       // (switched off for a while by the owner)
+        const say = () => { if (here) ui.go(''); else if (off) ui.toast(offWords(off)); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: opens at ${lock.toLowerCase()}.`); else ui.travel(id); };
+        const state = here ? 'You are here' : off ? 'Unavailable for now' : soon ? 'Coming soon' : shut ? lock : 'Go there';
         if (!soon && !shut) lit.push([p.at[0] + p.size[0] / 2, p.at[1] + p.size[1] * 0.6, Math.max(p.size[0], p.size[1]) * 0.8]);
         land.append(
             h('button', {

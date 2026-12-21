@@ -1603,6 +1603,7 @@ async function walk(name) {
         const met = await grassFight(page);
         check(met.fight, `walking in the tall grass, a creature should jump out and be fought on the map (${JSON.stringify(met.row)})`);
         check(met.alert, 'a "!" should show over the player when something jumps out');
+        check(await page.evaluate(() => { const g = document.querySelector('.actor--me .actor-grass'); return !!g && !g.hidden; }), 'standing in the grass, its blades should be over the player\'s feet only (a strip)');
         check(await page.locator('.placewrap').isHidden(), 'the fight should play in the world, with no menu');
         check(await page.locator('.fighter').count() === 2 && await page.locator('.fighter-hp').count() === 2, 'two fighters, each with its health bar');
         { const barCoins = await page.evaluate(() => Number((document.querySelector('header.top .purse-btn').title.match(/Coins: ([\d,]+)/) || [])[1]?.replace(/,/g, '')));
@@ -1667,6 +1668,29 @@ async function walk(name) {
         await page.waitForSelector('.world-ground[src^="assets/world/ground"]', { timeout: 4000 }).catch(() => check(false, 'the map should lead back from the Forest'));
         await page.waitForSelector('.placewrap', { state: 'hidden', timeout: 3000 }).catch(() => {});
         check(await page.locator('.wild, .buddy').count() === 0, 'and nothing of the Forest should be left in the outpost');
+        // the owner switches the Forest off for a while (the stats page's Switches): a player in it is sent out at the
+        // server's next answer, told why, and cannot go back in until it is on again
+        const setSwitch = (off) => page.evaluate(async (off) => {
+            const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
+            cloud.db.switches = { forest: { off, at: window.__dg.now() } };
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
+            window.__dg.shiftClock(16000);                    // (the server reads them every 15 s)
+            await window.__dg.store.look([{ type: 'boardLook' }]);
+        }, off);
+        await page.evaluate(() => window.__dg.ui.travel('forest'));
+        await page.waitForSelector('.world-ground[src^="assets/forest/ground"]', { timeout: 4000 }).catch(() => {});
+        await toastGone().catch(() => {});
+        await setSwitch(true);
+        const shut = await page.waitForFunction(() => window.__dg.ui.scene !== 'forest' && /The Forest is temporarily unavailable/.test(document.querySelector('.toast')?.innerText || ''), null, { timeout: 5000 }).then(() => true, () => false);
+        check(shut, `a player in the Forest should be sent out when it is switched off, and told so (${await page.evaluate(() => window.__dg.ui.scene)})`);
+        await toastGone().catch(() => {});
+        await visit('map');
+        await page.locator('.map-place[data-place="forest"]').click();
+        check(await page.waitForFunction(() => /temporarily unavailable/.test(document.querySelector('.toast')?.innerText || ''), null, { timeout: 3000 }).then(() => true, () => false) && await page.evaluate(() => window.__dg.ui.scene !== 'forest'),
+            'going there while it is off should say it is temporarily unavailable');
+        await page.keyboard.press('Escape').catch(() => {});
+        await setSwitch(false);
+        await toastGone().catch(() => {});
     }
     await dg('__dg.store.sync()');
 

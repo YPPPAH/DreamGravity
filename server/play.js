@@ -39,6 +39,7 @@
 //   feedbackDrop(user, id)  -> whether the player's answered message `id` was there: its answer leaves their mailbox
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
+import { setLiveOff } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
@@ -199,7 +200,28 @@ function clean(op) {
  *   results has one entry per move that was looked at: { result } or { error }. The first refused
  *   move stops the rest.
  */
-export async function play({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {
+// ---- the owner's switches (js/data/features.js SWITCHES): which are off, read at most every SWITCH_MS on each server
+// instance, so they cost the database next to nothing. Every answer says which are off ({ off }): an open page sends a
+// player out of what was switched off, at their next request or look.
+const SWITCH_MS = 15 * 1000;
+let switchRead = { at: -Infinity, off: [] };
+/** For the tests: the switches are read again at the next request. */
+export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [] }; };
+async function switchesNow(db, now) {
+    if (now - switchRead.at < SWITCH_MS && now >= switchRead.at) return switchRead.off;
+    try { switchRead = { at: now, off: (await db.switchesOff?.()) || [] }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
+    return switchRead.off;
+}
+
+export async function play(args) {
+    const off = await switchesNow(args.db, args.now);
+    setLiveOff(off);
+    const out = await playMoves(args);
+    if (out.status === 200 && out.body) out.body.off = off;
+    return out;
+}
+
+async function playMoves({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {
     let listedNow = [];                  // (the Market's listings made in this request, until its save is written)
     let boughtNow = [];                  // (and the ones bought: put up again if it never is)
     let bidNow = [];                     // (and the bids made: undone if it never is)

@@ -141,3 +141,5 @@
 .grass-alert { font-family: var(--pixel); font-size: 18px; color: #c0503c; }
 @keyframes grass-alert { from { transform: translate(-50%, calc(-100% + 4px)) scale(.6); } }
 @media (prefers-reduced-motion: reduce) { .loot-bubble--alert { animation: none; } }
+/* a player standing in tall grass: its strip over their feet (js/ui/world.js setGrass; assets/forest/grass-over.png, 22x10) */
+.actor-grass { position: absolute; left: 0; bottom: calc(-1 * var(--px)); width: calc(22 * var(--px)); height: calc(10 * var(--px)); image-rendering: pixelated; pointer-events: none; }

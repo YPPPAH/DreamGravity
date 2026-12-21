@@ -17,6 +17,7 @@
 import { applyOp } from '../game/ops.js';
 import { withChanges } from '../game/cardrows.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
+import { setLiveOff } from '../data/features.js';
 
 const ELSEWHERE = 'The game is open in another tab.';
 const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
@@ -44,6 +45,15 @@ export function createStore(initial, backend) {
     let timer = null;
     const listeners = new Set();
     const tell = (op, result) => { for (const f of listeners) f(op, result); };
+    /** The owner's switches, as an answer said them (js/data/features.js): told on when they changed. */
+    // (what this page heard last: in local play the server runs in the page and sets the same list itself)
+    let heardOff = '[]';
+    const switches = (body) => {
+        if (!Array.isArray(body?.off)) return;
+        const said = JSON.stringify([...body.off].sort());
+        setLiveOff(body.off);
+        if (said !== heardOff) { heardOff = said; tell({ type: 'switches' }, {}); }
+    };
     const local = (op) => applyOp(save, op, { now: now(), dateKey: dateKey() });
     const cache = () => { store.storageOk = storeCache(backend.user()?.id, save); };
     /** Notes whether the page and the server are on the same version: `e` is what the backend threw, or null when they are. */
@@ -83,6 +93,7 @@ export function createStore(initial, backend) {
             store.online = true;
             versions(null);
             syncClock(body.now);
+            switches(body);
             const refused = body.results.slice(0, sent).find((r) => r.error);
             // (a request that only looked at what all players share gets no save back: the one here stands, and so
             // does what is queued)
@@ -134,6 +145,7 @@ export function createStore(initial, backend) {
             if (answered !== before) continue;
             // (the server's clock as it was when a slow answer set out is no use)
             if (Date.now() - t0 < QUICK_MS) syncClock(body.now);
+            switches(body);
             tell({ type: 'synced' }, {});
             return body.results;
         }

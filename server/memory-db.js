@@ -343,6 +343,17 @@ export function memoryDb(store) {
         async museumFirsts() {
             return Object.entries(read().firsts).map(([find, r]) => ({ find, ...r }));
         },
+        // ---- the owner's switches (as tools/supabase/schema.sql switches, switch_admin): { id: { off, at } }
+        async switchesOff() {
+            return Object.entries(read().switches || {}).filter(([, w]) => w.off).map(([id]) => id);
+        },
+        async switchAdmin(user, id, off, now) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            db.switches ||= {};
+            if (id) { db.switches[id] = { off: !!off, at: now }; store.set(db); }
+            return Object.entries(db.switches).map(([sid, w]) => ({ id: sid, off: w.off, at: w.at }));
+        },
         // ---- the Market (as the real one: tools/supabase/schema.sql market_listings, market_orders, market_owed,
         // market_sales). A listing (the Auction House): { id, seller, name, count, card, kind, rarity, price, auction,
         // bid, bidder, bidderName, bids, listed, ends, state }; state open, sold (bought now), won (an auction's

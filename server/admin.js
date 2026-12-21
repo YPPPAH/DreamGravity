@@ -11,6 +11,7 @@ import { unpackCard } from '../js/game/cardrows.js';
 import { cleanPoll } from '../js/game/polls.js';
 import { cleanReply } from '../js/game/feedback.js';
 import { playerLevelInfo } from '../js/game/player.js';
+import { SWITCHES } from '../js/data/features.js';
 
 /** The spans the page can ask for, in days. 0: since the game began. */
 export const SPANS = [1, 7, 30, 0];             // (1: the last 24 hours, by the hour)
@@ -87,6 +88,21 @@ export async function adminPolls({ user, verified, poll, now, db }) {
     } else if (what !== 'list') return { status: 400, body: { error: 'Polls cannot do that.' } };
     const polls = await db.pollAdmin(user, what, data, now);
     return polls ? { status: 200, body: { now, polls } } : no;
+}
+
+/**
+ * The owner's switches (js/data/features.js SWITCHES): { do: 'list' }, or { do: 'set', id, off } to switch one off for a
+ * while, or on again. The play function reads them within SWITCH_MS (server/play.js), and the pages are told with its answers.
+ */
+export async function adminSwitches({ user, verified, sw, now, db }) {
+    if (!verified) return no;
+    let id = null, off = false;
+    if (sw?.do === 'set') {
+        if (!SWITCHES.some((w) => w.id === sw.id) || typeof sw.off !== 'boolean') return { status: 400, body: { error: 'There is no such switch.' } };
+        ({ id, off } = sw);
+    } else if (sw?.do !== 'list') return { status: 400, body: { error: 'Switches cannot do that.' } };
+    const rows = await db.switchAdmin(user, id, off, now);
+    return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)) } } : no;
 }
 
 /**

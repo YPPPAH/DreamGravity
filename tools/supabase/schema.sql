@@ -1459,3 +1459,30 @@ begin
 end $$;
 revoke all on function public.feedback_admin(uuid, text, jsonb, timestamptz) from public, anon, authenticated;
 grant execute on function public.feedback_admin(uuid, text, jsonb, timestamptz) to service_role;
+
+-- ---------------------------------------------------------------- switches: parts of the game the owner shuts for a while
+-- Set on the owner's stats page (the "admin" function, switch_admin), read by the "play" function (every 15 s at most:
+-- server/play.js), which refuses the moves of what is off and tells every page, which sends its player out of it
+-- (js/data/features.js SWITCHES: the ids). A row stays when switched on again (off false). No player can read the table.
+create table if not exists public.switches (
+    id         text primary key check (id ~ '^[a-z]{1,24}$'),
+    off        boolean not null default false,
+    changed_at timestamptz not null default now()
+);
+alter table public.switches enable row level security;
+revoke all on public.switches from anon, authenticated;
+grant select, insert, update, delete on public.switches to service_role;
+
+-- The owner's: p_id null lists them; else sets that one off (p_off true) or on. Null for anybody but an owner.
+create or replace function public.switch_admin(p_user uuid, p_id text, p_off boolean, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    if p_id is not null then
+        insert into public.switches (id, off, changed_at) values (p_id, coalesce(p_off, false), p_now)
+            on conflict (id) do update set off = excluded.off, changed_at = excluded.changed_at;
+    end if;
+    return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'off', off, 'at', changed_at) order by id), '[]'::jsonb) from public.switches);
+end $$;
+revoke all on function public.switch_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
+grant execute on function public.switch_admin(uuid, text, boolean, timestamptz) to service_role;

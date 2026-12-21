@@ -11,6 +11,8 @@ import { fairRead, FAIR_TIERS } from './fair.js';
 import { gallery } from './cards.js';
 import { pollForm, pollList } from './polls.js';
 import { msgList } from './feedback.js';
+import { dropsPart } from './drops-run.js';
+import { switchList } from './switches.js';
 import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
@@ -383,9 +385,11 @@ export const CATS = [
     ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance], ['Coins traded per day', 7, perDay], ['Prices far from worth', 5, farFrom], ['Most traded', 7, mostTraded], ['Bazaar: what waits', 5, book], ['For sale now', 7, forSale], ['Who trades', 5, traders], ['Last sales', 12, lastSales]], 1],
     ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['What packs give', 12, packGive, 1], ['Cards that exist', 12, exist], ['Where bag worth comes from', 12, worthFrom], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
     ['all', 'kind-creature', 'All cards', 'Every card of the game, and everything about it; the clothes too, and where each comes from.', [['Every card there is', 12, gallery, 0, 31]]],
+    ['drops', 'luck', 'Drop chances', 'What everything gives, and how often, worked out from the game itself.', [['Drop chances', 12, dropsPart, 0, 35]]],
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
     ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Shaking', 12, shakePart, 1], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
+    ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
     ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],

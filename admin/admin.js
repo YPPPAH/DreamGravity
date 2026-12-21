@@ -1,5 +1,5 @@
 // The owner's stats page (admin.html): asks the server for the numbers (link.js), draws the open heading's parts
-// (parts.js) and listens to the buttons. It changes nothing in the game but the polls (polls.js).
+// (parts.js) and listens to the buttons. It changes nothing in the game but the polls (polls.js) and the switches (switches.js).
 import { FILES } from '../js/data/build.js';
 import { openLink } from './link.js';
 import { people } from './numbers.js';
@@ -8,6 +8,7 @@ import { infoBox } from './cards.js';
 import { clothBox, fillPics } from './clothes.js';
 import { pollButtons } from './polls.js';
 import { msgButtons } from './feedback.js';
+import { switchButtons } from './switches.js';
 import { fairJobs, fairAdd } from './fair.js';
 import { esc, findGrid, icon, openGrid, pressed, shortDay, sortGrid } from './view.js';
 
@@ -75,6 +76,7 @@ function draw() {
     if (id === 'power') playFair();
     if (id === 'polls' && !pollsAsked) { pollsAsked = true; polls.load(); }
     if (id === 'messages' && !msgsAsked) { msgsAsked = true; msgs.load(); }
+    if (id === 'switches' && !switchesAsked) { switchesAsked = true; switchesOf.load(); }
 }
 let msgsAsked = false;                      // (asked when their heading is opened, and with Refresh)
 const msgs = msgButtons({
@@ -89,6 +91,11 @@ const msgs = msgButtons({
     },
     show: (html) => show(html),
     shut: () => box.close(),
+});
+let switchesAsked = false;                  // (asked when their heading is opened, and with Refresh)
+const switchesOf = switchButtons({
+    async ask(q) { ask ||= await openLink(); return ask(q); },
+    draw() { if ($('#main') && open()[0] === 'switches') drawPart('Switches'); },
 });
 let pollsAsked = false;                     // (asked when their heading is opened, and with Refresh)
 const polls = pollButtons({
@@ -196,7 +203,7 @@ document.addEventListener('click', (e) => {
     else if (d.cloth) show(clothBox(ctx(), d.cloth));
     else if (d.sort) sortGrid(d.of, d.sort);
     else if (d.all) openGrid(d.all);
-    else if (b.id === 'refresh') { pollsAsked = false; msgsAsked = false; load(true); }
+    else if (b.id === 'refresh') { pollsAsked = false; msgsAsked = false; switchesAsked = false; load(true); }
     else if (b.id === 'again') { page.innerHTML = '<p class="boot" role="status">Loading the numbers</p>'; load(true); }
     else if (b.id === 'even') { ui.even = !ui.even; draw(); $('#even').focus(); }
     else if (d.set) {
@@ -205,6 +212,7 @@ document.addEventListener('click', (e) => {
         if (d.set === 'days') load().then(back); else { draw(); back(); }
     }
 });
+addEventListener('drops', () => drawPart('Drop chances'));          // (a drop table worked out: admin/drops-run.js)
 addEventListener('hashchange', () => {
     if (!$('#main')) return;
     draw();

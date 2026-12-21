@@ -57,6 +57,9 @@ function database(admin) {
             const rows = Object.fromEntries(Object.entries(put).map(([uid, card]) => [uid, packCard(uid, card)]));
             return Number(must(await admin.rpc('save_write', { p_user: user, p_data: rest, p_rev: rev, p_put: rows, p_drop: drop, p_fresh: fresh, p_owed: owed })));
         },
+        async switchesOff() {
+            return must(await admin.from('switches').select('id').eq('off', true)).map((r) => r.id);
+        },
         async forestSpots() {
             const rows = must(await admin.from('forest_spots').select('spot, gen, gone_at'));
             return Object.fromEntries(rows.map((r) => [r.spot, { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));

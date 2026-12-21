@@ -733,9 +733,10 @@ def tuft(kind, snow, flower=0):
     return im
 
 
-def paint_grass(ground, front, patches, snow):
-    """The patches: a dark bed on the ground, and tufts over it in rows in the top layer, each row a little
-    over the one behind it: tall and wide ones inside, short ones round the edge, now and then one in flower."""
+def paint_grass(ground, patches, snow):
+    """The patches: a dark bed on the ground, and tufts on it in rows, each row a little over the one behind it:
+    tall and wide ones inside, short ones round the edge, now and then one in flower. On the ground, under whoever
+    walks there: a player in the grass gets the strip of `grass_over` over their feet only (js/ui/world.js)."""
     bed = col('#3a7438' if not snow else '#c3cfdf')
     pics = {(k, f): tuft(k, snow, f) for k in TUFTS for f in range(len(FLOWERS))}
     for p in patches:
@@ -752,8 +753,20 @@ def paint_grass(ground, front, patches, snow):
                 kind = ('wide' if h_ < 240 else 'flower' if h_ < 330 else 'tall') if inner else 'short'
                 one = pics[(kind, h_ % len(FLOWERS))]
                 if (x + one.w // 2, y) in px:
-                    front.paste(one, x, y - one.h + 1)
+                    ground.paste(one, x, y - one.h + 1)
                 x += one.w - 2 + (h_ & 1)
+
+OVER = (22, 10)                         # the strip over the feet of a player in the grass: as wide as a player's picture
+
+
+def grass_over(snow):
+    """Tufts in a strip, its bottom a pixel under a player's feet: over their legs while they stand in the grass."""
+    im = Img(*OVER)
+    for kind, xs, base in (('tall', (-3, 5, 13), OVER[1] - 2), ('short', (0, 8, 15), OVER[1] - 1)):
+        for x in xs:
+            one = tuft(kind, snow)
+            im.paste(one, x, base - one.h + 1)
+    return im
 
 def check_layout(rows, places, sp, front):
     def is_open(x, y):
@@ -925,7 +938,7 @@ def build(root, sheets):
     paint_trees(g, eground, False)
     front = Img(W, H)
     paint_trees(front, efront, False)
-    paint_grass(g, front, patches, False)
+    paint_grass(g, patches, False)
     for i in eprops:
         props.append({'sprite': i['name'], 'img': edge_pic(i['name'], False), 'at': i['at'], 'size': i['size'], 'base': i['base']})
     reached = check_layout(rows, places, [], front)
@@ -942,8 +955,8 @@ def build(root, sheets):
     wground, wfront, wtile, wplaces, wprops = winter_scene(bare, tile, props, places)
     paint_trees(wground, eground, True)
     paint_trees(wfront, efront, True)
-    paint_grass(wground, wfront, patches, True)
-    wanted.update({'ground-winter.png': wground, 'front-winter.png': wfront, 'tile-winter.png': wtile})
+    paint_grass(wground, patches, True)
+    wanted.update({'grass-over.png': grass_over(False), 'grass-over-winter.png': grass_over(True),'ground-winter.png': wground, 'front-winter.png': wfront, 'tile-winter.png': wtile})
     for p in list(wplaces.values()) + wprops:
         wanted[f'{p["sprite"]}.png'] = p['img']
         if 'open' in p:

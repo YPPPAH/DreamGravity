@@ -204,3 +204,13 @@ dialog h4{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--gold)}dialo
 .amsg .text{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--plain)}.amsg .from{margin:8px 0 0;font-size:13px;color:var(--soft);overflow-wrap:anywhere}.amsg .answered{margin:8px 0 0;font-size:14px;color:#8ae89a}
 .amsg .reply{display:block;margin-top:10px;font-size:14px;color:var(--soft)}.amsg .reply textarea{display:block;width:100%;margin-top:6px;min-height:44px;padding:9px 12px;border:2px solid var(--hi);background:var(--line);color:var(--plain);font:inherit;resize:vertical}
 #main .bar .seg{flex-wrap:wrap}
+/* drop chances: the bar while a table is worked out */
+.work i.busy{width:30%;animation:drops-busy 1.2s ease-in-out infinite alternate}
+@keyframes drops-busy{from{margin-left:0}to{margin-left:70%}}
+@media(prefers-reduced-motion:reduce){.work i.busy{animation:none;width:100%;opacity:.5}}
+/* switches */
+.switches{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-bottom:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;background:rgba(13,15,31,.35)}
+.switch .lab{display:grid;gap:2px}.switch small{color:var(--soft)}
+.switch.is-off{background:rgba(160,40,60,.28);outline:1px solid rgba(255,110,130,.5)}
+.switch.is-off small{color:#ffb3bd}

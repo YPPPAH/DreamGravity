@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1df05602cac466277270f8a9fb6bbb2f7c8d36099481fe23a84fe1515521d58b","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"a6dd1a12cf9cac4eeee32e12f7e91eb8c93b38bf61d644be4be642865d887367","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3655,6 +3655,28 @@ function playerLevelInfo(xp) {
   return { level, into, need: playerXpForNext(level) };
 }
 
+// js/data/features.js
+var water = (op) => op.water === "river" ? "river" : "lake";
+var SWITCHES = [
+  { id: "casino", name: "The Casino", covers: ["casino", "casinoup"], ops: (op) => /^casino/.test(op.type) && op.type !== "casinoPrize" },
+  { id: "market", name: "The Market", covers: ["market"], ops: (op) => /^(trade|bazaar)/.test(op.type) },
+  { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" },
+  { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op) => /^fish/.test(op.type) && water(op) === "lake" || ["buyRod", "buyBait"].includes(op.type) },
+  { id: "river", name: "The River", covers: ["river"], ops: (op) => /^fish/.test(op.type) && water(op) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+  { id: "deep", name: "The Deep", covers: ["deep"], ops: (op) => op.type === "startBattle" && op.mode === "deep" },
+  { id: "museum", name: "The Museum", covers: ["museum"], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
+  { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) },
+  { id: "smithy", name: "The Blacksmith", covers: ["smithy"], ops: (op) => /^smith/.test(op.type) },
+  { id: "jeweler", name: "The Jeweler", covers: ["jeweler"], ops: (op) => /^jewel/.test(op.type) },
+  { id: "clothes", name: "The Clothes shop", covers: ["clothes", "clothesback"], ops: (op) => ["clothesBuy", "outfitBuy"].includes(op.type) },
+  { id: "petshop", name: "The Pet shop", covers: ["petshop"], ops: (op) => ["petBuy", "petTagBuy", "petFoodBuy", "petFoodMake"].includes(op.type) },
+  { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
+  { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => ["craft", "upgrade"].includes(op.type) },
+  { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
+  { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" }
+];
+var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
+
 // server/admin.js
 var SPANS = [1, 7, 30, 0];
 var no = { status: 403, body: { error: "This page is only for the game's owner." } };
@@ -3739,6 +3761,16 @@ async function adminPolls({ user, verified, poll, now, db }) {
   } else if (what !== "list") return { status: 400, body: { error: "Polls cannot do that." } };
   const polls = await db.pollAdmin(user, what, data, now);
   return polls ? { status: 200, body: { now, polls } } : no;
+}
+async function adminSwitches({ user, verified, sw, now, db }) {
+  if (!verified) return no;
+  let id = null, off = false;
+  if (sw?.do === "set") {
+    if (!SWITCHES.some((w) => w.id === sw.id) || typeof sw.off !== "boolean") return { status: 400, body: { error: "There is no such switch." } };
+    ({ id, off } = sw);
+  } else if (sw?.do !== "list") return { status: 400, body: { error: "Switches cannot do that." } };
+  const rows = await db.switchAdmin(user, id, off, now);
+  return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)) } } : no;
 }
 async function adminFeedback({ user, verified, feedback, now, db }) {
   if (!verified) return no;
@@ -3868,10 +3900,14 @@ Deno.serve(async (req) => {
     const db = {
       statsRead: (id, days, now, skip) => rpc("stats_read", { p_user: id, p_days: days, p_now: new Date(now).toISOString(), p_skip: skip }),
       pollAdmin: (id, what, poll, now) => rpc("poll_admin", { p_user: id, p_do: what, p_poll: poll, p_now: new Date(now).toISOString() }),
-      feedbackAdmin: (id, what, arg, now) => rpc("feedback_admin", { p_user: id, p_do: what, p_arg: arg, p_now: new Date(now).toISOString() })
+      feedbackAdmin: (id, what, arg, now) => rpc("feedback_admin", { p_user: id, p_do: what, p_arg: arg, p_now: new Date(now).toISOString() }),
+      switchAdmin: async (id, sid, off, now) => {
+        const rows = await rpc("switch_admin", { p_user: id, p_id: sid, p_off: off, p_now: new Date(now).toISOString() });
+        return rows && rows.map((r) => ({ id: r.id, off: r.off, at: Date.parse(r.at) }));
+      }
     };
     const who = { user: user.id, verified, now: Date.now(), db };
-    const out = body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
+    const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
     return json2(out.status, out.body);
   } catch {
     return json2(500, { error: "The server had a problem. Try again." });

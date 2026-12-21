@@ -58,7 +58,7 @@ import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
-import { featureOn } from '../data/features.js';
+import { featureOn, offSwitch, offWords } from '../data/features.js';
 import { cardMenu } from './cardmenu.js';
 import { keepCssInStep } from './clock.js';
 
@@ -344,7 +344,9 @@ function start(save, backend) {
         // a place that is not built yet can be walked to, and says it is closed; a door leads to another place to walk around in
         onVisit: (id, at) => {
             const p = SCENES[sceneId].places[id];
-            if (p?.soon || !featureOn(id)) ui.toast(`${p.name}: closed for now.`);       // (or switched off while it is built: js/data/features.js)
+            const shutNow = offSwitch(id) || (p?.to && offSwitch(p.to));                 // (switched off for a while by the owner)
+            if (shutNow) ui.toast(offWords(shutNow));
+            else if (p?.soon || !featureOn(id)) ui.toast(`${p.name}: closed for now.`);       // (or switched off while it is built: js/data/features.js)
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (id === 'nightshop' && !isNight(now())) ui.toast(`Night market: opens at night, at ${clockAt(nightTurn(now()))} (in ${duration(nightTurn(now()) - now())}).`);
             else if (p?.to) {                                     // (a menu's sparkle goes when it opens: render)
@@ -1012,8 +1014,28 @@ function start(save, backend) {
     }
     tripsNote();
     setInterval(tripsNote, 5000);
+    /** The owner switched something off (js/data/features.js): a player in it is sent out, a menu of it closes. */
+    function shutOut() {
+        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic' };
+        const w = offSwitch(sceneId) || offSwitch(roomOf[sceneId] || sceneId);
+        if (w && sceneId !== HOME) {
+            // out by the way in: the first open scene with a door to it (up the floors: the Casino's upper one to the Plaza)
+            let to = sceneId;
+            for (let i = 0; i < 4 && to !== HOME && (to === sceneId || !sceneOpen(store.save, to)); i++) {
+                to = Object.keys(SCENES).find((k) => Object.values(SCENES[k].places).some((p) => p.to === to)) || HOME;
+            }
+            travel(sceneOpen(store.save, to) ? to : HOME);
+            ui.toast(offWords(w));
+            return;
+        }
+        const menu = offSwitch(ui.route[0]);
+        if (menu && shown) { closePlace(); ui.toast(offWords(menu)); }
+        if (current?.onSync) current.onSync();
+    }
+
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
+        if (op.type === 'switches') { shutOut(); return; }
         header();
         mailNote();
         marketNote();
