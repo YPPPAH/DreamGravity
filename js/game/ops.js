@@ -31,7 +31,7 @@ import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { starPrice, starsOf, dustOf } from './magic.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
-import { wildAt, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
+import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
@@ -260,6 +260,11 @@ function countsOf(save, op, now) {
         const unit = furious(buddyUnit(save, awayUids(save)), save, now);
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
     }
+    if (op.type === 'forestGrass') {
+        const wild = grassWild(save.seed, save.counters.forest, op.ring);
+        const unit = furious(buddyUnit(save, awayUids(save)), save, now);
+        return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
+    }
     if (op.type === 'forestClaim') {
         const boss = bossById(op.boss);
         return boss && Number.isInteger(op.attempt) ? bossCounts({ save, boss, attempt: op.attempt }) : [];
@@ -417,6 +422,27 @@ function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
  * Gives the Forest creature (and what it carries) XP worth `wins` Farm wins of a stage, twice that
  * while the Study Lamp burns at `now`. @returns the XP the creature got
  */
+/** A Forest fight with a wild creature (of a spot, or out of the grass), fought and paid: what the move answers. */
+function forestPaid(s, wild, unit, op, ctx) {
+    const no = s.counters.forest;
+    s.counters.forest = no + 1;
+    const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
+    const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
+    if (!f.won) return out;
+    s.serials = f.serials;
+    out.coins = luck(s, f.coins, ctx.now);
+    s.coins += out.coins;
+    if (f.pack) {
+        s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
+        out.pack = f.pack;
+    }
+    out.charm = f.charm;                   // (its card is among f.cards)
+    out.cards = addCards(s, f.cards, ctx.now);
+    out.player = gainPlayerXp(s, study(s, winXp.hand(f.stage), ctx.now));
+    out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
+    return out;
+}
+
 function forestXp(s, stage, wins, now) {
     const b = buddyOf(s, awayUids(s));
     if (!b) return 0;
@@ -1345,28 +1371,26 @@ function run(s, op, ctx) {
         // player first (it is shared), and says so with `taken`. Won or lost, the creature is gone.
         case 'forestFight': {
             if (!isOpen(s, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
+            // (while the tall grass is on, no creature stands in the spots: they jump out of the grass, 'forestGrass')
+            if (featureOn('grass')) throw new Error('No creature stands there now: they hide in the tall grass.');
             const wild = wildAt(op.spot, op.gen);
             if (!wild) throw new Error('There is no such creature.');
             const unit = furious(buddyUnit(s, awayUids(s)), s, ctx.now);
             if (!unit) throw new Error('Bring a creature to the Forest first.');
             if (!op.taken) throw new Error('That creature is not there any more.');
-            const no = s.counters.forest;
-            s.counters.forest = no + 1;
-            const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
-            const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
-            if (!f.won) return out;
-            s.serials = f.serials;
-            out.coins = luck(s, f.coins, ctx.now);
-            s.coins += out.coins;
-            if (f.pack) {
-                s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
-                out.pack = f.pack;
-            }
-            out.charm = f.charm;                   // (its card is among f.cards)
-            out.cards = addCards(s, f.cards, ctx.now);
-            out.player = gainPlayerXp(s, study(s, winXp.hand(f.stage), ctx.now));
-            out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
-            return out;
+            return forestPaid(s, wild, unit, op, ctx);
+        }
+        // A creature that jumped out of the tall grass at the player (the page rolled it as they walked; the server
+        // only allows one every T.forest.grass.gapMs). Only theirs: nothing shared is taken. Paid as one of a spot.
+        case 'forestGrass': {
+            if (!isOpen(s, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
+            if (!featureOn('grass')) throw new Error('Nothing lives in the grass.');
+            if (!Number.isInteger(op.ring) || !T.forest.rings[op.ring]) throw new Error('There is no such grass.');
+            const unit = furious(buddyUnit(s, awayUids(s)), s, ctx.now);
+            if (!unit) throw new Error('Bring a creature to the Forest first.');
+            if (ctx.now - s.forest.grassAt < T.forest.grass.gapMs) throw new Error('Nothing stirs in the grass yet.');
+            s.forest.grassAt = ctx.now;
+            return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring), unit, op, ctx);
         }
         // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
         // units in the order they joined) after checking the player was one of them and the fight is on.

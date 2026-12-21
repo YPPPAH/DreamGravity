@@ -32,7 +32,7 @@ def spots_for(root, sid, data):
     boxes = boxes_of(places + props, 3)
     keep_off = [(x, y, 10) for x, y in [tuple(p['spot']) for p in places if 'spot' in p] + [tuple(data['spawn'])]]
     if sid == 'forest':
-        keep_off += [(x, y, 40) for x, y in data['spots']] + [(data['den'][0], data['den'][1], 80)]
+        keep_off += [(g['at'][0], g['at'][1], 44) for g in data.get('grass', [])] + [(data['den'][0], data['den'][1], 80)]
     fronts = []
     for s in looks:
         name = s.get('front')

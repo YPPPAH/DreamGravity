@@ -78,7 +78,7 @@ export function newSave(seed, now) {
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         sent: [],                                    // the moves already done, by page: [page id, last move's number] (server/play.js)
-        forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
+        forest: { buddy: null, claimed: [], joined: null, grassAt: 0 },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), the boss last joined ('b<n>': the server pays its won fight if the player is away), and when a creature last jumped out of the tall grass
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
         deep: newDeep(),                 // the Cave's weekly Deep (js/game/deep.js)
@@ -346,6 +346,7 @@ export function validate(save) {
         buddy: typeof fo.buddy === 'string' && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === 'creature' ? fo.buddy : null,
         claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-CLAIMS_KEPT) : [],
         joined: typeof fo.joined === 'string' && /^b\d{1,9}$/.test(fo.joined) ? fo.joined : null,
+        grassAt: Number.isFinite(fo.grassAt) && fo.grassAt >= 0 ? fo.grassAt : 0,
     };
     if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
     // the moves already done, by the page that sent them (server/play.js): a page's id and its last move's number

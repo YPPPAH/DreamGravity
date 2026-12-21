@@ -136,3 +136,8 @@
     .fight-ring, .mini--mine, .mini--foe, .place-label.is-alert, .placepanel, .tapmark.is-on, .nametag-said.is-on, .zzz > i, .fighter, .fighter > img, .fight-num, .loot-bubble { animation: none !important; }
     .strip > img { animation: none !important; }
 }
+/* a creature jumps out of the tall grass: a "!" over the player (js/ui/forest.js rustle) */
+.loot-bubble--alert { padding: 0 8px 2px; background: #fff6d8; box-shadow: 0 0 0 2px #c0503c; animation: grass-alert .35s steps(3) both; }
+.grass-alert { font-family: var(--pixel); font-size: 18px; color: #c0503c; }
+@keyframes grass-alert { from { transform: translate(-50%, calc(-100% + 4px)) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .loot-bubble--alert { animation: none; } }

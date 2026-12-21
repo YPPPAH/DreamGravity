@@ -61,6 +61,21 @@ export function wildAt(spot, gen) {
 }
 
 /**
+ * The wild creature that jumps out of the tall grass at a save's `no`-th Forest fight, in a ring:
+ * { spot: null, gen: no, ring, id, level, unit }, or null. Only the save's own: nobody else sees it.
+ */
+export function grassWild(seed, no, ring) {
+    const r = T.forest.rings[ring];
+    if (!r || !Number.isInteger(no) || no < 0) return null;
+    const rng = makeRng(hashSeed(seed, 'forest-grass', no));
+    const tier = pickTier(rng, r.tiers);
+    const id = rng.pick(byTier[tier]);
+    const [lo, hi] = r.levels;
+    const level = lo + Math.floor(rng.next() * (hi - lo + 1));
+    return { spot: null, gen: no, ring, id, level, unit: wildUnit(id, levelMult(level)) };
+}
+
+/**
  * What a spot holds now, from the shared record of it: `rec` is { gen, back } (back: when its creature
  * stands again; 0 when it never was fought), or nothing for a spot never fought.
  * @returns the wild creature, or null while the spot is empty

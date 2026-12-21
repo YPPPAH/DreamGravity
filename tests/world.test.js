@@ -14,7 +14,6 @@ import { PLACES } from '../js/ui/places.js';
 import { PLAZA } from '../js/data/plaza.js';
 import { CAVE as C } from '../js/data/cave.js';
 import { FOREST as F } from '../js/data/forest-scene.js';
-import { SPOTS } from '../js/game/forest.js';
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeGrid, nearestOpen, lineOpen, findPath, reachable, nearestReachable } from '../js/ui/path.js';
@@ -190,13 +189,14 @@ test('the world map: every picture the data names is there', { skip: !existsSync
     for (const name of ['ground', ...Object.keys(M.places)]) for (const tag of ['', '-winter']) assert.ok(existsSync(asset(`map/${name}${tag}.png`)), `assets/map/${name}${tag}.png`);
 });
 
-test('the Forest: ten Plazas large, and every spot of a wild creature and every place can be walked to', () => {
+test('the Forest: ten Plazas large, and every patch of tall grass and every place can be walked to', () => {
     const grid = makeGrid(F);
     assert.deepEqual([grid.cols * F.cell, grid.rows * F.cell], F.size);
     assert.ok(F.size[0] * F.size[1] >= 9 * PLAZA.size[0] * PLAZA.size[1], 'about ten times the Plaza');
     assert.deepEqual(F.view, PLAZA.view, 'seen at the scale of the Plaza, the view following the character');
-    assert.equal(F.spots.length, SPOTS.length, 'a spot for each the rules count');
-    assert.equal(F.spots.length, T.forest.rings.reduce((n, r) => n + r.spots, 0));
+    // tall grass in every ring, the outer ones with more of it
+    const rings = T.forest.rings.map((_, r) => F.grass.filter((g) => g.ring === r).length);
+    assert.ok(rings.every((n) => n >= 4) && rings[0] >= rings[2], `patches by ring ${rings}`);
     assert.deepEqual(Object.keys(F.places).sort(), ['camp', 'chest', 'map']);
     // winter: the same places, each picture there (the chest's open one too)
     assert.deepEqual(Object.keys(F.seasons.winter.places).sort(), ['camp', 'chest', 'map']);
@@ -208,13 +208,15 @@ test('the Forest: ten Plazas large, and every spot of a wild creature and every 
         assert.ok(findPath(grid, F.spawn, p.spot), `${id}: it can be walked to`);
         assert.ok(existsSync(asset(`forest/${p.sprite}.png`)), `assets/forest/${p.sprite}.png`);
     }
-    // the rings grow stronger inwards: the outer spots stand farther from the middle than the inner ones
-    const far = (i) => Math.hypot(F.spots[i][0] - F.den[0], F.spots[i][1] - F.den[1]);
-    const ring = (r) => SPOTS.filter((s) => s.ring === r).map((s) => far(s.spot));
-    assert.ok(Math.min(...ring(0)) > Math.max(...ring(1)) && Math.min(...ring(1)) > Math.max(...ring(2)), 'outer, middle, inner');
-    for (const [i, [x, y]] of F.spots.entries()) {
-        assert.ok(findPath(grid, F.spawn, [x, y + 2]), `spot ${i} can be walked to`);
-        for (const [j, [u, v]] of F.spots.entries()) if (j < i) assert.ok(Math.hypot(x - u, y - v) >= 60, `spots ${j} and ${i} stand apart`);
+    // the rings grow stronger inwards: the outer patches lie farther from the middle than the inner ones; each can be walked into
+    const mid = (g) => [(g.at[0] + g.rows[0].length / 2) * F.cell, (g.at[1] + g.rows.length / 2) * F.cell];
+    const far = (g) => Math.hypot(mid(g)[0] - F.den[0], mid(g)[1] - F.den[1]);
+    const ring = (r) => F.grass.filter((g) => g.ring === r).map(far);
+    assert.ok(Math.min(...ring(0)) > Math.max(...ring(2)), 'outer patches lie beyond the inner ones');
+    for (const [i, g] of F.grass.entries()) {
+        const y = g.rows.findIndex((row) => row.includes('1'));
+        const at = [(g.at[0] + g.rows[y].indexOf('1')) * F.cell + 2, (g.at[1] + y) * F.cell + 2];
+        assert.ok(findPath(grid, F.spawn, at), `patch ${i} can be walked into`);
     }
     for (const name of new Set([F.ground, F.front, F.tile, ...F.props.map((p) => p.sprite)])) assert.ok(existsSync(asset(`forest/${name}.png`)), `assets/forest/${name}.png`);
 });
@@ -222,8 +224,10 @@ test('the Forest: ten Plazas large, and every spot of a wild creature and every 
 test('finding a way across the whole Forest is quick', () => {
     const grid = makeGrid(F);
     const t = performance.now();
-    for (const [x, y] of F.spots) assert.ok(findPath(grid, F.spawn, [x, y + 2]));
-    const ms = (performance.now() - t) / F.spots.length;
+    const far = [[F.size[0] - 40, 300], [60, 600], [F.size[0] / 2, F.size[1] - 140], ...F.grass.map((g) => [(g.at[0] + 1) * F.cell, (g.at[1] + 1) * F.cell])];
+    const ends = far.filter((p) => grid.openAt(...p));
+    for (const p of ends) assert.ok(findPath(grid, F.spawn, p));
+    const ms = (performance.now() - t) / ends.length;
     assert.ok(ms < 40, `one way takes ${ms.toFixed(1)} ms`);
 });
 

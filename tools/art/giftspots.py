@@ -69,8 +69,8 @@ def spots_for(sid, data):
     near = [tuple(p['spot']) for p in places if 'spot' in p]
     near += [tuple(data['spawn'])]
     keep_off = [(x, y, clear) for x, y in near]
-    if sid == 'forest':                      # the wild creatures' spots and the boss's middle stay clear
-        keep_off += [(x, y, 34) for x, y in data['spots']] + [(data['den'][0], data['den'][1], 70)]
+    if sid == 'forest':                      # the tall grass (a gift in it is not seen) and the boss's middle stay clear
+        keep_off += [(g['at'][0], g['at'][1], 44) for g in data.get('grass', [])] + [(data['den'][0], data['den'][1], 70)]
     core = data.get('core', [0, 0, data['size'][0], data['size'][1]])
     cells = sorted(reachable(data['walk'], cell, data['spawn']))
     rnd = lcg(sum(map(ord, sid)) * 31 + 7)

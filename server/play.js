@@ -90,6 +90,7 @@ const MOVES = {
     petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe', 'n', 'fish'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: ['meal'], petPat: [],
     forestBuddy: ['uid'],
     forestFight: ['spot', 'gen'],
+    forestGrass: ['ring'],
     forestClaim: ['boss', 'attempt'],
     pickGift: ['scene', 'slot', 'gen'],
     eventBuy: ['item'],
@@ -140,7 +141,7 @@ const MOVES = {
     cookTake: ['pan'],
     panAdd: [],
 };
-const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
+const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
 const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
@@ -461,7 +462,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                     }
                 }
                 // every Forest win brings the next boss closer, for everybody
-                if (op.type === 'forestFight' && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
+                if ((op.type === 'forestFight' || op.type === 'forestGrass') && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
                 // the first of everybody to give a thing is named in the Hall of Firsts, and paid for it by letter
                 if (op.type === 'museumGive' && verified && await quiet(() => db.museumFirst(user, profileOf(save).name, op.find, now))) made({ type: 'museumFirst', find: op.find });
                 if (numbered) markDone(raw.page, raw.seq);

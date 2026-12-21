@@ -468,6 +468,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (moved !== a.moving) { a.moving = moved; a.frame = 0; a.frameAt = t; }
         else if (moved && t - a.frameAt >= STEP_MS / (a.run ? 1.5 : 1)) { a.frame++; a.frameAt = t; }
         draw(a);
+        if (moved && a === hero) onHeroStep?.(a.x, a.y);
         if (!moved && a.onArrive && !a.path.length) {
             const done = a.onArrive;
             a.onArrive = null;
@@ -476,6 +477,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         return moved;
     }
 
+    let onHeroStep = null;               // told each step the hero takes: (x, y) of their feet (the Forest's tall grass)
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
     setAura(hero, me.aura);
     setDrink(hero, me.drink);
@@ -1883,6 +1885,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setAway(away) { rest(hero, away); },
         setPlayers,
         setGuests,
+        /** Told where the hero's feet are after each step they take ((x, y) => {}), or nobody (null). */
+        onStep(f) { onHeroStep = f; },
         setNight,
         get night() { return nightOn; },
         showMoment,

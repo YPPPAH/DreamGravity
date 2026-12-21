@@ -1,11 +1,12 @@
 // Written out of js/data/tuning.js (it puts it back together as T): change the numbers here.
 // One file a feature, so that features built side by side do not change the same lines.
 
-// The Forest (js/game/forest.js): a place of the world where wild creatures stand, one in each of its
-// spots, shared by every player. The player brings one creature and fights a wild one 1 against 1, on
-// Auto, where it stands. Whoever fights a creature takes it, won or lost: it is gone for everybody, and
-// `respawnMs` later a new one stands in its spot. Rings, from the edge in: `spots` spots each, wild
-// creatures of a level from `levels` and a tier by `tiers` (weights).
+// The Forest (js/game/forest.js): a place of the world where wild creatures jump out of the tall grass
+// (`grass` below). The player brings one creature and fights a wild one 1 against 1, on Auto, where it
+// jumped out. Rings, from the edge in: wild creatures of a level from `levels` and a tier by `tiers` (weights).
+// (Before the grass, creatures stood in `spots` spots of each ring, shared by every player, back `respawnMs`
+// after being fought: those rules are still there, 'forestFight', but the page shows none and the server
+// refuses them while the grass is on.)
 // Loot for a win: coins = coinBase + coinPerLevel * level; the material of the creature's element at
 // a chance in %, and a pack at a chance in %, both by how the two creatures' levels stand: `pct` when
 // the player's creature is no higher than the wild one, `perLevel` less for each level it is above
@@ -26,6 +27,10 @@ export const forest = {
     charm: { pct: 8, perLevel: 0.4, min: 1 },          // a Forge Charm card (T.upgrade.charm), by the same level gap
     packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
     xpWins: 3,
+    // Tall grass: walking through it, every `stepPx` art pixels a wild creature jumps out `stepPct` times in a
+    // hundred, of the ring the grass grows in and only the player's own (the others see the fight). One at most
+    // every `gapMs`: the server keeps when the last came. Paid as above.
+    grass: { stepPx: 8, stepPct: 6, gapMs: 20 * 1000 },
     // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
     // Forest win of anybody takes `cutMs` off that wait, down to `minGapMs`. The server keeps the last
     // boss and the time cut since (js/game/forest.js, bossTurn). It is an Elder of a tier from `tiers`, of level `level`, with its health

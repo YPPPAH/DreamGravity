@@ -7,11 +7,12 @@ import { CARDS } from '../js/data/cards.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { playerXpFor, unlockLevel, playerLevel } from '../js/game/player.js';
-import { SPOTS, wildAt, standing, buddyOf, fallingPct, forestFight, bossTurn, bossDue, bossOf, bossAt, bossById, bossState, bossFight, bossUnit, tierHasCreatures } from '../js/game/forest.js';
+import { SPOTS, wildAt, grassWild, standing, buddyOf, fallingPct, forestFight, bossTurn, bossDue, bossOf, bossAt, bossById, bossState, bossFight, bossUnit, tierHasCreatures } from '../js/game/forest.js';
 import { play } from '../server/play.js';
 import { mint, unitOf, xpCapOf, isStack } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
 import { memoryDb } from '../server/memory-db.js';
+import { setFeature } from '../js/data/features.js';
 
 const NOW = 1_800_000_000_000;
 const ctx = { now: NOW, dateKey: '2027-01-15' };
@@ -63,7 +64,10 @@ test('the creature brought: the one picked at the Camp, else the squad\'s first,
     assert.equal(buddyOf(empty), null);
 });
 
-test('a wild fight: only once the server took the creature, loot on a win, nothing on a loss', () => {
+test('a wild fight: only once the server took the creature, loot on a win, nothing on a loss', (t) => {
+    // (the spots' creatures of before: only while the tall grass is off, js/data/features.js)
+    setFeature('grass', false);
+    t.after(() => setFeature('grass', true));
     const s = ready();
     const shut = ready(7, unlockLevel('forest') - 1);
     assert.throws(() => op(shut, { type: 'forestFight', spot: 0, gen: 0, taken: true }), /The Forest opens at level/);
@@ -91,6 +95,34 @@ test('a wild fight: only once the server took the creature, loot on a win, nothi
         cur = r.save;
     }
     assert.ok(wins > 0 && wins + losses === 14, `${wins} won, ${losses} lost`);
+});
+
+test('tall grass: a creature of its ring jumps out, only the player\'s, one every little while; fought and paid as one of a spot', () => {
+    const s = ready();
+    const G = T.forest.grass;
+    for (let ring = 0; ring < T.forest.rings.length; ring++) {
+        const [lo, hi] = T.forest.rings[ring].levels;
+        for (let no = 0; no < 20; no++) {
+            const w = grassWild(s.seed, no, ring);
+            assert.deepEqual(grassWild(s.seed, no, ring), w, 'the same every time it is asked');
+            assert.ok(w.level >= lo && w.level <= hi && Object.keys(T.forest.rings[ring].tiers).includes(CARDS[w.id].rarity), `${ring}/${no}`);
+        }
+    }
+    assert.notDeepEqual(grassWild(1, 0, 0).id === grassWild(2, 0, 0).id && grassWild(1, 1, 0).id === grassWild(2, 1, 0).id ? 'same' : 'differs', 'same', 'each player meets their own');
+    assert.equal(grassWild(s.seed, 0, 9), null);
+    assert.throws(() => op(ready(7, unlockLevel('forest') - 1), { type: 'forestGrass', ring: 0 }), /The Forest opens at level/);
+    assert.throws(() => op(s, { type: 'forestGrass', ring: 7 }), /no such grass/);
+    const counts = mintPlan(s, { type: 'forestGrass', ring: 0 });
+    const r = op(s, { type: 'forestGrass', ring: 0 });
+    assert.equal(r.save.counters.forest, s.counters.forest + 1);
+    assert.equal(r.save.forest.grassAt, NOW);
+    assert.equal(r.result.sides[1][0].cardId, grassWild(s.seed, s.counters.forest, 0).id, 'the creature fought is the one of that fight');
+    if (r.result.won) assert.equal(r.result.cards.filter((c) => c.uid).length, counts.length);
+    assert.throws(() => op(r.save, { type: 'forestGrass', ring: 0 }, { ...ctx, now: NOW + G.gapMs - 1 }), /Nothing stirs/, 'not again so soon');
+    const again = op(r.save, { type: 'forestGrass', ring: 2 }, { ...ctx, now: NOW + G.gapMs });
+    assert.equal(again.save.counters.forest, s.counters.forest + 2);
+    // no creature stands in the spots of before: they are all in the grass
+    assert.throws(() => op(s, { type: 'forestFight', spot: 0, gen: 0, taken: true }), /hide in the tall grass/);
 });
 
 test('wild loot: coins by the creature\'s level; Materials and packs best in an even fight, rare when picking on smaller ones', () => {
@@ -132,12 +164,12 @@ test('a version 12 save: brought nobody to the Forest yet', () => {
     delete v12.counters.forest;
     const up = migrate(JSON.stringify(v12));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual([up.forest, up.counters.forest], [{ buddy: null, claimed: [], joined: null }, 0]);
+    assert.deepEqual([up.forest, up.counters.forest], [{ buddy: null, claimed: [], joined: null, grassAt: 0 }, 0]);
     const odd = structuredClone(up);
-    odd.forest = { buddy: 'nope#1', claimed: ['12.0', 'x', 5], joined: 'zz' };
+    odd.forest = { buddy: 'nope#1', claimed: ['12.0', 'x', 5], joined: 'zz', grassAt: -5 };
     odd.counters.forest = -3;
     const fixed = validate(odd);
-    assert.deepEqual([fixed.forest, fixed.counters.forest], [{ buddy: null, claimed: ['12.0'], joined: null }, 0]);
+    assert.deepEqual([fixed.forest, fixed.counters.forest], [{ buddy: null, claimed: ['12.0'], joined: null, grassAt: 0 }, 0]);
 });
 
 test('the boss: out for half an hour, the next 40 minutes after it went, sooner for every Forest win', () => {
@@ -206,7 +238,9 @@ function world() {
     return { db, store, send, join, data: () => value };
 }
 
-test('the server: a wild creature goes to the first who asks, and stands again 5 minutes later', async () => {
+test('the server: a wild creature goes to the first who asks, and stands again 5 minutes later (the tall grass off)', async (t) => {
+    setFeature('grass', false);
+    t.after(() => setFeature('grass', true));
     const w = world();
     await w.join('ana');
     await w.join('ben');
