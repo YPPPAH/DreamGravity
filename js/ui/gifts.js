@@ -157,7 +157,7 @@ export function createGifts({ ui, world, lobby, looks }) {
                 return;
             }
             lobby.gift(`${here}.${slot}.${gen}`);
-            world().bubble([at[0], at[1] - 14], [h('span', null, icon('flake', eventAt(now())?.currency || ''), `+${num(r.result.flakes)}`)]);
+            // (what it gave shows under the top bar's money: js/ui/purse.js)
         } finally {
             taking = false;
         }

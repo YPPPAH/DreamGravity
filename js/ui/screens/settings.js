@@ -1,4 +1,4 @@
-// Settings: the player's name and cloak, battle speed, the keyboard's controls, the account, starting over, and credits.
+// Settings: the player's name (shown; chosen once), battle speed, the keyboard's controls, the account, starting over, and credits.
 import { T } from '../../data/tuning.js';
 import { VERSION } from '../../data/version.js';
 import { profileOf } from '../../game/profile.js';
@@ -108,12 +108,8 @@ export function settingsScreen(ui) {
                 h('div', { class: 'row' }, button('Sign out', signOut))]);
 
     // ---- you: the name and the look the other players see
+    // (the name is chosen once, when the game asks for it: js/ui/main.js askName)
     const mine = profileOf(s);
-    const name = h('input', { class: 'field', type: 'text', value: mine.name, maxlength: String(T.profile.nameMax), autocomplete: 'nickname', spellcheck: 'false', 'aria-label': 'Your name' });
-    const rename = (e) => {
-        e.preventDefault();
-        if (name.value.trim() !== mine.name) ui.act({ type: 'setProfile', name: name.value });
-    };
     const crowd = h('p', { class: 'plain lobby-note', role: 'status' });
     const tellCrowd = () => {
         const { state, why, others } = ui.lobby;
@@ -125,7 +121,7 @@ export function settingsScreen(ui) {
     tellCrowd();
     const you = h('div', { class: 'panel' },
         h('h2', { class: 'head' }, 'You'),
-        h('form', { class: 'row row--wrap', onSubmit: rename }, name, h('button', { type: 'submit', class: 'btn btn--go' }, 'Save')),
+        h('p', { class: 'plain set-name' }, 'Your name: ', h('b', null, mine.name)),
         crowd);
 
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });

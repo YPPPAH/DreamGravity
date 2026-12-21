@@ -10,6 +10,7 @@ import { dustIcon } from './magic.js';
 import { pollLetter } from '../polls.js';
 import { feedbackLetter } from '../feedback.js';
 import { pollWaits } from '../../game/polls.js';
+import { thingName } from '../../game/museum.js';
 import { now } from '../platform.js';
 
 // the leaderboards' tabs, by name
@@ -43,6 +44,12 @@ function letterParts(l) {
             // among the first three of the Deep's week before, when a new one started (server/play.js)
             return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${new Date(Date.parse(l.week)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`,
                 reward: [...packsOf(l.packs), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+        case 'museumFirst': {
+            // the first of everybody to give these to the museum (server/play.js): named in its Hall of Firsts
+            const names = (l.finds || []).map(thingName), more = (l.n || names.length) - names.length;
+            return { from: 'The Museum', subject: `First to give ${names.join(', ')}${more > 0 ? ` and ${num(more)} more` : ''}: your name is in the Hall of Firsts`,
+                reward: [coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+        }
         case 'market':
             // what the Market kept for the player while they were away (server/play.js marketGot), one line each
             return { from: 'The Market', subject: 'While you were away', reward: [coinsOf(l.coins)],
@@ -79,7 +86,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 
@@ -114,7 +121,8 @@ export function mailScreen(ui) {
         } else got = l ? one(l) : ui.act({ type: 'claimLetter' });
         if (!got) return;
         const packs = Object.values(got.packs).reduce((a, n) => a + n, 0);
-        ui.toast([got.coins ? `+${num(got.coins)} coins` : null, got.chips ? `+${num(got.chips)} chips` : null, got.dust ? `+${num(got.dust)} Stardust` : null, packs ? `+${packs} pack${packs > 1 ? 's' : ''} (in the chest)` : null].filter(Boolean).join(' · ') || 'Claimed.');
+        // (coins, chips and Stardust show under the top bar's money: js/ui/purse.js)
+        if (packs) ui.toast(`+${packs} pack${packs > 1 ? 's' : ''} (in the chest)`);
         ui.refresh();
     };
     const held = letters.filter((l) => l.held);

@@ -570,16 +570,16 @@ test('a player has a name and a look from the start, and can choose both', () =>
         assert.ok(isLook(p.look) && readLook(p.look).hair !== 'hood', p.look);
     }
     let s = op(save, { type: 'setProfile', name: '  José   María ' }).save;
-    assert.deepEqual(s.profile, { name: 'José María', look: made.look }, 'spaces are tidied, the look stays');
+    assert.deepEqual(s.profile, { name: 'José María', look: made.look, fixed: true }, 'spaces are tidied, the look stays, the name is chosen for good');
     s = op(s, { type: 'setProfile', look: LOOK }).save;
     assert.deepEqual(profileOf(s), { name: 'José María', look: LOOK });
     for (const bad of [{ name: 'x' }, { name: 'a'.repeat(T.profile.nameMax + 1) }, { name: '<b>hi</b>' }, { name: 7 }, { name: 'a'.repeat(5000) }, { look: 'pink' }, { look: 3 }, { look: LOOK + '.teal' }, { look: LOOK.replace('short', 'wavy') }, { look: LOOK.replace('short', 'mohawk') }, { look: 'x'.repeat(5000) }]) {
-        assert.throws(() => op(s, { type: 'setProfile', ...bad }), Error, JSON.stringify(bad).slice(0, 40));
+        assert.throws(() => op(bad.name !== undefined ? save : s, { type: 'setProfile', ...bad }), Error, JSON.stringify(bad).slice(0, 40));
     }
     // a save is checked when it is read: a broken profile is dropped, a good one kept as it is
     assert.equal(migrate({ ...s, profile: { name: '<script>', look: LOOK } }).profile, undefined);
     assert.equal(migrate({ ...s, profile: 'Ana' }).profile, undefined);
-    assert.deepEqual(migrate({ ...s, profile: { ...s.profile, admin: true } }).profile, { name: 'José María', look: LOOK });
+    assert.deepEqual(migrate({ ...s, profile: { ...s.profile, admin: true } }).profile, { name: 'José María', look: LOOK, fixed: true });
     // a cloak chosen before there was hair: the same name, that colour as a cape, and hair made for the game
     const before = migrate({ ...s, v: SAVE_VERSION - 1, profile: { name: 'Ana', look: 'gold' } });
     const now_ = profileOf(before);

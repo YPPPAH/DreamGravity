@@ -65,19 +65,32 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .wallet, .net { flex: none; }
 /* the money: a ">" before the coins opens every currency (js/ui/purse.js); the ones ticked there show in the bar too */
 .top { position: relative; }
-.purse-arrow { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 6px solid var(--gold); transition: transform .12s; }
+.purse-arrow { width: 12px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23201628' d='M0 0h2v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-2z'/%3E%3Cpath fill='%23f0c040' d='M1 1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z'/%3E%3Cpath fill='%23fff0a0' d='M1 1h1v1h-1zM1 2h1v1h-1z'/%3E%3C/svg%3E") center / contain no-repeat; image-rendering: pixelated; transition: transform .12s steps(2); }
 .purse-btn.is-open .purse-arrow { transform: rotate(90deg); }
 .purse { position: absolute; top: calc(100% + 2px); right: 8px; z-index: 40; width: min(300px, calc(100% - 16px)); padding: 8px 10px; background: var(--panel); border: 2px solid var(--panel-hi);
     box-shadow: 0 4px 0 #0d0f1f; font-family: var(--read); font-weight: 600; }
 .purse[hidden] { display: none; }
-.purse-head { margin: 0 0 6px; color: var(--soft, #b8b0c8); font-size: 13px; }
 .purse-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 44px; gap: 8px; align-items: center; min-height: 34px; cursor: pointer; }
 .purse-row + .purse-row { border-top: 1px solid var(--panel-hi); }
 .purse-pic { display: grid; place-items: center; }
 .purse-pic .ico, .purse-pic .dust-ico { height: 20px; width: auto; image-rendering: pixelated; }
 .purse-pic .dust-ico { width: 18px; height: 18px; }
 .purse-n { font-family: var(--pixel); color: var(--gold); text-align: right; }
-.purse-row input { justify-self: center; width: 20px; height: 20px; accent-color: var(--gold); }
+/* a box to tick, drawn in pixels: a dark well in a light frame, a gold tick when on */
+.pixbox { appearance: none; -webkit-appearance: none; margin: 0; justify-self: center; width: 22px; height: 22px; cursor: pointer; background: #14101e; border: 2px solid #6a6288;
+    box-shadow: inset 2px 2px 0 #0a0810, 0 2px 0 #0d0f1f; image-rendering: pixelated; }
+.pixbox:hover { border-color: #9a90c0; }
+.pixbox:checked { background: #2a2238 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0c040' d='M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat; border-color: var(--gold); }
+.pixbox:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* money got: "+N" fading down under its currency (js/ui/purse.js) */
+.purse-float { position: absolute; z-index: 45; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 3px; pointer-events: none; white-space: nowrap;
+    background: linear-gradient(#3a2c14, #24190a); border: 2px solid var(--gold); box-shadow: 0 2px 0 #0d0f1f, 0 0 12px rgba(255, 210, 90, .45);
+    color: #ffe07a; font-family: var(--pixel); font-size: 14px; text-shadow: 0 1px 0 #000; animation: purse-float 1.9s ease-out forwards; }
+.purse-float .ico, .purse-float .dust-ico { height: 16px; width: auto; }
+.purse-float .dust-ico { width: 14px; height: 14px; }
+@keyframes purse-float { 0% { opacity: 0; transform: translate(-50%, -8px) scale(.8); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 22% { transform: translate(-50%, 0) scale(1); }
+    70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 14px); } }
+@media (prefers-reduced-motion: reduce) { .purse-float { animation: purse-fade 1.9s linear forwards; } @keyframes purse-fade { 70% { opacity: 1; } 100% { opacity: 0; } } }
 .purse-always { justify-self: center; font-style: normal; font-size: 11px; color: #8a84a0; }
 .wallet .dust-ico { width: 18px; height: 18px; }
 @media (max-width: 440px) {
@@ -266,3 +279,8 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .boost-left { color: var(--soft); font-size: 12px; }
 .boost:hover .boost-tip, .boost:focus .boost-tip { display: flex; }
 .chip .chip-n { margin-left: 6px; opacity: .7; font-size: .85em; }
+/* the name, asked for once (js/ui/main.js askName) */
+.name-ask { display: flex; flex-direction: column; gap: 10px; }
+.name-ask .field { flex: none; width: 100%; height: auto; font-size: 18px; }
+.name-ask-warn { color: #ffcf6a; font-weight: 700; }
+.name-ask .row { justify-content: flex-end; }

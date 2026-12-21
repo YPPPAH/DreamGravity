@@ -1262,7 +1262,7 @@ async function walk(name) {
         // (asked for on the way: the snowflakes can be in before the hero is at the gift, which goes once there)
         await page.waitForFunction(() => document.querySelectorAll('.gift').length === 3, null, { timeout: 8000 }).catch(() => {});
         check(await page.locator('.gift').count() === 3, 'and the gift should be gone');
-        await page.waitForSelector('.loot-bubble', { timeout: 3000 }).catch(() => check(false, 'what it gave should float up'));
+        await page.waitForSelector('header.top .purse-float', { timeout: 3000 }).catch(() => check(false, 'what it gave should float up under the top bar\'s money'));
         await shot('gift');
         // the rest of the snowflakes the walk-through needs: every gift of every place, the clock moved on between
         for (let round = 0; round < 6; round++) {
@@ -2701,17 +2701,24 @@ async function lobbyWalk() {
     check(await said('go') - walks === 1, 'with one message for the walk, as always');
     await ana.leave();
 
-    // ---- a name and a look: chosen in Settings, checked by the server, seen by the others
+    // ---- a name: asked for once (here at once), checked by the server, then fixed; and a look; both seen by the others
+    await ben.page.evaluate(() => window.__dg.askName());
+    await ben.page.waitForSelector('.name-ask');
+    check(/hard to change later/.test(await ben.page.locator('.name-ask').innerText()), 'the name should be asked for, saying it will be hard to change later');
+    const first = await ben.page.getByLabel('Your name').inputValue();
+    await ben.page.getByLabel('Your name').fill('<b>Ben</b>');
+    await ben.page.locator('.name-ask .btn--go').click();
+    await ben.page.getByText(/A name is made of letters/).waitFor();
+    check(await ben.page.evaluate(() => window.__dg.store.save.profile) === undefined && await ben.page.locator('.name-ask').count() === 1, 'a name that cannot be shown should be refused, the question still open');
+    await ben.page.getByLabel('Your name').fill('  Zoë   B ');
+    await ben.page.locator('.name-ask .btn--go').click();
+    await ben.page.waitForSelector('.name-ask', { state: 'detached', timeout: 5000 }).catch(() => check(false, 'a good name should close the question'));
+    check(await ben.page.evaluate(() => window.__dg.ui.act({ type: 'setProfile', name: 'Other' })) === null, 'a name once chosen should be fixed');
+    await ben.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
     await ben.click('Settings');
     await ben.page.waitForSelector('.placepanel[data-place="settings"]');
     check(/1 other player/.test(await ben.page.locator('.lobby-note').innerText()), 'Settings should say how many other players are here');
-    const first = await ben.page.getByLabel('Your name').inputValue();
-    await ben.page.getByLabel('Your name').fill('<b>Ben</b>');
-    await ben.click('Save');
-    await ben.page.getByText(/A name is made of letters/).waitFor();
-    check(await ben.page.evaluate(() => window.__dg.store.save.profile) === undefined, 'a name that cannot be shown should be refused');
-    await ben.page.getByLabel('Your name').fill('  Zoë   B ');
-    await ben.click('Save');
+    check(await ben.page.getByLabel('Your name').count() === 0 && /Zoë B/.test(await ben.page.locator('.set-name').innerText()), 'Settings should show the name, with no way to change it');
     check(!(await ben.page.getByText('Change look').count()), 'Settings should have no way to the wardrobe (the clothes shop\'s mirror has)');
     // the wardrobe (the clothes shop's mirror's, opened here at once): tried on there only, the player's look once saved
     await ben.page.evaluate(async () => (await import('./js/ui/screens/wardrobe.js')).openWardrobe(window.__dg.ui, { mirror: true }));
@@ -2722,7 +2729,7 @@ async function lobbyWalk() {
     await ben.page.waitForFunction((look) => window.__dg.store.save.profile?.look === look, NEW_LOOK);
     await ben.page.waitForTimeout(250);
     await shoot(ben.page, 'lobby-03-settings');
-    check(await ben.page.getByLabel('Your name').inputValue() === 'Zoë B' && first !== 'Zoë B', 'the name field should show the new name, tidied');
+    check(await ben.page.evaluate(() => window.__dg.store.save.profile.name) === 'Zoë B' && first !== 'Zoë B', 'the name should be the new one, tidied');
     check(await ana.page.waitForFunction((look) => { const p = window.__dg.world.players[0]; return p && p.name === 'Zoë B' && p.look === look; }, NEW_LOOK, { timeout: 8000 }).then(() => true, () => false),
         `the others should see the new name and look (${JSON.stringify((await ana.others())[0])})`);
     // ---- Controls (in Settings): each action's keys, changed by a tap and the new key, kept on the device

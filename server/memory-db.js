@@ -331,12 +331,14 @@ export function memoryDb(store) {
             return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
                 .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place, of]) => ({ week: d.won, place, of: of ?? null })));
         },
-        // the museum's Hall of Firsts (js/game/museum.js): who gave each find first ({ find: { user, name, at } })
+        // the museum's Hall of Firsts (js/game/museum.js): who gave each find first ({ find: { user, name, at } });
+        // museumFirst says whether this player is now named (they were the first)
         async museumFirst(user, name, find, at) {
             const db = read();
-            if (db.firsts[find]) return;
+            if (db.firsts[find]) return false;
             db.firsts[find] = { user, name, at };
             store.set(db);
+            return true;
         },
         async museumFirsts() {
             return Object.entries(read().firsts).map(([find, r]) => ({ find, ...r }));

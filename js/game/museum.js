@@ -59,15 +59,20 @@ export const rewardOf = (id) => ({ coins: 0, dust: 0, ...(T.museum.reward[thingR
  * without stars; the plainest of them (no golden or rainbow, no upgrade, the least XP). null when there is none.
  */
 export function spareCopy(save, id, busy = new Set()) {
-    const free = Object.values(save.cards).filter((c) => c.id === id && !c.lock && !busy.has(uidOf(c)) && !(Number.isInteger(c.st) && c.st > 0));
-    free.sort((a, b) => (a.m ? 1 : 0) - (b.m ? 1 : 0) || upgradeOf(a) - upgradeOf(b) || (a.xp || 0) - (b.xp || 0) || a.n - b.n);
-    return free[0] || null;
+    return spareCopies(save, id, busy)[0] || null;
+}
+/** Whether a numbered card may be given: not locked, not in a team or out, no stars. */
+export const isSpare = (c, busy = new Set()) => !c.lock && !busy.has(uidOf(c)) && !(Number.isInteger(c.st) && c.st > 0);
+/** Every copy of a card that may be given, the plainest first (the one given when none is picked). */
+export function spareCopies(save, id, busy = new Set()) {
+    const free = Object.values(save.cards).filter((c) => c.id === id && isSpare(c, busy));
+    return free.sort((a, b) => (a.m ? 1 : 0) - (b.m ? 1 : 0) || upgradeOf(a) - upgradeOf(b) || (a.xp || 0) - (b.xp || 0) || a.n - b.n);
 }
 /** How many of a thing the player could give now (0 when none is free). */
 export function spareOf(save, id, busy = new Set()) {
     if (isItem(id)) return save.items?.[id] || 0;
     if (isStack(id)) return save.stacks?.[id] || 0;
-    return Object.values(save.cards).filter((c) => c.id === id && !c.lock && !busy.has(uidOf(c)) && !(Number.isInteger(c.st) && c.st > 0)).length;
+    return Object.values(save.cards).filter((c) => c.id === id && isSpare(c, busy)).length;
 }
 /** Whether the player holds any of it at all (free or not). */
 export const holds = (save, id) => (isItem(id) ? (save.items?.[id] || 0) > 0 : isStack(id) ? (save.stacks?.[id] || 0) > 0 : Object.values(save.cards).some((c) => c.id === id));

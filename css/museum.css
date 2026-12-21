@@ -11,7 +11,7 @@
 .mu-soft { margin: 0 0 8px; color: #b8b0c8; }
 .mu-art { width: 48px; height: 36px; image-rendering: pixelated; object-fit: contain; }
 .mu-art--small { width: 32px; height: 24px; }
-.mu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.mu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
 .mu-find { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: #232843; box-shadow: 0 0 0 2px #0d0f1f; text-align: center; }
 .mu-find b { font-size: 12px; line-height: 1.2; }
 .mu-find i { font-style: normal; font-size: 12px; color: #9fe07a; }
@@ -41,3 +41,9 @@
 .mu-wish { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
 .mu-wish > span:not(.mu-gets) { display: flex; flex-direction: column; flex: 1; min-width: 8em; }
 .mu-wish i { font-style: normal; color: #b8b0c8; }
+
+/* which copy of a numbered card goes (js/ui/museum.js pick) */
+.mu-pick .mu-head { flex-wrap: wrap; gap: 6px 12px; }
+.mu-copies { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; max-height: min(60vh, 560px); overflow: auto; padding: 4px; }
+.mu-copy { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mu-copy-n { font-size: 12px; color: #d8d0e8; text-align: center; }

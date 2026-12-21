@@ -12,7 +12,7 @@ export const ticked = (save) => (typeof save.settings?.wallet === 'string' ? sav
 /**
  * @param {{ act: (op: object) => any }} opts
  * @returns {{ main: HTMLElement, extras: HTMLElement[], refresh: (v: object) => void }}
- *   refresh(v): v = { save, narrow, chipsShown, money, event: { name } | null, flakes }
+ *   refresh(v): v = { save, narrow, chipsShown, held (the casino holds the chips shown), money, event: { name } | null, flakes }
  */
 export function createPurse({ act }) {
     const pic = { coins: () => icon('coin', 'Coins'), chips: () => icon('chip', 'Chips'), dust: () => dustIcon(), event: () => icon('flake', ''), packs: () => icon('pack', 'Packs to open') };
@@ -25,7 +25,21 @@ export function createPurse({ act }) {
         return [k, { el: h('span', { class: `wallet wallet--${k}`, hidden: true }, pic[k](), count), count }];
     }));
     const box = h('div', { class: 'purse', role: 'dialog', 'aria-label': 'Your currencies', hidden: true });
-    let last = null;
+    let last = null, had = null;
+    // money got: a "+N" with its picture, fading under the currency in the bar (under the coins when it is not shown)
+    const FLOAT = ['coins', 'dust', 'chips', 'event'];
+    function floatUp(k, n, v) {
+        const at = k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : !extra[k]?.el.hidden ? extra[k].el : main;
+        const bar = main.parentElement;
+        if (!bar || !at.isConnected) return;
+        const box_ = at.getBoundingClientRect(), barBox = bar.getBoundingClientRect();
+        const busy = bar.querySelectorAll('.purse-float').length;
+        const el = h('span', { class: 'purse-float', 'aria-hidden': 'true', style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + busy * 22}px` } },
+            pic[k](), `+${num(n)}`);
+        bar.append(el);
+        el.addEventListener('animationend', () => el.remove());
+        setTimeout(() => el.remove(), 3000);
+    }
     const close = () => { box.hidden = true; main.setAttribute('aria-expanded', 'false'); main.classList.remove('is-open'); };
     main.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -47,16 +61,26 @@ export function createPurse({ act }) {
         const rows = ['coins', ...PURSE].filter((k) => k !== 'event' || v.event).map((k) => {
             const name = k === 'event' ? v.event.name : NAMES[k];
             const tick = k === 'coins' ? h('i', { class: 'purse-always' }, 'always')
-                : h('input', { type: 'checkbox', checked: on.includes(k), 'aria-label': `Show ${name} in the bar`, onchange: (e) => {
+                : h('input', { type: 'checkbox', class: 'pixbox', checked: on.includes(k), title: 'Show in the bar', 'aria-label': `Show ${name} in the bar`, onchange: (e) => {
                     const next = e.target.checked ? [...on.filter((x) => x !== k), k] : on.filter((x) => x !== k);
                     act({ type: 'setting', key: 'wallet', value: PURSE.filter((x) => next.includes(x)).join(',') });
                 } });
             return h('label', { class: 'purse-row' }, h('span', { class: 'purse-pic' }, pic[k]()), h('b', null, name), h('span', { class: 'purse-n' }, num(have[k])), tick);
         });
-        box.replaceChildren(h('p', { class: 'purse-head' }, 'Tick to show in the bar'), ...rows);
+        box.replaceChildren(...rows);
     }
     function refresh(v) {
         last = v;
+        const now_ = amounts(v);
+        if (had && had.who === v.save.seed) {
+            for (const k of FLOAT) {
+                if (k === 'chips' && (v.chipsShown || v.held)) continue;          // (the casino shows its own)
+                if (k === 'event' && had.ev !== (v.event?.name || null)) continue;
+                const d = now_[k] - had[k];
+                if (d > 0) floatUp(k, d, v);
+            }
+        }
+        had = { ...now_, who: v.save.seed, ev: v.event?.name || null };
         n.textContent = v.narrow ? short(v.money) : num(v.money);
         main.title = `${v.chipsShown ? 'Chips' : 'Coins'}: ${num(v.money)}. All your currencies`;
         mainIcon.src = `assets/icon/${v.chipsShown ? 'chip' : 'coin'}.png`;

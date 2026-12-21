@@ -158,3 +158,76 @@ def count(kind):
 def level_shown(kind, level):
     """How many pictures stand in a case at a fill level (0..LEVELS)."""
     return round(count(kind) * level / LEVELS)
+
+
+# ============================================================ small things along the hall (the user's ask, 0.47.33)
+def bust():
+    """A white marble bust (a bearded sage, looking a little to the side) on a tall stand of plum marble banded in gold."""
+    im = Img(22, 46)
+    cx = 11
+    stand = Img(im.w, im.h)                                                             # the stand: a slab, a fluted shaft, a foot
+    shade(stand, rect(cx - 6, 22, cx + 5, 40), A.PLU, A.PLU_L, A.PLU_D)
+    for x in (cx - 3, cx, cx + 3):                                                      # its flutes, a light edge each
+        paint(stand, rect(x, 24, x, 38), A.PLU_D)
+        paint(stand, rect(x - 1, 24, x - 1, 38), '#93305a')
+    paint(stand, {(x, y) for x in range(cx - 5, cx + 5) for y in range(24, 39) if (x * 7 + y * 3) % 23 == 0}, '#b85a80')   # its veins
+    shade(stand, rect(cx - 8, 19, cx + 7, 22), GOLD, GOLD_L, GOLD_D)                     # the slab, gilt
+    paint(stand, rect(cx - 7, 22, cx + 6, 22), GOLD_D)
+    shade(stand, rect(cx - 8, 41, cx + 7, 44), A.MAR, A.MAR_L, A.MAR_D)                  # the foot, cream marble
+    paint(stand, rect(cx - 7, 40, cx + 6, 40), GOLD)
+    im.paste(outline(stand), 0, 0)
+    W_, WL, WD, WDD = '#eee8dc', '#ffffff', '#c4baa8', '#968a78'
+    b = Img(im.w, im.h)
+    shade(b, rect(cx - 3, 17, cx + 2, 19), WD, W_, WDD)                                 # the little socle
+    shoulders = {(x, y) for y in range(11, 17) for x in range(im.w) if abs(x + .5 - cx) <= 4.2 + (y - 11) * .75}
+    shade(b, shoulders, W_, WL, WD)
+    paint(b, {(x, y) for x, y in shoulders if y >= 15 and (x + y) % 3 == 0}, WD)        # the folds of the robe over one shoulder
+    paint(b, {(cx - 4 + k, 12 + k) for k in range(5)}, WD)
+    shade(b, rect(cx - 1, 9, cx + 1, 11), W_, WL, WD)                                   # the neck
+    head = ell(cx + .4, 5.4, 3.3, 4.3)
+    shade(b, head, W_, WL, WD)
+    paint(b, {(x, y) for x, y in head if y <= 2 or (y <= 4 and x >= cx + 3)}, '#e4dccc')   # the hair, curled, over the ear
+    paint(b, {(cx - 2, 2), (cx, 1), (cx + 2, 2), (cx + 3, 3), (cx + 3, 5)}, WD)
+    paint(b, {(x, y) for x, y in ell(cx + .6, 8.6, 2.6, 2.4) if y >= 7}, '#ddd4c4')     # the beard
+    paint(b, {(cx - 1, 9), (cx + 1, 10), (cx + 2, 8)}, WD)
+    paint(b, {(cx - 1, 5), (cx + 2, 5)}, WDD)                                           # the eyes, the brow, the nose's shadow
+    paint(b, {(cx - 2, 4), (cx - 1, 4), (cx + 2, 4), (cx + 3, 4)}, WD)
+    b.put(cx + 1, 6, WD)
+    im.paste(outline(b, '#5a5048'), 0, 0)
+    return fit(im)[0]
+
+
+def amphora():
+    """A tall Greek jar on a low block of cream marble with a gold line: glossy black, two handles, a panel left in the
+    clay's red with a runner painted on it in black, a key pattern round the shoulder."""
+    im = Img(22, 46)
+    cx = 11
+    block = Img(im.w, im.h)
+    shade(block, rect(cx - 8, 37, cx + 7, 44), A.MAR, A.MAR_L, A.MAR_D)
+    paint(block, rect(cx - 7, 39, cx + 6, 39), GOLD)
+    paint(block, rect(cx - 7, 40, cx + 6, 40), GOLD_D)
+    im.paste(outline(block), 0, 0)
+    BK, BKL, BKD, CL, CLL, CLD = '#2a2024', '#5a4a52', '#140e12', '#c8683c', '#ec9a62', '#8e4224'
+    jar = Img(im.w, im.h)
+    prof = [2.8, 2.2, 1.7, 1.6, 1.6, 1.7, 2.2, 3.4, 4.6, 5.5, 6.0, 6.2, 6.2, 6.0, 5.7, 5.3, 4.8, 4.2, 3.6, 3.0, 2.5, 2.0, 1.7, 1.6,
+            2.2, 2.9, 3.0]                                                              # its half width, row by row from the lip
+    top = 10
+    body = {(x, y + top) for y, r in enumerate(prof) for x in range(im.w) if abs(x + .5 - cx) <= r}
+    shade(jar, body, BK, BKL, BKD, 1, 2)
+    paint(jar, {(x, y) for x, y in body if y - top <= 1}, CL)                           # the lip, in the clay's red
+    paint(jar, {(x, y) for x, y in body if y - top == 0 and x < cx}, CLL)
+    panel = {(x, y) for x, y in body if 11 <= y - top <= 18 and abs(x + .5 - cx) <= 3.6}
+    shade(jar, panel, CL, CLL, CLD)
+    for x, y in ((0, 0), (0, 1), (-1, 2), (0, 2), (1, 2), (0, 3), (-1, 4), (1, 4), (-2, 5), (2, 5)):      # a runner, arms out
+        jar.put(cx + x, top + 12 + y, BK)
+    for k, (x, y) in enumerate((x, y) for x, y in body if y - top == 9):                # a key pattern round the shoulder
+        if k % 3 != 2:
+            jar.put(x, y, CL)
+    paint(jar, {(x, y) for x, y in body if y - top == 21}, CLD)                         # a red ring at the foot
+    for x, y in [(cx - 4, top + 10), (cx - 4, top + 11), (cx - 4, top + 12), (cx - 3, top + 19), (cx - 3, top + 20)]:   # the gloss
+        jar.put(x, y, '#8a7a84')
+    for side in (-1, 1):                                                                # the handles, from the neck to the shoulder
+        for x, y in ((2, 3), (3, 3), (4, 4), (4, 5), (4, 6), (4, 7)):
+            jar.put(cx + side * x - (side < 0), top + y, BKL if side < 0 else BK)
+    im.paste(outline(jar, '#0c080a'), 0, 0)
+    return fit(im)[0]

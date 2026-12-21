@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d2d2293620806856ac65854b025908e00d16eab5bbf59b6533b7744e40c7aef3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"3083340f243060a74055586b2a00cdb6a23e6fc9df094977dcf770e83b7d7bc1","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -623,6 +623,10 @@ var museum = {
     epic: { coins: 600, dust: 16 },
     event: { coins: 300, dust: 8 }
   },
+  // the first of everybody to give a thing (the Hall of Firsts) is paid its reward this many times again, by letter
+  // (one letter holds all such prizes until it is claimed, naming the last this many things)
+  first: 2,
+  firstNames: 6,
   // the visitor wants one find a day, the same for everybody (a fish or a material of these rarities); given (it does
   // not go in the museum), it pays this
   wish: { rarities: ["junk", "common", "uncommon"], coins: 300, dust: 10 },
@@ -5376,9 +5380,12 @@ var newMuseum = () => ({ given: [], wish: "", box: 0 });
 var given = (save, id) => save.museum.given.includes(id);
 var rewardOf = (id) => ({ coins: 0, dust: 0, ...T.museum.reward[thingRarity(id)] || T.museum.reward.common });
 function spareCopy(save, id, busy = /* @__PURE__ */ new Set()) {
-  const free = Object.values(save.cards).filter((c) => c.id === id && !c.lock && !busy.has(uidOf(c)) && !(Number.isInteger(c.st) && c.st > 0));
-  free.sort((a, b) => (a.m ? 1 : 0) - (b.m ? 1 : 0) || upgradeOf(a) - upgradeOf(b) || (a.xp || 0) - (b.xp || 0) || a.n - b.n);
-  return free[0] || null;
+  return spareCopies(save, id, busy)[0] || null;
+}
+var isSpare = (c, busy = /* @__PURE__ */ new Set()) => !c.lock && !busy.has(uidOf(c)) && !(Number.isInteger(c.st) && c.st > 0);
+function spareCopies(save, id, busy = /* @__PURE__ */ new Set()) {
+  const free = Object.values(save.cards).filter((c) => c.id === id && isSpare(c, busy));
+  return free.sort((a, b) => (a.m ? 1 : 0) - (b.m ? 1 : 0) || upgradeOf(a) - upgradeOf(b) || (a.xp || 0) - (b.xp || 0) || a.n - b.n);
 }
 function wishOf(dateKey) {
   const pool = THINGS.filter((id) => isStack(id) && T.museum.wish.rarities.includes(thingRarity(id)));
@@ -5396,7 +5403,7 @@ var SAVE_VERSION = 24;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], first: false, today: null, autoWater: "lake" });
-var HOLDING = ["boardWon", "casinoWon", "eventEnd", "deepWon"];
+var HOLDING = ["boardWon", "casinoWon", "eventEnd", "deepWon", "museumFirst"];
 function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
@@ -5915,7 +5922,7 @@ function validate(save) {
     } catch {
       ok = false;
     }
-    if (ok) save.profile = { name: save.profile.name, look: ownLook(save, save.profile.look) };
+    if (ok) save.profile = { name: save.profile.name, look: ownLook(save, save.profile.look), ...save.profile.fixed === true ? { fixed: true } : {} };
     else delete save.profile;
   }
   if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
@@ -8598,8 +8605,12 @@ function run2(s, op, ctx) {
     // the name and the cloak other players see: either or both may be given
     case "setProfile": {
       const { name, look: look2 } = profileOf(s);
-      const next = { name, look: look2 };
-      if (op.name !== void 0) next.name = cleanName(op.name);
+      const next = { name, look: look2, ...s.profile?.fixed ? { fixed: true } : {} };
+      if (op.name !== void 0) {
+        if (next.fixed) throw new Error("Your name is already chosen. Write to us to change it.");
+        next.name = cleanName(op.name);
+        next.fixed = true;
+      }
       if (op.look !== void 0) {
         if (!isLook(op.look)) throw new Error("There is no such look.");
         const parts = readLook(op.look);
@@ -8726,8 +8737,9 @@ function run2(s, op, ctx) {
       } else if (isStack(id)) takeStack(s, id);
       else {
         noBattle(s);
-        const card = spareCopy(s, id, busyUids(s));
-        if (!card) throw new Error(`No spare ${thingName(id)}: one that is locked, in a team, out on an expedition or with stars is kept.`);
+        const card = op.uid != null ? typeof op.uid === "string" && Object.hasOwn(s.cards, op.uid) ? s.cards[op.uid] : null : spareCopy(s, id, busyUids(s));
+        if (op.uid != null && (!card || card.id !== id)) throw new Error("That card is not yours.");
+        if (!card || !isSpare(card, busyUids(s))) throw new Error(`No spare ${thingName(id)}: one that is locked, in a team, out on an expedition or with stars is kept.`);
         delete s.cards[uidOf(card)];
       }
       s.museum.given = [...s.museum.given, id];
@@ -8736,6 +8748,20 @@ function run2(s, op, ctx) {
       s.coins += r.coins;
       s.dust += r.dust;
       return { find: id, coins: r.coins, dust: r.dust };
+    }
+    // (made by the server only: the player was the first of everybody to give `find` (the Hall of Firsts). Its prize
+    // comes by letter, one letter for all such gifts until it is claimed.)
+    case "museumFirst": {
+      const id = op.find;
+      if (typeof id !== "string" || !wingOf(id) || !given(s, id)) throw new Error("The museum does not have that from you.");
+      const r = rewardOf(id), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;
+      const open = (s.letters || []).findIndex((l) => l.kind === "museumFirst" && l.held);
+      if (open < 0) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "museumFirst", finds: [id], n: 1, coins, dust, read: false, held: true }]);
+      else {
+        const l = s.letters[open];
+        s.letters = s.letters.map((x, i) => i !== open ? x : { ...l, finds: [...l.finds, id].slice(-T.museum.firstNames), n: l.n + 1, coins: l.coins + coins, dust: l.dust + dust, read: false });
+      }
+      return { find: id, coins, dust };
     }
     // The visitor's find of the day (the same for everybody): one given to them, for coins and a little Stardust.
     case "museumWish": {
@@ -9808,7 +9834,7 @@ var MOVES = {
   jewelMake: ["item"],
   magicDust: ["uids"],
   magicStar: ["uid", "copy"],
-  museumGive: ["find"],
+  museumGive: ["find", "uid"],
   museumWish: [],
   museumBox: [],
   fishCast: ["water", "at"],
@@ -10002,7 +10028,6 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
     const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
     const deepBefore = JSON.stringify(deepRow(save, now));
     const otterBefore = JSON.stringify(otterRow(save, now));
-    const givenNow = [];
     const results = [];
     const doneOf = (page) => save.sent.find((x) => x[0] === page)?.[1] ?? -1;
     const markDone = (page, seq) => {
@@ -10153,7 +10178,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
           }
         }
         if (op.type === "forestFight" && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
-        if (op.type === "museumGive") givenNow.push(op.find);
+        if (op.type === "museumGive" && verified && await quiet(() => db.museumFirst(user, profileOf(save).name, op.find, now))) made2({ type: "museumFirst", find: op.find });
         if (numbered) markDone(raw.page, raw.seq);
         results.push({ result: out.result });
       } catch (e) {
@@ -10187,7 +10212,6 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
       if (verified && deep2 && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep2) !== deepBefore)) {
         await quiet(() => db.deepSet(user, { name, ...deep2 }));
       }
-      if (verified) for (const find of givenNow) await quiet(() => db.museumFirst(user, name, find, now));
       if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
       await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
     });
@@ -10716,7 +10740,8 @@ function database(admin) {
     },
     // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
     async museumFirst(user, name, find, at) {
-      must(await admin.from("museum_firsts").upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: "find", ignoreDuplicates: true }));
+      const rows = must(await admin.from("museum_firsts").upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: "find", ignoreDuplicates: true }).select("find"));
+      return rows.length > 0;
     },
     async museumFirsts() {
       const rows = must(await admin.from("museum_firsts").select("find, user_id, name, at_ms").limit(500));

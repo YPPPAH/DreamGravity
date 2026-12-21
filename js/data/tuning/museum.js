@@ -9,6 +9,10 @@ export const museum = {
         junk: { coins: 15 }, common: { coins: 25, dust: 1 }, basic: { coins: 40, dust: 1 }, uncommon: { coins: 75, dust: 2 },
         rare: { coins: 150, dust: 4 }, superior: { coins: 300, dust: 8 }, epic: { coins: 600, dust: 16 }, event: { coins: 300, dust: 8 },
     },
+    // the first of everybody to give a thing (the Hall of Firsts) is paid its reward this many times again, by letter
+    // (one letter holds all such prizes until it is claimed, naming the last this many things)
+    first: 2,
+    firstNames: 6,
     // the visitor wants one find a day, the same for everybody (a fish or a material of these rarities); given (it does
     // not go in the museum), it pays this
     wish: { rarities: ['junk', 'common', 'uncommon'], coins: 300, dust: 10 },

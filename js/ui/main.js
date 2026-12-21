@@ -603,7 +603,7 @@ function start(save, backend) {
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
         const money = chipsShown ? (walletHeld ?? store.save.casino.chips) : store.save.coins;
         const ev = eventAt(now());
-        purse.refresh({ save: store.save, narrow, chipsShown, money, event: ev ? { name: ev.currency } : null,
+        purse.refresh({ save: store.save, narrow, chipsShown, held: walletHeld !== null, money, event: ev ? { name: ev.currency } : null,
             flakes: ev && store.save.event?.id === ev.id ? store.save.event.flakes : 0 });
         boosts();
         quest.refresh();
@@ -793,6 +793,27 @@ function start(save, backend) {
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shown && !ui.busy) closePlace(); });
 
+    // The name the others see: asked for once (a player who never chose keeps a made-up one until then), saying it is
+    // for good. Not while a battle or another window is open; then at the next answer from the server.
+    let naming = false;
+    function askName(force = false) {
+        if (naming || (!force && (store.save.profile?.fixed || (TEST && !TEST.askName) || layers.length || store.save.battle))) return;
+        naming = true;
+        const field = h('input', { class: 'field', type: 'text', value: profileOf(store.save, now()).name, maxlength: String(T.profile.nameMax), autocomplete: 'nickname', spellcheck: 'false', 'aria-label': 'Your name', autofocus: true });
+        const pick = (e) => {
+            e.preventDefault();
+            if (ui.act({ type: 'setProfile', name: field.value })) close();
+        };
+        const close = ui.modal(h('form', { class: 'confirm name-ask', onSubmit: pick },
+            h('h2', { class: 'head' }, 'Your name'),
+            h('p', { class: 'plain' }, 'This is the name everyone sees: by your character, in the Hall of Firsts, on the leaderboards and at the Market.'),
+            field,
+            h('p', { class: 'plain name-ask-warn' }, 'Choose it well: it will be hard to change later.'),
+            h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn btn--go' }, 'This is my name'))),
+        { cls: 'sheet--small', dismissable: false, onClose: () => { naming = false; } });
+        field.select();
+    }
+
     function showAway() {
         const away = store.save.away;
         if (!away || awayOpen || store.save.battle) return;
@@ -959,6 +980,7 @@ function start(save, backend) {
             else if (changed && !ui.busy) redraw();
             outpost();
             showAway();
+            askName();
             return;
         }
         if (op.type !== 'dismissAway' && op.type !== 'battleAction' && !ui.busy) render();
@@ -1044,7 +1066,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, askName: () => askName(true), get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);

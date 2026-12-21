@@ -102,7 +102,7 @@ const MOVES = {
     upgrade: ['uid', 'charm', 'at'],
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
-    museumGive: ['find'], museumWish: [], museumBox: [],
+    museumGive: ['find', 'uid'], museumWish: [], museumBox: [],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -307,7 +307,6 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
         const deepBefore = JSON.stringify(deepRow(save, now));
         const otterBefore = JSON.stringify(otterRow(save, now));
-        const givenNow = [];                     // (finds given to the museum in this request: for the Hall of Firsts)
         const results = [];
         // A move the page numbered (`page`, `seq`: js/ui/store.js) is done once: a page that never got the answer
         // sends it again, and it is then only answered.
@@ -463,7 +462,8 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                 }
                 // every Forest win brings the next boss closer, for everybody
                 if (op.type === 'forestFight' && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
-                if (op.type === 'museumGive') givenNow.push(op.find);
+                // the first of everybody to give a thing is named in the Hall of Firsts, and paid for it by letter
+                if (op.type === 'museumGive' && verified && await quiet(() => db.museumFirst(user, profileOf(save).name, op.find, now))) made({ type: 'museumFirst', find: op.find });
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: out.result });
             } catch (e) {
@@ -506,8 +506,6 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             if (verified && deep && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep) !== deepBefore)) {
                 await quiet(() => db.deepSet(user, { name, ...deep }));
             }
-            // the museum's Hall of Firsts: a confirmed player who gave a find nobody gave before is named under it
-            if (verified) for (const find of givenNow) await quiet(() => db.museumFirst(user, name, find, now));
             // the fisher otter at work, for everybody to see at the River (when it changed)
             if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
             await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));

@@ -41,6 +41,8 @@ AT = {
     'nature': (X1 - 44, 318), 'creatures': (X0 + 46, 380), 'equipment': (X1 - 44, 408), 'blessings': (X0 + 46, 470), 'curios': (X1 - 44, 498),
     'firsts': (X0 + 72, BOTTOM - 12), 'visitor': (X1 - 64, BOTTOM - 16), 'coinbox': (MID + 36, BOTTOM),
     'palm': (X0 + 23, BOTTOM), 'palm2': (X1 - 23, BOTTOM),
+    # (along the runner, between the ways to the cases: busts and jars on stands)
+    'bust': (MID - 34, 350), 'amphora': (MID - 34, 440), 'amphora2': (MID + 35, 375), 'bust2': (MID + 35, 465),
 }
 CASES = tuple(P.CASES)                         # the lower gallery's cases: nature, creatures, equipment, blessings, curios
 #          id         name              stands at                 faces
@@ -82,6 +84,18 @@ def firsts_board():
     paint(im, rect(27, 2, 29, 6), GOLD_L)
     paint(im, rect(26, 3, 30, 5), GOLD)
     return fit(outline(im))[0]
+
+
+def door_mat():
+    """The way out: a mat of the runner's plum, gold at its ends, a gold arrow pointing out (like the Magic room's)."""
+    im = Img(24, 12)
+    shade(im, rect(1, 1, 22, 10), A.PLU, A.PLU_L, A.PLU_D)
+    paint(im, rect(2, 2, 2, 9), GOLD_D)
+    paint(im, rect(21, 2, 21, 9), GOLD_D)
+    paint(im, rect(11, 2, 12, 5), GOLD_L)                                    # the arrow's shaft, then its head
+    for y, (a, b) in enumerate(((8, 15), (9, 14), (10, 13), (11, 12)), 6):
+        paint(im, rect(a, y, b, y), GOLD_L)
+    return outline(im, '#2e0a1a')
 
 
 def visitor():
@@ -137,7 +151,7 @@ def scene():
     strip_.paste(k0, 0, 0)
     strip_.paste(k1, k0.w, 0)
     pics['curator'] = (strip_, placed(k0, *AT['keeper']))
-    door = A.door()
+    door = door_mat()
     pics['door'] = (door, (MID - door.w // 2, ROOM[3] - door.h - 6))
     places = {}
     for pid, name, spot, face in PLACES:
@@ -157,7 +171,8 @@ def scene():
     col = A.column(BACK_FOOT - BACK_TOP + 2)
     for i, x in enumerate((X0 + 4, MID, X1 - 3)):
         props.append({'sprite': 'column', 'img': col, 'at': placed(col, x, BACK_FOOT + 4), 'size': (col.w, col.h), 'base': BACK_FOOT + 4})
-    for sprite, pic, key in (('palm', A.palm(), 'palm'), ('palm2', A.palm(True), 'palm2')):
+    for sprite, pic, key in (('palm', A.palm(), 'palm'), ('palm2', A.palm(True), 'palm2'), ('bust', P.bust(), 'bust'), ('bust', P.bust(), 'bust2'),
+                             ('amphora', P.amphora(), 'amphora'), ('amphora', P.amphora(), 'amphora2')):
         props.append({'sprite': sprite, 'img': pic, 'at': placed(pic, *AT[key]), 'size': (pic.w, pic.h), 'base': AT[key][1]})
 
     # what shows once given: each find, cut out of its tank, desk or case as it looks with that find in it

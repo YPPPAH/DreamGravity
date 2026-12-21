@@ -148,3 +148,42 @@ test('the Hall of Firsts: the first confirmed player to give a thing is named, n
     const mine = (await send('ana', [{ type: 'museumLook' }], T0 + 5000)).body.results[0].result.firsts.find((r) => r.find === id);
     assert.equal(mine.me, true, 'ana was first of the confirmed players (cy is a guest)');
 });
+
+test('a numbered card: the copy picked is the one given, if it may be', () => {
+    let s = ready();
+    s.cards = {};
+    const plain = card('ember_fox', 7), gold = card('ember_fox', 3, { m: 'gold' }), locked = card('ember_fox', 1, { lock: true });
+    for (const c of [plain, gold, locked]) s.cards[uidOf(c)] = c;
+    assert.throws(() => applyOp(s, { type: 'museumGive', find: 'ember_fox', uid: uidOf(locked) }, ctxAt(T0)), /No spare/);
+    assert.throws(() => applyOp(s, { type: 'museumGive', find: 'ember_fox', uid: 'nope#1' }, ctxAt(T0)), /not yours/);
+    s = applyOp(s, { type: 'museumGive', find: 'ember_fox', uid: uidOf(gold) }, ctxAt(T0)).save;
+    assert.ok(!s.cards[uidOf(gold)] && s.cards[uidOf(plain)]);
+});
+
+test('the first giver of a thing: paid its reward again twice, by one letter for all such gifts until claimed', async () => {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    let seeds = 200;
+    const send = (user, ops, now) => play({ user, verified: true, ops, db, now, seed: () => seeds++ });
+    const [a, b] = WING_THINGS.gems;
+    for (const u of ['ana', 'ben']) {
+        await send(u, [], T0);
+        const v = structuredClone(store.get());
+        v.saves[u].data.player.xp = playerXpFor(T.player.unlocks.museum);
+        v.saves[u].data.stacks[a] = 1;
+        v.saves[u].data.stacks[b] = 1;
+        store.set(v);
+    }
+    await send('ana', [{ type: 'museumGive', find: a }], T0 + 1000);
+    const r = await send('ana', [{ type: 'museumGive', find: b }], T0 + 2000);
+    const mine = r.body.save.letters.filter((l) => l.kind === 'museumFirst');
+    const want = (rewardOf(a).coins + rewardOf(b).coins) * T.museum.first;
+    assert.deepEqual([mine.length, mine[0].n, mine[0].coins, mine[0].finds], [1, 2, want, [a, b]]);
+    const coins = r.body.save.coins;
+    const got = await send('ana', [{ type: 'claimLetter', at: mine[0].at, kind: 'museumFirst' }], T0 + 3000);
+    assert.equal(got.body.save.coins - coins, want);
+    const late = await send('ben', [{ type: 'museumGive', find: a }], T0 + 4000);
+    assert.equal(late.body.save.letters.filter((l) => l.kind === 'museumFirst').length, 0, 'the second giver gets no such prize');
+    assert.ok((await send('ana', [{ type: 'museumFirst', find: a }], T0 + 5000)).body.results[0].error, 'a page cannot send it');
+});

@@ -90,7 +90,7 @@ function dustTab(ui, again) {
         const yes = await ui.confirm(`Turn ${chosen.size} ${chosen.size === 1 ? 'creature' : 'creatures'} into Stardust? They are gone for good.`, 'Turn them');
         if (!yes) return;
         const r = ui.act({ type: 'magicDust', uids: [...chosen] });
-        if (r) { ui.toast(`+${num(r.dust)} Stardust`); again(); }
+        if (r) again();
     }
     const el = h('div', { class: 'mg-dust' },
         h('div', { class: 'row row--wrap mg-quick' },

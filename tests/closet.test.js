@@ -119,12 +119,12 @@ test('rewards: earned by what the save shows, once, the player\'s for good', () 
     assert.deepEqual(Object.keys(EARNED_BY).sort(), Object.keys(REWARDS).sort());
     for (const [id, change] of Object.entries(done)) {
         const save = { ...structuredClone(s), ...change };
-        const { save: after, result } = op(save, { type: 'setProfile', name: 'Ana' });          // (any move at all)
+        const { save: after, result } = op(save, { type: 'setProfile', hat: null });          // (any move at all)
         assert.deepEqual([after.closet, result.earned], [[id], [id]], id);
-        assert.equal(op(after, { type: 'setProfile', name: 'Bo' }).result.earned, undefined, `${id}: once`);
+        assert.equal(op(after, { type: 'setProfile', hat: null }).result.earned, undefined, `${id}: once`);
     }
     // worn like what is bought
-    const captain = op({ ...structuredClone(s), ...done.captain }, { type: 'setProfile', name: 'Ana' }).save;
+    const captain = op({ ...structuredClone(s), ...done.captain }, { type: 'setProfile', hat: null }).save;
     assert.equal(op(captain, { type: 'setProfile', hat: 'captain' }).save.hat, 'captain');
     assert.throws(() => op(s, { type: 'setProfile', hat: 'captain' }), /not yours yet/);
     // the cat ears wait for the hidden cats: drawn, not sold, nobody's
@@ -155,4 +155,15 @@ test('outfits at the mirror: one free, more bought up to five; only of what is t
     // a save's outfits are checked: no more than its places, a broken one is an empty place
     const odd = migrate({ ...structuredClone(four), outfitSlots: 99, outfits: [{ look: 'nonsense' }, ...four.outfits.slice(1), { look: mine }, { look: mine }] });
     assert.deepEqual([odd.outfitSlots, odd.outfits.length, odd.outfits[0]], [T.clothes.outfits.most, T.clothes.outfits.most, null]);
+});
+
+test('a name is chosen once: then it is fixed, kept through a reload and a new game', () => {
+    const s = newSave(7, NOW);
+    assert.equal(s.profile, undefined);
+    const named = op(s, { type: 'setProfile', name: '  Ana  B ' }).save;
+    assert.deepEqual([named.profile.name, named.profile.fixed], ['Ana B', true]);
+    assert.throws(() => op(named, { type: 'setProfile', name: 'Bo' }), /already chosen/);
+    const look = op(named, { type: 'setProfile', look: writeLook(readLook(profileOf(named).look)) }).save;
+    assert.equal(look.profile.fixed, true, 'a new look keeps the name fixed');
+    assert.equal(migrate(JSON.parse(JSON.stringify(named))).profile.fixed, true);
 });

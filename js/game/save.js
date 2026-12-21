@@ -29,7 +29,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon'];
+export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
@@ -550,7 +550,7 @@ export function validate(save) {
         let ok = isObj(save.profile) && isLook(save.profile.look);
         try { ok = ok && cleanName(save.profile.name) === save.profile.name; } catch { ok = false; }
         // (what of the clothes shop's is not the player's comes off)
-        if (ok) save.profile = { name: save.profile.name, look: ownLook(save, save.profile.look) };
+        if (ok) save.profile = { name: save.profile.name, look: ownLook(save, save.profile.look), ...(save.profile.fixed === true ? { fixed: true } : {}) };
         else delete save.profile;
     }
     if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');

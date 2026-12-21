@@ -15,7 +15,7 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
-import { wingOf, given as museumHas, isItem, thingName, rewardOf, spareCopy, wishOf, boxCoins } from './museum.js';
+import { wingOf, given as museumHas, isItem, thingName, rewardOf, spareCopy, isSpare, wishOf, boxCoins } from './museum.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -1462,8 +1462,13 @@ function run(s, op, ctx) {
         // the name and the cloak other players see: either or both may be given
         case 'setProfile': {
             const { name, look } = profileOf(s);
-            const next = { name, look };
-            if (op.name !== undefined) next.name = cleanName(op.name);
+            const next = { name, look, ...(s.profile?.fixed ? { fixed: true } : {}) };
+            // a name is chosen once (the page asks for it, saying so): then it is the player's for good
+            if (op.name !== undefined) {
+                if (next.fixed) throw new Error('Your name is already chosen. Write to us to change it.');
+                next.name = cleanName(op.name);
+                next.fixed = true;
+            }
             if (op.look !== undefined) {
                 if (!isLook(op.look)) throw new Error('There is no such look.');
                 const parts = readLook(op.look);
@@ -1588,8 +1593,10 @@ function run(s, op, ctx) {
             } else if (isStack(id)) takeStack(s, id);
             else {
                 noBattle(s);
-                const card = spareCopy(s, id, busyUids(s));
-                if (!card) throw new Error(`No spare ${thingName(id)}: one that is locked, in a team, out on an expedition or with stars is kept.`);
+                // (the copy the player picked, `uid`; else the plainest spare one)
+                const card = op.uid != null ? (typeof op.uid === 'string' && Object.hasOwn(s.cards, op.uid) ? s.cards[op.uid] : null) : spareCopy(s, id, busyUids(s));
+                if (op.uid != null && (!card || card.id !== id)) throw new Error('That card is not yours.');
+                if (!card || !isSpare(card, busyUids(s))) throw new Error(`No spare ${thingName(id)}: one that is locked, in a team, out on an expedition or with stars is kept.`);
                 delete s.cards[uidOf(card)];
             }
             s.museum.given = [...s.museum.given, id];
@@ -1598,6 +1605,20 @@ function run(s, op, ctx) {
             s.coins += r.coins;
             s.dust += r.dust;
             return { find: id, coins: r.coins, dust: r.dust };
+        }
+        // (made by the server only: the player was the first of everybody to give `find` (the Hall of Firsts). Its prize
+        // comes by letter, one letter for all such gifts until it is claimed.)
+        case 'museumFirst': {
+            const id = op.find;
+            if (typeof id !== 'string' || !wingOf(id) || !museumHas(s, id)) throw new Error('The museum does not have that from you.');
+            const r = rewardOf(id), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;
+            const open = (s.letters || []).findIndex((l) => l.kind === 'museumFirst' && l.held);
+            if (open < 0) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'museumFirst', finds: [id], n: 1, coins, dust, read: false, held: true }]);
+            else {
+                const l = s.letters[open];
+                s.letters = s.letters.map((x, i) => (i !== open ? x : { ...l, finds: [...l.finds, id].slice(-T.museum.firstNames), n: l.n + 1, coins: l.coins + coins, dust: l.dust + dust, read: false }));
+            }
+            return { find: id, coins, dust };
         }
         // The visitor's find of the day (the same for everybody): one given to them, for coins and a little Stardust.
         case 'museumWish': {

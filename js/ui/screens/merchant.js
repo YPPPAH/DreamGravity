@@ -130,8 +130,8 @@ export function merchantScreen(ui) {
         const done = r.times || 1;
         if (got.length) { showGot(got); return; }
         const x = done > 1 ? ` x${done}` : '';
-        ui.toast(get.coins ? `+${num(get.coins * done)} coins.`
-            : get.mystery ? `${packs.length > 1 ? `They were: ${packs.map((p) => T.packs[p].name).join(', ')}` : `It was a ${T.packs[packs[0]].name}!`} In the chest.`
+        if (get.coins) return;                    // (the coins show under the top bar's money: js/ui/purse.js)
+        ui.toast(get.mystery ? `${packs.length > 1 ? `They were: ${packs.map((p) => T.packs[p].name).join(', ')}` : `It was a ${T.packs[packs[0]].name}!`} In the chest.`
             : get.bait ? `${gotName(get)}${x}: in your tackle at the Lake.`
             : get.item ? `${gotName(get)}${x}: use it from the chest, under Items.` : `${gotName(get)}${x}: it is in the chest.`);
     }

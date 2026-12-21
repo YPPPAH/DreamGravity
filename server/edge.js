@@ -176,7 +176,9 @@ function database(admin) {
         },
         // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
         async museumFirst(user, name, find, at) {
-            must(await admin.from('museum_firsts').upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: 'find', ignoreDuplicates: true }));
+            // (rows come back only for what was put in: none when somebody had given it first)
+            const rows = must(await admin.from('museum_firsts').upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: 'find', ignoreDuplicates: true }).select('find'));
+            return rows.length > 0;
         },
         async museumFirsts() {
             const rows = must(await admin.from('museum_firsts').select('find, user_id, name, at_ms').limit(500));
