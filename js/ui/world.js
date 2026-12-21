@@ -218,9 +218,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         places[id] = { ...p, id, btn, img, label, over: p.label, mark, named, status };       // `over`: where a plate sits over the place
     }
     const shakeable = new Map();         // 'kind:x,y' (its foot) -> { el, at, size }: the props that can be shaken (js/ui/forage.js)
+    const whens = [];                    // [{ el, when }]: props shown only while their `when` is on (setWhen: the museum's finds)
     for (const p of S.props) {
         const el = thing('span', `prop ${p.frames > 1 ? 'strip' : ''}`.trim(), p.at, p.size, p.base, { 'aria-hidden': 'true' });
-        el.append(picture(art(p.sprite), p.frames, p.ms));
+        if (p.when) {                    // (its picture is fetched only once it shows: a room may have a hundred of them)
+            el.hidden = true;
+            whens.push({ el, when: p.when, src: art(p.sprite), frames: p.frames, ms: p.ms });
+        } else el.append(picture(art(p.sprite), p.frames, p.ms));
         things.append(el);
         if (p.shake) shakeable.set(`${p.shake}:${p.at[0] + Math.floor(p.size[0] / 2)},${p.base}`, { el, at: p.at, size: p.size });
     }
@@ -1691,6 +1695,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         setRing,
         setNotes,
+        /** The props with a `when` that show: a Set of their keys (the others are hidden). */
+        setWhen(keys) {
+            for (const w of whens) {
+                const on = keys.has(w.when);
+                if (on && !w.el.firstChild) w.el.append(picture(w.src, w.frames, w.ms));
+                w.el.hidden = !on;
+            }
+        },
         /** The notes pinned now and whether each shows: { id: shown } (tests). */
         get notes() { return Object.fromEntries([...notes].map(([id, n]) => [id, !n.el.hidden])); },
         setCreatures,

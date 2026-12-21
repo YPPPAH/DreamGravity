@@ -9,6 +9,7 @@ import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
 import { newPets, cleanPets } from './pets.js';
+import { newMuseum, FINDS } from './museum.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -81,6 +82,7 @@ export function newSave(seed, now) {
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
         deep: newDeep(),                 // the Cave's weekly Deep (js/game/deep.js)
+        museum: newMuseum(),             // the museum on the Plaza: what was given (js/game/museum.js)
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
@@ -439,6 +441,15 @@ export function validate(save) {
             first: d.first === true, podium: d.podium === true || d.first === true,
         };
         if (!save.deep.week) { save.deep.cleared = 0; save.deep.at = 0; }
+    }
+    // the museum (js/game/museum.js): finds given once each, the day the visitor was last given one, when the box was emptied
+    {
+        const m = isObj(save.museum) ? save.museum : {};
+        save.museum = {
+            given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => FINDS.includes(id)),
+            wish: typeof m.wish === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.wish) ? m.wish : '',
+            box: Number.isFinite(m.box) && m.box >= 0 ? m.box : 0,
+        };
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust; and the packs bought at the

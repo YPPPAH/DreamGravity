@@ -688,6 +688,18 @@ revoke all on function public.deep_prizes_due(uuid, text) from public, anon, aut
 grant execute on function public.deep_prizes_due(uuid, text) to service_role;
 
 
+-- The museum's Hall of Firsts (js/game/museum.js): the first player of all to give each find (a fish, a stone, a
+-- gem) to their museum. Written and read only by the "play" function; a find's first row is never replaced.
+create table if not exists public.museum_firsts (
+    find    text primary key check (char_length(find) <= 40),
+    user_id uuid references auth.users (id) on delete set null,
+    name    text not null check (char_length(name) <= 40),
+    at_ms   bigint not null
+);
+alter table public.museum_firsts enable row level security;
+revoke all on public.museum_firsts from anon, authenticated;
+grant select, insert, update, delete on public.museum_firsts to service_role;
+
 -- The Market in the Plaza (js/game/trade.js): the Auction House (numbered cards, each on its own: bought now,
 -- or in an auction) and the Bazaar (materials and fish: an order book). Written and read only by the "play"
 -- function. What reaches a player who was not there waits in market_owed until they come.

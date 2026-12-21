@@ -29,6 +29,7 @@ import { createPetCare } from './petcare.js';
 import { createPetShop, isPetThing, PETSHOP_ROOMS } from './petshop.js';
 import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
 import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
+import { createMuseum, isMuseumThing, MUSEUM_ROOMS } from './museum.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
@@ -347,6 +348,7 @@ function start(save, backend) {
             else if (PETSHOP_ROOMS.includes(sceneId) && petShop.visit(id)) { if (!isPetThing(id) || hasNote(id)) firstVisit(id); }    // (the pet shop: the same)
             else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id) || hasNote(id)) firstVisit(id); }    // (the blacksmith: the same)
             else if (JEWELER_ROOMS.includes(sceneId) && jeweler.visit(id)) { if (!isJewelThing(id) || hasNote(id)) firstVisit(id); }  // (the jeweler: the same)
+            else if (MUSEUM_ROOMS.includes(sceneId) && museum.visit(id)) { if (!isMuseumThing(id) || hasNote(id)) firstVisit(id); }  // (the museum: the same)
             else ui.go(id);
             if (pointed?.id === id) unpoint();
         },
@@ -410,6 +412,7 @@ function start(save, backend) {
             petShop.setHere(PETSHOP_ROOMS.includes(id));
             smithy.setHere(SMITHY_ROOMS.includes(id));
             jeweler.setHere(JEWELER_ROOMS.includes(id));
+            museum.setHere(MUSEUM_ROOMS.includes(id));
             lakeFish.setHere(id === 'lake');
             lakeLife.setHere(id === 'lake');
             riverLife.setHere(id === 'river');
@@ -453,6 +456,7 @@ function start(save, backend) {
     const petShop = createPetShop({ ui, store, world: () => world, onChange: shopChanged });
     const smithy = createSmithy({ ui, store, world: () => world, onChange: shopChanged });
     const jeweler = createJeweler({ ui, store, world: () => world, onChange: shopChanged });
+    const museum = createMuseum({ ui, store, world: () => world, onChange: shopChanged });
     const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
@@ -522,6 +526,7 @@ function start(save, backend) {
     petShop.setHere(PETSHOP_ROOMS.includes(sceneId));
     smithy.setHere(SMITHY_ROOMS.includes(sceneId));
     jeweler.setHere(JEWELER_ROOMS.includes(sceneId));
+    museum.setHere(MUSEUM_ROOMS.includes(sceneId));
     // the River's water running by, for the eye only
     const riverLife = createRiverLife({ world: () => world });
     riverLife.setHere(sceneId === 'river');
@@ -679,6 +684,7 @@ function start(save, backend) {
         clothes.refresh();
         petShop.refresh();
         jeweler.refresh();
+        museum.refresh();
         lakeFish.refresh();
         riverFish.refresh();
         riverThings.refresh();

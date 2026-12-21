@@ -49,7 +49,7 @@ export function openMenu(x, y, items, label = 'Player') {
     addEventListener('blur', closeMenu, { signal: off.signal });
 }
 
-export const placeName = (id) => (id === 'library' ? 'the Library' : id === 'casino' || id === 'casinoup' ? 'the Casino' : id === 'cave' ? 'the Cave' : id === 'clothes' || id === 'clothesback' ? 'the Clothes shop' : id === 'petshop' ? 'the Pet shop' : id === 'smithy' ? 'the Blacksmith' : id === 'jeweler' ? 'the Jeweler' : id === 'magicroom' ? 'the Magic shop' : `the ${WORLDMAP.places[id]?.name || id}`);
+export const placeName = (id) => (id === 'library' ? 'the Library' : id === 'casino' || id === 'casinoup' ? 'the Casino' : id === 'cave' ? 'the Cave' : id === 'clothes' || id === 'clothesback' ? 'the Clothes shop' : id === 'petshop' ? 'the Pet shop' : id === 'smithy' ? 'the Blacksmith' : id === 'jeweler' ? 'the Jeweler' : id === 'magicroom' ? 'the Magic shop' : id === 'museum' ? 'the Museum' : `the ${WORLDMAP.places[id]?.name || id}`);
 const since = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 /** A card of theirs keeps the card itself, for its sheet on a right click (js/ui/cardmenu.js). */
 const looked = (el, card, links = null) => { el.look = { card, links }; el.classList.add('has-look'); return el; };

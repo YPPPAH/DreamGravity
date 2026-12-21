@@ -443,6 +443,8 @@ def main():
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
     import magicroom
     room += '; ' + magicroom.build(ROOT, SHEETS)       # the Magic shop's inside: its pictures and js/data/magicroom.js
+    import museum
+    room += '; ' + museum.build(ROOT, SHEETS)          # the museum's inside: its pictures and js/data/museum.js
     import casinoroom
     hall = casinoroom.build(ROOT, SHEETS)              # the casino's inside: its pictures and js/data/casino.js
     import casinoup

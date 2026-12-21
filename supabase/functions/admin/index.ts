@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d3bae11255c6eee43ced8b0279e9b249317120a86974399190e0a105fbc13c4d","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"2b612401d49da3da8eacb9da8bd04eadd2f4383b4b7a2530bd9e08492a0df88a","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -610,6 +610,23 @@ var prizes = {
   weekly: [{ from: 4.4, to: 5.2 }, { from: 3.4, to: 4.6 }, { from: 2.4, to: 3.6 }]
 };
 
+// js/data/tuning/museum.js
+var museum = {
+  // Stardust for each find given, by its rarity: three times a spare creature's at the Magic shop (T.magic.dust)
+  dust: { junk: 2, common: 3, basic: 6, uncommon: 12, rare: 24, superior: 48, epic: 96 },
+  boneEvery: 10,
+  // the dragon gets a bone for every ten finds given (8 bones),
+  bones: ["beginner", "beginner", "beginner", "advanced", "advanced", "advanced", "advanced", "epic"],
+  // and each its pack
+  wingDust: 300,
+  // Stardust for a wing given whole (the Lake's fish, the River's, the stones, the gems)
+  // the visitor wants one find a day, the same for everybody (of these rarities); given (it does not go in the
+  // museum), it pays this
+  wish: { rarities: ["junk", "common", "uncommon"], coins: 300, dust: 10 },
+  // visitors leave coins in the box by the door: this many an hour for each find given, kept for this many hours at most
+  box: { perFind: 1, hours: 24 }
+};
+
 // js/data/tuning/jeweler.js
 var jeweler = {
   polish: {
@@ -864,6 +881,7 @@ var T = {
   magic,
   deep,
   prizes,
+  museum,
   advent,
   stage: {
     start: 0.88,
@@ -944,7 +962,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,

@@ -43,6 +43,7 @@ import { standInfo } from './clothes.js';
 import { petShopInfo } from './petshop.js';
 import { smithInfo } from './smithy.js';
 import { jewelInfo } from './jeweler.js';
+import { museumInfo } from './museum.js';
 import { featureOn } from '../data/features.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
@@ -151,7 +152,7 @@ export function worldInfo(save) {
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
         library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: SOON,
-        museum: SOON,
+        ...museumInfo(save),             // (the museum, and what is inside it)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)

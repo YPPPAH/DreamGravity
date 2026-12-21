@@ -387,7 +387,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | museum:is-shut:LV 10 Museum | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the Shop sells the Starter Pack only, ten to a player (the better packs come from playing)
@@ -409,7 +409,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -1204,9 +1204,19 @@ async function walk(name) {
     await dg('__dg.world.visit("door")');
     await page.waitForFunction(() => window.__dg.ui.scene === 'plaza', null, { timeout: 8000 }).catch(() => check(false, 'the door should lead back to the Plaza'));
     await toastGone().catch(() => {});
-    await dg('__dg.world.visit("museum")');
+    // the museum: a room inside, finds given at its things (js/ui/museum.js)
     check(/\/museum(-snow)?\.png$/.test(await page.locator('.place[data-place="museum"] img').getAttribute('src')), 'the museum should stand as itself, not behind a building site');
-    await page.getByText('Museum: closed for now.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the museum should say it is closed when walked to'));
+    await dg('__dg.world.visit("museum")');
+    await page.waitForFunction(() => window.__dg.ui.scene === 'museum', null, { timeout: 8000 }).catch(() => check(false, 'the museum should be walked into, a room'));
+    await page.waitForTimeout(400);
+    await shot('museum');
+    { const broken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'))); check(!broken.length, `every picture of the museum should load (${broken.join(', ')})`); }
+    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'coin_box,curator,door,dragon,gem_case,hall_firsts,lake_tank,river_tank,stone_desk,visitor', 'the museum should have its things');
+    await dg('__dg.world.visit("curator")');
+    await page.waitForSelector('.tailor.mu', { timeout: 8000 }).catch(() => check(false, 'the curator should open her panel'));
+    await page.waitForFunction(() => !('curator' in window.__dg.world.notes), null, { timeout: 5000 }).catch(() => check(false, 'the curator used, her note should go'));
+    await dg('__dg.world.visit("door")');
+    await page.waitForFunction(() => window.__dg.ui.scene === 'plaza', null, { timeout: 8000 }).catch(() => check(false, 'the museum\'s door should lead back to the Plaza'));
     await toastGone().catch(() => {});
     await dg('__dg.world.visit("casino")');
     await page.getByText('Casino: opens at level 20.').waitFor({ timeout: 8000 }).catch(() => check(false, 'the casino should say the level it opens at when walked to before it'));

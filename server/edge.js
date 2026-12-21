@@ -174,6 +174,14 @@ function database(admin) {
         async deepPrizes(user, week) {
             return must(await admin.rpc('deep_prizes_due', { p_user: user, p_week: week }));
         },
+        // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
+        async museumFirst(user, name, find, at) {
+            must(await admin.from('museum_firsts').upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: 'find', ignoreDuplicates: true }));
+        },
+        async museumFirsts() {
+            const rows = must(await admin.from('museum_firsts').select('find, user_id, name, at_ms').limit(500));
+            return rows.map((r) => ({ find: r.find, user: r.user_id, name: r.name, at: Number(r.at_ms) }));
+        },
         // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
         async tradeAdd(l) {
             const rows = must(await admin.from('market_listings').insert({ seller: l.seller, name: l.name, count: l.count, n: l.card.n, card: l.card, card_id: l.id, kind: l.kind, rarity: l.rarity,

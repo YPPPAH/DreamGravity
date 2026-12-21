@@ -15,6 +15,7 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
+import { wingOf, given as museumHas, bonesOf, findDust, wingDone, wishOf, boxCoins } from './museum.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -1570,6 +1571,49 @@ function run(s, op, ctx) {
             delete s.cards[op.uid];
             addCards(s, got.map((id) => ({ id })), ctx.now);
             return { uid: op.uid, item: card.id, hits, got };
+        }
+        // ---- the museum on the Plaza (js/game/museum.js; its numbers: js/data/tuning/museum.js)
+        // One of a find given for good: Stardust by its rarity; every tenth a bone of the dragon and its pack; a
+        // whole wing more Stardust. (The Hall of Firsts is the server's: server/play.js.)
+        case 'museumGive': {
+            if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
+            const id = op.find, wing = wingOf(id);
+            if (!wing) throw new Error('The museum does not take that.');
+            if (museumHas(s, id)) throw new Error(`${CARDS[id].name} is in your museum already.`);
+            takeStack(s, id);
+            const before = bonesOf(s);
+            s.museum.given = [...s.museum.given, id];
+            if (!s.museum.box) s.museum.box = ctx.now;          // (visitors start leaving coins once there is something to see)
+            const out = { find: id, dust: findDust(id), packs: {} };
+            for (let b = before; b < bonesOf(s); b++) {
+                const pack = T.museum.bones[b];
+                s.packs[pack] = (s.packs[pack] || 0) + 1;
+                out.packs[pack] = (out.packs[pack] || 0) + 1;
+                out.bone = b + 1;
+            }
+            if (wingDone(s, wing)) { out.dust += T.museum.wingDust; out.wing = wing; }
+            s.dust += out.dust;
+            return out;
+        }
+        // The visitor's find of the day (the same for everybody): one given to them, for coins and a little Stardust.
+        case 'museumWish': {
+            if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
+            if (s.museum.wish === ctx.dateKey) throw new Error('The visitor has had a find from you today. Come back tomorrow.');
+            const id = wishOf(ctx.dateKey);
+            takeStack(s, id);
+            s.museum.wish = ctx.dateKey;
+            s.coins += T.museum.wish.coins;
+            s.dust += T.museum.wish.dust;
+            return { find: id, coins: T.museum.wish.coins, dust: T.museum.wish.dust };
+        }
+        // The coin box by the door emptied.
+        case 'museumBox': {
+            if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
+            const coins = boxCoins(s, ctx.now);
+            if (!coins) throw new Error('The box is empty. Visitors leave coins for every find on show.');
+            s.coins += coins;
+            s.museum.box = ctx.now;
+            return { coins };
         }
         // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
         // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with

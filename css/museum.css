@@ -1,0 +1,46 @@
+/* The museum's panels (js/ui/museum.js): a wing's finds, the curator, the dragon, the Hall of Firsts, the visitor, the coin box. */
+.thing.prop[hidden] { display: none; }              /* (a find not given yet: world.setWhen) */
+.tailor.mu { display: block; width: min(100% - 28px, 640px); max-height: calc(100% - 40px); overflow-y: auto; padding: 12px 14px; font: 600 15px/1.45 var(--read); }
+.mu .btn, .mu-head b { font-family: var(--pixel); font-weight: 700; }
+.mu-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.mu-head b { color: #ffe07a; font-size: 16px; }
+.mu-head span { color: #d8d0e8; white-space: nowrap; }
+.mu--hall .mu-head { flex-direction: column; align-items: flex-start; gap: 0; }
+.mu--hall .mu-head span { white-space: normal; }
+.mu-head img { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixelated; }
+.mu-soft { margin: 0 0 8px; color: #b8b0c8; }
+.mu-all { margin: 0 0 10px; }
+.mu-art { width: 48px; height: 36px; image-rendering: pixelated; object-fit: contain; }
+.mu-art--small { width: 32px; height: 24px; }
+.mu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.mu-find { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: #232843; box-shadow: 0 0 0 2px #0d0f1f; text-align: center; }
+.mu-find b { font-size: 12px; line-height: 1.2; }
+.mu-find i { font-style: normal; font-size: 12px; color: #9fe07a; }
+.mu-find.is-missing img { filter: grayscale(1) brightness(.6) opacity(.35); }
+.mu-find.is-missing b, .mu-find.is-missing i { color: #8a84a0; }
+.mu-find.is-ready { box-shadow: 0 0 0 2px #0d0f1f, 0 0 0 4px #e6b84a; }
+.mu-give { padding: 2px 8px; font-size: 12px; }
+.mu-dust { white-space: nowrap; }
+.mu-pay { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 700; color: #ffe07a; }
+.mu-pay .ico { display: inline-block; }
+.mu .dust-ico { width: 14px; height: 14px; vertical-align: -2px; }
+.mu-rows { list-style: none; margin: 8px 0 10px; padding: 0; }
+.mu-row { display: grid; grid-template-columns: 7em minmax(0, 1fr) 3.5em; gap: 8px; align-items: center; }
+.mu-row + .mu-row { margin-top: 4px; }
+.mu-row i { font-style: normal; text-align: right; }
+.mu-bar { height: 10px; background: linear-gradient(90deg, #6ad0a0 calc(var(--p) * 100%), #1a1e33 0); box-shadow: 0 0 0 2px #0d0f1f; }
+.mu-bones { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mu-bones li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: #b8b0c8; opacity: .55; }
+.mu-bones li.is-done { opacity: 1; color: #9fe07a; }
+.mu-pack { width: 30px; height: 39px; image-rendering: pixelated; }
+.mu-hall + .mu-hall { margin-top: 8px; }
+.mu-hall-wing { display: block; color: #ffe07a; font-family: var(--pixel); margin-bottom: 2px; }
+.mu-hall ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; }
+.mu-hall li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: 13px; }
+.mu-hall li i { font-style: normal; color: #e8e0f8; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-hall li.is-none i { color: #6a6680; }
+.mu-hall li.is-me i { color: #9fe07a; }
+.mu-wish { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
+.mu-wish > span:not(.mu-pay) { display: flex; flex-direction: column; flex: 1; min-width: 8em; }
+.mu-wish i { font-style: normal; color: #b8b0c8; }
+.mu-pay img { width: 14px; height: 14px; vertical-align: -2px; image-rendering: pixelated; }

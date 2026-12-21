@@ -24,7 +24,7 @@ export function memoryDb(store) {
     const owe = (db, user, row) => {
         db.owed.push({ id: (db.owed.at(-1)?.id || 0) + 1, user, coins: 0, cards: [], count: 1, listing: null, back: false, n: null, state: 'open', ...row });
     };
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, deep: {}, deepPrizes: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, deep: {}, deepPrizes: {}, firsts: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, ...(store.get() || {}) });
     const api = {
         async lock(user, now, fresh) {
             const db = read();
@@ -330,6 +330,16 @@ export function memoryDb(store) {
             const from = new Date(Date.parse(week) - 35 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
                 .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place, of]) => ({ week: d.won, place, of: of ?? null })));
+        },
+        // the museum's Hall of Firsts (js/game/museum.js): who gave each find first ({ find: { user, name, at } })
+        async museumFirst(user, name, find, at) {
+            const db = read();
+            if (db.firsts[find]) return;
+            db.firsts[find] = { user, name, at };
+            store.set(db);
+        },
+        async museumFirsts() {
+            return Object.entries(read().firsts).map(([find, r]) => ({ find, ...r }));
         },
         // ---- the Market (as the real one: tools/supabase/schema.sql market_listings, market_orders, market_owed,
         // market_sales). A listing (the Auction House): { id, seller, name, count, card, kind, rarity, price, auction,

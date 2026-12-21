@@ -102,6 +102,7 @@ const MOVES = {
     upgrade: ['uid', 'charm', 'at'],
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
+    museumGive: ['find'], museumWish: [], museumBox: [],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -305,6 +306,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
         const deepBefore = JSON.stringify(deepRow(save, now));
         const otterBefore = JSON.stringify(otterRow(save, now));
+        const givenNow = [];                     // (finds given to the museum in this request: for the Hall of Firsts)
         const results = [];
         // A move the page numbered (`page`, `seq`: js/ui/store.js) is done once: a page that never got the answer
         // sends it again, and it is then only answered.
@@ -460,6 +462,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                 }
                 // every Forest win brings the next boss closer, for everybody
                 if (op.type === 'forestFight' && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
+                if (op.type === 'museumGive') givenNow.push(op.find);
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: out.result });
             } catch (e) {
@@ -502,6 +505,8 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             if (verified && deep && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep) !== deepBefore)) {
                 await quiet(() => db.deepSet(user, { name, ...deep }));
             }
+            // the museum's Hall of Firsts: a confirmed player who gave a find nobody gave before is named under it
+            if (verified) for (const find of givenNow) await quiet(() => db.museumFirst(user, name, find, now));
             // the fisher otter at work, for everybody to see at the River (when it changed)
             if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
             await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
@@ -526,7 +531,7 @@ const SEATS_KEPT = 12;                   // (pages taken over from, remembered: 
 const ELSEWHERE = 'Your game goes on on another device.';
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
+const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
     'pollLook', 'pollVote', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -556,6 +561,10 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         case 'deepLook': {                  // (the Deep's leaderboard: this week's)
             const top = await quiet(() => db.deepTop(user, T.deep.top, weekKey(now)));
             return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
+        }
+        case 'museumLook': {                // (the museum's Hall of Firsts: who gave each find first, of everybody)
+            const rows = await quiet(() => db.museumFirsts());
+            return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: 'The Hall of Firsts cannot be read now. Try again later.' };
         }
         case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)
             await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online)

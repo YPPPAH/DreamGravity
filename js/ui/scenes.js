@@ -12,6 +12,7 @@ import { PETSHOP } from '../data/petshop.js';
 import { SMITHY } from '../data/smithy.js';
 import { JEWELER } from '../data/jeweler.js';
 import { MAGICROOM } from '../data/magicroom.js';
+import { MUSEUM } from '../data/museum.js';
 import { CAVE } from '../data/cave.js';
 import { FOREST } from '../data/forest-scene.js';
 import { LAKE } from '../data/lake.js';
@@ -55,7 +56,7 @@ const DEEP = {
     },
     props: CAVE.props.filter((p) => p.sprite !== 'sign' && p.sprite !== 'runes'),      // (no Daily Hunt circle: there is no hunt down here)
 };
-export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, deep: DEEP, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER) }).map(([id, scene]) => [id, framed(scene)]));
+export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, deep: DEEP, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, museum: MUSEUM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER) }).map(([id, scene]) => [id, framed(scene)]));
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 // (a room inside another, left straight from: comes out where its way in is; the Deep is inside the Cave)
 const INSIDE = { deep: 'cave' };
@@ -63,7 +64,7 @@ export const arrival = (scene, from) => Object.values(scene.places).find((p) => 
     || (INSIDE[from] && Object.values(scene.places).find((p) => p.to === INSIDE[from])?.spot) || scene.spawn;
 export const HOME = 'outpost';
 /** The rooms: no snow falls there, and it never gets dark. */
-export const INDOORS = ['library', 'cave', 'deep', 'casino', 'casinoup', 'clothes', 'clothesback', 'petshop', 'smithy', 'jeweler', 'magicroom'];
+export const INDOORS = ['library', 'cave', 'deep', 'casino', 'casinoup', 'clothes', 'clothesback', 'petshop', 'smithy', 'jeweler', 'magicroom', 'museum'];
 /** Room for the largest of them: where a player can be, [width, height]. */
 export const WORLD_SIZE = [0, 1].map((i) => Math.max(...Object.values(SCENES).map((s) => s.size[i])));
 /** The picture of something in a scene. */
