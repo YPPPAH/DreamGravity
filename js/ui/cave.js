@@ -10,11 +10,13 @@
 import { T } from '../data/tuning.js';
 import { CAVE } from '../data/cave.js';
 import { stageInfo, stageEnemies, dailyEnemies } from '../game/stages.js';
+import { weekKey, deepNow, deepEnemies, deepInfo } from '../game/deep.js';
+import { isOpen, unlockLevel } from '../game/player.js';
 import { squadUnits } from '../game/ops.js';
 import { creatureText } from '../game/describe.js';
 import { CARDS } from '../data/cards.js';
 import { h, button, icon, num, pix } from './dom.js';
-import { dateKey } from './platform.js';
+import { dateKey, now } from './platform.js';
 import { runBattle } from './screens/battle.js';
 
 const A = CAVE.arena;
@@ -24,7 +26,7 @@ const FOCUS = [A.at[0] - 64, A.foes[1][1] - 52, A.at[0] + 64, A.hero[1] + 8];
 
 /** `world()`: the world on screen now; `scene()`: its id; `travel(id)`: goes there; `lobby`: the others. */
 export function createCave({ store, ui, world, scene, travel, lobby }) {
-    let here = false;
+    let here = null;                     // the room the player is in: 'cave', 'deep' (the weekly Deep, drawn as the Cave is), or null
     let fighting = false;
 
     const save = () => store.save;
@@ -32,9 +34,13 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
     const next = () => stageInfo(save().progress.cleared + 1);
     const huntOpen = () => !(save().daily.date === dateKey() && save().daily.done);
 
-    /** The monsters waiting: the next stage's at the back of the arena, today's hunt in its circle. */
+    /** The Deep's next stage this week. */
+    const deepNext = () => deepInfo(deepNow(save(), weekKey(now())).cleared + 1);
+
+    /** The monsters waiting: the next stage's at the back of the arena, today's hunt in its circle (in the Deep: the week's next stage). */
     function draw() {
         if (!here) return;
+        if (here === 'deep') { drawDeep(); return; }
         const list = [];
         if (!fighting) {
             stageEnemies(next().n).forEach((u, slot) => {
@@ -55,6 +61,18 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
             { key: 'hunt', at: CAVE.words.hunt, head: 'Daily', text: 'Hunt', cls: `world-words--sign ${huntOpen() ? '' : 'is-done'}`.trim() },
             // today's hunt won: a stamp across the sign until it comes back at midnight
             ...(huntOpen() ? [] : [{ key: 'huntDone', at: CAVE.words.hunt, text: 'Done', cls: 'world-words--stamp' }]),
+        ]);
+    }
+
+    /** The Deep's room: this week's next stage in the arena, its number in the middle, the sign of the board. */
+    function drawDeep() {
+        const n = deepNext().n;
+        const list = fighting ? [] : deepEnemies(weekKey(now()), n).flatMap((u, slot) => (u
+            ? [{ unit: u, key: `deep.${slot}`, cardId: u.cardId, x: A.foes[slot][0], y: A.foes[slot][1], level: u.level, big: !!u.elder, stats: [u.maxHp, u.dmg] }] : []));
+        world().setCreatures(list, () => fight('deep'), (key) => monster(list.find((c) => c.key === key)?.unit));
+        world().setWords([
+            ...(fighting ? [] : [{ key: 'stage', at: CAVE.words.stage, head: deepInfo(n).boss ? 'Boss' : 'Deep', text: num(n) }]),
+            { key: 'hunt', at: CAVE.words.hunt, head: 'This', text: 'Week', cls: 'world-words--sign' },
         ]);
     }
 
@@ -79,6 +97,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         if (fighting) return;
         if (!hasSquad()) { ui.toast('Your squad is empty: build one at the chest.'); return; }
         if (mode === 'daily' && !huntOpen()) { ui.toast('You won today\'s hunt. A new one starts at midnight.'); return; }
+        if (mode === 'deep' && !isOpen(save(), 'deep')) { ui.toast(`The Deep opens at level ${unlockLevel('deep')}.`); return; }
         start({ type: 'startBattle', mode });
     }
 
@@ -100,7 +119,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         }
     }
     /** The fight the player chose at the end of one (`then`: 'next' or 'retry'), or null. */
-    const again = (then, b) => (then === 'next' ? { type: 'startBattle', mode: 'trail' }
+    const again = (then, b) => (then === 'next' ? { type: 'startBattle', mode: b.mode === 'deep' ? 'deep' : 'trail' }
         : then === 'retry' ? { type: 'startBattle', mode: b.mode, ...(b.mode === 'trail' ? { stage: b.stage } : {}) } : null);
 
     /**
@@ -111,7 +130,8 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         if (fighting || !save().battle) return null;
         const b = save().battle;
         let then = null;
-        if (scene() !== 'cave') travel('cave');
+        const room = b.mode === 'deep' ? 'deep' : 'cave';      // (the Deep's fights in its own room)
+        if (scene() !== room) travel(room);
         ui.go(null);                             // (a menu over the world closes: the fight is on the map)
         fighting = true;
         const w = world();
@@ -140,8 +160,8 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
 
     return {
         /** The player came into the Cave (or left it, with false). */
-        setHere(on) {
-            here = !!on;
+        setHere(scene) {
+            here = scene === 'cave' || scene === 'deep' ? scene : null;
             if (here) draw();
         },
         /** The save changed: the next stage, or the hunt won. */

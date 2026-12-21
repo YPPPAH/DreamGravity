@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"248ab90b1be5a4a02d3bb8bed8d58a1869e627a32ef0a53a5f43d5b09c35507e","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"96c925c6f047523792a1c1a49f412ba59ce208914ec424432498dded14844dbc","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -575,6 +575,27 @@ var magic = {
   // creatures turned into Stardust at once
 };
 
+// js/data/tuning/deep.js
+var deep = {
+  from: 10,
+  // stage 1 of the Deep is as strong as this stage of the Trail,
+  step: 4,
+  // and each stage more as many Trail stages more
+  bossEvery: 5,
+  // every 5th stage is the family's Elder, alone
+  rarities: ["common", "basic", "uncommon"],
+  // the monsters it picks from (of the week's family)
+  dust: 2,
+  // Stardust a stage gives the first time it is cleared that week,
+  bossDust: 10,
+  // and a boss stage
+  top: 10,
+  // rows shown on its leaderboard
+  // the first three of a week (deepest stage, then who got there first) get a prize by letter when the next one
+  // starts, and a badge for good (js/game/sheet.js)
+  prizes: [{ dust: 300, packs: { mutated_epic: 1 } }, { dust: 150, packs: { mutated_advanced: 1 } }, { dust: 75, packs: { epic: 1 } }]
+};
+
 // js/data/tuning/jeweler.js
 var jeweler = {
   polish: {
@@ -827,6 +848,7 @@ var T = {
   smithy,
   jeweler,
   magic,
+  deep,
   advent,
   stage: {
     start: 0.88,
@@ -907,7 +929,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -5286,11 +5308,12 @@ var SAVE_VERSION = 24;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], first: false, today: null, autoWater: "lake" });
-var HOLDING = ["boardWon", "casinoWon", "eventEnd"];
+var HOLDING = ["boardWon", "casinoWon", "eventEnd", "deepWon"];
 function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
 }
+var newDeep = () => ({ week: "", cleared: 0, at: 0, boardWeek: "", won: [], first: false, podium: false });
 var PRIZES_KEPT = 200;
 var CLAIMS_KEPT = 200;
 var SENT_KEPT = 5;
@@ -5339,6 +5362,8 @@ function newSave(seed, now) {
     merchant: null,
     // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
     casino: newCasino(),
+    deep: newDeep(),
+    // the Cave's weekly Deep (js/game/deep.js)
     trade: { open: [], got: [] },
     // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
     night: null,
@@ -5678,6 +5703,23 @@ function validate(save) {
     const hl = c.hl;
     if (isObj2(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
       save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n };
+    }
+  }
+  {
+    const d = isObj2(save.deep) ? save.deep : {};
+    const day = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "";
+    save.deep = {
+      week: day(d.week),
+      cleared: Number.isInteger(d.cleared) && d.cleared >= 0 && d.cleared <= 1e6 ? d.cleared : 0,
+      at: Number.isFinite(d.at) && d.at >= 0 ? d.at : 0,
+      boardWeek: day(d.boardWeek),
+      won: (Array.isArray(d.won) ? d.won : []).filter((k) => day(k)).slice(-PRIZES_KEPT),
+      first: d.first === true,
+      podium: d.podium === true || d.first === true
+    };
+    if (!save.deep.week) {
+      save.deep.cleared = 0;
+      save.deep.at = 0;
     }
   }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
@@ -6397,6 +6439,38 @@ function dailyEnemies(seed, dateKey, cleared) {
   return rng.shuffle(CREATURES).slice(0, 3).map((id) => wildUnit(id, mult));
 }
 
+// js/game/deep.js
+var D = () => T.deep;
+var DAY3 = 24 * 3600 * 1e3;
+function weekKey(now) {
+  const d = new Date(now);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY3).toISOString().slice(0, 10);
+}
+function weekFamily(week) {
+  const ids = Object.keys(FAMILIES);
+  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY3));
+  return ids[(n % ids.length + ids.length) % ids.length];
+}
+function deepInfo(n) {
+  const as = D().from + D().step * (Math.max(1, n) - 1);
+  return { n, boss: n % D().bossEvery === 0, mult: stageMult(as), as };
+}
+function deepEnemies(week, n) {
+  const info = deepInfo(n);
+  const fam = weekFamily(week);
+  const rng = makeRng(hashSeed("deep", week, n));
+  const pool = Object.keys(FAMILY_OF).filter((id) => FAMILY_OF[id] === fam && D().rarities.includes(CARDS[id].rarity));
+  if (info.boss) return [null, wildUnit(rng.pick(pool), info.mult, { elder: true }), null];
+  return [0, 1, 2].map(() => wildUnit(rng.pick(pool), info.mult));
+}
+var deepDust = (n) => deepInfo(n).boss ? D().bossDust : D().dust;
+var deepNow = (save, week) => save.deep?.week === week ? { cleared: save.deep.cleared, at: save.deep.at } : { cleared: 0, at: 0 };
+var deepRow = (save, now) => {
+  const w = weekKey(now), d = deepNow(save, w);
+  return d.cleared ? { week: w, stage: d.cleared, at: d.at } : null;
+};
+
 // js/game/idle.js
 var coinsPerHour = (stage) => T.farm.coinBase + T.farm.coinMul * Math.pow(stage, T.farm.coinPow);
 function advanceClock(clock, wall2, visible, exact = false) {
@@ -6445,7 +6519,7 @@ function expeditionLoot({ seed, no, tier, elements, luck: luck2 = [], serials, g
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
 // js/game/stock.js
-var DAY3 = 864e5;
+var DAY4 = 864e5;
 var GRACE_MS = 10 * 6e4;
 var SOLD = [
   ...Object.keys(HAT_NAMES),
@@ -6459,8 +6533,8 @@ var SOLD = [
 var NOW_AND_THEN = /* @__PURE__ */ new Set([...Object.values(SEASONAL).flat(), ...WEEKLY]);
 var ALWAYS = SOLD.filter((id) => !NOW_AND_THEN.has(id));
 var seasonOf = (now) => ["winter", "spring", "summer", "autumn"][Math.floor((new Date(now).getUTCMonth() + 1) % 12 / 3)];
-var weekOf2 = (now) => Math.floor((Math.floor(now / DAY3) + 3) / 7);
-var dayOf = (now) => Math.floor(now / DAY3);
+var weekOf2 = (now) => Math.floor((Math.floor(now / DAY4) + 3) / 7);
+var dayOf = (now) => Math.floor(now / DAY4);
 var shuffled = (ids, ...seed) => [...ids].sort((a, b) => hashSeed(...seed, a) - hashSeed(...seed, b) || (a < b ? -1 : 1));
 function weeklyAt(now) {
   const week = weekOf2(now);
@@ -7029,7 +7103,7 @@ function listingOf(card, price) {
 
 // js/game/night.js
 var HOUR = 60 * 60 * 1e3;
-var DAY4 = 24 * HOUR;
+var DAY5 = 24 * HOUR;
 var fmt = null;
 function wall(now) {
   if (!fmt || fmt.resolvedOptions().timeZone !== T.night.zone) {
@@ -7038,7 +7112,7 @@ function wall(now) {
   const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
   return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (now % 1e3 + 1e3) % 1e3;
 }
-var hourOf = (now) => (wall(now) % DAY4 + DAY4) % DAY4 / HOUR;
+var hourOf = (now) => (wall(now) % DAY5 + DAY5) % DAY5 / HOUR;
 function isNight(now) {
   const h = hourOf(now);
   const { from, to } = T.night;
@@ -7047,7 +7121,7 @@ function isNight(now) {
 function nightKey(now) {
   if (!isNight(now)) return null;
   const w = wall(now);
-  return new Date(hourOf(now) >= T.night.from ? w : w - DAY4).toISOString().slice(0, 10);
+  return new Date(hourOf(now) >= T.night.from ? w : w - DAY5).toISOString().slice(0, 10);
 }
 function marketOffers(key) {
   if (!key) return [];
@@ -7685,6 +7759,17 @@ function run2(s, op, ctx) {
       s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "boardWon", board: op.board, day: String(op.day || ""), place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
       return { board: op.board, place, ...prize };
     }
+    // (made by the server only, when a week starts, for a player among the first three (`place`) of the Deep's
+    // week before (`week`): its prize, by letter, and the badges)
+    case "deepPrize": {
+      const prize = T.deep.prizes[op.place - 1];
+      const week = String(op.week || "");
+      if (!prize || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error("There is no such prize.");
+      if (s.deep.won.includes(week)) return { week, again: true };
+      s.deep = { ...s.deep, won: [...s.deep.won, week].slice(-PRIZES_KEPT), podium: true, first: s.deep.first || op.place === 1 };
+      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "deepWon", week, place: op.place, packs: prize.packs || {}, dust: prize.dust || 0, coins: 0, read: false, held: true }]);
+      return { week, place: op.place, ...prize };
+    }
     // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
     case "casinoPrize": {
       const prize = T.casino.board.prizes[op.place - 1];
@@ -8172,6 +8257,11 @@ function run2(s, op, ctx) {
         stage = op.stage ?? s.progress.cleared + 1;
         if (!Number.isInteger(stage) || stage < 1 || stage > s.progress.cleared + 1) throw new Error("That stage is not open yet.");
         enemies2 = stageEnemies(stage);
+      } else if (op.mode === "deep") {
+        if (!isOpen(s, "deep")) throw new Error(`The Deep opens at level ${unlockLevel("deep")}.`);
+        const week = weekKey(ctx.now);
+        stage = deepNow(s, week).cleared + 1;
+        enemies2 = deepEnemies(week, stage);
       } else if (op.mode === "daily") {
         if (s.daily.date === ctx.dateKey && s.daily.done) throw new Error("You already won today's hunt. Come back tomorrow.");
         enemies2 = dailyEnemies(s.seed, ctx.dateKey, s.progress.cleared);
@@ -8182,6 +8272,7 @@ function run2(s, op, ctx) {
         mode: op.mode,
         stage,
         date: ctx.dateKey ?? null,
+        ...op.mode === "deep" ? { week: weekKey(ctx.now) } : {},
         seed: hashSeed(s.seed, "battle", s.counters.battle++),
         sides: [squad, enemies2],
         actions: []
@@ -8210,6 +8301,14 @@ function run2(s, op, ctx) {
         out.firstClear = true;
         reward = stageReward(b.stage);
         pxp = winXp.newStage(b.stage);
+      } else if (won && b.mode === "deep") {
+        pxp = winXp.hand(s.progress.cleared + 1);
+        if (b.week === weekKey(ctx.now) && b.stage === deepNow(s, b.week).cleared + 1) {
+          s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now };
+          out.dust = deepDust(b.stage);
+          s.dust += out.dust;
+          out.firstClear = true;
+        }
       } else if (won && b.mode === "daily" && !(s.daily.date === b.date && s.daily.done)) {
         pxp = winXp.daily(s.progress.cleared + 1);
         s.daily = { date: b.date, done: true };
@@ -9070,13 +9169,13 @@ function run2(s, op, ctx) {
     // higher (the same is the house's); `on` 'doubles' when the player's two dice are the same.
     case "casinoDice": {
       casinoOpen(s);
-      const D = T.casino.dice;
+      const D2 = T.casino.dice;
       if (op.on !== "beat" && op.on !== "doubles") throw new Error("Bet on beating the dealer, or on doubles.");
-      stake(s, op.bet, D.bet);
+      stake(s, op.bet, D2.bet);
       const dice = luckFor(op, 4).map((x) => Math.min(6, Math.floor(x * 6) + 1));
       const [a, b, c, d] = dice;
       const won = op.on === "beat" ? a + b > c + d : a === b;
-      const win = won ? payOf(op.bet, op.on === "beat" ? D.beat : D.doubles) : 0;
+      const win = won ? payOf(op.bet, op.on === "beat" ? D2.beat : D2.doubles) : 0;
       s.casino.chips += win;
       casinoStaked(s, ctx.dateKey, op.bet);
       casinoPaid(s, ctx.dateKey, "dice", op.bet, win);
@@ -9165,13 +9264,16 @@ function run2(s, op, ctx) {
     // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
     case "claimLetter": {
       const all = op.at == null;
-      const out = { n: 0, coins: 0, chips: 0, packs: {} };
+      const out = { n: 0, coins: 0, chips: 0, dust: 0, packs: {} };
       s.letters = s.letters.map((l) => {
         if (!l.held || !all && (l.at !== op.at || l.kind !== op.kind || op.board != null && l.board !== op.board)) return l;
         out.n += 1;
         const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
         s.coins += coins;
         out.coins += coins;
+        const dust = Number.isInteger(l.dust) && l.dust > 0 ? Math.min(l.dust, 1e9) : 0;
+        s.dust += dust;
+        out.dust += dust;
         const chips = Number.isInteger(l.chips) && l.chips > 0 ? Math.min(l.chips, 1e9) : 0;
         s.casino.chips += chips;
         out.chips += chips;
@@ -9692,6 +9794,16 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
         casinoNew = true;
       }
     }
+    let deepNew = false;
+    const week = weekKey(now);
+    if (save.deep.boardWeek !== week) {
+      const due = await quiet(() => db.deepPrizes(user, week));
+      if (due) {
+        for (const p of due) made2({ type: "deepPrize", week: p.week, place: p.place });
+        save.deep.boardWeek = week;
+        deepNew = true;
+      }
+    }
     let owedGiven = [];
     if (!("owed" in row)) await quiet(() => db.marketSweep(now));
     const owed = "owed" in row ? row.owed : await quiet(() => db.marketOwed(user));
@@ -9701,6 +9813,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
     }
     const statsBefore = JSON.stringify([dayStats(save, ctx.dateKey), everStats(save)]);
     const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
+    const deepBefore = JSON.stringify(deepRow(save, now));
     const otterBefore = JSON.stringify(otterRow(save, now));
     const results = [];
     const doneOf = (page) => save.sent.find((x) => x[0] === page)?.[1] ?? -1;
@@ -9881,6 +9994,10 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
       if (verified && casino2.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino2) !== casinoBefore)) {
         await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
       }
+      const deep2 = deepRow(save, now);
+      if (verified && deep2 && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep2) !== deepBefore)) {
+        await quiet(() => db.deepSet(user, { name, ...deep2 }));
+      }
       if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
       await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
     });
@@ -9902,6 +10019,7 @@ var LOOKS = /* @__PURE__ */ new Set([
   "boardLook",
   "tradeLook",
   "casinoBoardLook",
+  "deepLook",
   "findLook",
   "otterLook",
   "bossLook",
@@ -9935,6 +10053,10 @@ async function look(raw, { user, verified, db, now, dateKey }) {
     }
     case "casinoBoardLook": {
       const top = await quiet(() => db.casinoTop(user, T.casino.board.top, dateKey));
+      return top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." };
+    }
+    case "deepLook": {
+      const top = await quiet(() => db.deepTop(user, T.deep.top, weekKey(now)));
       return top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." };
     }
     case "findLook": {
@@ -10386,6 +10508,16 @@ function database(admin) {
     },
     async casinoPrizes(user, day) {
       return must(await admin.rpc("casino_prizes_due", { p_user: user, p_day: day }));
+    },
+    // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
+    async deepSet(user, e) {
+      must(await admin.from("deep_board").upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+    },
+    async deepTop(user, n, week) {
+      return must(await admin.rpc("deep_board_top", { p_user: user, p_n: n, p_week: week }));
+    },
+    async deepPrizes(user, week) {
+      return must(await admin.rpc("deep_prizes_due", { p_user: user, p_week: week }));
     },
     // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
     async tradeAdd(l) {

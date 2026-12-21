@@ -1,0 +1,19 @@
+/* The Deep: the Cave's weekly season (js/ui/screens/deep.js). The board itself is the fishing board's (css/lake.css). */
+.deep { display: grid; gap: 10px; }
+.deep-week { display: grid; gap: 2px; }
+.deep-week p { margin: 0; }
+.deep-best { font-size: 12px; opacity: .8; }
+.deep-next {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px;
+    padding: 8px 10px; border: 2px solid #3a6ae8; background: #101634; box-shadow: inset 0 0 0 1px #0a0d22;
+}
+.deep-stage { display: grid; justify-items: center; line-height: 1; }
+.deep-stage span { font-size: 11px; }
+.deep-stage b { font-size: 22px; color: #bcd4ff; }
+.deep-foes { display: flex; gap: 4px; flex-wrap: wrap; }
+.deep-foe img { width: 36px; height: 27px; image-rendering: pixelated; }
+.deep-foe.is-boss img { width: 54px; height: 40px; }
+.deep-give { white-space: nowrap; }
+.deep-how { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+.deep-h { margin: 0; font-size: 14px; }
+.deep-clock { margin: -4px 0 0; font-size: 12px; text-align: center; }

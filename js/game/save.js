@@ -28,13 +28,20 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd'];
+export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
     let drop = Math.max(0, list.length - T.letters.keep);
     return list.filter((l) => (drop > 0 && !l.held ? (drop--, false) : true));
 }
+
+/**
+ * The Deep (js/game/deep.js) of a save with nothing in it: the week its stages count for ('YYYY-MM-DD', its Monday),
+ * the deepest stage cleared that week and when; the week the leaderboard's prizes were last looked for; the prizes
+ * paid ('week'); whether it was ever first of a week, or among the first three (the badges).
+ */
+export const newDeep = () => ({ week: '', cleared: 0, at: 0, boardWeek: '', won: [], first: false, podium: false });
 
 /** A casino part of a save with nothing in it. */
 // The leaderboards' prizes paid ('day/tab', up to 3 tabs a day for the 30 days the server looks back) and the boss
@@ -73,6 +80,7 @@ export function newSave(seed, now) {
         forest: { buddy: null, claimed: [], joined: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), and the boss last joined ('b<n>': the server pays its won fight if the player is away)
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
+        deep: newDeep(),                 // the Cave's weekly Deep (js/game/deep.js)
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
@@ -419,6 +427,18 @@ export function validate(save) {
         if (isObj(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
             save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n };
         }
+    }
+    // the Deep (js/game/deep.js): whole numbers, weeks as dates; a save from before has none
+    {
+        const d = isObj(save.deep) ? save.deep : {};
+        const day = (x) => (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '');
+        save.deep = {
+            week: day(d.week), cleared: Number.isInteger(d.cleared) && d.cleared >= 0 && d.cleared <= 1e6 ? d.cleared : 0,
+            at: Number.isFinite(d.at) && d.at >= 0 ? d.at : 0, boardWeek: day(d.boardWeek),
+            won: (Array.isArray(d.won) ? d.won : []).filter((k) => day(k)).slice(-PRIZES_KEPT),
+            first: d.first === true, podium: d.podium === true || d.first === true,
+        };
+        if (!save.deep.week) { save.deep.cleared = 0; save.deep.at = 0; }
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust; and the packs bought at the

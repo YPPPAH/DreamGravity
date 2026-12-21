@@ -6,6 +6,7 @@ import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { h, icon, pix, num, button } from '../dom.js';
 import { packImg, packName } from './packs.js';
+import { dustIcon } from './magic.js';
 import { pollLetter } from '../polls.js';
 import { feedbackLetter } from '../feedback.js';
 import { pollWaits } from '../../game/polls.js';
@@ -38,6 +39,10 @@ function letterParts(l) {
         case 'casinoWon':
             // on the casino's leaderboard when the day changed (server/play.js)
             return { from: 'Casino leaderboard', subject: on(CASINO_TABS), reward: [...packsOf(l.packs), l.chips ? thing(icon('chip', ''), `${num(l.chips)} chips`) : null] };
+        case 'deepWon':
+            // among the first three of the Deep's week before, when a new one started (server/play.js)
+            return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${new Date(Date.parse(l.week)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`,
+                reward: [...packsOf(l.packs), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         case 'market':
             // what the Market kept for the player while they were away (server/play.js marketGot), one line each
             return { from: 'The Market', subject: 'While you were away', reward: [coinsOf(l.coins)],
@@ -74,7 +79,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 
@@ -100,15 +105,16 @@ export function mailScreen(ui) {
             for (const x of list) {
                 const r = one(x);
                 if (!r) break;
-                got = got || { coins: 0, chips: 0, packs: {} };
+                got = got || { coins: 0, chips: 0, dust: 0, packs: {} };
                 got.coins += r.coins || 0;
                 got.chips += r.chips || 0;
+                got.dust += r.dust || 0;
                 for (const [id, n] of Object.entries(r.packs || {})) got.packs[id] = (got.packs[id] || 0) + n;
             }
         } else got = l ? one(l) : ui.act({ type: 'claimLetter' });
         if (!got) return;
         const packs = Object.values(got.packs).reduce((a, n) => a + n, 0);
-        ui.toast([got.coins ? `+${num(got.coins)} coins` : null, got.chips ? `+${num(got.chips)} chips` : null, packs ? `+${packs} pack${packs > 1 ? 's' : ''} (in the chest)` : null].filter(Boolean).join(' · ') || 'Claimed.');
+        ui.toast([got.coins ? `+${num(got.coins)} coins` : null, got.chips ? `+${num(got.chips)} chips` : null, got.dust ? `+${num(got.dust)} Stardust` : null, packs ? `+${packs} pack${packs > 1 ? 's' : ''} (in the chest)` : null].filter(Boolean).join(' · ') || 'Claimed.');
         ui.refresh();
     };
     const held = letters.filter((l) => l.held);

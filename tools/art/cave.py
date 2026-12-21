@@ -26,6 +26,7 @@ from world import (CELL, crop, ell, fit,
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cave-room.png')
 W, H = 320, 240
 CORE = (40, 24, 284, 240)              # the room's inside, walls' foot to walls' foot
+BACK = {'deep'}                        # (places standing in the tunnel at the back: their tops go up into it, past the walls' foot)
 SPAWN = (161, 220)                     # just inside the way out
 EDGE = '#1d202b'                       # the rock at the picture's edge: what is drawn round it
 
@@ -43,8 +44,9 @@ HUNTERS = ((230, 167), (248, 160), (266, 167))  # where today's hunt waits
 PLACES = (
     ('tent', 'Camp', 'tent', (50, 124), (64, 160), 'up'),            # (where the team and what it carries are chosen: the squad)
     ('door', 'Way out', 'door', (149, 224), (161, 230), 'down'),
+    ('deep', 'The Deep', 'deepgate', (146, 10), (161, 60), 'up'),     # (the weekly season, down the tunnel at the back: js/game/deep.js)
 )
-TO = {'door': 'outpost'}               # a place that leads to another place to walk around in
+TO = {'door': 'outpost', 'deep': 'deep'}               # a place that leads to another place to walk around in
 UNDER = {'door'}                       # places that lie on the floor: walkers are drawn over them
 STRIPS = {'runes': (3, 380), 'campfire': (4, 140)}
 RUNES_AT = (232, 152)                  # the Daily Hunt's circle on the floor, round HUNT_AT
@@ -91,6 +93,30 @@ def tent():
     return outline(im, ROCK_CO)
 
 
+def deepgate():
+    """The way into the Deep, in the tunnel at the back: a stone arch over steps going down into a blue glow."""
+    im = Img(30, 38)
+    stone, stone_l, stone_d = '#5a5e74', '#7e84a0', '#34364a'
+    arch = (rect(0, 9, 29, 37) | ell(14.5, 10, 14.5, 10)) - (rect(5, 12, 24, 37) | ell(14.5, 12, 9.5, 8))
+    shade(im, arch, stone, stone_l, stone_d, hd=1)
+    for y in range(13, 37, 5):                                                  # the blocks of the pillars
+        paint(im, rect(0, y, 4, y), stone_d)
+        paint(im, rect(25, y, 29, y), stone_d)
+    paint(im, rect(13, 0, 16, 3), stone_l)                                      # the keystone
+    paint(im, rect(13, 3, 16, 3), stone_d)
+    inside = rect(5, 12, 24, 37) | ell(14.5, 12, 9.5, 8)
+    paint(im, inside, '#0c0e22')
+    for i, y in enumerate(range(36, 14, -3)):                                   # steps going down, darker and bluer
+        glow = min(1, i / 6)
+        paint(im, rect(6 + i // 2, y, 23 - i // 2, y), blend('#6a6278', '#3a6aff', glow))
+        paint(im, rect(6 + i // 2, y + 1, 23 - i // 2, y + 1), blend('#2a2634', '#101840', glow))
+    paint(im, ell(14.5, 13, 5, 3.2), '#5a8aff')                                 # the glow far down
+    paint(im, ell(14.5, 13, 2.6, 1.6), '#bcd4ff')
+    for x, y in ((9, 6), (20, 6), (4, 20), (25, 26)):                           # a few runes cut in the arch, lit
+        im.put(x, y, '#7ab0ff')
+    return outline(im, ROCK_CO)
+
+
 def sign():
     """A wooden sign on two posts, its board wide enough for two words painted on it."""
     im = Img(34, 31)
@@ -130,7 +156,7 @@ def runes():
 
 def scene():
     """Everything that stands in the room. Returns (places, props): each entry has its trimmed picture."""
-    draw = {'tent': tent, 'door': library_door}      # (the way out is a mat with an arrow, as at the Library's door)
+    draw = {'tent': tent, 'door': library_door, 'deepgate': deepgate}      # (the way out is a mat with an arrow, as at the Library's door)
     places = {}
     for pid, name, sprite, at, spot, face in PLACES:
         img = draw[sprite]()
@@ -215,7 +241,7 @@ def check_layout(rows, places):
             sys.exit(f'cave: {pid} is used from {p["spot"]}, which cannot be walked to')
         if pid not in UNDER and sy < p['base'] - 2:
             sys.exit(f'cave: {pid} would be used from behind')
-        corners = (p['spot'], p['at'], (p['at'][0] + p['size'][0], p['at'][1] + p['size'][1]))
+        corners = (p['spot'], *(() if pid in BACK else (p['at'],)), (p['at'][0] + p['size'][0], p['at'][1] + p['size'][1]))
         if not all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in corners):
             sys.exit(f'cave: {pid} does not fit inside the room {CORE}: {corners}')
         for other in ids:

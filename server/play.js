@@ -53,6 +53,7 @@ import { countOf, gotCard } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats, everStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
+import { weekKey, deepRow } from '../js/game/deep.js';
 import { ALL_SLOTS, SHAKE_SCENES, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
@@ -278,6 +279,17 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
                 casinoNew = true;
             }
         }
+        // the Deep's prizes: looked for once a week (the week's first look by anyone decides the week before's first three)
+        let deepNew = false;
+        const week = weekKey(now);
+        if (save.deep.boardWeek !== week) {
+            const due = await quiet(() => db.deepPrizes(user, week));
+            if (due) {
+                for (const p of due) made({ type: 'deepPrize', week: p.week, place: p.place });
+                save.deep.boardWeek = week;
+                deepNew = true;
+            }
+        }
         // the Market: auctions and listings whose time is up are settled (anybody's, by whoever comes first), then
         // what it kept for this player is given, all at once (coins for what sold, cards bought, won or come back)
         // (the database may have done both with the lock, in the same trip: `owed` came with the save, null when
@@ -291,6 +303,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         }
         const statsBefore = JSON.stringify([dayStats(save, ctx.dateKey), everStats(save)]);
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
+        const deepBefore = JSON.stringify(deepRow(save, now));
         const otterBefore = JSON.stringify(otterRow(save, now));
         const results = [];
         // A move the page numbered (`page`, `seq`: js/ui/store.js) is done once: a page that never got the answer
@@ -484,6 +497,11 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
             if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
                 await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
             }
+            // the Deep: how deep a confirmed player got this week, when it changed (once this week's prizes were looked for)
+            const deep = deepRow(save, now);
+            if (verified && deep && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep) !== deepBefore)) {
+                await quiet(() => db.deepSet(user, { name, ...deep }));
+            }
             // the fisher otter at work, for everybody to see at the River (when it changed)
             if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
             await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
@@ -508,7 +526,7 @@ const SEATS_KEPT = 12;                   // (pages taken over from, remembered: 
 const ELSEWHERE = 'Your game goes on on another device.';
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
+const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
     'pollLook', 'pollVote', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -533,6 +551,10 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         }
         case 'casinoBoardLook': {           // (the casino's leaderboard: the day's and of all time)
             const top = await quiet(() => db.casinoTop(user, T.casino.board.top, dateKey));
+            return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
+        }
+        case 'deepLook': {                  // (the Deep's leaderboard: this week's)
+            const top = await quiet(() => db.deepTop(user, T.deep.top, weekKey(now)));
             return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
         }
         case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)

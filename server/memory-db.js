@@ -5,6 +5,7 @@ import { LOCK_MS } from './play.js';
 import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
 import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
+import { deepRanks } from '../js/game/deep.js';
 import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
 import { nextBid } from '../js/game/trade.js';
@@ -23,7 +24,7 @@ export function memoryDb(store) {
     const owe = (db, user, row) => {
         db.owed.push({ id: (db.owed.at(-1)?.id || 0) + 1, user, coins: 0, cards: [], count: 1, listing: null, back: false, n: null, state: 'open', ...row });
     };
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, deep: {}, deepPrizes: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, ...(store.get() || {}) });
     const api = {
         async lock(user, now, fresh) {
             const db = read();
@@ -303,6 +304,32 @@ export function memoryDb(store) {
             const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.casinoPrizes).filter(([d]) => d >= from && d <= day)
                 .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place]) => ({ day: d, board, place }))));
+        },
+        // the Deep's leaderboard (js/game/deep.js): one row a player, of the week it was last written in
+        // ({ week, name, stage, at })
+        async deepSet(user, e) {
+            const db = read();
+            db.deep[user] = { week: e.week, name: e.name, stage: e.stage, at: e.at };
+            store.set(db);
+        },
+        // the first n rows of the week `week` ({ name, stage, at, me, k }), and where `user` stands
+        async deepTop(user, n, week) {
+            const ranked = deepRanks(Object.entries(read().deep).filter(([, r]) => r.week === week && r.stage > 0).map(([u, r]) => ({ user: u, ...r })));
+            return { week, rows: ranked.slice(0, n).map(({ user: u, week: _w, ...r }) => ({ ...r, me: u === user })), mine: ranked.find((r) => r.user === user)?.k ?? null };
+        },
+        // a week's first look decides the first three of the week before it was played; a player is told theirs
+        // of the last five weeks ([{ week: the week won, place }]; the save keeps which it was paid)
+        async deepPrizes(user, week) {
+            const db = read();
+            if (!db.deepPrizes[week]) {
+                const before = lastPlayed(Object.values(db.deep).map((r) => r.week), Object.keys(db.deepPrizes), week);
+                const rows = Object.entries(db.deep).filter(([, r]) => r.week === before && r.stage > 0).map(([u, r]) => ({ user: u, ...r }));
+                db.deepPrizes[week] = { won: before, list: deepRanks(rows).filter((r) => r.k <= 3).map((r) => [r.user, r.k]) };
+                store.set(db);
+            }
+            const from = new Date(Date.parse(week) - 35 * 86400000).toISOString().slice(0, 10);
+            return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
+                .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place]) => ({ week: d.won, place })));
         },
         // ---- the Market (as the real one: tools/supabase/schema.sql market_listings, market_orders, market_owed,
         // market_sales). A listing (the Auction House): { id, seller, name, count, card, kind, rarity, price, auction,

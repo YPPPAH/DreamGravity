@@ -1,0 +1,121 @@
+// The Deep: the Cave's weekly season (js/game/deep.js; its moves in js/game/ops.js; its leaderboard in server/play.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { T } from '../js/data/tuning.js';
+import { FAMILY_OF } from '../js/data/families.js';
+import { weekKey, weekEnds, weekFamily, deepEnemies, deepInfo, deepDust, deepRanks } from '../js/game/deep.js';
+import { newSave } from '../js/game/save.js';
+import { applyOp } from '../js/game/ops.js';
+import { wildUnit } from '../js/game/cards.js';
+import { playerXpFor } from '../js/game/player.js';
+import { replay } from '../js/game/battle.js';
+import { autoAction, carefulAction } from '../js/game/ai.js';
+import { BADGES } from '../js/game/sheet.js';
+import { play } from '../server/play.js';
+import { memoryDb } from '../server/memory-db.js';
+
+const MON = Date.parse('2026-12-21T00:00:00Z');
+const DAY = 24 * 3600 * 1000;
+
+test('a week runs Monday to Monday (UTC); its family is the same for everybody and changes each week', () => {
+    assert.equal(weekKey(MON), '2026-12-21');
+    assert.equal(weekKey(MON + 7 * DAY - 1), '2026-12-21');
+    assert.equal(weekKey(MON + 7 * DAY), '2026-12-28');
+    assert.equal(weekKey(MON - 1), '2026-12-14');
+    assert.equal(weekEnds(MON + 3 * DAY), MON + 7 * DAY);
+    assert.notEqual(weekFamily('2026-12-21'), weekFamily('2026-12-28'));
+});
+
+test('a stage\'s monsters are all of the week\'s family, the same each time, stronger the deeper; every 5th a boss', () => {
+    const w = '2026-12-21';
+    const one = deepEnemies(w, 1);
+    assert.deepEqual(one.map((u) => u.cardId), deepEnemies(w, 1).map((u) => u.cardId));
+    assert.ok(one.every((u) => FAMILY_OF[u.cardId] === weekFamily(w)));
+    assert.ok(deepInfo(2).mult > deepInfo(1).mult);
+    const boss = deepEnemies(w, T.deep.bossEvery);
+    assert.ok(!boss[0] && boss[1].elder && !boss[2]);
+    assert.equal(deepDust(1), T.deep.dust);
+    assert.equal(deepDust(T.deep.bossEvery), T.deep.bossDust);
+});
+
+test('deeper is ahead; at the same stage, who got there first', () => {
+    const r = deepRanks([{ user: 'a', stage: 3, at: 5 }, { user: 'b', stage: 4, at: 9 }, { user: 'c', stage: 3, at: 2 }]);
+    assert.deepEqual(r.map((x) => [x.user, x.k]), [['b', 1], ['c', 2], ['a', 3]]);
+});
+
+const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
+function ready(level = 15) {
+    let s = newSave(5, MON);
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctxAt(MON)).save;
+    s = applyOp(s, { type: 'autoSquad' }, ctxAt(MON)).save;
+    s.player = { ...s.player, xp: playerXpFor(level) };
+    return s;
+}
+function win(s, now) {
+    s.battle.sides[0] = ['ember_fox', 'gale_hawk', 'reef_crab'].map((id) => wildUnit(id, 40));      // (sure of the win)
+    for (;;) {
+        const r = replay({ ...s.battle, enemy: autoAction });
+        if (r.state.winner != null) { assert.equal(r.state.winner, 0); break; }
+        s = applyOp(s, { type: 'battleAction', action: carefulAction(r.state) }, ctxAt(now)).save;
+    }
+    return applyOp(s, { type: 'finishBattle' }, ctxAt(now));
+}
+
+test('the Deep: opens at its level; a stage won counts for the week, gives Stardust, and starts over the next week', () => {
+    assert.throws(() => applyOp(ready(10), { type: 'startBattle', mode: 'deep' }, ctxAt(MON)), /opens at level/);
+    let s = applyOp(ready(), { type: 'startBattle', mode: 'deep' }, ctxAt(MON + 1000)).save;
+    assert.deepEqual([s.battle.mode, s.battle.stage, s.battle.week], ['deep', 1, '2026-12-21']);
+    const dust = s.dust;
+    let r = win(s, MON + 2000);
+    assert.equal(r.result.won, true);
+    assert.deepEqual([r.save.deep.week, r.save.deep.cleared, r.save.deep.at, r.save.dust - dust], ['2026-12-21', 1, MON + 2000, T.deep.dust]);
+    s = applyOp(r.save, { type: 'startBattle', mode: 'deep' }, ctxAt(MON + 3000)).save;
+    assert.equal(s.battle.stage, 2);
+    s = applyOp(s, { type: 'leaveBattle' }, ctxAt(MON + 3000)).save;
+    // the next week: stage 1 again
+    s = applyOp(s, { type: 'startBattle', mode: 'deep' }, ctxAt(MON + 7 * DAY)).save;
+    assert.deepEqual([s.battle.stage, s.battle.week], [1, '2026-12-28']);
+    // a fight begun on Sunday and won after midnight counts for nothing
+    let late = applyOp(r.save, { type: 'startBattle', mode: 'deep' }, ctxAt(MON + 7 * DAY - 1000)).save;
+    late = win(late, MON + 7 * DAY + 1000).save;
+    assert.equal(late.deep.cleared, 1);
+});
+
+test('a prize of the Deep: a letter with Stardust and a pack, paid once, and the badges', () => {
+    let s = ready();
+    const r = applyOp(s, { type: 'deepPrize', week: '2026-12-14', place: 1 }, ctxAt(MON));
+    s = r.save;
+    assert.equal(applyOp(s, { type: 'deepPrize', week: '2026-12-14', place: 1 }, ctxAt(MON)).result.again, true);
+    const has = (id) => BADGES.find((b) => b.id === id).has(s);
+    assert.ok(has('deepest') && has('deep-three'));
+    const dust = s.dust;
+    const claimed = applyOp(s, { type: 'claimLetter' }, ctxAt(MON));
+    assert.equal(claimed.save.dust - dust, T.deep.prizes[0].dust);
+    assert.equal(claimed.save.packs.mutated_epic, (s.packs.mutated_epic || 0) + 1);
+});
+
+test('the leaderboard: confirmed players of the week, deepest first; the next week pays the first three', async () => {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    let seeds = 100;
+    const send = (user, ops, now, verified = true) => play({ user, verified, ops, db, now, seed: () => seeds++ });
+    for (const [u, stage] of [['ana', 4], ['ben', 7], ['cy', 2], ['dee', 1]]) {
+        await send(u, [], MON + 1000);
+        const v = structuredClone(store.get());
+        v.saves[u].data.deep = { ...v.saves[u].data.deep, week: '2026-12-21', cleared: stage, at: MON + stage, boardWeek: '' };
+        store.set(v);
+        await send(u, [], MON + 2000, u !== 'dee');            // (dee is a guest: not on the board)
+    }
+    const top = (await send('ana', [{ type: 'deepLook' }], MON + 3000)).body.results[0].result;
+    assert.deepEqual(top.rows.map((x) => [x.name.length > 0, x.stage, x.k, x.me]), [[true, 7, 1, false], [true, 4, 2, true], [true, 2, 3, false]]);
+    assert.equal(top.mine, 2);
+    const next = await send('ben', [], MON + 7 * DAY + 1000);
+    const letter = next.body.save.letters.find((l) => l.kind === 'deepWon');
+    assert.deepEqual([letter.week, letter.place, letter.dust], ['2026-12-21', 1, T.deep.prizes[0].dust]);
+    assert.equal(next.body.save.deep.first, true);
+    const again = await send('ben', [], MON + 7 * DAY + 5000);
+    assert.equal(again.body.save.letters.filter((l) => l.kind === 'deepWon').length, 1, 'paid once');
+    const cy = await send('cy', [], MON + 8 * DAY);
+    assert.equal(cy.body.save.letters.find((l) => l.kind === 'deepWon')?.place, 3);
+});

@@ -387,7 +387,7 @@ function start(save, backend) {
             lobby.setRoom(id, world.hero.x, world.hero.y);
             online.draw();
             forest.setHere(id === 'forest');
-            cave.setHere(id === 'cave');
+            cave.setHere(id);
             clothes.setHere(CLOTHES_ROOMS.includes(id));
             petShop.setHere(PETSHOP_ROOMS.includes(id));
             smithy.setHere(SMITHY_ROOMS.includes(id));
@@ -642,7 +642,7 @@ function start(save, backend) {
     function placesNow() {
         const info = worldInfo(store.save);
         for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
-            if (!p.soon && sceneId !== 'cave' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id) && !isJewelThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
+            if (!p.soon && sceneId !== 'cave' && sceneId !== 'deep' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id) && !isJewelThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
         else if (info.mail && ui.feedback?.fresh) info.mail = { status: 'An answer for you', plate: { mark: 'alert' } };
@@ -1045,7 +1045,7 @@ function start(save, backend) {
         // (as travel() does for a place, but the world is already the one they were in)
         lobby.setRoom(sceneId, world.hero.x, world.hero.y);
         forest.setHere(sceneId === 'forest');
-        cave.setHere(sceneId === 'cave');
+        cave.setHere(sceneId);
         lakeFish.setHere(sceneId === 'lake');
         lakeLife.setHere(sceneId === 'lake');
         riverLife.setHere(sceneId === 'river');

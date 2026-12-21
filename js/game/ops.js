@@ -13,6 +13,7 @@ import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
+import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids, luckOf } from './expeditions.js';
 import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
@@ -778,6 +779,17 @@ function run(s, op, ctx) {
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'boardWon', board: op.board, day: String(op.day || ''), place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
             return { board: op.board, place, ...prize };
         }
+        // (made by the server only, when a week starts, for a player among the first three (`place`) of the Deep's
+        // week before (`week`): its prize, by letter, and the badges)
+        case 'deepPrize': {
+            const prize = T.deep.prizes[op.place - 1];
+            const week = String(op.week || '');
+            if (!prize || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('There is no such prize.');
+            if (s.deep.won.includes(week)) return { week, again: true };     // (paid already)
+            s.deep = { ...s.deep, won: [...s.deep.won, week].slice(-PRIZES_KEPT), podium: true, first: s.deep.first || op.place === 1 };
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'deepWon', week, place: op.place, packs: prize.packs || {}, dust: prize.dust || 0, coins: 0, read: false, held: true }]);
+            return { week, place: op.place, ...prize };
+        }
         // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
         case 'casinoPrize': {
             const prize = T.casino.board.prizes[op.place - 1];
@@ -1246,6 +1258,12 @@ function run(s, op, ctx) {
                 stage = op.stage ?? s.progress.cleared + 1;
                 if (!Number.isInteger(stage) || stage < 1 || stage > s.progress.cleared + 1) throw new Error('That stage is not open yet.');
                 enemies = stageEnemies(stage);
+            } else if (op.mode === 'deep') {
+                // the Deep: the next stage of this week's (a week gone is started over)
+                if (!isOpen(s, 'deep')) throw new Error(`The Deep opens at level ${unlockLevel('deep')}.`);
+                const week = weekKey(ctx.now);
+                stage = deepNow(s, week).cleared + 1;
+                enemies = deepEnemies(week, stage);
             } else if (op.mode === 'daily') {
                 if (s.daily.date === ctx.dateKey && s.daily.done) throw new Error('You already won today\'s hunt. Come back tomorrow.');
                 enemies = dailyEnemies(s.seed, ctx.dateKey, s.progress.cleared);
@@ -1253,7 +1271,7 @@ function run(s, op, ctx) {
                 throw new Error('There is no such battle.');
             }
             s.battle = {
-                mode: op.mode, stage, date: ctx.dateKey ?? null,
+                mode: op.mode, stage, date: ctx.dateKey ?? null, ...(op.mode === 'deep' ? { week: weekKey(ctx.now) } : {}),
                 seed: hashSeed(s.seed, 'battle', s.counters.battle++),
                 sides: [squad, enemies], actions: [],
             };
@@ -1282,6 +1300,16 @@ function run(s, op, ctx) {
                 out.firstClear = true;
                 reward = stageReward(b.stage);
                 pxp = winXp.newStage(b.stage);
+            } else if (won && b.mode === 'deep') {
+                // a stage of the Deep: counted for the week it was started in, if that is still this week's
+                // (a fight begun on Sunday and won after midnight counts for nothing: the Deep has started over)
+                pxp = winXp.hand(s.progress.cleared + 1);
+                if (b.week === weekKey(ctx.now) && b.stage === deepNow(s, b.week).cleared + 1) {
+                    s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now };
+                    out.dust = deepDust(b.stage);
+                    s.dust += out.dust;
+                    out.firstClear = true;
+                }
             } else if (won && b.mode === 'daily' && !(s.daily.date === b.date && s.daily.done)) {
                 pxp = winXp.daily(s.progress.cleared + 1);
                 s.daily = { date: b.date, done: true };
@@ -2219,13 +2247,16 @@ function run(s, op, ctx) {
         case 'claimLetter': {
             // (one letter: its time and kind, and its leaderboard's tab: a day's prizes come in the same moment)
             const all = op.at == null;
-            const out = { n: 0, coins: 0, chips: 0, packs: {} };
+            const out = { n: 0, coins: 0, chips: 0, dust: 0, packs: {} };
             s.letters = s.letters.map((l) => {
                 if (!l.held || (!all && (l.at !== op.at || l.kind !== op.kind || (op.board != null && l.board !== op.board)))) return l;
                 out.n += 1;
                 const coins = Number.isInteger(l.coins) && l.coins > 0 ? Math.min(l.coins, 1e9) : 0;
                 s.coins += coins;
                 out.coins += coins;
+                const dust = Number.isInteger(l.dust) && l.dust > 0 ? Math.min(l.dust, 1e9) : 0;          // (a prize of the Deep: Stardust)
+                s.dust += dust;
+                out.dust += dust;
                 const chips = Number.isInteger(l.chips) && l.chips > 0 ? Math.min(l.chips, 1e9) : 0;      // (a casino prize: chips)
                 s.casino.chips += chips;
                 out.chips += chips;

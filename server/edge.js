@@ -164,6 +164,16 @@ function database(admin) {
         async casinoPrizes(user, day) {
             return must(await admin.rpc('casino_prizes_due', { p_user: user, p_day: day }));
         },
+        // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
+        async deepSet(user, e) {
+            must(await admin.from('deep_board').upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), updated_at: new Date().toISOString() }));
+        },
+        async deepTop(user, n, week) {
+            return must(await admin.rpc('deep_board_top', { p_user: user, p_n: n, p_week: week }));
+        },
+        async deepPrizes(user, week) {
+            return must(await admin.rpc('deep_prizes_due', { p_user: user, p_week: week }));
+        },
         // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
         async tradeAdd(l) {
             const rows = must(await admin.from('market_listings').insert({ seller: l.seller, name: l.name, count: l.count, n: l.card.n, card: l.card, card_id: l.id, kind: l.kind, rarity: l.rarity,

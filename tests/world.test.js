@@ -125,7 +125,7 @@ test('the Cave: a room with the arena, the Daily Hunt\'s circle, a camp and a do
     const grid = makeGrid(C);
     assert.deepEqual([grid.cols * C.cell, grid.rows * C.cell], C.size);
     assert.equal(grid.openAt(...C.spawn), true, 'the character starts on open floor');
-    assert.deepEqual(Object.keys(C.places).sort(), ['door', 'tent']);
+    assert.deepEqual(Object.keys(C.places).sort(), ['deep', 'door', 'tent']);
     assert.equal(C.places.door.to, 'outpost');
     assert.ok(!C.places.tent.to, 'the camp opens no other scene');
     for (const at of Object.values(C.words)) assert.equal(at.length, 2, 'words are written at a point');

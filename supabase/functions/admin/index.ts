@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"729c3d35de23726c35ce890becf7507a1d11d354c6d436786694820e1f2fef3a","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"da816c5429facfca05ab815041d9a23d68e9a984b55760e207941fb1a23ac24a","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -575,6 +575,27 @@ var magic = {
   // creatures turned into Stardust at once
 };
 
+// js/data/tuning/deep.js
+var deep = {
+  from: 10,
+  // stage 1 of the Deep is as strong as this stage of the Trail,
+  step: 4,
+  // and each stage more as many Trail stages more
+  bossEvery: 5,
+  // every 5th stage is the family's Elder, alone
+  rarities: ["common", "basic", "uncommon"],
+  // the monsters it picks from (of the week's family)
+  dust: 2,
+  // Stardust a stage gives the first time it is cleared that week,
+  bossDust: 10,
+  // and a boss stage
+  top: 10,
+  // rows shown on its leaderboard
+  // the first three of a week (deepest stage, then who got there first) get a prize by letter when the next one
+  // starts, and a badge for good (js/game/sheet.js)
+  prizes: [{ dust: 300, packs: { mutated_epic: 1 } }, { dust: 150, packs: { mutated_advanced: 1 } }, { dust: 75, packs: { epic: 1 } }]
+};
+
 // js/data/tuning/jeweler.js
 var jeweler = {
   polish: {
@@ -827,6 +848,7 @@ var T = {
   smithy,
   jeweler,
   magic,
+  deep,
   advent,
   stage: {
     start: 0.88,
@@ -907,7 +929,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,

@@ -613,6 +613,77 @@ revoke all on function public.casino_prizes_due(uuid, text) from public, anon, a
 grant execute on function public.casino_prizes_due(uuid, text) to service_role;
 
 
+-- The Deep: the Cave's weekly season (js/game/deep.js). Written and read only by the "play" function.
+-- One row a player: the week ('YYYY-MM-DD', its Monday) it was last written in, the deepest stage cleared that
+-- week, and when (ms) it got there: who got there first is ahead.
+create table if not exists public.deep_board (
+    user_id    uuid primary key references auth.users (id) on delete cascade,
+    name       text not null check (char_length(name) <= 40),
+    week       text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+    stage      int not null check (stage >= 0),
+    reached_ms bigint not null default 0,
+    updated_at timestamptz not null default now()
+);
+alter table public.deep_board enable row level security;
+revoke all on public.deep_board from anon, authenticated;
+grant select, insert, update, delete on public.deep_board to service_role;
+
+-- The first three of a week, decided by the next week's first look (`week`: that week; `won`: the week they were of).
+create table if not exists public.deep_prize_weeks (week text primary key check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'), won text);
+create table if not exists public.deep_prizes (
+    week    text not null references public.deep_prize_weeks (week) on delete cascade,
+    won     text not null,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    place   int not null check (place between 1 and 3),
+    primary key (week, user_id)
+);
+alter table public.deep_prize_weeks enable row level security;
+alter table public.deep_prizes enable row level security;
+revoke all on public.deep_prize_weeks, public.deep_prizes from anon, authenticated;
+grant select, insert, update, delete on public.deep_prize_weeks, public.deep_prizes to service_role;
+
+-- The first p_n rows of the week p_week ({ name, stage, at, me, k }: k its place, rows even sharing one), and
+-- where p_user stands (mine). (The order is js/game/deep.js deepRanks.)
+create or replace function public.deep_board_top(p_user uuid, p_n int, p_week text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    with r as (
+        select user_id, name, stage, reached_ms,
+               row_number() over (order by stage desc, reached_ms, user_id) as n,
+               rank() over (order by stage desc, reached_ms) as k
+        from public.deep_board where week = p_week and stage > 0
+    )
+    select jsonb_build_object('week', p_week,
+        'rows', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'stage', stage, 'at', reached_ms, 'me', user_id = p_user, 'k', k) order by n) from r where n <= p_n), '[]'::jsonb),
+        'mine', (select k from r where user_id = p_user));
+$$;
+revoke all on function public.deep_board_top(uuid, int, text) from public, anon, authenticated;
+grant execute on function public.deep_board_top(uuid, int, text) to service_role;
+
+-- A week's first call decides the first three of the last week before it that had players (and that no earlier
+-- week decided already); every call gives p_user's prizes of the last five weeks ([{ week: the week won, place }]).
+create or replace function public.deep_prizes_due(p_user uuid, p_week text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v_before text;
+begin
+    insert into public.deep_prize_weeks (week) values (p_week) on conflict (week) do nothing;
+    if found then
+        select max(b.week) into v_before from public.deep_board b
+            where b.week < p_week and b.stage > 0 and b.week >= coalesce((select max(d.week) from public.deep_prize_weeks d where d.week < p_week), '');
+        update public.deep_prize_weeks set won = v_before where week = p_week;
+        if v_before is not null then
+            insert into public.deep_prizes (week, won, user_id, place)
+                select p_week, v_before, user_id, k from (select user_id, rank() over (order by stage desc, reached_ms) as k
+                    from public.deep_board where week = v_before and stage > 0) x where k <= 3;
+        end if;
+    end if;
+    return coalesce((select jsonb_agg(jsonb_build_object('week', won, 'place', place)) from public.deep_prizes
+        where user_id = p_user and week <= p_week and week >= to_char(p_week::date - 35, 'YYYY-MM-DD')), '[]'::jsonb);
+end $$;
+revoke all on function public.deep_prizes_due(uuid, text) from public, anon, authenticated;
+grant execute on function public.deep_prizes_due(uuid, text) to service_role;
+
+
 -- The Market in the Plaza (js/game/trade.js): the Auction House (numbered cards, each on its own: bought now,
 -- or in an auction) and the Bazaar (materials and fish: an order book). Written and read only by the "play"
 -- function. What reaches a player who was not there waits in market_owed until they come.

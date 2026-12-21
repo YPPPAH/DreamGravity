@@ -23,6 +23,7 @@ import { merchantScreen } from './screens/merchant.js';
 import { cashierScreen, slotsScreen, wheelScreen, shellScreen, flipScreen, casinoInfo } from './screens/casino.js';
 import { rouletteScreen, twentyOneScreen, hiloScreen, diceScreen, duelScreen, barScreen, casinoUpInfo } from './screens/casinoup.js';
 import { casinoBoardScreen } from './screens/casinoboard.js';
+import { deepScreen } from './screens/deep.js';
 import { marketScreen, marketInfo } from './screens/market.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
@@ -54,7 +55,8 @@ export const PLACES = {
     altar: { title: 'Star altar', screen: magicScreen },          // (the Magic shop's room: each thing opens its tab)
     cauldron: { title: 'Cauldron', screen: magicScreen },
     font: { title: 'Blessing font', screen: magicScreen },
-    tent: { title: 'Camp', screen: squadScreen },             // (the Cave's camp: the squad, its teams and what each carries)
+    tent: { title: 'Camp', screen: squadScreen },
+    deepboard: { title: 'The Deep', screen: deepScreen },        // (the Cave's weekly season, its room's sign: js/game/deep.js)             // (the Cave's camp: the squad, its teams and what each carries)
     trips: { title: 'Expeditions', screen: tripsScreen },
     book: { title: 'Index', screen: bookScreen },
     forgebook: { title: 'Forge index', screen: forgeBookScreen },

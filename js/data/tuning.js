@@ -19,6 +19,7 @@ import { clothes } from './tuning/clothes.js';
 import { pets } from './tuning/pets.js';
 import { smithy } from './tuning/smithy.js';
 import { magic } from './tuning/magic.js';
+import { deep } from './tuning/deep.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 
@@ -177,6 +178,7 @@ export const T = {
     smithy,
     jeweler,
     magic,
+    deep,
     advent,
 
     stage: {
@@ -248,7 +250,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+        unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

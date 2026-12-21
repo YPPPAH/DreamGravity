@@ -88,7 +88,8 @@ export const CAVE = {
     ],
     "places": {
         "tent": {"name": "Camp", "sprite": "tent", "at": [50, 124], "size": [26, 21], "base": 144, "spot": [64, 160], "face": "up", "label": [63, 123]},
-        "door": {"name": "Way out", "sprite": "door", "at": [149, 224], "size": [24, 12], "base": 224, "spot": [161, 230], "face": "down", "label": [161, 223], "to": "outpost"}
+        "door": {"name": "Way out", "sprite": "door", "at": [149, 224], "size": [24, 12], "base": 224, "spot": [161, 230], "face": "down", "label": [161, 223], "to": "outpost"},
+        "deep": {"name": "The Deep", "sprite": "deepgate", "at": [146, 10], "size": [30, 38], "base": 47, "spot": [161, 60], "face": "up", "label": [161, 9], "to": "deep"}
     },
     "props": [
         {"sprite": "runes", "at": [232, 152], "size": [32, 16], "base": 152, "frames": 3, "ms": 380},

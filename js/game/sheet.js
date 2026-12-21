@@ -41,6 +41,8 @@ export const BADGES = [
     { id: 'first-winter', group: 'Event', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => s.event?.id === 'winter-2026' },
     { id: 'champion', group: 'Leaderboard', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => s.fishing?.first === true },
     { id: 'high-roller', group: 'Leaderboard', name: 'First on the casino leaderboard', icon: 'chip', plate: '#8a4fc8', has: (s) => s.casino?.first === true },
+    { id: 'deepest', group: 'Leaderboard', name: 'Deepest of a week in the Deep', icon: 'cup', plate: '#3a6ae8', has: (s) => s.deep?.first === true },
+    { id: 'deep-three', group: 'Leaderboard', name: 'Among the first three of a week in the Deep', icon: 'star', plate: '#7a8ac8', has: (s) => s.deep?.podium === true },
 ];
 /** The badges' groups, in the order they are shown. */
 export const BADGE_GROUPS = ['Bosses', 'Fishing', 'Treasure', 'Collection', 'Event', 'Leaderboard'];

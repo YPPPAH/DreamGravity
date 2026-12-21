@@ -4,6 +4,7 @@
 // next (js/game/preview.js). The battle's speed is chosen in the settings. Every choice is
 // recorded through the store, so closing the page in the middle loses nothing (the Cave plays it on
 // from where it was: js/ui/cave.js).
+import { T } from '../../data/tuning.js';
 import { applyAction, legalActions, replay } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { beatenBy, moveLine } from '../../game/describe.js';
@@ -14,6 +15,7 @@ import { unitLabel } from '../board.js';
 import { createArena } from '../arena.js';
 import { elementIcons } from '../elements.js';
 import { packImg, packsText } from './packs.js';
+import { dustIcon } from './magic.js';
 
 const TURN_PAUSE = 650;                  // ms the strip holds still after each move, so the order can be followed
 
@@ -37,6 +39,7 @@ export function runBattle(ui, { world, foes, mine }) {
     const closed = new Promise((r) => { done = r; });
 
     const title = b.mode === 'daily' ? 'Daily Hunt'
+        : b.mode === 'deep' ? `The Deep, stage ${b.stage}${b.stage % T.deep.bossEvery === 0 ? ' (boss)' : ''}`
         : `Stage ${b.stage}${stageInfo(b.stage).boss ? ' (boss)' : ''}${autoAllowed ? ', practice' : ''}`;
     const feed = h('div', { class: 'battle-feed' });
     const bar = h('div', { class: 'battle-bar' });
@@ -207,6 +210,7 @@ export function runBattle(ui, { world, foes, mine }) {
                 h('div', { class: 'win-rewards' },
                     r.pack ? h('p', { class: 'win-line', title: packsText(r.pack, r.count) }, packImg(r.pack, 'pack-img--line'), h('span', null, why, r.count > 1 ? ` ×${num(r.count)}` : '')) : null,
                     r.extra ? h('p', { class: 'win-line', title: packsText(r.extra) }, packImg(r.extra, 'pack-img--line'), h('span', null, 'Boss reward')) : null,
+                    r.dust ? h('p', { class: 'win-line', title: 'Stardust: for stars and blessings at the Magic shop' }, dustIcon(), ` +${num(r.dust)} Stardust`) : null,
                     r.player?.xp ? h('p', { class: 'win-line reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP`) : null,
                     r.pack || r.mode !== 'trail' ? null : h('p', { class: 'plain soft' }, 'Already beaten: no pack. The Farm replays it for XP.')),
                 h('div', { class: 'row row--wrap' },
