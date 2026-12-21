@@ -22,7 +22,7 @@ export const casino = {
     // leaderboard's packs: T.fishing.board.prizes)
     board: {
         top: 20,
-        prizes: [{ chips: 500, packs: { mutated_epic: 1 } }, { chips: 250, packs: { mutated_advanced: 1 } }, { chips: 100, packs: { epic: 1 } }],
+        prizes: [{ chips: 500 }, { chips: 250 }, { chips: 100 }],      // (and a pack drawn for each place: js/data/tuning/prizes.js)
     },
     // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
     // bubbles rising from it and a hiccup now and then

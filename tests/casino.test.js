@@ -2,6 +2,7 @@
 // alone, and chips never turn into more coins than were paid for them except by luck.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { packRank } from '../js/game/prizes.js';
 import { T } from '../js/data/tuning.js';
 import { SPOTS, returnOf, slotsPay, reelOf, sliceOf, luckOf, SYMBOLS, LUCK } from '../js/game/casino.js';
 import { packCoins } from '../js/game/merchant.js';
@@ -404,12 +405,14 @@ test('the casino leaderboard: confirmed players only; the first three of each ta
     assert.deepEqual(await letters('ben'), ['bet1', 'win2']);
     assert.deepEqual(await letters('cat'), ['net2', 'win3']);
     assert.deepEqual(await letters('dan'), ['bet3'], 'nothing won: no prize for a win, nor for chips won');
-    // claimed in the mailbox: chips and the packs (the fishing leaderboard's: #1 a Mutated Epic, #2 a Mutated Advanced, #3 an Epic)
+    // claimed in the mailbox: chips and a drawn pack each (js/game/prizes.js); fewer than 5 on each tab: a quiet day, half the chips
     const before = value.saves.ana.data;
+    const held = before.letters.filter((l) => l.kind === 'casinoWon' && l.held);
+    assert.ok(held.every((l) => Object.keys(l.packs).length === 1 && Object.keys(l.packs).every((id) => packRank(id) <= T.prizes.most)), 'one pack each, none of the best yet');
     const r = await send('ana', [{ type: 'claimLetter' }], NOW + 2 * D + 2000);
-    assert.equal(r.body.save.casino.chips - before.casino.chips, P[0].chips * 2 + P[1].chips);
+    assert.equal(r.body.save.casino.chips - before.casino.chips, Math.ceil(P[0].chips / 2) * 2 + Math.ceil(P[1].chips / 2));
     const got = (id) => (r.body.save.packs[id] || 0) - (before.packs[id] || 0);
-    assert.deepEqual([got('mutated_epic'), got('mutated_advanced'), got('epic')], [2, 1, 0], 'two firsts and a second');
+    for (const id of new Set(held.flatMap((l) => Object.keys(l.packs)))) assert.equal(got(id), held.reduce((a, l) => a + (l.packs[id] || 0), 0), id);
     // not paid twice, even asked again that day
     const again = structuredClone(value);
     again.saves.ana.data.casino.boardDay = '';

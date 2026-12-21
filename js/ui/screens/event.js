@@ -66,6 +66,15 @@ export function eventScreen(ui) {
     async function buy(item) {
         await ui.ask({ type: 'eventBuy', item: item.id });
     }
+    /** `n` of a thing bought in one go (Candy Canes for the Forge's recipes, packs). */
+    async function buyMany(item, n) {
+        const rs = await ui.askMany(Array.from({ length: n }, () => ({ type: 'eventBuy', item: item.id })));
+        const got = (rs || []).filter(Boolean).length;
+        if (got) ui.toast(`Bought ${got} × ${itemName(item, ev)}`);
+    }
+    const MANY = 5;                      // (how many the second button buys)
+    // (what can be bought again and again: not a hat or a relic, which are had once)
+    const many = (item) => item.kind !== 'hat' && !(item.kind === 'item' && T.items[item.item]?.relic);
 
     // (sold out: nothing left, or a relic or the hat owned)
     const soldOut = (item) => stockLeft(s, ev, item, now()) <= 0 || (item.kind === 'hat' && s.closet.includes(item.hat))
@@ -83,13 +92,16 @@ export function eventScreen(ui) {
         else btn = button([h('span', { class: 'event-price' }, ...(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' '] : []), ...cur(price)),
             item.limit != null ? h('small', { class: 'event-left', title: 'This week' }, `${left} left`) : null], () => buy(item),
             { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(price - have)} short` : `Buy: ${itemName(item, ev)}` });
+        // a second button: MANY at once, when there is enough for them and enough left
+        const five = !owned && many(item) && left >= MANY && have >= price * MANY
+            ? button([`Buy ${MANY} · `, ...cur(price * MANY)], () => buyMany(item, MANY), { cls: 'offer-many', title: `Buy ${MANY}: ${num(price * MANY)} ${ev.currency.toLowerCase()}` }) : null;
         const gone = soldOut(item);
         return h('div', { class: `offer event-offer ${big ? 'event-offer--deal' : ''} ${gone ? 'is-gone' : ''}`.replace(/\s+/g, ' ').trim(), data: { item: item.id } },
             // a tag on the corner: sold out (when nothing is left, even on the day's deal), else the deal's discount
             gone ? h('span', { class: 'event-tag event-tag--gone' }, 'Sold out') : sale ? h('span', { class: 'event-tag event-sale', title: 'Today\'s deal' }, h('small', null, 'Daily deal'), `−${100 - ev.dealPct}%`) : null,
             h('div', { class: 'event-pic' }, itemPic(item, s)),
             h('h3', { class: 'head head--small offer-name' }, itemName(item, ev)),
-            btn);
+            five ? h('div', { class: 'offer-buys' }, btn, five) : btn);
     };
 
     const dealItem = ev.shop.find((x) => x.id === deal);

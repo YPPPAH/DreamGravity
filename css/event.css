@@ -32,3 +32,7 @@
 .event-offer.is-gone .event-pic { filter: grayscale(1) brightness(.6); }
 .event-els { flex-wrap: wrap; justify-content: center; }
 .event-els .ico { height: 20px; vertical-align: -4px; }
+/* Buy, and beside it ×5 (js/ui/screens/event.js) */
+.offer-buys { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; }
+.offer-buys .offer-many { min-height: 28px; font-size: 12px; }
+.offer-buys .offer-many { width: 100%; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }

@@ -53,11 +53,14 @@ const DEEP = {
         door: { ...CAVE.places.door, name: 'Way up', to: 'cave' },
         deepboard: { name: 'Deepest', sprite: 'sign', at: [231, 106], size: [34, 31], base: 136, spot: [248, 146], face: 'up', label: [248, 105] },
     },
-    props: CAVE.props.filter((p) => p.sprite !== 'sign'),
+    props: CAVE.props.filter((p) => p.sprite !== 'sign' && p.sprite !== 'runes'),      // (no Daily Hunt circle: there is no hunt down here)
 };
 export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, deep: DEEP, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER) }).map(([id, scene]) => [id, framed(scene)]));
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
-export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot || scene.spawn;
+// (a room inside another, left straight from: comes out where its way in is; the Deep is inside the Cave)
+const INSIDE = { deep: 'cave' };
+export const arrival = (scene, from) => Object.values(scene.places).find((p) => p.to === from)?.spot
+    || (INSIDE[from] && Object.values(scene.places).find((p) => p.to === INSIDE[from])?.spot) || scene.spawn;
 export const HOME = 'outpost';
 /** The rooms: no snow falls there, and it never gets dark. */
 export const INDOORS = ['library', 'cave', 'deep', 'casino', 'casinoup', 'clothes', 'clothesback', 'petshop', 'smithy', 'jeweler', 'magicroom'];

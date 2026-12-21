@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { FAMILY_OF } from '../js/data/families.js';
 import { weekKey, weekEnds, weekFamily, deepEnemies, deepInfo, deepDust, deepRanks } from '../js/game/deep.js';
+import { prizeFor, packRank } from '../js/game/prizes.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { wildUnit } from '../js/game/cards.js';
@@ -90,8 +91,9 @@ test('a prize of the Deep: a letter with Stardust and a pack, paid once, and the
     assert.ok(has('deepest') && has('deep-three'));
     const dust = s.dust;
     const claimed = applyOp(s, { type: 'claimLetter' }, ctxAt(MON));
-    assert.equal(claimed.save.dust - dust, T.deep.prizes[0].dust);
-    assert.equal(claimed.save.packs.mutated_epic, (s.packs.mutated_epic || 0) + 1);
+    assert.equal(claimed.save.dust - dust, T.deep.prizes[0].dust, 'not known how many played: in full');
+    const [pack] = Object.keys(r.result.packs);
+    assert.equal(claimed.save.packs[pack], (s.packs[pack] || 0) + 1);
 });
 
 test('the leaderboard: confirmed players of the week, deepest first; the next week pays the first three', async () => {
@@ -112,10 +114,27 @@ test('the leaderboard: confirmed players of the week, deepest first; the next we
     assert.equal(top.mine, 2);
     const next = await send('ben', [], MON + 7 * DAY + 1000);
     const letter = next.body.save.letters.find((l) => l.kind === 'deepWon');
-    assert.deepEqual([letter.week, letter.place, letter.dust], ['2026-12-21', 1, T.deep.prizes[0].dust]);
+    assert.deepEqual([letter.week, letter.place, letter.dust], ['2026-12-21', 1, Math.ceil(T.deep.prizes[0].dust / 2)], 'three on the board: a quiet week, half');
+    assert.deepEqual(letter.packs, prizeFor('weekly', 'deep', '2026-12-21', 1, 3, T.deep.prizes[0]).packs);
     assert.equal(next.body.save.deep.first, true);
     const again = await send('ben', [], MON + 7 * DAY + 5000);
     assert.equal(again.body.save.letters.filter((l) => l.kind === 'deepWon').length, 1, 'paid once');
     const cy = await send('cy', [], MON + 8 * DAY);
     assert.equal(cy.body.save.letters.find((l) => l.kind === 'deepWon')?.place, 3);
+});
+
+test('prizes: drawn by rank, the same for everybody, smaller on a quiet day; a new pack joins by itself', () => {
+    const a = prizeFor('daily', 'fishing.best', '2026-12-22', 1, 9, {});
+    assert.deepEqual(a, prizeFor('daily', 'fishing.best', '2026-12-22', 1, 9, {}));
+    const ranks = (place, of) => [...Array(200)].map((_, i) => packRank(Object.keys(prizeFor('daily', 'casino.win', `d${i}`, place, of, {}).packs)[0]));
+    const avg = (xs) => xs.reduce((x, y) => x + y, 0) / xs.length;
+    assert.ok(avg(ranks(1, 9)) > avg(ranks(2, 9)) && avg(ranks(2, 9)) > avg(ranks(3, 9)), 'first gets better packs');
+    assert.ok(avg(ranks(1, 2)) < avg(ranks(1, 9)), 'a quiet day: smaller');
+    assert.ok(ranks(1, 9).every((r) => r <= T.prizes.most), 'none of the best packs yet');
+    assert.equal(prizeFor('weekly', 'deep', 'w', 1, 2, { dust: 500 }).dust, 250);
+    T.packs.test_new = { name: 'New', price: null, holds: { creature: 3 }, odds: { basic: 50, uncommon: 50 } };
+    try {
+        const seen = new Set([...Array(400)].map((_, i) => Object.keys(prizeFor('daily', 'fishing.most', `n${i}`, 1, 9, {}).packs)[0]));
+        assert.ok(seen.has('test_new'), 'a pack added to the game turns up among the prizes');
+    } finally { delete T.packs.test_new; }
 });

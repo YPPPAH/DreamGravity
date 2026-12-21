@@ -177,6 +177,9 @@ function start(save, backend) {
     const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', onClick: () => showLevel(ui) }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
+    // in the Deep: a button straight out of the Cave (to the Outpost, at the Cave's mouth), no walk back up
+    const leaveBtn = h('button', { type: 'button', class: 'leave-btn', hidden: true, 'aria-label': 'Leave the Cave', title: 'Leave the Cave',
+        onClick: () => { if (cave.fighting) { ui.toast('Finish the fight first.'); return; } travel(HOME); } }, icon('compass-arrow', ''));
     const banners = h('div', { class: 'banners' });           // big news at the top of the screen (a boss out)
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
     let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, inPlace?, unmount? } (inPlace: its own moves update it too)
@@ -251,6 +254,20 @@ function start(save, backend) {
                 if (r?.error) { ui.toast(r.error); return null; }
                 if (r?.result) shout(op, r.result);
                 return r?.result ?? null;
+            } catch (e) {
+                ui.toast(e?.updating ? e.message : `That needs the server: ${e.message}`);
+                return null;
+            }
+        },
+
+        /** Several such moves in one request (packs opened at once). @returns each one's result, or null; the first refusal as a toast */
+        async askMany(ops) {
+            try {
+                const rs = await store.request(ops);
+                const out = ops.map((op, i) => { const r = rs?.[i]; if (r?.result) shout(op, r.result); return r?.result ?? null; });
+                const no = rs?.find((r) => r?.error);
+                if (no) ui.toast(no.error);
+                return out;
             } catch (e) {
                 ui.toast(e?.updating ? e.message : `That needs the server: ${e.message}`);
                 return null;
@@ -388,6 +405,7 @@ function start(save, backend) {
             online.draw();
             forest.setHere(id === 'forest');
             cave.setHere(id);
+            leaveBtn.hidden = id !== 'deep';
             clothes.setHere(CLOTHES_ROOMS.includes(id));
             petShop.setHere(PETSHOP_ROOMS.includes(id));
             smithy.setHere(SMITHY_ROOMS.includes(id));
@@ -856,7 +874,7 @@ function start(save, backend) {
             flakeBtn,
             h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
             gear),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
@@ -1046,6 +1064,7 @@ function start(save, backend) {
         lobby.setRoom(sceneId, world.hero.x, world.hero.y);
         forest.setHere(sceneId === 'forest');
         cave.setHere(sceneId);
+        leaveBtn.hidden = sceneId !== 'deep';
         lakeFish.setHere(sceneId === 'lake');
         lakeLife.setHere(sceneId === 'lake');
         riverLife.setHere(sceneId === 'river');

@@ -8,6 +8,7 @@ import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitO
 import { dateKey } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
+import { prizeFor, nextDayKey } from '../../game/prizes.js';
 import { packImg, packName } from './packs.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -289,8 +290,8 @@ export function fishBoardScreen(ui) {
             h('div', { class: 'seg' }, Object.keys(BOARD_TABS).map(seg)),
             // the day's prizes, as a picture: #1, #2, #3 -> their pack (as the casino's board); all time has none
             when === 'day'
-                ? h('div', { class: 'fb-prize cb-prize', title: 'The first three when the day changes (midnight UTC): this, by letter (rows even share a place)' },
-                    ...T.fishing.board.prizes.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
+                ? h('div', { class: 'fb-prize cb-prize', title: `The first three when the day changes (midnight UTC): this, by letter (rows even share a place). Fewer than ${T.prizes.quiet} on the tab: a smaller pack` },
+                    ...T.fishing.board.prizes.map((b, i) => prizeFor('daily', `fishing.${tab}`, nextDayKey(Date.now()), i + 1, null, b)).map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
                         ...Object.entries(p.packs || {}).map(([id, n]) => [packImg(id, 'fb-pack'), n > 1 ? `x${n}` : '']),
                         p.coins ? [icon('coin', 'Coins'), ` ${num(p.coins)}`] : null)),
                     prizeClock())

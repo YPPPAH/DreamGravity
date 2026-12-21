@@ -1,6 +1,7 @@
 // Fishing at the Lake: what a cast hooks, the reel, the rod that fishes by itself, mastery and its track.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { packRank } from '../js/game/prizes.js';
 import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { coinsOf, isStack, gotCard } from '../js/game/cards.js';
@@ -320,7 +321,7 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     const letters = r.body.save.letters.filter((l) => l.kind === 'boardWon');
     assert.deepEqual(letters.map((l) => `${l.board}${l.place}`).sort(), bestFirst === 'ben' ? ['best1', 'mastery1', 'most1'] : ['best2', 'mastery1', 'most1']);
     const P = T.fishing.board.prizes;
-    assert.deepEqual(letters.map((l) => l.packs), letters.map((l) => P[l.place - 1].packs), 'each place its own pack');
+    assert.ok(P.length === 3 && letters.every((l) => Object.keys(l.packs).length === 1 && packRank(Object.keys(l.packs)[0]) <= T.prizes.most), 'a pack drawn for each place, none of the best yet');
     // the prizes wait in the letters, until claimed in the mailbox
     assert.deepEqual(r.body.save.packs, packsBefore);
     assert.ok(letters.every((l) => l.held));
@@ -329,10 +330,10 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
     const first = await send('ben', [{ type: 'claimLetter', at: one.at, kind: one.kind, board: one.board }], NOW + 2 * DAY + 1200);
     assert.equal(first.body.results[0].result.n, 1);
     assert.deepEqual(first.body.save.letters.filter((l) => l.kind === 'boardWon' && l.held).map((l) => l.board).sort(), letters.map((l) => l.board).filter((b) => b !== 'most').sort());
-    assert.equal((first.body.save.packs.mutated_epic || 0) - (packsBefore.mutated_epic || 0), 1);
+    for (const [id, n] of Object.entries(one.packs)) assert.equal((first.body.save.packs[id] || 0) - (packsBefore[id] || 0), n);
     const claimed = await send('ben', [{ type: 'claimLetter' }], NOW + 2 * DAY + 1500);
     const got = (id) => (claimed.body.save.packs[id] || 0) - (packsBefore[id] || 0);
-    assert.deepEqual([got('mutated_epic'), got('mutated_advanced')], [2, 1], 'two firsts and a second');
+    for (const id of new Set(letters.flatMap((l) => Object.keys(l.packs)))) assert.equal(got(id), letters.reduce((a, l) => a + (l.packs[id] || 0), 0), id);
     assert.equal(claimed.body.results[0].result.n, letters.length - 1);
     assert.ok(claimed.body.save.letters.every((l) => !l.held));
     // and the new day's board starts empty: everybody from 0

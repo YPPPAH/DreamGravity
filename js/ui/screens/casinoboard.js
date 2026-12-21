@@ -7,6 +7,7 @@ import { dateKey } from '../platform.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg } from './packs.js';
 import { prizeClock } from './fishing.js';
+import { prizeFor, nextDayKey } from '../../game/prizes.js';
 
 const TABS = { win: 'Biggest win', net: 'Net won', bet: 'Total bet' };
 const ASK_MS = 30000;
@@ -49,9 +50,9 @@ export function casinoBoardScreen(ui) {
     const seg = (id) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => go(id, when) }, TABS[id]);
     const whenB = (id, label) => h('button', { type: 'button', class: `seg-b ${when === id ? 'is-on' : ''}`, onClick: () => go(tab, id) }, label);
     // the day's prizes, as a picture: each place its pack and chips
-    const P = T.casino.board.prizes;
+    const P = T.casino.board.prizes.map((b, i) => prizeFor('daily', `casino.${tab}`, nextDayKey(Date.now()), i + 1, null, b));
     const prizes = when === 'day'
-        ? h('div', { class: 'fb-prize cb-prize', title: 'The first three when the day changes (midnight UTC): this, by letter (rows even share a place)' },
+        ? h('div', { class: 'fb-prize cb-prize', title: `The first three when the day changes (midnight UTC): this, by letter (rows even share a place). Fewer than ${T.prizes.quiet} on the tab: a smaller pack, half the chips` },
             ...P.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
                 ...Object.entries(p.packs || {}).map(([id, n]) => [packImg(id, 'fb-pack'), n > 1 ? `x${n}` : '']), icon('chip', 'Chips'), ` ${num(p.chips)}`)),
             prizeClock())

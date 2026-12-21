@@ -10,6 +10,7 @@ import { h, button, num, pix, duration } from '../dom.js';
 import { packImg } from './packs.js';
 import { dustIcon } from './magic.js';
 import { now } from '../platform.js';
+import { prizeFor } from '../../game/prizes.js';
 
 const ASK_MS = 30000;
 let board = { at: 0, week: '', data: null, asking: false, failed: false };
@@ -57,8 +58,8 @@ export function deepScreen(ui) {
         ? h('div', { class: 'fb-you fb-guest' }, h('span', null, 'Guests are not on it'), button('Add an email', () => ui.go('settings'), { cls: 'btn--go' }))
         : d.mine ? (d.rows.some((r) => r.me) ? null : h('div', { class: 'fb-you' }, row({ name: 'You', me: true, stage: cleared, k: d.mine })))
             : h('div', { class: 'fb-you' }, h('span', null, 'Clear stage 1 to be on it'));
-    const P = T.deep.prizes;
-    const prizes = h('div', { class: 'fb-prize', title: 'The first three when the week ends: this, by letter, and a badge for good (rows even share a place)' },
+    const P = T.deep.prizes.map((b, i) => prizeFor('weekly', 'deep', week, i + 1, null, b));
+    const prizes = h('div', { class: 'fb-prize', title: `The first three when the week ends: this, by letter, and a badge for good (rows even share a place). Fewer than ${T.prizes.quiet} on it: a smaller pack, half the Stardust` },
         ...P.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup fb-cup--${i + 1}` }, `#${i + 1}`),
             ...Object.entries(p.packs || {}).map(([id]) => packImg(id, 'fb-pack')), dustIcon(), ` ${num(p.dust)}`)));
 

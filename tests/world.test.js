@@ -273,3 +273,11 @@ test('a save can keep every place there is as opened (save.seen): with a list fu
     const ids = new Set(raw.flatMap((sc) => (sc.seasons ? Object.values(sc.seasons) : [sc]).flatMap((s) => Object.keys(s.places))));
     assert.ok(ids.size + 20 <= T.seenMax, `${ids.size} places, room for ${T.seenMax}`);
 });
+
+test('arrival: through a door, at that door; straight out of a room inside another, at the outer one\'s way in; else where everybody starts', async () => {
+    const { SCENES, arrival } = await import('../js/ui/scenes.js');
+    assert.deepEqual(arrival(SCENES.outpost, null), SCENES.outpost.spawn, 'a new game starts at the spawn');
+    assert.deepEqual(arrival(SCENES.outpost, 'cave'), SCENES.outpost.places.cave.spot);
+    assert.deepEqual(arrival(SCENES.outpost, 'deep'), SCENES.outpost.places.cave.spot, 'left from the Deep: at the Cave\'s mouth');
+    assert.deepEqual(arrival(SCENES.deep, 'cave'), SCENES.deep.places.door.spot);
+});

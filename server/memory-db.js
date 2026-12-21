@@ -258,14 +258,14 @@ export function memoryDb(store) {
                 const before = lastPlayed(Object.values(db.board).filter((r) => r.fish > 0).map((r) => r.day), Object.keys(db.prizes), day);
                 const rows = Object.entries(db.board).filter(([, r]) => r.day === before && r.fish > 0).map(([u, r]) => ({ user: u, ...r }));
                 // (the first three of each tab, [user, place]: rows even share a place)
-                db.prizes[day] = rows.length ? Object.fromEntries(Object.keys(BOARDS).map((tab) => [tab, boardRanks(rows, tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k])])) : {};
+                db.prizes[day] = rows.length ? Object.fromEntries(Object.keys(BOARDS).map((tab) => [tab, boardRanks(rows, tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k, rows.length])])) : {};
                 store.set(db);
             }
             const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.prizes).filter(([d]) => d >= from && d <= day)
                 // (a day kept before 0.42.4: its tab's first, by name only)
                 .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => [].concat(list).map((x) => (Array.isArray(x) ? x : [x, 1]))
-                    .filter(([u]) => u === user).map(([, place]) => ({ day: d, board, place }))));
+                    .filter(([u]) => u === user).map(([, place, of]) => ({ day: d, board, place, of: of ?? null }))));
         },
         // the casino's leaderboard: one row a player ({ date, name, day: that date's { bet, net, win, game } or
         // null, ever: all time's })
@@ -298,12 +298,12 @@ export function memoryDb(store) {
                 const rows = Object.entries(db.casino).filter(([, r]) => r.date === before && r.day).map(([u, r]) => ({ user: u, ...r.day }));
                 // (a prize for a win, or chips won, only above nothing)
                 const counts = { win: (r) => r.win > 0, net: (r) => r.net > 0, bet: (r) => r.bet > 0 };
-                db.casinoPrizes[day] = Object.fromEntries(Object.keys(CASINO_BOARDS).map((tab) => [tab, casinoRanks(rows.filter(counts[tab]), tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k])]));
+                db.casinoPrizes[day] = Object.fromEntries(Object.keys(CASINO_BOARDS).map((tab) => { const on = rows.filter(counts[tab]); return [tab, casinoRanks(on, tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k, on.length])]; }));
                 store.set(db);
             }
             const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.casinoPrizes).filter(([d]) => d >= from && d <= day)
-                .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place]) => ({ day: d, board, place }))));
+                .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place, of]) => ({ day: d, board, place, of: of ?? null }))));
         },
         // the Deep's leaderboard (js/game/deep.js): one row a player, of the week it was last written in
         // ({ week, name, stage, at })
@@ -324,12 +324,12 @@ export function memoryDb(store) {
             if (!db.deepPrizes[week]) {
                 const before = lastPlayed(Object.values(db.deep).map((r) => r.week), Object.keys(db.deepPrizes), week);
                 const rows = Object.entries(db.deep).filter(([, r]) => r.week === before && r.stage > 0).map(([u, r]) => ({ user: u, ...r }));
-                db.deepPrizes[week] = { won: before, list: deepRanks(rows).filter((r) => r.k <= 3).map((r) => [r.user, r.k]) };
+                db.deepPrizes[week] = { won: before, list: deepRanks(rows).filter((r) => r.k <= 3).map((r) => [r.user, r.k, rows.length]) };
                 store.set(db);
             }
             const from = new Date(Date.parse(week) - 35 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
-                .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place]) => ({ week: d.won, place })));
+                .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place, of]) => ({ week: d.won, place, of: of ?? null })));
         },
         // ---- the Market (as the real one: tools/supabase/schema.sql market_listings, market_orders, market_owed,
         // market_sales). A listing (the Auction House): { id, seller, name, count, card, kind, rarity, price, auction,

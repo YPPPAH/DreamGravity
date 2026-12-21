@@ -1,5 +1,8 @@
 // Opening packs: tap the pack, then turn the cards over one by one.
-import { T } from '../../data/tuning.js';
+import { T, RARITY } from '../../data/tuning.js';
+import { CARDS } from '../../data/cards.js';
+
+const MANY = 10;                     // (packs opened in one go, at most)
 import { squadUnits } from '../../game/ops.js';
 import { h, pix, button, fill } from '../dom.js';
 import { cardEl, cardBack } from '../card.js';
@@ -26,11 +29,45 @@ export function openPacks(ui, first = null) {
             h('h2', { class: 'head' }, packName(id)),
             h('button', { type: 'button', class: 'pack-open', autofocus: true, onClick: () => reveal(id), 'aria-label': `Open the ${packName(id)}` }, packImg(id, 'pack-img--big')),
             h('p', { class: 'plain center' }, count > 1 ? `Tap the pack to open it. ${count} of these left.` : 'Tap the pack to open it.'),
-            h('div', { class: 'row row--center' }, button('Later', close, { cls: 'btn--quiet' })));
+            h('div', { class: 'row row--center' },
+                // several at once: up to MANY in one go, all their cards shown face up
+                count > 1 ? button(`Open ${Math.min(count, MANY)} at once`, () => revealMany(id, Math.min(count, MANY)), { cls: 'btn--go' }) : null,
+                button('Later', close, { cls: 'btn--quiet' })));
         body.querySelector('.pack-open').focus();
     }
 
     let opening = false;
+    /** `n` packs of `id` opened in one go: every card face up, the best first, and what else came. */
+    async function revealMany(id, n) {
+        if (opening) return;
+        opening = true;
+        body.querySelector('.pack-open')?.classList.add('is-opening');
+        const rs = await ui.askMany(Array.from({ length: n }, () => ({ type: 'openPack', pack: id })));
+        opening = false;
+        const got = (rs || []).filter(Boolean);
+        if (!got.length) { close(); return; }
+        const save = ui.store.save;
+        const fresh = !squadUnits(save).some(Boolean);
+        if (fresh) ui.store.dispatch({ type: 'autoSquad' });
+        const cards = got.flatMap((r) => r.cards || []).map((c) => ({ c, card: gotCard(save, c) })).filter((x) => x.card)
+            .sort((a, b) => (RARITY[CARDS[b.card.id]?.rarity]?.order ?? 0) - (RARITY[CARDS[a.card.id]?.rarity]?.order ?? 0));
+        // packs that came out of them (a Pack of Packs' pack, a bonus pack, one that turned into a better one): one line each
+        const extra = {};
+        for (const r of got) for (const p of [r.pack, r.bonus].filter(Boolean)) extra[p] = (extra[p] || 0) + 1;
+        const ups = got.filter((r) => r.up).length;
+        const more = left();
+        fill(body,
+            h('h2', { class: 'head' }, `${got.length} × ${packName(id)}`),
+            ups ? h('p', { class: 'pack-bonus pack-up' }, `${ups} turned into a better pack as ${ups > 1 ? 'they' : 'it'} opened!`) : null,
+            h('div', { class: 'opening-cards opening-cards--many' }, cards.map(({ c, card }) => cardEl(card, { size: 'tile', badge: c.isNew ? 'New' : null }))),
+            ...Object.entries(extra).map(([p, k]) => h('p', { class: 'pack-bonus' }, packImg(p, 'pack-img--small'), ` + ${packsText(p, k)}! In the chest.`)),
+            h('div', { class: 'row row--center' },
+                more.length ? button(`Open next (${more.reduce((k, p) => k + ui.store.save.packs[p], 0)} left)`, () => offer(more.includes(id) ? id : more[0]), { cls: 'btn--go' }) : null,
+                button('Done', close, { cls: more.length ? '' : 'btn--go' })));
+        body.querySelector('.row button')?.focus();
+        if (fresh) ui.toast('Your first cards are in your squad.');
+    }
+
     async function reveal(id) {
         if (opening) return;
         opening = true;

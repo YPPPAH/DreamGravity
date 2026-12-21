@@ -13,5 +13,5 @@ export const deep = {
     top: 10,               // rows shown on its leaderboard
     // the first three of a week (deepest stage, then who got there first) get a prize by letter when the next one
     // starts, and a badge for good (js/game/sheet.js)
-    prizes: [{ dust: 300, packs: { mutated_epic: 1 } }, { dust: 150, packs: { mutated_advanced: 1 } }, { dust: 75, packs: { epic: 1 } }],
+    prizes: [{ dust: 500 }, { dust: 250 }, { dust: 120 }],     // (and a pack drawn for each place: js/data/tuning/prizes.js)
 };

@@ -96,7 +96,7 @@ export const fishing = {
     // each tab get a prize, by letter (`prizes`: #1, #2, #3; rows even share a place).
     board: {
         top: 20,
-        prizes: [{ packs: { mutated_epic: 1 } }, { packs: { mutated_advanced: 1 } }, { packs: { epic: 1 } }],
+        prizes: [{}, {}, {}],      // (a pack drawn for each place: js/data/tuning/prizes.js)
     },
     xpOther: 10,
     xpBase: 50, xpStep: 25, maxLevel: 50,

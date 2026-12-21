@@ -20,6 +20,7 @@ import { pets } from './tuning/pets.js';
 import { smithy } from './tuning/smithy.js';
 import { magic } from './tuning/magic.js';
 import { deep } from './tuning/deep.js';
+import { prizes } from './tuning/prizes.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 
@@ -179,6 +180,7 @@ export const T = {
     jeweler,
     magic,
     deep,
+    prizes,
     advent,
 
     stage: {

@@ -264,7 +264,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (save.fishing.boardDay !== ctx.dateKey) {
             const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
             if (due) {
-                for (const p of due) made({ type: 'boardPrize', board: p.board, day: p.day, place: p.place || 1 });
+                for (const p of due) made({ type: 'boardPrize', board: p.board, day: p.day, place: p.place || 1, of: p.of ?? null });
                 save.fishing.boardDay = ctx.dateKey;
                 boardNew = true;
             }
@@ -274,7 +274,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (save.casino.boardDay !== ctx.dateKey) {
             const due = await quiet(() => db.casinoPrizes(user, ctx.dateKey));
             if (due) {
-                for (const p of due) made({ type: 'casinoPrize', board: p.board, day: p.day, place: p.place });
+                for (const p of due) made({ type: 'casinoPrize', board: p.board, day: p.day, place: p.place, of: p.of ?? null });
                 save.casino.boardDay = ctx.dateKey;
                 casinoNew = true;
             }
@@ -285,7 +285,7 @@ export async function play({ user, verified = false, ops, db, now, seed, base = 
         if (save.deep.boardWeek !== week) {
             const due = await quiet(() => db.deepPrizes(user, week));
             if (due) {
-                for (const p of due) made({ type: 'deepPrize', week: p.week, place: p.place });
+                for (const p of due) made({ type: 'deepPrize', week: p.week, place: p.place, of: p.of ?? null });
                 save.deep.boardWeek = week;
                 deepNew = true;
             }

@@ -461,6 +461,8 @@ grant execute on function public.fish_board_top(uuid, int, text) to service_role
 
 -- A day's first call decides who was first on each tab of the day before; every call gives p_user's
 -- prizes of the last 30 days ([{ day, board }]; the save keeps which it was paid already).
+-- (0.47.30: how many were on the tab that day: a quiet day pays smaller prizes, js/game/prizes.js)
+alter table public.fish_prizes add column if not exists players int;
 create or replace function public.fish_prizes_due(p_user uuid, p_day text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -472,18 +474,18 @@ begin
         -- before still gets its prizes), and never one an earlier day already decided
         select max(b.day) into v_before from public.fish_board b
             where b.fish > 0 and b.day < p_day and b.day >= coalesce((select max(d.day) from public.fish_prize_days d where d.day < p_day), '');
-        insert into public.fish_prizes (day, board, user_id, place)
+        insert into public.fish_prizes (day, board, user_id, place, players)
             -- (the first three of each tab: rows even share a place)
-            select p_day, 'best', user_id, k from (select user_id, rank() over (order by best desc, best_n desc) as k
+            select p_day, 'best', user_id, k, n from (select user_id, rank() over (order by best desc, best_n desc) as k, count(*) over () as n
                 from public.fish_board where day = v_before and fish > 0) x where k <= 3
             union all
-            select p_day, 'most', user_id, k from (select user_id, rank() over (order by fish desc, best desc, best_n desc) as k
+            select p_day, 'most', user_id, k, n from (select user_id, rank() over (order by fish desc, best desc, best_n desc) as k, count(*) over () as n
                 from public.fish_board where day = v_before and fish > 0) x where k <= 3
             union all
-            select p_day, 'mastery', user_id, k from (select user_id, rank() over (order by xp desc) as k
+            select p_day, 'mastery', user_id, k, n from (select user_id, rank() over (order by xp desc) as k, count(*) over () as n
                 from public.fish_board where day = v_before and fish > 0) x where k <= 3;
     end if;
-    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place)) from public.fish_prizes
+    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place, 'of', players)) from public.fish_prizes
         where user_id = p_user and day <= p_day and day >= to_char(p_day::date - 30, 'YYYY-MM-DD')), '[]'::jsonb);
 end $$;
 revoke all on function public.fish_prizes_due(uuid, text) from public, anon, authenticated;
@@ -585,6 +587,7 @@ grant execute on function public.casino_board_top(uuid, int, text) to service_ro
 
 -- A day's first call decides the first three on each tab of the day before (a win, or chips won, only above
 -- nothing; rows even share a place); every call gives p_user's prizes of the last 30 days ([{ day, board, place }]).
+alter table public.casino_prizes add column if not exists players int;     -- (0.47.30: how many were on the tab)
 create or replace function public.casino_prizes_due(p_user uuid, p_day text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -596,17 +599,17 @@ begin
         -- before still gets its prizes), and never one an earlier day already decided
         select max(b.day) into v_before from public.casino_board b
             where b.day < p_day and b.day >= coalesce((select max(d.day) from public.casino_prize_days d where d.day < p_day), '');
-        insert into public.casino_prizes (day, board, user_id, place)
-            select p_day, 'win', user_id, k from (select user_id, rank() over (order by d_win desc) as k
+        insert into public.casino_prizes (day, board, user_id, place, players)
+            select p_day, 'win', user_id, k, n from (select user_id, rank() over (order by d_win desc) as k, count(*) over () as n
                 from public.casino_board where day = v_before and d_win > 0) x where k <= 3
             union all
-            select p_day, 'net', user_id, k from (select user_id, rank() over (order by d_net desc, d_bet desc) as k
+            select p_day, 'net', user_id, k, n from (select user_id, rank() over (order by d_net desc, d_bet desc) as k, count(*) over () as n
                 from public.casino_board where day = v_before and d_net > 0) x where k <= 3
             union all
-            select p_day, 'bet', user_id, k from (select user_id, rank() over (order by d_bet desc) as k
+            select p_day, 'bet', user_id, k, n from (select user_id, rank() over (order by d_bet desc) as k, count(*) over () as n
                 from public.casino_board where day = v_before and d_bet > 0) x where k <= 3;
     end if;
-    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place)) from public.casino_prizes
+    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place, 'of', players)) from public.casino_prizes
         where user_id = p_user and day <= p_day and day >= to_char(p_day::date - 30, 'YYYY-MM-DD')), '[]'::jsonb);
 end $$;
 revoke all on function public.casino_prizes_due(uuid, text) from public, anon, authenticated;
@@ -635,6 +638,7 @@ create table if not exists public.deep_prizes (
     won     text not null,
     user_id uuid not null references auth.users (id) on delete cascade,
     place   int not null check (place between 1 and 3),
+    players int,                       -- (how many were on the board that week: a quiet week pays smaller prizes)
     primary key (week, user_id)
 );
 alter table public.deep_prize_weeks enable row level security;
@@ -672,12 +676,12 @@ begin
             where b.week < p_week and b.stage > 0 and b.week >= coalesce((select max(d.week) from public.deep_prize_weeks d where d.week < p_week), '');
         update public.deep_prize_weeks set won = v_before where week = p_week;
         if v_before is not null then
-            insert into public.deep_prizes (week, won, user_id, place)
-                select p_week, v_before, user_id, k from (select user_id, rank() over (order by stage desc, reached_ms) as k
+            insert into public.deep_prizes (week, won, user_id, place, players)
+                select p_week, v_before, user_id, k, n from (select user_id, rank() over (order by stage desc, reached_ms) as k, count(*) over () as n
                     from public.deep_board where week = v_before and stage > 0) x where k <= 3;
         end if;
     end if;
-    return coalesce((select jsonb_agg(jsonb_build_object('week', won, 'place', place)) from public.deep_prizes
+    return coalesce((select jsonb_agg(jsonb_build_object('week', won, 'place', place, 'of', players)) from public.deep_prizes
         where user_id = p_user and week <= p_week and week >= to_char(p_week::date - 35, 'YYYY-MM-DD')), '[]'::jsonb);
 end $$;
 revoke all on function public.deep_prizes_due(uuid, text) from public, anon, authenticated;

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"da816c5429facfca05ab815041d9a23d68e9a984b55760e207941fb1a23ac24a","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"d3bae11255c6eee43ced8b0279e9b249317120a86974399190e0a105fbc13c4d","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -190,7 +190,8 @@ var fishing = {
   // each tab get a prize, by letter (`prizes`: #1, #2, #3; rows even share a place).
   board: {
     top: 20,
-    prizes: [{ packs: { mutated_epic: 1 } }, { packs: { mutated_advanced: 1 } }, { packs: { epic: 1 } }]
+    prizes: [{}, {}, {}]
+    // (a pack drawn for each place: js/data/tuning/prizes.js)
   },
   xpOther: 10,
   xpBase: 50,
@@ -394,7 +395,8 @@ var casino = {
   // leaderboard's packs: T.fishing.board.prizes)
   board: {
     top: 20,
-    prizes: [{ chips: 500, packs: { mutated_epic: 1 } }, { chips: 250, packs: { mutated_advanced: 1 } }, { chips: 100, packs: { epic: 1 } }]
+    prizes: [{ chips: 500 }, { chips: 250 }, { chips: 100 }]
+    // (and a pack drawn for each place: js/data/tuning/prizes.js)
   },
   // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
   // bubbles rising from it and a hiccup now and then
@@ -593,7 +595,19 @@ var deep = {
   // rows shown on its leaderboard
   // the first three of a week (deepest stage, then who got there first) get a prize by letter when the next one
   // starts, and a badge for good (js/game/sheet.js)
-  prizes: [{ dust: 300, packs: { mutated_epic: 1 } }, { dust: 150, packs: { mutated_advanced: 1 } }, { dust: 75, packs: { epic: 1 } }]
+  prizes: [{ dust: 500 }, { dust: 250 }, { dust: 120 }]
+  // (and a pack drawn for each place: js/data/tuning/prizes.js)
+};
+
+// js/data/tuning/prizes.js
+var prizes = {
+  quiet: 5,
+  upPct: 10,
+  most: 5.6,
+  // the daily boards (fishing, the casino: each tab), #1 to #3: about a Beginner/Advanced Pack, a Starter/Beginner, a Materials/Starter
+  daily: [{ from: 3.4, to: 4.6 }, { from: 2.4, to: 3.6 }, { from: 0, to: 2.6 }],
+  // the weekly one (the Deep): about an Advanced/Epic Pack, a Beginner/Advanced, a Starter/Beginner
+  weekly: [{ from: 4.4, to: 5.2 }, { from: 3.4, to: 4.6 }, { from: 2.4, to: 3.6 }]
 };
 
 // js/data/tuning/jeweler.js
@@ -849,6 +863,7 @@ var T = {
   jeweler,
   magic,
   deep,
+  prizes,
   advent,
   stage: {
     start: 0.88,

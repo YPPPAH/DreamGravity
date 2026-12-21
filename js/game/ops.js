@@ -14,6 +14,10 @@ import { autoAction } from './ai.js';
 import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
+import { prizeFor } from './prizes.js';
+
+/** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
+const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids, luckOf } from './expeditions.js';
 import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
@@ -769,9 +773,9 @@ function run(s, op, ctx) {
         // the fishing leaderboard)
         case 'boardPrize': {
             const place = op.place || 1;
-            const prize = T.fishing.board.prizes[place - 1];
             const key = `${op.day}/${op.board}`;
-            if (!prize || !['best', 'most', 'mastery'].includes(op.board)) throw new Error('There is no such leaderboard.');
+            if (!T.fishing.board.prizes[place - 1] || !['best', 'most', 'mastery'].includes(op.board)) throw new Error('There is no such leaderboard.');
+            const prize = prizeFor('daily', `fishing.${op.board}`, String(op.day || ''), place, ofPlayers(op.of), T.fishing.board.prizes[place - 1]);
             if (s.fishing.won.includes(key)) return { board: op.board, again: true };     // (paid already)
             s.fishing.won = [...s.fishing.won, key].slice(-PRIZES_KEPT);
             if (place === 1) s.fishing.first = true;               // (kept for good: the badge, js/game/sheet.js)
@@ -782,9 +786,9 @@ function run(s, op, ctx) {
         // (made by the server only, when a week starts, for a player among the first three (`place`) of the Deep's
         // week before (`week`): its prize, by letter, and the badges)
         case 'deepPrize': {
-            const prize = T.deep.prizes[op.place - 1];
             const week = String(op.week || '');
-            if (!prize || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('There is no such prize.');
+            if (!T.deep.prizes[op.place - 1] || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('There is no such prize.');
+            const prize = prizeFor('weekly', 'deep', week, op.place, ofPlayers(op.of), T.deep.prizes[op.place - 1]);
             if (s.deep.won.includes(week)) return { week, again: true };     // (paid already)
             s.deep = { ...s.deep, won: [...s.deep.won, week].slice(-PRIZES_KEPT), podium: true, first: s.deep.first || op.place === 1 };
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'deepWon', week, place: op.place, packs: prize.packs || {}, dust: prize.dust || 0, coins: 0, read: false, held: true }]);
@@ -792,9 +796,9 @@ function run(s, op, ctx) {
         }
         // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
         case 'casinoPrize': {
-            const prize = T.casino.board.prizes[op.place - 1];
             const key = `${op.day}/${op.board}`;
-            if (!prize || !['win', 'net', 'bet'].includes(op.board)) throw new Error('There is no such leaderboard.');
+            if (!T.casino.board.prizes[op.place - 1] || !['win', 'net', 'bet'].includes(op.board)) throw new Error('There is no such leaderboard.');
+            const prize = prizeFor('daily', `casino.${op.board}`, String(op.day || ''), op.place, ofPlayers(op.of), T.casino.board.prizes[op.place - 1]);
             if (s.casino.won.includes(key)) return { board: op.board, again: true };     // (paid already)
             s.casino.won = [...s.casino.won, key].slice(-PRIZES_KEPT);
             if (op.place === 1) s.casino.first = true;             // (kept for good: the badge, js/game/sheet.js)

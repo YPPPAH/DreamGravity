@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"96c925c6f047523792a1c1a49f412ba59ce208914ec424432498dded14844dbc","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"bdf9f9814b3f9eb06e33fcfe1ea6d4d20b5bf0724ac0579478d62792923eb044","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -190,7 +190,8 @@ var fishing = {
   // each tab get a prize, by letter (`prizes`: #1, #2, #3; rows even share a place).
   board: {
     top: 20,
-    prizes: [{ packs: { mutated_epic: 1 } }, { packs: { mutated_advanced: 1 } }, { packs: { epic: 1 } }]
+    prizes: [{}, {}, {}]
+    // (a pack drawn for each place: js/data/tuning/prizes.js)
   },
   xpOther: 10,
   xpBase: 50,
@@ -394,7 +395,8 @@ var casino = {
   // leaderboard's packs: T.fishing.board.prizes)
   board: {
     top: 20,
-    prizes: [{ chips: 500, packs: { mutated_epic: 1 } }, { chips: 250, packs: { mutated_advanced: 1 } }, { chips: 100, packs: { epic: 1 } }]
+    prizes: [{ chips: 500 }, { chips: 250 }, { chips: 100 }]
+    // (and a pack drawn for each place: js/data/tuning/prizes.js)
   },
   // the bar upstairs: a drink for chips, just for fun: the player holds it (all see it) for `ms`,
   // bubbles rising from it and a hiccup now and then
@@ -593,7 +595,19 @@ var deep = {
   // rows shown on its leaderboard
   // the first three of a week (deepest stage, then who got there first) get a prize by letter when the next one
   // starts, and a badge for good (js/game/sheet.js)
-  prizes: [{ dust: 300, packs: { mutated_epic: 1 } }, { dust: 150, packs: { mutated_advanced: 1 } }, { dust: 75, packs: { epic: 1 } }]
+  prizes: [{ dust: 500 }, { dust: 250 }, { dust: 120 }]
+  // (and a pack drawn for each place: js/data/tuning/prizes.js)
+};
+
+// js/data/tuning/prizes.js
+var prizes = {
+  quiet: 5,
+  upPct: 10,
+  most: 5.6,
+  // the daily boards (fishing, the casino: each tab), #1 to #3: about a Beginner/Advanced Pack, a Starter/Beginner, a Materials/Starter
+  daily: [{ from: 3.4, to: 4.6 }, { from: 2.4, to: 3.6 }, { from: 0, to: 2.6 }],
+  // the weekly one (the Deep): about an Advanced/Epic Pack, a Beginner/Advanced, a Starter/Beginner
+  weekly: [{ from: 4.4, to: 5.2 }, { from: 3.4, to: 4.6 }, { from: 2.4, to: 3.6 }]
 };
 
 // js/data/tuning/jeweler.js
@@ -849,6 +863,7 @@ var T = {
   jeweler,
   magic,
   deep,
+  prizes,
   advent,
   stage: {
     start: 0.88,
@@ -3579,8 +3594,8 @@ function wildUnit(id, mult = 1, { elder = false } = {}) {
 // js/game/player.js
 var need2 = [0];
 function playerXpForNext(L) {
-  const P = T.player;
-  for (let i = need2.length; i <= L; i++) need2[i] = P.xpStep * Math.round(P.xpBase / P.xpStep * Math.pow(i, P.xpPow));
+  const P2 = T.player;
+  for (let i = need2.length; i <= L; i++) need2[i] = P2.xpStep * Math.round(P2.xpBase / P2.xpStep * Math.pow(i, P2.xpPow));
   return need2[L];
 }
 function playerLevelInfo(xp) {
@@ -6471,6 +6486,44 @@ var deepRow = (save, now) => {
   return d.cleared ? { week: w, stage: d.cleared, at: d.at } : null;
 };
 
+// js/game/prizes.js
+var P = () => T.prizes;
+function packRank(id) {
+  const p = T.packs[id];
+  if (!p) return 0;
+  if (p.contains === "pack") {
+    const others = Object.keys(T.packs).filter((k) => T.packs[k].contains !== "pack");
+    return others.reduce((a, k) => a + packRank(k), 0) / others.length;
+  }
+  const odds = Object.entries(p.odds || {});
+  const all = odds.reduce((a, [, n]) => a + n, 0) || 1;
+  return odds.reduce((a, [r, n]) => a + (RARITY[r]?.order ?? 0) * n, 0) / all + (p.mutation ? 1 : 0);
+}
+var inBand = (from, to) => Object.keys(T.packs).filter((id) => {
+  const r = packRank(id);
+  return r >= from && r <= to && r <= P().most;
+});
+function prizeFor(kind, board, key, place, of = null, base = {}) {
+  const bands = P()[kind];
+  const quiet2 = of != null && of < P().quiet;
+  const band = bands[Math.min(place - 1 + (quiet2 ? 1 : 0), bands.length - 1)];
+  const rng = makeRng(hashSeed("prize", board, key, place));
+  const up = inBand(band.to + 1e-9, band.to + 1);
+  let pool = rng.next() * 100 < P().upPct && up.length ? up : inBand(band.from, band.to);
+  if (!pool.length) {
+    const mid = (band.from + band.to) / 2;
+    pool = [Object.keys(T.packs).filter((id) => packRank(id) <= P().most).sort((a, b) => Math.abs(packRank(a) - mid) - Math.abs(packRank(b) - mid))[0]];
+  }
+  const pack = rng.pick(pool);
+  const half = (n) => quiet2 ? Math.ceil(n / 2) : n;
+  return {
+    packs: { [pack]: 1 },
+    ...base.chips ? { chips: half(base.chips) } : {},
+    ...base.dust ? { dust: half(base.dust) } : {},
+    ...base.coins ? { coins: half(base.coins) } : {}
+  };
+}
+
 // js/game/idle.js
 var coinsPerHour = (stage) => T.farm.coinBase + T.farm.coinMul * Math.pow(stage, T.farm.coinPow);
 function advanceClock(clock, wall2, visible, exact = false) {
@@ -7149,6 +7202,7 @@ var FEATURES = {};
 var featureOn = (id) => FEATURES[id] !== false;
 
 // js/game/ops.js
+var ofPlayers = (n) => Number.isInteger(n) && n > 0 ? n : null;
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
 function squadUnits(save) {
   return save.squad.map((slot) => withTreasures(unitOf(save.cards[slot.c] || null, save.cards[slot.e] || null, save.cards[slot.b] || null), save));
@@ -7750,9 +7804,9 @@ function run2(s, op, ctx) {
     // the fishing leaderboard)
     case "boardPrize": {
       const place = op.place || 1;
-      const prize = T.fishing.board.prizes[place - 1];
       const key = `${op.day}/${op.board}`;
-      if (!prize || !["best", "most", "mastery"].includes(op.board)) throw new Error("There is no such leaderboard.");
+      if (!T.fishing.board.prizes[place - 1] || !["best", "most", "mastery"].includes(op.board)) throw new Error("There is no such leaderboard.");
+      const prize = prizeFor("daily", `fishing.${op.board}`, String(op.day || ""), place, ofPlayers(op.of), T.fishing.board.prizes[place - 1]);
       if (s.fishing.won.includes(key)) return { board: op.board, again: true };
       s.fishing.won = [...s.fishing.won, key].slice(-PRIZES_KEPT);
       if (place === 1) s.fishing.first = true;
@@ -7762,9 +7816,9 @@ function run2(s, op, ctx) {
     // (made by the server only, when a week starts, for a player among the first three (`place`) of the Deep's
     // week before (`week`): its prize, by letter, and the badges)
     case "deepPrize": {
-      const prize = T.deep.prizes[op.place - 1];
       const week = String(op.week || "");
-      if (!prize || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error("There is no such prize.");
+      if (!T.deep.prizes[op.place - 1] || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error("There is no such prize.");
+      const prize = prizeFor("weekly", "deep", week, op.place, ofPlayers(op.of), T.deep.prizes[op.place - 1]);
       if (s.deep.won.includes(week)) return { week, again: true };
       s.deep = { ...s.deep, won: [...s.deep.won, week].slice(-PRIZES_KEPT), podium: true, first: s.deep.first || op.place === 1 };
       s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "deepWon", week, place: op.place, packs: prize.packs || {}, dust: prize.dust || 0, coins: 0, read: false, held: true }]);
@@ -7772,9 +7826,9 @@ function run2(s, op, ctx) {
     }
     // A place on a tab of the casino's leaderboard when the day changed (`place` 1..3): its prize, by letter.
     case "casinoPrize": {
-      const prize = T.casino.board.prizes[op.place - 1];
       const key = `${op.day}/${op.board}`;
-      if (!prize || !["win", "net", "bet"].includes(op.board)) throw new Error("There is no such leaderboard.");
+      if (!T.casino.board.prizes[op.place - 1] || !["win", "net", "bet"].includes(op.board)) throw new Error("There is no such leaderboard.");
+      const prize = prizeFor("daily", `casino.${op.board}`, String(op.day || ""), op.place, ofPlayers(op.of), T.casino.board.prizes[op.place - 1]);
       if (s.casino.won.includes(key)) return { board: op.board, again: true };
       s.casino.won = [...s.casino.won, key].slice(-PRIZES_KEPT);
       if (op.place === 1) s.casino.first = true;
@@ -9780,7 +9834,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
     if (save.fishing.boardDay !== ctx.dateKey) {
       const due = await quiet(() => db.boardPrizes(user, ctx.dateKey));
       if (due) {
-        for (const p of due) made2({ type: "boardPrize", board: p.board, day: p.day, place: p.place || 1 });
+        for (const p of due) made2({ type: "boardPrize", board: p.board, day: p.day, place: p.place || 1, of: p.of ?? null });
         save.fishing.boardDay = ctx.dateKey;
         boardNew = true;
       }
@@ -9789,7 +9843,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
     if (save.casino.boardDay !== ctx.dateKey) {
       const due = await quiet(() => db.casinoPrizes(user, ctx.dateKey));
       if (due) {
-        for (const p of due) made2({ type: "casinoPrize", board: p.board, day: p.day, place: p.place });
+        for (const p of due) made2({ type: "casinoPrize", board: p.board, day: p.day, place: p.place, of: p.of ?? null });
         save.casino.boardDay = ctx.dateKey;
         casinoNew = true;
       }
@@ -9799,7 +9853,7 @@ async function play({ user, verified = false, ops, db, now, seed, base = null, s
     if (save.deep.boardWeek !== week) {
       const due = await quiet(() => db.deepPrizes(user, week));
       if (due) {
-        for (const p of due) made2({ type: "deepPrize", week: p.week, place: p.place });
+        for (const p of due) made2({ type: "deepPrize", week: p.week, place: p.place, of: p.of ?? null });
         save.deep.boardWeek = week;
         deepNew = true;
       }

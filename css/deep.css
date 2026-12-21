@@ -17,3 +17,8 @@
 .deep-how { grid-column: 1 / -1; margin: 0; font-size: 12px; }
 .deep-h { margin: 0; font-size: 14px; }
 .deep-clock { margin: -4px 0 0; font-size: 12px; text-align: center; }
+/* the button straight out of the Cave, in the Deep (under the message button) */
+.leave-btn { position: absolute; right: 14px; top: 112px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer;
+    background: #2a2f48; box-shadow: 0 0 0 2px #0d0f1f, inset 0 -3px 0 rgba(0, 0, 0, .35); }
+.leave-btn .ico { height: 22px; image-rendering: pixelated; transform: rotate(-90deg); }
+.leave-btn[hidden], .stage:has(.battle-panel) .leave-btn { display: none; }
