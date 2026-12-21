@@ -25,9 +25,9 @@ import fish, fish_epic, items, materials, river_fish, river_fish_big, treasures 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-W, H = 352, 416
+W, H = 352, 566                                         # (0.47.32: taller, a lower gallery of five cases: museumplus.py)
 MID = W // 2
-ROOM = (24, 24, 327, 405)
+ROOM = (24, 24, 327, 555)
 WALL = 6
 X0, X1 = ROOM[0] + WALL, ROOM[2] - WALL                 # the inside: 30 .. 321
 BACK_TOP, BACK_FOOT = 28, 131

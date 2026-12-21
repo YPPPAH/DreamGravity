@@ -19,6 +19,7 @@ from px import Img, blend
 from world import CELL, GOLD, GOLD_D, GOLD_L, cast, crop, ell, fit, hero_sheet, outline, paint, poly, rect, shade, shadow
 import herodata
 import museumart as A
+import museumplus as P
 
 W, H = A.W, A.H
 ROOM, WALL, MID = A.ROOM, A.WALL, A.MID
@@ -34,11 +35,14 @@ COIN_LEVELS = 4                               # how full the coin box can look
 PROP_FOOT = 5
 
 # where each thing stands: its middle across, and its foot (as museumart.scene puts them)
+BOTTOM = ROOM[3] - 9
 AT = {
     'stones': (X0 + 41, 228), 'gems': (X1 - 40, 228), 'dragon': (MID, 242), 'keeper': (X0 + 43, 286),
-    'bench': (X1 - 41, 283), 'firsts': (X0 + 60, 352), 'visitor': (X1 - 64, 344), 'coinbox': (MID + 36, 396),
-    'palm': (X0 + 23, 396), 'palm2': (X1 - 23, 396),
+    'nature': (X1 - 44, 318), 'creatures': (X0 + 46, 380), 'equipment': (X1 - 44, 408), 'blessings': (X0 + 46, 470), 'curios': (X1 - 44, 498),
+    'firsts': (X0 + 72, BOTTOM - 12), 'visitor': (X1 - 64, BOTTOM - 16), 'coinbox': (MID + 36, BOTTOM),
+    'palm': (X0 + 23, BOTTOM), 'palm2': (X1 - 23, BOTTOM),
 }
+CASES = tuple(P.CASES)                         # the lower gallery's cases: nature, creatures, equipment, blessings, curios
 #          id         name              stands at                 faces
 PLACES = (
     ('lake_tank', 'Lake fish', (MID - 74, BACK_FOOT + 9), 'up'),
@@ -46,10 +50,11 @@ PLACES = (
     ('stone_desk', 'Stones', (AT['stones'][0], 232), 'up'),
     ('gem_case', 'Gems', (AT['gems'][0], 232), 'up'),
     ('dragon', 'The dragon', (MID, 252), 'up'),
+    *((f'{k}_case', P.CASES[k]['name'], (AT[k][0], AT[k][1] + 8), 'up') for k in P.CASES),
     ('curator', 'Curator', (AT['keeper'][0], 294), 'up'),
-    ('hall_firsts', 'Hall of Firsts', (AT['firsts'][0], 360), 'up'),
-    ('visitor', 'Visitor', (AT['visitor'][0], 352), 'up'),
-    ('coin_box', 'Coin box', (AT['coinbox'][0] + 18, 396), 'left'),
+    ('hall_firsts', 'Hall of Firsts', (AT['firsts'][0], AT['firsts'][1] + 8), 'up'),
+    ('visitor', 'Visitor', (AT['visitor'][0], AT['visitor'][1] + 8), 'up'),
+    ('coin_box', 'Coin box', (AT['coinbox'][0] + 18, BOTTOM), 'left'),
     ('door', 'Door', (MID, ROOM[3] - 10), 'down'),
 )
 TO = {'door': 'plaza'}
@@ -125,6 +130,8 @@ def scene():
     for pid, key, pic in (('stone_desk', 'stones', A.stone_desk(set())), ('gem_case', 'gems', A.gem_case(set())), ('dragon', 'dragon', common),
                           ('hall_firsts', 'firsts', firsts_board()), ('visitor', 'visitor', visitor()), ('coin_box', 'coinbox', A.coin_box(0))):
         pics[pid] = (pic, placed(pic, *AT[key]))
+    for k in P.CASES:
+        pics[f'{k}_case'] = (P.case(k, 0), placed(P.case(k, 0), *AT[k]))
     k0, k1 = A.keeper_desk(), A.keeper_desk(True)
     strip_ = Img(k0.w * 2, k0.h)
     strip_.paste(k0, 0, 0)
@@ -150,7 +157,7 @@ def scene():
     col = A.column(BACK_FOOT - BACK_TOP + 2)
     for i, x in enumerate((X0 + 4, MID, X1 - 3)):
         props.append({'sprite': 'column', 'img': col, 'at': placed(col, x, BACK_FOOT + 4), 'size': (col.w, col.h), 'base': BACK_FOOT + 4})
-    for sprite, pic, key in (('bench', A.bench(), 'bench'), ('palm', A.palm(), 'palm'), ('palm2', A.palm(True), 'palm2')):
+    for sprite, pic, key in (('palm', A.palm(), 'palm'), ('palm2', A.palm(True), 'palm2')):
         props.append({'sprite': sprite, 'img': pic, 'at': placed(pic, *AT[key]), 'size': (pic.w, pic.h), 'base': AT[key][1]})
 
     # what shows once given: each find, cut out of its tank, desk or case as it looks with that find in it
@@ -173,7 +180,11 @@ def scene():
         for fid in ids:
             add(fid, diff(draw({fid}), base_pic, at), places[pid]['base'])
         add(key, diff(draw(set(ids), True), draw(set(ids)), at), places[pid]['base'])
-    for n in range(BONES + 1):                                                          # one of these shows: as many bones as tens of finds
+    for k in P.CASES:                                                                   # a case fills by quarters
+        empty_, at = pics[f'{k}_case']
+        for lv in range(1, P.LEVELS + 1):
+            add(f'{k}-{lv}', diff(P.case(k, P.level_shown(k, lv)), empty_, at), places[f'{k}_case']['base'])
+    for n in range(BONES + 1):                                                          # one of these shows: the dragon's bones so far
         add(f'bones{n}', diff(bones[n], common, pics['dragon'][1]), places['dragon']['base'])
     for n in range(1, COIN_LEVELS + 1):
         add(f'coins{n}', diff(A.coin_box(n), pics['coin_box'][0], pics['coin_box'][1]), places['coin_box']['base'])
@@ -318,7 +329,7 @@ def build(root, sheets):
     for name in os.listdir(out_dir):
         if name.endswith('.png') and name not in wanted:
             os.remove(os.path.join(out_dir, name))
-    every = {p['when'] for p in over} - {'m:coins1', 'm:coins2', 'm:coins3'} - {f'm:bones{n}' for n in range(BONES)}
+    every = {p['when'] for p in over} - {'m:coins1', 'm:coins2', 'm:coins3'} - {f'm:bones{n}' for n in range(BONES)} - {f'm:{k}-{lv}' for k in P.CASES for lv in range(1, P.LEVELS)}
     compose(ground, places, props, over, every, hero_sheet('teal'), shadow()).save(os.path.join(sheets, 'museum.png'), 2)
     compose(ground, places, props, over, {'m:bones0'}, hero_sheet('teal'), shadow()).save(os.path.join(sheets, 'museum-empty.png'), 2)
 
@@ -327,10 +338,12 @@ def build(root, sheets):
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]',
              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(_place(v))}' for k, v in places.items()) + '\n    }',
              '    "props": [\n' + ',\n'.join(f'        {_flat(_prop(v))}' for v in props + over) + '\n    ]']
-    finds = {'lake': LAKE, 'river': RIVER, 'stones': STONES, 'gems': GEMS}
+    finds = {'lake': LAKE, 'river': RIVER, 'stones': STONES, 'gems': GEMS}           # (what the tanks and the two front cases draw, one by one)
     with open(os.path.join(root, 'js', 'data', 'museum.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const MUSEUM = {\n' + ',\n'.join(lines) + '\n};\n'
-                + '\n// What can be given, by wing (the same lists the pictures were drawn from)\n'
-                + f'export const MUSEUM_FINDS = {json.dumps(finds)};\n'
+                + '\n// The finds the tanks and the two front cases draw one by one (each its own picture: m:<id>)\n'
+                + f'export const MUSEUM_DRAWN = {json.dumps(finds)};\n'
+                + f'// the lower gallery\'s cases (their wing: its place is <wing>_case), and how many quarters each can fill\n'
+                + f'export const MUSEUM_CASES = {json.dumps(list(P.CASES))};\nexport const MUSEUM_LEVELS = {P.LEVELS};\n'
                 + f'export const MUSEUM_BONES = {BONES};\n')
     return f'museum {W}x{H}: {len(places)} places, {len(props)} props, {len(over)} finds and lights over them, {reached} squares to walk on'

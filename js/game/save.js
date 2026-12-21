@@ -9,7 +9,7 @@ import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
 import { newPets, cleanPets } from './pets.js';
-import { newMuseum, FINDS } from './museum.js';
+import { newMuseum, THINGS } from './museum.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -442,11 +442,11 @@ export function validate(save) {
         };
         if (!save.deep.week) { save.deep.cleared = 0; save.deep.at = 0; }
     }
-    // the museum (js/game/museum.js): finds given once each, the day the visitor was last given one, when the box was emptied
+    // the museum (js/game/museum.js): things given once each, the day the visitor was last given one, when the box was emptied
     {
         const m = isObj(save.museum) ? save.museum : {};
         save.museum = {
-            given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => FINDS.includes(id)),
+            given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
             wish: typeof m.wish === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.wish) ? m.wish : '',
             box: Number.isFinite(m.box) && m.box >= 0 ? m.box : 0,
         };

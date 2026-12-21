@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { MUSEUM, MUSEUM_FINDS } from '../js/data/museum.js';
-import { FINDS, WINGS, BONES, bonesOf, boxCoins, boxLevel, wishOf, findDust } from '../js/game/museum.js';
+import { MUSEUM, MUSEUM_DRAWN, MUSEUM_CASES, MUSEUM_LEVELS } from '../js/data/museum.js';
+import { THINGS, WINGS, WING_THINGS, BONES, bonesOf, boxCoins, boxLevel, wishOf, rewardOf, wingOf, spareCopy, caseLevel, thingRarity } from '../js/game/museum.js';
 import { newSave, migrate } from '../js/game/save.js';
-import { applyOp } from '../js/game/ops.js';
+import { applyOp, busyUids } from '../js/game/ops.js';
 import { playerXpFor } from '../js/game/player.js';
+import { uidOf } from '../js/game/cards.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
@@ -17,52 +18,85 @@ const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10)
 function ready(level = T.player.unlocks.museum) {
     const s = newSave(5, T0);
     s.player = { ...s.player, xp: playerXpFor(level) };
-    s.stacks = Object.fromEntries(FINDS.map((id) => [id, 2]));
+    s.stacks = Object.fromEntries(THINGS.filter((id) => ['fish', 'material'].includes(CARDS[id]?.kind)).map((id) => [id, 2]));
     return s;
 }
 const give = (s, find, now = T0) => applyOp(s, { type: 'museumGive', find }, ctxAt(now));
+const card = (id, n, more = {}) => ({ id, n, q: {}, xp: 0, at: 1, ...more });
 
-test('every find the room draws is a fish or a material, once; each has its picture over its place', () => {
-    assert.equal(new Set(FINDS).size, FINDS.length);
-    assert.ok(FINDS.every((id) => CARDS[id] && ['fish', 'material'].includes(CARDS[id].kind)));
-    const whens = new Set(MUSEUM.props.map((p) => p.when).filter(Boolean));
-    for (const id of FINDS) assert.ok(whens.has(`m:${id}`), id);
-    for (const w of WINGS) assert.ok(whens.has(`m:${w}`), w);
-    for (let n = 0; n <= BONES; n++) assert.ok(whens.has(`m:bones${n}`));
-    assert.equal(BONES * T.museum.boneEvery <= FINDS.length, true, 'the dragon can be finished');
+test('every card and item is in the museum once, but treasures and relics', () => {
+    assert.equal(new Set(THINGS).size, THINGS.length);
+    for (const c of Object.values(CARDS)) assert.equal(!!wingOf(c.id), c.kind !== 'treasure', c.id);
+    for (const [id, it] of Object.entries(T.items)) assert.equal(!!wingOf(id), !it.relic, id);
+    assert.equal(wingOf('compass'), null);
+    for (const w of ['stones', 'gems', 'lake', 'river']) for (const id of MUSEUM_DRAWN[w]) assert.equal(wingOf(id), w, id);
+    assert.deepEqual(WINGS.slice(4), MUSEUM_CASES);
 });
 
-test('a find given: one taken, kept for good, Stardust by its rarity; not twice; shut before its level', () => {
+test('the room: each fish, stone and gem drawn has its picture, each case its quarters, the dragon its bones', () => {
+    const whens = new Set(MUSEUM.props.map((p) => p.when).filter(Boolean));
+    for (const w of ['lake', 'river', 'stones', 'gems']) for (const id of MUSEUM_DRAWN[w]) assert.ok(whens.has(`m:${id}`), id);
+    for (const w of MUSEUM_CASES) for (let lv = 1; lv <= MUSEUM_LEVELS; lv++) assert.ok(whens.has(`m:${w}-${lv}`), `${w} ${lv}`);
+    for (let n = 0; n <= BONES; n++) assert.ok(whens.has(`m:bones${n}`));
+    for (const w of MUSEUM_CASES) assert.ok(MUSEUM.places[`${w}_case`], w);
+});
+
+test('a fish given: one taken, kept for good, its reward; not twice; shut before its level', () => {
     let s = ready();
-    const id = MUSEUM_FINDS.lake[0];
+    const id = WING_THINGS.lake[0], coins = s.coins, dust = s.dust;
     const r = give(s, id);
     s = r.save;
     assert.equal(s.stacks[id], 1);
     assert.deepEqual(s.museum.given, [id]);
-    assert.equal(r.result.dust, findDust(id));
-    assert.ok(findDust(id) > 0);
+    assert.deepEqual([r.result.coins, r.result.dust], [rewardOf(id).coins, rewardOf(id).dust]);
+    assert.deepEqual([s.coins - coins, s.dust - dust], [rewardOf(id).coins, rewardOf(id).dust]);
+    assert.ok(rewardOf(id).coins > 0);
     assert.throws(() => give(s, id), /already/);
-    assert.throws(() => give(s, 'ember_fox'), /does not take/);
-    const low = ready(T.player.unlocks.museum - 1);
-    assert.throws(() => give(low, id), /opens at level/);
+    assert.throws(() => give(s, 'sunken_crown'), /does not take/);
+    assert.throws(() => give(ready(T.player.unlocks.museum - 1), id), /opens at level/);
     s.stacks = {};
-    assert.throws(() => give(s, MUSEUM_FINDS.lake[1]), /Not enough/);
+    assert.throws(() => give(s, WING_THINGS.lake[1]), /Not enough/);
     assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).museum.given, [id], 'kept through a reload');
 });
 
-test('every tenth find a bone and its pack; a whole wing more Stardust', () => {
+test('every rarity pays something, the rarer more', () => {
+    const order = ['junk', 'common', 'basic', 'uncommon', 'rare', 'superior', 'epic'];
+    for (let i = 1; i < order.length; i++) assert.ok(T.museum.reward[order[i]].coins > T.museum.reward[order[i - 1]].coins);
+    for (const id of THINGS) assert.ok(rewardOf(id).coins > 0, `${id} ${thingRarity(id)}`);
+});
+
+test('a creature given: the plainest spare copy; locked, in a team or starred ones are kept', () => {
     let s = ready();
-    const packs = { ...s.packs };
-    let wingOut = null;
-    for (const [i, id] of MUSEUM_FINDS.stones.concat(MUSEUM_FINDS.gems).entries()) {
-        const r = give(s, id);
-        s = r.save;
-        if (i + 1 === T.museum.boneEvery) assert.deepEqual([r.result.bone, r.result.packs], [1, { [T.museum.bones[0]]: 1 }]);
-        if (r.result.wing === 'stones') wingOut = r.result;
-    }
-    assert.ok(wingOut && wingOut.dust >= T.museum.wingDust);
-    assert.equal(bonesOf(s), Math.floor(s.museum.given.length / T.museum.boneEvery));
-    assert.equal(s.packs[T.museum.bones[0]], (packs[T.museum.bones[0]] || 0) + bonesOf(s));
+    s.cards = {};
+    const plain = card('ember_fox', 7), gold = card('ember_fox', 3, { m: 'gold' }), locked = card('ember_fox', 1, { lock: true }), starred = card('ember_fox', 2, { st: 1 });
+    for (const c of [plain, gold, locked, starred]) s.cards[uidOf(c)] = c;
+    assert.equal(uidOf(spareCopy(s, 'ember_fox', busyUids(s))), uidOf(plain));
+    s = give(s, 'ember_fox').save;
+    assert.ok(!s.cards[uidOf(plain)] && s.cards[uidOf(gold)] && s.cards[uidOf(locked)] && s.cards[uidOf(starred)]);
+    let t = ready();
+    t.cards = { [uidOf(locked)]: locked };
+    assert.throws(() => give(t, 'ember_fox'), /No spare/);
+    t = ready();
+    t.items = { cocoa: 1, compass: 1 };
+    t = give(t, 'cocoa').save;
+    assert.equal(t.items.cocoa, undefined);
+    assert.throws(() => give(t, 'compass'), /does not take/);
+});
+
+test('the cases fill by quarters, full only when all is given; the dragon grows with the whole museum', () => {
+    let s = ready();
+    assert.equal(caseLevel(s, 'nature'), 0);
+    const nature = WING_THINGS.nature.filter((id) => s.stacks[id]);
+    s = give(s, nature[0]).save;
+    assert.equal(caseLevel(s, 'nature'), 1);
+    s.museum.given = [...WING_THINGS.nature];
+    assert.equal(caseLevel(s, 'nature'), MUSEUM_LEVELS);
+    s.museum.given = WING_THINGS.nature.slice(1);
+    assert.equal(caseLevel(s, 'nature'), MUSEUM_LEVELS - 1);
+    s.museum.given = [...THINGS];
+    assert.equal(bonesOf(s), BONES);
+    s.museum.given = THINGS.slice(0, Math.ceil(THINGS.length / BONES));
+    assert.equal(bonesOf(s), 1);
 });
 
 test('the visitor: one find a day, the same for everybody, for coins', () => {
@@ -71,33 +105,33 @@ test('the visitor: one find a day, the same for everybody, for coins', () => {
     assert.ok(T.museum.wish.rarities.includes(CARDS[wishOf(day)].rarity));
     let s = ready();
     const id = wishOf(day), coins = s.coins;
-    const r = applyOp(s, { type: 'museumWish' }, ctxAt(T0));
-    s = r.save;
+    s = applyOp(s, { type: 'museumWish' }, ctxAt(T0)).save;
     assert.deepEqual([s.stacks[id], s.coins - coins, s.museum.given.length], [1, T.museum.wish.coins, 0]);
     assert.throws(() => applyOp(s, { type: 'museumWish' }, ctxAt(T0 + HOUR)), /tomorrow/);
     applyOp(s, { type: 'museumWish' }, ctxAt(T0 + 24 * HOUR));
 });
 
-test('the coin box fills with the finds on show, up to a day of it; emptied, it starts again', () => {
+test('the coin box fills with the things on show, up to a day of it; emptied, it starts again', () => {
     let s = ready();
     assert.throws(() => applyOp(s, { type: 'museumBox' }, ctxAt(T0)), /empty/);
-    for (const id of MUSEUM_FINDS.lake.slice(0, 4)) s = give(s, id, T0).save;
-    assert.equal(boxCoins(s, T0 + 2 * HOUR), 2 * 4 * T.museum.box.perFind);
-    assert.equal(boxCoins(s, T0 + 100 * HOUR), T.museum.box.hours * 4 * T.museum.box.perFind);
+    for (const id of WING_THINGS.lake.slice(0, 8)) s = give(s, id, T0).save;
+    const per = 8 * T.museum.box.perFind;
+    assert.equal(boxCoins(s, T0 + 2 * HOUR), Math.floor(2 * per));
+    assert.equal(boxCoins(s, T0 + 100 * HOUR), Math.floor(T.museum.box.hours * per));
     assert.equal(boxLevel(s, T0 + 100 * HOUR), 4);
     const coins = s.coins;
     s = applyOp(s, { type: 'museumBox' }, ctxAt(T0 + 3 * HOUR)).save;
-    assert.equal(s.coins - coins, 3 * 4 * T.museum.box.perFind);
+    assert.equal(s.coins - coins, Math.floor(3 * per));
     assert.equal(boxCoins(s, T0 + 3 * HOUR), 0);
 });
 
-test('the Hall of Firsts: the first confirmed player to give a find is named, never replaced', async () => {
+test('the Hall of Firsts: the first confirmed player to give a thing is named, never replaced', async () => {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
     let seeds = 100;
     const send = (user, ops, now, verified = true) => play({ user, verified, ops, db, now, seed: () => seeds++ });
-    const id = MUSEUM_FINDS.gems[0];
+    const id = WING_THINGS.gems[0];
     for (const u of ['ana', 'ben', 'cy']) {
         await send(u, [], T0);
         const v = structuredClone(store.get());
@@ -110,8 +144,7 @@ test('the Hall of Firsts: the first confirmed player to give a find is named, ne
     await send('ana', [{ type: 'museumGive', find: id }], T0 + 2000);
     await send('ben', [{ type: 'museumGive', find: id }], T0 + 3000);
     const look = (await send('ben', [{ type: 'museumLook' }], T0 + 4000)).body.results[0].result;
-    const row = look.firsts.find((r) => r.find === id);
-    assert.equal(row.me, false);
+    assert.equal(look.firsts.find((r) => r.find === id).me, false);
     const mine = (await send('ana', [{ type: 'museumLook' }], T0 + 5000)).body.results[0].result.firsts.find((r) => r.find === id);
     assert.equal(mine.me, true, 'ana was first of the confirmed players (cy is a guest)');
 });

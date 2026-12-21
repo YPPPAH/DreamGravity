@@ -9,7 +9,6 @@
 .mu--hall .mu-head span { white-space: normal; }
 .mu-head img { width: 16px; height: 16px; vertical-align: -3px; image-rendering: pixelated; }
 .mu-soft { margin: 0 0 8px; color: #b8b0c8; }
-.mu-all { margin: 0 0 10px; }
 .mu-art { width: 48px; height: 36px; image-rendering: pixelated; object-fit: contain; }
 .mu-art--small { width: 32px; height: 24px; }
 .mu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
@@ -19,20 +18,19 @@
 .mu-find.is-missing img { filter: grayscale(1) brightness(.6) opacity(.35); }
 .mu-find.is-missing b, .mu-find.is-missing i { color: #8a84a0; }
 .mu-find.is-ready { box-shadow: 0 0 0 2px #0d0f1f, 0 0 0 4px #e6b84a; }
+.mu-find.is-held i { color: #d8b86a; }
+.mu-gets { display: inline-flex; align-items: center; gap: 2px 6px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: #ffe07a; }
+.mu-get { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.mu-gets img { width: 14px; height: 14px; image-rendering: pixelated; }
+.mu-art--icon { object-fit: contain; padding: 4px 10px; }
+.mu-art--small.mu-art--icon { padding: 2px 6px; }
 .mu-give { padding: 2px 8px; font-size: 12px; }
-.mu-dust { white-space: nowrap; }
-.mu-pay { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 700; color: #ffe07a; }
-.mu-pay .ico { display: inline-block; }
 .mu .dust-ico { width: 14px; height: 14px; vertical-align: -2px; }
 .mu-rows { list-style: none; margin: 8px 0 10px; padding: 0; }
 .mu-row { display: grid; grid-template-columns: 7em minmax(0, 1fr) 3.5em; gap: 8px; align-items: center; }
 .mu-row + .mu-row { margin-top: 4px; }
 .mu-row i { font-style: normal; text-align: right; }
 .mu-bar { height: 10px; background: linear-gradient(90deg, #6ad0a0 calc(var(--p) * 100%), #1a1e33 0); box-shadow: 0 0 0 2px #0d0f1f; }
-.mu-bones { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.mu-bones li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: #b8b0c8; opacity: .55; }
-.mu-bones li.is-done { opacity: 1; color: #9fe07a; }
-.mu-pack { width: 30px; height: 39px; image-rendering: pixelated; }
 .mu-hall + .mu-hall { margin-top: 8px; }
 .mu-hall-wing { display: block; color: #ffe07a; font-family: var(--pixel); margin-bottom: 2px; }
 .mu-hall ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; }
@@ -41,6 +39,5 @@
 .mu-hall li.is-none i { color: #6a6680; }
 .mu-hall li.is-me i { color: #9fe07a; }
 .mu-wish { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
-.mu-wish > span:not(.mu-pay) { display: flex; flex-direction: column; flex: 1; min-width: 8em; }
+.mu-wish > span:not(.mu-gets) { display: flex; flex-direction: column; flex: 1; min-width: 8em; }
 .mu-wish i { font-style: normal; color: #b8b0c8; }
-.mu-pay img { width: 14px; height: 14px; vertical-align: -2px; image-rendering: pixelated; }

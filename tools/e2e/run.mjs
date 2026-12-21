@@ -264,7 +264,16 @@ async function walk(name) {
     await tab('Squad');
     await tab('Cards');
     await page.waitForSelector('.placepanel[data-place="chest"] .grid');
-    check(await page.locator('header.top .wallet[title^="Packs"]').evaluate((el) => el.tagName) === 'SPAN', 'the packs in the top bar only show how many: they open nothing');
+    // the top bar: the coins alone; the ">" before them opens every currency, a ticked one shows in the bar too
+    check(await page.locator('header.top .wallet--packs').isHidden(), 'the top bar should show only the coins at first');
+    await page.locator('header.top .purse-btn').click();
+    await page.waitForSelector('.purse:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'the arrow before the coins should open every currency'));
+    check((await page.locator('.purse').innerText()).includes('Packs to open') && (await page.locator('.purse').innerText()).includes('Stardust'), 'the currencies should be listed there');
+    await page.locator('.purse-row', { hasText: 'Packs to open' }).locator('input').check();
+    await page.waitForSelector('header.top .wallet--packs:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'a ticked currency should show in the bar'));
+    check(await page.locator('header.top .wallet--packs').evaluate((el) => el.tagName) === 'SPAN', 'the packs in the top bar only show how many: they open nothing');
+    await page.locator('header.top .purse-btn').click();
+    await page.waitForSelector('.purse', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the arrow should close the list again'));
     await page.goBack();
     await page.waitForSelector('.placewrap', { state: 'hidden' });
     check(await page.evaluate(() => location.hash) === '' || await page.evaluate(() => location.hash) === '#/', 'one step back from a menu should be the world');
@@ -1211,7 +1220,7 @@ async function walk(name) {
     await page.waitForTimeout(400);
     await shot('museum');
     { const broken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'))); check(!broken.length, `every picture of the museum should load (${broken.join(', ')})`); }
-    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'coin_box,curator,door,dragon,gem_case,hall_firsts,lake_tank,river_tank,stone_desk,visitor', 'the museum should have its things');
+    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'blessings_case,coin_box,creatures_case,curator,curios_case,door,dragon,equipment_case,gem_case,hall_firsts,lake_tank,nature_case,river_tank,stone_desk,visitor', 'the museum should have its things');
     await dg('__dg.world.visit("curator")');
     await page.waitForSelector('.tailor.mu', { timeout: 8000 }).catch(() => check(false, 'the curator should open her panel'));
     await page.waitForFunction(() => !('curator' in window.__dg.world.notes), null, { timeout: 5000 }).catch(() => check(false, 'the curator used, her note should go'));
@@ -1270,7 +1279,14 @@ async function walk(name) {
         while (await page.locator('.overlay').count()) { await page.locator('.overlay .btn--go').last().click(); await page.waitForTimeout(300); }
         const flakes = await dg('__dg.store.save.event.flakes');
         check(flakes >= 250, `taking gifts should have given snowflakes (${flakes})`);
-        check((await page.locator('.wallet--event').innerText()).replace(/\D/g, '') === String(flakes), 'the top bar should show them');
+        await page.locator('header.top .purse-btn').click();
+        await page.locator('.purse-row', { hasText: 'Packs to open' }).waitFor({ timeout: 3000 });
+        const eventRow = page.locator('.purse-row').nth(3);           // (coins, Stardust, chips, then the event's)
+        check((await eventRow.locator('.purse-n').innerText()).replace(/\D/g, '') === String(flakes), 'the currencies list should show them');
+        await eventRow.locator('input').check();
+        await page.locator('header.top .purse-btn').click();
+        await page.waitForSelector('header.top .wallet--event:not([hidden])', { timeout: 3000 }).catch(() => {});
+        check((await page.locator('.wallet--event').innerText()).replace(/\D/g, '') === String(flakes), 'ticked, the top bar should show them');
         check(await page.locator('header.top button.wallet--event').count() === 0, 'and only show them: it opens nothing');
         await go('event');
         const offers = await page.locator('.event-offer').count();

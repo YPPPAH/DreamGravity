@@ -15,7 +15,7 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
-import { wingOf, given as museumHas, bonesOf, findDust, wingDone, wishOf, boxCoins } from './museum.js';
+import { wingOf, given as museumHas, isItem, thingName, rewardOf, spareCopy, wishOf, boxCoins } from './museum.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -1573,27 +1573,31 @@ function run(s, op, ctx) {
             return { uid: op.uid, item: card.id, hits, got };
         }
         // ---- the museum on the Plaza (js/game/museum.js; its numbers: js/data/tuning/museum.js)
-        // One of a find given for good: Stardust by its rarity; every tenth a bone of the dragon and its pack; a
-        // whole wing more Stardust. (The Hall of Firsts is the server's: server/play.js.)
+        // One of a thing given for good (a card, a stack's one, an item), one at a time, for its reward. A numbered
+        // card given is the plainest spare one (spareCopy): one locked, in a team, out or with stars is kept. (The Hall
+        // of Firsts is the server's: server/play.js.)
         case 'museumGive': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
-            const id = op.find, wing = wingOf(id);
-            if (!wing) throw new Error('The museum does not take that.');
-            if (museumHas(s, id)) throw new Error(`${CARDS[id].name} is in your museum already.`);
-            takeStack(s, id);
-            const before = bonesOf(s);
+            const id = op.find;
+            if (typeof id !== 'string' || !wingOf(id)) throw new Error('The museum does not take that.');
+            if (museumHas(s, id)) throw new Error(`${thingName(id)} is in your museum already.`);
+            if (isItem(id)) {
+                if (!(s.items[id] > 0)) throw new Error(`You have no ${thingName(id)}.`);
+                s.items[id] -= 1;
+                if (!s.items[id]) delete s.items[id];
+            } else if (isStack(id)) takeStack(s, id);
+            else {
+                noBattle(s);
+                const card = spareCopy(s, id, busyUids(s));
+                if (!card) throw new Error(`No spare ${thingName(id)}: one that is locked, in a team, out on an expedition or with stars is kept.`);
+                delete s.cards[uidOf(card)];
+            }
             s.museum.given = [...s.museum.given, id];
             if (!s.museum.box) s.museum.box = ctx.now;          // (visitors start leaving coins once there is something to see)
-            const out = { find: id, dust: findDust(id), packs: {} };
-            for (let b = before; b < bonesOf(s); b++) {
-                const pack = T.museum.bones[b];
-                s.packs[pack] = (s.packs[pack] || 0) + 1;
-                out.packs[pack] = (out.packs[pack] || 0) + 1;
-                out.bone = b + 1;
-            }
-            if (wingDone(s, wing)) { out.dust += T.museum.wingDust; out.wing = wing; }
-            s.dust += out.dust;
-            return out;
+            const r = rewardOf(id);
+            s.coins += r.coins;
+            s.dust += r.dust;
+            return { find: id, coins: r.coins, dust: r.dust };
         }
         // The visitor's find of the day (the same for everybody): one given to them, for coins and a little Stardust.
         case 'museumWish': {

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"419d1336a453b822af3991b1917a38368a17eaee2ed5a4372f65fc0d793db45c","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"d2d2293620806856ac65854b025908e00d16eab5bbf59b6533b7744e40c7aef3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -612,19 +612,22 @@ var prizes = {
 
 // js/data/tuning/museum.js
 var museum = {
-  // Stardust for each find given, by its rarity: three times a spare creature's at the Magic shop (T.magic.dust)
-  dust: { junk: 2, common: 3, basic: 6, uncommon: 12, rare: 24, superior: 48, epic: 96 },
-  boneEvery: 10,
-  // the dragon gets a bone for every ten finds given (8 bones),
-  bones: ["beginner", "beginner", "beginner", "advanced", "advanced", "advanced", "advanced", "epic"],
-  // and each its pack
-  wingDust: 300,
-  // Stardust for a wing given whole (the Lake's fish, the River's, the stones, the gems)
-  // the visitor wants one find a day, the same for everybody (of these rarities); given (it does not go in the
-  // museum), it pays this
+  // what one thing given pays, by its rarity (coins, and Stardust from common up)
+  reward: {
+    junk: { coins: 15 },
+    common: { coins: 25, dust: 1 },
+    basic: { coins: 40, dust: 1 },
+    uncommon: { coins: 75, dust: 2 },
+    rare: { coins: 150, dust: 4 },
+    superior: { coins: 300, dust: 8 },
+    epic: { coins: 600, dust: 16 },
+    event: { coins: 300, dust: 8 }
+  },
+  // the visitor wants one find a day, the same for everybody (a fish or a material of these rarities); given (it does
+  // not go in the museum), it pays this
   wish: { rarities: ["junk", "common", "uncommon"], coins: 300, dust: 10 },
-  // visitors leave coins in the box by the door: this many an hour for each find given, kept for this many hours at most
-  box: { perFind: 1, hours: 24 }
+  // visitors leave coins in the box by the door: this many an hour for each thing given, kept for this many hours at most
+  box: { perFind: 0.25, hours: 24 }
 };
 
 // js/data/tuning/jeweler.js
@@ -5337,22 +5340,48 @@ function cookState(save, dish) {
 }
 
 // js/data/museum.js
-var MUSEUM_FINDS = { "lake": ["minnow", "perch", "bluegill", "roach", "smelt", "trout", "carp", "bass", "bream", "tench", "catfish", "salmon", "eel", "zander", "koi", "sturgeon", "muskie", "mahseer", "golden_trout", "paddlefish", "arapaima", "alligator_gar", "taimen", "tigerfish", "sawfish", "starlight_koi", "glacier_pike", "storm_eel", "abyss_angler", "sunscale_dragonfish"], "river": ["dace", "gudgeon", "bleak", "stone_loach", "ruffe", "chub", "grayling", "barbel", "brook_trout", "nase", "brown_trout", "ide", "burbot", "asp", "walleye", "steelhead", "huchen", "nile_perch", "peacock_bass", "golden_dorado", "wels_catfish", "giant_snakehead", "mekong_catfish", "piraiba", "river_stingray", "rapids_serpent", "moonlit_salmon", "ember_trout", "mossback_pike", "crystal_gar"], "stones": ["cobblestone", "pebble", "gravel", "sand", "clay", "flint", "coal", "lichen", "copper_ore", "iron_ore", "tin_ore", "salt_crystals"], "gems": ["gold_nugget", "fossil", "geode", "quartz", "obsidian_shard", "rune_stone", "amethyst", "ruby", "sapphire", "emerald"] };
+var MUSEUM_DRAWN = { "lake": ["minnow", "perch", "bluegill", "roach", "smelt", "trout", "carp", "bass", "bream", "tench", "catfish", "salmon", "eel", "zander", "koi", "sturgeon", "muskie", "mahseer", "golden_trout", "paddlefish", "arapaima", "alligator_gar", "taimen", "tigerfish", "sawfish", "starlight_koi", "glacier_pike", "storm_eel", "abyss_angler", "sunscale_dragonfish"], "river": ["dace", "gudgeon", "bleak", "stone_loach", "ruffe", "chub", "grayling", "barbel", "brook_trout", "nase", "brown_trout", "ide", "burbot", "asp", "walleye", "steelhead", "huchen", "nile_perch", "peacock_bass", "golden_dorado", "wels_catfish", "giant_snakehead", "mekong_catfish", "piraiba", "river_stingray", "rapids_serpent", "moonlit_salmon", "ember_trout", "mossback_pike", "crystal_gar"], "stones": ["cobblestone", "pebble", "gravel", "sand", "clay", "flint", "coal", "lichen", "copper_ore", "iron_ore", "tin_ore", "salt_crystals"], "gems": ["gold_nugget", "fossil", "geode", "quartz", "obsidian_shard", "rune_stone", "amethyst", "ruby", "sapphire", "emerald"] };
+var MUSEUM_CASES = ["creatures", "equipment", "blessings", "nature", "curios"];
 
 // js/game/museum.js
 var HOUR = 60 * 60 * 1e3;
-var WINGS = Object.keys(MUSEUM_FINDS);
-var FINDS = WINGS.flatMap((w) => MUSEUM_FINDS[w]);
-var WING_OF = Object.fromEntries(WINGS.flatMap((w) => MUSEUM_FINDS[w].map((id) => [id, w])));
+var RARITY2 = ["junk", "common", "basic", "uncommon", "rare", "superior", "epic", "event"];
+var WINGS = ["lake", "river", "stones", "gems", ...MUSEUM_CASES];
+var isItem = (id) => !CARDS[id] && !!T.items[id];
+var thingName = (id) => CARDS[id]?.name || T.items[id]?.name || id;
+var thingRarity = (id) => CARDS[id]?.rarity || T.items[id]?.rarity || "common";
+function wingFor(id) {
+  const c = CARDS[id];
+  if (!c) return T.items[id] && !T.items[id].relic ? "curios" : null;
+  if (c.kind === "fish") return c.water === "river" ? "river" : "lake";
+  if (c.kind === "creature") return "creatures";
+  if (c.kind === "equipment") return "equipment";
+  if (c.kind === "blessing") return "blessings";
+  if (c.kind !== "material") return null;
+  if (MUSEUM_DRAWN.stones.includes(id)) return "stones";
+  if (MUSEUM_DRAWN.gems.includes(id) || c.type === "gem" || c.source === "rock" && c.type === "magic") return "gems";
+  if (["stone", "soil", "metal"].includes(c.type)) return "stones";
+  return c.source ? "nature" : "curios";
+}
+var byRarity = (a, b) => RARITY2.indexOf(thingRarity(a)) - RARITY2.indexOf(thingRarity(b)) || thingName(a).localeCompare(thingName(b));
+var WING_THINGS = Object.fromEntries(WINGS.map((w) => {
+  const all = [...Object.keys(CARDS), ...Object.keys(T.items)].filter((id) => wingFor(id) === w);
+  const drawn = (MUSEUM_DRAWN[w] || []).filter((id) => all.includes(id));
+  return [w, [...drawn, ...all.filter((id) => !drawn.includes(id)).sort(byRarity)]];
+}));
+var THINGS = WINGS.flatMap((w) => WING_THINGS[w]);
+var WING_OF = Object.fromEntries(WINGS.flatMap((w) => WING_THINGS[w].map((id) => [id, w])));
 var wingOf = (id) => WING_OF[id] || null;
-var BONES = T.museum.bones.length;
 var newMuseum = () => ({ given: [], wish: "", box: 0 });
 var given = (save, id) => save.museum.given.includes(id);
-var findDust = (id) => T.museum.dust[CARDS[id]?.rarity] || 0;
-var bonesOf = (save) => Math.min(BONES, Math.floor(save.museum.given.length / T.museum.boneEvery));
-var wingDone = (save, wing) => MUSEUM_FINDS[wing].every((id) => given(save, id));
+var rewardOf = (id) => ({ coins: 0, dust: 0, ...T.museum.reward[thingRarity(id)] || T.museum.reward.common });
+function spareCopy(save, id, busy = /* @__PURE__ */ new Set()) {
+  const free = Object.values(save.cards).filter((c) => c.id === id && !c.lock && !busy.has(uidOf(c)) && !(Number.isInteger(c.st) && c.st > 0));
+  free.sort((a, b) => (a.m ? 1 : 0) - (b.m ? 1 : 0) || upgradeOf(a) - upgradeOf(b) || (a.xp || 0) - (b.xp || 0) || a.n - b.n);
+  return free[0] || null;
+}
 function wishOf(dateKey) {
-  const pool = FINDS.filter((id) => T.museum.wish.rarities.includes(CARDS[id].rarity));
+  const pool = THINGS.filter((id) => isStack(id) && T.museum.wish.rarities.includes(thingRarity(id)));
   return pool[Math.floor(makeRng(hashSeed("museum-wish", dateKey)).next() * pool.length)];
 }
 function boxCoins(save, now) {
@@ -5786,7 +5815,7 @@ function validate(save) {
   {
     const m = isObj2(save.museum) ? save.museum : {};
     save.museum = {
-      given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => FINDS.includes(id)),
+      given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
       wish: typeof m.wish === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.wish) ? m.wish : "",
       box: Number.isFinite(m.box) && m.box >= 0 ? m.box : 0
     };
@@ -8682,30 +8711,31 @@ function run2(s, op, ctx) {
       return { uid: op.uid, item: card.id, hits, got };
     }
     // ---- the museum on the Plaza (js/game/museum.js; its numbers: js/data/tuning/museum.js)
-    // One of a find given for good: Stardust by its rarity; every tenth a bone of the dragon and its pack; a
-    // whole wing more Stardust. (The Hall of Firsts is the server's: server/play.js.)
+    // One of a thing given for good (a card, a stack's one, an item), one at a time, for its reward. A numbered
+    // card given is the plainest spare one (spareCopy): one locked, in a team, out or with stars is kept. (The Hall
+    // of Firsts is the server's: server/play.js.)
     case "museumGive": {
       if (!isOpen(s, "museum")) throw new Error(`The museum opens at level ${unlockLevel("museum")}.`);
-      const id = op.find, wing = wingOf(id);
-      if (!wing) throw new Error("The museum does not take that.");
-      if (given(s, id)) throw new Error(`${CARDS[id].name} is in your museum already.`);
-      takeStack(s, id);
-      const before2 = bonesOf(s);
+      const id = op.find;
+      if (typeof id !== "string" || !wingOf(id)) throw new Error("The museum does not take that.");
+      if (given(s, id)) throw new Error(`${thingName(id)} is in your museum already.`);
+      if (isItem(id)) {
+        if (!(s.items[id] > 0)) throw new Error(`You have no ${thingName(id)}.`);
+        s.items[id] -= 1;
+        if (!s.items[id]) delete s.items[id];
+      } else if (isStack(id)) takeStack(s, id);
+      else {
+        noBattle(s);
+        const card = spareCopy(s, id, busyUids(s));
+        if (!card) throw new Error(`No spare ${thingName(id)}: one that is locked, in a team, out on an expedition or with stars is kept.`);
+        delete s.cards[uidOf(card)];
+      }
       s.museum.given = [...s.museum.given, id];
       if (!s.museum.box) s.museum.box = ctx.now;
-      const out = { find: id, dust: findDust(id), packs: {} };
-      for (let b = before2; b < bonesOf(s); b++) {
-        const pack = T.museum.bones[b];
-        s.packs[pack] = (s.packs[pack] || 0) + 1;
-        out.packs[pack] = (out.packs[pack] || 0) + 1;
-        out.bone = b + 1;
-      }
-      if (wingDone(s, wing)) {
-        out.dust += T.museum.wingDust;
-        out.wing = wing;
-      }
-      s.dust += out.dust;
-      return out;
+      const r = rewardOf(id);
+      s.coins += r.coins;
+      s.dust += r.dust;
+      return { find: id, coins: r.coins, dust: r.dust };
     }
     // The visitor's find of the day (the same for everybody): one given to them, for coins and a little Stardust.
     case "museumWish": {
@@ -9873,7 +9903,7 @@ function clean(op) {
   const out = { type: op.type };
   for (const key of fields) if (op[key] !== void 0) out[key] = op[key];
   if (!plain(out)) return null;
-  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && ["card", "line", "chat"].includes(out.value) || out.key === "chat" && (out.value === "one" || out.value === "two") || out.key === "aura" && (out.value === "on" || out.value === "off"))) return null;
+  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && ["card", "line", "chat"].includes(out.value) || out.key === "chat" && (out.value === "one" || out.value === "two") || out.key === "aura" && (out.value === "on" || out.value === "off") || out.key === "wallet" && typeof out.value === "string" && out.value.length <= 40 && (out.value === "" || out.value.split(",").every((k) => ["dust", "chips", "event", "packs"].includes(k))))) return null;
   return out;
 }
 async function play({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {

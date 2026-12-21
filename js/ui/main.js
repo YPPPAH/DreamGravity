@@ -30,6 +30,7 @@ import { createPetShop, isPetThing, PETSHOP_ROOMS } from './petshop.js';
 import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
 import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
 import { createMuseum, isMuseumThing, MUSEUM_ROOMS } from './museum.js';
+import { createPurse } from './purse.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
@@ -161,16 +162,11 @@ async function boot() {
 function start(save, backend) {
     keepStorage();
     const store = createStore(save, backend);
-    const coins = h('span', { class: 'wallet-n' });
-    // (in the casino it shows the chips held instead; the coins again at its cashier)
-    const walletIcon = icon('coin', 'Coins');
-    const wallet = h('span', { class: 'wallet', title: 'Coins' }, walletIcon, coins);
-    // the event's currency, while one is on (only shown: like the coins and the packs, it opens nothing)
-    const flakes = h('span', { class: 'wallet-n' });
-    const flakeBtn = h('span', { class: 'wallet wallet--event', hidden: true }, icon('flake', ''), flakes);
+    // the money in the top bar: the coins (in the casino the chips held instead; the coins again at its cashier), a ">"
+    // before them that opens every currency, and those the player ticked there (js/ui/purse.js)
+    const purse = createPurse({ act: (op) => ui.act(op) });
     // the boosts running, each with the time it has left (bottom right, over the world)
     const boostBox = h('div', { class: 'boosts', hidden: true, role: 'status', 'aria-label': 'Boosts running' });
-    const packs = h('span', { class: 'wallet-n' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
     // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
     const levelN = h('span', { class: 'wallet-n' });
@@ -606,21 +602,11 @@ function start(save, backend) {
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
         const money = chipsShown ? (walletHeld ?? store.save.casino.chips) : store.save.coins;
-        coins.textContent = narrow ? short(money) : num(money);
-        wallet.title = `${chipsShown ? 'Chips' : 'Coins'}: ${num(money)}`;
-        walletIcon.src = `assets/icon/${chipsShown ? 'chip' : 'coin'}.png`;
-        walletIcon.alt = chipsShown ? 'Chips' : 'Coins';
         const ev = eventAt(now());
-        flakeBtn.hidden = !ev;
-        if (ev) {
-            const fl = store.save.event?.id === ev.id ? store.save.event.flakes : 0;
-            flakes.textContent = narrow ? short(fl) : num(fl);
-            flakeBtn.title = `${ev.currency}: spend them at the Event Shop in the Plaza`;
-            flakeBtn.setAttribute('aria-label', `${num(fl)} ${ev.currency}. The Event Shop`);
-        }
+        purse.refresh({ save: store.save, narrow, chipsShown, money, event: ev ? { name: ev.currency } : null,
+            flakes: ev && store.save.event?.id === ev.id ? store.save.event.flakes : 0 });
         boosts();
         quest.refresh();
-        packs.textContent = num(Object.values(store.save.packs).reduce((a, b) => a + b, 0));
         net.hidden = store.online;
         // (the page and the server are brought up to date one after the other: in between, that is not "offline")
         net.textContent = store.stale ? 'reload' : store.updating ? 'updating' : 'offline';
@@ -876,10 +862,9 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
-            wallet,
-            flakeBtn,
-            h('span', { class: 'wallet', title: 'Packs to open: they are in the chest' }, icon('pack', 'Packs to open'), packs),
-            gear),
+            purse.main,
+            ...purse.extras,
+            gear, purse.box),
         h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
 
