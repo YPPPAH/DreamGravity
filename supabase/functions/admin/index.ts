@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0ecb0be45229aa968081ff91488aa96fac4eaf2fa2baa2c67053568ea4031a20","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"fdda3df34b00cba36b3aed41cadc35fc9cda29cfdef9da557623907726686758","files":["js/data/cards.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -612,26 +612,16 @@ var prizes = {
 
 // js/data/tuning/museum.js
 var museum = {
-  // what one thing given pays, by its rarity (coins, and Stardust from common up)
-  reward: {
-    junk: { coins: 15 },
-    common: { coins: 25, dust: 1 },
-    basic: { coins: 40, dust: 1 },
-    uncommon: { coins: 75, dust: 2 },
-    rare: { coins: 150, dust: 4 },
-    superior: { coins: 300, dust: 8 },
-    epic: { coins: 600, dust: 16 },
-    event: { coins: 300, dust: 8 }
-  },
-  // the first of everybody to give a thing (the Hall of Firsts) is paid its reward this many times again, by letter
-  // (one letter holds all such prizes until it is claimed, naming the last this many things)
+  // what a gift pays, the same whatever it is, handed over by the dragon: more the more the player has given.
+  // The nth gift (1, 2, ... 454) pays coins + coinsPer x n, and dust + 1 Stardust for every dustEvery given before it.
+  gift: { coins: 20, coinsPer: 1, dust: 1, dustEvery: 50 },
+  // the first of everybody to give a thing (the Hall of Firsts) is paid that gift's pay this many times again, by
+  // letter (one letter holds all such prizes until it is claimed, naming the last this many things)
   first: 2,
   firstNames: 6,
-  // the visitor wants one find a day, the same for everybody (a fish or a material of these rarities); given (it does
-  // not go in the museum), it pays this
-  wish: { rarities: ["junk", "common", "uncommon"], coins: 300, dust: 10 },
-  // visitors leave coins in the box by the door: this many an hour for each thing given, kept for this many hours at most
-  box: { perFind: 0.25, hours: 24 }
+  // visitors: each wants one find a day (a fish or a material of these rarities, a different one each, the same for
+  // everybody) and has a new look every day; given (it does not go in the museum), it pays this
+  wish: { visitors: 3, rarities: ["junk", "common", "uncommon"], coins: 150, dust: 10 }
 };
 
 // js/data/tuning/jeweler.js

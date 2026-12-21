@@ -48,8 +48,8 @@ export const pips = (u) => h('span', { class: 'up-pips', 'aria-label': `+${u} of
 
 /** One equipment (at the Forge) or blessing (`at` 'magic': the Magic shop): its next +, what that costs and its chance; try it as often as wanted. */
 export function openUpgrade(ui, uid, { at = 'forge' } = {}) {
-    const body = h('div', { class: 'upgrade' });
-    const close = ui.modal(body, { cls: 'sheet--wide' });
+    const body = h('div', { class: `upgrade${at === 'magic' ? ' upgrade--font' : ''}` });
+    const close = ui.modal(body, { cls: `sheet--wide${at === 'magic' ? ' mg-sheet mg-sheet--font' : ''}` });          // (at the font: in its colours, css/magic.css)
     let charm = false;
     let busy = false;
     const draw = (fx = null) => {

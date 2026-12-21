@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3083340f243060a74055586b2a00cdb6a23e6fc9df094977dcf770e83b7d7bc1","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"c3d0d886ae527268c3d7893e902552d09d100cb179103e6e2956ac5140047894","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -612,26 +612,16 @@ var prizes = {
 
 // js/data/tuning/museum.js
 var museum = {
-  // what one thing given pays, by its rarity (coins, and Stardust from common up)
-  reward: {
-    junk: { coins: 15 },
-    common: { coins: 25, dust: 1 },
-    basic: { coins: 40, dust: 1 },
-    uncommon: { coins: 75, dust: 2 },
-    rare: { coins: 150, dust: 4 },
-    superior: { coins: 300, dust: 8 },
-    epic: { coins: 600, dust: 16 },
-    event: { coins: 300, dust: 8 }
-  },
-  // the first of everybody to give a thing (the Hall of Firsts) is paid its reward this many times again, by letter
-  // (one letter holds all such prizes until it is claimed, naming the last this many things)
+  // what a gift pays, the same whatever it is, handed over by the dragon: more the more the player has given.
+  // The nth gift (1, 2, ... 454) pays coins + coinsPer x n, and dust + 1 Stardust for every dustEvery given before it.
+  gift: { coins: 20, coinsPer: 1, dust: 1, dustEvery: 50 },
+  // the first of everybody to give a thing (the Hall of Firsts) is paid that gift's pay this many times again, by
+  // letter (one letter holds all such prizes until it is claimed, naming the last this many things)
   first: 2,
   firstNames: 6,
-  // the visitor wants one find a day, the same for everybody (a fish or a material of these rarities); given (it does
-  // not go in the museum), it pays this
-  wish: { rarities: ["junk", "common", "uncommon"], coins: 300, dust: 10 },
-  // visitors leave coins in the box by the door: this many an hour for each thing given, kept for this many hours at most
-  box: { perFind: 0.25, hours: 24 }
+  // visitors: each wants one find a day (a fish or a material of these rarities, a different one each, the same for
+  // everybody) and has a new look every day; given (it does not go in the museum), it pays this
+  wish: { visitors: 3, rarities: ["junk", "common", "uncommon"], coins: 150, dust: 10 }
 };
 
 // js/data/tuning/jeweler.js
@@ -5348,7 +5338,6 @@ var MUSEUM_DRAWN = { "lake": ["minnow", "perch", "bluegill", "roach", "smelt", "
 var MUSEUM_CASES = ["creatures", "equipment", "blessings", "nature", "curios"];
 
 // js/game/museum.js
-var HOUR = 60 * 60 * 1e3;
 var RARITY2 = ["junk", "common", "basic", "uncommon", "rare", "superior", "epic", "event"];
 var WINGS = ["lake", "river", "stones", "gems", ...MUSEUM_CASES];
 var isItem = (id) => !CARDS[id] && !!T.items[id];
@@ -5376,9 +5365,12 @@ var WING_THINGS = Object.fromEntries(WINGS.map((w) => {
 var THINGS = WINGS.flatMap((w) => WING_THINGS[w]);
 var WING_OF = Object.fromEntries(WINGS.flatMap((w) => WING_THINGS[w].map((id) => [id, w])));
 var wingOf = (id) => WING_OF[id] || null;
-var newMuseum = () => ({ given: [], wish: "", box: 0 });
+var newMuseum = () => ({ given: [], wish: { day: "", done: [] } });
 var given = (save, id) => save.museum.given.includes(id);
-var rewardOf = (id) => ({ coins: 0, dust: 0, ...T.museum.reward[thingRarity(id)] || T.museum.reward.common });
+function giftPay(n) {
+  const g = T.museum.gift;
+  return { coins: g.coins + g.coinsPer * n, dust: g.dust + Math.floor((n - 1) / g.dustEvery) };
+}
 function spareCopy(save, id, busy = /* @__PURE__ */ new Set()) {
   return spareCopies(save, id, busy)[0] || null;
 }
@@ -5387,16 +5379,17 @@ function spareCopies(save, id, busy = /* @__PURE__ */ new Set()) {
   const free = Object.values(save.cards).filter((c) => c.id === id && isSpare(c, busy));
   return free.sort((a, b) => (a.m ? 1 : 0) - (b.m ? 1 : 0) || upgradeOf(a) - upgradeOf(b) || (a.xp || 0) - (b.xp || 0) || a.n - b.n);
 }
-function wishOf(dateKey) {
+function wishesOf(dateKey) {
   const pool = THINGS.filter((id) => isStack(id) && T.museum.wish.rarities.includes(thingRarity(id)));
-  return pool[Math.floor(makeRng(hashSeed("museum-wish", dateKey)).next() * pool.length)];
+  const rng = makeRng(hashSeed("museum-wish", dateKey)), out = [];
+  while (out.length < Math.min(T.museum.wish.visitors, pool.length)) {
+    const id = pool[Math.floor(rng.next() * pool.length)];
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
 }
-function boxCoins(save, now) {
-  const m = save.museum;
-  if (!m.box || !m.given.length) return 0;
-  const hours = Math.min(T.museum.box.hours, Math.max(0, now - m.box) / HOUR);
-  return Math.floor(hours * T.museum.box.perFind * m.given.length);
-}
+var wishDone = (save, dateKey, i) => save.museum.wish.day === dateKey && save.museum.wish.done.includes(i);
+var VISITOR_CAPES = ["none", "none", "none", ...PARTS.cape.filter((c) => c !== "none")];
 
 // js/game/save.js
 var SAVE_VERSION = 24;
@@ -5821,10 +5814,11 @@ function validate(save) {
   }
   {
     const m = isObj2(save.museum) ? save.museum : {};
+    const w = isObj2(m.wish) ? m.wish : { day: m.wish, done: [0] };
+    const day = typeof w.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : "";
     save.museum = {
       given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
-      wish: typeof m.wish === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.wish) ? m.wish : "",
-      box: Number.isFinite(m.box) && m.box >= 0 ? m.box : 0
+      wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] }
     };
   }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
@@ -7245,8 +7239,8 @@ function listingOf(card, price) {
 }
 
 // js/game/night.js
-var HOUR2 = 60 * 60 * 1e3;
-var DAY5 = 24 * HOUR2;
+var HOUR = 60 * 60 * 1e3;
+var DAY5 = 24 * HOUR;
 var fmt = null;
 function wall(now) {
   if (!fmt || fmt.resolvedOptions().timeZone !== T.night.zone) {
@@ -7255,7 +7249,7 @@ function wall(now) {
   const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
   return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (now % 1e3 + 1e3) % 1e3;
 }
-var hourOf = (now) => (wall(now) % DAY5 + DAY5) % DAY5 / HOUR2;
+var hourOf = (now) => (wall(now) % DAY5 + DAY5) % DAY5 / HOUR;
 function isNight(now) {
   const h = hourOf(now);
   const { from, to } = T.night;
@@ -8743,8 +8737,7 @@ function run2(s, op, ctx) {
         delete s.cards[uidOf(card)];
       }
       s.museum.given = [...s.museum.given, id];
-      if (!s.museum.box) s.museum.box = ctx.now;
-      const r = rewardOf(id);
+      const r = giftPay(s.museum.given.length);
       s.coins += r.coins;
       s.dust += r.dust;
       return { find: id, coins: r.coins, dust: r.dust };
@@ -8754,7 +8747,7 @@ function run2(s, op, ctx) {
     case "museumFirst": {
       const id = op.find;
       if (typeof id !== "string" || !wingOf(id) || !given(s, id)) throw new Error("The museum does not have that from you.");
-      const r = rewardOf(id), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;
+      const r = giftPay(s.museum.given.indexOf(id) + 1), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;
       const open = (s.letters || []).findIndex((l) => l.kind === "museumFirst" && l.held);
       if (open < 0) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "museumFirst", finds: [id], n: 1, coins, dust, read: false, held: true }]);
       else {
@@ -8763,25 +8756,20 @@ function run2(s, op, ctx) {
       }
       return { find: id, coins, dust };
     }
-    // The visitor's find of the day (the same for everybody): one given to them, for coins and a little Stardust.
+    // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them, for coins and a
+    // little Stardust. Each visitor once a day.
     case "museumWish": {
       if (!isOpen(s, "museum")) throw new Error(`The museum opens at level ${unlockLevel("museum")}.`);
-      if (s.museum.wish === ctx.dateKey) throw new Error("The visitor has had a find from you today. Come back tomorrow.");
-      const id = wishOf(ctx.dateKey);
+      const wishes = wishesOf(ctx.dateKey);
+      if (!Number.isInteger(op.n) || op.n < 0 || op.n >= wishes.length) throw new Error("There is no such visitor.");
+      if (wishDone(s, ctx.dateKey, op.n)) throw new Error("This visitor has had a find from you today. Come back tomorrow.");
+      const id = wishes[op.n];
       takeStack(s, id);
-      s.museum.wish = ctx.dateKey;
+      const done = s.museum.wish.day === ctx.dateKey ? s.museum.wish.done : [];
+      s.museum.wish = { day: ctx.dateKey, done: [...done, op.n] };
       s.coins += T.museum.wish.coins;
       s.dust += T.museum.wish.dust;
       return { find: id, coins: T.museum.wish.coins, dust: T.museum.wish.dust };
-    }
-    // The coin box by the door emptied.
-    case "museumBox": {
-      if (!isOpen(s, "museum")) throw new Error(`The museum opens at level ${unlockLevel("museum")}.`);
-      const coins = boxCoins(s, ctx.now);
-      if (!coins) throw new Error("The box is empty. Visitors leave coins for every find on show.");
-      s.coins += coins;
-      s.museum.box = ctx.now;
-      return { coins };
     }
     // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
     // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with
@@ -9835,8 +9823,7 @@ var MOVES = {
   magicDust: ["uids"],
   magicStar: ["uid", "copy"],
   museumGive: ["find", "uid"],
-  museumWish: [],
-  museumBox: [],
+  museumWish: ["n"],
   fishCast: ["water", "at"],
   fishReel: ["hits"],
   fishAuto: [],

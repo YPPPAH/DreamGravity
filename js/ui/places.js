@@ -13,7 +13,7 @@ import { shopScreen } from './screens/shop.js';
 import { chestScreen } from './screens/chest.js';
 import { bookScreen, forgeBookScreen, materialBookScreen, MATERIAL_IDS } from './screens/cards.js';
 import { forgeScreen } from './screens/forge.js';
-import { magicScreen } from './screens/magic.js';
+import { altarScreen, cauldronScreen, fontScreen } from './screens/magic.js';
 import { wikiScreen, orbScreen } from './screens/library.js';
 import { farmScreen } from './screens/play.js';
 import { squadScreen } from './screens/squad.js';
@@ -23,6 +23,7 @@ import { merchantScreen } from './screens/merchant.js';
 import { cashierScreen, slotsScreen, wheelScreen, shellScreen, flipScreen, casinoInfo } from './screens/casino.js';
 import { rouletteScreen, twentyOneScreen, hiloScreen, diceScreen, duelScreen, barScreen, casinoUpInfo } from './screens/casinoup.js';
 import { casinoBoardScreen } from './screens/casinoboard.js';
+import { ranksScreen } from './screens/ranks.js';
 import { deepScreen } from './screens/deep.js';
 import { marketScreen, marketInfo } from './screens/market.js';
 import { mapScreen } from './screens/map.js';
@@ -52,10 +53,11 @@ import { featureOn } from '../data/features.js';
 export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
     forge: { title: 'Forge', screen: forgeScreen },
-    magic: { title: 'Magic shop', screen: magicScreen },          // (stars, Stardust and blessings; the Plaza's building leads into its room)
-    altar: { title: 'Star altar', screen: magicScreen },          // (the Magic shop's room: each thing opens its tab)
-    cauldron: { title: 'Cauldron', screen: magicScreen },
-    font: { title: 'Blessing font', screen: magicScreen },
+    // (the Magic shop: the Plaza's tower leads into its room, where each table is a menu of its own)
+    magic: { title: 'Star altar', screen: altarScreen },          // (an address of before the tables were apart: the altar)
+    altar: { title: 'Star altar', screen: altarScreen },
+    cauldron: { title: 'Cauldron', screen: cauldronScreen },
+    font: { title: 'Blessing font', screen: fontScreen },
     tent: { title: 'Camp', screen: squadScreen },
     deepboard: { title: 'The Deep', screen: deepScreen },        // (the Cave's weekly season, its room's sign: js/game/deep.js)             // (the Cave's camp: the squad, its teams and what each carries)
     trips: { title: 'Expeditions', screen: tripsScreen },
@@ -106,6 +108,7 @@ export const PLACES = {
     bar: { title: 'Bar', screen: barScreen },
     casinoboard: { title: 'Casino leaderboard', screen: casinoBoardScreen },
     market: { title: 'Market', screen: marketScreen },          // (the Plaza's stall)
+    ranks: { title: 'Leaderboards', screen: ranksScreen },      // (the Plaza's board: every leaderboard in one place)
 };
 
 /** A place that opens nothing yet: no plate over it (the Plaza shows its buildings as they are, none "coming soon"). */
@@ -151,7 +154,7 @@ export function worldInfo(save) {
         // the Cave's inside: its camp
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         // the Plaza
-        library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: SOON,
+        library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)

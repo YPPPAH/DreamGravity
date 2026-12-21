@@ -1,8 +1,9 @@
-// The Magic shop on the Plaza, three tabs (the rules: js/game/magic.js; its numbers: js/data/tuning/magic.js).
-// Stars: the player's creatures; a press on one opens its star: the level cap it gives, and what it costs
+// The Magic shop on the Plaza: three tables in its tower room, each its own menu, each dressed in its own magic
+// (the rules: js/game/magic.js; its numbers: js/data/tuning/magic.js; the looks: css/magic.css).
+// The star altar: the player's creatures; a press on one opens its star: the level cap it gives, and what it costs
 // (Stardust, coins, and every few stars a copy of the same creature, the least good spare one picked).
-// Stardust: spare creatures, tapped to choose, turned into Stardust. Blessings: their upgrades (the Forge's
-// sheet, at the Magic shop).
+// The cauldron: spare creatures, tapped to choose, turned into Stardust. The blessing font: blessings' upgrades
+// (the Forge's sheet, at the Magic shop).
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { busyUids } from '../../game/ops.js';
@@ -30,7 +31,7 @@ const copyFor = (s, uid) => spareOf(s).filter(([u, c]) => u !== uid && c.id === 
 /** One creature's next star: its card, cap now and after, what it costs; given as often as wanted. */
 function openStar(ui, uid) {
     const body = h('div', { class: 'mg-star' });
-    const close = ui.modal(body, { cls: 'sheet--wide' });
+    const close = ui.modal(body, { cls: 'sheet--wide mg-sheet mg-sheet--altar' });          // (in the altar's colours: css/magic.css)
     const draw = (burst = false) => {
         const s = ui.store.save, card = s.cards[uid];
         if (!card) { close(); return; }
@@ -102,12 +103,22 @@ function dustTab(ui, again) {
     return el;
 }
 
-export function magicScreen(ui) {
-    // (in the room: the cauldron opens Stardust, the font Blessings, the altar Stars)
-    const sub = ['dust', 'blessings'].includes(ui.route[1]) ? ui.route[1] : { cauldron: 'dust', font: 'blessings' }[ui.route[0]] || 'stars';
+// what each table says at its top, over its own sparkles (css/magic.css)
+const TABLES = {
+    altar: { line: 'Lay a star on a creature: one level more it can reach.' },
+    cauldron: { line: 'Spare creatures go in. Stardust comes out.' },
+    font: { line: 'Dip a blessing in the font to make it stronger.' },
+};
+function table(ui, key, body) {
     const s = ui.store.save;
-    const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'stars' ? 'magic' : `magic/${id}`) }, label);
-    const head = h('div', { class: 'mg-head' }, h('div', { class: 'seg mg-tabs' }, tab('stars', 'Stars'), tab('dust', 'Stardust'), tab('blessings', 'Blessings')), dustChip(s.dust));
-    const body = sub === 'dust' ? dustTab(ui, () => ui.go('magic/dust')) : sub === 'blessings' ? upgradeTab(ui, { kind: 'blessing', at: 'magic' }) : starsTab(ui);
-    return { el: h('section', { class: 'screen magic' }, head, body) };
+    const hero = h('div', { class: `mg-hero mg-hero--${key}` },
+        h('span', { class: 'mg-sparks', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i'), h('i')),
+        h('p', { class: 'mg-hero-line' }, TABLES[key].line), dustChip(s.dust));
+    return { el: h('section', { class: `screen magic magic--${key}` }, hero, body) };
 }
+/** The star altar: a star for a creature. */
+export const altarScreen = (ui) => table(ui, 'altar', starsTab(ui));
+/** The cauldron: spare creatures into Stardust. */
+export const cauldronScreen = (ui) => table(ui, 'cauldron', dustTab(ui, () => ui.refresh()));
+/** The blessing font: blessings made stronger. */
+export const fontScreen = (ui) => table(ui, 'font', upgradeTab(ui, { kind: 'blessing', at: 'magic' }));

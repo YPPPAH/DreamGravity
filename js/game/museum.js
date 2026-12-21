@@ -1,16 +1,16 @@
 // The museum on the Plaza (its numbers: js/data/tuning/museum.js; its room: js/data/museum.js, tools/art/museum.py).
 // One of every thing in the game is given for good, one at a time: every card (creatures, equipment, blessings,
-// materials, fish) and every item, but treasures and relics. Each pays a reward by its rarity. The things stand in
-// wings: the Lake's and the River's tank, the stones' desk, the gems' case, and five cases of the lower gallery.
-// A visitor wants one find a day; visitors leave coins in the box by the door. The first player of all to give a
-// thing is named in the Hall of Firsts (the server: museum_firsts).
+// materials, fish) and every item, but treasures and relics. Every gift pays the same, more the more were given
+// before it (the dragon pays). The things stand in wings: the Lake's and the River's tank, the stones' desk, the
+// gems' case, and five cases of the lower gallery. Visitors each want one find a day, and look new every day. The
+// first player of all to give a thing is named in the Hall of Firsts (the server: museum_firsts).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { MUSEUM_DRAWN, MUSEUM_CASES, MUSEUM_LEVELS, MUSEUM_BONES } from '../data/museum.js';
 import { hashSeed, makeRng } from './rng.js';
+import { PARTS, writeLook } from './profile.js';
 import { isStack, uidOf, upgradeOf } from './cards.js';
 
-const HOUR = 60 * 60 * 1000;
 const RARITY = ['junk', 'common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'event'];
 /** The wings, in the order the curator lists them. */
 export const WINGS = ['lake', 'river', 'stones', 'gems', ...MUSEUM_CASES];
@@ -47,12 +47,17 @@ export const THINGS = WINGS.flatMap((w) => WING_THINGS[w]);
 const WING_OF = Object.fromEntries(WINGS.flatMap((w) => WING_THINGS[w].map((id) => [id, w])));
 export const wingOf = (id) => WING_OF[id] || null;
 
-/** A save's museum with nothing given. `box`: when the coin box was last emptied (0: not yet opened). */
-export const newMuseum = () => ({ given: [], wish: '', box: 0 });
+/** A save's museum with nothing given. `wish`: the day ('YYYY-MM-DD') and which visitors (0, 1, 2) were given their find that day. */
+export const newMuseum = () => ({ given: [], wish: { day: '', done: [] } });
 /** Whether this thing is in the player's museum. */
 export const given = (save, id) => save.museum.given.includes(id);
-/** The reward a thing given pays: { coins, dust }. */
-export const rewardOf = (id) => ({ coins: 0, dust: 0, ...(T.museum.reward[thingRarity(id)] || T.museum.reward.common) });
+/** What the nth gift pays (n: 1 for the first), whatever it is: { coins, dust }. */
+export function giftPay(n) {
+    const g = T.museum.gift;
+    return { coins: g.coins + g.coinsPer * n, dust: g.dust + Math.floor((n - 1) / g.dustEvery) };
+}
+/** What the next gift of this save pays. */
+export const nextPay = (save) => giftPay(save.museum.given.length + 1);
 
 /**
  * The copy of a numbered card the museum would take: one not locked, not in a team nor out (`busy`: their uids),
@@ -89,21 +94,26 @@ export function caseLevel(save, wing) {
     return n >= all ? MUSEUM_LEVELS : Math.min(MUSEUM_LEVELS - 1, Math.ceil((n / all) * (MUSEUM_LEVELS - 1)));
 }
 
-/** What the visitor wants on a day ('YYYY-MM-DD'): the same fish or material for everybody. */
-export function wishOf(dateKey) {
+/** What each visitor wants on a day ('YYYY-MM-DD'): a fish or a material each, all different, the same for everybody. */
+export function wishesOf(dateKey) {
     const pool = THINGS.filter((id) => isStack(id) && T.museum.wish.rarities.includes(thingRarity(id)));
-    return pool[Math.floor(makeRng(hashSeed('museum-wish', dateKey)).next() * pool.length)];
+    const rng = makeRng(hashSeed('museum-wish', dateKey)), out = [];
+    while (out.length < Math.min(T.museum.wish.visitors, pool.length)) {
+        const id = pool[Math.floor(rng.next() * pool.length)];
+        if (!out.includes(id)) out.push(id);
+    }
+    return out;
 }
+/** Whether visitor i was given their find on that day. */
+export const wishDone = (save, dateKey, i) => save.museum.wish.day === dateKey && save.museum.wish.done.includes(i);
 
-/** The coins in the box by the door now: perFind an hour for each thing given, since it was last emptied (hours at most). */
-export function boxCoins(save, now) {
-    const m = save.museum;
-    if (!m.box || !m.given.length) return 0;
-    const hours = Math.min(T.museum.box.hours, Math.max(0, now - m.box) / HOUR);
-    return Math.floor(hours * T.museum.box.perFind * m.given.length);
-}
-/** How full the box looks, 0..4. */
-export function boxLevel(save, now) {
-    const most = T.museum.box.hours * T.museum.box.perFind * save.museum.given.length;
-    return most ? Math.min(4, Math.ceil((boxCoins(save, now) / most) * 4)) : 0;
+// (what visitors wear: plain clothes or the shop's, a cape now and then, no hats; the same for everybody that day)
+const VISITOR_CAPES = ['none', 'none', 'none', ...PARTS.cape.filter((c) => c !== 'none')];
+/** How visitor i looks on a day: a new look every day. */
+export function visitorLook(dateKey, i) {
+    const rng = makeRng(hashSeed('museum-visitor', dateKey, i));
+    const pick = (list) => list[Math.floor(rng.next() * list.length)];
+    const rare = (list) => (rng.next() < 0.25 ? pick(list.filter((x) => x !== 'none')) : 'none');
+    return writeLook({ hair: pick(PARTS.hair), hairc: pick(PARTS.hairc), skin: pick(PARTS.skin), top: pick(PARTS.top), pants: pick(PARTS.pants),
+        cape: pick(VISITOR_CAPES), boots: pick(PARTS.boots), face: rare(PARTS.face), neck: rare(PARTS.neck), back: 'none', jewel: 'none' });
 }

@@ -15,7 +15,7 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
-import { wingOf, given as museumHas, isItem, thingName, rewardOf, spareCopy, isSpare, wishOf, boxCoins } from './museum.js';
+import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, wishesOf, wishDone } from './museum.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -1600,8 +1600,7 @@ function run(s, op, ctx) {
                 delete s.cards[uidOf(card)];
             }
             s.museum.given = [...s.museum.given, id];
-            if (!s.museum.box) s.museum.box = ctx.now;          // (visitors start leaving coins once there is something to see)
-            const r = rewardOf(id);
+            const r = giftPay(s.museum.given.length);          // (the same for any gift: more the more were given)
             s.coins += r.coins;
             s.dust += r.dust;
             return { find: id, coins: r.coins, dust: r.dust };
@@ -1611,7 +1610,7 @@ function run(s, op, ctx) {
         case 'museumFirst': {
             const id = op.find;
             if (typeof id !== 'string' || !wingOf(id) || !museumHas(s, id)) throw new Error('The museum does not have that from you.');
-            const r = rewardOf(id), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;
+            const r = giftPay(s.museum.given.indexOf(id) + 1), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;     // (what that gift paid)
             const open = (s.letters || []).findIndex((l) => l.kind === 'museumFirst' && l.held);
             if (open < 0) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'museumFirst', finds: [id], n: 1, coins, dust, read: false, held: true }]);
             else {
@@ -1620,25 +1619,20 @@ function run(s, op, ctx) {
             }
             return { find: id, coins, dust };
         }
-        // The visitor's find of the day (the same for everybody): one given to them, for coins and a little Stardust.
+        // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them, for coins and a
+        // little Stardust. Each visitor once a day.
         case 'museumWish': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
-            if (s.museum.wish === ctx.dateKey) throw new Error('The visitor has had a find from you today. Come back tomorrow.');
-            const id = wishOf(ctx.dateKey);
+            const wishes = wishesOf(ctx.dateKey);
+            if (!Number.isInteger(op.n) || op.n < 0 || op.n >= wishes.length) throw new Error('There is no such visitor.');
+            if (wishDone(s, ctx.dateKey, op.n)) throw new Error('This visitor has had a find from you today. Come back tomorrow.');
+            const id = wishes[op.n];
             takeStack(s, id);
-            s.museum.wish = ctx.dateKey;
+            const done = s.museum.wish.day === ctx.dateKey ? s.museum.wish.done : [];
+            s.museum.wish = { day: ctx.dateKey, done: [...done, op.n] };
             s.coins += T.museum.wish.coins;
             s.dust += T.museum.wish.dust;
             return { find: id, coins: T.museum.wish.coins, dust: T.museum.wish.dust };
-        }
-        // The coin box by the door emptied.
-        case 'museumBox': {
-            if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
-            const coins = boxCoins(s, ctx.now);
-            if (!coins) throw new Error('The box is empty. Visitors leave coins for every find on show.');
-            s.coins += coins;
-            s.museum.box = ctx.now;
-            return { coins };
         }
         // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
         // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with

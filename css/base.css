@@ -284,3 +284,4 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .name-ask .field { flex: none; width: 100%; height: auto; font-size: 18px; }
 .name-ask-warn { color: #ffcf6a; font-weight: 700; }
 .name-ask .row { justify-content: flex-end; }
+.name-ask-name { margin: 4px 0; font-family: var(--read); font-weight: 800; font-size: 24px; color: var(--gold); text-align: center; word-break: break-word; }

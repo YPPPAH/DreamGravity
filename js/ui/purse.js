@@ -10,12 +10,12 @@ export const PURSE = ['dust', 'chips', 'event', 'packs'];
 export const ticked = (save) => (typeof save.settings?.wallet === 'string' ? save.settings.wallet.split(',').filter((k) => PURSE.includes(k)) : []);
 
 /**
- * @param {{ act: (op: object) => any }} opts
+ * @param {{ act: (op: object) => any, level?: () => HTMLElement }} opts  (`level`: the top bar's level, under which XP got floats up)
  * @returns {{ main: HTMLElement, extras: HTMLElement[], refresh: (v: object) => void }}
  *   refresh(v): v = { save, narrow, chipsShown, held (the casino holds the chips shown), money, event: { name } | null, flakes }
  */
-export function createPurse({ act }) {
-    const pic = { coins: () => icon('coin', 'Coins'), chips: () => icon('chip', 'Chips'), dust: () => dustIcon(), event: () => icon('flake', ''), packs: () => icon('pack', 'Packs to open') };
+export function createPurse({ act, level = () => null }) {
+    const pic = { pxp: () => icon('pxp', 'XP'), coins: () => icon('coin', 'Coins'), chips: () => icon('chip', 'Chips'), dust: () => dustIcon(), event: () => icon('flake', ''), packs: () => icon('pack', 'Packs to open') };
     const n = h('span', { class: 'wallet-n' });
     const mainIcon = icon('coin', 'Coins');
     const arrow = h('span', { class: 'purse-arrow', 'aria-hidden': 'true' });
@@ -26,19 +26,37 @@ export function createPurse({ act }) {
     }));
     const box = h('div', { class: 'purse', role: 'dialog', 'aria-label': 'Your currencies', hidden: true });
     let last = null, had = null;
-    // money got: a "+N" with its picture, fading under the currency in the bar (under the coins when it is not shown)
-    const FLOAT = ['coins', 'dust', 'chips', 'event'];
+    // money got: a "+N" with its picture, fading under the currency in the bar (under the coins when it is not shown);
+    // the player's XP got, under their level
+    const FLOAT = ['pxp', 'coins', 'dust', 'chips', 'event'];
     function floatUp(k, n, v) {
-        const at = k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : !extra[k]?.el.hidden ? extra[k].el : main;
+        const lv = k === 'pxp' ? level() : null;
+        const at = lv || (k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : !extra[k]?.el.hidden ? extra[k].el : main);
+        const under = lv ? 'level' : at === main ? 'main' : k;       // (each place under the bar has its own rows)
         const bar = main.parentElement;
         if (!bar || !at.isConnected) return;
+        // the same money got again while its "+N" still shows: added to it there, which starts over
+        const same = [...bar.querySelectorAll('.purse-float')].find((e) => e.dataset.under === under && e.dataset.k === k);
+        if (same) {
+            same.dataset.n = String(Number(same.dataset.n) + n);
+            same.lastChild.textContent = `+${num(Number(same.dataset.n))}`;
+            same.style.animation = 'none';
+            void same.offsetWidth;                       // (so that it plays again from its start)
+            same.style.animation = '';
+            clearTimeout(same.gone);
+            same.gone = setTimeout(() => same.remove(), 3000);
+            return;
+        }
         const box_ = at.getBoundingClientRect(), barBox = bar.getBoundingClientRect();
-        const busy = bar.querySelectorAll('.purse-float').length;
-        const el = h('span', { class: 'purse-float', 'aria-hidden': 'true', style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + busy * 22}px` } },
+        // (another money: a row of its own under the ones still showing, the first row free, a whole float's height apart)
+        const used = new Set([...bar.querySelectorAll('.purse-float')].filter((e) => e.dataset.under === under).map((e) => Number(e.dataset.slot)));
+        let slot = 0;
+        while (used.has(slot)) slot++;
+        const el = h('span', { class: 'purse-float', 'aria-hidden': 'true', data: { slot: String(slot), under, k, n: String(n) }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
             pic[k](), `+${num(n)}`);
         bar.append(el);
         el.addEventListener('animationend', () => el.remove());
-        setTimeout(() => el.remove(), 3000);
+        el.gone = setTimeout(() => el.remove(), 3000);
     }
     const close = () => { box.hidden = true; main.setAttribute('aria-expanded', 'false'); main.classList.remove('is-open'); };
     main.addEventListener('click', (e) => {
@@ -53,7 +71,7 @@ export function createPurse({ act }) {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
 
     /** The amounts of each currency now. */
-    const amounts = (v) => ({ coins: v.save.coins, dust: v.save.dust || 0, chips: v.save.casino?.chips || 0, event: v.flakes, packs: Object.values(v.save.packs).reduce((a, b) => a + b, 0) });
+    const amounts = (v) => ({ pxp: v.save.player?.xp || 0, coins: v.save.coins, dust: v.save.dust || 0, chips: v.save.casino?.chips || 0, event: v.flakes, packs: Object.values(v.save.packs).reduce((a, b) => a + b, 0) });
     const NAMES = { coins: 'Coins', dust: 'Stardust', chips: 'Casino chips', packs: 'Packs to open' };
     function draw() {
         if (!last || box.hidden) return;

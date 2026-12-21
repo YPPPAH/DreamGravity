@@ -22,6 +22,7 @@ const NOTES = {
     library: ['Library', 'Every card, and how things work'],
     magic: ['Magic shop', 'Stars, Stardust and blessings'],
     market: ['Market', 'Buy and sell with other players'],
+    ranks: ['Leaderboards', 'Every leaderboard in one place'],
     smithy: ['Blacksmith', 'Equipment upgrades and rerolls'],
     jeweler: ['Jeweler', 'Gems and jewellery'],
     museum: ['Museum', 'Give one of everything'],
@@ -85,7 +86,8 @@ const NOTES = {
     dragon: ['The dragon', 'Grows as the museum fills'],
     hall_firsts: ['Hall of Firsts', 'Who gave each thing first'],
     visitor: ['Visitor', 'Wants one find a day'],
-    coin_box: ['Coin box', 'Coins from visitors'],
+    visitor2: ['Visitor', 'Wants one find a day'],
+    visitor3: ['Visitor', 'Wants one find a day'],
     // the Pet shop
     keeper: ['Keeper', 'Try a pet from its pen, pay here'],
     mixer: ['Mixing table', 'Make pet food'],

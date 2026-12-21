@@ -606,6 +606,25 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         wake();
     }, { signal: off.signal });
 
+    // ------------------------------------------------------------ people of a room who stay at their place
+    // (the museum's visitors: no name over them, a look the room chooses; they do not walk)
+    const guests = new Map();            // key -> actor
+    /** [{ key, look, x, y, face }]: who stands where (x, y: their feet); anyone left out goes. */
+    function setGuests(list) {
+        const keep = new Set();
+        for (const g of list) {
+            keep.add(g.key);
+            let a = guests.get(g.key);
+            if (!a) guests.set(g.key, (a = makeActor(g.look, [g.x, g.y], '', 'guest')));
+            else dress(a, '', g.look);
+            a.x = g.x;
+            a.y = g.y;
+            turn(a, g.face || 'down');
+            draw(a);
+        }
+        for (const [key, a] of guests) if (!keep.has(key)) { dropActor(a); guests.delete(key); }
+    }
+
     // ------------------------------------------------------------ telling the others where the hero goes
     let told = [hero.x, hero.y, false];
     function tell(x, y, run = false) {
@@ -1863,6 +1882,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** The player went away from the game, or came back: the hero shows it as everybody else's does. */
         setAway(away) { rest(hero, away); },
         setPlayers,
+        setGuests,
         setNight,
         get night() { return nightOn; },
         showMoment,

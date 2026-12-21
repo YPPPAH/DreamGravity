@@ -53,3 +53,11 @@
 }
 .mu-copy { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .mu-copy-n { font-size: 12px; color: #d8d0e8; text-align: center; }
+/* what the next gift pays (any thing: the same), and the dragon's table of pays */
+.mu-next { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 8px; padding: 6px 10px;
+    background: #1c1628; box-shadow: inset 0 0 0 2px #3a2f52; color: #e8e0f4; }
+.mu-next .mu-gets { font-size: 14px; }
+.mu-pays { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.mu-pays li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 8px; color: #d8d0e8; }
+.mu-pays li.is-past { opacity: .55; }
+.mu-pays li.is-next { background: #2a2238; box-shadow: inset 0 0 0 2px var(--gold); }

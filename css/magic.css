@@ -1,13 +1,12 @@
-/* The Magic shop (js/ui/screens/magic.js): stars, Stardust and blessings. */
-.magic .mg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.magic .mg-tabs { flex: 1 1 280px; }
+/* The Magic shop (js/ui/screens/magic.js): three tables, each a menu of its own in its own magic: the star altar a
+   night sky of gold stars, the cauldron a green brew that bubbles, the blessing font clear water that shimmers. */
 /* Stardust, drawn: a lilac four-pointed sparkle with a gold heart */
 .dust-ico { display: inline-block; width: 18px; height: 18px; flex: none; background: radial-gradient(circle, #fff6c8 0 18%, transparent 19%), #c9a0ff;
     clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); vertical-align: -3px; }
 .mg-pay { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; background: var(--bg); box-shadow: 0 0 0 2px #5fd85a; font-family: var(--read); font-weight: 800; font-size: 17px; }
 .mg-pay.is-short { box-shadow: 0 0 0 2px #ff8a8a; color: #ff8a8a; }
 .mg-pay .ico { height: 20px; }
-.mg-head > .mg-pay { box-shadow: 0 0 0 2px #c9a0ff; color: var(--text); }
+.mg-hero > .mg-pay { position: relative; box-shadow: 0 0 0 2px var(--mg-trim); color: var(--text); background: rgba(0, 0, 0, .35); }
 .mg-copy img { height: 22px; image-rendering: pixelated; }
 .mg-pays { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px; }
 .mg-star { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
@@ -19,5 +18,111 @@
 @media (prefers-reduced-motion: reduce) { .mg-burst { animation: none; } }
 .mg-now { margin: 4px 0 0; color: var(--soft); }
 .mg-quick .chip { box-shadow: inset 0 -3px 0 var(--c, transparent); }
-.mg-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 0; background: var(--bg); }
+.mg-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 0; background: var(--mg-deep, var(--bg)); box-shadow: 0 -2px 0 var(--mg-trim, transparent); }
 .mg-sum { display: inline-flex; align-items: center; gap: 6px; font: 700 18px/1 var(--read); color: var(--text); }
+
+/* ---- each table's colours: its trim, its glow, the deep of its panel */
+.placepanel[data-place="altar"], .placepanel[data-place="magic"], .magic--altar { --mg-trim: #e8c26a; --mg-glow: #b48cff; --mg-deep: #160f32; --mg-head: #3a2a78; --mg-hi: #6a50b8; }
+.placepanel[data-place="cauldron"], .magic--cauldron { --mg-trim: #8fe05a; --mg-glow: #5adc8a; --mg-deep: #0c2116; --mg-head: #1f4a2a; --mg-hi: #3a7a46; }
+.placepanel[data-place="font"], .magic--font { --mg-trim: #9ae8ff; --mg-glow: #6ad0ff; --mg-deep: #0a1e33; --mg-head: #164a6a; --mg-hi: #2f7aa0; }
+.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) {
+    border-color: var(--mg-head);
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim), inset 0 0 0 4px var(--line), 0 0 22px color-mix(in srgb, var(--mg-glow) 45%, transparent), 0 10px 0 rgba(0, 0, 0, .45);
+}
+.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) .placehead {
+    background: var(--mg-head) repeating-linear-gradient(90deg, transparent 0 14px, rgba(255, 255, 255, .06) 14px 16px);
+    box-shadow: inset 0 2px 0 var(--mg-hi), inset 0 -3px 0 var(--mg-trim);
+}
+.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) .placehead-title { color: #fff6d8; text-shadow: 2px 2px 0 var(--mg-deep), 0 0 10px var(--mg-glow); }
+.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) .place-close { background: var(--mg-deep); }
+/* the altar: a night sky, gold and white stars */
+.placepanel:is([data-place="altar"], [data-place="magic"]) {
+    background:
+        radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 58px 50px,
+        radial-gradient(circle, #ffe7a0 0 1px, transparent 1.5px) 29px 21px / 80px 66px,
+        radial-gradient(ellipse at 50% 0, rgba(180, 140, 255, .25), transparent 60%),
+        linear-gradient(#120c2a, #22184a 65%, #3a2668);
+}
+/* the cauldron: a dark green brew, its glow from below, bubbles in it */
+.placepanel[data-place="cauldron"] {
+    background:
+        radial-gradient(circle, rgba(143, 224, 90, .22) 0 3px, transparent 3.5px) 0 0 / 46px 58px,
+        radial-gradient(circle, rgba(90, 220, 138, .16) 0 2px, transparent 2.5px) 23px 30px / 64px 70px,
+        radial-gradient(ellipse at 50% 100%, rgba(90, 220, 138, .3), transparent 65%),
+        linear-gradient(#08150e, #10301c 70%, #1a4a28);
+}
+/* the font: clear water, light falling through it */
+.placepanel[data-place="font"] {
+    background:
+        repeating-linear-gradient(115deg, transparent 0 38px, rgba(154, 232, 255, .06) 38px 52px),
+        radial-gradient(circle, rgba(255, 255, 255, .5) 0 1px, transparent 1.5px) 10px 6px / 70px 60px,
+        radial-gradient(ellipse at 50% 0, rgba(154, 232, 255, .3), transparent 60%),
+        linear-gradient(#0a1e33, #123a5a 65%, #1d5a7a);
+}
+/* the head of each table: what it does, the Stardust held, over sparkles of its own */
+.mg-hero {
+    position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 14px 16px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .45)), var(--mg-deep);
+    box-shadow: inset 0 0 0 2px var(--mg-trim), inset 0 0 0 4px rgba(0, 0, 0, .6), inset 0 0 24px color-mix(in srgb, var(--mg-glow) 40%, transparent);
+}
+/* (pixel corners in the trim's colour) */
+.mg-hero::before, .mg-hero::after { content: ''; position: absolute; left: 0; right: 0; height: 8px; pointer-events: none;
+    background: linear-gradient(90deg, var(--mg-trim) 0 8px, transparent 8px calc(100% - 8px), var(--mg-trim) calc(100% - 8px)); }
+.mg-hero::before { top: 0; }
+.mg-hero::after { bottom: 0; }
+.mg-hero-line { position: relative; flex: 1 1 220px; margin: 0; font: 700 16px/1.35 var(--read); color: #fff6d8; text-shadow: 1px 1px 0 #000, 0 0 8px var(--mg-glow); }
+.mg-sparks { position: absolute; inset: 0; pointer-events: none; }
+.mg-sparks i { position: absolute; width: 4px; height: 4px; background: var(--mg-trim); box-shadow: 0 0 6px var(--mg-glow); opacity: 0; }
+.mg-sparks i:nth-child(1) { left: 8%; top: 22%; animation-delay: 0s; }
+.mg-sparks i:nth-child(2) { left: 26%; top: 70%; animation-delay: .7s; }
+.mg-sparks i:nth-child(3) { left: 47%; top: 18%; animation-delay: 1.3s; }
+.mg-sparks i:nth-child(4) { left: 63%; top: 74%; animation-delay: .4s; }
+.mg-sparks i:nth-child(5) { left: 80%; top: 30%; animation-delay: 1.8s; }
+.mg-sparks i:nth-child(6) { left: 92%; top: 62%; animation-delay: 1s; }
+/* the altar's: stars that twinkle, a cross of pixels */
+.mg-hero--altar .mg-sparks i { background: #fff6c8; animation: mg-twinkle 2.2s steps(4) infinite; }
+.mg-hero--altar .mg-sparks i::before, .mg-hero--altar .mg-sparks i::after { content: ''; position: absolute; background: inherit; }
+.mg-hero--altar .mg-sparks i::before { left: -4px; top: 0; width: 12px; height: 4px; opacity: .6; }
+.mg-hero--altar .mg-sparks i::after { left: 0; top: -4px; width: 4px; height: 12px; opacity: .6; }
+@keyframes mg-twinkle { 0%, 100% { opacity: 0; transform: scale(.5); } 40% { opacity: 1; transform: scale(1); } 70% { opacity: .4; } }
+/* the cauldron's: bubbles rising and popping */
+.mg-hero--cauldron .mg-sparks i { width: 6px; height: 6px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 2px var(--mg-trim), 0 0 6px var(--mg-glow); top: auto; bottom: -8px; animation: mg-bubble 2.6s linear infinite; }
+@keyframes mg-bubble { 0% { opacity: 0; transform: translateY(0) scale(.6); } 15% { opacity: 1; } 85% { opacity: .9; transform: translateY(-58px) scale(1); } 100% { opacity: 0; transform: translateY(-64px) scale(1.6); } }
+/* the font's: drops of light that fall and shimmer */
+.mg-hero--font .mg-sparks i { width: 3px; height: 8px; background: linear-gradient(#fff, var(--mg-trim)); top: -10px; animation: mg-drop 2.4s ease-in infinite; }
+@keyframes mg-drop { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 80% { opacity: .8; } 100% { opacity: 0; transform: translateY(70px); } }
+@media (prefers-reduced-motion: reduce) { .mg-sparks i { animation: none !important; opacity: .6; } }
+/* the tables' buttons in their own magic: chips of the panel's dark in the trim's colour, the big one lit by it */
+.magic .chip { background: color-mix(in srgb, var(--mg-deep) 80%, #000); color: #e8e0f4; box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px color-mix(in srgb, var(--mg-trim) 45%, transparent); }
+.magic .chip:hover { box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim); }
+.magic .chip.is-on { background: var(--mg-head); color: #fff6d8; box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim), 0 0 10px color-mix(in srgb, var(--mg-glow) 60%, transparent); }
+.magic .mg-quick .chip { box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px color-mix(in srgb, var(--mg-trim) 45%, transparent), inset 0 -4px 0 var(--c, transparent); }
+.magic .mg-bar .btn, .mg-star .mg-go {
+    background: linear-gradient(var(--mg-hi), var(--mg-head)); color: #fff6d8; text-shadow: 1px 1px 0 var(--mg-deep), 0 0 8px var(--mg-glow);
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .2), 0 0 0 2px var(--line), 0 0 0 4px var(--mg-trim), 0 0 16px color-mix(in srgb, var(--mg-glow) 70%, transparent);
+}
+.magic .mg-bar .btn:not(:disabled):hover, .mg-star .mg-go:not(:disabled):hover { filter: brightness(1.15); }
+.magic .mg-bar .btn:disabled, .mg-star .mg-go:disabled {
+    background: color-mix(in srgb, var(--mg-deep) 85%, #000); color: color-mix(in srgb, var(--mg-trim) 45%, #6a6880); text-shadow: none;
+    box-shadow: 0 0 0 2px var(--line), 0 0 0 4px color-mix(in srgb, var(--mg-trim) 35%, transparent);
+}
+/* the sheets the tables open over the page (a star at the altar, a blessing's upgrade at the font): in their colours */
+.mg-sheet--altar { --mg-trim: #e8c26a; --mg-glow: #b48cff; --mg-deep: #160f32; --mg-head: #3a2a78; --mg-hi: #6a50b8;
+    background: radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 58px 50px, radial-gradient(circle, #ffe7a0 0 1px, transparent 1.5px) 29px 21px / 80px 66px,
+        radial-gradient(ellipse at 50% 0, rgba(180, 140, 255, .25), transparent 60%), linear-gradient(#120c2a, #22184a 65%, #3a2668); }
+.mg-sheet--font { --mg-trim: #9ae8ff; --mg-glow: #6ad0ff; --mg-deep: #0a1e33; --mg-head: #164a6a; --mg-hi: #2f7aa0;
+    background: repeating-linear-gradient(115deg, transparent 0 38px, rgba(154, 232, 255, .06) 38px 52px), radial-gradient(ellipse at 50% 0, rgba(154, 232, 255, .3), transparent 60%),
+        linear-gradient(#0a1e33, #123a5a 65%, #1d5a7a); }
+.sheet.mg-sheet {
+    border-color: var(--mg-head);
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim), inset 0 0 0 4px var(--line), 0 0 22px color-mix(in srgb, var(--mg-glow) 45%, transparent), 0 10px 0 rgba(0, 0, 0, .45);
+}
+.mg-sheet .head { color: #fff6d8; text-shadow: 2px 2px 0 var(--mg-deep), 0 0 10px var(--mg-glow); }
+.mg-sheet .btn:not(.btn--go):not(.mg-go) { background: color-mix(in srgb, var(--mg-deep) 80%, #000); color: #e8e0f4;
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), 0 0 0 2px var(--line), inset 0 0 0 2px color-mix(in srgb, var(--mg-trim) 45%, transparent); }
+.upgrade--font .btn--go { background: linear-gradient(var(--mg-hi), var(--mg-head)); color: #fff6d8; text-shadow: 1px 1px 0 var(--mg-deep), 0 0 8px var(--mg-glow);
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .2), 0 0 0 2px var(--line), 0 0 0 4px var(--mg-trim), 0 0 16px color-mix(in srgb, var(--mg-glow) 70%, transparent); }
+.upgrade--font .btn--go:disabled { background: color-mix(in srgb, var(--mg-deep) 85%, #000); color: color-mix(in srgb, var(--mg-trim) 45%, #6a6880); text-shadow: none;
+    box-shadow: 0 0 0 2px var(--line), 0 0 0 4px color-mix(in srgb, var(--mg-trim) 35%, transparent); }
+.magic .panel--call { background: color-mix(in srgb, var(--mg-deep) 70%, #000); box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim); }
+.magic .panel--call .head { color: #fff6d8; text-shadow: 0 0 8px var(--mg-glow); }

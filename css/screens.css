@@ -414,3 +414,5 @@ button.unit { cursor: default; }
     .prof-outfit .heropic { --s: 3; }
 }
 .family-line.is-on b { color: var(--gold, #ffd75e); }      /* the squad's family bonus (js/ui/screens/squad.js) */
+/* the Plaza's leaderboards (js/ui/screens/ranks.js): a tab for each board, the board under it */
+.ranks-tabs { margin-bottom: 12px; }

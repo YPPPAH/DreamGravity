@@ -1,7 +1,6 @@
 // Settings: the player's name (shown; chosen once), battle speed, the keyboard's controls, the account, starting over, and credits.
 import { T } from '../../data/tuning.js';
 import { VERSION } from '../../data/version.js';
-import { profileOf } from '../../game/profile.js';
 import { h, button } from '../dom.js';
 import { openChangelog } from './changelog.js';
 import { ACTIONS, SLOTS, bindings, bind, bindable, keyOf, keyName, resetKeys } from '../keys.js';
@@ -107,9 +106,8 @@ export function settingsScreen(ui) {
             : [h('p', { class: 'plain' }, `Signed in as ${me.email}. Your game is saved on the server after every move.`),
                 h('div', { class: 'row' }, button('Sign out', signOut))]);
 
-    // ---- you: the name and the look the other players see
-    // (the name is chosen once, when the game asks for it: js/ui/main.js askName)
-    const mine = profileOf(s);
+    // ---- how many other players are about (the name is not here: it is chosen once, when the game asks for it,
+    // js/ui/main.js askName)
     const crowd = h('p', { class: 'plain lobby-note', role: 'status' });
     const tellCrowd = () => {
         const { state, why, others } = ui.lobby;
@@ -119,10 +117,6 @@ export function settingsScreen(ui) {
         else crowd.textContent = `The other players cannot be seen right now.${why ? ` (${why})` : ''}`;
     };
     tellCrowd();
-    const you = h('div', { class: 'panel' },
-        h('h2', { class: 'head' }, 'You'),
-        h('p', { class: 'plain set-name' }, 'Your name: ', h('b', null, mine.name)),
-        crowd);
 
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });
     // what a shake shows of its find: the card itself (a tap closes it), or a line with its name
@@ -136,7 +130,6 @@ export function settingsScreen(ui) {
         /** The other players came, went, or the link to them changed. */
         onLobby: tellCrowd,
         el: h('section', { class: 'screen settings' },
-            you,
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Battle speed'),
                 h('div', { class: 'row' }, speed(1, 'Normal'), speed(2, 'Fast'))),
@@ -146,7 +139,8 @@ export function settingsScreen(ui) {
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Chat'),
                 h('p', { class: 'plain' }, 'Talk and drops together, or apart under two tabs.'),
-                h('div', { class: 'row' }, chatTabs('one', 'One tab'), chatTabs('two', 'People + Drops'))),
+                h('div', { class: 'row' }, chatTabs('one', 'One tab'), chatTabs('two', 'People + Drops')),
+                crowd),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Treasure fire'),
                 h('p', { class: 'plain' }, 'A gold fire round you for an hour after you find a treasure.'),

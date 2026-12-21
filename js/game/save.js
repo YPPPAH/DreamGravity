@@ -442,13 +442,14 @@ export function validate(save) {
         };
         if (!save.deep.week) { save.deep.cleared = 0; save.deep.at = 0; }
     }
-    // the museum (js/game/museum.js): things given once each, the day the visitor was last given one, when the box was emptied
+    // the museum (js/game/museum.js): things given once each; the day visitors were last given finds, and which of them
     {
         const m = isObj(save.museum) ? save.museum : {};
+        const w = isObj(m.wish) ? m.wish : { day: m.wish, done: [0] };          // (a day alone: when there was one visitor)
+        const day = typeof w.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : '';
         save.museum = {
             given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
-            wish: typeof m.wish === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.wish) ? m.wish : '',
-            box: Number.isFinite(m.box) && m.box >= 0 ? m.box : 0,
+            wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] },
         };
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)

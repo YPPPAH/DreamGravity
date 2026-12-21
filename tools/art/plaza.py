@@ -43,7 +43,7 @@ PLACES = (
     # the Magic shop (js/ui/screens/magic.js): stars, Stardust and blessings; a wizard's tower (magicshop.py) in the Sell shop's old plot
     ('magic', 'Magic shop', 'magicshop', (OX + 156, 10), (OX + 204, 110), 'up', False),
     ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', False),
-    ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', True),
+    ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', False),
     # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314), 'down', False),
 )

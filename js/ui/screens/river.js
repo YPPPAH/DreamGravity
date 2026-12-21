@@ -144,7 +144,8 @@ export function hutScreen(ui) {
             done ? null
                 // (first taken on, as a quest: then it shows at the top left till it is brought)
                 : s.river.hutTaken !== day ? button('Accept', () => { ui.act({ type: 'hutTake' }); }, { cls: 'btn--go btn--big' })
-                : button('Give them', async () => { const r = await ui.ask({ type: 'hutGive' }); if (r) ui.toast(`+${num(r.player?.xp || 0)} XP${r.player?.level > r.player?.before ? `: level ${r.player.level}!` : ''}`); }, { cls: 'btn--go btn--big', disabled: !ok })),
+                // (the XP it gives floats up under the top bar's level: js/ui/purse.js)
+                : button('Give them', () => ui.ask({ type: 'hutGive' }), { cls: 'btn--go btn--big', disabled: !ok })),
     };
 }
 

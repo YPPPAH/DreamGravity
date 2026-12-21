@@ -1179,10 +1179,20 @@ async function walk(name) {
     const seen = async () => page.evaluate(() => { const b = document.querySelector('.actor--me').getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom; });
     check(await seen(), 'the character should be on screen where it arrives');
     await toastGone().catch(() => {});
+    // the leaderboards: every board of the game, a tab each, each with its own tabs
     await dg('__dg.world.visit("ranks")');
-    await page.getByText('Leaderboards: closed for now.').waitFor({ timeout: 6000 }).catch(() => check(false, 'a place of the Plaza that is not built should say it is closed when walked to'));
-    check(await page.locator('.placewrap').isHidden(), 'and should open no menu');
+    await page.waitForSelector('.placepanel[data-place="ranks"] .ranks-tabs', { timeout: 8000 }).catch(() => check(false, 'the Plaza\'s board should open every leaderboard'));
     check(await seen(), 'the view should have gone with the character to the leaderboards');
+    check((await page.locator('.ranks-tabs .seg-b').allTextContents()).join() === 'Fishing,Casino,Deepest', 'with a tab for each leaderboard');
+    await page.locator('.ranks .fishboard .seg-b', { hasText: 'All time' }).click();
+    check((await dg('location.hash')) === '#/ranks/fish/best/ever' && await page.locator('.ranks .fb-when .seg-b.is-on', { hasText: 'All time' }).count() === 1, 'a board\'s own tab should stay inside the leaderboards');
+    for (const [tab, what] of [['Casino', '.cb-board'], ['Deepest', '.deep-board']]) {
+        await page.locator('.ranks-tabs .seg-b', { hasText: tab }).click();
+        await page.waitForSelector(`.ranks ${what}`, { timeout: 5000 }).catch(() => check(false, `the ${tab} tab should show that leaderboard`));
+    }
+    check(await page.locator('.ranks .deep-next').count() === 0, 'the Deep\'s tab should be its leaderboard only');
+    await shot('ranks');
+    await leave();
     await toastGone().catch(() => {});
     // the Magic shop (in the Sell shop's old building): stars for creatures, Stardust from spare ones, blessings
     // the Magic shop: a room inside the tower, three things in it (the star altar, the cauldron, the blessing font)
@@ -1192,9 +1202,8 @@ async function walk(name) {
     await shot('magic-room');
     { const broken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'))); check(!broken.length, `every picture of the Magic shop's room should load (${broken.join(', ')})`); }
     await dg('__dg.world.visit("altar")');
-    await page.waitForSelector('.screen.magic', { timeout: 8000 }).catch(() => check(false, 'the star altar should open the Magic shop'));
-    check((await page.locator('.magic .mg-tabs').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === 'STARS STARDUST BLESSINGS', 'it should have its three tabs');
-    check(await page.locator('.magic .seg-b.is-on').innerText().then((t) => t.trim().toUpperCase()) === 'STARS', 'the altar opening Stars');
+    await page.waitForSelector('.screen.magic--altar', { timeout: 8000 }).catch(() => check(false, 'the star altar should open its own menu'));
+    check(await page.locator('.magic .mg-tabs').count() === 0 && await page.locator('.mg-hero--altar .mg-hero-line').count() === 1, 'a menu of its own, no tabs, its words at the top');
     await page.locator('.magic .up-grid .card').first().click();
     await page.waitForSelector('.mg-star', { timeout: 4000 }).catch(() => check(false, 'a creature pressed should open its star'));
     { const step = (await page.locator('.mg-star .up-step').innerText()).replace(/\s+/g, ' ').trim(); check(/^LV (\d+) LV (\d+)$/.test(step) && Number(step.split(' ')[3]) === Number(step.split(' ')[1]) + 1, `the star should say the level cap it gives (${step})`); }
@@ -1202,14 +1211,17 @@ async function walk(name) {
     await click('Close');
     await leave();
     await dg('__dg.world.visit("cauldron")');
-    await page.waitForSelector('.screen.magic', { timeout: 8000 }).catch(() => check(false, 'the cauldron should open the Magic shop'));
-    check(await page.locator('.magic .seg-b.is-on').innerText().then((t) => t.trim().toUpperCase()) === 'STARDUST', 'the cauldron opening Stardust');
-    await page.waitForSelector('.mg-dust, .magic .panel--call', { timeout: 4000 });
+    await page.waitForSelector('.screen.magic--cauldron', { timeout: 8000 }).catch(() => check(false, 'the cauldron should open its own menu'));
+    await page.waitForSelector('.magic--cauldron .mg-dust, .magic--cauldron .panel--call', { timeout: 4000 });
     await shot('magic-dust');
     await leave();
-    // (the altar, the cauldron and the font are one screen's tabs: one used is all three seen)
+    // (each table its own menu, its note gone once used)
     await page.waitForFunction(() => !('cauldron' in window.__dg.world.notes), null, { timeout: 5000 }).catch(() => {});
-    { const notes = await dg('__dg.world.notes'); check(!('cauldron' in notes) && !('font' in notes), `the Magic shop's things used, their notes should go (${JSON.stringify(notes)}; seen ${JSON.stringify(await dg('__dg.store.save.seen'))})`); }
+    { const notes = await dg('__dg.world.notes'); check(!('cauldron' in notes) && !('altar' in notes), `the tables used, their notes should go (${JSON.stringify(notes)})`); }
+    await dg('__dg.world.visit("font")');
+    await page.waitForSelector('.screen.magic--font', { timeout: 8000 }).catch(() => check(false, 'the blessing font should open its own menu'));
+    await shot('magic-font');
+    await leave();
     await dg('__dg.world.visit("door")');
     await page.waitForFunction(() => window.__dg.ui.scene === 'plaza', null, { timeout: 8000 }).catch(() => check(false, 'the door should lead back to the Plaza'));
     await toastGone().catch(() => {});
@@ -1220,7 +1232,8 @@ async function walk(name) {
     await page.waitForTimeout(400);
     await shot('museum');
     { const broken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'))); check(!broken.length, `every picture of the museum should load (${broken.join(', ')})`); }
-    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'blessings_case,coin_box,creatures_case,curator,curios_case,door,dragon,equipment_case,gem_case,hall_firsts,lake_tank,nature_case,river_tank,stone_desk,visitor', 'the museum should have its things');
+    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'blessings_case,creatures_case,curator,curios_case,door,dragon,equipment_case,gem_case,hall_firsts,lake_tank,nature_case,river_tank,stone_desk,visitor,visitor2,visitor3', 'the museum should have its things');
+    check(await page.locator('.world .actor--guest').count() === 3, `its three visitors should stand there, drawn in the day's looks (${await page.locator('.world .actor--guest').count()})`);
     await dg('__dg.world.visit("curator")');
     await page.waitForSelector('.tailor.mu', { timeout: 8000 }).catch(() => check(false, 'the curator should open her panel'));
     await page.waitForFunction(() => !('curator' in window.__dg.world.notes), null, { timeout: 5000 }).catch(() => check(false, 'the curator used, her note should go'));
@@ -1588,10 +1601,20 @@ async function walk(name) {
         await page.waitForSelector('.fighter', { timeout: 8000 }).catch(() => check(false, 'a tapped creature should be fought on the map'));
         check(await page.locator('.placewrap').isHidden() && await page.locator(`.wild[data-wild="${target.key}"]`).count() === 0, 'the fight should play in the world, with no menu, the creature standing as a fighter');
         check(await page.locator('.fighter').count() === 2 && await page.locator('.fighter-hp').count() === 2, 'two fighters, each with its health bar');
+        { const barCoins = await page.evaluate(() => Number((document.querySelector('header.top .purse-btn').title.match(/Coins: ([\d,]+)/) || [])[1]?.replace(/,/g, '')));
+          check(barCoins === woodsBefore.coins, `while the fight plays, the top bar should still show the coins from before it (${barCoins}, ${woodsBefore.coins})`); }
         // (noted by the page itself, the moment the bubble comes: how many fighters still stand there)
         await page.evaluate(() => {
             window.__standing = null;
-            const o = new MutationObserver(() => { if (document.querySelector('.loot-bubble')) { window.__standing = document.querySelectorAll('.fighter').length; o.disconnect(); } });
+            window.__floatAt = null;            // (when the coins float up under the top bar: the bubble's moment, not the fight's start)
+            const o = new MutationObserver(() => {
+                if (window.__floatAt === null && document.querySelector('header.top .purse-float')) {
+                    window.__floatAt = document.querySelector('.loot-bubble') ? 'with' : 'before';
+                    window.__xpFloat = !!document.querySelector('header.top .purse-float[data-under="level"]');
+                }
+                if (window.__standing === null && document.querySelector('.loot-bubble')) window.__standing = document.querySelectorAll('.fighter').length;
+                if (window.__standing !== null && window.__floatAt !== null) o.disconnect();
+            });
             o.observe(document.body, { childList: true, subtree: true });
         });
         await shot('forest-fight');
@@ -1601,8 +1624,14 @@ async function walk(name) {
         const standing = await page.evaluate(() => window.__standing);
         check(fought.fights === woodsBefore.fights + 1 && standing === 2, `the fight should be counted, and what it gave show while the fighters still stand there (${standing}, ${JSON.stringify(fought)})`);
         check(await page.waitForFunction(() => !document.querySelector('.fighter'), null, { timeout: 4000 }).then(() => true, () => false), 'then the fight should be cleared away');
-        check(fought.lost ? /escaped!$/.test(fought.bubble) && fought.coins === woodsBefore.coins : /^\+\d+/.test(fought.bubble) && fought.coins > woodsBefore.coins, `a win should pay coins, a loss say the creature escaped (${JSON.stringify(fought)})`);
+        check(fought.lost ? /escaped!$/.test(fought.bubble) && fought.coins === woodsBefore.coins : /beaten!/.test(fought.bubble) && fought.coins > woodsBefore.coins, `a win should pay coins, a loss say the creature escaped (${JSON.stringify(fought)})`);
         check(fought.wild === woods.wild - 1, `the creature should be gone from its spot (${fought.wild} left)`);
+        if (!fought.lost) {
+            await page.waitForFunction(() => window.__floatAt !== null, null, { timeout: 4000 }).catch(() => {});
+            const floatAt = await page.evaluate(() => window.__floatAt);
+            check(floatAt === 'with' && !(await page.locator('.loot-bubble .ico').count()), `the coins should float up under the top bar as the creature falls, not in the bubble nor before (${floatAt})`);
+            check(await page.evaluate(() => window.__xpFloat), 'and the XP under the level');
+        }
         const bubbleAt = await page.evaluate(() => { const el = document.querySelector('.loot-bubble'); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); const st = getComputedStyle(el); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom && b.width > 20, b: [b.left, b.top, b.width, b.height], op: st.opacity, vis: st.visibility, disp: st.display }; });
         check(bubbleAt?.on, `the bubble should be on screen (${JSON.stringify(bubbleAt)})`);
         await shot('forest-loot');
@@ -2712,13 +2741,21 @@ async function lobbyWalk() {
     check(await ben.page.evaluate(() => window.__dg.store.save.profile) === undefined && await ben.page.locator('.name-ask').count() === 1, 'a name that cannot be shown should be refused, the question still open');
     await ben.page.getByLabel('Your name').fill('  Zoë   B ');
     await ben.page.locator('.name-ask .btn--go').click();
-    await ben.page.waitForSelector('.name-ask', { state: 'detached', timeout: 5000 }).catch(() => check(false, 'a good name should close the question'));
+    // said back before it is kept: "Change it" goes back to the field, as it was
+    await ben.page.locator('.name-ask-name').waitFor();
+    check(await ben.page.locator('.name-ask-name').innerText() === 'Zoë B' && await ben.page.evaluate(() => window.__dg.store.save.profile) === undefined, 'the name should be said back to be sure, not kept yet');
+    await ben.page.locator('.name-ask-back').click();
+    check(await ben.page.getByLabel('Your name').inputValue() === '  Zoë   B ', '"Change it" should go back to the name typed');
+    await ben.page.locator('.name-ask .btn--go').click();
+    await ben.page.locator('.name-ask-name').waitFor();
+    await ben.page.locator('.name-ask .btn--go').click();
+    await ben.page.waitForSelector('.name-ask', { state: 'detached', timeout: 5000 }).catch(() => check(false, 'a good name, said yes to, should close the question'));
     check(await ben.page.evaluate(() => window.__dg.ui.act({ type: 'setProfile', name: 'Other' })) === null, 'a name once chosen should be fixed');
     await ben.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
     await ben.click('Settings');
     await ben.page.waitForSelector('.placepanel[data-place="settings"]');
     check(/1 other player/.test(await ben.page.locator('.lobby-note').innerText()), 'Settings should say how many other players are here');
-    check(await ben.page.getByLabel('Your name').count() === 0 && /Zoë B/.test(await ben.page.locator('.set-name').innerText()), 'Settings should show the name, with no way to change it');
+    check(await ben.page.getByLabel('Your name').count() === 0 && !(await ben.page.getByText('Your name').count()), 'Settings should have nothing of the name');
     check(!(await ben.page.getByText('Change look').count()), 'Settings should have no way to the wardrobe (the clothes shop\'s mirror has)');
     // the wardrobe (the clothes shop's mirror's, opened here at once): tried on there only, the player's look once saved
     await ben.page.evaluate(async () => (await import('./js/ui/screens/wardrobe.js')).openWardrobe(window.__dg.ui, { mirror: true }));
@@ -3047,8 +3084,8 @@ async function lobbyWalk() {
         await shoot(ana.page, 'lobby-11b-boss-chest-open');
         const won = await ana.page.evaluate(() => { const s = window.__chestSeen.bubble; return { packs: Object.values(window.__dg.store.save.packs).reduce((a, b) => a + b, 0), bubble: s?.text, pack: !!s?.pack, boss: document.querySelectorAll('.wild--big').length, at: s?.at ?? null }; });
         check(won.at?.on, `the bubble should be on screen (${JSON.stringify(won.at)})`);
-        // (in an event the boss gives the event's currency too: +60)
-        check(won.packs === packs0 + 1 && /^\+150 \+[\d,]+( \+60)?$/.test(won.bubble || '') && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);
+        // (its coins, XP and, in an event, the event's currency float up under the top bar: the bubble holds the pack)
+        check(won.packs === packs0 + 1 && won.bubble === '' && won.pack && won.boss === 0, `with a pack, shown over the stones, and the boss gone (${JSON.stringify(won)})`);
         // (Ben's page has a stand-in server of its own, which knows nothing of this fight: that it asks again at once is what can be seen)
         check(await ben.page.waitForFunction(() => window.__askedBoss > 0, null, { timeout: 8000 }).then(() => true, () => false), 'a player elsewhere should be told the boss was beaten, and ask about it at once');
         await shoot(ana.page, 'lobby-11-boss-won');

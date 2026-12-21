@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { MUSEUM, MUSEUM_DRAWN, MUSEUM_CASES, MUSEUM_LEVELS } from '../js/data/museum.js';
-import { THINGS, WINGS, WING_THINGS, BONES, bonesOf, boxCoins, boxLevel, wishOf, rewardOf, wingOf, spareCopy, caseLevel, thingRarity } from '../js/game/museum.js';
+import { THINGS, WINGS, WING_THINGS, BONES, bonesOf, wishesOf, wishDone, visitorLook, giftPay, wingOf, spareCopy, caseLevel } from '../js/game/museum.js';
+import { isLook } from '../js/game/profile.js';
 import { newSave, migrate } from '../js/game/save.js';
 import { applyOp, busyUids } from '../js/game/ops.js';
 import { playerXpFor } from '../js/game/player.js';
@@ -48,9 +49,9 @@ test('a fish given: one taken, kept for good, its reward; not twice; shut before
     s = r.save;
     assert.equal(s.stacks[id], 1);
     assert.deepEqual(s.museum.given, [id]);
-    assert.deepEqual([r.result.coins, r.result.dust], [rewardOf(id).coins, rewardOf(id).dust]);
-    assert.deepEqual([s.coins - coins, s.dust - dust], [rewardOf(id).coins, rewardOf(id).dust]);
-    assert.ok(rewardOf(id).coins > 0);
+    assert.deepEqual([r.result.coins, r.result.dust], [giftPay(1).coins, giftPay(1).dust]);
+    assert.deepEqual([s.coins - coins, s.dust - dust], [giftPay(1).coins, giftPay(1).dust]);
+    assert.ok(giftPay(1).coins > 0);
     assert.throws(() => give(s, id), /already/);
     assert.throws(() => give(s, 'sunken_crown'), /does not take/);
     assert.throws(() => give(ready(T.player.unlocks.museum - 1), id), /opens at level/);
@@ -59,10 +60,19 @@ test('a fish given: one taken, kept for good, its reward; not twice; shut before
     assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).museum.given, [id], 'kept through a reload');
 });
 
-test('every rarity pays something, the rarer more', () => {
-    const order = ['junk', 'common', 'basic', 'uncommon', 'rare', 'superior', 'epic'];
-    for (let i = 1; i < order.length; i++) assert.ok(T.museum.reward[order[i]].coins > T.museum.reward[order[i - 1]].coins);
-    for (const id of THINGS) assert.ok(rewardOf(id).coins > 0, `${id} ${thingRarity(id)}`);
+test('every gift pays the same whatever it is, a little more each time', () => {
+    const g = T.museum.gift;
+    assert.deepEqual(giftPay(1), { coins: g.coins + g.coinsPer, dust: g.dust });
+    for (let n = 2; n <= THINGS.length; n++) {
+        assert.ok(giftPay(n).coins > giftPay(n - 1).coins, `${n}`);
+        assert.ok(giftPay(n).dust >= giftPay(n - 1).dust, `${n}`);
+    }
+    // a rare thing and a junk one, given second, pay alike
+    const junk = WING_THINGS.stones.find((id) => CARDS[id].rarity === 'junk'), rare = THINGS.find((id) => CARDS[id]?.kind === 'fish' && CARDS[id].rarity === 'rare');
+    let a = give(ready(), WING_THINGS.lake[0]).save, b = structuredClone(a);
+    const pa = give(a, junk).result, pb = give(b, rare).result;
+    assert.deepEqual([pa.coins, pa.dust], [pb.coins, pb.dust]);
+    assert.deepEqual([pa.coins, pa.dust], [giftPay(2).coins, giftPay(2).dust]);
 });
 
 test('a creature given: the plainest spare copy; locked, in a team or starred ones are kept', () => {
@@ -99,30 +109,36 @@ test('the cases fill by quarters, full only when all is given; the dragon grows 
     assert.equal(bonesOf(s), 1);
 });
 
-test('the visitor: one find a day, the same for everybody, for coins', () => {
-    const day = ctxAt(T0).dateKey;
-    assert.equal(wishOf(day), wishOf(day));
-    assert.ok(T.museum.wish.rarities.includes(CARDS[wishOf(day)].rarity));
+test('the visitors: each wants a different find a day, the same for everybody; each once a day; a new look each day', () => {
+    const day = ctxAt(T0).dateKey, next = ctxAt(T0 + 24 * 3600 * 1000).dateKey;
+    const wishes = wishesOf(day);
+    assert.equal(wishes.length, T.museum.wish.visitors);
+    assert.equal(new Set(wishes).size, wishes.length);
+    assert.deepEqual(wishesOf(day), wishes);
+    for (const id of wishes) assert.ok(T.museum.wish.rarities.includes(CARDS[id].rarity));
+    for (let i = 0; i < wishes.length; i++) {
+        assert.ok(isLook(visitorLook(day, i)), visitorLook(day, i));
+        assert.equal(visitorLook(day, i), visitorLook(day, i));
+    }
+    assert.ok([0, 1, 2].some((i) => visitorLook(day, i) !== visitorLook(next, i)), 'new looks the next day');
     let s = ready();
-    const id = wishOf(day), coins = s.coins;
-    s = applyOp(s, { type: 'museumWish' }, ctxAt(T0)).save;
-    assert.deepEqual([s.stacks[id], s.coins - coins, s.museum.given.length], [1, T.museum.wish.coins, 0]);
-    assert.throws(() => applyOp(s, { type: 'museumWish' }, ctxAt(T0 + HOUR)), /tomorrow/);
-    applyOp(s, { type: 'museumWish' }, ctxAt(T0 + 24 * HOUR));
-});
-
-test('the coin box fills with the things on show, up to a day of it; emptied, it starts again', () => {
-    let s = ready();
-    assert.throws(() => applyOp(s, { type: 'museumBox' }, ctxAt(T0)), /empty/);
-    for (const id of WING_THINGS.lake.slice(0, 8)) s = give(s, id, T0).save;
-    const per = 8 * T.museum.box.perFind;
-    assert.equal(boxCoins(s, T0 + 2 * HOUR), Math.floor(2 * per));
-    assert.equal(boxCoins(s, T0 + 100 * HOUR), Math.floor(T.museum.box.hours * per));
-    assert.equal(boxLevel(s, T0 + 100 * HOUR), 4);
     const coins = s.coins;
-    s = applyOp(s, { type: 'museumBox' }, ctxAt(T0 + 3 * HOUR)).save;
-    assert.equal(s.coins - coins, Math.floor(3 * per));
-    assert.equal(boxCoins(s, T0 + 3 * HOUR), 0);
+    s = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0)).save;
+    assert.deepEqual([s.stacks[wishes[1]], s.coins - coins, s.museum.given.length], [1, T.museum.wish.coins, 0]);
+    assert.ok(wishDone(s, day, 1) && !wishDone(s, day, 0));
+    assert.throws(() => applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + HOUR)), /tomorrow/);
+    s = applyOp(s, { type: 'museumWish', n: 0 }, ctxAt(T0 + HOUR)).save;
+    s = applyOp(s, { type: 'museumWish', n: 2 }, ctxAt(T0 + HOUR)).save;
+    assert.deepEqual(s.museum.wish, { day, done: [1, 0, 2] });
+    assert.throws(() => applyOp(s, { type: 'museumWish', n: 3 }, ctxAt(T0)), /no such visitor/);
+    assert.throws(() => applyOp(s, { type: 'museumWish' }, ctxAt(T0)), /no such visitor/);
+    assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).museum.wish, s.museum.wish, 'kept through a reload');
+    const t = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + 24 * HOUR)).save;
+    assert.deepEqual(t.museum.wish, { day: next, done: [1] });
+    // a save of when there was one visitor: that day, the first had theirs
+    const old = JSON.parse(JSON.stringify(s));
+    old.museum = { given: [], wish: day, box: 5 };
+    assert.deepEqual(migrate(old).museum, { given: [], wish: { day, done: [0] } });
 });
 
 test('the Hall of Firsts: the first confirmed player to give a thing is named, never replaced', async () => {
@@ -178,7 +194,7 @@ test('the first giver of a thing: paid its reward again twice, by one letter for
     await send('ana', [{ type: 'museumGive', find: a }], T0 + 1000);
     const r = await send('ana', [{ type: 'museumGive', find: b }], T0 + 2000);
     const mine = r.body.save.letters.filter((l) => l.kind === 'museumFirst');
-    const want = (rewardOf(a).coins + rewardOf(b).coins) * T.museum.first;
+    const want = (giftPay(1).coins + giftPay(2).coins) * T.museum.first;
     assert.deepEqual([mine.length, mine[0].n, mine[0].coins, mine[0].finds], [1, 2, want, [a, b]]);
     const coins = r.body.save.coins;
     const got = await send('ana', [{ type: 'claimLetter', at: mine[0].at, kind: 'museumFirst' }], T0 + 3000);

@@ -47,12 +47,12 @@ test('the Forge gets its note at level 7; past level 3 no note is green', () => 
     assert.ok(Object.values(n).every((x) => !x.tone), 'no green note past level 3');
 });
 
-test('the Plaza: the Magic shop has a note till it is used; a place not built has none', () => {
+test('the Plaza: the Magic shop has a note till it is used; the leaderboards have one', () => {
     const s = newSave(1, 0);
     s.player = { xp: playerXpFor(8) };
     const n = byId(notesFor(s, SCENES.plaza.places, 'plaza'));
     assert.ok(n.magic && n.library);
-    assert.equal(n.ranks, undefined);
+    assert.ok(n.ranks);
     s.seen = ['magic'];
     assert.equal(byId(notesFor(s, SCENES.plaza.places, 'plaza')).magic, undefined);
 });

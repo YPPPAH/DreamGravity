@@ -24,7 +24,7 @@ async function ask(ui) {
     } catch {
         board = { ...board, asking: false, failed: true, at: Date.now() };
     }
-    if (ui.route[0] === 'deep') ui.refresh();
+    if (ui.route[0] === 'deepboard') ui.refresh();
 }
 
 /** How long until the week ends, kept up to date while it is shown. */
@@ -39,7 +39,8 @@ function weekClock() {
     return el;
 }
 
-export function deepScreen(ui) {
+/** `boardOnly`: the leaderboard alone (the Plaza's leaderboards: js/ui/screens/ranks.js). */
+export function deepScreen(ui, { boardOnly = false } = {}) {
     const s = ui.store.save;
     const week = weekKey(now());
     if (board.data && board.data.week !== week) board = { ...board, data: null, at: 0 };
@@ -63,6 +64,15 @@ export function deepScreen(ui) {
         ...P.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup fb-cup--${i + 1}` }, `#${i + 1}`),
             ...Object.entries(p.packs || {}).map(([id]) => packImg(id, 'fb-pack')), dustIcon(), ` ${num(p.dust)}`)));
 
+    const leaders = h('div', { class: 'fishboard deep-board' },
+        h('h3', { class: 'deep-h' }, 'Deepest this week'),
+        prizes,
+        weekClock(),
+        !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
+            : d.rows.length ? h('div', { class: 'fb-list' }, d.rows.map(row))
+                : h('p', { class: 'plain fb-wait' }, 'Nobody yet this week.'),
+        me);
+    if (boardOnly) return { el: h('section', { class: 'screen deep' }, leaders), onSync() { ui.refresh(); } };
     return {
         el: h('section', { class: 'screen deep' },
             h('div', { class: 'deep-week' },
@@ -73,14 +83,7 @@ export function deepScreen(ui) {
                 h('div', { class: 'deep-foes' }, foes.map((u) => h('span', { class: `deep-foe ${u.elder ? 'is-boss' : ''}`.trim(), title: `${u.elder ? 'Boss ' : ''}${u.name} Lv ${u.level}` }, pix(`assets/mini/${u.cardId}.png`, u.name)))),
                 h('div', { class: 'deep-give', title: 'Stardust, the first time each stage is cleared this week' }, dustIcon(), ` +${num(deepDust(n))}`),
                 h('p', { class: 'deep-how soft' }, 'They wait in the arena: tap them to fight.')),
-            h('div', { class: 'fishboard deep-board' },
-                h('h3', { class: 'deep-h' }, 'Deepest this week'),
-                prizes,
-                weekClock(),
-                !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
-                    : d.rows.length ? h('div', { class: 'fb-list' }, d.rows.map(row))
-                        : h('p', { class: 'plain fb-wait' }, 'Nobody yet this week.'),
-                me)),
+            leaders),
         onSync() { ui.refresh(); },
     };
 }

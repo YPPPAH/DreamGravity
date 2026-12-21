@@ -19,7 +19,7 @@ import { SPOTS, standing, wildAt, buddyOf, bossFight } from '../game/forest.js';
 import { playOut } from '../game/battle.js';
 import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
-import { h, icon, pix, num, duration } from './dom.js';
+import { h, pix, duration } from './dom.js';
 import { now } from './platform.js';
 import { SEASON } from './scenes.js';
 import { walkAsk } from './walkask.js';
@@ -197,13 +197,19 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         const w = world();
         const [x, y] = FOREST.den;
         const chest = here ? w.dropChest([x, y + 10], { waitMs: CHEST_MS }) : null;
-        const r = await asked;
-        if (!r) return;
-        if (r.failed) { ui.toast('The server could not be reached.'); return; }
-        if (r.error) { ui.toast(r.error); return; }
-        if (!chest) { ui.toast('The boss was beaten: what it gave is yours.'); return; }
-        await chest;
-        if (here && w === world()) w.bubble([x, y - 46], loot({ won: true, ...r.result }), { ms: 6000 });
+        ui.holdFloats?.();                   // (the money floats up as the chest opens)
+        try {
+            const r = await asked;
+            if (!r) return;
+            if (r.failed) { ui.toast('The server could not be reached.'); return; }
+            if (r.error) { ui.toast(r.error); return; }
+            if (!chest) { ui.toast('The boss was beaten: what it gave is yours.'); return; }
+            await chest;
+            const parts = loot({ won: true, ...r.result });
+            if (here && w === world() && parts.length) w.bubble([x, y - 46], parts, { ms: 6000 });
+        } finally {
+            ui.releaseFloats?.();
+        }
     }
 
     /** The player tapped the boss: walk up to the stones and join the fight against it. */
@@ -277,13 +283,12 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         }
     }
 
-    /** What a won fight gave, in pictures: coins, XP, a pack, a Material. */
+    /** What a won fight gave, in pictures: a pack, a Material. (The coins, snowflakes and XP float up under the top bar's
+     * money and level, js/ui/purse.js.) */
     function loot(r, wild = null) {
         if (!r.won) return [h('span', null, `${CARDS[wild.id].name} escaped!`)];
         return [
-            h('span', null, icon('coin', 'Coins'), `+${num(r.coins)}`),
-            r.player?.xp ? h('span', null, icon('pxp', 'XP'), `+${num(r.player.xp)}`) : null,
-            r.flakes ? h('span', null, icon('flake', 'Snowflakes'), `+${num(r.flakes)}`) : null,
+            wild ? h('span', null, `${CARDS[wild.id].name} beaten!`) : null,
             r.pack ? h('span', { title: T.packs[r.pack].name }, pix(`assets/pack/${r.pack}.png`, T.packs[r.pack].name, 'loot-pack')) : null,
             ...(r.cards || []).map((c) => gotCard(store.save, c)).filter(Boolean).map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
         ].filter(Boolean);
@@ -297,6 +302,8 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         if (!buddy()) { ui.toast('Bring a creature: pick one at the Camp.'); return; }
         const wild = wildAt(spot, gen);
         fighting = true;
+        ui.holdFloats?.();                   // (what it gives floats up as it falls, not before the fight is seen)
+        let told = false;
         try {
             // the player stands behind their creature, which stands beside the wild one
             const w = world();                   // (the world this fight is played in)
@@ -316,8 +323,13 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
             lobby.fight({ s: spot, g: gen, d: res.seed, u: res.sides[0][0] });
             const [x, y] = FOREST.spots[spot];
             // what it gave: shown as the creature falls
-            let told = false;
-            const tell = () => { if (!told && w === world()) w.bubble([x, y - 22], loot(res, wild), { lost: !res.won }); told = true; };
+            const tell = () => {
+                if (told) return;
+                told = true;
+                const parts = loot(res, wild);
+                if (w === world() && parts.length) w.bubble([x, y - 22], parts, { lost: !res.won });
+                ui.releaseFloats?.();
+            };
             // (a walk given up on the way: the fight was fought all the same; what it gave is shown where it was)
             if (out.there && w === world() && here) {
                 const side = w.hero.x <= x ? -1 : 1;
@@ -332,6 +344,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
             }
             tell();
         } finally {
+            if (!told) ui.releaseFloats?.();
             fighting = false;
         }
     }

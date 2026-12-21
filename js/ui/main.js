@@ -12,7 +12,7 @@ import { clothName } from '../data/looks.js';
 import { packImg } from './screens/packs.js';
 import { openCard } from './screens/cards.js';
 import { stageInfo } from '../game/stages.js';
-import { profileOf } from '../game/profile.js';
+import { profileOf, cleanName } from '../game/profile.js';
 import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
 import { createStore } from './store.js';
 import { createLobby, publicKey } from './lobby.js';
@@ -164,7 +164,7 @@ function start(save, backend) {
     const store = createStore(save, backend);
     // the money in the top bar: the coins (in the casino the chips held instead; the coins again at its cashier), a ">"
     // before them that opens every currency, and those the player ticked there (js/ui/purse.js)
-    const purse = createPurse({ act: (op) => ui.act(op) });
+    const purse = createPurse({ act: (op) => ui.act(op), level: () => levelBtn });
     // the boosts running, each with the time it has left (bottom right, over the world)
     const boostBox = h('div', { class: 'boosts', hidden: true, role: 'status', 'aria-label': 'Boosts running' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
@@ -196,11 +196,28 @@ function start(save, backend) {
     // the chips the top bar shows while a casino game is played: what they were (the server's answer, come
     // before the ball lands, must not give the result away); null: the chips held now
     let walletHeld = null;
+    let frozen = null, freezes = 0, thaw = 0;         // (the top bar's money and XP kept as they were, while a fight plays: ui.holdFloats)
     const ui = {
         store,
         cloud: backend,
         /** Keeps the top bar's chips at `n` while a game is played, until releaseWallet(). */
         holdWallet(n) { walletHeld = n; header(); },
+        /**
+         * The top bar keeps showing the money and XP of now till releaseFloats() (a fight: till the creature falls): then
+         * they change, and what was got floats up under them. (At most 30 s: a fight never told of lets them go by itself.)
+         */
+        holdFloats() {
+            if (!freezes++) frozen = { coins: store.save.coins, dust: store.save.dust, xp: store.save.player.xp, chips: store.save.casino?.chips, flakes: store.save.event?.flakes, packs: { ...store.save.packs } };
+            clearTimeout(thaw);
+            thaw = setTimeout(() => { freezes = 1; ui.releaseFloats(); }, 30000);
+        },
+        releaseFloats() {
+            if (!freezes || --freezes) return;
+            clearTimeout(thaw);
+            frozen = null;
+            header();
+            levelled();
+        },
         releaseWallet() { if (walletHeld === null) return; walletHeld = null; header(); },
         /** The address, in parts: [''] is the world, ['chest', 'squad'] a place's menu and what it shows. */
         get route() { return location.hash.replace(/^#\/?/, '').split('/'); },
@@ -593,18 +610,26 @@ function start(save, backend) {
     // a phone's narrow top bar: coins and snowflakes as short counts (5.0K), so the version keeps its room
     const NARROW = typeof matchMedia === 'function' ? matchMedia('(max-width: 440px)') : null;
     NARROW?.addEventListener('change', () => header());
+    /** The save as the top bar shows it: its money and XP as they were when a fight began, while it plays (ui.holdFloats). */
+    function barSave() {
+        const s = store.save;
+        if (!frozen) return s;
+        return { ...s, coins: frozen.coins, dust: frozen.dust, player: { ...s.player, xp: frozen.xp }, packs: frozen.packs,
+            casino: s.casino && { ...s.casino, chips: frozen.chips ?? s.casino.chips }, event: s.event && { ...s.event, flakes: frozen.flakes ?? s.event.flakes } };
+    }
     function header() {
-        const lv = playerLevelInfo(store.save.player.xp);
+        const bar = barSave();
+        const lv = playerLevelInfo(bar.player.xp);
         levelN.textContent = `LV ${lv.level}`;
         levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
         levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
-        const money = chipsShown ? (walletHeld ?? store.save.casino.chips) : store.save.coins;
+        const money = chipsShown ? (walletHeld ?? bar.casino.chips) : bar.coins;
         const ev = eventAt(now());
-        purse.refresh({ save: store.save, narrow, chipsShown, held: walletHeld !== null, money, event: ev ? { name: ev.currency } : null,
-            flakes: ev && store.save.event?.id === ev.id ? store.save.event.flakes : 0 });
+        purse.refresh({ save: bar, narrow, chipsShown, held: walletHeld !== null, money, event: ev ? { name: ev.currency } : null,
+            flakes: ev && bar.event?.id === ev.id ? bar.event.flakes : 0 });
         boosts();
         quest.refresh();
         net.hidden = store.online;
@@ -796,22 +821,49 @@ function start(save, backend) {
     // The name the others see: asked for once (a player who never chose keeps a made-up one until then), saying it is
     // for good. Not while a battle or another window is open; then at the next answer from the server.
     let naming = false;
+    // The name, asked for once (every player, the ones who had one too) and said back before it is kept: it cannot be
+    // changed in the game after (Settings has none). Asked once the server's save is in, when nothing else is open
+    // (tried again every few seconds until then).
+    let serverSeen = false;
     function askName(force = false) {
-        if (naming || (!force && (store.save.profile?.fixed || (TEST && !TEST.askName) || layers.length || store.save.battle))) return;
+        if (naming || (!force && (!serverSeen || store.save.profile?.fixed || (TEST && !TEST.askName) || layers.length || store.save.battle))) return;
         naming = true;
         const field = h('input', { class: 'field', type: 'text', value: profileOf(store.save, now()).name, maxlength: String(T.profile.nameMax), autocomplete: 'nickname', spellcheck: 'false', 'aria-label': 'Your name', autofocus: true });
-        const pick = (e) => {
-            e.preventDefault();
-            if (ui.act({ type: 'setProfile', name: field.value })) close();
+        const form = h('form', { class: 'confirm name-ask' });
+        // 1: the name typed (one that cannot be used is said so here); 2: said back, to be sure
+        const ask = () => {
+            form.onsubmit = (e) => {
+                e.preventDefault();
+                let name;
+                try { name = cleanName(field.value); } catch (err) { ui.toast(err.message); field.focus(); return; }
+                sure(name);
+            };
+            form.replaceChildren(
+                h('h2', { class: 'head' }, 'Your name'),
+                h('p', { class: 'plain' }, 'This is the name everyone sees: by your character, in the Hall of Firsts, on the leaderboards and at the Market.'),
+                field,
+                h('p', { class: 'plain name-ask-warn' }, 'Choose it well: it will be hard to change later.'),
+                h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn btn--go' }, 'This is my name')));
+            field.focus();
+            field.select();
         };
-        const close = ui.modal(h('form', { class: 'confirm name-ask', onSubmit: pick },
-            h('h2', { class: 'head' }, 'Your name'),
-            h('p', { class: 'plain' }, 'This is the name everyone sees: by your character, in the Hall of Firsts, on the leaderboards and at the Market.'),
-            field,
-            h('p', { class: 'plain name-ask-warn' }, 'Choose it well: it will be hard to change later.'),
-            h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn btn--go' }, 'This is my name'))),
-        { cls: 'sheet--small', dismissable: false, onClose: () => { naming = false; } });
-        field.select();
+        const sure = (name) => {
+            form.onsubmit = (e) => {
+                e.preventDefault();
+                if (ui.act({ type: 'setProfile', name })) close();
+                else ask();
+            };
+            form.replaceChildren(
+                h('h2', { class: 'head' }, 'Are you sure?'),
+                h('p', { class: 'plain name-ask-name' }, name),
+                h('p', { class: 'plain name-ask-warn' }, 'You will be called this from now on. It cannot be changed in the game later.'),
+                h('div', { class: 'row' },
+                    h('button', { type: 'button', class: 'btn name-ask-back', onClick: ask }, 'Change it'),
+                    h('button', { type: 'submit', class: 'btn btn--go' }, 'Yes, that is me')));
+            form.querySelector('.btn--go').focus();
+        };
+        const close = ui.modal(form, { cls: 'sheet--small', dismissable: false, onClose: () => { naming = false; } });
+        ask();
     }
 
     function showAway() {
@@ -836,6 +888,7 @@ function start(save, backend) {
         world.update(placesNow());          // the signpost counts down, and the time to the Forest's boss
         if (sceneId === 'forest') forest.tick();       // (the boss comes and goes by the clock)
         showAway();
+        if (seconds % 5 === 0) askName();             // (not asked yet because something else was open)
         quest.refresh();                              // (the time to come back)
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
         checkAway();
@@ -895,7 +948,7 @@ function start(save, backend) {
     // a new level is said once, with what it opened, however it came (a fight, the Farm, the server's count of the time away)
     let level = playerLevel(store.save);
     function levelled() {
-        const now_ = playerLevel(store.save);
+        const now_ = playerLevel(barSave());
         if (now_ > level) {
             const opened = unlockList().filter((u) => u.level > level && u.level <= now_).map((u) => unlockName(u.id));
             ui.toast(`Level ${now_}!${opened.length ? ` Now open: ${opened.join(', ')}.` : ''}`);
@@ -980,6 +1033,7 @@ function start(save, backend) {
             else if (changed && !ui.busy) redraw();
             outpost();
             showAway();
+            serverSeen = true;
             askName();
             return;
         }
