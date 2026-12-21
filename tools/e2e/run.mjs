@@ -65,7 +65,12 @@ const sideways = (page) => page.evaluate(() => [...document.querySelectorAll('.p
 async function walk(name) {
     // the screenshots of an earlier run go first: a step added since then moves the numbers of all that follow
     if (existsSync(SHOTS)) for (const file of readdirSync(SHOTS)) if (file.startsWith(`${name}-`) && file.endsWith('.png')) rmSync(join(SHOTS, file));
-    const { page, problems } = await openPage(browser, `${server.url}/index.html`, SIZES[name]);
+    // (every "-N" money float seen on the way, with where it was: to read whether each was a real spend)
+    const spentInit = () => addEventListener('DOMContentLoaded', () => new MutationObserver((ms) => {
+        for (const m of ms) for (const n of m.addedNodes) if (n.classList?.contains('purse-float--spent'))
+            sessionStorage.setItem('__spent', `${sessionStorage.getItem('__spent') || ''}${location.hash || '#'} ${n.textContent}; `);
+    }).observe(document.body, { childList: true, subtree: true }));
+    const { page, problems } = await openPage(browser, `${server.url}/index.html`, { ...SIZES[name], init: spentInit });
     let n = 0;
     // every screenshot is also read: a value that was never filled in shows as one of these words
     const shot = async (label) => {
@@ -1606,10 +1611,12 @@ async function walk(name) {
         // (noted by the page itself, the moment the bubble comes: how many fighters still stand there)
         await page.evaluate(() => {
             window.__standing = null;
-            window.__floatAt = null;            // (when the coins float up under the top bar: the bubble's moment, not the fight's start)
+            window.__floatAt = null; window.__spentInFight = null;            // (when the coins float up under the top bar: the bubble's moment, not the fight's start)
             const o = new MutationObserver(() => {
-                if (window.__floatAt === null && document.querySelector('header.top .purse-float')) {
-                    window.__floatAt = document.querySelector('.loot-bubble') ? 'with' : 'before';
+                const up = document.querySelector('header.top .purse-float:not(.purse-float--spent)');
+                if (document.querySelector('header.top .purse-float--spent')) window.__spentInFight = document.querySelector('header.top .purse-float--spent').textContent;
+                if (window.__floatAt === null && up) {
+                    window.__floatAt = document.querySelector('.loot-bubble') ? 'with' : `before (${up.textContent})`;
                     window.__xpFloat = !!document.querySelector('header.top .purse-float[data-under="level"]');
                 }
                 if (window.__standing === null && document.querySelector('.loot-bubble')) window.__standing = document.querySelectorAll('.fighter').length;
@@ -1630,6 +1637,7 @@ async function walk(name) {
             await page.waitForFunction(() => window.__floatAt !== null, null, { timeout: 4000 }).catch(() => {});
             const floatAt = await page.evaluate(() => window.__floatAt);
             check(floatAt === 'with' && !(await page.locator('.loot-bubble .ico').count()), `the coins should float up under the top bar as the creature falls, not in the bubble nor before (${floatAt})`);
+            { const spent = await page.evaluate(() => window.__spentInFight || null); check(!spent, `nothing should show as spent in a fight (${spent})`); }
             check(await page.evaluate(() => window.__xpFloat), 'and the XP under the level');
         }
         const bubbleAt = await page.evaluate(() => { const el = document.querySelector('.loot-bubble'); if (!el) return null; const b = el.getBoundingClientRect(); const v = document.querySelector('.worldview').getBoundingClientRect(); const st = getComputedStyle(el); return { on: b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom && b.width > 20, b: [b.left, b.top, b.width, b.height], op: st.opacity, vis: st.visibility, disp: st.display }; });
@@ -2457,6 +2465,7 @@ async function walk(name) {
     }
 
     if (problems.length) { failed = true; console.log(`  [${name}] PAGE PROBLEMS:\n    ${problems.join('\n    ')}`); }
+    note(`money spent floats: ${await page.evaluate(() => sessionStorage.getItem('__spent') || 'none').catch(() => '?')}`);
     note(`${n} screenshots, ${problems.length} page problems`);
     await page.context().close();
 }

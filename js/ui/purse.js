@@ -43,8 +43,8 @@ export function createPurse({ act, level = () => null }) {
         let slot = 0;
         if (same) slot = Number(same.dataset.slot);
         else { const used = new Set(live.map((e) => Number(e.dataset.slot))); while (used.has(slot)) slot++; }
-        const el = h('span', { class: 'purse-float', 'aria-hidden': 'true', data: { slot: String(slot), under, k }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
-            pic[k](), `+${num(n)}`);
+        const el = h('span', { class: `purse-float${n < 0 ? ' purse-float--spent' : ''}`, 'aria-hidden': 'true', data: { slot: String(slot), under, k }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
+            pic[k](), n < 0 ? `-${num(-n)}` : `+${num(n)}`);
         bar.append(el);
         el.addEventListener('animationend', () => el.remove());
         setTimeout(() => el.remove(), 3000);
@@ -86,7 +86,7 @@ export function createPurse({ act, level = () => null }) {
                 if (k === 'chips' && (v.chipsShown || v.held)) continue;          // (the casino shows its own)
                 if (k === 'event' && had.ev !== (v.event?.name || null)) continue;
                 const d = now_[k] - had[k];
-                if (d > 0) floatUp(k, d, v);
+                if (d > 0 || (d < 0 && k !== 'pxp')) floatUp(k, d, v);         // (spent too: "-N" in red; XP is never spent)
             }
         }
         had = { ...now_, who: v.save.seed, ev: v.event?.name || null };
