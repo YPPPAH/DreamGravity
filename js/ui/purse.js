@@ -35,28 +35,19 @@ export function createPurse({ act, level = () => null }) {
         const under = lv ? 'level' : at === main ? 'main' : k;       // (each place under the bar has its own rows)
         const bar = main.parentElement;
         if (!bar || !at.isConnected) return;
-        // the same money got again while its "+N" still shows: added to it there, which starts over
-        const same = [...bar.querySelectorAll('.purse-float')].find((e) => e.dataset.under === under && e.dataset.k === k);
-        if (same) {
-            same.dataset.n = String(Number(same.dataset.n) + n);
-            same.lastChild.textContent = `+${num(Number(same.dataset.n))}`;
-            same.style.animation = 'none';
-            void same.offsetWidth;                       // (so that it plays again from its start)
-            same.style.animation = '';
-            clearTimeout(same.gone);
-            same.gone = setTimeout(() => same.remove(), 3000);
-            return;
-        }
         const box_ = at.getBoundingClientRect(), barBox = bar.getBoundingClientRect();
-        // (another money: a row of its own under the ones still showing, the first row free, a whole float's height apart)
-        const used = new Set([...bar.querySelectorAll('.purse-float')].filter((e) => e.dataset.under === under).map((e) => Number(e.dataset.slot)));
+        // the same money again: in the same place as the one still showing, over it (both play to their end);
+        // another money: a row of its own under the ones still showing, the first row free, a whole float's height apart
+        const live = [...bar.querySelectorAll('.purse-float')].filter((e) => e.dataset.under === under);
+        const same = live.find((e) => e.dataset.k === k);
         let slot = 0;
-        while (used.has(slot)) slot++;
-        const el = h('span', { class: 'purse-float', 'aria-hidden': 'true', data: { slot: String(slot), under, k, n: String(n) }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
+        if (same) slot = Number(same.dataset.slot);
+        else { const used = new Set(live.map((e) => Number(e.dataset.slot))); while (used.has(slot)) slot++; }
+        const el = h('span', { class: 'purse-float', 'aria-hidden': 'true', data: { slot: String(slot), under, k }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
             pic[k](), `+${num(n)}`);
         bar.append(el);
         el.addEventListener('animationend', () => el.remove());
-        el.gone = setTimeout(() => el.remove(), 3000);
+        setTimeout(() => el.remove(), 3000);
     }
     const close = () => { box.hidden = true; main.setAttribute('aria-expanded', 'false'); main.classList.remove('is-open'); };
     main.addEventListener('click', (e) => {
