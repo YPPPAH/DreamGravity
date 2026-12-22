@@ -135,6 +135,9 @@ function database(admin) {
         async pollVote(user, id, pick, now, note = null) {
             return must(await admin.rpc('poll_vote', { p_user: user, p_poll: id, p_pick: pick, p_now: iso(now), p_note: note }));
         },
+        async pollDrop(user, id) {
+            return must(await admin.rpc('poll_drop', { p_user: user, p_poll: id }));
+        },
         // what the players tell the owner (tools/supabase/schema.sql, "feedback")
         async feedbackSend(user, kind, text, info, now) {
             return must(await admin.rpc('feedback_send', { p_user: user, p_kind: kind, p_body: text, p_info: info, p_now: iso(now) }));

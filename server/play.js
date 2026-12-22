@@ -33,6 +33,7 @@
 //                              first (ends: ms, null: until closed; pick: this player's answer or null; counts: the votes of
 //                              each answer, null while it is open and they have not voted)
 //   pollVote(user, id, pick, now) -> true when the vote was taken (again: it is changed), false for a closed poll or no such answer
+//   pollDrop(user, id)      -> whether poll `id` was there: it leaves the player's mailbox (their vote still counts)
 //   feedbackSend(user, kind, text, info, now) -> 'ok', or 'many' (10 in the last 24 hours): a message to the owner
 //   feedbackFor(user, now)  -> [{ id, kind, text, at, reply, replied }]: the player's own messages of the last 60 days, newest first
 //                              (not those whose answer they deleted)
@@ -554,7 +555,7 @@ const ELSEWHERE = 'Your game goes on on another device.';
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
-    'pollLook', 'pollVote', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
+    'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -605,6 +606,12 @@ async function look(raw, { user, verified, db, now, dateKey }) {
             const taken = await quiet(() => db.pollVote(user, raw.poll, raw.pick, now, note));
             if (taken === false) return { error: 'That poll is closed.' };
             return taken ? pollsOf(user, verified, db, now) : { error: 'Your vote did not get through. Try again.' };
+        }
+        case 'pollDrop': {                  // (a poll deleted from the mailbox, as an answer can be)
+            if (!verified) return { error: 'Add an email in Settings first.' };
+            if (!Number.isSafeInteger(raw.poll) || raw.poll < 1) return { error: 'There is no such letter.' };
+            const gone = await quiet(() => db.pollDrop(user, raw.poll));
+            return gone == null ? { error: 'The letter could not be deleted. Try again.' } : pollsOf(user, verified, db, now);
         }
         case 'feedbackLook': return feedbackOf(user, verified, db, now);       // (the mailbox: the player's messages, and the owner's answers)
         case 'feedbackSend': {              // (the button under the bell)

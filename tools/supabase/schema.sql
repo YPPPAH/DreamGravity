@@ -1320,6 +1320,26 @@ $$;
 revoke all on function public.poll_counts(bigint) from public, anon, authenticated;
 grant execute on function public.poll_counts(bigint) to service_role;
 
+-- The polls a player deleted from their mailbox (poll_drop: their vote, if any, still counts). (0.47.45)
+create table if not exists public.poll_hidden (
+    poll_id  bigint not null references public.polls (id) on delete cascade,
+    user_id  uuid not null references auth.users (id) on delete cascade,
+    primary key (poll_id, user_id)
+);
+alter table public.poll_hidden enable row level security;
+revoke all on public.poll_hidden from anon, authenticated;
+grant select, insert, update, delete on public.poll_hidden to service_role;
+
+create or replace function public.poll_drop(p_user uuid, p_poll bigint) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+    if not exists (select 1 from public.polls where id = p_poll) then return false; end if;
+    insert into public.poll_hidden (poll_id, user_id) values (p_poll, p_user) on conflict do nothing;
+    return true;
+end $$;
+revoke all on function public.poll_drop(uuid, bigint) from public, anon, authenticated;
+grant execute on function public.poll_drop(uuid, bigint) to service_role;
+
 -- A player's polls: the open ones and those closed in the last week, newest first. The votes are told once the
 -- player has voted, or the poll is closed. Times are in ms.
 create or replace function public.polls_for(p_user uuid, p_now timestamptz) returns jsonb
@@ -1328,7 +1348,8 @@ language sql stable security definer set search_path = public as $$
             'ends', floor(extract(epoch from x.ends_at) * 1000)::bigint, 'pick', x.pick, 'write', x.write, 'note', x.note,
             'counts', case when x.pick is not null or x.ends_at <= p_now then public.poll_counts(x.id) end) order by x.id desc), '[]'::jsonb)
     from (select p.*, v.pick, v.note from public.polls p left join public.poll_votes v on v.poll_id = p.id and v.user_id = p_user
-        where p.ends_at is null or p.ends_at > p_now - interval '7 days' order by p.id desc limit 10) x;
+        where (p.ends_at is null or p.ends_at > p_now - interval '7 days')
+          and not exists (select 1 from public.poll_hidden d where d.poll_id = p.id and d.user_id = p_user) order by p.id desc limit 10) x;
 $$;
 revoke all on function public.polls_for(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.polls_for(uuid, timestamptz) to service_role;

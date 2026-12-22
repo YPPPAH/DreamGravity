@@ -70,6 +70,18 @@ export function createPolls({ store, pic, onNote, onGone, onChange, onRead }) {
                 return r?.error || '';
             } catch (e) { return e?.updating ? e.message : 'The server could not be reached.'; }
         },
+        /** Deletes a poll from the mailbox (on the server: on every device; a vote given still counts), after asking. */
+        async drop(ui, p) {
+            if (!await ui.confirm('Delete this poll from your mailbox?', 'Delete', 'Keep it')) return;
+            try {
+                const [r] = await store.request([{ type: 'pollDrop', poll: p.id }]);
+                if (r?.error) { ui.toast(r.error); return; }
+                onGone(`poll:${p.id}`);
+                take(r.result);
+                ui.toast('Deleted.');
+                if (ui.route[0] === 'mail') ui.refresh();
+            } catch (e) { ui.toast(e?.updating ? e.message : 'The server could not be reached.'); }
+        },
         stop() { stopped = true; clearTimeout(timer); },
     };
 }
@@ -106,5 +118,6 @@ export function pollLetter(ui, p) {
             h('p', { class: 'poll-foot' }, [ask && p.pick == null ? 'Nobody sees who picked what' : `${num(all)} ${all === 1 ? 'vote' : 'votes'}`, open ? (p.ends ? `closes in ${left(p.ends - t)}` : null) : 'closed'].filter(Boolean).join(' · '))),
         h('div', { class: 'mail-side' },
             h('div', { class: 'mail-top' }, pollWaits(p, t) ? h('span', { class: 'mail-new' }, 'Vote') : null, h('span', { class: 'mail-when' }, new Date(p.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))),
-            open && !ask ? h('button', { type: 'button', class: 'poll-again', onClick: () => { changing.add(p.id); ui.refresh(); } }, 'Change') : null));
+            open && !ask ? h('button', { type: 'button', class: 'poll-again', onClick: () => { changing.add(p.id); ui.refresh(); } }, 'Change') : null,
+            h('button', { type: 'button', class: 'btn msg-del', 'aria-label': 'Delete this poll', onClick: () => ui.polls.drop(ui, p) }, 'Delete')));
 }

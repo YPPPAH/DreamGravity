@@ -88,3 +88,19 @@ test('a poll that lets players write: each sees only their own words; the owner 
     assert.deepEqual((await g.admin({ do: 'list' })).body.polls.find((p) => p.id === 1).notes.map(([pick]) => pick), [1], 'a vote again without words takes the old words away');
     assert.equal(cleanNote('a\u0000b​ c'), 'a b c');
 });
+
+test('a player deletes a poll from their mailbox, as an answer: gone on every device, their vote still counted', async () => {
+    const g = game();
+    await g.admin(POLL1);
+    await g.admin({ ...POLL1, q: 'Raids next?' });
+    await g.player('ana', { type: 'pollVote', poll: 1, pick: 0 });
+    const left = (await g.player('ana', { type: 'pollDrop', poll: 1 })).results[0].result.polls;
+    assert.deepEqual(left.map((p) => p.id), [2], 'the deleted one is gone');
+    assert.deepEqual((await g.player('ana', { type: 'pollLook' })).results[0].result.polls.map((p) => p.id), [2], 'and stays gone');
+    assert.deepEqual((await g.player('ben', { type: 'pollLook' })).results[0].result.polls.map((p) => p.id), [2, 1], 'for this player only');
+    assert.deepEqual((await g.admin({ do: 'list' })).body.polls.find((p) => p.id === 1).counts, [1, 0], 'the vote still counts');
+    assert.ok(!/hidden|ana/.test(JSON.stringify((await g.admin({ do: 'list' })).body)), 'nobody is told who deleted it');
+    assert.deepEqual((await g.player('ana', { type: 'pollDrop', poll: 2 })).results[0].result.polls, [], 'one not voted on can be deleted too');
+    assert.match((await g.player('guest', { type: 'pollDrop', poll: 2 }, { verified: false })).results[0].error, /email/, 'a guest cannot');
+    for (const bad of [{ poll: '2' }, { poll: 0 }, {}]) assert.match((await g.player('ana', { type: 'pollDrop', ...bad })).results[0].error, /no such letter/, JSON.stringify(bad));
+});
