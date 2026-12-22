@@ -273,6 +273,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
 
     // ------------------------------------------------------------ the tall grass
     let walked = 0;                      // art pixels walked in the grass since its dice were last rolled
+    let steps = 0;                       // steps in the grass since a creature last jumped out (each makes the next likelier)
     let last = null;                     // where the hero's feet were at the step before
     /** The hero took a step: in the tall grass, now and then a creature jumps out (T.forest.grass; the server allows one a while). */
     function stepped(x, y) {
@@ -284,7 +285,9 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         walked += Math.hypot(x - was[0], y - was[1]);
         while (walked >= G.stepPx) {
             walked -= G.stepPx;
-            if (now() - (store.save.forest.grassAt || 0) >= G.gapMs && Math.random() * 100 < G.stepPct) { rustle(ring); return; }
+            if (now() - (store.save.forest.grassAt || 0) < G.gapMs) continue;
+            steps++;
+            if (Math.random() * 100 < G.stepPct * steps) { steps = 0; rustle(ring); return; }
         }
     }
 

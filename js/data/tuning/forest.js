@@ -27,10 +27,11 @@ export const forest = {
     charm: { pct: 8, perLevel: 0.4, min: 1 },          // a Forge Charm card (T.upgrade.charm), by the same level gap
     packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
     xpWins: 3,
-    // Tall grass: walking through it, every `stepPx` art pixels a wild creature jumps out `stepPct` times in a
-    // hundred, of the ring the grass grows in and only the player's own (the others see the fight). One at most
-    // every `gapMs`: the server keeps when the last came. Paid as above.
-    grass: { stepPx: 8, stepPct: 6, gapMs: 20 * 1000 },
+    // Tall grass: walking through it, every `stepPx` art pixels a wild creature may jump out, of the ring the grass
+    // grows in and only the player's own (the others see the fight): `stepPct` times in a hundred at the first step,
+    // `stepPct` more at each step after without one, so one surely comes within 100 / stepPct steps (25 steps,
+    // 200 px; half the time within 5). One at most every `gapMs`: the server keeps when the last came. Paid as above.
+    grass: { stepPx: 8, stepPct: 4, gapMs: 8 * 1000 },
     // The boss: one appears in the middle for `ms`; the next comes `gapMs` after it went, and every
     // Forest win of anybody takes `cutMs` off that wait, down to `minGapMs`. The server keeps the last
     // boss and the time cut since (js/game/forest.js, bossTurn). It is an Elder of a tier from `tiers`, of level `level`, with its health

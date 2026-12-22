@@ -73,6 +73,8 @@ def spots_for(sid, data):
         keep_off += [((g['at'][0] + len(g['rows'][0]) / 2) * cell, (g['at'][1] + len(g['rows']) / 2) * cell, max(len(g['rows'][0]), len(g['rows'])) * cell / 2 + 14) for g in data.get('grass', [])] + [(data['den'][0], data['den'][1], 70)]
     core = data.get('core', [0, 0, data['size'][0], data['size'][1]])
     cells = sorted(reachable(data['walk'], cell, data['spawn']))
+    if sid == 'outpost':                     # (its way south, past the core: no gift lies there, and it leaves the spots be)
+        cells = [(c, r) for c, r in cells if r * cell + cell // 2 <= core[3] - 8]
     rnd = lcg(sum(map(ord, sid)) * 31 + 7)
     order = sorted(cells, key=lambda _: next(rnd))
     out = []

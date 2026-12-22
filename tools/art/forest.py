@@ -332,12 +332,12 @@ WOOD_IN = 1.07                          # how far into the wood round the floor 
 BELT = 18                               # nor nearer than this to the world's edge, where the wood is thickest
 
 
-def open_land(x, y, floor, edge):
+def open_land(x, y, floor, edge, paths):
     """Whether a point can be walked on: the floor, and round it up to what stops a walker: the stream, the rise's
-    face, the thick of the wood."""
+    face, the thick of the wood; and the way in, down through the wood to the map's foot."""
     if not (BELT <= x < W - BELT and BELT <= y < H - BELT):
         return False
-    if floor[y * W + x]:
+    if floor[y * W + x] or (paths[y * W + x] and y > MID[1]):
         return True
     if x < stream_x(y) + 12:
         return False
@@ -349,7 +349,7 @@ def open_land(x, y, floor, edge):
     return kind == 'land' or rim(x, y) <= WOOD_IN
 
 
-def walk_rows(floor, solid, edge):
+def walk_rows(floor, solid, edge, paths):
     rows = []
     tent_box = (CAMP[0] + 2, CAMP[1] + 18, CAMP[0] + 38, CAMP[1] + 30)
     fire_box = (FIRE[0] + 1, FIRE[1] + 10, FIRE[0] + 15, FIRE[1] + 18)
@@ -358,7 +358,7 @@ def walk_rows(floor, solid, edge):
         row = []
         for cx in range(W // CELL):
             x0, y0 = cx * CELL, cy * CELL
-            ok = (cx, cy) not in solid and all(open_land(x0 + dx, y0 + dy, floor, edge) for dx in (-2, CELL + 1) for dy in (0, CELL - 1))
+            ok = (cx, cy) not in solid and all(open_land(x0 + dx, y0 + dy, floor, edge, paths) for dx in (-2, CELL + 1) for dy in (0, CELL - 1))
             for bx0, by0, bx1, by1 in (tent_box, fire_box, chest_box):
                 if bx0 - 2 <= x0 + CELL and x0 - 2 <= bx1 and by0 <= y0 + CELL - 1 and y0 <= by1:
                     ok = False
@@ -426,16 +426,21 @@ class Edge:
         return 'wood'
 
 
-def paint_land(g, floor, edge):
-    """The ground outside the floor, without its trees."""
+def paint_land(g, floor, edge, paths):
+    """The ground outside the floor, without its trees; the way in going on down through the wood."""
     rnd = lcg(311)
+    dirt, dirt_l, dirt_d, dirt_dd = col(DIRT), col(DIRT_L), col(DIRT_D), col(DIRT_DD)
     for y in range(H):
         for x in range(W):
-            if floor[y * W + x]:
+            i = y * W + x
+            if floor[i]:
                 continue
             kind = edge.where(x, y, floor)
             h = ((x * 73856093) ^ (y * 19349663)) & 1023
-            if kind == 'water':
+            if paths[i] and y > MID[1] and kind in ('land', 'wood'):
+                near = not (paths[i - 1] and paths[i + 1] and paths[i - W] and (i + W >= W * H or paths[i + W]))
+                g.p[y][x] = dirt_d if near and h & 1 else dirt_dd if h < 6 else dirt_l if h > 1010 else dirt
+            elif kind == 'water':
                 sx = stream_x(y)
                 ripple = math.sin((y + 3 * math.sin(x * .7)) * .45 + x * .3)
                 c = WATER_L if ripple > .82 else WATER_D if abs(x - sx) > 5.5 or ripple < -.86 else WATER
@@ -560,7 +565,7 @@ def edge_trees(floor, edge):
                     continue
                 name = pick(LAND_MIX)
             else:
-                if abs(x - SPAWN[0]) < 18 and y > MID[1] + RY * .8:            # the way in runs out under the trees
+                if abs(x - SPAWN[0]) < 20 and y > MID[1] + RY * .8:            # the way in goes on down between the trees
                     continue
                 r = rim(x, y)
                 # where one walks among the trees: few; where it gets too thick to go on: a close row; behind: thinner
@@ -618,7 +623,7 @@ def paint_trees(img, items, snow):
 # ------------------------------------------------------------------ tall grass
 # Patches of tall grass off the paths, in each ring: walking through one, a wild creature may jump out
 # (js/ui/forest.js, T.forest.grass). The stems stand in the top layer, so whoever walks in it is in it to the knees.
-PATCHES = (15, 11, 6)                   # patches in each ring, from the edge in
+PATCHES = (19, 14, 9)                   # patches in each ring, from the edge in
 
 
 def grass_patches(paths, floor, props):
@@ -897,7 +902,7 @@ def build(root, sheets):
                 if 0 <= xx < W and 0 <= yy < H and ((xx - x - 2) / r) ** 2 + ((yy - y) / 2.6) ** 2 <= 1 and floor[yy * W + xx]:
                     g.p[yy][xx] = blend(g.p[yy][xx], col('#141a2c'), .28)
     edge = Edge(floor)
-    paint_land(g, floor, edge)
+    paint_land(g, floor, edge, paths)
     if not g.opaque():
         sys.exit('forest: the ground must be a full picture with no holes')
     places = {}
@@ -925,7 +930,7 @@ def build(root, sheets):
         for cy in range((y - 3) // CELL, (y + 1) // CELL + 1):
             for cx in range((x - half) // CELL, (x + half) // CELL + 1):
                 solid.add((cx, cy))
-    rows = walk_rows(floor, solid, edge)
+    rows = walk_rows(floor, solid, edge, paths)
     eprops, eground, efront = place_edge(etrees, rows, floor)
     for i in eprops:                                                          # their shadows, where one walks
         x, y, r = i['at'][0] + i['size'][0] // 2, i['base'], i['size'][0] * .4

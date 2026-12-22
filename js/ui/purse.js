@@ -29,7 +29,31 @@ export function createPurse({ act, level = () => null }) {
     // money got: a "+N" with its picture, fading under the currency in the bar (under the coins when it is not shown);
     // the player's XP got, under their level
     const FLOAT = ['pxp', 'coins', 'dust', 'chips', 'event'];
-    function floatUp(k, n, v) {
+    // many at once: one after another, each of a currency at least GAP ms after the one before, so that all are
+    // seen (the one before then fades out fast); past WAIT waiting, a new one is added to the last of the same sign
+    const GAP = 650, WAIT = 4;
+    const lines = {};                   // currency -> { next: when another may start (ms), waiting: [amount], timer }
+    function floatUp(k, n) {
+        const q = (lines[k] ||= { next: 0, waiting: [], timer: 0 });
+        const t = performance.now();
+        if (!q.waiting.length && t >= q.next) { showFloat(k, n); q.next = t + GAP; return; }
+        const end = q.waiting.length - 1;
+        if (q.waiting.length >= WAIT && Math.sign(q.waiting[end]) === Math.sign(n)) q.waiting[end] += n;
+        else q.waiting.push(n);
+        if (!q.timer) pump(k);
+    }
+    function pump(k) {
+        const q = lines[k];
+        q.timer = setTimeout(() => {
+            q.timer = 0;
+            showFloat(k, q.waiting.shift());
+            q.next = performance.now() + GAP;
+            if (q.waiting.length) pump(k);
+        }, Math.max(0, q.next - performance.now()));
+    }
+    function showFloat(k, n) {
+        const v = last;
+        if (!v) return;
         const lv = k === 'pxp' ? level() : null;
         const at = lv || (k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : !extra[k]?.el.hidden ? extra[k].el : main);
         const under = lv ? 'level' : at === main ? 'main' : k;       // (each place under the bar has its own rows)
@@ -39,9 +63,9 @@ export function createPurse({ act, level = () => null }) {
         // the same money again: in the same place as the one still showing, over it (both play to their end);
         // another money: a row of its own under the ones still showing, the first row free, a whole float's height apart
         const live = [...bar.querySelectorAll('.purse-float')].filter((e) => e.dataset.under === under);
-        const same = live.find((e) => e.dataset.k === k);
+        const same = live.find((e) => e.dataset.k === k && !e.classList.contains('purse-float--old'));
         let slot = 0;
-        if (same) slot = Number(same.dataset.slot);
+        if (same) { slot = Number(same.dataset.slot); same.classList.add('purse-float--old'); }
         else { const used = new Set(live.map((e) => Number(e.dataset.slot))); while (used.has(slot)) slot++; }
         const el = h('span', { class: `purse-float${n < 0 ? ' purse-float--spent' : ''}`, 'aria-hidden': 'true', data: { slot: String(slot), under, k }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
             pic[k](), n < 0 ? `-${num(-n)}` : `+${num(n)}`);
@@ -86,7 +110,7 @@ export function createPurse({ act, level = () => null }) {
                 if (k === 'chips' && (v.chipsShown || v.held)) continue;          // (the casino shows its own)
                 if (k === 'event' && had.ev !== (v.event?.name || null)) continue;
                 const d = now_[k] - had[k];
-                if (d > 0 || (d < 0 && k !== 'pxp')) floatUp(k, d, v);         // (spent too: "-N" in red; XP is never spent)
+                if (d > 0 || (d < 0 && k !== 'pxp')) floatUp(k, d);         // (spent too: "-N" in red; XP is never spent)
             }
         }
         had = { ...now_, who: v.save.seed, ev: v.event?.name || null };

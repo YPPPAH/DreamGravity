@@ -1037,7 +1037,9 @@ EDGE_TREES = ((50, 104, 13), (48, 164, 12), (47, 238, 13), (196, 106, 13), (200,
 # bushes in the clearing, to be shaken (js/game/forage.js): where each stands on the ground, which picture
 CLEARING_BUSHES = ((170, 100, 1), (72, 224, 2), (162, 174, 3), (72, 147, 4))
 # crowns of the trees nearest to us, along the bottom: where the crown ends, its radius
-NEAR_TREES = ((32, 256, 12), (57, 258, 13.5), (84, 255, 12), (109, 258, 13.5), (137, 256, 12), (163, 258, 13.5), (190, 255, 12), (213, 257, 12.5))
+NEAR_TREES = ((32, 256, 12), (57, 258, 13.5), (82, 255, 12), (101, 258, 12.5), (143, 256, 12), (165, 258, 13.5), (190, 255, 12), (213, 257, 12.5))
+# the path that goes on south from the Farm, between the near trees, down to the forest at the picture's foot (walked to its end)
+SOUTH_WAY = ((124, 224), (122, 236), (120, 248), (121, H - 9))     # (its end goes in under the trees: the rim stays forest)
 MEADOW = ((46, 74), (202, 74), (207, 100), (206, 126), (214, 146), (221, 168), (215, 190), (206, 206), (208, 230), (202, 247),
           (150, 250), (100, 250), (48, 247), (42, 222), (45, 182), (41, 142), (44, 104))
 
@@ -1316,7 +1318,8 @@ def land(places):
     for way in ways:
         dirt |= stroke(way, 4.6)
     dirt |= ell(spot['cave'][0], spot['cave'][1] - 3, 16, 5) | ell(spot['trips'][0], spot['trips'][1] - 3, 8, 5) | ell(spot['farm'][0], spot['farm'][1], 13, 5)
-    path(g, dirt & (meadow | rect(STEPS[0], CLIFF_FOOT - 2, STEPS[1], CLIFF_FOOT + 2)))
+    dirt |= stroke(SOUTH_WAY, 4.6)
+    path(g, dirt & (meadow | rect(STEPS[0], CLIFF_FOOT - 2, STEPS[1], CLIFF_FOOT + 2) | stroke(SOUTH_WAY, 4.6)))
     dither(g, ell(HUB[0], HUB[1] - 1, 12, 7.5) - ell(HUB[0], HUB[1] - 1, 8, 4.5), '#ecd096')   # firelight on the dirt
 
     # floors: flagstones at the forge, a stone round under the book, boards and a rug under the chest
@@ -1367,7 +1370,10 @@ def land(places):
             if y < CLIFF_FOOT + 4:
                 continue
             d = math.hypot(x - mx, y - my)
-            spots.append((x + (x - mx) / d * 6, y + (y - my) / d * 6 + 9))
+            sx, sy = x + (x - mx) / d * 6, y + (y - my) / d * 6 + 9
+            if sy > 225 and abs(sx - 121) < 17:                               # (the way south goes out between them)
+                continue
+            spots.append((sx, sy))
     for x in (CLIFF[0] - 1, CLIFF[1] + 1):
         spots += [(x, 54), (x + (3 if x < 120 else -3), 72), (x - (2 if x < 120 else -2), 92)]
     for x, y in sorted(spots, key=lambda q: q[1]):
@@ -1398,6 +1404,7 @@ def walk_rows():
     foot of everything that stands (FEET), the ring, the pond and the tree trunks.
     """
     ground = {(x, y) for x, y in poly(MEADOW) if y > CLIFF_FOOT + 1}
+    south = {(x, y) for x, y in stroke(SOUTH_WAY, 6) if y < H - 2}                 # (down the way south, past FLOOR, to the foot)
     solid = set()
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
@@ -1415,7 +1422,7 @@ def walk_rows():
             x0, y0 = cx * CELL, cy * CELL
             # the feet are about six pixels wide, so a square needs clear ground a little to each side
             box = rect(x0 - 2, y0, x0 + CELL + 1, y0 + CELL - 1)
-            ok = x0 - 2 >= fx0 and x0 + CELL + 1 <= fx1 and y0 >= fy0 and y0 + CELL - 1 <= fy1 and box <= ground and not (box & solid)
+            ok = (x0 - 2 >= fx0 and x0 + CELL + 1 <= fx1 and y0 >= fy0 and y0 + CELL - 1 <= fy1 and box <= ground or y0 > fy1 - 8 and box <= south) and not (box & solid)
             row += '1' if ok else '0'
         rows.append(row)
     return rows
