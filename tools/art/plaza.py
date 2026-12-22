@@ -33,9 +33,24 @@ W, H = OW + 2 * SX, 360 + DY + 32      # 680 x 464
 OX = SX + 40                           # the old square's left wall: its houses and things are set from here
 VIEW = (124, 200)                      # what a screen shows of it at least: the scale is the outpost's
 SPAWN = (OX + 160, 300 + DY)
-MID = (OX + 160, 206)                  # the middle of the square: the fountain's basin, or the foot of the tree
+# The square's things below the top row, spread out over the grown paving: wider by KX round its middle, and
+# taller by KY under the top row's foot (so the old square's foot is the gate, where one comes in).
+KX, KY = 1.2, 1.25
+
+
+def spread(x, y):
+    return (round(OX + 160 + (x - OX - 160) * KX), round(y if y <= 100 else 100 + (y - 100) * KY))
+
+
+def moved(at, foot):
+    """A thing's canvas at, moved as its foot is spread."""
+    fx, fy = spread(*foot)
+    return (at[0] + fx - foot[0], at[1] + fy - foot[1])
+
+
+MID = spread(OX + 160, 206)            # the middle of the square: the fountain's basin, or the foot of the tree
 MID_R = (23, 10)                       # what it takes of the ground
-SQUARE = (SX + 30, 99, SX + OW - 30, 318)                                    # the old square (its lamps and benches stand round it)
+SQUARE = (*spread(SX + 30, 99), *spread(SX + OW - 30, 318))                                   # the old square (its lamps and benches stand round it)
 PAVE = (52, 60, W - 52, 318 + DY)                                            # the paving now: x0, y0, x1, y1
 TOP = (SX + 20, SX + OW - 20)          # between these the top row stands on a strip of meadow (the paving starts at y 99)
 PAVING = ((PAVE[0] + 8, PAVE[1]), (TOP[0], PAVE[1]), (TOP[0], 99), (TOP[1], 99), (TOP[1], PAVE[1]), (PAVE[2] - 8, PAVE[1]), (PAVE[2], PAVE[1] + 8),
@@ -51,22 +66,22 @@ PLACES = (
     ('library', 'Library', 'library', (OX + 100, 40), (OX + 127, 110), 'up', False),
     # the Magic shop (js/ui/screens/magic.js): stars, Stardust and blessings; a wizard's tower (magicshop.py) in the Sell shop's old plot
     ('magic', 'Magic shop', 'magicshop', (OX + 156, 10), (OX + 204, 110), 'up', False),
-    ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', False),
-    ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', False),
+    ('market', 'Market', 'stall', moved((OX + 68, 172), (OX + 90, 209)), moved((OX + 90, 222), (OX + 90, 209)), 'up', False),
+    ('ranks', 'Leaderboards', 'board', moved((OX + 222, 170), (OX + 237, 210)), moved((OX + 237, 222), (OX + 237, 210)), 'up', False),
     # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
     ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314 + DY), 'down', False),
 )
 TO = {'library': 'library', 'casino': 'casino', 'clothes': 'clothes', 'petshop': 'petshop', 'smithy': 'smithy', 'jeweler': 'jeweler', 'magic': 'magicroom', 'museum': 'museum'}   # a place that leads to another place to walk around in (js/data/library.js)
 UNDER = {'map'}                        # a place that lies on the ground: walkers are drawn over it
-ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], 228), 'up', False)
+ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], MID[1] + 22), 'up', False)
 # In winter the top row's right house is the event's shop (HOUSES[1]): the same house, a sign and lights on it.
 EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'up', False)
 # The chest, as in the outpost, in both seasons: on the square by the bottom left lamp.
-CHEST = ('chest', 'Chest', 'chest', (OX + 78, 282), (OX + 92, 314), 'up', False)
+CHEST = ('chest', 'Chest', 'chest', moved((OX + 78, 282), (OX + 92, 305)), moved((OX + 92, 314), (OX + 92, 305)), 'up', False)
 # The houses: canvas at, mirrored. Two at the ends of the top row, then a row down each side, at the paving's edge.
 HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
-          (SX + 33, 104, False), (SX + 27, 168, True), (SX + 33, 232, False),
-          (SX + OW - 79, 104, True), (SX + OW - 73, 168, False), (SX + OW - 79, 232, True))
+          *((*moved((x, y), (x + 23, y + 55)), m) for x, y, m in ((SX + 33, 104, False), (SX + 27, 168, True), (SX + 33, 232, False),
+                                                              (SX + OW - 79, 104, True), (SX + OW - 73, 168, False), (SX + OW - 79, 232, True))))
 # The shops to come, in the houses' places (by the house's number). Each has two pictures in tools/art/shops
 # (drawn by hand, with a '-snow' twin): '<id>.png', the shop, and '<id>-cover.png', the building site it hid behind
 # till 0.47.8 (not used now: every shop shows itself, open or not). One that is not in OPENED opens nothing yet (`soon`).
@@ -93,20 +108,24 @@ def slot_box(i):
         return (x + 1, y, 44, 56), base
     pic = site_picture(SITES[i])
     return (cx - pic.w // 2, base - pic.h + 1, pic.w, pic.h), base
-BENCHES = tuple((OX + x, y) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
+BENCHES = tuple(moved((OX + x, y), (OX + x + 9, y + 9)) for x, y in ((98, 150), (204, 150), (98, 262), (204, 262)))
 # four street lamps, where their posts meet the ground: beside each bench, on its outer side (two at the top,
 # two at the bottom)
-LAMPS = tuple((OX + x, y + 9) for x in (92, 228) for y in (150, 262))
+LAMPS = tuple(spread(OX + x, y + 9) for x in (92, 228) for y in (150, 262))
+# and on the grown paving, the same light all over at night: in the side lots on the same two lines, and a pair
+# at the gate, either side of the way in
+LAMPS += tuple((x, y) for x in (100, W - 100) for y in (LAMPS[0][1], LAMPS[1][1])) + ((MID[0] - 44, PAVE[3] - 8), (MID[0] + 44, PAVE[3] - 8))
 LAMP_FOOT = (8, 43)                     # in its picture (17 x 45: street_lamp)
 # Christmas lights under the eaves in winter (tools/art/xmas.py): x0, x1, y in each house's picture
 XMAS = {'library': [(2, 49, 14)], 'magic': [(2, 39, 43), (38, 54, 63)]}
 XMAS_CASINO = [(3, 47, 30)]
-SNOWMAN = (OX + 241, 136)              # (right of the top right street lamp)
+SNOWMAN = moved((OX + 241, 136), (OX + 247, 155))              # (right of the top right street lamp)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
-    'row': (OX + 54, 84, OX + 268, 100), 'stall': (OX + 70, 196, OX + 110, 209), 'board': (OX + 225, 204, OX + 249, 210),
+    'row': (OX + 54, 84, OX + 268, 100),
+    'stall': (*spread(OX + 70, 196), *spread(OX + 110, 209)), 'board': (*spread(OX + 225, 204), *spread(OX + 249, 210)),
     'snowman': (SNOWMAN[0], SNOWMAN[1] + 12, SNOWMAN[0] + 13, SNOWMAN[1] + 19),
-    'chest': (OX + 79, 299, OX + 104, 306),
+    'chest': (*spread(OX + 79, 299), *spread(OX + 104, 306)),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
@@ -119,7 +138,7 @@ _LEFT_FIRS = [(30, 319, 29), (58, 328, 34), (86, 328, 32)]
 SIDE_FIRS = tuple((SX + x, y + DY + 26, tall, 500 + x + y) for x, y, tall in _LEFT_FIRS + [(OW - x, y, tall) for x, y, tall in _LEFT_FIRS]) + \
     tuple((SX + x, y, tall, 500 + x) for x, y, tall in ((334, 80, 35), (356, 86, 31), (319, 94, 25), (368, 97, 23)))
 # firs in round stone planters on the paving, beside the side rows (shaken too): where the planter's foot is
-PLANTERS = tuple((SX + x, y) for x, y in ((97, 162), (97, 274), (303, 162), (303, 274)))
+PLANTERS = tuple(spread(SX + x, y) for x, y in ((97, 162), (97, 274), (303, 162), (303, 274)))
 TUFT = (SX + 340, 91)                                # a low bush at the clump's feet
 BACK_FIRS = tuple((SX + x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(30, OW - 26, 15)))
 SNOW, SNOW_L, SNOW_D = '#e4ecf6', '#ffffff', '#b9c8dc'
@@ -405,8 +424,8 @@ def land(snow):
             cast(g, x + 2, y, r, r * .32, .25)
     for x, y, tall, _ in SIDE_FIRS:                                              # (the firs themselves are props: scene)
         cast(g, x + 2, y - 1, 9 if tall > 28 else 7, 3, .22)
-    cast(g, OX + 90, 208, 22, 5)
-    cast(g, OX + 237, 210, 14, 3.5)
+    cast(g, *spread(OX + 90, 208), 22, 5)
+    cast(g, *spread(OX + 237, 210), 14, 3.5)
     for i in range(2, len(HOUSES)):                                              # the side houses' shade on the stones
         (x, _, w, _), base = slot_box(i)
         darken(g, rect(x + 5, base, x + w - 1, base + 3), .22)
