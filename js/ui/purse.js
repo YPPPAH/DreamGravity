@@ -29,29 +29,9 @@ export function createPurse({ act, level = () => null }) {
     // money got: a "+N" with its picture, fading under the currency in the bar (under the coins when it is not shown);
     // the player's XP got, under their level
     const FLOAT = ['pxp', 'coins', 'dust', 'chips', 'event'];
-    // many at once: one after another, each of a currency at least GAP ms after the one before, so that all are
-    // seen (the one before then fades out fast); past WAIT waiting, a new one is added to the last of the same sign
-    const GAP = 650, WAIT = 4;
-    const lines = {};                   // currency -> { next: when another may start (ms), waiting: [amount], timer }
+    // More of the same money while its float still shows: added to it, the count growing, and it starts its
+    // time over (so it goes only once nothing more has come for a while). Got and spent each have their own.
     function floatUp(k, n) {
-        const q = (lines[k] ||= { next: 0, waiting: [], timer: 0 });
-        const t = performance.now();
-        if (!q.waiting.length && t >= q.next) { showFloat(k, n); q.next = t + GAP; return; }
-        const end = q.waiting.length - 1;
-        if (q.waiting.length >= WAIT && Math.sign(q.waiting[end]) === Math.sign(n)) q.waiting[end] += n;
-        else q.waiting.push(n);
-        if (!q.timer) pump(k);
-    }
-    function pump(k) {
-        const q = lines[k];
-        q.timer = setTimeout(() => {
-            q.timer = 0;
-            showFloat(k, q.waiting.shift());
-            q.next = performance.now() + GAP;
-            if (q.waiting.length) pump(k);
-        }, Math.max(0, q.next - performance.now()));
-    }
-    function showFloat(k, n) {
         const v = last;
         if (!v) return;
         const lv = k === 'pxp' ? level() : null;
@@ -60,18 +40,29 @@ export function createPurse({ act, level = () => null }) {
         const bar = main.parentElement;
         if (!bar || !at.isConnected) return;
         const box_ = at.getBoundingClientRect(), barBox = bar.getBoundingClientRect();
-        // the same money again: in the same place as the one still showing, over it (both play to their end);
-        // another money: a row of its own under the ones still showing, the first row free, a whole float's height apart
+        // another money (or the same, the other way): a row of its own under the ones still showing, the first row free
         const live = [...bar.querySelectorAll('.purse-float')].filter((e) => e.dataset.under === under);
-        const same = live.find((e) => e.dataset.k === k && !e.classList.contains('purse-float--old'));
+        const words = (m) => (m < 0 ? `-${num(-m)}` : `+${num(m)}`);
+        const same = live.find((e) => e.dataset.k === k && Math.sign(Number(e.dataset.n)) === Math.sign(n));
+        if (same) {
+            const sum = Number(same.dataset.n) + n;
+            same.dataset.n = String(sum);
+            same.lastChild.textContent = words(sum);
+            same.style.animation = 'none';                    // (its time over: it pops again with the new count)
+            void same.offsetWidth;
+            same.style.animation = '';
+            clearTimeout(same.gone);
+            same.gone = setTimeout(() => same.remove(), 3000);
+            return;
+        }
         let slot = 0;
-        if (same) { slot = Number(same.dataset.slot); same.classList.add('purse-float--old'); }
-        else { const used = new Set(live.map((e) => Number(e.dataset.slot))); while (used.has(slot)) slot++; }
-        const el = h('span', { class: `purse-float${n < 0 ? ' purse-float--spent' : ''}`, 'aria-hidden': 'true', data: { slot: String(slot), under, k }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
-            pic[k](), n < 0 ? `-${num(-n)}` : `+${num(n)}`);
+        const used = new Set(live.map((e) => Number(e.dataset.slot)));
+        while (used.has(slot)) slot++;
+        const el = h('span', { class: `purse-float${n < 0 ? ' purse-float--spent' : ''}`, 'aria-hidden': 'true', data: { slot: String(slot), under, k, n: String(n) }, style: { left: `${box_.left - barBox.left + box_.width / 2}px`, top: `${box_.bottom - barBox.top + 2 + slot * 34}px` } },
+            pic[k](), h('span', null, words(n)));
         bar.append(el);
         el.addEventListener('animationend', () => el.remove());
-        setTimeout(() => el.remove(), 3000);
+        el.gone = setTimeout(() => el.remove(), 3000);
     }
     const close = () => { box.hidden = true; main.setAttribute('aria-expanded', 'false'); main.classList.remove('is-open'); };
     main.addEventListener('click', (e) => {

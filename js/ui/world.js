@@ -686,8 +686,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     // ------------------------------------------------------------ the camera and the scale
     function axis(pos, viewSize, worldSize, c0, c1) {
         if (viewSize >= worldSize) return (worldSize - viewSize) / 2;       // the whole world fits: centre it
-        // every place fits: hold still with the places in the middle, so the outpost reads like a board
-        if (viewSize >= c1 - c0) return clamp((c0 + c1 - viewSize) / 2, 0, worldSize - viewSize);
+        // every place fits: hold still with the places in the middle, so the outpost reads like a board; the hero
+        // walking off past them (into the wood round the outpost): the view slides along, the hero kept in it
+        if (viewSize >= c1 - c0) {
+            const held = clamp((c0 + c1 - viewSize) / 2, 0, worldSize - viewSize), m = Math.min(20, viewSize / 4);
+            return clamp(Math.min(Math.max(held, pos + m - viewSize), pos - m), 0, worldSize - viewSize);
+        }
         return clamp(pos - viewSize / 2, 0, worldSize - viewSize);          // too small for that: follow the hero
     }
     let focusBox = null;                 // a part of the world to show whole and hold still on (the Cave's arena in a fight), or null
@@ -696,8 +700,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const vw = view.clientWidth / k;
         const vh = view.clientHeight / k;
         const c = focusBox || S.core;
-        const cx = Math.round(axis(hero.x, vw, W, c[0], c[2]));
-        const cy = Math.round(axis(hero.y - fh / 2, vh, H, c[1] - (focusBox ? 0 : PLATE_PX / k), c[3]));     // with room for the name plates above the top places
+        // (rounded to a whole pixel, but never past the world's far edge: no strip of the page under or beside it)
+        const edge = (v, view, size) => (view < size ? Math.min(Math.round(v), Math.floor(size - view)) : Math.round(v));
+        const cx = edge(axis(hero.x, vw, W, c[0], c[2]), vw, W);
+        const cy = edge(axis(hero.y - fh / 2, vh, H, c[1] - (focusBox ? 0 : PLATE_PX / k), c[3]), vh, H);     // with room for the name plates above the top places
         world.style.transform = `translate3d(${-cx * k}px, ${-cy * k}px, 0)`;
         view.style.backgroundPosition = `${-cx * k}px ${-cy * k}px`;
         across = [cx, vw];

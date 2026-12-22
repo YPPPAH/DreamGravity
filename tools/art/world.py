@@ -12,7 +12,7 @@ import math
 import os
 import sys
 
-from px import D, FIRE, Img, blend, check, col, hx, lcg, pal, sheet, text
+from px import D, FIRE, T, Img, blend, check, col, hx, lcg, pal, sheet, text
 import winter
 
 W, H = 240, 260
@@ -728,6 +728,49 @@ def log():
     return outline(im)
 
 
+def stump(seed=0):
+    """An old stump: its cut top with the rings, bark down the sides, roots into the ground, moss on one."""
+    im = Img(17, 13)
+    side = rect(4, 5, 12, 10)
+    paint(im, side, WOOD)
+    paint(im, rect(4, 5, 5, 10), WOOD_L)
+    paint(im, rect(11, 5, 12, 10), WOOD_D)
+    paint(im, {(7, 7), (7, 8), (9, 6), (9, 9), (10, 8)}, WOOD_D)
+    for x, y in ((2, 10), (3, 9), (13, 10), (14, 11), (1, 11), (15, 11)):                # roots
+        paint(im, {(x, y)}, WOOD_D if x > 8 else WOOD)
+    top = ell(8, 4.5, 4.6, 2.2)
+    paint(im, top, '#dcb983')
+    paint(im, ell(8, 4.5, 3, 1.3) - ell(8, 4.5, 2.2, .8), '#b98a56')
+    paint(im, {(8, 4)}, '#b98a56')
+    if seed % 2:
+        paint(im, {(4, 8), (4, 9), (5, 10), (4, 10), (3, 10)}, LEAF)
+        paint(im, {(5, 9)}, LEAF_L)
+    else:
+        paint(im, {(12, 9), (13, 9), (12, 10)}, '#e85a3c')                          # (a little toadstool at its foot)
+        paint(im, {(12, 10)}, '#fff1c8')
+    return outline(im)
+
+
+def fallen_log(seed=0):
+    """A fallen trunk lying on the ground, its broken end to one side, moss and a branch stub on it."""
+    w = 30 if seed % 2 == 0 else 24
+    im = Img(w + 4, 11)
+    body = rect(3, 3, w - 1, 8)
+    paint(im, body, WOOD)
+    paint(im, rect(3, 3, w - 1, 4), WOOD_L)
+    paint(im, rect(3, 8, w - 1, 8), WOOD_D)
+    for x in range(6, w - 2, 5):
+        paint(im, {(x, 5 + (x // 5) % 2), (x + 1, 5 + (x // 5) % 2)}, WOOD_D)
+    end = ell(w - .5, 5.5, 1.8, 3)
+    paint(im, end, '#dcb983')
+    paint(im, {(w - 1, 5), (w - 1, 6)}, '#b98a56')
+    paint(im, {(2, 3), (1, 4), (2, 5), (1, 6), (2, 7), (2, 8)}, WOOD_D)                  # the broken end
+    paint(im, rect(8, 2, 15, 3) | {(9, 1), (12, 1)}, LEAF)                                 # moss along its top
+    paint(im, {(10, 2), (13, 2)}, LEAF_L)
+    paint(im, {(w // 2 + 4, 2), (w // 2 + 5, 1), (w // 2 + 6, 0)}, WOOD_D)               # a branch's stub
+    return outline(im)
+
+
 def bush(seed=1):
     im = Img(16, 11)
     rnd = lcg(seed)
@@ -991,7 +1034,6 @@ POND = (198, 168, 15.0, 9.0)
 CLIFF = (20, 220)                      # the cliff runs from x to x ...
 CLIFF_TOP, CLIFF_FOOT = 36, 78         # ... between these two lines
 STEPS = (112, 127)                     # the gap in it, with the steps north
-FLOOR = (62, 82, 180, 231)             # the character's feet stay inside this box
 
 #        id       name     sprite      canvas at   stands at   faces
 PLACES = (
@@ -1036,8 +1078,6 @@ for _i, (_x, _y) in enumerate(PATH_LAMPS):
 EDGE_TREES = ((50, 104, 13), (48, 164, 12), (47, 238, 13), (196, 106, 13), (200, 148, 12), (197, 224, 13))
 # bushes in the clearing, to be shaken (js/game/forage.js): where each stands on the ground, which picture
 CLEARING_BUSHES = ((170, 100, 1), (72, 224, 2), (162, 174, 3), (72, 147, 4))
-# crowns of the trees nearest to us, along the bottom: where the crown ends, its radius
-NEAR_TREES = ((32, 256, 12), (57, 258, 13.5), (82, 255, 12), (101, 258, 12.5), (143, 256, 12), (165, 258, 13.5), (190, 255, 12), (213, 257, 12.5))
 # the path that goes on south from the Farm, between the near trees, down to the forest at the picture's foot (walked to its end)
 SOUTH_WAY = ((124, 224), (122, 236), (120, 248), (121, H - 9))     # (its end goes in under the trees: the rim stays forest)
 MEADOW = ((46, 74), (202, 74), (207, 100), (206, 126), (214, 146), (221, 168), (215, 190), (206, 206), (208, 230), (202, 247),
@@ -1252,10 +1292,7 @@ def land(places):
     front = Img(W, H)
     meadow = poly(MEADOW)
     lawn(g, meadow)
-    near = {(x, y) for x, y in meadow if any((x + dx, y + dy) not in meadow for dx, dy in ((-9, 0), (9, 0), (0, 9), (-6, -6), (6, -6), (-6, 6), (6, 6)))}
-    far = {(x, y) for x, y in meadow if any((x + dx, y + dy) not in meadow for dx, dy in ((-14, 0), (14, 0), (0, 13), (-10, 10), (10, 10)))}
-    darken(g, near, .2, '#123a2a')                                        # the forest's shade on the clearing's rim
-    darken(g, {(x, y) for x, y in far - near if (x + y) % 2 == 0}, .2, '#123a2a')
+    # (no shade on the clearing's rim: the grass goes on into the open wood round it, `widen`)
 
     # the shelf behind the cliff's edge, and the trail going north over it
     shelf = rect(CLIFF[0], 21, CLIFF[1], CLIFF_TOP + 2)
@@ -1351,36 +1388,11 @@ def land(places):
         if name not in ('campfire',):
             cast(g, (x0 + x1) / 2 + 1.5, y1 + .5, (x1 - x0) / 2 + 3, 2.6 if x1 - x0 < 20 else 3.6)
 
-    # small things nobody can reach: rubble at the cliff's foot, bushes and stones at the sides
+    # rubble at the cliff's foot (the wood round the clearing, its bushes and stones: `widen`)
     for seed, (x, y) in enumerate(((184, 73), (46, 74), (192, 76))):
         g.paste(rock(seed), x, y)
-    for seed, (x, y) in enumerate(((39, 113), (186, 118), (36, 190), (188, 194), (40, 214))):
-        cast(g, x + 9, y + 10, 8, 2.4)
-        g.paste(bush(seed + 1), x, y)
-    g.paste(rock(3), 44, 136)
 
-    # the forest: dark crowns over the clearing's rim and the cliff's two ends, a row of trees on the shelf
-    rnd = lcg(12)
-    spots = []
-    mx, my = 124, 165
-    for (x0, y0), (x1, y1) in zip(MEADOW, MEADOW[1:] + MEADOW[:1]):
-        n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 11))
-        for i in range(n):
-            x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
-            if y < CLIFF_FOOT + 4:
-                continue
-            d = math.hypot(x - mx, y - my)
-            sx, sy = x + (x - mx) / d * 6, y + (y - my) / d * 6 + 9
-            if sy > 225 and abs(sx - 121) < 17:                               # (the way south goes out between them)
-                continue
-            spots.append((sx, sy))
-    for x in (CLIFF[0] - 1, CLIFF[1] + 1):
-        spots += [(x, 54), (x + (3 if x < 120 else -3), 72), (x - (2 if x < 120 else -2), 92)]
-    for x, y in sorted(spots, key=lambda q: q[1]):
-        r = 9.5 + next(rnd) * 2.5
-        x = min(W - r - 5, max(r + 5, x))
-        y = min(H - 2, y)
-        plant(g, g, int(x), int(y), int(next(rnd) * 9999), r, .42 + next(rnd) * .14, FAR_LINE, stem=0)
+    # a row of trees on the shelf
     for i, x in enumerate(range(CLIFF[0] + 8, CLIFF[1] - 4, 17)):                # the back row on the shelf
         if abs(x - 120) > 14:
             plant(g, g, x, 25 + (i * 7) % 3, 300 + i, 9.5, .4, FAR_LINE, stem=0)
@@ -1391,20 +1403,52 @@ def land(places):
     # the trees at the clearing's edge are props (scene: they can be shaken); only their shadows are here
     for x, y, r in EDGE_TREES:
         cast(g, x + 2, y, r * .82, r * .3)
-    for i, (x, y, r) in enumerate(NEAR_TREES):
-        plant(g, front, x, y, 900 + i * 7, r, stem=0)
     return g, front
 
 
-# ------------------------------------------------------------ where to walk
-def walk_rows():
-    """The grid of squares the character's feet may be on.
+# ------------------------------------------------------------ the wood round the clearing
+# The clearing is drawn as it always was (W x H, the numbers above), then set in a larger picture with an open wood
+# round it: grass one walks on among a few trees and bushes, then a thick row where it gets too dense to go on, and
+# the forest's tile past that. One walks to those natural limits: the cliff, the thick of the wood, the pond.
+# As wide as the widest screens show (2560 x 1440 at the largest zoom: 430; an ultrawide one: about 570): the
+# page's own forest tile past the picture is never seen. (Every map is seen at the same size: no zooming in instead.)
+OX, OE, OB = 160, 240, 48               # the wood added west (whole tiles: the forest tile keeps its place), east, south
+WW, WH = W + OX + OE, H + OB            # the picture as the game has it
+OPEN = (OX - 14, CLIFF_FOOT + 4, OX + W + 29, WH - 22, 26)   # the open wood: a box with round corners (x0, y0, x1, y1, corner)
+WAY_X = 121 + OX                        # the way south, on through the wood to the picture's foot
+SPAWN_W = (SPAWN[0] + OX, SPAWN[1])     # the start and the core, in the wide picture
+CORE_W = (CORE[0] + OX, CORE[1], CORE[2] + OX, CORE[3])
+WOOD_MIX = (('tree-0', 6), ('tree-1', 6), ('tree-2', 6), ('tree-3', 5), ('tree-4', 5), ('tree-6', 7), ('tree-7', 7), ('tree-8', 6),
+            ('tree-9', 6), ('big-oak-0', 5), ('big-oak-1', 4), ('big-pine-0', 5), ('big-pine-1', 5), ('big-birch-0', 3), ('big-snag-0', 1))
+OPEN_MIX = (('bush-0', 3), ('bush-1', 3), ('bush-2', 3), ('bush-3', 3), ('big-birch-1', 2), ('big-oak-0', 2), ('tree-1', 2), ('tree-7', 2),
+            ('big-pine-1', 2), ('tree-3', 1), ('rock', 2), ('stump-0', 2), ('stump-1', 2), ('log-0', 2), ('log-1', 2))
 
-    Open ground is the clearing's grass, paths and floors, inside FLOOR and below the cliff. Closed is the
-    foot of everything that stands (FEET), the ring, the pond and the tree trunks.
-    """
+
+def noise(x, y, size, seed=0):
+    """Smooth value noise in [0, 1]: a random value at every `size` pixels, eased between them."""
+    def at(i, j):
+        return ((i * 73856093) ^ (j * 19349663) ^ (seed * 83492791)) % 1009 / 1008
+    gx, gy = x / size, y / size
+    i, j = math.floor(gx), math.floor(gy)
+    fx, fy = gx - i, gy - j
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    top = at(i, j) + (at(i + 1, j) - at(i, j)) * fx
+    bot = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * fx
+    return top + (bot - top) * fy
+
+
+def depth(x, y):
+    """How far a point is into the thick of the wood, past the open wood's edge (0 or less: in the open). The edge
+    wanders in and out, as a wood's does."""
+    x0, y0, x1, y1, r = OPEN
+    dx = max(x0 + r - x, 0, x - (x1 - r))
+    dy = max(y0 + r - y, 0, y - (y1 - r))
+    return math.hypot(dx, dy) - r + (noise(x, y, 41, 3) - .5) * 22
+
+
+def clearing_sets():
+    """Where the clearing lets one walk and what stands in it, as sets of points in the clearing's own numbers."""
     ground = {(x, y) for x, y in poly(MEADOW) if y > CLIFF_FOOT + 1}
-    south = {(x, y) for x, y in stroke(SOUTH_WAY, 6) if y < H - 2}                 # (down the way south, past FLOOR, to the foot)
     solid = set()
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
@@ -1414,18 +1458,346 @@ def walk_rows():
         solid |= rect(x - 3, y - 4, x + 3, y)
     for x, y, _ in CLEARING_BUSHES:
         solid |= rect(x - 6, y - 3, x + 6, y)
-    fx0, fy0, fx1, fy1 = FLOOR
+    return ground, solid
+
+
+SHELF_Y = 21                            # the shelf over the cliff starts here: above it, the wood (`widen`)
+SMALL_MIX = (('bush-0', 3), ('bush-1', 3), ('bush-2', 2), ('bush-3', 2), ('stump-0', 2), ('stump-1', 2), ('log-0', 2), ('log-1', 2), ('rock', 2))
+
+
+def kept_part():
+    """The clearing's pixels the wide picture keeps (its own numbers): the meadow, the cliff and its shelf, the way south
+    (and over the shelf, the crowns of its back row: `widen` keeps those of the pixels above SHELF_Y that are not the tile)."""
+    return poly(MEADOW) | rect(CLIFF[0], SHELF_Y, CLIFF[1], CLIFF_FOOT + 3) | stroke(SOUTH_WAY, 4.6)
+
+
+def lawn_of(ground):
+    """The clearing's plain grass (its own numbers): where small things may lie or stand, off its paths, floors and sand."""
+    out = set()
+    for x, y in poly(MEADOW):
+        if 0 <= x < W and CLIFF_FOOT + 6 < y < H:
+            r, g, b = ground.p[y][x][:3]
+            if g > r + 12 and g > b + 8:
+                out.add((x, y))
+    return out
+
+
+def over_shelf(ground, tile):
+    """What the clearing drew above the shelf (its back row's crowns, the trail): its own numbers."""
+    return {(x, y) for y in range(SHELF_Y) for x in range(CLIFF[0], CLIFF[1] + 1) if ground.p[y][x] != tile.p[y % 32][x % 32]}
+
+
+def wood_trees(kept, lawn, places):
+    """The trees, bushes and stones of the wood round the clearing, and a few small things in the clearing's grass:
+    [(name, (x, y) its foot)] in the wide picture."""
+    rnd = lcg(919)
+
+    def pick(weights):
+        r, acc = next(rnd) * sum(w for _, w in weights), 0
+        for name, w in weights:
+            acc += w
+            if r < acc:
+                return name
+        return weights[-1][0]
+
+    out = []
+    # what already stands, (x, y of its foot, width, height, its trunk's height): the clearing's own trees, then each one
+    # placed. No trunk may rise into another's leaves, and no two feet stand closer than a stride.
+    stood = [(x + OX, y, 2 * r + 6, 2 * r + 16, 8) for x, y, r in EDGE_TREES]
+    spots = [(sp[0] + OX, sp[1]) for _, _, _, _, sp, _ in PLACES] + [SPAWN_W]
+
+    def trunk(name, h):
+        return 0 if name.startswith(('bush', 'stump', 'log')) or name == 'rock' else max(8, int(h * .32))
+
+    def fits(x, y, w, h, t):
+        for sx, sy in spots:                                   # (nobody at a place hidden behind it)
+            if abs(sx - x) < w / 2 + 4 and y - h < sy - 6 < y:
+                return False
+        for ox, oy, ow, oh, ot in stood:
+            dx = abs(x - ox)
+            if math.hypot(dx, (y - oy) * 1.4) < 10:
+                return False
+            if dx >= (w + ow) / 2 * .8:
+                continue
+            (fy, fh_, ft), (by, bw, bh) = ((y, h, t), (oy, ow, oh)) if y >= oy else ((oy, oh, ot), (y, w, h))
+            if ft and dx < bw * .45 and fy - ft < by - bh * .22:    # the front one's trunk in the back one's leaves
+                return False
+        return True
+
+    for gy in range(2, WH + 30, 11):
+        for gx in range(-4 + (gy // 11 % 2) * 7, WW + 8, 15):
+            x, y = gx + int(next(rnd) * 11) - 5, gy + int(next(rnd) * 7) - 3
+            clump = noise(x, y, 46, 7)                                    # (trees stand in clumps, with gaps between)
+            if not (0 <= x < WW and 0 <= y < WH):
+                continue
+            over = y < SHELF_Y + 4 and CLIFF[0] + OX + 4 <= x <= CLIFF[1] + OX - 4     # (behind the shelf: hidden from the foot up)
+            if not over and any((x - OX + dx, y + dy) in kept for dx, dy in ((0, 0), (-12, 0), (12, 0), (0, -6), (0, 9), (-9, 6), (9, 6), (-9, -4), (9, -4))):
+                continue
+            if over and abs(x - OX - 120) < 12:                            # (the trail goes in there)
+                continue
+            if math.hypot((x - OX - POND[0]) / 1.6, y - POND[1]) < 34:            # (the pond stays in the open)
+                continue
+            if abs(x - WAY_X) < (18 if depth(x, y) > 0 else 13) and y > 200:     # (the way south goes out between them)
+                continue
+            d = depth(x, y)
+            if over:                                                       # behind the shelf: close, so its top is wood
+                name = pick(WOOD_MIX)
+            elif d <= 0:
+                if next(rnd) > .05 + .14 * clump:                           # the open wood: a few, to walk among
+                    continue
+                name = pick(OPEN_MIX)
+            elif d <= 15:
+                if next(rnd) < .04:                                        # where it gets too thick to go on: a close row
+                    continue
+                name = pick(WOOD_MIX)
+            else:
+                if next(rnd) > .15 + .5 * clump ** 1.5:                     # behind: the deep wood, close in clumps, the floor between
+                    continue
+                name = pick(WOOD_MIX)
+            im = wood_pic(name, False)
+            t = trunk(name, im.h)
+            if not fits(x, y, im.w, im.h, t):
+                continue
+            stood.append((x, y, im.w, im.h, t))
+            out.append((name, (x, y)))
+    # the clearing's grass: here and there a bush, a stump, a fallen log or a stone, clear of the paths and the places
+    boxes = [(p['at'][0] - 6, p['at'][1] - 6, p['at'][0] + p['size'][0] + 6, p['base'] + 8) for p in places.values()]
+    boxes += [(x0 + OX - 6, y0 - 8, x1 + OX + 6, y1 + 6) for x0, y0, x1, y1 in FEET.values()]
+    for gy in range(CLIFF_FOOT + 14, H, 12):
+        for gx in range(OX + (gy // 12 % 2) * 8, OX + W, 16):
+            x, y = gx + int(next(rnd) * 9) - 4, gy + int(next(rnd) * 7) - 3
+            if next(rnd) > .2 + .5 * noise(x, y, 40, 13):
+                continue
+            name = pick(SMALL_MIX)
+            im = wood_pic(name, False)
+            half = im.w // 2
+            if not all((x - OX + dx, y + dy) in lawn for dx in range(-half - 3, half + 4, 3) for dy in (-5, -2, 0, 3)):
+                continue
+            if any(x0 <= x + dx <= x1 and y0 <= y + dy <= y1 for x0, y0, x1, y1 in boxes for dx in (-half, 0, half) for dy in (-im.h + 2, 0)):
+                continue
+            if any(math.hypot(x - sx, y - sy) < 22 for sx, sy in spots):
+                continue
+            if not fits(x, y, im.w, im.h, 0):
+                continue
+            stood.append((x, y, im.w, im.h, 0))
+            out.append((name, (x, y)))
+    return out
+
+
+def walk_rows(trees):
+    """The grid of squares the character's feet may be on, in the wide picture.
+
+    Open ground is the clearing's grass, paths and floors below the cliff, the open wood round it and the way south.
+    Closed is the foot of everything that stands (FEET, the trees and bushes), the ring and the pond.
+    """
+    ground, solid = clearing_sets()
+    ground = {(x + OX, y) for x, y in ground}
+    solid = {(x + OX, y) for x, y in solid}
+    for name, (x, y) in trees:
+        half = 6 if 'oak' in name or name.startswith('bush') else 2 if name == 'rock' else 5 if name.startswith('stump') else 4
+        if name.startswith('log'):
+            half = wood_pic(name, False).w // 2 - 2
+        solid |= rect(x - half, y - 3, x + half, y + 1)
+    cliff = rect(CLIFF[0] + OX, 0, CLIFF[1] + OX, CLIFF_FOOT + 1)
+    way = {(x, y) for x, y in stroke([(SOUTH_WAY[0][0] + OX, SOUTH_WAY[0][1])] + [(x + OX, y) for x, y in SOUTH_WAY[1:-1]] + [(WAY_X, WH - 6)], 6)}
+
+    def open_(x, y):
+        return (x, y) in ground or (x, y) in way or (depth(x, y) <= 0 and (x, y) not in cliff)
+
     rows = []
-    for cy in range(H // CELL):
+    for cy in range(WH // CELL):
         row = ''
-        for cx in range(W // CELL):
+        for cx in range(WW // CELL):
             x0, y0 = cx * CELL, cy * CELL
             # the feet are about six pixels wide, so a square needs clear ground a little to each side
             box = rect(x0 - 2, y0, x0 + CELL + 1, y0 + CELL - 1)
-            ok = (x0 - 2 >= fx0 and x0 + CELL + 1 <= fx1 and y0 >= fy0 and y0 + CELL - 1 <= fy1 and box <= ground or y0 > fy1 - 8 and box <= south) and not (box & solid)
+            ok = 2 <= x0 - 2 and x0 + CELL + 1 < WW - 2 and y0 + CELL - 1 < WH - 4 and all(open_(x, y) for x, y in box) and not (box & solid)
             row += '1' if ok else '0'
         rows.append(row)
     return rows
+
+
+def wood_pic(name, snow):
+    """A picture of the wood: the Forest's own trees and bushes (tools/art/forest.py), and a stone."""
+    import forest                                                           # (here: it imports this file)
+    if name == 'rock':
+        return winter.snowy(rock(5)) if snow else rock(5)
+    if name.startswith(('stump', 'log')):
+        kind, n = name.split('-')
+        im = (stump if kind == 'stump' else fallen_log)(int(n))
+        return winter.snowy(im) if snow else im
+    return forest.edge_pic(name, snow)
+
+
+def place_wood(trees, rows):
+    """Which of the wood is a prop (a player may stand both behind and in front of it) and which is painted: in the
+    top layer (one may stand only behind it) or on the ground. Returns (props, ground, front): [{name, at, size, base}]."""
+    on = {(cx, cy) for cy, row in enumerate(rows) for cx, c in enumerate(row) if c == '1'}
+
+    def stands(x0, x1, y0, y1):
+        return any((cx, cy) in on for cy in range(max(0, y0 // CELL), y1 // CELL + 1) for cx in range(max(0, (x0 - 8) // CELL), (x1 + 8) // CELL + 1))
+
+    props, ground, front = [], [], []
+    for name, (x, y) in trees:
+        im = wood_pic(name, False)
+        at = (x - im.w // 2, y - im.h + 1)
+        item = {'name': name, 'at': at, 'size': (im.w, im.h), 'base': y}
+        if y < SHELF_Y + 4 and CLIFF[0] + OX - 14 <= x <= CLIFF[1] + OX + 14:
+            ground.append(item)             # (behind the cliff's shelf, where nobody goes: under its back row, `plant_wood`)
+        else:
+            props.append(item)              # (every one stands with the players, in the order of its foot: none clips another)
+    return props, ground, front
+
+
+def widen(ground, front, tile, painted, shelf_top):
+    """The clearing's picture (and its top layer) set in the wide one, the open wood's grass round it, the forest's
+    tile past the thick of the wood, the way south and the trees' shadows: (ground, front), with no trees yet
+    (`plant_wood` paints them, in summer or winter: winter is made from this, as the clearing's is)."""
+    kept = kept_part()
+    g = Img(WW, WH)
+    f = Img(WW, WH)
+    for y in range(WH):
+        for x in range(WW):
+            if (x - OX, y) in kept or (x - OX, y) in shelf_top:
+                g.p[y][x] = ground.p[y][x - OX]
+                f.p[y][x] = front.p[y][x - OX]
+                continue
+            d = depth(x, y)
+            h = ((x * 73856093) ^ (y * 19349663)) & 1023
+            if d > 4:                                                      # the wood's floor: moss, darker the deeper in
+                c = '#244a2c' if h < 170 else '#3c7040' if h > 985 else '#2f5e36'
+                g.p[y][x] = blend(blend(GRASS, '#123a2a', .32), c, min(1, (d - 4) / 14))
+            else:
+                c = blend(GRASS, GRASS_D, .55) if h < 22 else blend(GRASS, GRASS_L, .5) if h > 1006 else col(GRASS)
+                g.p[y][x] = blend(c, '#123a2a', min(.32, max(0, (d + 16) / 20 * .32)))       # (darker towards the thick of it)
+    if True:                                                               # a few flowers and tufts in the open wood
+        rnd = lcg(77)
+        for _ in range(900):
+            x, y = int(next(rnd) * WW), int(next(rnd) * WH)
+            if depth(x, y) > -3 or (x - OX, y) in kept:
+                continue
+            if next(rnd) < .12:
+                g.put(x, y, ('#fff4d6', '#ffd24a', '#ff9ac0', '#cfe6ff')[int(next(rnd) * 4)])
+            else:
+                for q in ((x, y), (x + 1, y - 1), (x + 2, y)):
+                    g.put(q[0], q[1], GRASS_D)
+    # the way south, on through the wood to the foot
+    way = stroke([(WAY_X, H - 14), (WAY_X - 1, H + 14), (WAY_X, WH - 8)], 4.6) - {(x + OX, y) for x, y in kept}
+    path(g, way, 9)
+    # the trees' shadows, then the trees, back to front
+    for item in painted['props'] + painted['ground'] + painted['front']:
+        x, y, r = item['at'][0] + item['size'][0] // 2, item['base'], item['size'][0] * .38
+        if depth(x, y) < 8:
+            cast(g, x + 2, y, r, r * .32, .25)
+    return g, f
+
+
+def snow_floor(g, shelf_top):
+    """In winter the wood's floor lies under snow too, in the trees' shade the deeper in."""
+    kept = kept_part() | shelf_top
+    for y in range(WH):
+        for x in range(WW):
+            d = depth(x, y)
+            if d > 4 and (x - OX, y) not in kept:
+                h = ((x * 73856093) ^ (y * 19349663)) & 1023
+                c = '#c9d3e2' if h < 150 else '#f2f6fb' if h > 1000 else '#dde5ef'
+                g.p[y][x] = blend(c, '#8fa0b8', min(.45, (d - 4) / 40))
+
+
+def dress_ground(g, snow, lawn):
+    """The open wood's ground, the small things one walks over, in clusters: flowers, toadstools, pebbles, tall tufts
+    and a few fallen leaves; in winter dry grass through the snow, twigs, pebbles with snow on, little drifts."""
+    kept = kept_part()
+    rnd = lcg(4242)
+
+    def free(x, y):
+        if (x - OX, y) in lawn:
+            return True
+        return 2 < x < WW - 3 and 2 < y < WH - 3 and depth(x, y) <= -2 and (x - OX, y) not in kept and abs(x - WAY_X) > 7
+
+    flowers = (('#fff4d6', '#ffd24a'), ('#ff9ac0', '#fff4d6'), ('#cfe6ff', '#fff4d6'), ('#ffd24a', '#e8913a'), ('#c89bff', '#fff4d6'))
+    for _ in range(1100):
+        cx, cy = next(rnd) * WW, next(rnd) * WH
+        if not free(int(cx), int(cy)) or next(rnd) > .25 + .75 * noise(cx, cy, 30, 11):
+            continue
+        kind = next(rnd)
+        if snow:
+            if kind < .45:                                                 # dry grass through the snow
+                for _ in range(3 + int(next(rnd) * 4)):
+                    x, y = int(cx + next(rnd) * 10 - 5), int(cy + next(rnd) * 6 - 3)
+                    if free(x, y):
+                        for k in range(2 + int(next(rnd) * 2)):
+                            g.put(x + (k % 2) * (1 if next(rnd) < .5 else -1), y - k, '#c8a86a' if k else '#9c7d48')
+            elif kind < .65:                                               # twigs
+                x, y = int(cx), int(cy)
+                for k in range(4 + int(next(rnd) * 3)):
+                    if free(x + k, y - k // 3):
+                        g.put(x + k, y - k // 3, '#5a3820')
+                g.put(x + 2, y - 2, '#5a3820')
+            elif kind < .82:                                               # pebbles, snow on them
+                for _ in range(2 + int(next(rnd) * 3)):
+                    x, y = int(cx + next(rnd) * 8 - 4), int(cy + next(rnd) * 5 - 2)
+                    if free(x, y) and free(x + 1, y):
+                        g.put(x, y, '#7d8597'); g.put(x + 1, y, '#5d6577'); g.put(x, y - 1, '#ffffff')
+            else:                                                          # a little drift: shade under its lip
+                for x in range(int(cx) - 6, int(cx) + 7):
+                    y = int(cy + ((x - cx) / 6) ** 2 * 2)
+                    if free(x, y):
+                        g.put(x, y, '#b8c4d8'); g.put(x, y - 1, '#ffffff')
+            continue
+        if kind < .4:                                                      # a cluster of flowers, two colours
+            a, b = flowers[int(next(rnd) * len(flowers))]
+            for _ in range(8 + int(next(rnd) * 9)):
+                x, y = int(cx + next(rnd) * 14 - 7), int(cy + next(rnd) * 8 - 4)
+                if free(x, y) and free(x, y + 1):
+                    g.put(x, y + 1, LEAF_D)
+                    g.put(x, y, a if next(rnd) < .7 else b)
+        elif kind < .6:                                                    # tall tufts
+            for _ in range(3 + int(next(rnd) * 4)):
+                x, y = int(cx + next(rnd) * 12 - 6), int(cy + next(rnd) * 6 - 3)
+                for dx, dy in ((0, 0), (0, -1), (0, -2), (-1, -1), (1, -1), (1, -3)):
+                    if free(x + dx, y + dy):
+                        g.put(x + dx, y + dy, LEAF_D if dy > -2 else LEAF)
+        elif kind < .72:                                                   # toadstools
+            for _ in range(2 + int(next(rnd) * 3)):
+                x, y = int(cx + next(rnd) * 8 - 4), int(cy + next(rnd) * 5 - 2)
+                if free(x - 1, y - 2) and free(x + 1, y):
+                    g.put(x, y, '#fff1c8'); g.put(x, y - 1, '#fff1c8')
+                    for dx in (-1, 0, 1):
+                        g.put(x + dx, y - 2, '#d8402c')
+                    g.put(x, y - 3, '#d8402c'); g.put(x - 1, y - 2, '#ffffff')
+        elif kind < .86:                                                   # pebbles
+            for _ in range(2 + int(next(rnd) * 4)):
+                x, y = int(cx + next(rnd) * 10 - 5), int(cy + next(rnd) * 6 - 3)
+                if free(x, y) and free(x + 1, y):
+                    g.put(x, y, '#9aa3b5'); g.put(x + 1, y, '#6b7385'); g.put(x, y - 1, '#c3cad8')
+        else:                                                              # a few fallen leaves
+            for _ in range(4 + int(next(rnd) * 5)):
+                x, y = int(cx + next(rnd) * 14 - 7), int(cy + next(rnd) * 8 - 4)
+                if free(x, y):
+                    g.put(x, y, ('#d89a3c', '#b8622c', '#e8c25a')[int(next(rnd) * 3)])
+
+
+def plant_wood(g, f, painted, snow, tile, shelf_top):
+    """The wood's trees that are not props, painted on the ground (behind the shelf's back row) or in the top layer;
+    the rim kept the tile."""
+    shelf = shelf_top | rect(CLIFF[0], SHELF_Y, CLIFF[1], CLIFF_TOP + 2)
+    under = {(x + OX, y): g.p[y][x + OX] for x, y in shelf}
+    for i in sorted(painted['ground'], key=lambda i: i['base']):
+        g.paste(wood_pic(i['name'], snow), *i['at'])
+    for (x, y), c in under.items():
+        g.p[y][x] = c
+    for i in sorted(painted['front'], key=lambda i: i['base']):
+        f.paste(wood_pic(i['name'], snow), *i['at'])
+    for x in range(WW):                                                    # the rim is the forest's tile itself
+        for y in (0, WH - 1):
+            g.p[y][x] = tile.p[y % 32][x % 32]
+            f.p[y][x] = col(T)
+    for y in range(WH):
+        for x in (0, WW - 1):
+            g.p[y][x] = tile.p[y % 32][x % 32]
+            f.p[y][x] = col(T)
+    return g, f
 
 
 def check_layout(rows, places, front):
@@ -1437,9 +1809,9 @@ def check_layout(rows, places, front):
     def hidden(x, y):
         return any(front.get(px_, py_)[3] for px_ in range(x - 8, x + 8) for py_ in range(y - 21, y + 1))
 
-    if not is_open(*SPAWN) or hidden(*SPAWN):
-        sys.exit(f'outpost: the start {SPAWN} is not on open ground in plain view')
-    seen = {(SPAWN[0] // CELL, SPAWN[1] // CELL)}
+    if not is_open(*SPAWN_W) or hidden(*SPAWN_W):
+        sys.exit(f'outpost: the start {SPAWN_W} is not on open ground in plain view')
+    seen = {(SPAWN_W[0] // CELL, SPAWN_W[1] // CELL)}
     todo = list(seen)
     while todo:
         cx, cy = todo.pop()
@@ -1448,7 +1820,7 @@ def check_layout(rows, places, front):
             if q not in seen and is_open(q[0] * CELL, q[1] * CELL):
                 seen.add(q)
                 todo.append(q)
-    x0, y0, x1, y1 = CORE
+    x0, y0, x1, y1 = CORE_W
     ids = list(places)
     for pid in ids:
         p = places[pid]
@@ -1463,7 +1835,7 @@ def check_layout(rows, places, front):
             sys.exit(f'outpost: {pid} would be used from behind')
         corners = (p['spot'], p['label'], p['at'], (p['at'][0] + p['size'][0], p['at'][1] + p['size'][1]))
         if not all(x0 - 2 <= x <= x1 + 2 and y0 - 12 <= y <= y1 + 2 for x, y in corners):
-            sys.exit(f'outpost: {pid} does not fit inside the core {CORE}: {corners}')
+            sys.exit(f'outpost: {pid} does not fit inside the core {CORE_W}: {corners}')
         for other in ids:
             if other == pid:
                 continue
@@ -1617,11 +1989,11 @@ def winter_scene(places, props, ground, front, tile):
     wtile = winter.caps(wtile, 3, above=lambda x: wtile.p[31][x % 32])
     wground = winter.caps(winter.recolour(ground), 3, above=lambda x: wtile.p[31][x % 32])
     wfront = winter.caps(winter.recolour(front, grass=False), 3)
-    for x in range(W):                                # the rim is the tile itself, as in summer
-        for y in (0, H - 1):
+    for x in range(WW):                               # the rim is the tile itself, as in summer
+        for y in (0, WH - 1):
             wground.p[y][x] = wtile.p[y % 32][x % 32]
-    for y in range(H):
-        for x in (0, W - 1):
+    for y in range(WH):
+        for x in (0, WW - 1):
             wground.p[y][x] = wtile.p[y % 32][x % 32]
     wplaces = {}
     for pid, p in places.items():
@@ -1656,8 +2028,9 @@ def winter_scene(places, props, ground, front, tile):
     wprops.append({'sprite': 'lights-deck', 'img': strip, 'at': (cx - 21, cy - 16), 'size': (w, strip.h),
                    'base': cy - 15, 'frames': 2, 'ms': 900})
     man = snowman()
-    cast(wground, SNOWMAN[0] + 7, SNOWMAN[1] + 18, 6, 1.8, .2)
-    wprops.append({'sprite': 'snowman', 'img': man, 'at': SNOWMAN, 'size': (man.w, man.h), 'base': SNOWMAN[1] + man.h - 1})
+    sx, sy = SNOWMAN[0] + OX, SNOWMAN[1]
+    cast(wground, sx + 7, sy + 18, 6, 1.8, .2)
+    wprops.append({'sprite': 'snowman', 'img': man, 'at': (sx, sy), 'size': (man.w, man.h), 'base': sy + man.h - 1})
     return wground, wfront, wtile, wplaces, wprops
 
 
@@ -1672,7 +2045,7 @@ def compose(g, front, places, props, hero, shade, ring_life):
     for p in props:
         todo.append((p['base'], len(todo), p['img'], p['at'], p.get('frames', 1)))
     stand = crop(hero, 0, 0, 15, 21)
-    todo.append((SPAWN[1], len(todo), stand, (SPAWN[0] - 8, SPAWN[1] - 21), 'hero'))
+    todo.append((SPAWN_W[1], len(todo), stand, (SPAWN_W[0] - 8, SPAWN_W[1] - 21), 'hero'))
     for img, (x, y), mirrored in ring_life:
         todo.append((places['farm']['base'] + 1, len(todo), flip(img) if mirrored else img, (x - img.w // 2, y - img.h), 1))
     for _, _, img, at, frames in sorted(todo, key=lambda t: t[:2]):
@@ -1703,7 +2076,7 @@ def checked(picture, rows, places):
         half = 2 * len(p['name']) + 2
         out.rect(x - half, y - 8, x + half, y, plate)
         text(out, x - half + 2, y - 6, p['name'], '#fff1c8')
-    x, y = SPAWN
+    x, y = SPAWN_W
     for d in range(-2, 3):
         out.put(x + d, y + d, white)
         out.put(x + d, y - d, white)
@@ -1724,15 +2097,31 @@ def build(root, sheets, arts, subjects):
     if not ground.opaque() or (ground.w, ground.h) != (W, H):
         sys.exit('outpost: the ground must be a full picture with no holes')
     tile = canopy()
-    for x in range(W):                               # the picture's rim must be the forest tile itself
-        for y in (0, H - 1):
+    # ---- set in the wide picture, with the wood round it: everything moves OX east
+    for p in places.values():
+        p['at'], p['spot'], p['label'] = (p['at'][0] + OX, p['at'][1]), (p['spot'][0] + OX, p['spot'][1]), (p['label'][0] + OX, p['label'][1])
+    for p in props:
+        p['at'] = (p['at'][0] + OX, p['at'][1])
+    lawn = lawn_of(ground)
+    shelf_top = over_shelf(ground, tile)
+    trees = wood_trees(kept_part(), lawn, places)
+    rows = walk_rows(trees)
+    wp, wg, wf = place_wood(trees, rows)
+    painted = {'props': wp, 'ground': wg, 'front': wf}
+    bare, bare_front = widen(ground, front, tile, painted, shelf_top)
+    ground, front = bare.copy(), bare_front.copy()
+    dress_ground(ground, False, lawn)
+    plant_wood(ground, front, painted, False, tile, shelf_top)
+    wood = [{'sprite': f"wood-{i['name']}", 'img': wood_pic(i['name'], False), 'at': i['at'], 'size': i['size'], 'base': i['base'], 'name': i['name']} for i in wp]
+    W_, H_ = WW, WH
+    for x in range(W_):                              # the picture's rim must be the forest tile itself
+        for y in (0, H_ - 1):
             if ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]:
                 sys.exit(f'outpost: something reaches the edge of the world at ({x}, {y}); the forest must close round it')
-    for y in range(H):
-        for x in (0, W - 1):
+    for y in range(H_):
+        for x in (0, W_ - 1):
             if ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]:
                 sys.exit(f'outpost: something reaches the edge of the world at ({x}, {y}); the forest must close round it')
-    rows = walk_rows()
     reached = check_layout(rows, places, front)
     save(ground, 'world', 'ground.png')
     save(front, 'world', 'front.png')
@@ -1745,7 +2134,7 @@ def build(root, sheets, arts, subjects):
         for k, v in p.get('alt', {}).items():
             things[k] = save(v, 'world', f'{k}.png')
     straw = things['dummy'] = save(dummy(), 'world', 'dummy.png')
-    for p in props:
+    for p in props + wood:
         things[p['sprite']] = save(p['img'], 'world', f'{p["sprite"]}.png')
     shade = things['shadow'] = save(shadow(), 'world', 'shadow.png')
     heroes = {look: hero_sheet(look) for look in LOOKS}      # (for the contact sheets only: the page draws the players)
@@ -1760,10 +2149,10 @@ def build(root, sheets, arts, subjects):
 
     # ---- what the game reads
     data = {
-        'size': [W, H], 'core': list(CORE), 'spawn': list(SPAWN), 'cell': CELL, 'walk': rows,
+        'size': [WW, WH], 'core': list(CORE_W), 'spawn': list(SPAWN_W), 'cell': CELL, 'walk': rows,
         'places': {},
         'props': [],
-        'farm': dict(FARM, dummySize=[straw.w, straw.h]),
+        'farm': {'duel': [[x + OX, y] for x, y in FARM['duel']], 'dummy': [FARM['dummy'][0] + OX, FARM['dummy'][1]], 'dummySize': [straw.w, straw.h]},
         'minis': {cid: [m.w, m.h] for cid, m in minis.items()},
     }
     for pid, p in places.items():
@@ -1780,14 +2169,18 @@ def build(root, sheets, arts, subjects):
         if 'frames' in p:
             entry.update(frames=p['frames'], ms=p['ms'])
         data['places'][pid] = entry
-    for p in props:
+    for p in props + wood:
         entry = {'sprite': p['sprite'], 'at': list(p['at']), 'size': list(p['size']), 'base': p['base'], **({'shake': p['shake']} if p.get('shake') else {})}
         if 'frames' in p:
             entry.update(frames=p['frames'], ms=p['ms'])
         data['props'].append(entry)
 
     # ---- winter: its own pictures, and what changes in the data (the places' pictures, the props)
-    wground, wfront, wtile, wplaces, wprops = winter_scene(places, props, ground, front, tile)
+    wground, wfront, wtile, wplaces, wprops = winter_scene(places, props, bare, bare_front, tile)
+    snow_floor(wground, shelf_top)
+    dress_ground(wground, True, lawn)
+    plant_wood(wground, wfront, painted, True, wtile, shelf_top)
+    wprops += [dict(p, sprite=f"{p['sprite']}-winter", img=wood_pic(p['name'], True)) for p in wood]
     save(wground, 'world', 'ground-winter.png')
     save(wfront, 'world', 'front-winter.png')
     save(wtile, 'world', 'canopy-winter.png')
@@ -1810,13 +2203,13 @@ def build(root, sheets, arts, subjects):
     write_data(os.path.join(root, 'js', 'data', 'outpost.js'), data)
 
     # ---- contact sheets
-    whole = compose(ground, front, places, props, heroes['teal'], shade, [(straw, FARM['dummy'], False)])
+    whole = compose(ground, front, places, props + wood, heroes['teal'], shade, [(straw, (FARM['dummy'][0] + OX, FARM['dummy'][1]), False)])
     whole.save(os.path.join(sheets, 'world.png'), 3)
-    compose(wground, wfront, wplaces, wprops, heroes['teal'], shade, [(straw, FARM['dummy'], False)]).save(os.path.join(sheets, 'world-winter.png'), 3)
-    x0, y0, x1, y1 = CORE
+    compose(wground, wfront, wplaces, wprops, heroes['teal'], shade, [(straw, (FARM['dummy'][0] + OX, FARM['dummy'][1]), False)]).save(os.path.join(sheets, 'world-winter.png'), 3)
+    x0, y0, x1, y1 = CORE_W
     crop(whole, x0 - 3, y0 - 3, x1 + 3, y1 + 3).save(os.path.join(sheets, 'world-phone.png'), 3)
     checked(whole, rows, places).save(os.path.join(sheets, 'world-check.png'), 3)
-    wide = Img(W + 96, H + 64)                       # with the page's forest round it, to see that the edge does not show
+    wide = Img(WW + 96, WH + 64)                       # with the page's forest round it, to see that the edge does not show
     for y in range(wide.h):
         for x in range(wide.w):
             wide.p[y][x] = tile.p[(y - 32) % 32][(x - 48) % 32]
@@ -1827,8 +2220,8 @@ def build(root, sheets, arts, subjects):
     fw, fh = places['farm']['size']
     demos = []
     for mine, foe in ((ids[0], ids[13]), (ids[7], ids[23]), (ids[18], ids[10]), (ids[5], ids[17]), (ids[20], ids[4]), (ids[9], ids[21])):
-        life = [(minis[mine], FARM['duel'][0], False), (minis[foe], FARM['duel'][1], True)]
-        busy = compose(ground, front, places, props, heroes['teal'], shade, life)
+        life = [(minis[mine], (FARM['duel'][0][0] + OX, FARM['duel'][0][1]), False), (minis[foe], (FARM['duel'][1][0] + OX, FARM['duel'][1][1]), True)]
+        busy = compose(ground, front, places, props + wood, heroes['teal'], shade, life)
         demos.append(crop(busy, fx - 5, fy - 10, fx + fw + 4, fy + fh + 3))
 
     names = list(things)
@@ -1839,5 +2232,5 @@ def build(root, sheets, arts, subjects):
     page.paste(table)
     page.paste(lineups, 0, table.h)
     page.save(os.path.join(sheets, 'minis.png'), 4)
-    return (f'outpost {W}x{H}: {len(places)} places, {len(props)} props, {reached} open squares, '
+    return (f'outpost {WW}x{WH}: {len(places)} places, {len(props)} props, {len(wood)} trees and bushes to walk round, {reached} open squares, '
             f'{len(minis)} creatures cut out for the ring')

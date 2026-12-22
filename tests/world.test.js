@@ -192,7 +192,7 @@ test('the world map: every picture the data names is there', { skip: !existsSync
 test('the Forest: ten Plazas large, and every patch of tall grass and every place can be walked to', () => {
     const grid = makeGrid(F);
     assert.deepEqual([grid.cols * F.cell, grid.rows * F.cell], F.size);
-    assert.ok(F.size[0] * F.size[1] >= 9 * PLAZA.size[0] * PLAZA.size[1], 'about ten times the Plaza');
+    assert.ok(F.size[0] * F.size[1] >= 9 * 400 * 360, 'about ten times the Plaza (as it was when the Forest was made: 400 x 360)');
     assert.deepEqual(F.view, PLAZA.view, 'seen at the scale of the Plaza, the view following the character');
     // tall grass in every ring, the outer ones with more of it
     const rings = T.forest.rings.map((_, r) => F.grass.filter((g) => g.ring === r).length);

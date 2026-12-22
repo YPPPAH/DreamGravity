@@ -1863,7 +1863,7 @@ async function walk(name) {
         const put = await page.evaluate(() => ({ rod: document.querySelectorAll('.rf-rod').length, auto: window.__dg.ui.autoFish.on, hint: document.querySelector('.fish-hint')?.textContent }));
         check(!put.rod && !put.auto && /^Space to start fishing$/.test(put.hint || ''), `Esc should put the rod away, a line saying Space starts again (${JSON.stringify(put)})`);
         // anywhere on the pier's wide end fishes, not only its five spots: between two of them, at its front edge
-        await dg('new Promise((done) => window.__dg.world.goTo([190, 113], done))');
+        await dg('import("./js/ui/scenes.js").then(({ SCENES }) => { const [x, y] = SCENES.lake.places.rod.spot; return new Promise((done) => window.__dg.world.goTo([x - 10, y - 21], done)); })');
         await page.waitForTimeout(600);
         const between = await page.evaluate(() => document.querySelector('.fish-hint')?.textContent || '');
         check(/^Space to start fishing$/.test(between), `between two spots of the pier a line should say how to start fishing (${between})`);
@@ -2166,10 +2166,11 @@ async function walk(name) {
     // (how much is lit over the upper body of somebody whose feet are at x, y)
     const litOver = ([x, y]) => page.evaluate(([bx, by]) => [...document.querySelectorAll('.world-lit')]
         .reduce((n, l) => n + l.getContext('2d').getImageData(bx, by, 8, 8).data.filter((v, i) => i % 4 === 3 && v > 0).length, 0), [x - 3, y - 18]);
-    const stood = await walkTo([67, 161]);
+    const door = await page.evaluate(async () => (await import('./js/data/plaza.js')).PLAZA.seasons.normal.places.casino.spot);
+    const stood = await walkTo([door[0], door[1] - 1]);
     const litFront = await litOver(stood);
     await shot('casino-door-night');
-    await walkTo([200, 235]);
+    await walkTo([door[0] + 133, door[1] + 74]);
     const litLeft = await litOver(stood);
     check(litFront === 0 && litLeft > 0, `at night the casino's lights should be behind who stands at its door, and whole again once they left (${JSON.stringify({ stood, litFront, litLeft })})`);
     // the other maps outdoors go dark too (and the Library, indoors, does not)

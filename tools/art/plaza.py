@@ -18,24 +18,33 @@ from px import D, Img, blend, col, hx, lcg, load_png, sheet, text
 from world import (CELL, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, STEEL_D, STONE, STONE_D, STONE_DD, STONE_L, WATER, WATER_D,
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, canopy, cast, crop, darken, dither, edge, ell, fit, hero_sheet, lantern,
                    lawn, outline, over, paint, poly, rect, shade, shadow, strip)
-from world import chest, lights
+from world import chest, lights, noise, path, stroke, wood_pic, WOOD_MIX
+from world import OPEN_MIX as WOOD_OPEN_MIX
 import winter
 import xmas
 import boardlights
 
-W, H = 400, 360
-OX = 40                                # the square's left wall is this far in: room for a row of houses on each side
-CORE = (20, 34, 380, 326)              # every place is in here, and the meadow round the square (walked on too)
+# The square as it was (400 x 360) sits in a wider picture: moved SX east, its paving grown out to both sides and DY
+# further south (empty lots for houses to come), the wall and its gate moved down to the new edge, and round it all
+# the grass and then the wood, its trees to walk round (as the outpost's: world.py).
+SX, DY = 140, 72
+OW = 400                               # (the old square's width: its rows of houses are set from it)
+W, H = OW + 2 * SX, 360 + DY + 32      # 680 x 464
+OX = SX + 40                           # the old square's left wall: its houses and things are set from here
 VIEW = (124, 200)                      # what a screen shows of it at least: the scale is the outpost's
-SPAWN = (OX + 160, 300)
+SPAWN = (OX + 160, 300 + DY)
 MID = (OX + 160, 206)                  # the middle of the square: the fountain's basin, or the foot of the tree
 MID_R = (23, 10)                       # what it takes of the ground
-SQUARE = (30, 99, W - 30, 318)                                                 # the paving: x0, y0, x1, y1 (up to every house)
-FLOOR = (24, 104, W - 24, 326)                                                 # the character's feet stay inside this box: the square and the meadow
-MEADOW = ((26, 36), (W - 26, 36), (W - 19, 110), (W - 17, 220), (W - 20, 334), (W // 2, 338), (20, 334), (17, 220), (19, 110))
-PAVING = ((SQUARE[0] + 8, SQUARE[1]), (SQUARE[2] - 8, SQUARE[1]), (SQUARE[2], SQUARE[1] + 8), (SQUARE[2], 310), (SQUARE[2] - 8, 318), (SQUARE[0] + 8, 318), (SQUARE[0], 310), (SQUARE[0], SQUARE[1] + 8))
+SQUARE = (SX + 30, 99, SX + OW - 30, 318)                                    # the old square (its lamps and benches stand round it)
+PAVE = (52, 60, W - 52, 318 + DY)                                            # the paving now: x0, y0, x1, y1
+TOP = (SX + 20, SX + OW - 20)          # between these the top row stands on a strip of meadow (the paving starts at y 99)
+PAVING = ((PAVE[0] + 8, PAVE[1]), (TOP[0], PAVE[1]), (TOP[0], 99), (TOP[1], 99), (TOP[1], PAVE[1]), (PAVE[2] - 8, PAVE[1]), (PAVE[2], PAVE[1] + 8),
+          (PAVE[2], PAVE[3] - 8), (PAVE[2] - 8, PAVE[3]), (PAVE[0] + 8, PAVE[3]), (PAVE[0], PAVE[3] - 8), (PAVE[0], PAVE[1] + 8))
+CORE = (PAVE[0], 34, PAVE[2], PAVE[3] + 8)   # every place is in here
+OPEN = (30, 36, W - 30, H - 26, 26)    # the grass round the paving (walked on too): a box with round corners; past it the wood
+WALL_Y = 322 + DY                      # the south wall's foot
 GATE = (OX + 146, OX + 174)            # the gap in the south wall
-MAT_AT = (OX + 148, 307)               # where the way out lies, in the gate
+MAT_AT = (OX + 148, 307 + DY)          # where the way out lies, in the gate
 
 #        id        name            sprite      canvas at   stands at   faces    not built yet
 PLACES = (
@@ -45,7 +54,7 @@ PLACES = (
     ('market', 'Market', 'stall', (OX + 68, 172), (OX + 90, 222), 'up', False),
     ('ranks', 'Leaderboards', 'board', (OX + 222, 170), (OX + 237, 222), 'up', False),
     # the way out: in the gap of the south wall, set in the paving like the Library's door mat; it opens the world map
-    ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314), 'down', False),
+    ('map', 'Way out', 'exitmat', MAT_AT, (OX + 160, 314 + DY), 'down', False),
 )
 TO = {'library': 'library', 'casino': 'casino', 'clothes': 'clothes', 'petshop': 'petshop', 'smithy': 'smithy', 'jeweler': 'jeweler', 'magic': 'magicroom', 'museum': 'museum'}   # a place that leads to another place to walk around in (js/data/library.js)
 UNDER = {'map'}                        # a place that lies on the ground: walkers are drawn over it
@@ -56,8 +65,8 @@ EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'u
 CHEST = ('chest', 'Chest', 'chest', (OX + 78, 282), (OX + 92, 314), 'up', False)
 # The houses: canvas at, mirrored. Two at the ends of the top row, then a row down each side, at the paving's edge.
 HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
-          (33, 104, False), (27, 168, True), (33, 232, False),
-          (W - 79, 104, True), (W - 73, 168, False), (W - 79, 232, True))
+          (SX + 33, 104, False), (SX + 27, 168, True), (SX + 33, 232, False),
+          (SX + OW - 79, 104, True), (SX + OW - 73, 168, False), (SX + OW - 79, 232, True))
 # The shops to come, in the houses' places (by the house's number). Each has two pictures in tools/art/shops
 # (drawn by hand, with a '-snow' twin): '<id>.png', the shop, and '<id>-cover.png', the building site it hid behind
 # till 0.47.8 (not used now: every shop shows itself, open or not). One that is not in OPENED opens nothing yet (`soon`).
@@ -106,13 +115,13 @@ for _i, (_x, _y) in enumerate(LAMPS):
 # firs to be shaken: where the trunk meets the ground, how tall, the seed they are drawn from. Below the side rows
 # (never on a house: check_firs), the right side the left one mirrored, and a clump in the top right corner.
 _LEFT_FIRS = [(30, 319, 29), (58, 328, 34), (86, 328, 32)]
-SIDE_FIRS = tuple((x, y, tall, 500 + x + y) for x, y, tall in _LEFT_FIRS + [(W - x, y, tall) for x, y, tall in _LEFT_FIRS]) + \
-    tuple((x, y, tall, 500 + x) for x, y, tall in ((334, 80, 35), (356, 86, 31), (319, 94, 25), (368, 97, 23)))
+# (the six by the wall stand outside it now, on the grass in front of it; they keep their seeds)
+SIDE_FIRS = tuple((SX + x, y + DY + 26, tall, 500 + x + y) for x, y, tall in _LEFT_FIRS + [(OW - x, y, tall) for x, y, tall in _LEFT_FIRS]) + \
+    tuple((SX + x, y, tall, 500 + x) for x, y, tall in ((334, 80, 35), (356, 86, 31), (319, 94, 25), (368, 97, 23)))
 # firs in round stone planters on the paving, beside the side rows (shaken too): where the planter's foot is
-PLANTERS = ((97, 162), (97, 274), (303, 162), (303, 274))
-TUFT = (340, 91)                                     # a low bush at the clump's feet
-BACK_FIRS = tuple((x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(30, W - 26, 15)))
-FRONT_FIRS = tuple((x, 357 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)))
+PLANTERS = tuple((SX + x, y) for x, y in ((97, 162), (97, 274), (303, 162), (303, 274)))
+TUFT = (SX + 340, 91)                                # a low bush at the clump's feet
+BACK_FIRS = tuple((SX + x, 60 + (i * 5) % 9, 30 + (i * 3) % 8) for i, x in enumerate(range(30, OW - 26, 15)))
 SNOW, SNOW_L, SNOW_D = '#e4ecf6', '#ffffff', '#b9c8dc'
 
 
@@ -165,7 +174,8 @@ def forest_tile(snow):
 def wall(g, snow):
     """A low stone wall along the square's south side, with a gate in it. (The sides are open: the meadow
     round the square and its houses can be walked to.)"""
-    x0, y0, x1, y1 = SQUARE[0] - 4, 100, SQUARE[2] + 3, 322
+    x0, y1 = PAVE[0] - 4, WALL_Y
+    x1 = PAVE[2] + 3
     top = SNOW_L if snow else STONE_L
     for x in (x0, x1 - 4):                                                       # a post at each end
         shade(g, rect(x, y1 - 7, x + 4, y1 + 1), STONE, STONE_L, STONE_D)
@@ -184,21 +194,178 @@ def wall(g, snow):
         paint(g, rect(x - 1, y1 + 2, x + 5, y1 + 2), STONE_DD)
 
 
+def depth(x, y):
+    """How far a point is into the wood, past the grass's edge (0 or less: on the grass). The edge wanders."""
+    x0, y0, x1, y1, r = OPEN
+    dx = max(x0 + r - x, 0, x - (x1 - r))
+    dy = max(y0 + r - y, 0, y - (y1 - r))
+    return math.hypot(dx, dy) - r + (noise(x, y, 41, 5) - .5) * 22
+
+
+WAY_X = OX + 160                       # the way out: through the gate, down through the grass and the wood to the foot
+STRIP = rect(TOP[0] + 6, 0, TOP[1] - 6, 103)  # behind the top row: nobody goes there
+
+
+def _wood():
+    """The wood round the Plaza and a few things on its grass: [(name, (x, y) its foot, painted)]: `painted` ones stand
+    behind the top row and go on the ground; every other one is a prop, drawn with the players by its foot."""
+    rnd = lcg(919)
+
+    def pick(weights):
+        r, acc = next(rnd) * sum(w for _, w in weights), 0
+        for name, w in weights:
+            acc += w
+            if r < acc:
+                return name
+        return weights[-1][0]
+
+    pave = poly(PAVING) | rect(PAVE[0] - 4, PAVE[3], PAVE[2] + 4, WALL_Y + 3)
+    boxes = [(x - 6, y - 4, x + 50, y + 60) for x, y, _ in HOUSES] + [(MID[0] - 30, MID[1] - 30, MID[0] + 30, MID[1] + 20)]
+    stood = [(x, y, 14, tall, 6) for x, y, tall, _ in SIDE_FIRS] + [(x, y, 14, tall, 6) for x, y, tall in BACK_FIRS]
+    spots = [sp for _, _, _, _, sp, _, _ in PLACES] + [SPAWN]
+    out = []
+
+    def trunk(name, h):
+        return 0 if name.startswith(('bush', 'stump', 'log')) or name == 'rock' else max(8, int(h * .32))
+
+    def fits(x, y, w, h, t):
+        for sx, sy in spots:
+            if abs(sx - x) < w / 2 + 4 and y - h < sy - 6 < y:
+                return False
+        for ox, oy, ow, oh, ot in stood:
+            dx = abs(x - ox)
+            if math.hypot(dx, (y - oy) * 1.4) < 10:
+                return False
+            if dx >= (w + ow) / 2 * .8:
+                continue
+            (fy, _, ft), (by, bw, bh) = ((y, h, t), (oy, ow, oh)) if y >= oy else ((oy, oh, ot), (y, w, h))
+            if ft and dx < bw * .45 and fy - ft < by - bh * .22:
+                return False
+        return True
+
+    for gy in range(2, H + 30, 11):
+        for gx in range(-4 + (gy // 11 % 2) * 7, W + 8, 15):
+            x, y = gx + int(next(rnd) * 11) - 5, gy + int(next(rnd) * 7) - 3
+            if not (0 <= x < W and 0 <= y < H):
+                continue
+            behind = TOP[0] + 6 <= x <= TOP[1] - 6 and y < 104
+            if behind and y > 46:                                          # (the back firs' row and the houses)
+                continue
+            if not behind and any((x + dx, y + dy) in pave for dx, dy in ((0, 0), (-12, 0), (12, 0), (0, -8), (0, 9), (-9, 6), (9, 6), (-9, -6), (9, -6))):
+                continue
+            if any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in boxes):
+                continue
+            if abs(x - WAY_X) < (18 if depth(x, y) > 0 else 13) and y > WALL_Y:   # (the way out goes between them)
+                continue
+            d, clump = depth(x, y), noise(x, y, 46, 7)
+            if behind:
+                name = pick(WOOD_MIX)
+            elif d <= 0:
+                if next(rnd) > .06 + .16 * clump:                           # the grass: a few things, to walk among
+                    continue
+                name = pick(WOOD_OPEN_MIX)
+            elif d <= 15:
+                if next(rnd) < .04:
+                    continue
+                name = pick(WOOD_MIX)
+            else:
+                if next(rnd) > .15 + .5 * clump ** 1.5:
+                    continue
+                name = pick(WOOD_MIX)
+            im = wood_pic(name, False)
+            t = trunk(name, im.h)
+            if y > WALL_Y and y - max(t, 6) < WALL_Y + 8:                  # (south of the wall: no trunk up against it)
+                continue
+            if t and y > WALL_Y and y - im.h < WALL_Y - 10:                   # (nor a crown over it, onto the paving)
+                continue
+            if not fits(x, y, im.w, im.h, t):
+                continue
+            stood.append((x, y, im.w, im.h, t))
+            out.append((name, (x, y), behind))
+    return out
+
+
+_WOODS = []
+
+
+def woods():
+    """The wood (`_wood`), made once: not on loading this file (forest.py, which draws its trees, loads this one)."""
+    if not _WOODS:
+        _WOODS.extend(_wood())
+    return _WOODS
+
+
+def wood_solid():
+    """The feet of the wood's props, where nobody can stand."""
+    solid = set()
+    for name, (x, y), _ in woods():
+        half = 6 if 'oak' in name or name.startswith('bush') else 2 if name == 'rock' else 5 if name.startswith('stump') else 4
+        if name.startswith('log'):
+            half = wood_pic(name, False).w // 2 - 2
+        solid |= rect(x - half, y - 3, x + half, y + 1)
+    return solid
+
+
+def dress(g, snow, free):
+    """Small things on the grass, in clusters: flowers, tufts, toadstools, pebbles, leaves; in winter dry grass, twigs."""
+    rnd = lcg(4243)
+    flowers = (('#fff4d6', '#ffd24a'), ('#ff9ac0', '#fff4d6'), ('#cfe6ff', '#fff4d6'), ('#ffd24a', '#e8913a'), ('#c89bff', '#fff4d6'))
+    for _ in range(700):
+        cx, cy = next(rnd) * W, next(rnd) * H
+        if (int(cx), int(cy)) not in free or next(rnd) > .25 + .75 * noise(cx, cy, 30, 12):
+            continue
+        kind = next(rnd)
+        for _ in range(4 + int(next(rnd) * 8)):
+            x, y = int(cx + next(rnd) * 14 - 7), int(cy + next(rnd) * 8 - 4)
+            if (x, y) not in free or (x, y - 2) not in free:
+                continue
+            if snow:
+                if kind < .55:
+                    g.put(x, y, '#9c7d48'); g.put(x, y - 1, '#c8a86a')
+                elif kind < .8:
+                    g.put(x, y, '#5a3820'); g.put(x + 1, y, '#5a3820')
+                else:
+                    g.put(x, y, '#7d8597'); g.put(x, y - 1, '#ffffff')
+            elif kind < .4:
+                a, b = flowers[int(cx) % len(flowers)]
+                g.put(x, y + 1, LEAF_D); g.put(x, y, a if next(rnd) < .7 else b)
+            elif kind < .62:
+                for dx, dy in ((0, 0), (0, -1), (-1, -1), (1, -1), (0, -2)):
+                    g.put(x + dx, y + dy, '#2c6b38' if dy > -2 else '#3f8f42')
+            elif kind < .72:
+                g.put(x, y, '#fff1c8'); g.put(x - 1, y - 1, '#d8402c'); g.put(x, y - 1, '#d8402c'); g.put(x + 1, y - 1, '#d8402c'); g.put(x - 1, y - 1, '#ffffff')
+            elif kind < .86:
+                g.put(x, y, '#9aa3b5'); g.put(x + 1, y, '#6b7385'); g.put(x, y - 1, '#c3cad8')
+            else:
+                g.put(x, y, ('#d89a3c', '#b8622c', '#e8c25a')[int(next(rnd) * 3)])
+
+
+LEAF_D = '#2c6b38'
+
+
 def land(snow):
     """The ground and the layer that goes over the walkers, in one season."""
     g = Img(W, H)
     tile = forest_tile(snow)
+    front = Img(W, H)
+    grass = set()
     for y in range(H):
         for x in range(W):
-            g.p[y][x] = tile.p[y % 32][x % 32]
-    front = Img(W, H)
-    meadow = poly(MEADOW)
+            d = depth(x, y)
+            h = ((x * 73856093) ^ (y * 19349663)) & 1023
+            if d <= 4:
+                grass.add((x, y))
+            elif snow:                                                     # the wood's floor: snow in the trees' shade
+                g.p[y][x] = blend(col('#c9d3e2' if h < 150 else '#f2f6fb' if h > 1000 else '#dde5ef'), col('#8fa0b8'), min(.45, (d - 4) / 40))
+            else:                                                          # moss, darker the deeper in
+                g.p[y][x] = blend(blend(col(GRASS), col('#123a2a'), .32), col('#244a2c' if h < 170 else '#3c7040' if h > 985 else '#2f5e36'), min(1, (d - 4) / 14))
     if snow:
-        snowfield(g, meadow)
+        snowfield(g, grass)
     else:
-        lawn(g, meadow, 23)
-    near = {(x, y) for x, y in meadow if any((x + dx, y + dy) not in meadow for dx, dy in ((-7, 0), (7, 0), (0, 7), (0, -7), (-5, -5), (5, -5), (-5, 5), (5, 5)))}
-    darken(g, near, .16, '#2c4a52' if snow else '#123a2a')
+        lawn(g, grass, 23)
+    near = {(x, y) for x, y in grass if depth(x, y) > -16}
+    for x, y in near:                                                      # (darker towards the wood)
+        g.p[y][x] = blend(g.p[y][x], col('#2c4a52' if snow else '#123a2a'), min(.3, max(0, (depth(x, y) + 16) / 20 * .3)))
     square = poly(PAVING)
     cobbles(g, square)
     ring = ell(MID[0], MID[1], 44, 25)                                           # round the middle, two paler rings
@@ -206,26 +373,40 @@ def land(snow):
     cobbles(g, ell(MID[0], MID[1], 30, 15), .4, grassy=False)
     for cx in (OX + 127, OX + 204):                                                        # a paler band from each door down the square
         cobbles(g, rect(cx - 5, 102, cx + 5, 104), .5, grassy=False)
-    way = rect(GATE[0], 318, GATE[1], 336)                                       # the way out, south
+    way = rect(GATE[0], PAVE[3], GATE[1], WALL_Y + 14)                           # the way out, south
     cobbles(g, way, .35)
+    trail = stroke([(WAY_X, WALL_Y + 12), (WAY_X - 2, WALL_Y + 36), (WAY_X + 1, H - 9)], 5.5) - way
+    if snow:                                                                     # (in winter: trodden snow)
+        for x, y in trail:
+            h = ((x * 73856093) ^ (y * 19349663)) & 1023
+            g.put(x, y, '#b9c4d6' if h < 160 else '#e6ecf5' if h > 960 else '#cdd6e4')
+    else:
+        path(g, trail, 9)
+    rnd = lcg(515)                                                               # weeds between the new stones
+    for _ in range(260):
+        x, y = int(next(rnd) * W), int(next(rnd) * H)
+        if (x, y) in square and not SQUARE[0] - 6 <= x <= SQUARE[2] + 6 and (x, y - 1) in square:
+            for dx, dy in ((0, 0), (-1, -1), (1, -1), (0, -1)):
+                g.put(x + dx, y + dy, ('#c9d3e2', '#f2f6fb') [dy] if snow else ('#3f8f42', '#5fb04e')[dy])
     if snow:                                                                     # snow blown onto the stones, thickest by the walls
         rnd = lcg(404)
         for x, y in sorted(square | way):
-            d = min(x - SQUARE[0], SQUARE[2] - x, y - SQUARE[1], 318 - y) if (x, y) in square else 3
+            d = min(x - PAVE[0], PAVE[2] - x, y - PAVE[1] if not TOP[0] <= x <= TOP[1] else y - 99, PAVE[3] - y) if (x, y) in square else 3
             if next(rnd) < (.5 if d < 2 else .2 if d < 5 else .03):
                 g.put(x, y, SNOW if d < 5 else SNOW_L)
+    free = {(x, y) for x, y in grass if (x, y) not in square and (x, y) not in trail and (x, y) not in way and depth(x, y) <= -2}
+    dress(g, snow, free)
     wall(g, snow)
-    for x, y, tall in BACK_FIRS:
-        im = fir(300 + x, tall, snow)
-        g.paste(im, x - im.w // 2, y - im.h)
+    for x, y, tall in BACK_FIRS:                                                 # (the firs behind the top row are props: scene)
+        cast(g, x + 2, y - 1, 7, 2.5, .22)
+    for name, (x, y), _ in woods():                                              # the wood's shade
+        if depth(x, y) < 8:
+            r = wood_pic(name, False).w * .38
+            cast(g, x + 2, y, r, r * .32, .25)
     for x, y, tall, _ in SIDE_FIRS:                                              # (the firs themselves are props: scene)
         cast(g, x + 2, y - 1, 9 if tall > 28 else 7, 3, .22)
-    for x, y, tall in FRONT_FIRS:
-        im = fir(700 + x, tall, snow)
-        front.paste(im, x - im.w // 2, y - im.h)
     cast(g, OX + 90, 208, 22, 5)
     cast(g, OX + 237, 210, 14, 3.5)
-    cast(g, OX + 184, 301, 5, 2)
     for i in range(2, len(HOUSES)):                                              # the side houses' shade on the stones
         (x, _, w, _), base = slot_box(i)
         darken(g, rect(x + 5, base, x + w - 1, base + 3), .22)
@@ -234,6 +415,12 @@ def land(snow):
     for x, y in BENCHES:
         cast(g, x + 9, y + 9, 9, 2.5)
     cast(g, MID[0] + 2, MID[1] + 3, MID_R[0] + 3, MID_R[1] + 1)
+    for x in range(W):                                                           # the rim: the page's tile goes on from it
+        for y in (0, H - 1):
+            g.p[y][x] = tile.p[y % 32][x % 32]
+    for y in range(H):
+        for x in (0, W - 1):
+            g.p[y][x] = tile.p[y % 32][x % 32]
     return g, front, tile
 
 
@@ -877,6 +1064,12 @@ def scene(snow):
     prop(f'tuft{tag}', tuft(snow), TUFT)
     for x, y in BENCHES:
         prop(f'bench{tag}', bench(snow), (x, y))
+    for name, (x, y), _ in woods():                      # the wood's trees and the things on the grass: all walked round
+        im = wood_pic(name, snow)
+        prop(f'wood-{name}{tag}', im, (x - im.w // 2, y - im.h + 1))
+    for x, y, tall in BACK_FIRS:                         # the firs behind the top row (one can go round the back of the houses)
+        im = fir(300 + x, tall, snow)
+        prop(f'backfir-{x}{tag}', im, (x - im.w // 2, y - im.h))
     if snow:
         places['advent'] = placed(ADVENT, tree())
         prop('snowman', snowman(), SNOWMAN)
@@ -890,7 +1083,8 @@ def scene(snow):
 def walk_rows():
     """Open ground: the square and the meadow round it. Closed: the houses, the firs' trunks, the south wall
     (but its gate), and the foot of everything that stands in the square."""
-    ground = poly(PAVING) | poly(MEADOW)
+    ground = poly(PAVING) | {(x, y) for y in range(H) for x in range(W) if depth(x, y) <= 0}
+    ground |= rect(GATE[0], PAVE[3], GATE[1], WALL_Y + 14)
     solid = set()
     for x0, y0, x1, y1 in FEET.values():
         solid |= rect(x0, y0, x1, y1)
@@ -900,10 +1094,13 @@ def walk_rows():
         solid |= rect(x + 2, base - 11, x + w - 3, base + 2)
     for x, y, _, _ in SIDE_FIRS:
         solid |= rect(x - 3, y - 3, x + 3, y)
+    for x, y, _ in BACK_FIRS:
+        solid |= rect(x - 3, y - 3, x + 3, y)
     for x, y in PLANTERS:
         solid |= rect(x - 9, y - 6, x + 9, y)
-    solid |= {(x, y) for x, y in rect(SQUARE[0] - 5, 317, SQUARE[2] + 4, 326) if not GATE[0] <= x <= GATE[1]}
-    fx0, fy0, fx1, fy1 = FLOOR
+    solid |= {(x, y) for x, y in rect(PAVE[0] - 5, WALL_Y - 5, PAVE[2] + 4, WALL_Y + 4) if not GATE[0] <= x <= GATE[1]}
+    solid |= wood_solid()
+    fx0, fy0, fx1, fy1 = 4, 4, W - 4, H - 6
     rows = []
     for cy in range(H // CELL):
         row = ''

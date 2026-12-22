@@ -21,12 +21,14 @@ import lamps
 import xmas
 import winter
 import boardlights
+import woodland
 from px import Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEAF_DD, LEAF_L, SAND, SAND_D, SAND_L, STEEL,
                    STEEL_D, STEEL_L, STONE, STONE_D, STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, barrel, bush,
                    cast, chest, crate, crop, crown, darken, dither, edge, ell, fit, flip, hero_sheet, lantern, lawn, log, outline,
                    over, paint, path, poly, rect, rock, shade, shadow, strip, stroke, trunk)
 from plaza import SNOW, SNOW_D, SNOW_L, fir, forest_tile, snowfield, snowman
+from world import wood_pic
 
 W, H = 400, 360
 VIEW = (124, 200)                      # what a screen shows of it at least: the Plaza's scale
@@ -89,7 +91,12 @@ SNOWMAN = (226, 300)
 # Trees on the banks nobody walks on: drawn into the ground. The far bank's firs (x, foot y, tall), then the sides'.
 BACK_FIRS = tuple((x, 44 + (i * 5) % 7, 28 + (i * 3) % 8) for i, x in enumerate(range(30, W - 22, 15)))
 SIDE_TREES = ((22, 92, 32), (26, 140, 29), (W - 22, 96, 31), (W - 26, 144, 33))
-FRONT_FIRS = tuple((x, 357 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)) if abs(x - 200) > 16)
+FRONT_FIRS = ()                        # (the bottom row went: the wood round the wide picture is there now)
+# The Lake as drawn here (400 x 360) is set in a wider picture, OX east and OY down (whole swim squares: the fish's
+# grid keeps its lines), with the grass and then the wood round it (woodland.py), to walk among, and out to the edge.
+OX, OY = 144, 40
+WW, WH = W + 2 * OX, H + OY + 44                  # 688 x 444
+OPEN = (92, 56, WW - 92, WH - 24, 30)             # the grass round the meadow: a box with round corners; past it the wood
 REEDS = ((52, 206, (9, 12, 8, 13, 10, 7)), (84, 222, (8, 11, 9, 12)), (40, 164, (10, 8, 12, 9, 11)), (146, 232, (7, 10, 8)),
          (246, 232, (8, 11, 9)), (318, 222, (9, 12, 10, 8, 11)), (350, 186, (11, 9, 12, 10)), (362, 140, (8, 11, 9)),
          (300, 58, (7, 9, 8, 10)), (96, 60, (8, 10, 7, 9)), (150, 54, (9, 7, 10)))
@@ -428,8 +435,6 @@ def land(snow):
         snowfield(g, meadow, 17)
     else:
         lawn(g, meadow, 31)
-    near = {(x, y) for x, y in meadow if any((x + dx, y + dy) not in meadow for dx, dy in ((-7, 0), (7, 0), (0, 7), (0, -7), (-5, -5), (5, -5), (-5, 5), (5, 5)))}
-    darken(g, near, .16, '#2c4a52' if snow else '#123a2a')
 
     water = lake_set()
     out = spread(water, 4)
@@ -558,14 +563,9 @@ def land(snow):
     else:
         path(g, way, 12)
 
-    # the far bank's firs, the trees down the sides: nobody walks there
-    for x, y, tall in BACK_FIRS:
-        im = fir(300 + x, tall, snow)
-        g.paste(im, x - im.w // 2, y - im.h)
-    for i, (x, y, tall) in enumerate(SIDE_TREES):
-        im = fir(500 + x + y, tall, snow) if i % 3 != 1 else round_tree(i % 6, snow)
+    # (the far bank's firs and the trees down the sides are props, walked round: `bank_trees`; here their shade)
+    for x, y, tall in BACK_FIRS + SIDE_TREES:
         cast(g, x + 2, y - 1, 9, 3, .22)
-        g.paste(im, x - im.w // 2, y - im.h)
     for x, y, tall in FRONT_FIRS:
         im = fir(700 + x, tall, snow)
         front.paste(im, x - im.w // 2, y - im.h)
@@ -900,6 +900,8 @@ def scene(snow, ground):
     for name, at in CRATES:
         prop(name, cold(crate() if name == 'crate' else barrel()), at)
     prop('log', cold(log()), LOG)
+    for sprite, im, at in bank_trees(snow):
+        props.append({'sprite': sprite, 'img': im, 'at': at, 'size': (im.w, im.h), 'base': at[1] + im.h - 1})
     if snow:
         props.append({'sprite': 'snowman', 'img': snowman(), 'at': SNOWMAN, 'size': (snowman().w, snowman().h), 'base': SNOWMAN[1] + snowman().h - 1})
     # lamp posts along the paths, lit at night (tools/art/lamps.py); the snowman's corner kept free in summer too
@@ -1065,7 +1067,8 @@ def compose(ground, front, places, props, hero, shade_):
     """The whole scene to look at: a character at the start and one fishing at the pier's end."""
     out = ground.copy()
     todo = [(p['base'], i, p['img'], p['at'], p.get('frames', 1)) for i, p in enumerate(list(places.values()) + list(props))]
-    todo.append((SPAWN[1], len(todo), crop(hero, 0, 0, 15, 21), (SPAWN[0] - 8, SPAWN[1] - 21), 'hero'))
+    hx_, hy_ = SPAWN[0] + OX, SPAWN[1] + OY
+    todo.append((hy_, len(todo), crop(hero, 0, 0, 15, 21), (hx_ - 8, hy_ - 21), 'hero'))
     sx, sy = places['rod']['spot']
     todo.append((sy, len(todo), crop(hero, 0, 22, 15, 43), (sx - 8, sy - 21), 'hero'))
     for _, _, img, at, frames in sorted(todo, key=lambda t: t[:2]):
@@ -1076,6 +1079,137 @@ def compose(ground, front, places, props, hero, shade_):
         out.paste(img, at[0], at[1])
     out.paste(front)
     return out
+
+
+DEPTH = woodland.depth_fn(OPEN, 6)
+
+
+def _kept():
+    return {(x + OX, y + OY) for x, y in poly(MEADOW)}
+
+
+def _trail():
+    """The path on from the way out, down through the wood to the picture's foot (in the wide picture)."""
+    return stroke([(200 + OX, 334 + OY), (198 + OX, 362 + OY), (201 + OX, WH - 9)], 9) - _kept()
+
+
+_WOOD = []
+
+
+def wood():
+    """The wood round the Lake: [(name, (x, y) its foot)], in the wide picture (made once)."""
+    if _WOOD:
+        return _WOOD
+    kept, trail = _kept(), _trail()
+    keep = {(x + dx, y + dy) for x, y in kept for dx, dy in ((0, 0),) }
+
+    def off(x, y, name, im):
+        near = ((0, 0), (-6, 0), (6, 0), (0, 4)) if y < 60 + OY else ((0, 0), (-12, 0), (12, 0), (0, -8), (0, 9), (-9, 6), (9, 6), (-9, -6), (9, -6))
+        if any((x + dx, y + dy) in keep for dx, dy in near):
+            return True
+        if abs(x - 200 - OX) < (18 if DEPTH(x, y) > 0 else 13) and y > 330 + OY:     # (the path goes out between them)
+            return True
+        if y > 60 + OY and woodland.trunk(name, im.h) and any((x, y - k) in keep for k in (im.h // 2, im.h * 3 // 4, im.h - 4)):
+            return True                                                    # (no crown over the shore, hiding who walks there)
+        return False
+    stood = [(x + OX, y + OY, 14, tall, 6) for x, y, tall in BACK_FIRS + SIDE_TREES] + [(x + OX, y + OY, 20, 30, 8) for x, y, _ in SHORE_TREES]
+    _WOOD.extend(woodland.plant(WW, WH, DEPTH, off, [], stood, close=lambda x, y: y < 76 + OY))     # (close behind the far bank)
+    return _WOOD
+
+
+def behind(y):
+    """(Every tree of the wood is a prop: one can walk all round the Lake, up to where the wood gets too thick.)"""
+    return False
+
+
+def bank_trees(snow):
+    """The far bank's firs and the trees down the sides, as props (in the Lake's own numbers): [(sprite, picture, at)]."""
+    tag = '-winter' if snow else ''
+    out = []
+    for x, y, tall in BACK_FIRS:
+        im = fir(300 + x, tall, snow)
+        out.append((f'tree-bank-{x}{tag}', im, (x - im.w // 2, y - im.h)))
+    for i, (x, y, tall) in enumerate(SIDE_TREES):
+        im = fir(500 + x + y, tall, snow) if i % 3 != 1 else round_tree(i % 6, snow)
+        out.append((f'tree-side-{i}{tag}', im, (x - im.w // 2, y - im.h)))
+    return out
+
+
+def widen(ground, front, tile, snow):
+    """The Lake's picture set in the wide one, with the grass, the wood's floor, the path on south and the wood's
+    trees that nobody walks round (the others are props: `wide_props`)."""
+    kept, trail = _kept(), _trail()
+    g, f = Img(WW, WH), Img(WW, WH)
+    grass = woodland.floor(g, DEPTH, lambda x, y: (x, y) in kept, snow, 31)
+    for x, y in kept:
+        g.p[y][x] = ground.p[y - OY][x - OX]
+        f.p[y][x] = front.p[y - OY][x - OX]
+    if snow:
+        trodden = Img(WW, WH)
+        path(trodden, trail, 12)
+        trodden = winter.recolour(trodden, grass=False, leaves=False, water=False)
+        for x, y in trail:
+            g.p[y][x] = trodden.p[y][x]
+    else:
+        path(g, trail, 12)
+    woodland.dress(g, {p for p in grass if p not in trail and DEPTH(*p) <= -2}, snow)
+    trees = wood()
+    woodland.shade(g, [t for t in trees if not behind(t[1][1])], DEPTH)
+
+    for x in range(WW):                                                     # the rim: the page's tile goes on from it
+        for y in (0, WH - 1):
+            g.p[y][x] = tile.p[y % 32][x % 32]
+            f.p[y][x] = (0, 0, 0, 0)
+    for y in range(WH):
+        for x in (0, WW - 1):
+            g.p[y][x] = tile.p[y % 32][x % 32]
+            f.p[y][x] = (0, 0, 0, 0)
+    return g, f
+
+
+def moved(p):
+    """A place or a prop, moved into the wide picture."""
+    q = dict(p)
+    q['at'] = (p['at'][0] + OX, p['at'][1] + OY)
+    q['base'] = p['base'] + OY
+    for k in ('spot', 'label'):
+        if k in p:
+            q[k] = (p[k][0] + OX, p[k][1] + OY)
+    if p.get('spots'):
+        q['spots'] = [(x + OX, y + OY) for x, y in p['spots']]
+    return q
+
+
+def wide_props(snow):
+    tag = '-winter' if snow else ''
+    out = []
+    for name, (x, y) in wood():
+        if behind(y):
+            continue
+        im = wood_pic(name, snow)
+        out.append({'sprite': f'wood-{name}{tag}', 'img': im, 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y})
+    return out
+
+
+def wide_rows(props):
+    """The walking grid of the wide picture: the Lake's own shore and pier (and its meadow's edge, below the far bank's
+    line), and the grass round it; not the feet of what stands."""
+    meadow = poly(MEADOW)
+    wet = set(spread(lake_set(), 5))
+    ground = {(x + OX, y + OY) for x, y in meadow - wet} | {(x + OX, y + OY) for x, y in deck()}
+    kept = _kept()
+    ground |= {(x, y) for y in range(WH) for x in range(WW) if (x, y) not in kept and DEPTH(x, y) <= 0}
+    solid = {(x + OX, y + OY) for x, y in solid_feet(props)} | woodland.feet([t for t in wood() if not behind(t[1][1])])
+    rows = []
+    for cy in range(WH // CELL):
+        row = ''
+        for cx in range(WW // CELL):
+            x0, y0 = cx * CELL, cy * CELL
+            box = rect(x0 - 2, y0, x0 + CELL + 1, y0 + CELL - 1)
+            ok = 4 <= x0 - 2 and x0 + CELL + 1 < WW - 4 and y0 + CELL - 1 < WH - 4 and box <= ground and not (box & solid)
+            row += '1' if ok else '0'
+        rows.append(row)
+    return rows
 
 
 def build(root, sheets):
@@ -1096,13 +1230,17 @@ def build(root, sheets):
         for x, y in rim:
             if ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]:
                 sys.exit(f'lake: something reaches the edge of the world at ({x}, {y})')
-        season_rows = walk_rows(props)
+        check_layout(walk_rows(props), places, front)          # (the Lake's own checks, in its own numbers)
+        season_rows = wide_rows(props)
         if snow:                                    # (Christmas lights: after the shadows and the walking, in nobody's way)
             props += xmas.eaves(places, {'fishshop': [(1, 46, 12)]})
         if rows is not None and season_rows != rows:
             sys.exit('lake: the two seasons must leave the same ground to walk on')
         rows = season_rows
-        reached = check_layout(rows, places, front)
+        ground, front = widen(ground, front, tile, snow)
+        places = {k: moved(v) for k, v in places.items()}
+        props = [moved(p) for p in props] + wide_props(snow)
+        reached = sum(r.count('1') for r in rows)
         wanted[f'ground{tag}.png'], wanted[f'front{tag}.png'], wanted[f'tile{tag}.png'] = ground, front, tile
         for kind in RODS:
             if kind != 'wooden':
@@ -1121,9 +1259,10 @@ def build(root, sheets):
         if name.endswith('.png') and name not in wanted:
             os.remove(os.path.join(out_dir, name))
 
-    lines = ['    "dir": "lake"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "view": {_flat(list(VIEW))}',
-             f'    "spawn": {_flat(list(SPAWN))}', f'    "cell": {CELL}',
-             f'    "life": {{ "pads": {_flat([[x, y] for x, y, _ in FROG_PADS])}, "cell": {SWIM_CELL}, "swim": {_flat(swim_cells())} }}',
+    core = [CORE[0] + OX, CORE[1] + OY, CORE[2] + OX, CORE[3] + OY]
+    lines = ['    "dir": "lake"', f'    "size": {_flat([WW, WH])}', f'    "core": {_flat(core)}', f'    "view": {_flat(list(VIEW))}',
+             f'    "spawn": {_flat([SPAWN[0] + OX, SPAWN[1] + OY])}', f'    "cell": {CELL}',
+             f'    "life": {{ "pads": {_flat([[x + OX, y + OY] for x, y, _ in FROG_PADS])}, "cell": {SWIM_CELL}, "swim": {_flat([[x + OX, y + OY] for x, y in swim_cells()])} }}',
              '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]']
     parts = []
     for sid, s in seasons.items():
@@ -1137,7 +1276,7 @@ def build(root, sheets):
 
     names = sorted({n[:-4] for n in wanted if not n.startswith(('ground', 'front', 'tile', 'tree-'))})
     sheet([wanted[f'{n}.png'] for n in names], 6, pad=4, bg=GRASS, labels=[n[:12] for n in names]).save(os.path.join(sheets, 'lake-things.png'), 3)
-    return f'lake {W}x{H}: {len(seasons["normal"]["places"])} places, {len(seasons)} seasons, {reached} open squares'
+    return f'lake {WW}x{WH}: {len(seasons["normal"]["places"])} places, {len(seasons)} seasons, {reached} open squares'
 
 
 if __name__ == '__main__':

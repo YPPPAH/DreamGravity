@@ -88,9 +88,6 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
     color: #ffe07a; font-family: var(--pixel); font-size: 14px; text-shadow: 0 1px 0 #000; animation: purse-float 1.9s ease-out forwards; }
 .purse-float--spent { background: linear-gradient(#3a1616, #240c0c); border-color: #d0503c; box-shadow: 0 2px 0 #0d0f1f, 0 0 12px rgba(230, 80, 60, .45); color: #ff9a86; }
 .purse-float .ico, .purse-float .dust-ico { height: 16px; width: auto; }
-/* the one before, when the next of the same money comes in its place (js/ui/purse.js): out fast */
-.purse-float.purse-float--old { animation: purse-out .18s linear forwards; }
-@keyframes purse-out { to { opacity: 0; transform: translate(-50%, 10px); } }
 .purse-float .dust-ico { width: 14px; height: 14px; }
 @keyframes purse-float { 0% { opacity: 0; transform: translate(-50%, -8px) scale(.8); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 22% { transform: translate(-50%, 0) scale(1); }
     70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 14px); } }
