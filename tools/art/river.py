@@ -22,6 +22,7 @@ import sys
 
 import winter
 import boardlights
+import woodland
 from px import Img, blend, col, lcg, sheet
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEAF_DD, LEAF_L, SAND, SAND_D, SAND_L, STONE,
                    STEEL_D, STEEL_L, STONE_D, STONE_DD, STONE_L, WATER, WATER_D, WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, bush, cast, chest,
@@ -29,6 +30,7 @@ from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, GRASS, LEAF, LEAF_D, LEA
                    shade, shadow, strip, stroke)
 from plaza import SNOW_D, SNOW_L, fir, forest_tile, snowfield
 from lake import RODS, depth, fishboard, fishlog, reeds, round_tree, spread
+from world import wood_pic
 import lamps
 import xmas
 import river_props as rp
@@ -83,7 +85,12 @@ REED_BEDS = ((262, 560, (9, 12, 8, 11)), (268, 640, (8, 10, 12)), (250, 330, (10
              (270, 120, (9, 12, 10)), (332, 520, (10, 8, 12)), (346, 740, (8, 11, 9)))
 BANK_ROCKS = ((262, 470, 1), (342, 360, 2), (342, 470, 3), (258, 600, 4))
 FLOWERS = ('#ff6a7a', '#ffd34d', '#ffffff', '#c58aff', '#ff9a3c')
-FRONT_FIRS = tuple((x, H - 1 - (i % 2) * 2, 26 + (i * 5) % 5) for i, x in enumerate(range(22, W - 18, 17)) if not 96 <= x <= 150 and not 270 <= x <= 344)
+FRONT_FIRS = ()                         # (the bottom row went: the wood round the wide picture is there now)
+# The River as drawn here (640 x 800) is set in a wider picture, OX east and OY down (whole tiles), the river running on
+# off its top and its foot, the grass and the wood (woodland.py) round the land, to walk among and out to the edge.
+OX, OY = 96, 32
+WW, WH = W + 2 * OX, H + 2 * OY                   # 832 x 864
+OPEN = (54, 36, WW - 54, WH - 26, 30)             # the grass round the land: west open, east the woods' floor, the trees close
 
 
 # ------------------------------------------------------------------ the shapes
@@ -279,8 +286,6 @@ def land(snow):
             v = next(rnd)
             if v < .025:
                 g.put(x, y, '#b8862f' if v < .012 else '#8a5a2a')
-    near = {(x, y) for x, y in meadow if any((x + dx, y + dy) not in meadow for dx, dy in ((-7, 0), (7, 0), (0, 7), (0, -7), (-5, -5), (5, -5), (-5, 5), (5, 5)))}
-    darken(g, near, .16, '#2c4a52' if snow else '#123a2a')
 
     water = water_set()
     out = spread(water, 4)
@@ -985,8 +990,10 @@ def compose(ground, front, places, props, hero, shade_):
     """The whole scene to look at, with a character at the start."""
     out = ground.copy()
     todo = [(p['base'], i, p['img'], p['at'], p.get('frames', 1)) for i, p in enumerate(list(places.values()) + list(props))]
-    todo.append((SPAWN[1], len(todo), crop(hero, 0, 0, 15, 21), (SPAWN[0] - 8, SPAWN[1] - 21), 'hero'))
+    hx_, hy_ = SPAWN[0] + OX, SPAWN[1] + OY
+    todo.append((hy_, len(todo), crop(hero, 0, 0, 15, 21), (hx_ - 8, hy_ - 21), 'hero'))
     sx, sy = stone_spots()[2]
+    sx, sy = sx + OX, sy + OY
     todo.append((sy + 4, len(todo), crop(hero, 0, 0, 15, 21), (sx - 8, sy + 4 - 21), 'hero'))
     for _, _, img, at, frames in sorted(todo, key=lambda t: t[:2]):
         if frames == 'hero':
@@ -1156,12 +1163,146 @@ def dig_spots(rows, seen, things=()):
 def write_spots(root, rows, seen, things=()):
     """js/data/river-spots.js: the few spots the rules need (js/game/fishing.js, js/game/river.js), apart from the
     big scene file: where the fish run may be, and the places a Treasure Map may mark."""
-    runs = [[round(mid_x(y)), y] for y in RUN_YS]
-    digs = [list(p) for p in dig_spots(rows, seen, things)]
+    runs = [[round(mid_x(y)) + OX, y + OY] for y in RUN_YS]
+    digs = [[x + OX, y + OY] for x, y in dig_spots(rows, seen, things)]
     with open(os.path.join(root, 'js', 'data', 'river-spots.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('// Written by tools/art/river.py: do not edit. The River\'s spots the rules use (art pixels): where the fish run\n'
                 '// may be (T.fishing.river.run), and where a Treasure Map may mark the woods for digging.\n'
                 f'export const RIVER_SPOTS = {{ "runs": {_flat(runs)}, "digs": {_flat(digs)} }};\n')
+
+
+DEPTH = woodland.depth_fn(OPEN, 8)
+
+
+def _kept():
+    """The River's own picture, kept as drawn: its land and its water (in the wide picture's numbers)."""
+    return {(x + OX, y + OY) for x, y in poly(LAND) | set(water_set()) if 0 <= x < W and 0 <= y < H}
+
+
+def river_at(x, y):
+    """How far (x, y) of the wide picture is from the river's water, across (negative: in it)."""
+    return abs(x - OX + .5 - mid_x(y - OY)) - half_at(y - OY)
+
+
+def _trail():
+    return stroke([(122 + OX, 786 + OY), (121 + OX, 812 + OY), (123 + OX, WH - 9)], 8) - _kept()
+
+
+_WOOD = []
+
+
+def wood():
+    """The wood round the River: [(name, (x, y) its foot)], in the wide picture (made once). Every one is a prop."""
+    if _WOOD:
+        return _WOOD
+    kept = _kept()
+
+    def off(x, y, name, im):
+        if any((x + dx, y + dy) in kept for dx, dy in ((0, 0), (-12, 0), (12, 0), (0, -8), (0, 9), (-9, 6), (9, 6), (-9, -6), (9, -6))):
+            return True
+        if river_at(x, y) < 14 + im.w / 2:                                  # (the river runs on, clear, off both ends)
+            return True
+        if abs(x - 122 - OX) < (18 if DEPTH(x, y) > 0 else 13) and y > 780 + OY:     # (the path goes out between them)
+            return True
+        if woodland.trunk(name, im.h) and any((x, y - k) in kept for k in (im.h // 2, im.h * 3 // 4)) and y > 40 + OY:
+            return True                                                    # (no crown over the land, hiding who walks there)
+        return False
+    _WOOD.extend(woodland.plant(WW, WH, DEPTH, off, [], close=lambda x, y: is_east(x - OX - 20, y - OY)))      # (east: the woods go on)
+    return _WOOD
+
+
+def widen(ground, front, tile, snow):
+    """The River's picture set in the wide one: the river on off the top and the foot, the grass, the wood's floor,
+    the path on south. (The wood's trees are props: `wide_props`.)"""
+    kept, trail = _kept(), _trail()
+    g, f = Img(WW, WH), Img(WW, WH)
+    grass = woodland.floor(g, DEPTH, lambda x, y: (x, y) in kept, snow, 41)
+    if not snow:                                                            # east of the river, the woods' floor as in the woods
+        floor = sorted(p for p in grass if is_east(p[0] - OX - 20, p[1] - OY))
+        darken(g, set(floor), .14, '#123a2a')
+        rnd = lcg(12)
+        for x, y in floor:
+            v = next(rnd)
+            if v < .025:
+                g.put(x, y, '#b8862f' if v < .012 else '#8a5a2a')
+    for x, y in kept:
+        if 0 <= x < WW and 0 <= y < WH:
+            g.p[y][x] = ground.p[y - OY][x - OX]
+            f.p[y][x] = front.p[y - OY][x - OX]
+    # the river past the old picture's ends: its water and banks, the rows just inside mirrored (so the join is not seen)
+    for y in list(range(0, OY + 24)) + list(range(OY + H - 16, WH)):
+        yo = y - OY
+        src = 48 - yo if yo < 24 else 2 * (H - 17) - yo
+        for x in range(WW):
+            if river_at(x, y) > 2.5:
+                continue
+            xs = round(x - OX - mid_x(yo) + mid_x(src))
+            if 0 <= xs < W:
+                g.p[y][x] = ground.p[src][xs]
+    if snow:
+        trodden = Img(WW, WH)
+        path(trodden, trail, 14)
+        trodden = winter.recolour(trodden, grass=False, leaves=False, water=False)
+        for x, y in trail:
+            g.p[y][x] = trodden.p[y][x]
+    else:
+        path(g, trail, 14)
+    woodland.dress(g, {p for p in grass if p not in trail and DEPTH(*p) <= -2 and river_at(*p) > 8}, snow)
+    woodland.shade(g, wood(), DEPTH)
+    for x in range(WW):                                                     # the rim: the page's tile (but the river)
+        for y in (0, WH - 1):
+            if river_at(x, y) > 7:
+                g.p[y][x] = tile.p[y % 32][x % 32]
+            f.p[y][x] = (0, 0, 0, 0)
+    for y in range(WH):
+        for x in (0, WW - 1):
+            g.p[y][x] = tile.p[y % 32][x % 32]
+            f.p[y][x] = (0, 0, 0, 0)
+    return g, f
+
+
+def moved(p):
+    """A place or a prop, moved into the wide picture."""
+    q = dict(p)
+    q['at'] = (p['at'][0] + OX, p['at'][1] + OY)
+    q['base'] = p['base'] + OY
+    for k in ('spot', 'label'):
+        if k in p:
+            q[k] = (p[k][0] + OX, p[k][1] + OY)
+    if p.get('spots'):
+        q['spots'] = [(x + OX, y + OY) for x, y in p['spots']]
+    return q
+
+
+def wide_props(snow):
+    tag = '-winter' if snow else ''
+    out = []
+    for name, (x, y) in wood():
+        im = wood_pic(name, snow)
+        out.append({'sprite': f'wood-{name}{tag}', 'img': im, 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y})
+    return out
+
+
+def wide_rows(places, props):
+    """The walking grid of the wide picture: the River's own land (out to its edge) and the grass round it; not the
+    water, the fence or the feet of what stands."""
+    wet = set(spread(water_set(), 4))
+    fence = {(x + dx, y + dy) for x, y in fence_line() for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    own = ((poly(LAND) - wet) | ford()) - fence
+    ground = {(x + OX, y + OY) for x, y in own}
+    kept = _kept()
+    ground |= {(x, y) for y in range(WH) for x in range(WW) if (x, y) not in kept and DEPTH(x, y) <= 0 and river_at(x, y) > 6}
+    solid = {(x + OX, y + OY) for x, y in solid_feet(places, props)} | woodland.feet(wood())
+    rows = []
+    for cy in range(WH // CELL):
+        row = ''
+        for cx in range(WW // CELL):
+            x0, y0 = cx * CELL, cy * CELL
+            box = rect(x0 - 2, y0, x0 + CELL + 1, y0 + CELL - 1)
+            ok = 4 <= x0 - 2 and x0 + CELL + 1 < WW - 4 and 4 <= y0 and y0 + CELL - 1 < WH - 4 and box <= ground and not (box & solid)
+            row += '1' if ok else '0'
+        rows.append(row)
+    return rows
 
 
 def build(root, sheets):
@@ -1169,7 +1310,7 @@ def build(root, sheets):
     out_dir = os.path.join(root, 'assets', 'river')
     os.makedirs(out_dir, exist_ok=True)
     hero, shade_ = hero_sheet('teal'), shadow()
-    wanted, seasons, seen, rows = {}, {}, None, None
+    wanted, seasons, seen, rows, wide_walk = {}, {}, None, None, None
     for sid, snow in (('normal', False), ('winter', True)):
         tag = '-winter' if snow else ''
         ground, front, tile, way = land(snow)
@@ -1183,12 +1324,21 @@ def build(root, sheets):
             if (x, y) not in wet and (ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]):
                 sys.exit(f'river: something reaches the edge of the world at ({x}, {y})')
         season_rows = walk_rows(places, props)
+        wide = wide_rows(places, props)
         if snow:                                    # (Christmas lights: after the shadows and the walking, in nobody's way)
             props += xmas.eaves(places, {'mill': [(13, 67, 27)], 'workshop': [(2, 37, 7)], 'otters': [(3, 35, 20)], 'hut': [(3, 41, 23)], 'shed': [(2, 47, 16)]})
         if rows is not None and season_rows != rows:
             sys.exit('river: the two seasons must leave the same ground to walk on')
         rows = season_rows
-        seen = check_layout(rows, places, front)
+        seen = check_layout(rows, places, front)                # (the River's own checks, in its own numbers)
+        if not snow:
+            things_old = list(places.values()) + list(props)
+        if wide_walk is not None and wide != wide_walk:
+            sys.exit('river: the two seasons must leave the same ground to walk on (in the wide picture)')
+        wide_walk = wide
+        ground, front = widen(ground, front, tile, snow)
+        places = {k: moved(v) for k, v in places.items()}
+        props = [moved(p) for p in props] + wide_props(snow)
         wanted[f'ground{tag}.png'], wanted[f'front{tag}.png'], wanted[f'tile{tag}.png'] = ground, front, tile
         for p in list(places.values()) + props:
             wanted[f'{p["sprite"]}.png'] = p['img']
@@ -1203,15 +1353,16 @@ def build(root, sheets):
         if name.endswith('.png') and name not in wanted:
             os.remove(os.path.join(out_dir, name))
 
-    bank = [c for c in bank_cells(rows) if (c[0] // CELL, c[1] // CELL) in seen]
+    bank = [[c[0] + OX, c[1] + OY, *c[2:]] for c in bank_cells(rows) if (c[0] // CELL, c[1] // CELL) in seen]
     # the current's lanes (js/ui/riverlife.js): points down the water every FLOW_STEP pixels, across it from bank to bank
-    flow = [[[round(mid_x(y) + k * half_at(y) * .82), y] for y in range(-FLOW_STEP, H + FLOW_STEP + 1, FLOW_STEP)] for k in (-.62, -.32, 0, .32, .62)]
-    lines = ['    "dir": "river"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "view": {_flat(list(VIEW))}',
-             f'    "spawn": {_flat(list(SPAWN))}', f'    "cell": {CELL}',
+    flow = [[[round(mid_x(y) + k * half_at(y) * .82) + OX, y + OY] for y in range(-OY - FLOW_STEP, H + OY + FLOW_STEP + 1, FLOW_STEP)] for k in (-.62, -.32, 0, .32, .62)]
+    pool = [POOL[0] + OX, POOL[1] + OY, POOL[2], POOL[3]]
+    lines = ['    "dir": "river"', f'    "size": {_flat([WW, WH])}', f'    "core": {_flat([CORE[0] + OX, CORE[1] + OY, CORE[2] + OX, CORE[3] + OY])}', f'    "view": {_flat(list(VIEW))}',
+             f'    "spawn": {_flat([SPAWN[0] + OX, SPAWN[1] + OY])}', f'    "cell": {CELL}',
              f'    "bank": {_flat(bank)}',
-             f'    "flow": {{ "step": {FLOW_STEP}, "lanes": {_flat(flow)}, "pool": {_flat(list(POOL))}, "stones": {_flat([list(p) for p in stone_spots()])}, '
-             f'"wheel": {_flat([WHEEL_AT[0] + WHEEL // 2, WHEEL_AT[1] + WHEEL - SUNK + 1])} }}',
-             '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]']
+             f'    "flow": {{ "step": {FLOW_STEP}, "lanes": {_flat(flow)}, "pool": {_flat(pool)}, "stones": {_flat([[x + OX, y + OY] for x, y in stone_spots()])}, '
+             f'"wheel": {_flat([WHEEL_AT[0] + WHEEL // 2 + OX, WHEEL_AT[1] + WHEEL - SUNK + 1 + OY])} }}',
+             '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in wide_walk) + '\n    ]']
     parts = []
     for sid, s in seasons.items():
         inner = [f'            "ground": {json.dumps(s["ground"])}', f'            "front": {json.dumps(s["front"])}', f'            "tile": {json.dumps(s["tile"])}',
@@ -1221,8 +1372,8 @@ def build(root, sheets):
     lines.append('    "seasons": {\n' + ',\n'.join(parts) + '\n    }')
     with open(os.path.join(root, 'js', 'data', 'river.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const RIVER = {\n' + ',\n'.join(lines) + '\n};\n')
-    write_spots(root, rows, seen, list(seasons['normal']['places'].values()) + seasons['normal']['props'])
-    return f'river {W}x{H}: {len(seasons["normal"]["places"])} places, {len(seasons["normal"]["props"])} props, {len(seen)} open squares, {len(bank)} bank squares'
+    write_spots(root, rows, seen, things_old)
+    return f'river {WW}x{WH}: {len(seasons["normal"]["places"])} places, {len(seasons["normal"]["props"])} props, {len(seen)} open squares, {len(bank)} bank squares'
 
 
 if __name__ == '__main__':
