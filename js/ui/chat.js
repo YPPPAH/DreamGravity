@@ -132,13 +132,15 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
             put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : ' found ',
                 pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), 'all', !mine);      // (to every tab: People and Drops alike)
         },
-        /** This player's finds (a shake's, when the settings send them here): "You found" and each by name, in its rarity's colour. */
-        found(cards) {
+        /** This player's finds (a shake's, when the settings send them here; the mine's always): "You found" and each by
+         *  name, in its rarity's colour (`count`: x2 after it), then `more` (coins, a pack: already made parts). */
+        found(cards, more = []) {
             const named = cards.filter((c) => CARDS[c.id]);
-            if (!named.length) return;
+            if (!named.length && !more.length) return;
             put(h('p', { class: 'chat-line is-drop' }, 'You found ', ...named.flatMap((c, i) => [i ? ', ' : null,
                 pix(`assets/art/${c.id}.png`, '', 'chat-pic'), ' ',
-                h('b', { class: 'chat-find', style: { color: RARITY[CARDS[c.id].rarity]?.colors?.tag || 'inherit' }, title: RARITY[CARDS[c.id].rarity]?.name || '' }, CARDS[c.id].name)])), true, true);
+                h('b', { class: 'chat-find', style: { color: RARITY[CARDS[c.id].rarity]?.colors?.tag || 'inherit' }, title: RARITY[CARDS[c.id].rarity]?.name || '' }, CARDS[c.id].name),
+                c.count > 1 ? ` x${c.count}` : null]), ...more.flatMap((m, i) => [named.length || i ? ', ' : null, m])), true, true);
         },
         refresh,
     };

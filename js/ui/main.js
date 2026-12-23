@@ -564,7 +564,7 @@ function start(save, backend) {
         onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); }, onOpen: () => inbox.close() });
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
-    ui.chatFound = (cards) => chat.found(cards);
+    ui.chatFound = (cards, more) => chat.found(cards, more);
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save, now()).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby, looks });

@@ -9,7 +9,6 @@
 // - The mine is dark: the light is round the hero.
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
-import { CARDS } from '../data/cards.js';
 import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, miningInfo, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
 import { h, pix, icon, num, duration } from './dom.js';
 import { now, dateKey } from './platform.js';
@@ -226,18 +225,21 @@ export function createMine({ ui, store, world, lobby }) {
         if (waiting.size && here) sendTimer = setTimeout(send, 500);
         return null;
     }
+    /** What the cells broke gave: told in the chat's Drops, one line for all of them (no bubble over the rock). */
     function showFinds(res) {
+        const count = {};
+        let coins = 0;
+        const packs = {};
         for (const f of res.finds || []) {
-            if (f.day !== day) continue;
-            const [cx, cy] = cellXY(f.cell);
-            const parts = [];
-            const count = {};
             for (const c of f.cards) count[c.id] = (count[c.id] || 0) + 1;
-            for (const [id, n] of Object.entries(count)) parts.push(h('span', { title: CARDS[id]?.name }, pix(`assets/art/${id}.png`, CARDS[id]?.name || id, 'loot-art'), ` ${n > 1 ? `${n} ` : ''}${CARDS[id]?.name || id}`));
-            if (f.coins) parts.push(h('span', null, icon('coin', ''), ` ${num(f.coins)}`));
-            for (const [pack] of Object.entries(f.packs || {})) parts.push(h('span', null, `${T.packs[pack]?.name || pack}!`));
-            if (parts.length) world().bubble([cx * CELL + 8, cy * CELL - 2], parts);
+            coins += f.coins || 0;
+            for (const [pack, n] of Object.entries(f.packs || {})) packs[pack] = (packs[pack] || 0) + n;
         }
+        const more = [];
+        if (coins) more.push(h('span', null, icon('coin', ''), ` ${num(coins)} coins`));
+        for (const [pack, n] of Object.entries(packs)) more.push(h('b', null, `${n > 1 ? `${n} ` : ''}${T.packs[pack]?.name || pack}`));
+        const cards = Object.entries(count).map(([id, n]) => ({ id, count: n }));
+        if (cards.length || more.length) ui.chatFound?.(cards, more);
         if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
         drawHud();
     }
