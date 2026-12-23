@@ -45,6 +45,13 @@ export function createMine({ ui, store, world, lobby }) {
         pen.clearRect(0, 0, canvas.width, canvas.height);
         for (let i = 0; i < COLS * ROWS; i++) cellDraw(i);
     }
+    /** The rules see the change at once; the picture is drawn again once a frame at most (looks, other players' hits
+     *  and answers can come together: the whole mine takes ~20 ms to draw). */
+    let drawPending = 0;
+    function drawSoon() {
+        if (lay) reached = reachedFloor(lay, hits);
+        if (!drawPending) drawPending = requestAnimationFrame(() => { drawPending = 0; draw(); });
+    }
     /** Draws a few cells again (one hit: its cracks), not the whole mine. */
     function redraw(cells) {
         if (!pen || !lay || !tiles?.complete) return;
@@ -214,6 +221,7 @@ export function createMine({ ui, store, world, lobby }) {
         const list = [...waiting].slice(0, 60);
         for (const [i, n] of list) { flying.set(i, (flying.get(i) || 0) + n); waiting.delete(i); }
         const sentDay = day;
+        sendNo++;
         sending = (async () => {
             let r = null;
             try { [r] = await store.request([{ type: 'mineHit', hits: list }]); } catch { r = { error: 'The server could not be reached.' } }
@@ -279,18 +287,25 @@ export function createMine({ ui, store, world, lobby }) {
         const cards = Object.entries(count).map(([id, n]) => ({ id, count: n }));
         if (cards.length || more.length) ui.chatFound?.(cards, more);
     }
+    let sendNo = 0;                         // (sendings started: a look answered across one is not used)
     async function look() {
         clearTimeout(lookTimer);
         if (!here) return;
         lookTimer = setTimeout(look, LOOK_MS);
+        const asked = sendNo, busy = !!sending;
         let r = null;
         try { [r] = await store.look([{ type: 'mineLook' }]); } catch { return; }
         const res = r?.result;
         if (!res || !here) return;
         if (res.day !== day) { newDay(res.day); return; }
+        // (asked while hits were on their way: the server may have counted them already while they are still counted as
+        // `flying` here, twice; the sending looks again when it is answered)
+        if (busy || sending || asked !== sendNo) return;
         told.clear();
         for (const [i, n] of res.cells) told.set(i, n);
-        draw();
+        drawSoon();
+        // (a cell told as broken that the server did not break after all: its finds are told again when it really does)
+        for (const i of shown) if (!floorAt(lay, hits, i)) shown.delete(i);
     }
     function newDay(d) {
         if (day && d !== day) ui.toast('A new mine has opened: everything is different down here today.');
@@ -357,8 +372,7 @@ export function createMine({ ui, store, world, lobby }) {
         follow();
         stopBeat = every(() => { follow(); });
         drawHud();
-        look();
-        send();                             // (the finds of cells others broke since: taken on the way in)
+        send();                             // (the finds of cells others broke since: taken on the way in; it looks after)
     }
     function leave() {
         here = false;
@@ -381,12 +395,19 @@ export function createMine({ ui, store, world, lobby }) {
         onDig(cells) {
             if (!here || !Array.isArray(cells)) return;
             let changed = false;
-            for (const c of cells) {
+            for (const c of cells.slice(0, 60)) {
                 if (!Array.isArray(c)) continue;
                 const [i, n] = c;
-                if (Number.isInteger(i) && Number.isInteger(n) && i >= 0 && i < COLS * ROWS && n > (told.get(i) || 0) && n <= 1000) { told.set(i, n); changed = true; }
+                if (!Number.isInteger(i) || !Number.isInteger(n) || i < 0 || i >= COLS * ROWS || n <= (told.get(i) || 0)) continue;
+                // (only rock that can be dug now, and no more hits than it takes: anything else is not believed; the
+                // next look says what is so)
+                if (!canHit(lay, hits, i, reached)) continue;
+                const was = floorAt(lay, hits, i);
+                told.set(i, Math.min(n, hpOf(lay.kinds[i])));
+                changed = true;
+                if (!was && floorAt(lay, hits, i)) reached = reachedFloor(lay, hits);
             }
-            if (changed) draw();
+            if (changed) drawSoon();
         },
         stop() { leave(); clearInterval(hudTimer); hudTimer = 0; },
         /** For the walk-through: the day's layout, and everybody's hits as drawn. */

@@ -314,7 +314,7 @@ function riverTab() {
 }
 
 // ------------------------------------------------------------------ foraging
-const MAP_NAMES = { forest: 'Forest', lake: 'Lake', outpost: 'Outpost', plaza: 'Plaza', river: 'River' };
+const MAP_NAMES = { forest: 'Forest', lake: 'Lake', outpost: 'Outpost', plaza: 'Plaza', river: 'River', mountains: 'Mountains' };
 const KIND_NAMES = { tree: 'trees', bush: 'bushes', rock: 'stones' };
 
 function foragingTab() {
@@ -324,7 +324,7 @@ function foragingTab() {
     return [
         part('Shake what sparkles',
             h('ul', { class: 'facts' },
-                ...Object.entries(F.slots).map(([scene, kinds]) => fact(big(MAP_NAMES[scene]), Object.entries(kinds).map(([k, n]) => `${n} ${KIND_NAMES[k]}`).join(' · '))),
+                ...Object.entries(F.slots).filter(([scene]) => featureOn(scene)).map(([scene, kinds]) => fact(big(MAP_NAMES[scene]), Object.entries(kinds).map(([k, n]) => `${n} ${KIND_NAMES[k]}`).join(' · '))),
                 fact('First to shake it gets it'),
                 fact('Back on another one, for everyone, after'),
                 // (sooner the more players are online: respawnFor)
