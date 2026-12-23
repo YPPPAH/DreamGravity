@@ -54,7 +54,7 @@ CART = (MID - 13, RAIL_END - 28)                       # the minecart on the rai
 # big rocks round the meadow: (kind, x of its middle, y of its foot, seed)
 ROCKS = (('cluster', 74, 214, 1), ('cluster', W - 78, 226, 2), ('big', 128, 330, 3), ('boulder', W - 132, 316, 4),
          ('crag', 112, 178, 5), ('crag', W - 106, 182, 6), ('copper', MID + 100, 318, 7), ('boulder', MID - 118, 336, 8),
-         ('gem', MID + 150, 170, 9), ('boulder', MID - 170, 160, 10), ('scree', MID - 44, 176, 1), ('scree', MID + 40, 170, 2),
+         ('gem', MID + 150, 170, 9), ('boulder', MID - 130, 180, 10), ('scree', MID - 44, 176, 1), ('scree', MID + 40, 170, 2),
          ('scree', 156, 162, 3), ('scree', W - 168, 166, 4))
 LAMPS = ((MID - 22, 196), (MID + 30, 196), (MID - 24, 300), (MID + 22, 352))
 LEDGE_PINES = tuple((x, 0, 22 + (i * 7) % 9) for i, x in enumerate(range(18, W, 23)))      # (y set by the ledge)
