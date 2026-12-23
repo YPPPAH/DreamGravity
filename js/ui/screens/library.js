@@ -19,6 +19,8 @@ import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
 import { featureOn } from '../../data/features.js';
 import { miningInfo, ROCK_KINDS } from '../../game/mine.js';
+import { KIT_KINDS, KIT_NAMES } from '../../game/minework.js';
+import { kitSays } from './mountains.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -386,9 +388,25 @@ function miningTab() {
         part('Mining level',
             h('ul', { class: 'facts' },
                 fact('XP for every rock you get finds from'),
-                fact('Level 2 takes', big(`${num(miningInfo(0).need)} XP`), `· then +${M.xpStep} a level, up to ${M.maxLevel}`))),
+                fact('Level 2 takes', big(`${num(miningInfo(0).need)} XP`), `· then +${M.xpStep} a level, up to ${M.maxLevel}`),
+                fact('The order board gives Mining XP too'))),
+        part('The smelter',
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, 'Makes'), h('th', null, 'Of'))),
+                h('tbody', null, Object.entries(M.smelt).map(([id, needs]) => h('tr', null, h('td', null, CARDS[id].name), h('td', null, needsWords(needs))))))),
+        part('The tool shed: supplies for the mine',
+            h('ul', { class: 'facts' }, fact('Put down in the day\'s mine', big('for everybody'), '· gone with the mine at midnight (UTC)')),
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, 'Makes'), h('th', null, 'Of'), h('th', null, 'Does'))),
+                h('tbody', null, KIT_KINDS.map((k) => h('tr', null, h('td', null, `${M.kit[k].makes > 1 ? `${M.kit[k].makes} ` : ''}${KIT_NAMES[k]}`), h('td', null, needsWords(M.kit[k].needs)), h('td', null, kitSays(k))))))),
+        part('The order board and the scrap cart',
+            h('ul', { class: 'facts' },
+                fact(big(`${M.orders.count} orders`), 'a day, sized by your Mining level · one free reroll a day, then', big(`${num(M.orders.reroll)} coins`)),
+                fact('An order pays', big(`${M.orders.coinsPct}%`), 'of what it takes is worth, and Mining XP · from level', big(String(M.orders.packFrom)), 'a pack now and then'),
+                fact('The scrap cart buys any material for', big(`${M.scrapPct}%`), 'of its worth'))),
     ];
 }
+const needsWords = (needs) => Object.entries(needs).map(([id, n]) => `${n} ${CARDS[id].name}`).join(', ');
 
 const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['mining', 'Mining', miningTab, 'mountains'], ['events', 'Events', eventsTab]];
 

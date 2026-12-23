@@ -34,6 +34,8 @@ import { nightMarketScreen } from './screens/nightmarket.js';
 import { isNight, nightTurn } from '../game/night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
+import { smelterScreen, toolshedScreen, ordersScreen, cartScreen } from './screens/mountains.js';
+import { boardOrders } from '../game/minework.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
 import { basketOf, damNext, dryAt, cookedAt } from '../game/river.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
@@ -83,6 +85,11 @@ export const PLACES = {
     shed: { title: 'Drying shed', screen: shedScreen },
     // (the beaver dam and the otters' basket open no menu: a tap there helps the beavers, or empties the basket: js/ui/riverthings.js)
     tackle: { title: 'Fishing level', screen: fishMasteryScreen },
+    // (the Mountains' stands by the mine: js/ui/screens/mountains.js)
+    smelter: { title: 'Smelter', screen: smelterScreen },
+    toolshed: { title: 'Tool shed', screen: toolshedScreen },
+    orders: { title: 'Order board', screen: ordersScreen },
+    cart: { title: 'Scrap cart', screen: cartScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
     mail: { title: 'Mailbox', screen: mailScreen },
@@ -171,6 +178,10 @@ export function worldInfo(save) {
         // the Forest
         camp: { status: buddy ? CARDS[save.cards[buddy.c].id].name : 'No creature with you' },
         event: { status: eventAt(now()) ? `${num(save.event?.id === eventAt(now()).id ? save.event.flakes : 0)} ${eventAt(now()).currency.toLowerCase()}` : 'Closed' },
+        // the Mountains (js/ui/screens/mountains.js)
+        smelter: { status: 'Ore and coal into ingots' }, toolshed: { status: 'Supplies for the mine' },
+        orders: { status: (() => { const left = boardOrders(save, dateKey()).filter((o) => !o.done).length; return left ? `${left} to deliver` : 'All delivered today'; })() },
+        cart: { status: 'Sells any material' },
         // the Lake
         rod: { status: `Fishing level ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },

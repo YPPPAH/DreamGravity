@@ -48,6 +48,8 @@ const wild = (source, type, rarity) => (id, name) => {
 // a thing the Plaza's jeweler makes (js/game/jeweler.js): a found material's look (its type, its frame), held as a count,
 // `made` there and nowhere else (no pack, merchant, shake or gift gives it). Jewellery has no use yet.
 const made = (type, rarity) => (id, name) => ({ ...wild('jeweler', type, rarity)(id, name), made: true });
+// a thing the Mountains' smelter makes (js/game/smelter.js) of mined ore, sand or clay and coal: held as a count, made there only
+const smelted = (type, rarity) => (id, name) => ({ ...wild('smelter', type, rarity)(id, name), made: true });
 // a fish from the Lake: no stats; `price` is what it sells for (coins)
 const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
 // a fish from the River (`water`): caught there only, never at the Lake
@@ -759,6 +761,14 @@ const LIST = [
     made('gem', 'epic')('sapphire_pendant', 'Sapphire Pendant'),
     made('gem', 'epic')('emerald_brooch', 'Emerald Brooch'),
     made('gem', 'epic')('amethyst_studs', 'Amethyst Studs'),
+    // the smelter's at the Mountains: ingots, glass and bricks (pictures drawn by hand: tools/art/smelted.py)
+    smelted('metal', 'uncommon')('copper_ingot', 'Copper Ingot'),
+    smelted('metal', 'uncommon')('tin_ingot', 'Tin Ingot'),
+    smelted('metal', 'uncommon')('iron_ingot', 'Iron Ingot'),
+    smelted('metal', 'rare')('bronze_ingot', 'Bronze Ingot'),
+    smelted('metal', 'rare')('gold_ingot', 'Gold Ingot'),
+    smelted('stone', 'uncommon')('glass', 'Glass'),
+    smelted('stone', 'uncommon')('brick', 'Brick'),
     made('gem', 'epic')('jewel_crown', 'Jewelled Crown'),
     // treasures shaken out of the world (one shake in a million, as at the Lake)
     treasure('meteorite_fragment', 'Meteorite Shard', 1000000, 'rock', 'stone'),

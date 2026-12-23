@@ -7,6 +7,13 @@ const by = (...keys) => (a, b) => { for (const k of keys) { const [x, y] = [k(a)
 const group = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m]; };
 const avg = (list) => (list.length ? Math.round(sum(list) / list.length) : null);
 
+/** A day of the mine in short, as mine_days keeps it: [broken ('cell,cell'), hits, players, things]. */
+export function mineDayOf(m) {
+    const cells = Object.entries(m?.cells || {});
+    return [cells.filter(([, c]) => c.hits >= c.hp).map(([cell]) => cell).join(','), cells.reduce((a, [, c]) => a + c.hits, 0),
+        new Set(Object.keys(m?.by || {}).map((k) => k.split('/')[1])).size, Object.keys(m?.things || {}).length];
+}
+
 export function statsOf(db, days, now, skip) {
     const d1 = dayOf(now);
     const d0 = days > 0 ? dayOf(now - (days - 1) * DAY) : '2000-01-01';
@@ -59,7 +66,7 @@ export function statsOf(db, days, now, skip) {
         players: ids.map((user) => {
             const s = db.saves[user].data;
             const heavy = Object.entries(s.index || {}).filter(([, x]) => x.g != null).sort(by(([, x]) => -x.g, ([id]) => id))[0];
-            return { user, seed: s.seed, profile: s.profile ?? null, created: s.createdAt, coins: s.coins, xp: s.player?.xp ?? null, cleared: s.progress?.cleared ?? null, fish: s.fishing?.xp ?? null, mine: s.mining?.xp ?? null, mineCells: s.mining?.cells ?? null,
+            return { user, seed: s.seed, profile: s.profile ?? null, created: s.createdAt, coins: s.coins, xp: s.player?.xp ?? null, cleared: s.progress?.cleared ?? null, fish: s.fishing?.xp ?? null, mine: s.mining?.xp ?? null, mineCells: s.mining?.cells ?? null, mineWork: s.mining ? (({ got, found, orders, at, ...w }) => w)(s.mining) : null,
                 today: s.fishing?.today ?? null, counters: s.counters, stacks: s.stacks ?? null, squad: s.squad, hat: s.hat ?? null, closet: s.closet ?? null, index: Object.fromEntries(Object.entries(s.index || {}).map(([id, x]) => [id, x.n])),
                 heavy: heavy ? [heavy[0], heavy[1].g] : null, cards: uidsOf(user).length, seen: Math.max(db.seen[user] || 0, db.saves[user].at || 0) || null };
         }),
@@ -106,5 +113,8 @@ export function statsOf(db, days, now, skip) {
         waiting: [sum(buys.map((o) => o.price * o.left)), new Set(buys.map((o) => o.user)).size],
         casino: Object.entries(db.casino).sort(by((x) => x[0])).map(([user, r]) => ({ user, day: r.date, bet: r.day?.bet ?? null, net: r.day?.net ?? null, allBet: r.ever?.bet || 0, allNet: r.ever?.net || 0, win: r.ever?.win || 0, game: r.ever?.game ?? null })),
         finds: [...db.finds].sort(by((f) => -f.at, (f) => -(f.id || 0))).slice(0, 200).map((f) => [f.user, f.card, f.n, f.at]),
+        mine: [...Object.entries(db.mine || {}).map(([day, m]) => [day, ...mineDayOf(m)]),
+            ...Object.entries(db.mineDays || {}).filter(([day]) => !db.mine?.[day]).map(([day, d]) => [day, ...d])]
+            .sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0)).slice(0, 60),
     };
 }

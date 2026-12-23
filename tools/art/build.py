@@ -25,7 +25,7 @@ from px import Img, hx, sheet  # noqa: E402
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
-              'river_fish', 'river_fish_big', 'river_finds', 'jewels')
+              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -154,6 +154,8 @@ ORDER = [
     'bog_oak', 'beaver_tooth', 'naiad_tear', 'giant_otter', 'pink_river_dolphin', 'giant_salamander',
     'cut_quartz', 'cut_amber', 'cut_ruby', 'cut_sapphire', 'cut_emerald', 'cut_amethyst',
     'quartz_bracelet', 'amber_amulet', 'ruby_ring', 'sapphire_pendant', 'emerald_brooch', 'amethyst_studs', 'jewel_crown',
+    # what the smelter makes from the mine's ore, coal, sand and clay (smelted.py)
+    'copper_ingot', 'tin_ingot', 'iron_ingot', 'bronze_ingot', 'gold_ingot', 'glass', 'brick',
 ]
 
 
@@ -425,8 +427,8 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels))
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 

@@ -214,7 +214,9 @@ export function seenAt(lay, hits, i, reached = reachedFloor(lay, hits)) {
 
 // ------------------------------------------------------------------ the player's own: XP, finds
 // (`at`: when this player's last hits were counted: the server takes no more than a swing's pace since)
-export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {} });
+// (`kit`: the supplies held, by kind; `orders`: the day's order board (js/game/minework.js boardOf); `filled`: orders
+// filled, `scrapped`: coins from the scrap cart, `smelted` and `put`: things made at the smelter, things put down in the mine)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0 });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
@@ -286,8 +288,18 @@ export function cleanMining(m) {
     }
     const found = {};
     for (const [k, n] of Object.entries(o.found && typeof o.found === 'object' ? o.found : {})) if (isRock(k) && whole(n)) found[k] = n;
+    const kit = {};
+    for (const k of ['support', 'lantern', 'rail', 'dynamite']) if (whole(o.kit?.[k])) kit[k] = o.kit[k];
+    const b = o.orders;
+    const list = (x, ok) => Array.isArray(x) && x.length > 0 && x.length <= 6 && x.every(ok);
+    const orders = b && typeof b === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(b.day) && Number.isInteger(b.level) && b.level >= 1
+        && list(b.ids, (id) => typeof id === 'string' && T.mining.orders.list.some((x) => x.id === id))
+        && list(b.rolls, (r) => Number.isInteger(r) && r >= 0) && list(b.done, (d) => typeof d === 'boolean')
+        && b.rolls.length === b.ids.length && b.done.length === b.ids.length && whole(b.rerolls) === b.rerolls
+        ? { day: b.day, level: b.level, ids: [...b.ids], rolls: [...b.rolls], done: [...b.done], rerolls: b.rerolls } : null;
     return {
         xp: whole(o.xp), at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
         got, cells: whole(o.cells), hits: whole(o.hits), found,
+        kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put),
     };
 }

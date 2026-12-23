@@ -62,4 +62,58 @@ export const mining = {
     // Mining XP: level L to L + 1 takes xpBase + xpStep x (L - 1), up to maxLevel. With no lamp the pace is the
     // digging: about 5,000 XP an hour near the way in (more deeper), 221,000 to level 50: some 40-50 hours of it.
     xpBase: 200, xpStep: 180, maxLevel: 50,
+
+    // ---- what the mined things are for (the user, 2026-12-23: "item sinks"; their numbers: 5 ore + 1 coal an ingot, the
+    // same for glass and brick, bronze 2 + 2 + 1; the rest mine: they asked for more rails and a wider blast)
+    // The smelter (js/game/minework.js smeltPrice): each makes one, of what it takes. `smeltMost`: at one go.
+    smelt: {
+        copper_ingot: { copper_ore: 5, coal: 1 },
+        tin_ingot: { tin_ore: 5, coal: 1 },
+        iron_ingot: { iron_ore: 5, coal: 1 },
+        bronze_ingot: { copper_ingot: 2, tin_ingot: 2, coal: 1 },
+        gold_ingot: { gold_nugget: 5, coal: 1 },
+        glass: { sand: 5, coal: 1 },
+        brick: { clay: 5, coal: 1 },
+    },
+    smeltMost: 99,
+    // The tool shed's supplies, put down in the day's mine for everybody, gone with it: `needs` (cards), `makes` (how many),
+    // and what each does. support: hits on rock within `r` cells count `times` over. lantern: lights `r` cells, and rock
+    // within `see` of it shows (not only 2 cells off the floor). rail: walking on it is `speed` times as fast. dynamite: the
+    // rock within `r` cells (a round blast) of the rock it is put on gives way at once, its finds the thrower's.
+    // `most`: things put down in a day's mine, by everybody (rails, supports and lanterns: a blast leaves nothing).
+    kit: {
+        support: { needs: { wood_log: 3, cobblestone: 8, copper_ingot: 1 }, makes: 1, r: 4, times: 2 },
+        lantern: { needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
+        rail: { needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
+        dynamite: { needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
+    },
+    kitMost: 99, thingsMost: 3000,
+    // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
+    // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
+    // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of
+    // it, and from `packFrom` level a pack now and then (`pack`, in how many of a hundred). `from`: the Mining level an
+    // order is given from. A reroll draws another: the first of a day is free, then `reroll` coins.
+    orders: {
+        count: 3, grow: 0.06, coinsPct: 60, xpPct: 20, reroll: 200,
+        list: [
+            { id: 'stonemason', name: 'Stonemason', from: 1, needs: { cobblestone: 40, gravel: 15 } },
+            { id: 'potter', name: 'Potter', from: 1, needs: { clay: 8, sand: 10 } },
+            { id: 'stoker', name: 'Stoker', from: 1, needs: { coal: 20 } },
+            { id: 'knapper', name: 'Flint knapper', from: 1, needs: { flint: 6, cobblestone: 20 } },
+            { id: 'roadman', name: 'Road mender', from: 1, needs: { gravel: 40, sand: 10 } },
+            { id: 'tinker', name: 'Tinker', from: 3, needs: { copper_ore: 10, tin_ore: 10 } },
+            { id: 'smith', name: 'Smith', from: 6, needs: { iron_ingot: 3, coal: 10 } },
+            { id: 'coppersmith', name: 'Coppersmith', from: 4, needs: { copper_ingot: 3, tin_ingot: 1 } },
+            { id: 'glazier', name: 'Glazier', from: 5, needs: { glass: 4, sand: 10 } },
+            { id: 'builder', name: 'Builder', from: 5, needs: { brick: 4, cobblestone: 30 } },
+            { id: 'bellmaker', name: 'Bell maker', from: 10, needs: { bronze_ingot: 2, iron_ingot: 2 } },
+            { id: 'collector', name: 'Collector', from: 12, needs: { fossil: 1, geode: 1, flint: 10 } },
+            { id: 'alchemist', name: 'Alchemist', from: 15, needs: { quartz: 3, salt_crystals: 6, lichen: 4 } },
+            { id: 'jeweler', name: 'Jeweler', from: 20, needs: { gold_ingot: 2, quartz: 3 } },
+            { id: 'armourer', name: 'Armourer', from: 25, needs: { obsidian_shard: 5, iron_ingot: 4, bronze_ingot: 2 } },
+        ],
+        packFrom: 10, pack: { materials: 25, materials_advanced: 8 },
+    },
+    // The scrap cart: buys any material for `scrapPct` % of its Market worth (T.market.material), at most `scrapMost` at one go.
+    scrapPct: 25, scrapMost: 9999,
 };

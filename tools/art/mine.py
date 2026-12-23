@@ -521,6 +521,8 @@ def build(root, sheets):
     wanted = {'ground.png': ground, 'front.png': Img(1, 1), 'tile.png': tile, 'tiles.png': atlas.image(), 'pick.png': pick}
     for p in list(places.values()) + props:
         wanted[f'{p["sprite"]}.png'] = p['img']
+    import minekit
+    wanted.update(minekit.pictures())                 # the supplies players put down (kit-*, put-*, rail-*) and the blast (blast-*)
     for name, img in wanted.items():
         img.save(os.path.join(out_dir, name))
     for name in os.listdir(out_dir):

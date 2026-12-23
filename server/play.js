@@ -62,6 +62,7 @@ import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits, mineKey, dayOfKey } from '../js/game/mine.js';
+import { hitTimes, canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -116,7 +117,8 @@ const MOVES = {
     buyBait: ['bait', 'n'],
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
-    mineHit: ['hits'],
+    mineHit: ['hits', 'blast'],
+    minePut: ['kind', 'cells'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot'], orderReroll: ['slot'], scrapSell: ['id', 'n'],
     openGeode: ['uid'],
     merchantTrade: ['visit', 'offer', 'cards', 'times'],
     casinoBuy: ['n'],
@@ -410,6 +412,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 // the mine: the hits counted on the shared rock first (at a swing's pace, on cells beside floor), then
                 // the cells this player hit that have given way (theirs, or anybody's hit): the move takes their finds
                 if (op.type === 'mineHit') await mineDig(save, user, op, db, now, ctx);
+                // supplies put down in the mine are everybody's: on reached floor, one a cell (the first to put one there)
+                if (op.type === 'minePut') await minePutDo(save, user, op, db, ctx);
                 // a boss fight: the server says who was in it; only one of them takes its loot
                 if (op.type === 'forestClaim') {
                     const boss = await bossFor(op.boss, db, now);
@@ -636,7 +640,7 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
         case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene) };
-        case 'mineLook': return { result: { day: dateKey, cells: await db.mineLook(mineKey(dateKey)) } };      // (the mine: everybody's hits on today's rock)
+        case 'mineLook': { const m = await db.mineLook(mineKey(dateKey)); return { result: { day: dateKey, cells: m.hits, things: m.things } }; }      // (the mine: everybody's hits on today's rock, and what is put down in it)
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
 }
@@ -648,26 +652,61 @@ const mineDays = (now) => Array.from({ length: T.mining.keepDays }, (_, k) => da
 async function mineDig(save, user, op, db, now, ctx) {
     const hits = cleanHits(op.hits || []);
     if (!hits) throw new Error('That is not a way to dig.');
-    applyOp(save, { ...op, done: [], claims: [] }, ctx);            // (the player may be there at all)
+    const blast = op.blast ?? null;
+    if (blast !== null && !Number.isInteger(blast)) throw new Error('That is not a way to dig.');
+    applyOp(save, { ...op, done: [], claims: [], swings: 0, blasted: blast === null ? null : [] }, ctx);   // (the player may be there at all; has the dynamite)
     const day = ctx.dateKey, lay = mineLayout(day), days = mineDays(now);
-    const state = new Map(hits.length ? await db.mineLook(mineKey(day)) : []);
+    const look = hits.length || blast !== null ? await db.mineLook(mineKey(day)) : { hits: [], things: [] };
+    const state = new Map(look.hits);
+    const things = new Map(look.things.map(([c, code]) => [c, CODE_THING[code]]));
     let left = hitsAllowed(save.mining, now);                       // (no more than a swing's pace since the last hits)
     let reached = reachedFloor(lay, state);
     const done = [];
+    let swings = 0;
     for (const [cell, n] of hits) {
         const want = Math.min(n, left);
         if (want < 1) break;
         if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
-        const r = await db.mineHit(user, mineKey(day), cell, want, hpOf(lay.kinds[cell]), mineKey(days.at(-1)));
+        const times = hitTimes(things, cell);                       // (beside a support a swing counts more)
+        const r = await db.mineHit(user, mineKey(day), cell, want * times, hpOf(lay.kinds[cell]), mineKey(days.at(-1)));
         state.set(cell, r.hits);
         if (r.hits >= hpOf(lay.kinds[cell])) reached = reachedFloor(lay, state);
-        if (r.used) { done.push([cell, r.used]); left -= r.used; }
+        if (r.used) { const sw = Math.ceil(r.used / times); done.push([cell, r.used]); left -= sw; swings += sw; }
     }
     op.done = done;
+    op.swings = swings;
+    // dynamite: put on rock that can be hit, it breaks the rock round it at once (outside the swings' pace): all theirs
+    if (blast !== null) {
+        if (!canHit(lay, state, blast, reached)) throw new Error('Dynamite goes on rock beside the floor you can reach.');
+        const blasted = [];
+        for (const cell of blastCells(lay, state, blast)) {
+            const hp = hpOf(lay.kinds[cell]);
+            const r = await db.mineHit(user, mineKey(day), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
+            state.set(cell, r.hits);
+            if (r.used) blasted.push([cell, r.used]);
+        }
+        op.blasted = blasted;
+    }
     // (the database keeps a day under its layout's key: back to plain days for the move)
     // (only the cells not taken yet are asked for: the rest would be sent for nothing, each time)
     const got = Object.fromEntries(days.map((d) => [mineKey(d), save.mining?.got?.[d] || []]));
     op.claims = (await db.mineMine(user, days.map(mineKey), got)).map(([key, ...rest]) => [dayOfKey(key), ...rest]).filter(([d]) => d);
+}
+
+/** A minePut move's things put down on the shared floor: `op.put` set to the cells it went on (none: refused). */
+async function minePutDo(save, user, op, db, ctx) {
+    const cells = Array.isArray(op.cells) && op.cells.length >= 1 && op.cells.length <= 40 && op.cells.every(Number.isInteger) ? [...new Set(op.cells)] : null;
+    if (!cells || !Object.hasOwn(THING_CODE, op.kind)) throw new Error('That cannot be put down.');
+    applyOp(save, { ...op, put: cells }, ctx);                      // (the player may be there, and has that many)
+    const day = ctx.dateKey, lay = mineLayout(day);
+    const look = await db.mineLook(mineKey(day));
+    const state = new Map(look.hits), things = new Map(look.things.map(([c, code]) => [c, CODE_THING[code]]));
+    const reached = reachedFloor(lay, state);
+    const ok = cells.filter((c) => canPut(lay, state, things, c, reached));
+    if (!ok.length) throw new Error(cells.length > 1 ? 'Those go on the dug floor, one a cell.' : 'That goes on the dug floor, where nothing is yet.');
+    const put = await db.minePut(user, mineKey(day), ok, THING_CODE[op.kind], T.mining.thingsMost);
+    if (!put.length) throw new Error(things.size >= T.mining.thingsMost ? 'Today\'s mine is full of things.' : 'Somebody put something there first.');
+    op.put = put;
 }
 
 /** The polls in a player's mailbox. Only those with a confirmed email are asked: a guest account is made by anybody, as often as they like. */

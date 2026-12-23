@@ -7,10 +7,13 @@
 //   gives what the cells this player helped break held. Everybody's hits are asked for now and then (mineLook) and
 //   told to the others in the mine as they come (the lobby's 'dig'), so the rock cracks and opens for everybody.
 // - The mine is dark: the light is round the hero.
+// - Supplies from the tool shed are put down from the bar at the bottom (js/game/minework.js): supports, lanterns and
+//   rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock beside the floor.
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
 import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, miningInfo, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
-import { h, pix, icon, num, duration } from './dom.js';
+import { hitTimes, litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
+import { h, pix, icon, num, duration, button } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
 
@@ -28,7 +31,14 @@ export function createMine({ ui, store, world, lobby }) {
     let day = null, lay = null;
     const told = new Map();                // everybody's hits on each cell, as last heard (the server, the others)
     const flying = new Map();              // this player's hits sent, not answered yet
-    const waiting = new Map();             // this player's hits not sent yet
+    const waiting = new Map();             // this player's hits not sent yet (as they count on the rock)
+    const waitSw = new Map();              // the swings they were (what is sent: beside a support a swing counts more)
+    const things = new Map();              // what is put down in the mine: cell -> 'support' | 'lantern' | 'rail' (the server's)
+    const pend = new Map();                // what this player put down, not answered yet
+    let all = new Map();                   // both
+    const syncThings = () => { all = new Map([...things, ...pend]); };
+    const seen = (i) => seenAt(lay, hits, i, reached) || litAt(all, i);
+    let tool = null;                       // the supply in hand ('support', ..., 'dynamite'), or null: digging
     const total = (i) => (told.get(i) || 0) + (flying.get(i) || 0) + (waiting.get(i) || 0);
     const hits = { get: total };           // (what the rules read: js/game/mine.js)
     let canvas = null, pen = null, unpin = null, darkEl = null, unDark = null, hud = null, tiles = null, stopBeat = null;
@@ -66,13 +76,14 @@ export function createMine({ ui, store, world, lobby }) {
         const x = cx * CELL, y = cy * CELL;
         const kind = lay.kinds[i];
         const floorUp = cy > 0 && reached.has(i - COLS);
-        const lit = seenAt(lay, hits, i, reached);
+        const lit = seen(i);
         const wx = (cx % PERIOD) * CELL, wy = (cy % PERIOD) * CELL;
         if (floorAt(lay, hits, i) && reached.has(i)) {
             put('floor', x, y, wx, wy, CELL, CELL);
             if (kind !== 'open') put(`rubble-${hash(i) % 3}`, x, y);           // (dug: loose stones lie about)
+            if (all.get(i) === 'rail') railDraw(i, x, y);
             const up = cy > 0 ? lay.kinds[i - COLS] : 'wall';
-            if (!floorUp && (up === 'wall' || seenAt(lay, hits, i - COLS, reached))) {    // the face above casts its shade on the floor
+            if (!floorUp && (up === 'wall' || seen(i - COLS))) {    // the face above casts its shade on the floor
                 pen.fillStyle = 'rgba(8, 6, 12, .38)';
                 pen.fillRect(x, y, CELL, 3);
             }
@@ -105,6 +116,110 @@ export function createMine({ ui, store, world, lobby }) {
         if (cx > 0 && reached.has(i - 1)) pen.fillRect(x, y, 1, CELL);
         if (cx < COLS - 1 && reached.has(i + 1)) pen.fillRect(x + CELL - 1, y, 1, CELL);
         if (down) pen.fillRect(x, y + CELL - 1, CELL, 1);
+    }
+
+    // ---------------------------------------------------------------- what is put down: rails drawn on the floor, the rest stands
+    const pics = {};
+    const pic = (name) => pics[name] || (pics[name] = Object.assign(new Image(), { src: `assets/mine/${name}.png`, onload: () => drawSoon() }));
+    const railAt = (i) => all.get(i) === 'rail';
+    /** A rail joins the rails beside it: straight, a bend, or a crossing. */
+    function railDraw(i, x, y) {
+        const [cx, cy] = cellXY(i);
+        const n = cy > 0 && railAt(i - COLS), s = cy < ROWS - 1 && railAt(i + COLS), w = cx > 0 && railAt(i - 1), e = cx < COLS - 1 && railAt(i + 1);
+        const ups = (n ? 1 : 0) + (s ? 1 : 0), sides = (w ? 1 : 0) + (e ? 1 : 0);
+        const name = ups && sides ? (ups + sides > 2 ? 'rail-x' : `rail-${n ? 'n' : 's'}${e ? 'e' : 'w'}`) : ups ? 'rail-v' : 'rail-h';
+        const im = pic(name);
+        if (im.complete && im.naturalWidth) pen.drawImage(im, x, y);
+    }
+    const standing = new Map();            // cell -> [what, unpin] of the supports and lanterns standing
+    function standUp() {
+        for (const [i, [what, off]] of standing) if (all.get(i) !== what) { off(); standing.delete(i); }
+        if (!here) return;
+        for (const [i, what] of all) {
+            if (what === 'rail' || standing.has(i)) continue;
+            const [cx, cy] = cellXY(i);
+            const hgt = what === 'support' ? 26 : 22;
+            const el = h('span', { class: `mine-thing is-${what} ${pend.has(i) ? 'is-new' : ''}`.trim(), 'aria-hidden': 'true' }, pix(`assets/mine/put-${what}.png`, ''));
+            standing.set(i, [what, world().pin([cx * CELL, (cy + 1) * CELL - hgt], el, { under: (cy + 1) * CELL - 2 })]);
+        }
+    }
+    function thingsChanged() {
+        syncThings();
+        standUp();
+        draw();
+        drawKit();
+    }
+
+    // ---------------------------------------------------------------- the supplies' bar
+    let kitEl = null;
+    const putting = { kind: null, cells: [], timer: 0 };      // rails tapped one after another go in one sending
+    const pendOf = (kind) => [...pend.values()].filter((w) => w === kind).length;
+    const haveOf = (kind) => kitOf(store.save)[kind] - (kind === 'dynamite' ? (blasting ? 1 : 0) : pendOf(kind));
+    function drawKit() {
+        if (!kitEl) return;
+        const have = KIT_KINDS.filter((k) => kitOf(store.save)[k] > 0 || tool === k);
+        if (tool && haveOf(tool) <= 0 && !pendOf(tool)) tool = null;
+        kitEl.replaceChildren(...[
+            ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: KIT_NAMES[k], 'aria-pressed': String(tool === k),
+                onClick: () => { tool = tool === k ? null : k; drawKit(); } },
+            pix(`assets/mine/kit-${k}.png`, KIT_NAMES[k]), h('span', { class: 'mine-kit-n' }, num(Math.max(0, haveOf(k)))))) : [h('span', { class: 'mine-kit-none' }, 'Supplies: the tool shed outside')]),
+            tool ? h('span', { class: 'mine-kit-hint' }, tool === 'dynamite' ? 'Tap rock beside the floor to blast it' : `Tap the dug floor to put down ${tool === 'rail' ? 'rails' : `a ${KIT_NAMES[tool].toLowerCase()}`}`,
+                button('Done', () => { tool = null; drawKit(); }, { cls: 'mine-kit-done' })) : null].filter(Boolean));
+    }
+    function putAt(i) {
+        if (haveOf(tool) <= 0) { ui.toast(`You have no more ${KIT_NAMES[tool]}. The tool shed makes them.`); return; }
+        if (!canPut(lay, hits, all, i, reached)) return;
+        if (putting.kind && putting.kind !== tool) flushPut();
+        pend.set(i, tool);
+        putting.kind = tool;
+        putting.cells.push(i);
+        thingsChanged();
+        clearTimeout(putting.timer);
+        putting.timer = setTimeout(flushPut, tool === 'rail' && putting.cells.length < 40 ? 700 : 0);
+    }
+    async function flushPut() {
+        clearTimeout(putting.timer);
+        const { kind, cells } = putting;
+        putting.kind = null; putting.cells = []; putting.timer = 0;
+        if (!kind || !cells.length) return;
+        const d = day;
+        let r = null;
+        try { [r] = await store.request([{ type: 'minePut', kind, cells }]); } catch { r = { error: 'The server could not be reached.' }; }
+        for (const c of cells) pend.delete(c);
+        if (d !== day) return;
+        if (r?.result) for (const c of r.result.put || []) things.set(c, kind);
+        else if (r?.error) ui.toast(r.error);
+        thingsChanged();
+    }
+    let blasting = false;
+    async function blast(i) {
+        if (blasting || haveOf('dynamite') <= 0) return;
+        blasting = true;
+        drawKit();
+        const [cx, cy] = cellXY(i);
+        boom(cx * CELL + 8, cy * CELL + 8);
+        const d = day;
+        sendNo++;
+        let r = null;
+        try { [r] = await store.request([{ type: 'mineHit', hits: [], blast: i }]); } catch { r = { error: 'The server could not be reached.' }; }
+        blasting = false;
+        if (d === day && r?.result) {
+            for (const [c, n] of r.result.done || []) told.set(c, (told.get(c) || 0) + n);
+            lobby.dig?.((r.result.done || []).map(([c]) => [c, told.get(c) || 0]));
+            for (const c of r.result.blasted || []) { const [x, y] = cellXY(c); if (c !== i) puff(x * CELL + 8, y * CELL + 8); }
+            draw();
+            showFinds(r.result);
+        } else if (r?.error) ui.toast(r.error);
+        drawKit();
+    }
+    /** The blast: four frames over the rock (a flash, the fire ball, smoke and stones, the dust settling). */
+    function boom(x, y) {
+        const el = h('span', { class: 'mine-blast', 'aria-hidden': 'true' }, pix('assets/mine/blast-1.png', ''));
+        const off = world().pin([x, y], el, { under: 100000 });
+        const img = el.firstChild;
+        [2, 3, 4].forEach((k, n) => setTimeout(() => { img.src = `assets/mine/blast-${k}.png`; }, 110 * (n + 1)));
+        el.animate?.([{ transform: 'translate(-50%, -50%) translate(0, 0)' }, { transform: 'translate(-50%, -50%) translate(2px, -1px)' }, { transform: 'translate(-50%, -50%) translate(-2px, 1px)' }, { transform: 'translate(-50%, -50%) translate(0, 0)' }], { duration: 240, iterations: 2 });
+        setTimeout(off, 640);
     }
 
     // ---------------------------------------------------------------- the ground the rock closes
@@ -142,9 +257,21 @@ export function createMine({ ui, store, world, lobby }) {
         const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
         if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return false;
         const i = cy * COLS + cx;
+        if (tool && tool !== 'dynamite') {                              // (a supply in hand: put it down on the floor)
+            if (reached.has(i) && canPut(lay, hits, all, i, reached)) { putAt(i); return true; }
+            if (reached.has(i)) return false;
+            world().bubble?.([x, y], [h('span', null, 'That goes on the dug floor.')], { lost: true });
+            return true;
+        }
+        if (tool === 'dynamite') {
+            if (canHit(lay, hits, i, reached)) { stopDig(); blast(i); return true; }
+            if (reached.has(i)) return false;
+            world().bubble?.([x, y], [h('span', null, 'Dynamite goes on rock beside the floor.')], { lost: true });
+            return true;
+        }
         if (reached.has(i)) { stopDig(); return false; }                 // (floor: walk there as anywhere)
         if (!isRock(lay.kinds[i]) && !floorAt(lay, hits, i)) return true;     // (the border: nothing to do)
-        if (!seenAt(lay, hits, i, reached) || floorAt(lay, hits, i)) { world().bubble?.([x, y], [h('span', null, 'Dig your way there first.')], { lost: true }); return true; }
+        if (!seen(i) || floorAt(lay, hits, i)) { world().bubble?.([x, y], [h('span', null, 'Dig your way there first.')], { lost: true }); return true; }
         if (!canHit(lay, hits, i, reached)) return true;
         startDig(i);
         return true;
@@ -174,7 +301,8 @@ export function createMine({ ui, store, world, lobby }) {
         if (me.moving || Math.hypot(me.x - d.at[0], me.y - d.at[1]) > 6) { stopDig(); return; }      // (walked off)
         if (!canHit(lay, hits, d.cell, reached)) { stopDig(); return; }
         lastSwing = performance.now();
-        waiting.set(d.cell, (waiting.get(d.cell) || 0) + 1);
+        waiting.set(d.cell, (waiting.get(d.cell) || 0) + hitTimes(all, d.cell));
+        waitSw.set(d.cell, (waitSw.get(d.cell) || 0) + 1);
         const [cx, cy] = cellXY(d.cell);
         showSwing(d.at, [cx * CELL + 8, cy * CELL + 8]);
         const gone = floorAt(lay, hits, d.cell);
@@ -217,25 +345,27 @@ export function createMine({ ui, store, world, lobby }) {
         clearTimeout(sendTimer);
         sendTimer = 0;
         if (sending) return sending;
-        if (!waiting.size && sending !== null) return null;
-        const list = [...waiting].slice(0, 60);
-        for (const [i, n] of list) { flying.set(i, (flying.get(i) || 0) + n); waiting.delete(i); }
+        if (!waitSw.size && sending !== null) return null;
+        const list = [...waitSw].slice(0, 60);
+        const moved = list.map(([i]) => [i, waiting.get(i) || 0]);
+        for (const [i, n] of moved) { flying.set(i, (flying.get(i) || 0) + n); waiting.delete(i); waitSw.delete(i); }
         const sentDay = day;
         sendNo++;
         sending = (async () => {
             let r = null;
             try { [r] = await store.request([{ type: 'mineHit', hits: list }]); } catch { r = { error: 'The server could not be reached.' } }
-            for (const [i, n] of list) { const left = (flying.get(i) || 0) - n; if (left > 0) flying.set(i, left); else flying.delete(i); }
+            for (const [i, n] of moved) { const left = (flying.get(i) || 0) - n; if (left > 0) flying.set(i, left); else flying.delete(i); }
             if (sentDay !== day) return;
             if (r?.result) {
                 for (const [i, n] of r.result.done || []) told.set(i, (told.get(i) || 0) + n);
                 lobby.dig?.(list.map(([i]) => [i, told.get(i) || 0]));
                 showFinds(r.result);
             } else if (r?.error) ui.toast(r.error);
-            await look();
         })();
         try { await sending; } finally { sending = null; }
-        if (waiting.size && here) sendTimer = setTimeout(send, 500);
+        // (everybody's hits asked for once this sending is answered: a look asked while it was on its way is not used)
+        if (waitSw.size && here) sendTimer = setTimeout(send, 500);
+        else if (sentDay === day) await look();
         return null;
     }
     /** A cell this player broke: its finds are the save's own (rollFinds with its seed, as the server will give them), so
@@ -270,6 +400,7 @@ export function createMine({ ui, store, world, lobby }) {
         for (const f of res.finds || []) if (f.day === day) shown.add(f.cell);
         if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
         drawHud();
+        drawKit();
     }
     /** Finds told in the chat's Drops, one line for all of them. */
     function tell(finds) {
@@ -303,6 +434,10 @@ export function createMine({ ui, store, world, lobby }) {
         if (busy || sending || asked !== sendNo) return;
         told.clear();
         for (const [i, n] of res.cells) told.set(i, n);
+        things.clear();
+        for (const [i, code] of res.things || []) if (CODE_THING[code]) things.set(i, CODE_THING[code]);
+        syncThings();
+        standUp();
         drawSoon();
         // (a cell told as broken that the server did not break after all: its finds are told again when it really does)
         for (const i of shown) if (!floorAt(lay, hits, i)) shown.delete(i);
@@ -311,7 +446,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (day && d !== day) ui.toast('A new mine has opened: everything is different down here today.');
         day = d;
         lay = mineLayout(d);
-        told.clear(); flying.clear(); waiting.clear(); shown.clear();
+        told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); things.clear(); pend.clear(); syncThings(); standUp();
         stopDig();
         draw();
         if (here) world().put?.('out');
@@ -351,6 +486,12 @@ export function createMine({ ui, store, world, lobby }) {
         light(me.x, me.y - 10, 44, 150);
         for (const p of world().players || []) if (Math.abs(p.x - me.x) < 300 && Math.abs(p.y - me.y) < 300) light(p.x, p.y - 10, 30, 110);
         for (const [x, y] of LANTERNS) light(x, y, 12, 70);
+        const lr = T.mining.kit.lantern.r * CELL;
+        for (const [i, what] of all) {
+            if (what !== 'lantern') continue;
+            const [cx, cy] = cellXY(i);
+            if (Math.abs(cx * CELL - me.x) < 400 && Math.abs(cy * CELL - me.y) < 400) light(cx * CELL + 11, cy * CELL - 2, 16, lr);
+        }
     }
 
     function enter() {
@@ -368,6 +509,11 @@ export function createMine({ ui, store, world, lobby }) {
         tiles.onload = draw;
         tiles.src = 'assets/mine/tiles.png';
         world().setBlocked(blockedAt);
+        world().setFaster?.((x, y) => (railAt(Math.floor(y / CELL) * COLS + Math.floor(x / CELL)) ? T.mining.kit.rail.speed : 1));
+        kitEl = h('div', { class: 'mine-kit', role: 'toolbar', 'aria-label': 'Supplies' });
+        world().el.append(kitEl);
+        drawKit();
+        standUp();
         world().tapFirst('mine', tapAt);
         follow();
         stopBeat = every(() => { follow(); });
@@ -377,11 +523,16 @@ export function createMine({ ui, store, world, lobby }) {
     function leave() {
         here = false;
         stopDig();
-        if (waiting.size) send();
+        if (waitSw.size) send();
+        if (putting.cells.length) flushPut();
+        tool = null;
+        world().setFaster?.(null);
         clearTimeout(lookTimer);
         stopBeat?.(); stopBeat = null;
-        unpin?.(); unDark?.(); hud?.remove();
-        canvas = pen = unpin = darkEl = unDark = hud = null;
+        unpin?.(); unDark?.(); hud?.remove(); kitEl?.remove();
+        for (const [, [, off]] of standing) off();
+        standing.clear();
+        canvas = pen = unpin = darkEl = unDark = hud = kitEl = null;
     }
     let hudTimer = setInterval(() => { if (here) { drawHud(); if (dateKey() !== day) look(); } }, 15000);
 
@@ -411,6 +562,8 @@ export function createMine({ ui, store, world, lobby }) {
         },
         stop() { leave(); clearInterval(hudTimer); hudTimer = 0; },
         /** For the walk-through: the day's layout, and everybody's hits as drawn. */
-        get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null }; },
+        get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool }; },
+        /** For the walk-through: a supply in hand (or null). */
+        hold(kind) { tool = kind; drawKit(); },
     };
 }

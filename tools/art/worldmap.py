@@ -392,15 +392,16 @@ def shore_land():
 # trees, peaks, sand and sea go on over the edge.
 RIVER_E = [(66, 14), (65, 24), (62, 33), (59, 43), (57, 53), (55, 63), (56, 73), (54, 83), (51, 92), (49, 102), (48, 112), (48, 128)]
 BRIDGE_E = (49, 98)
-MOUNTS = ((96, 20, 30, 20), (40, 22, 30, 20), (15, 26, 26, 22), (72, 26, 30, 26), (104, 30, 26, 22), (26, 32, 26, 24), (52, 34, 22, 20), (88, 36, 22, 18))
+# (none stands behind the Mountains place, east x 0-56: there its own peak is the range's front, in a gap of it)
+MOUNTS = ((96, 20, 30, 20), (72, 26, 30, 26), (104, 30, 26, 22), (88, 36, 22, 18))
 EAST_WAYS = (
     [(-3, 94), (6, 95), (14, 98), (20, 101)],                         # the lane, on from the neighborhood
-    [(14, 98), (17, 90), (20, 82), (23, 72), (27, 63), (30, 54), (30, 44)],   # and up through the woods to the mine
+    [(14, 98), (17, 90), (20, 82), (23, 72), (26, 63), (27, 55), (24, 48)],   # and up over the meadow to the mine's mouth
     [(20, 101), (32, 101), (42, 99), (56, 98), (66, 101)],            # over the bridge
     [(66, 101), (70, 92), (74, 82), (76, 76)],                        # and up to the mill
 )
 EAST_WOODS = (
-    [(-8, 20), (12, 34), (30, 40), (42, 44), (46, 52), (40, 56), (22, 54), (10, 56), (4, 64), (4, 76), (-8, 78)],
+    [(-8, 20), (0, 26), (5, 36), (7, 48), (5, 60), (3, 70), (-8, 78)],    # (kept back from the mountain's foot: a meadow under it)
     [(EAST + 2, 36), (100, 38), (94, 46), (96, 56), (100, 64), (98, 76), (102, 86), (EAST + 2, 90)],
 )
 
@@ -489,8 +490,23 @@ def east_land():
 
 
 def mountains():
-    """The mountains: one high peak in front of the range, a mine dug into its foot, and a flag on its top."""
+    """The mountains: one high peak at the front of the range, a mine dug into its foot, and a flag on its top. Low
+    rocky shoulders on both its sides come down from the range behind, so the peak grows out of it."""
     im = Img(EAST, H)
+    for pts, top in (([(1, 40), (6, 33), (11, 29), (15, 27), (20, 30), (26, 36), (28, 40)], 15),
+                     ([(36, 40), (40, 34), (44, 30), (47, 29), (50, 32), (53, 37), (54, 40)], 47)):
+        body = poly(pts)
+        paint(im, {(x, y) for x, y in grow(body) - body if y < 40}, ROCK_DD)
+        for x, y in body:
+            lit = x < top + (y - 27) * .5
+            c = ROCK if lit else ROCK_D
+            if lit and (x, y - 1) not in body or (x - 1, y) not in body:
+                c = ROCK_L
+            elif (x * 5 + y * 3) % 11 == 0:
+                c = ROCK_DD if not lit else ROCK_D
+            im.put(x, y, c)
+        for x in range(min(p[0] for p in pts), max(p[0] for p in pts) + 1):
+            paint(im, rect(x, 40 - (x * 7 + 3) % 3, x, 40), GRASS_D if x % 3 else GRASS_DD)
     mount(im, 32, 40, 34, 26, 11)
     for x in range(14, 51):                                                   # (no grass under it: the land's is there)
         for y in range(38, 42):

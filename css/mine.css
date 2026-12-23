@@ -39,6 +39,56 @@
 .mine-xp-bar::after { content: ''; position: absolute; inset: 0; width: calc(var(--f) * 100%); background: linear-gradient(#9fe0ff, #4aa8e0); }
 .mine-hud-day { color: #b8aec8; }
 
+/* the supplies put down (js/ui/mine.js): supports and lanterns stand on their cell; the blast over the rock */
+.mine-thing.world-pin { width: calc(16 * var(--px)); pointer-events: none; }
+.mine-thing > img { width: 100%; display: block; image-rendering: pixelated; }
+.mine-thing.is-new { opacity: .7; }
+.mine-blast.world-pin { width: calc(48 * var(--px)); height: calc(48 * var(--px)); transform: translate(-50%, -50%); pointer-events: none; }
+.mine-blast > img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+
+/* the supplies' bar, at the bottom of the mine */
+.mine-kit { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;
+    padding: 5px 8px; border-radius: 8px; background: rgba(14, 11, 20, .82); border: 2px solid #3a3346; color: #f1e6d2; font-size: 13px; max-width: calc(100% - 20px); }
+.mine-kit-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 6px; border: 2px solid #4a4258; background: #231d2c; cursor: pointer; }
+.mine-kit-btn > img { width: 36px; height: 36px; image-rendering: pixelated; }
+.mine-kit-btn.is-on { border-color: #ffd76b; background: #3a3020; box-shadow: 0 0 0 2px rgba(255, 215, 107, .3); }
+.mine-kit-n { position: absolute; right: 1px; bottom: 0; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.mine-kit-none { color: #b8aec8; padding: 0 4px; }
+.mine-kit-hint { display: flex; gap: 8px; align-items: center; color: #ffd76b; padding-left: 4px; }
+.mine-kit-done { padding: 4px 10px; min-height: 0; }
+@media (max-width: 640px) {
+    .mine-kit { left: 64px; right: 8px; bottom: 8px; transform: none; max-width: none; padding: 4px 6px; gap: 4px; }
+    .mine-kit-btn { width: 40px; height: 40px; }
+    .mine-kit-btn > img { width: 32px; height: 32px; }
+    .mine-kit-hint { flex-basis: 100%; justify-content: center; font-size: 12px; padding: 0; }
+}
+
+/* the Mountains' stands (js/ui/screens/mountains.js) */
+.mtn-smelter .cook-needs, .mtn-shed .cook-needs, .mtn-order .cook-needs { --cap: 2px; }
+.mtn-smelter .cook-dish .card.card--tile { --u: 2px; }
+.mtn-lead { margin: 0 0 12px; color: var(--muted, #b8aec8); }
+.mtn-go { display: grid; gap: 6px; justify-items: center; }
+.mtn-kit { display: grid; justify-items: center; gap: 2px; width: 150px; text-align: center; }
+.mtn-kit-pic { width: 72px; height: 72px; image-rendering: pixelated; }
+.mtn-kit-says { font-size: 12px; color: var(--muted, #b8aec8); }
+.mtn-kit-n { font-size: 12px; font-weight: 700; }
+.mtn-order-list { display: grid; gap: 12px; }
+.mtn-order { display: grid; gap: 8px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
+.mtn-order.is-ok { box-shadow: inset 0 0 0 2px var(--gold); }
+.mtn-order.is-done { opacity: .6; }
+.mtn-order-head { display: flex; justify-content: space-between; align-items: center; }
+.mtn-order-done { color: var(--gold); font-weight: 700; }
+.mtn-order-pay { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: center; }
+.mtn-order-pack { display: inline-flex; gap: 6px; align-items: center; }
+.mtn-pack-pic { width: 28px; height: auto; }
+.mtn-order-go { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.mtn-cart-all { margin-bottom: 10px; display: flex; justify-content: center; }
+.mtn-cart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.mtn-cart-item { display: grid; justify-items: center; gap: 4px; padding: 6px; box-shadow: inset 0 0 0 2px var(--line); }
+.mtn-cart-item .card.card--tile { --u: 2px; }
+.mtn-cart-each { font-size: 12px; }
+.mtn-cart-go { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
 @media (prefers-reduced-motion: reduce) {
     .mine-pick.is-hit > img, .mine-chip, .mine-puff { animation: none !important; }
     .mine-drop { animation-duration: 1ms !important; }

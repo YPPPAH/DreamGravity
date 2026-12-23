@@ -1176,7 +1176,7 @@ begin
         'live', (select min(day) from public.stats_days));
     out := out || jsonb_build_object(
         'players', (select coalesce(jsonb_agg(jsonb_build_object('user', s.user_id, 'seed', s.data->'seed', 'profile', s.data->'profile', 'created', s.data->'createdAt',
-                'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'today', s.data#>'{fishing,today}', 'mine', s.data#>'{mining,xp}', 'mineCells', s.data#>'{mining,cells}',
+                'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'today', s.data#>'{fishing,today}', 'mine', s.data#>'{mining,xp}', 'mineCells', s.data#>'{mining,cells}', 'mineWork', s.data#>'{mining}' - 'got' - 'found' - 'orders' - 'at',
                 'counters', s.data->'counters', 'stacks', s.data->'stacks', 'squad', s.data->'squad', 'hat', s.data->'hat', 'closet', s.data->'closet',
                 'index', (select coalesce(jsonb_object_agg(i.key, i.value->'n'), '{}'::jsonb) from jsonb_each(s.data->'index') i),
                 'heavy', (select jsonb_build_array(i.key, i.value->'g') from jsonb_each(s.data->'index') i where (i.value->>'g') is not null order by (i.value->>'g')::numeric desc, i.key limit 1),
@@ -1278,7 +1278,16 @@ begin
         -- the casino and the treasures
         'casino', (select coalesce(jsonb_agg(jsonb_build_object('user', user_id, 'day', day, 'bet', d_bet, 'net', d_net, 'allBet', e_bet, 'allNet', e_net, 'win', e_win, 'game', e_game) order by user_id), '[]'::jsonb) from public.casino_board),
         'finds', (select coalesce(jsonb_agg(jsonb_build_array(f.user_id, f.card, f.n, floor(extract(epoch from f.at) * 1000)::bigint) order by f.at desc, f.id desc), '[]'::jsonb)
-            from (select * from public.treasure_finds order by at desc, id desc limit 200) f));
+            from (select * from public.treasure_finds order by at desc, id desc limit 200) f),
+        -- the mine: each day (the live ones, then those gone, kept in short), newest first: [day, broken, hits, players, things]
+        'mine', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.broken, x.hits, x.players, x.things) order by x.day desc), '[]'::jsonb) from (
+            select c.day, coalesce(string_agg(c.cell::text, ',') filter (where c.hits >= c.hp), '') broken, coalesce(sum(c.hits), 0)::int hits,
+                (select count(distinct h.user_id) from public.mine_hits h where h.day = c.day)::int players,
+                (select count(*) from public.mine_things t where t.day = c.day)::int things
+            from public.mine_cells c group by c.day
+            union all select d.day, d.broken, d.hits, d.players, d.things from public.mine_days d
+            where not exists (select 1 from public.mine_cells c where c.day = d.day)
+            order by day desc limit 60) x));
     return out;
 end $$;
 revoke all on function public.stats_read(uuid, int, timestamptz, text[]) from public, anon, authenticated;
@@ -1537,6 +1546,33 @@ alter table public.mine_hits enable row level security;
 revoke all on public.mine_hits from anon, authenticated;
 grant select, insert, update, delete on public.mine_hits to service_role;
 
+-- mine_things: the supplies put down in a day's mine (js/game/minework.js): one on a cell, `code` s (a support),
+-- l (a lantern) or r (a rail). They go with the day's cells.
+create table if not exists public.mine_things (
+    day     text not null check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}v[0-9]+$'),
+    cell    int not null check (cell >= 0 and cell < 65536),
+    code    text not null check (code in ('s', 'l', 'r')),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    at      timestamptz not null default now(),
+    primary key (day, cell)
+);
+alter table public.mine_things enable row level security;
+revoke all on public.mine_things from anon, authenticated;
+grant select, insert, update, delete on public.mine_things to service_role;
+
+-- mine_days: each day gone, in short (for the owner's stats page: how far the players got, to size the mine by):
+-- the cells broken ("cell,cell,..."), all the hits, how many players dug, how many things were put down.
+create table if not exists public.mine_days (
+    day     text primary key,
+    broken  text not null default '',
+    hits    int not null default 0,
+    players int not null default 0,
+    things  int not null default 0
+);
+alter table public.mine_days enable row level security;
+revoke all on public.mine_days from anon, authenticated;
+grant select, insert, update, delete on public.mine_days to service_role;
+
 -- Up to p_n hits on a cell by a player: only as many as it still takes. Returns { hits, used, broke }.
 create or replace function public.mine_hit(p_user uuid, p_day text, p_cell int, p_n int, p_hp int, p_oldest text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -1545,10 +1581,20 @@ declare
     hp int;
     u int;
 begin
-    if p_n < 1 or p_n > 40 or p_hp < 1 then
+    if p_n < 1 or p_n > 200 or p_hp < 1 then
         raise exception 'mine_hit: not a hit';
     end if;
-    delete from public.mine_cells where day < p_oldest;
+    -- (a day going: what was dug in it kept in short for the owner's stats page first, then the day deleted)
+    if exists (select 1 from public.mine_cells where day < p_oldest) then
+        insert into public.mine_days (day, broken, hits, players, things)
+        select c.day, coalesce(string_agg(c.cell::text, ',') filter (where c.hits >= c.hp), ''), coalesce(sum(c.hits), 0)::int,
+            (select count(distinct h.user_id) from public.mine_hits h where h.day = c.day)::int,
+            (select count(*) from public.mine_things t where t.day = c.day)::int
+        from public.mine_cells c where c.day < p_oldest group by c.day
+        on conflict (day) do nothing;
+        delete from public.mine_things where day < p_oldest;
+        delete from public.mine_cells where day < p_oldest;
+    end if;
     insert into public.mine_cells (day, cell, hp) values (p_day, p_cell, p_hp) on conflict (day, cell) do nothing;
     select c.hits, c.hp into h, hp from public.mine_cells c where c.day = p_day and c.cell = p_cell for update;
     u := greatest(0, least(p_n, hp - h));
@@ -1562,14 +1608,38 @@ end $$;
 revoke all on function public.mine_hit(uuid, text, int, int, int, text) from public, anon, authenticated;
 grant execute on function public.mine_hit(uuid, text, int, int, int, text) to service_role;
 
--- A day's hits, as one short text "cell:hits,cell:hits,...": one answer however many cells were hit (no row cap),
--- and little to send.
+-- A day's hits and things, as one short text "cell:hits,cell:hits,...|cell:code,...": one answer however many cells
+-- were hit (no row cap), and little to send.
 create or replace function public.mine_look(p_day text) returns text
 language sql stable security definer set search_path = public as $$
-    select coalesce(string_agg(c.cell || ':' || c.hits, ','), '') from public.mine_cells c where c.day = p_day;
+    select coalesce((select string_agg(c.cell || ':' || c.hits, ',') from public.mine_cells c where c.day = p_day), '') || '|'
+        || coalesce((select string_agg(t.cell || ':' || t.code, ',') from public.mine_things t where t.day = p_day), '');
 $$;
 revoke all on function public.mine_look(text) from public, anon, authenticated;
 grant execute on function public.mine_look(text) to service_role;
+
+-- Things put down by a player (p_cells, all of one code), on the cells with none yet, while the day has fewer than
+-- p_most. Returns the cells put on.
+create or replace function public.mine_put(p_user uuid, p_day text, p_cells int[], p_code text, p_most int) returns int[]
+language plpgsql security definer set search_path = public as $$
+declare
+    room int;
+    done int[];
+begin
+    if p_code not in ('s', 'l', 'r') or coalesce(array_length(p_cells, 1), 0) not between 1 and 40 then
+        raise exception 'mine_put: not a thing';
+    end if;
+    perform pg_advisory_xact_lock(hashtext('mine_put:' || p_day));
+    room := p_most - (select count(*) from public.mine_things where day = p_day);
+    with put as (
+        insert into public.mine_things (day, cell, code, user_id)
+        select p_day, c, p_code, p_user from (select distinct unnest(p_cells) c) x limit greatest(0, room)
+        on conflict (day, cell) do nothing returning cell)
+    select coalesce(array_agg(cell), '{}') into done from put;
+    return done;
+end $$;
+revoke all on function public.mine_put(uuid, text, int[], text, int) from public, anon, authenticated;
+grant execute on function public.mine_put(uuid, text, int[], text, int) to service_role;
 
 -- The cells of those days that a player hit and that have given way, and that they have not taken yet (`p_got`:
 -- { day: [cell, ...] } from their save): their finds are theirs to take. One jsonb answer: [[day, cell, n, broke], ...].

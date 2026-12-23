@@ -1,0 +1,117 @@
+// The owner's page, the Mountains: how far the players dig the shared mine each day (to know when it wants to be bigger or
+// smaller), what each digs, and every trade there is at the Mountains: the order board's orders, the scrap cart's
+// prices, the smelter's and the tool shed's recipes (js/game/minework.js, T.mining). It only shows things.
+import { CARDS } from '../js/data/cards.js';
+import { T } from '../js/data/tuning.js';
+import { COLS, ROWS, SIZE, mineLayout, isRock, cellXY, depthOf, ORE_KINDS, FIND_KINDS } from '../js/game/mine.js';
+import { orderAt, scrapPrice, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
+import { miningInfo } from '../js/game/mine.js';
+import { art, empty, esc, few, num, packPic, shortDay } from './view.js';
+
+const pctOf = (n) => `${few(n * 100)}%`;
+const name = (id) => esc(CARDS[id]?.name || id);
+const needsText = (needs) => Object.entries(needs).map(([id, n]) => `<span class="lab">${art(id)}${num(n)} ${name(id)}</span>`).join(' ');
+const needsShort = (needs) => Object.entries(needs).map(([id, n]) => `${num(n)} ${name(id)}`).join(', ');
+
+/** A day of the mine (stats_read `mine`: [key, broken 'cell,cell', hits, players, things]) worked out against its layout. */
+function dayOf([key, brokenText, hits, players, things]) {
+    const day = key.slice(0, 10);
+    const lay = mineLayout(day);
+    const broken = String(brokenText || '').split(',').filter(Boolean).map(Number).filter((c) => Number.isInteger(c) && c >= 0 && c < SIZE);
+    const rock = lay.kinds.filter((k) => isRock(k)).length;
+    let deep = 0, top = ROWS, ore = 0, finds = 0;
+    for (const c of broken) {
+        const [x, y] = cellXY(c);
+        deep = Math.max(deep, depthOf(x, y));
+        top = Math.min(top, y);
+        if (ORE_KINDS.includes(lay.kinds[c])) ore++;
+        if (FIND_KINDS.includes(lay.kinds[c])) finds++;
+    }
+    return { key, day, lay, broken, rock, share: rock ? broken.length / rock : 0, deep, top, ore, finds, hits, players, things };
+}
+
+/** A small picture of a day's mine: the rock (dark), ore and finds (coloured), the floor from the start (pale), what was dug (gold). */
+function mapPic(d) {
+    if (typeof document === 'undefined') return '';
+    const k = 3;
+    const cv = document.createElement('canvas');
+    cv.width = COLS * k; cv.height = ROWS * k;
+    const g = cv.getContext('2d');
+    const dug = new Set(d.broken);
+    const ORE = { coal: '#2b2b2b', copper: '#d07a3a', tin: '#a9b8c8', iron: '#8a6a5a', gold: '#f0c030', quartz: '#e8e8f0', obsidian: '#4a2a6a', gem: '#e04080' };
+    for (let i = 0; i < SIZE; i++) {
+        const kind = d.lay.kinds[i];
+        const [x, y] = cellXY(i);
+        g.fillStyle = dug.has(i) ? '#f3c95a' : kind === 'open' ? '#8a7a68' : kind === 'wall' ? '#0c0a10' : ORE[kind] || (FIND_KINDS.includes(kind) ? '#40d0c0' : kind === 'dirt' ? '#4a3a2c' : kind === 'stone' ? '#3a3844' : '#2a2834');
+        g.fillRect(x * k, y * k, k, k);
+    }
+    return `<img class="minemap" src="${cv.toDataURL()}" alt="The mine of ${esc(d.day)}: what was dug in gold" width="${COLS * k}" height="${ROWS * k}" style="image-rendering:pixelated;max-width:100%">`;
+}
+
+/** Whether the mine's size fits how far players got: the busiest recent day says. */
+function sizeSay(days) {
+    if (!days.length) return 'No day dug yet.';
+    const best = days.reduce((a, d) => (d.share > a.share ? d : a), days[0]);
+    const deepest = Math.max(...days.map((d) => d.deep));
+    const say = best.share > 0.6 || deepest > 0.92 ? '<b>Players reach its limits</b>: a bigger mine (or harder rock further in) would give them room.'
+        : best.share < 0.1 && deepest < 0.5 ? '<b>Plenty of room</b>: most of each day\'s mine is never dug. A smaller one would feel fuller.'
+            : '<b>It fits</b>: the busiest day dug a good part of it, with rock left over.';
+    return `The mine is ${COLS} × ${ROWS} cells (${num(days[0].rock)} of them rock, the start at the bottom). The busiest day (${shortDay(best.day)}) dug ${pctOf(best.share)} of its rock; the deepest any day got is ${pctOf(deepest)} of the way to the far end. ${say}`;
+}
+
+export function mineDaysPart(c) {
+    const days = (c.b.mine || []).map(dayOf);
+    if (!days.length) return empty('Nobody has dug in the mine yet (or the database keeps no days: run the mine SQL).');
+    return `<p>${sizeSay(days)}</p>
+    <div class="scroll"><table><thead><tr><th>Day</th><th>Players</th><th>Rocks broken</th><th>Of its rock</th><th>Deepest</th><th>Highest row</th><th>Ore</th><th>Finds</th><th>Hits</th><th>Things put down</th></tr></thead><tbody>${days.map((d) =>
+        `<tr><td>${shortDay(d.day)}</td><td>${num(d.players)}</td><td>${num(d.broken.length)}</td><td>${pctOf(d.share)}</td><td>${pctOf(d.deep)}</td><td>${d.broken.length ? `${ROWS - d.top} of ${ROWS}` : '–'}</td><td>${num(d.ore)}</td><td>${num(d.finds)}</td><td>${num(d.hits)}</td><td>${num(d.things)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="quiet">Deepest: how far the furthest rock broken is from the way in, 100% at the far end. A day is kept here in short once it is two days old.</p>`;
+}
+
+export function mineMapPart(c) {
+    const days = (c.b.mine || []).slice(0, 3).map(dayOf);
+    if (!days.length) return empty('Nothing dug yet.');
+    return `<div class="minemaps" style="display:flex;gap:16px;flex-wrap:wrap">${days.map((d) => `<figure style="margin:0">${mapPic(d)}<figcaption>${shortDay(d.day)}: ${num(d.broken.length)} rocks by ${num(d.players)} ${d.players === 1 ? 'player' : 'players'}</figcaption></figure>`).join('')}</div>
+    <p class="quiet">Gold: dug. Pale: open from the start (the start cavern at the bottom, the hidden caverns). Coloured: ore and finds. Dark: rock.</p>`;
+}
+
+export function minersPart(c) {
+    const list = (c.b.players || []).map((p, i) => ({ name: c.p[i]?.name || p.name, xp: p.mine || 0, cells: p.mineCells || 0, w: p.mineWork || {} }))
+        .filter((x) => x.xp || x.cells || x.w.filled || x.w.scrapped).sort((a, b) => b.xp - a.xp);
+    if (!list.length) return empty('Nobody has mined yet.');
+    return `<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Rocks broken</th><th>Hits</th><th>Orders filled</th><th>Coins from the scrap cart</th><th>Smelted</th><th>Things put down</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
+        `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+const LEVELS = [1, 10, 25, 50];
+export function ordersPart() {
+    const O = T.mining.orders;
+    const packs = Object.entries(O.pack).map(([p, pct]) => `${packPic(p)} ${esc(T.packs[p]?.name || p)} ${pct}%`).join(', ');
+    return `<p>Three orders a day for each player, drawn from these by their Mining level (kept for the day). Each need grows by ${few(O.grow * 100)}% a level. An order pays ${O.coinsPct}% of what it takes is worth at the Market (the scrap cart pays ${T.mining.scrapPct}%), Mining XP ${O.xpPct}% of it, and from Mining level ${O.packFrom} a pack now and then (${packs}). The first reroll of a day is free, then ${num(O.reroll)} coins.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Order</th><th>From level</th>${LEVELS.map((l) => `<th>At level ${l}</th>`).join('')}</tr></thead><tbody>${O.list.map((o) =>
+        `<tr><td><b>${esc(o.name)}</b></td><td>${o.from}</td>${LEVELS.map((l) => { const x = orderAt(o.id, l); return `<td>${l < o.from ? '–' : `${needsShort(x.needs)}<br><small>${num(x.coins)} coins · ${num(x.xp)} XP</small>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+export function scrapPart() {
+    const ids = Object.keys(CARDS).filter((id) => scrapPrice(id) > 0);
+    const by = {};
+    for (const id of ids) (by[CARDS[id].rarity] ||= []).push(id);
+    return `<p>The scrap cart buys any material for ${T.mining.scrapPct}% of its Market worth, as many as a player likes.</p>
+    <table><thead><tr><th>Rarity</th><th>Market worth</th><th>The cart pays</th><th>Materials</th></tr></thead><tbody>${Object.entries(by).sort((a, b) => scrapPrice(a[1][0]) - scrapPrice(b[1][0])).map(([r, list]) =>
+        `<tr><td>${esc(r[0].toUpperCase() + r.slice(1))}</td><td>${num(T.market.material[r] ?? T.market.material.junk)}</td><td>${num(scrapPrice(list[0]))}</td><td>${num(list.length)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+const blastSize = () => { const r = T.mining.kit.dynamite.r; let n = 0; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= r * r) n++; return n; };
+export function recipesPart() {
+    const k = T.mining.kit;
+    const does = { support: `hits within ${k.support.r} cells count ×${k.support.times}`, lantern: `lights ${k.lantern.r} cells, shows rock ${k.lantern.see} cells off`, rail: `walk ×${k.rail.speed}`, dynamite: `breaks the rock up to ${Math.floor(k.dynamite.r)} cells round (${blastSize()} rocks)` };
+    return `<div class="split2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+    <div><p class="sub">The smelter</p><table><thead><tr><th>Makes</th><th>Of</th></tr></thead><tbody>${Object.entries(T.mining.smelt).map(([id, needs]) =>
+        `<tr><td><span class="lab">${art(id)}${name(id)}</span></td><td>${needsText(needs)}</td></tr>`).join('')}</tbody></table></div>
+    <div><p class="sub">The tool shed (put down in the day's mine, for everybody; at most ${num(T.mining.thingsMost)} a day)</p><table><thead><tr><th>Makes</th><th>Of</th><th>Does</th></tr></thead><tbody>${KIT_KINDS.map((kind) =>
+        `<tr><td><span class="lab"><img class="art" src="assets/mine/kit-${kind}.png" alt="">${k[kind].makes > 1 ? `${k[kind].makes} ` : ''}${KIT_NAMES[kind]}</span></td><td>${needsText(k[kind].needs)}</td><td>${does[kind]}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+/** The Mountains' parts, for admin/parts.js CATS. */
+export const MOUNTAIN_PARTS = [['The mine, day by day', 12, mineDaysPart], ['What was dug', 12, mineMapPart], ['Who mines', 12, minersPart],
+    ['Order board: every order', 12, ordersPart], ['Smelter and tool shed', 12, recipesPart], ['Scrap cart: what it pays', 6, scrapPart]];

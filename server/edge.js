@@ -85,10 +85,14 @@ function database(admin) {
             const r = must(await admin.rpc('mine_hit', { p_user: user, p_day: day, p_cell: cell, p_n: n, p_hp: hp, p_oldest: oldest }));
             return { hits: Number(r.hits), used: Number(r.used), broke: r.broke === true };
         },
-        // (one short text for the whole day, "cell:hits,...": no row cap, and little to send)
+        // (one short text for the whole day, "cell:hits,...|cell:code,...": no row cap, and little to send)
         async mineLook(day) {
-            const text = must(await admin.rpc('mine_look', { p_day: day }));
-            return String(text || '').split(',').filter(Boolean).map((p) => p.split(':').map(Number));
+            const [hits = '', things = ''] = String(must(await admin.rpc('mine_look', { p_day: day })) || '').split('|');
+            return { hits: hits.split(',').filter(Boolean).map((p) => p.split(':').map(Number)),
+                things: things.split(',').filter(Boolean).map((p) => { const [c, code] = p.split(':'); return [Number(c), code]; }) };
+        },
+        async minePut(user, day, cells, code, most) {
+            return (must(await admin.rpc('mine_put', { p_user: user, p_day: day, p_cells: cells, p_code: code, p_most: most })) || []).map(Number);
         },
         async mineMine(user, days, got = {}) {
             const rows = must(await admin.rpc('mine_mine', { p_user: user, p_days: days, p_got: got }));

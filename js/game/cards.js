@@ -227,9 +227,15 @@ export const valueNowOf = (card) => weighed(card, statsOf(card));
  * mutation (a golden or rainbow card's stats count for more, and it is worth more again, being rarer),
  * in steps of five. A material is worth a set sum.
  */
+/** What a smelted thing (T.mining.smelt) is worth: what goes into it (so smelting neither makes nor loses worth). */
+function smeltedWorth(id, depth = 0) {
+    const r = T.mining?.smelt?.[id];
+    if (!r || depth > 3) return null;
+    return Object.entries(r).reduce((a, [k, n]) => a + n * (smeltedWorth(k, depth + 1) ?? (T.market.material[CARDS[k]?.rarity] ?? T.market.material.junk)), 0);
+}
 export function coinsOf(card) {
     const m = T.market;
-    if (CARDS[card.id].kind === 'material') return m.material[CARDS[card.id].rarity] ?? m.material.junk;
+    if (CARDS[card.id].kind === 'material') return smeltedWorth(card.id) ?? m.material[CARDS[card.id].rarity] ?? m.material.junk;
     if (CARDS[card.id].kind === 'fish' || CARDS[card.id].kind === 'treasure') return CARDS[card.id].price;
     const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1) * (m.rarityTimes[CARDS[card.id].rarity] ?? 1);
     return Math.max(m.step, Math.round(coins / m.step) * m.step);

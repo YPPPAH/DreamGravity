@@ -1,5 +1,6 @@
 """The Mountains' things, each drawn on its own (tools/art/mountains.py sets them out): the old wooden mine
-entrance, the minecart on its rails, big rocks and boulders, the tool shed and the boards.
+entrance, the minecart on its rails, big rocks and boulders, the tool shed and the boards, the smelter, the order
+board and the mole's scrap cart.
 
 Run on its own it lays them all out, big, on a sheet to look at:  python3 mineart.py <out.png>
 """
@@ -7,7 +8,7 @@ import math
 import sys
 
 from px import Img, blend, col, lcg, sheet, text
-from world import (D, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, GRASS_L, LEAF, LEAF_D, LEAF_L, ROCK, ROCK_D, ROCK_DD, ROCK_L, STEEL,
+from world import (D, STONE, STONE_D, STONE_DD, STONE_L, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, GRASS_L, LEAF, LEAF_D, LEAF_L, ROCK, ROCK_D, ROCK_DD, ROCK_L, STEEL,
                    STEEL_D, STEEL_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, dither, edge, ell, outline, paint, poly, rect, shade)
 
 DARK, DARK_2, DARK_3 = '#07070f', '#110e1a', '#1f1826'          # the tunnel, from deep in to its lip
@@ -479,7 +480,286 @@ def minelog(snow=False):
     return _snowy(out, snow)
 
 
+EMBER, EMBER_L, EMBER_D, FIRE_IN = '#ff9a3a', '#ffd76b', '#e0402a', '#26101a'     # the furnace's fire
+COAL, COAL_L, COAL_D = '#2a2630', '#5a5468', '#16131c'
+COPPER, COPPER_L, COPPER_D = '#d9822b', '#f0a24a', '#8a4a1c'
+
+
+def _smoke(im, x, y):
+    """A wisp of smoke out of a chimney's top at (x, y): grey puffs drifting up and to the right, fading."""
+    for i, (dx, dy, r, a) in enumerate(((0, -2, 1.6, 200), (2, -5, 2.0, 170), (4, -8, 2.2, 130), (7, -10, 1.8, 90))):
+        for px_, py_ in ell(x + dx, y + dy, r, r * .8):
+            if 0 <= px_ < im.w and 0 <= py_ < im.h and not im.p[py_][px_][3]:
+                lit = (px_ - x - dx) + (py_ - y - dy) < 0
+                c = col('#e4e2ea' if lit else '#b4b0c0')
+                im.p[py_][px_] = (c[0], c[1], c[2], a)
+
+
+def smelter(snow=False):
+    """The Smelter: a squat stone furnace built of courses of stones, a beehive top and a chimney at its back with
+    a wisp of smoke, an arched mouth glowing with fire (the stones round it warm in its light), a heap of coal with
+    a shovel in it on its left, ingots cooling in their mould on a stone at its right."""
+    w, h = 54, 50
+    im = Img(w, h)
+    cx = 26
+    # the chimney at the back, right of the top: a stack of stones, its cap a darker slab
+    stack = rect(31, 4, 37, 22)
+    for x, y in stack:
+        row = (y - 4) // 3
+        c = STONE_L if x == 31 else STONE_D if x >= 36 else STONE
+        if (y - 4) % 3 == 2 or (x + row * 3) % 6 == 0 and 31 < x < 36:
+            c = STONE_DD if x >= 35 else STONE_D
+        im.put(x, y, c)
+    paint(im, rect(30, 2, 38, 4), STONE_D)
+    paint(im, rect(30, 2, 37, 2), STONE_L)
+    paint(im, rect(32, 3, 36, 3), COAL)                     # the flue's dark
+    # the body: straight sides, a beehive dome on top
+    body = rect(11, 24, 41, 45) | {(x, y) for x, y in ell(cx, 25, 16.2, 13.5) if y <= 25}
+    mouth = (ell(cx, 36, 6.5, 6) | rect(cx - 6, 36, cx + 6, 43)) & rect(0, 0, w, 43)
+    arch = (ell(cx, 36, 9.5, 9) | rect(cx - 9, 36, cx + 9, 43)) & rect(0, 0, w, 43)
+    for x, y in body:
+        # courses of stones, each course 4 high, the joints staggered; lit on the left and on top, dark on the right
+        course = (y - 13) // 4
+        bx = (x + course * 4) % 8
+        nx, ny = (x - cx) / 16, (y - 30) / 16
+        v = .55 - nx * .6 - ny * .35
+        c = STONE_L if v > .85 else STONE if v > .3 else STONE_D
+        if (y - 13) % 4 == 3 or bx == 0:
+            c = STONE_D if v > .3 else STONE_DD
+        elif (y - 13) % 4 == 0 and bx != 0 and v > .3:
+            c = blend(c, STONE_L, .5)                       # each stone's lit top edge
+        im.put(x, y, c)
+    for x, y in body:                                        # the body's rim: lit left side, dark right side
+        if (x - 1, y) not in body:
+            im.put(x, y, STONE_L)
+        elif (x + 1, y) not in body:
+            im.put(x, y, STONE_DD)
+    # the mouth's arch of wedge stones, warm in the fire's light
+    for x, y in arch - mouth:
+        a = math.atan2(y - 36, x - cx)
+        seg = (a + math.pi) / (math.pi / 6)
+        c = blend(STONE_L, EMBER, .25)
+        if y < 36 and abs(seg - round(seg)) < .16:
+            c = STONE_D
+        elif x - cx > 4:
+            c = blend(STONE, EMBER, .25)
+        im.put(x, y, c)
+    paint(im, {(x, y) for x, y in arch - mouth if (x, y - 1) not in arch}, STONE_L)
+    paint(im, mouth, FIRE_IN)
+    paint(im, {(x, y) for x, y in mouth if y >= 39}, EMBER_D)
+    paint(im, {(x, y) for x, y in mouth if y >= 40 and (x + y) % 2 == 0}, EMBER)
+    paint(im, {(x, y) for x, y in mouth if y >= 42 and x % 3 != 0}, EMBER_L)
+    for x, y in ((cx - 2, 38), (cx + 1, 37), (cx + 3, 38), (cx - 4, 39), (cx, 36)):   # flames licking up
+        im.put(x, y, EMBER_D if y < 38 else EMBER)
+    im.put(cx + 1, 38, EMBER_L)
+    # the light on the stones round the arch and on the ground before it
+    for x, y in body - arch:
+        d = math.hypot((x - cx) / 1.1, y - 38)
+        if d < 13.5:
+            r, g, b, a = im.p[y][x]
+            k = .3 * (1 - d / 13.5)
+            e = col(EMBER)
+            im.p[y][x] = (int(r + (e[0] - r) * k), int(g + (e[1] - g) * k), int(b + (e[2] - b) * k), 255)
+    paint(im, rect(cx - 10, 44, cx + 10, 45), STONE_L)          # the hearth's lip
+    paint(im, rect(cx - 10, 45, cx + 10, 45), STONE_D)
+    paint(im, rect(cx - 6, 44, cx + 6, 44), blend(STONE_L, EMBER_L, .35))
+    # an iron door hung open on the mouth's right, a band round the dome
+    paint(im, rect(cx + 9, 32, cx + 11, 42), STEEL)
+    paint(im, rect(cx + 9, 32, cx + 9, 42), STEEL_L)
+    paint(im, rect(cx + 11, 32, cx + 11, 42), STEEL_D)
+    for y in (34, 40):
+        im.put(cx + 8, y, STEEL_D)
+    for x in range(11, 42):
+        if (x, 24) in body and (x + 1, 24) in body:
+            im.put(x, 24, STEEL_D if x > 30 else STEEL)
+        elif (x, 24) in body:
+            im.put(x, 24, STEEL_D)
+    for x in range(12, 41, 5):
+        im.put(x, 24, STEEL_L)
+    # the heap of coal on the left, a shovel stuck in it
+    for i in range(12):                                       # the shovel's handle, leant on the furnace
+        im.put(14 - i // 3, 28 + i, WOOD_L if i % 3 else WOOD)
+        im.put(15 - i // 3, 28 + i, WOOD_D)
+    paint(im, rect(13, 27, 16, 27), WOOD)
+    paint(im, rect(13, 27, 16, 27) & {(13, 27)}, WOOD_L)
+    blade = rect(8, 38, 12, 41) | {(9, 42), (10, 42), (11, 42)}
+    shade(im, blade, STEEL, STEEL_L, STEEL_D)
+    for i, (hx, hy, r) in enumerate(((5, 44.5, 4.2), (10, 45.5, 3.4), (3.5, 46, 3.0), (6.5, 42, 2.8), (12.5, 46.5, 2.2))):
+        lump = ell(hx, hy, r, r * .75)
+        shade(im, lump, COAL, COAL_L, COAL_D)
+        for x, y in lump:
+            if (x * 5 + y * 3 + i) % 7 == 0:
+                im.put(x, y, '#7a7490')                     # a glint on a lump
+    # ingots in their mould, on a flat stone at the right
+    slab = rect(42, 43, 53, 47)
+    shade(im, slab, STONE, STONE_L, STONE_D)
+    paint(im, rect(42, 47, 53, 47), STONE_DD)
+    for (x0, y0, c, cl, cd) in ((43, 40, COPPER, COPPER_L, COPPER_D), (49, 40, GOLD, GOLD_L, GOLD_D), (46, 36, STEEL_L, '#e6ecf5', STEEL)):
+        bar = rect(x0 + 1, y0, x0 + 3, y0) | rect(x0, y0 + 1, x0 + 4, y0 + 2)       # a bar: narrower on top
+        paint(im, bar, c)
+        paint(im, rect(x0 + 1, y0, x0 + 3, y0), cl)
+        paint(im, rect(x0, y0 + 2, x0 + 4, y0 + 2), cd)
+        im.put(x0, y0 + 1, cl)
+    out = outline(im)
+    out = _snowy(out, snow)
+    tall = Img(w, h + 11)                                    # room over the chimney for its smoke
+    tall.paste(out, 0, 11)
+    _smoke(tall, 34, 12)
+    return tall
+
+
+def orders_board(snow=False):
+    """The Order board: a wide board between two posts under a little roof of slate, an ORDERS plank across its
+    top, three order papers pinned to it, each with a wax seal (an ingot drawn on the middle one)."""
+    w, h = 42, 42
+    im = Img(w, h)
+    for x in (3, 36):                                         # the posts, sunk in the ground
+        paint(im, rect(x, 8, x + 2, h - 2), WOOD)
+        paint(im, rect(x, 8, x, h - 2), WOOD_L)
+        paint(im, rect(x + 2, 8, x + 2, h - 2), WOOD_DD)
+        paint(im, rect(x - 1, h - 2, x + 3, h - 1), WOOD_D)
+    # the roof: two slopes of slate, a ridge beam, eaves overhanging the posts
+    roof = poly([(0, 11), (8, 3), (34, 3), (42, 11)])
+    for x, y in roof:
+        row = (y - 3) // 2
+        c = '#5f677d' if (x + row * 2) % 5 else '#4a5266'
+        if (y - 3) % 2 == 1:
+            c = blend(c, '#353b4c', .4)
+        if x < 9 and (y - 3) * 1 + x < 14:
+            c = blend(c, '#9aa4bc', .3)
+        im.put(x, y, c)
+    paint(im, rect(7, 2, 35, 3), WOOD)                        # the ridge beam
+    paint(im, rect(7, 2, 35, 2), WOOD_L)
+    paint(im, rect(0, 11, 41, 11), WOOD_DD)                   # the eaves' shadow line
+    paint(im, rect(1, 10, 40, 10), '#7a83a0')
+    # the board: planks laid across
+    board = rect(2, 14, 39, 35)
+    for x, y in board:
+        c = WOOD_D if (y - 14) % 5 == 4 else WOOD
+        if (y - 14) % 5 == 0:
+            c = blend(WOOD, WOOD_L, .5)
+        im.put(x, y, c)
+    for x, y in ((9, 20), (22, 25), (31, 30), (15, 33)):     # knots
+        im.put(x, y, WOOD_DD)
+    paint(im, rect(2, 14, 2, 35), WOOD_L)
+    paint(im, rect(39, 14, 39, 35), WOOD_DD)
+    paint(im, rect(2, 35, 39, 35), WOOD_DD)
+    # the ORDERS plank across the top
+    plank = rect(7, 12, 34, 18)
+    shade(im, plank, '#d9b77a', '#ecd3a0', '#b08a52')
+    text(im, 9, 13, 'ORDERS', '#4a2a16')
+    for x in (8, 33):
+        im.put(x, 15, STEEL_D)
+    # three order papers, each its own size and tilt of ink, pinned at the top, a wax seal at the foot
+    for (a, b, c, d), tone, seal in (((4, 20, 13, 33), PAGE, '#c0303a'), ((16, 21, 25, 32), '#fff4dc', '#c0303a'), ((28, 20, 37, 34), PAGE, '#7a3a9a')):
+        paint(im, rect(a, b, c, d), tone)
+        paint(im, rect(c, b + 1, c, d), PAGE_D)
+        paint(im, rect(a, d, c, d), PAGE_D)
+        im.put(c, b, blend(tone, PAGE_D, .5))
+        for i, y in enumerate(range(b + 3, d - 3, 2)):          # lines of ink
+            if not (a == 16 and 23 <= y <= 27):
+                paint(im, rect(a + 2, y, c - 2 - (i * 3 % 4), y), INK)
+        paint(im, rect(a + 3, d - 3, a + 4, d - 2), seal)      # the wax seal
+        im.put(a + 3, d - 3, blend(seal, '#ffffff', .45))
+        im.put(a + 5, d - 2, seal)
+        im.put(a + 2, d - 2, blend(seal, '#000000', .3))
+        im.put((a + c) // 2, b, STEEL_D)                      # the pin
+        im.put((a + c) // 2, b - 1, '#e0483a')
+    # an ore lump drawn on the middle paper (what is wanted)
+    paint(im, rect(19, 24, 22, 24), COPPER_L)
+    paint(im, rect(18, 25, 23, 26), COPPER)
+    paint(im, rect(18, 26, 23, 26), COPPER_D)
+    out = outline(im)
+    return _snowy(out, snow)
+
+
+def scrap_cart(snow=False):
+    """The Scrap cart: the mole's old wooden hand cart on big spoked wheels, its shafts down on the grass, heaped
+    with scrap (stones, a broken pickaxe, a copper pan, a bent length of rail), SCRAP painted on its side by hand."""
+    w, h = 50, 42
+    im = Img(w, h)
+    # the far wheel, its rim showing behind the near one
+    far = ell(42, 33, 6.6, 6.6)
+    paint(im, far, WOOD_DD)
+    # the shafts, down to the ground on the left
+    for i, x in enumerate(range(0, 14)):
+        y = 33 - (x * 9) // 13
+        paint(im, rect(x, y, x, y + 1), WOOD if i % 4 else WOOD_L)
+        im.put(x, y + 2, WOOD_DD)
+    paint(im, rect(0, 33, 1, 35), WOOD_D)
+    # the scrap heaped in it (drawn first: the bed's side covers its foot)
+    heap = {(x, y) for x, y in ell(27, 21, 16, 7.5) if y <= 22}
+    shade(im, heap, '#6c6458', '#8a8070', '#4a4338')
+    # a bent length of rail sticking up out of the back
+    for i in range(9):
+        im.put(37 + i // 3, 15 - i, STEEL_L)
+        im.put(38 + i // 3, 15 - i, STEEL_D)
+    paint(im, rect(40, 6, 45, 6), STEEL_L)
+    paint(im, rect(40, 7, 45, 7), STEEL_D)
+    paint(im, rect(45, 6, 45, 7), STEEL)
+    # a broken pickaxe: its head, the snapped handle sticking up out of the heap
+    for i in range(7):
+        im.put(21 - i // 3, 15 - i, WOOD_L if i % 3 else WOOD)
+    im.put(19, 8, '#e3bf86')
+    paint(im, rect(13, 13, 24, 14), STEEL)
+    paint(im, rect(14, 12, 23, 12), STEEL_L)
+    im.put(12, 14, STEEL)
+    im.put(25, 14, STEEL)
+    paint(im, {(12, 15), (25, 15)}, STEEL_D)
+    for hx, hy, r in ((17, 18, 2.6), (34, 16.5, 2.8), (26, 17.5, 2.2), (40, 19, 2.0), (22, 20, 2.0), (30, 20, 1.8)):   # stones
+        shade(im, ell(hx, hy, r, r * .8), ROCK, ROCK_L, ROCK_D)
+    # a copper pan tipped up on the heap: its rim, its hollow, a glint
+    pan = ell(29, 13.5, 4.2, 2.8)
+    paint(im, pan, COPPER)
+    paint(im, ell(29.3, 13.8, 2.8, 1.6), COPPER_D)
+    paint(im, {(x, y) for x, y in pan if (x, y - 1) not in pan}, COPPER_L)
+    im.put(27, 13, COPPER_L)
+    # the cart's bed: a box of planks, iron corners, SCRAP painted on its side
+    bed = rect(9, 20, 44, 30)
+    for x, y in bed:
+        c = WOOD if (y - 20) % 4 else WOOD_L
+        if (y - 20) % 4 == 3:
+            c = WOOD_D
+        im.put(x, y, c)
+    paint(im, rect(9, 20, 44, 20), WOOD_L)
+    paint(im, rect(9, 30, 44, 30), WOOD_DD)
+    for x in (9, 43):
+        paint(im, rect(x, 20, x + 1, 30), STEEL_D)
+        im.put(x, 21, STEEL_L)
+        im.put(x, 28, STEEL_L)
+    paint(im, rect(11, 21, 32, 28), blend(WOOD_D, WOOD, .5))       # a darker board, the letters painted pale on it
+    paint(im, rect(11, 21, 32, 21), WOOD)
+    paint(im, rect(11, 28, 32, 28), WOOD_DD)
+    x = 12
+    for i, ch in enumerate('SCRAP'):                          # a hand's letters: the A sits a pixel high
+        x = text(im, x, 22 - (1 if i == 3 else 0), ch, '#f4ead2')
+    im.put(14, 27, blend('#f4ead2', WOOD_D, .4))              # a drip of paint under the S
+    # the near wheel: an iron tyre, a wooden felloe, eight spokes, a hub; dark under the cart through the spokes
+    cx, cy = 35, 33
+    rim, hole = ell(cx, cy, 7.6, 7.6), ell(cx, cy, 5.6, 5.6)
+    for x, y in hole:
+        if y > 30:
+            im.put(x, y, '#2a1c14' if (x, y) not in far or (x - cx) < 3 else WOOD_DD)
+        elif (x, y) not in bed:
+            im.put(x, y, '#2a1c14')
+    paint(im, rim - hole, WOOD)
+    paint(im, {(x, y) for x, y in rim - hole if (x - cx) + (y - cy) < -4}, WOOD_L)
+    paint(im, {(x, y) for x, y in rim - hole if (x - cx) + (y - cy) > 4}, WOOD_D)
+    paint(im, {(x, y) for x, y in rim if (x, y + 1) not in rim or (x + 1, y) not in rim and y > cy}, STEEL_D)   # the tyre
+    for k in range(8):
+        a = k * math.pi / 4
+        for r in (1.6, 2.6, 3.6, 4.6):
+            im.put(round(cx + math.cos(a) * r), round(cy + math.sin(a) * r), WOOD_L if math.cos(a) + math.sin(a) < 0 else WOOD)
+    paint(im, rect(cx - 1, cy - 1, cx + 1, cy + 1), STEEL)
+    im.put(cx - 1, cy - 1, STEEL_L)
+    im.put(cx + 1, cy + 1, STEEL_D)
+    out = outline(im)
+    return _snowy(out, snow)
+
+
 if __name__ == '__main__':
     items = [mine_entrance(), minecart(), minecart(False), boulder(1), boulder(2, 40, 28), boulder(3, 22, 16, ore=('#d9822b', '#f0a24a')),
-             boulder(4, 34, 24, moss=False, ore=('#5ec8e8', '#c8f4ff')), scree(1), scree(2), rock_cluster(1), rock_cluster(2, 48, 34), standing_stone(1), toolshed(), picks_crate(), minelog(), toolshed(True), picks_crate(True), minelog(True)]
-    sheet(items, 6, pad=6, bg=GRASS, labels=['entrance', 'cart', 'cart-empty', 'boulder', 'big', 'copper', 'gem', 'scree', 'scree', 'cluster', 'cluster2', 'crag', 'shed', 'level', 'log', 'shed-w', 'level-w', 'log-w']).save(sys.argv[1], 5)
+             boulder(4, 34, 24, moss=False, ore=('#5ec8e8', '#c8f4ff')), scree(1), scree(2), rock_cluster(1), rock_cluster(2, 48, 34), standing_stone(1), toolshed(), picks_crate(), minelog(), toolshed(True), picks_crate(True), minelog(True),
+             smelter(), orders_board(), scrap_cart(), smelter(True), orders_board(True), scrap_cart(True)]
+    sheet(items, 6, pad=6, bg=GRASS, labels=['entrance', 'cart', 'cart-empty', 'boulder', 'big', 'copper', 'gem', 'scree', 'scree', 'cluster', 'cluster2', 'crag', 'shed', 'level', 'log', 'shed-w', 'level-w', 'log-w',
+                                                       'smelter', 'orders', 'scrap', 'smelt-w', 'order-w', 'scrap-w']).save(sys.argv[1], 5)

@@ -17,7 +17,7 @@ const rough = { quartz: 5, amber: 5, ruby: 3, sapphire: 3, emerald: 3, amethyst:
 const rich = (level = unlockLevel('jeweler'), coins = 1000000) => { const s = newSave(7, NOW); return { ...s, coins, stacks: { ...s.stacks, ...rough }, player: { xp: playerXpFor(level) } }; };
 
 test('the jeweler\'s things: made there only, never in a pack, a merchant or the world', () => {
-    const made = Object.values(CARDS).filter((c) => c.made);
+    const made = Object.values(CARDS).filter((c) => c.made && c.source === 'jeweler');
     // (the Jewelled Crown: a card, but decoration for now: not made, not worn)
     assert.deepEqual(made.map((c) => c.id).sort(), [...Object.keys(T.jeweler.polish), ...Object.keys(T.jeweler.jewels), 'jewel_crown'].sort());
     assert.deepEqual(Object.keys(T.jeweler.wear).sort(), Object.keys(T.jeweler.jewels).sort(), 'every piece made may be worn');

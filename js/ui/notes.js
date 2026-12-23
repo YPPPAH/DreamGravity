@@ -57,6 +57,11 @@ const NOTES = {
     campfire: ['Campfire', 'Cook River fish into dishes'],
     dam: ['Beaver dam', 'Help the beavers for a find'],
     shed: ['Drying shed', 'Dry wood into better wood'],
+    // the Mountains
+    smelter: ['Smelter', 'Ore and coal into ingots'],
+    toolshed: ['Tool shed', 'Supplies for the mine'],
+    orders: ['Order board', 'Three orders a day'],
+    cart: ['Scrap cart', 'Sells any material'],
     // the Library
     wiki: ['Wiki', 'How things work'],
     book: ['Index', 'Every creature found'],

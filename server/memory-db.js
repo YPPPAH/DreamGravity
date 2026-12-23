@@ -10,7 +10,7 @@ import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
 import { nextBid } from '../js/game/trade.js';
 import { packCard, unpackCard } from '../js/game/cardrows.js';
-import { statsOf } from './memory-stats.js';
+import { statsOf, mineDayOf } from './memory-stats.js';
 import { POLL_SHOWN_MS, pollOpen } from '../js/game/polls.js';
 import { FEEDBACK, FEEDBACK_SHOWN_MS } from '../js/game/feedback.js';
 
@@ -106,10 +106,12 @@ export function memoryDb(store) {
             store.set(db);
             return true;
         },
-        // the mine's shared rock (js/game/mine.js): { 'day': { cells: { cell: { hits, hp } }, by: { 'cell/user': { n, broke } } } }
+        // the mine's shared rock (js/game/mine.js): { 'day': { cells: { cell: { hits, hp } }, by: { 'cell/user': { n, broke } },
+        // things: { cell: [code, user] } } }; a day gone is kept in short in mineDays (as mine_days)
         async mineHit(user, day, cell, n, hp, oldest) {
             const db = read();
-            for (const d of Object.keys(db.mine)) if (d < oldest) delete db.mine[d];
+            db.mineDays ||= {};
+            for (const d of Object.keys(db.mine)) if (d < oldest) { db.mineDays[d] ??= mineDayOf(db.mine[d]); delete db.mine[d]; }
             const m = db.mine[day] || (db.mine[day] = { cells: {}, by: {} });
             const c = m.cells[cell] || (m.cells[cell] = { hits: 0, hp });
             const used = Math.max(0, Math.min(n, c.hp - c.hits));
@@ -124,7 +126,22 @@ export function memoryDb(store) {
         },
         async mineLook(day) {
             const m = read().mine[day];
-            return m ? Object.entries(m.cells).map(([cell, c]) => [Number(cell), c.hits]) : [];
+            return { hits: m ? Object.entries(m.cells).map(([cell, c]) => [Number(cell), c.hits]) : [],
+                things: Object.entries(m?.things || {}).map(([cell, [code]]) => [Number(cell), code]) };
+        },
+        async minePut(user, day, cells, code, most) {
+            const db = read();
+            const m = db.mine[day] || (db.mine[day] = { cells: {}, by: {} });
+            const things = m.things || (m.things = {});
+            const done = [];
+            for (const cell of new Set(cells)) {
+                if (Object.keys(things).length >= most) break;
+                if (things[cell]) continue;
+                things[cell] = [code, user];
+                done.push(cell);
+            }
+            store.set(db);
+            return done;
         },
         async mineMine(user, days, got = {}) {
             const db = read();

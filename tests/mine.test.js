@@ -145,7 +145,7 @@ test('the server: two players dig a cell together, both get its finds; nobody di
     assert.equal(a.result.used, hp - 2);
     assert.equal(a.result.finds.length, 0, 'not given way yet');
     const look = (await send('ben', [{ type: 'mineLook' }])).body.results[0].result;
-    assert.deepEqual(look, { day: DAY, cells: [[cell, hp - 2]] });
+    assert.deepEqual(look, { day: DAY, cells: [[cell, hp - 2]], things: [] });
     // ben breaks it with more than it takes: only what it took is paid
     const b = (await send('ben', [{ type: 'mineHit', hits: [[cell, 9]] }], NOW + 5000)).body.results[0];
     assert.equal(b.result.used, 2);

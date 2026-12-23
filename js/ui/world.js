@@ -93,6 +93,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const inRing = (x, y) => !fenced || ((x - fenced.at[0]) / fenced.r[0]) ** 2 + ((y - fenced.at[1]) / fenced.r[1]) ** 2 <= 1;
     // more ground closed for a while by what stands on it now (the mine's rock: js/ui/mine.js setBlocked): (x, y) => true where closed
     let blocked = null;
+    // how much faster the hero walks where they are (the mine's rails: js/ui/mine.js setFaster): (x, y) => a factor
+    let faster = null;
+    const paceAt = (a) => (a === hero && faster ? faster(a.x, a.y) || 1 : 1);
     const freeAt = (x, y) => inRing(x, y) && !blocked?.(x, y);
     const walk = { ...grid, open: (cx, cy) => grid.open(cx, cy) && freeAt(...grid.centre(cx, cy)), openAt: (x, y) => grid.openAt(x, y) && freeAt(x, y) };
     const [W, H] = S.size;
@@ -437,8 +440,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (pull) [dx, dy] = pull;
             if (dx || dy) {
                 const len = Math.hypot(dx, dy);
-                const nx = a.x + dx / len * SPEED * dt;
-                const ny = a.y + dy / len * SPEED * dt;
+                const nx = a.x + dx / len * SPEED * paceAt(a) * dt;
+                const ny = a.y + dy / len * SPEED * paceAt(a) * dt;
                 a.path = [];
                 a.onArrive = null;
                 a.run = false;
@@ -461,7 +464,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 keysMoved = keysMoved || moved;
             }
         } else if (a.path.length) {
-            let left = SPEED * (a.run ? RUN : 1) * dt;
+            let left = SPEED * (a.run ? RUN : 1) * paceAt(a) * dt;
             while (left > 0 && a.path.length) {
                 const [tx, ty] = a.path[0];
                 const d = Math.hypot(tx - a.x, ty - a.y);
@@ -1813,6 +1816,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         inRing,
         /** Closes more ground to the hero: `fn(x, y)` true where it is closed (the mine's rock), or null. */
         setBlocked(fn) { blocked = fn || null; },
+        setFaster(fn) { faster = fn || null; },
         /** A new layer over the world, placed in art pixels like everything in it (a fight's fighters). Remove it when done. */
         layer() {
             const el = h('div', { class: 'world-layer' });

@@ -1,0 +1,145 @@
+// What the mined things are for, at the Mountains (numbers: T.mining smelt, kit, orders, scrap*; the moves: js/game/ops.js
+// smelt, kitMake, minePut, orderFill, orderReroll, scrapSell; the menus: js/ui/screens/mountains.js):
+// - the smelter turns ore, sand and clay (and coal, its fuel) into ingots, glass and bricks;
+// - the tool shed makes supplies of them, put down in the day's mine for everybody: a support (hits near it count
+//   double), a lantern (lights round it, and shows the rock further off), rails (walk faster) and dynamite (a round
+//   blast: the rock in it gives way at once). What is put down is the server's, like the hits (server/play.js mineDig),
+//   and goes with the day's mine;
+// - the order board asks each player for three loads a day, paying better than the scrap cart;
+// - the scrap cart buys any material, for a quarter of its Market worth.
+import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { hashSeed, makeRng } from './rng.js';
+import { heldOf, coinsOf } from './cards.js';
+import { COLS, ROWS, cellXY, isRock, broken, miningInfo } from './mine.js';
+
+const M = () => T.mining;
+
+// ------------------------------------------------------------------ the smelter and the tool shed
+/** What smelting `n` of a thing takes: { coins: 0, needs }, or null for nothing the smelter makes. */
+export function smeltPrice(id, n = 1) {
+    const r = Object.hasOwn(M().smelt, id) ? M().smelt[id] : null;
+    return r ? { coins: 0, needs: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v * n])) } : null;
+}
+/** The supplies the tool shed makes, in its order. */
+export const KIT_KINDS = ['support', 'lantern', 'rail', 'dynamite'];
+export const KIT_NAMES = { support: 'Support', lantern: 'Lantern', rail: 'Rails', dynamite: 'Dynamite' };
+/** What making a supply `n` times takes: { coins: 0, needs }, or null for none such. */
+export function kitPrice(kind, n = 1) {
+    const k = KIT_KINDS.includes(kind) ? M().kit[kind] : null;
+    return k ? { coins: 0, needs: Object.fromEntries(Object.entries(k.needs).map(([id, v]) => [id, v * n])) } : null;
+}
+/** How many times a price of `price(n)` can be paid now, at most `most`. */
+export function affordable(save, price, most) {
+    const one = price(1);
+    if (!one) return 0;
+    let n = most;
+    for (const [id, v] of Object.entries(one.needs)) n = Math.min(n, Math.floor(heldOf(save, id) / v));
+    return Math.max(0, n);
+}
+/** A save's supplies held: { support: n, ... } (none: 0). */
+export const kitOf = (save) => Object.fromEntries(KIT_KINDS.map((k) => [k, save.mining?.kit?.[k] || 0]));
+
+// ------------------------------------------------------------------ things put down in the day's mine
+// `things`: a Map of cell -> 'support' | 'lantern' | 'rail' (what the server says, with the hits: mineLook). In the
+// database each is one letter.
+export const THING_CODE = { support: 's', lantern: 'l', rail: 'r' };
+export const CODE_THING = { s: 'support', l: 'lantern', r: 'rail' };
+const near = (i, j, r) => { const [x, y] = cellXY(i), [u, v] = cellXY(j); return (x - u) ** 2 + (y - v) ** 2 <= r * r; };
+/** How many times a hit on a cell counts: more beside a support. */
+export function hitTimes(things, cell) {
+    const k = M().kit.support;
+    for (const [j, what] of things || []) if (what === 'support' && near(cell, j, k.r)) return k.times;
+    return 1;
+}
+/** Whether a lantern shows the rock at a cell. */
+export function litAt(things, cell) {
+    const see = M().kit.lantern.see;
+    for (const [j, what] of things || []) if (what === 'lantern' && near(cell, j, see)) return true;
+    return false;
+}
+/** Whether a thing can be put down at a cell: floor reached from the way in, not the way out, nothing there yet. */
+export const canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell)[1] < ROWS - 1 && !things.has(cell);
+/** The cells a stick of dynamite on rock `cell` breaks: the rock round it not given way (never the border). */
+export function blastCells(lay, hits, cell) {
+    const r = M().kit.dynamite.r;
+    const [x, y] = cellXY(cell);
+    const out = [];
+    for (let dy = -Math.floor(r); dy <= Math.floor(r); dy++) {
+        for (let dx = -Math.floor(r); dx <= Math.floor(r); dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (dx * dx + dy * dy > r * r || nx < 1 || ny < 1 || nx >= COLS - 1 || ny >= ROWS - 1) continue;
+            const i = ny * COLS + nx;
+            if (isRock(lay.kinds[i]) && !broken(lay, hits, i)) out.push(i);
+        }
+    }
+    return out;
+}
+/** The things of a day as the database keeps them ('cell:s,cell:r') back to a Map; and out again. */
+export function readThings(text) {
+    const out = new Map();
+    for (const part of typeof text === 'string' && text ? text.split(',') : []) {
+        const [c, code] = part.split(':');
+        const cell = Number(c);
+        if (Number.isInteger(cell) && CODE_THING[code]) out.set(cell, CODE_THING[code]);
+    }
+    return out;
+}
+
+// ------------------------------------------------------------------ the order board
+const O = () => M().orders;
+const worthOf = (id) => (CARDS[id] ? coinsOf({ id, n: 0, q: {}, xp: 0 }) : 0);
+/** An order of the board's list at a Mining level: { id, name, needs, coins, xp }. */
+export function orderAt(id, level) {
+    const o = O().list.find((x) => x.id === id);
+    if (!o) return null;
+    const needs = Object.fromEntries(Object.entries(o.needs).map(([k, n]) => [k, Math.max(1, Math.round(n * (1 + level * O().grow)))]));
+    const worth = Object.entries(needs).reduce((a, [k, n]) => a + worthOf(k) * n, 0);
+    return { id, name: o.name, needs, coins: Math.round((worth * O().coinsPct) / 100 / 5) * 5, xp: Math.round((worth * O().xpPct) / 100) };
+}
+/** The orders a Mining level may be given. */
+export const ordersFor = (level) => O().list.filter((o) => o.from <= level).map((o) => o.id);
+/** An order drawn for a slot: its id (never one of `not`), from the save's seed, the day, the slot and how many draws. */
+function drawOrder(seed, day, slot, roll, level, not) {
+    const ids = ordersFor(level).filter((id) => !not.includes(id));
+    const pool = ids.length ? ids : ordersFor(level);
+    return pool[makeRng(hashSeed(seed, 'order', day, slot, roll)).int(pool.length)];
+}
+/** The pack an order pays too (or null), drawn the same way. */
+function orderPack(seed, day, slot, roll, level) {
+    if (level < O().packFrom) return null;
+    const r = makeRng(hashSeed(seed, 'order-pack', day, slot, roll)).next() * 100;
+    let at = 0;
+    for (const [pack, pct] of Object.entries(O().pack)) { at += pct; if (r < at) return pack; }
+    return null;
+}
+/**
+ * The day's board as kept in the save: { day, level, ids, rolls, done, rerolls }. A new day draws new orders at the Mining
+ * level of then (kept for the day: an order does not grow while it waits).
+ */
+export function boardOf(save, day) {
+    const b = save.mining?.orders;
+    if (b && b.day === day) return b;
+    const level = miningInfo(save.mining?.xp).level;
+    const ids = [];
+    for (let k = 0; k < O().count; k++) ids.push(drawOrder(save.seed, day, k, 0, level, ids));
+    return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0 };
+}
+/** The day's orders as shown: [{ slot, id, name, needs, coins, xp, pack, done }]. */
+export function boardOrders(save, day) {
+    const b = boardOf(save, day);
+    return b.ids.map((id, slot) => ({ slot, ...orderAt(id, b.level), pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] }));
+}
+/** What the next reroll costs (the first of a day is free). */
+export const rerollCost = (save, day) => (boardOf(save, day).rerolls ? O().reroll : 0);
+/** A board with one slot drawn again (a new board object; the slot's order is never one already on the board). */
+export function rerolled(save, day, slot) {
+    const b = boardOf(save, day);
+    const rolls = b.rolls.map((r, k) => (k === slot ? r + 1 : r));
+    const ids = b.ids.map((id, k) => (k === slot ? drawOrder(save.seed, day, slot, rolls[slot], b.level, b.ids) : id));
+    return { ...b, ids, rolls, done: [...b.done], rerolls: b.rerolls + 1 };
+}
+
+// ------------------------------------------------------------------ the scrap cart
+/** What the scrap cart pays for one of a card design (0: it takes only materials). */
+export const scrapPrice = (id) => (CARDS[id]?.kind === 'material' ? Math.floor((coinsOf({ id, n: 0, q: {}, xp: 0 }) * M().scrapPct) / 100) : 0);

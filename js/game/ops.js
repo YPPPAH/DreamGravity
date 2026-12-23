@@ -43,6 +43,7 @@ import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, 
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter } from './mine.js';
+import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -1866,7 +1867,15 @@ function run(s, op, ctx) {
             sceneCheck(s, 'mountains');
             const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0)) : cleanHits(op.hits || []);
             if (!done) throw new Error('That is not a way to dig.');
-            const used = done.reduce((a, [, n]) => a + n, 0);
+            // (`swings`: what the server counted at the swing's pace; a hit beside a support counts more on the rock)
+            const used = Number.isInteger(op.swings) && op.swings >= 0 ? op.swings : done.reduce((a, [, n]) => a + n, 0);
+            // dynamite: one stick used, the rock it broke (`blasted`: the server's, outside the pace) told with the hits
+            const blasted = op.blast != null && Array.isArray(op.blasted) ? op.blasted.filter((h) => Array.isArray(h) && Number.isInteger(h[0]) && Number.isInteger(h[1]) && h[1] > 0) : [];
+            if (op.blast != null) {
+                if (!((s.mining.kit.dynamite || 0) > 0)) throw new Error('You have no dynamite. The tool shed makes it.');
+                s.mining.kit.dynamite--;
+                if (!s.mining.kit.dynamite) delete s.mining.kit.dynamite;
+            }
             const was = miningInfo(s.mining.xp).level;
             if (used) s.mining.at = atAfter(s.mining, ctx.now, used);                        // (the pace the server takes the next hits at: hitsAllowed)
             s.mining.hits += used;
@@ -1895,7 +1904,92 @@ function run(s, op, ctx) {
             for (const d of days.slice(T.mining.keepDays)) delete s.mining.got[d];
             s.mining.xp += xp;
             const now = miningInfo(s.mining.xp);
-            return { used, done, xp, finds, level: now.level, levelUp: now.level > was };
+            return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}), xp, finds, level: now.level, levelUp: now.level > was };
+        }
+        // ---- what the mined things are for (js/game/minework.js; the menus: js/ui/screens/mountains.js)
+        // Smelted at the Mountains' smelter: ore (sand, clay) and coal into `n` ingots (glass, bricks), counts like any material.
+        case 'smelt': {
+            sceneCheck(s, 'mountains');
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > T.mining.smeltMost) throw new Error('That is not a number to smelt.');
+            const price = smeltPrice(op.item, n);
+            if (!price) throw new Error('The smelter makes no such thing.');
+            const st = payState(s, price);
+            if (!st.ok) throw new Error(`It takes ${st.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(' and ')}.`);
+            for (const x of st.needs) takeStack(s, x.id, x.need);
+            addStack(s, op.item, n, ctx.now);
+            s.mining.smelted += n;
+            return { item: op.item, n };
+        }
+        // Supplies made at the tool shed (held as counts in the save, put down in the mine: minePut, or dynamite: mineHit).
+        case 'kitMake': {
+            sceneCheck(s, 'mountains');
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > T.mining.kitMost) throw new Error('That is not a number to make.');
+            const price = kitPrice(op.kind, n);
+            if (!price) throw new Error('The tool shed makes no such thing.');
+            const st = payState(s, price);
+            if (!st.ok) throw new Error(`It takes ${st.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(' and ')}.`);
+            for (const x of st.needs) takeStack(s, x.id, x.need);
+            const made = n * T.mining.kit[op.kind].makes;
+            s.mining.kit[op.kind] = (s.mining.kit[op.kind] || 0) + made;
+            return { kind: op.kind, made };
+        }
+        // Supplies put down in today's mine, on the cells the server took (`put`: server/play.js minePutDo).
+        case 'minePut': {
+            sceneCheck(s, 'mountains');
+            if (!Object.hasOwn(THING_CODE, op.kind)) throw new Error('That cannot be put down.');
+            const put = Array.isArray(op.put) ? op.put.filter(Number.isInteger) : [];
+            if (!put.length) throw new Error('That goes on the dug floor, where nothing is yet.');
+            if ((s.mining.kit[op.kind] || 0) < put.length) throw new Error(`You have ${s.mining.kit[op.kind] ? `only ${s.mining.kit[op.kind]}` : 'no'} ${KIT_NAMES[op.kind]}. The tool shed makes them.`);
+            s.mining.kit[op.kind] -= put.length;
+            if (!s.mining.kit[op.kind]) delete s.mining.kit[op.kind];
+            s.mining.put += put.length;
+            return { kind: op.kind, put };
+        }
+        // An order of the day's board filled: its materials given, its coins, Mining XP (and a pack, now and then) taken.
+        case 'orderFill': {
+            sceneCheck(s, 'mountains');
+            const b = boardOf(s, ctx.dateKey);
+            const o = boardOrders(s, ctx.dateKey)[op.slot];
+            if (!Number.isInteger(op.slot) || !o) throw new Error('There is no such order.');
+            if (o.done) throw new Error('That order is filled already.');
+            const st = payState(s, { coins: 0, needs: o.needs });
+            if (!st.ok) throw new Error(`It takes ${st.needs.filter((x) => x.have < x.need).map((x) => `${x.need - x.have} more ${CARDS[x.id].name}`).join(' and ')}.`);
+            for (const x of st.needs) takeStack(s, x.id, x.need);
+            s.mining.orders = { ...b, done: b.done.map((d, k) => d || k === op.slot) };
+            s.coins += o.coins;
+            const was = miningInfo(s.mining.xp).level;
+            s.mining.xp += o.xp;
+            if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
+            s.mining.filled++;
+            const lv = miningInfo(s.mining.xp).level;
+            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was };
+        }
+        // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
+        case 'orderReroll': {
+            sceneCheck(s, 'mountains');
+            const b = boardOf(s, ctx.dateKey);
+            if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= b.ids.length) throw new Error('There is no such order.');
+            if (b.done[op.slot]) throw new Error('That order is filled already.');
+            const cost = rerollCost(s, ctx.dateKey);
+            if (s.coins < cost) throw new Error(`You need ${cost - s.coins} more coins.`);
+            s.coins -= cost;
+            s.mining.orders = rerolled(s, ctx.dateKey, op.slot);
+            return { slot: op.slot, id: s.mining.orders.ids[op.slot], coins: cost };
+        }
+        // Materials sold to the scrap cart: a quarter of their Market worth each.
+        case 'scrapSell': {
+            sceneCheck(s, 'mountains');
+            const n = op.n ?? 1;
+            const each = scrapPrice(op.id);
+            if (!each) throw new Error('The scrap cart takes only materials.');
+            if (!Number.isInteger(n) || n < 1 || n > T.mining.scrapMost) throw new Error('That is not a number to sell.');
+            if (heldOf(s, op.id) < n) throw new Error(`You have ${heldOf(s, op.id)} ${CARDS[op.id].name}.`);
+            takeStack(s, op.id, n);
+            s.coins += each * n;
+            s.mining.scrapped += each * n;
+            return { id: op.id, n, coins: each * n };
         }
         // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
         case 'openGeode': {

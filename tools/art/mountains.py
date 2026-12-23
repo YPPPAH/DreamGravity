@@ -44,12 +44,15 @@ PLACES = (
     ('picks', 'Mining level', 'picks', (MID + 56, 196), (MID + 70, 236), 'up'),
     ('minelog', 'Mine log', 'minelog', (MID - 86, 172), (MID - 69, 218), 'up'),
     ('mineboard', 'Leaderboard', 'mineboard', (MID + 104, 222), (MID + 118, 268), 'up'),
+    ('smelter', 'Smelter', 'smelter', (MID + 86, 136), (MID + 112, 206), 'up'),
+    ('orders', 'Order board', 'orderboard', (MID + 46, 250), (MID + 67, 299), 'up'),
+    ('cart', 'Scrap cart', 'scrapcart', (MID - 96, 266), (MID - 71, 315), 'up'),
     ('chest', 'Chest', 'chest', (MID + 30, 300), (MID + 44, 330), 'up'),
     ('map', 'Way out', 'exitmat', MAT_AT, (MID, H - 30), 'down'),
 )
 UNDER = {'map'}
 SHAKE_ROCKS = {'boulder', 'big', 'copper', 'gem'}      # the big rocks that can be shaken (the clusters and crags not)
-SOON = {'toolshed', 'picks', 'minelog', 'mineboard'}      # drawn and walked to, opening nothing yet (the next steps)
+SOON = {'picks', 'minelog', 'mineboard'}                 # drawn and walked to, opening nothing yet (the next steps)
 TO = {'mine': 'mine'}                                   # a place that leads into a room (the mine: tools/art/mine.py)
 CART = (MID - 13, RAIL_END - 28)                       # the minecart on the rails, near the buffer
 # big rocks round the meadow: (kind, x of its middle, y of its foot, seed)
@@ -357,7 +360,8 @@ def scene(snow, ground):
     tag = '-winter' if snow else ''
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
     draw = {'entrance': lambda: cold(mineart.mine_entrance()), 'toolshed': lambda: mineart.toolshed(snow), 'picks': lambda: mineart.picks_crate(snow),
-            'minelog': lambda: mineart.minelog(snow), 'mineboard': lambda: fishboard(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
+            'minelog': lambda: mineart.minelog(snow), 'smelter': lambda: mineart.smelter(snow),
+            'orderboard': lambda: mineart.orders_board(snow), 'scrapcart': lambda: mineart.scrap_cart(snow), 'mineboard': lambda: fishboard(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
@@ -471,9 +475,10 @@ def compose(ground, front, places, props, hero, shade_):
 HEADER = """\
 // The Mountains: a meadow at the foot of a mountain, where the old wooden mine goes in. It is read like the
 // Lake (js/data/lake.js): `dir`, `view` (the view follows the character), and `seasons`, each with its own
-// ground, top layer, tile, places and props. The places: `mine` (the mine's entrance), `toolshed` (pickaxes),
-// `picks` (the Mining level), `minelog` (the Mine log board), `mineboard` (the leaderboard), `chest` and `map`
-// (the way out, on the path at the bottom).
+// ground, top layer, tile, places and props. The places: `mine` (the mine's entrance), `toolshed` (supplies),
+// `picks` (the Mining level), `minelog` (the Mine log board), `mineboard` (the leaderboard), `smelter` (the stone
+// furnace), `orders` (the Order board), `cart` (the mole's Scrap cart), `chest` and `map` (the way out, on the
+// path at the bottom).
 //
 // Written by tools/art/build.py (tools/art/mountains.py), which also draws the pictures: change it there.
 """
