@@ -553,7 +553,7 @@ function casinoOpen(s) {
 
 export function applyOp(save, op, ctx = {}) {
     checkOp(op);
-    const shut = offFor(op);                        // (switched off for a while by the owner: js/data/features.js)
+    const shut = offFor(op, save);                  // (switched off for a while by the owner: js/data/features.js)
     if (shut) throw new Error(offWords(shut));
     const s = structuredClone(save);
     setMoveNow(ctx.now);                            // (the pet's bonus counts if it is fed at the move's time: js/game/event.js)
@@ -571,7 +571,7 @@ export function applyOp(save, op, ctx = {}) {
  * sent as an id would find something (`T.fishing.rods.constructor` is a function) where nothing is. */
 export const BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
 // the moves whose `cards` are a list of card ids (the merchant's are counts of a kind: { id: n })
-const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['cards'] };
+const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['cards'], magicDust: ['uids'] };
 
 /**
  * What any move's fields must be before it is looked at. A card id is text: one sent inside a list (['uid'])
@@ -740,7 +740,7 @@ function run(s, op, ctx) {
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.lastAuto = ctx.now;
-            s.fishing.pending = { no, at: ctx.now, catch: c };
+            s.fishing.pending = { no, at: ctx.now, catch: c, water };      // (`water`: the reel is the Lake's or the River's: live switches)
             return { no, rarity: c.rarity, bait, run };
         }
         case 'fishReel': {
@@ -956,9 +956,11 @@ function run(s, op, ctx) {
             const seen = new Set(s.trade.got);
             const dead = new Set(s.trade.dead || []);
             // (what a game started over left at the Market is gone with it: marked given, nothing paid)
-            const gone = (op.rows || []).filter((r) => !seen.has(r.id) && r.listing && dead.has(r.listing));
+            // (a bid's rows, outbid or won, by the listing bid on: `bidOf`)
+            const deadRow = (r) => { const of = r.listing || r.bidOf; return !!of && dead.has(of); };
+            const gone = (op.rows || []).filter((r) => !seen.has(r.id) && deadRow(r));
             if (gone.length) s.trade.got = [...s.trade.got, ...gone.map((r) => r.id)].slice(-T.trade.keepGot);
-            const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !(r.listing && dead.has(r.listing)));
+            const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !deadRow(r));
             if (!rows.length) return { again: true };
             const lines = [];
             let coins = 0;

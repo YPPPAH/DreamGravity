@@ -30,6 +30,7 @@ function controlsPanel(ui) {
         btn.classList.add('is-listening');
         btn.textContent = 'Press a key';
         const onKey = (e) => {
+            if (!btn.isConnected) { done(); return; }          // (the screen was left without a key pressed: let it go)
             e.preventDefault();
             e.stopImmediatePropagation();
             if (e.key === 'Escape') { done(); return; }

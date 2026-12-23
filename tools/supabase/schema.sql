@@ -877,7 +877,7 @@ begin
         if v.auction and v.bidder is not null then
             update public.market_listings set state = 'won', buyer = v.bidder, sold_at = p_now where id = v.id;
             update public.cards set owner = v.bidder where card_id = v.count and n = v.n;
-            insert into public.market_owed (player, cards, what, item, n, at) values (v.bidder, jsonb_build_array(v.card), 'won', v.card_id, v.n, p_now);
+            insert into public.market_owed (player, cards, what, item, n, bid_of, at) values (v.bidder, jsonb_build_array(v.card), 'won', v.card_id, v.n, v.id, p_now);
             insert into public.market_owed (player, coins, what, item, n, listing, at) values (v.seller, v.bid, 'sold', v.card_id, v.n, v.id, p_now);
             insert into public.market_sales (item, price, at, listing) values (v.card_id, v.bid, p_now, v.id);
         else

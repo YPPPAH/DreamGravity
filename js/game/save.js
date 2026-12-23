@@ -471,7 +471,7 @@ export function validate(save) {
                 : c.kind === 'otter' && !!T.fishing.river.otters[c.rarity]?.skins?.includes(c.skin));
         save.fishing = {
             xp: whole(f.xp), casts: whole(f.casts), lastCast: whole(f.lastCast), lastAuto: whole(f.lastAuto),
-            pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
+            pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch, ...(p.water === 'river' ? { water: 'river' } : {}) } : null,
             autoWater: f.autoWater === 'river' ? 'river' : 'lake',         // (where the rod fishes by itself: the Lake or the River)
             rod: T.fishing.rods[f.rod] ? f.rod : 'wooden',
             bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
@@ -600,6 +600,8 @@ export function startOver(old, fresh, also = []) {
     s.casino.boardDay = old?.casino?.boardDay || '';
     s.forest.claimed = [...(old?.forest?.claimed || [])];
     if (old?.advent) s.advent = structuredClone(old.advent);
+    // (the Deep's weekly prizes given, and its badges: not given again)
+    for (const k of ['won', 'boardWeek', 'first', 'podium']) if (old?.deep?.[k] !== undefined) s.deep[k] = structuredClone(old.deep[k]);
     s.sent = structuredClone(old?.sent || []);
     // the old game is gone: its cards up at the Auction House stay there for others, and what they bring (a sale's
     // coins, a card come back, an auction it bid on) pays nobody (marketGot). (`also`: the listings it bid on.)

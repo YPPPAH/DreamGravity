@@ -32,7 +32,7 @@ function saveOf({ data, rev, cards, owed }) {
 }
 /** A row of market_owed as play() takes it. */
 const owedOf = (r) => ({ id: Number(r.id), coins: Number(r.coins), cards: r.cards || [], what: r.what, item: r.item, n: r.n == null ? null : Number(r.n), count: r.count,
-    listing: r.listing == null ? null : Number(r.listing), back: r.back });
+    listing: r.listing == null ? null : Number(r.listing), back: r.back, bidOf: r.bid_of == null ? null : Number(r.bid_of) });
 
 function database(admin) {
     return {
@@ -223,7 +223,7 @@ function database(admin) {
             return must(await admin.rpc('market_sweep', { p_now: iso(now) }));
         },
         async marketOwed(user) {
-            const rows = must(await admin.from('market_owed').select('id, coins, cards, what, item, n, count, listing, back').eq('player', user).eq('state', 'open').order('id').limit(200));
+            const rows = must(await admin.from('market_owed').select('id, coins, cards, what, item, n, count, listing, back, bid_of').eq('player', user).eq('state', 'open').order('id').limit(200));
             return rows.map(owedOf);
         },
         async marketOwedDone(user, ids) {

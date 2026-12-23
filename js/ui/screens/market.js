@@ -176,7 +176,7 @@ function searchBar(ui, tab, v, apply) {
 }
 
 export function marketScreen(ui) {
-    const tab = TABS[ui.route[1]] ? ui.route[1] : 'buy';
+    const tab = Object.hasOwn(TABS, ui.route[1] ?? '') ? ui.route[1] : 'buy';
     const ok = canTrade(ui);
     if (!look.asking && Date.now() - look.at > ASK_MS) setTimeout(() => ask(ui), 0);
     const segs = h('div', { class: 'seg' });

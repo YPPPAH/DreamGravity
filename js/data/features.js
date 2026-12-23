@@ -20,13 +20,17 @@ export const featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
 // off, its places and scenes say "temporarily unavailable", a player in one is sent out of it (js/ui/main.js), and
 // its moves are refused (js/game/ops.js applyOp: the server and the page alike).
 // `covers`: the scenes and places (their ids) it shuts; `ops`: whether a move is one of it.
-const water = (op) => (op.water === 'river' ? 'river' : 'lake');
+// (the water a fishing move is at: a cast says it; the rod by itself and the reel go by the save's auto water and cast)
+const water = (op, save) => {
+    const w = op.water ?? (op.type === 'fishAuto' ? save?.fishing?.autoWater : op.type === 'fishReel' ? save?.fishing?.pending?.water : undefined);
+    return w === 'river' ? 'river' : 'lake';
+};
 export const SWITCHES = [
     { id: 'casino', name: 'The Casino', covers: ['casino', 'casinoup'], ops: (op) => /^casino/.test(op.type) && op.type !== 'casinoPrize' },
     { id: 'market', name: 'The Market', covers: ['market'], ops: (op) => /^(trade|bazaar)/.test(op.type) },
     { id: 'forest', name: 'The Forest', covers: ['forest'], ops: (op) => /^forest/.test(op.type) && op.type !== 'forestBuddy' },
-    { id: 'lake', name: 'Fishing at the Lake', covers: ['lake'], ops: (op) => (/^fish/.test(op.type) && water(op) === 'lake') || ['buyRod', 'buyBait'].includes(op.type) },
-    { id: 'river', name: 'The River', covers: ['river'], ops: (op) => (/^fish/.test(op.type) && water(op) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+    { id: 'lake', name: 'Fishing at the Lake', covers: ['lake'], ops: (op, save) => (/^fish/.test(op.type) && water(op, save) === 'lake') || ['buyRod', 'buyBait'].includes(op.type) },
+    { id: 'river', name: 'The River', covers: ['river'], ops: (op, save) => (/^fish/.test(op.type) && water(op, save) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
     { id: 'deep', name: 'The Deep', covers: ['deep'], ops: (op) => op.type === 'startBattle' && op.mode === 'deep' },
     { id: 'museum', name: 'The Museum', covers: ['museum'], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
     { id: 'magic', name: 'The Magic tower', covers: ['magic', 'magicroom'], ops: (op) => /^magic/.test(op.type) },
@@ -49,7 +53,7 @@ export function liveOff(id) {
 /** The switch a scene or place is shut by now, or null. */
 export const offSwitch = (id) => (LIVE.has(id) ? SWITCHES.find((w) => w.id === id) || null : COVERED.has(id) && LIVE.has(COVERED.get(id).id) ? COVERED.get(id) : null);
 /** The switch, off now, that a move belongs to, or null. */
-export const offFor = (op) => (LIVE.size ? SWITCHES.find((w) => LIVE.has(w.id) && w.ops(op)) || null : null);
+export const offFor = (op, save = null) => (LIVE.size ? SWITCHES.find((w) => LIVE.has(w.id) && w.ops(op, save)) || null : null);
 /** What a player is told of a switch that is off. */
 export const offWords = (w) => `${w.name} is temporarily unavailable.`;
 /** The switches off now, as the server said (ids it does not know are left out). @returns whether that changed anything */
