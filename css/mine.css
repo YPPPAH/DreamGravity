@@ -14,6 +14,19 @@
 .mine-chip.world-pin { width: calc(1 * var(--px)); height: calc(1 * var(--px)); background: #c8c0d8; box-shadow: calc(1 * var(--px)) 0 #5a546a; pointer-events: none; animation: mine-chip 450ms ease-out forwards; }
 @keyframes mine-chip { to { transform: translate(calc(var(--dx) * var(--px)), calc(var(--dy) * var(--px) + 6 * var(--px))); opacity: 0; } }
 
+/* a find jumps out of the broken rock, hangs a moment, then flies to the character */
+.mine-drop.world-pin { width: calc(12 * var(--px)); height: calc(12 * var(--px)); pointer-events: none; transform: translate(-50%, -50%) scale(.3);
+    animation: mine-drop 1200ms cubic-bezier(.3, .7, .4, 1) both; filter: drop-shadow(0 calc(1 * var(--px)) 0 rgba(0, 0, 0, .6)); }
+.mine-drop > * { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.mine-drop.is-card > img { border-radius: 50%; box-sizing: border-box; border: calc(1 * var(--px)) solid #2a2030; box-shadow: 0 0 0 calc(1 * var(--px)) #f3dfa8; object-fit: cover; }
+@keyframes mine-drop {
+    0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+    12% { opacity: 1; }
+    35% { transform: translate(calc(-50% + var(--jx) * var(--px)), calc(-50% + var(--jy) * var(--px))) scale(1.15); }
+    60% { transform: translate(calc(-50% + var(--jx) * var(--px)), calc(-50% + (var(--jy) + 4) * var(--px))) scale(1); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--tx) * var(--px)), calc(-50% + var(--ty) * var(--px))) scale(.45); opacity: .2; }
+}
+
 .mine-puff.world-pin { width: calc(22 * var(--px)); height: calc(22 * var(--px)); border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, rgba(200, 186, 170, .75) 0 30%, rgba(160, 146, 130, .35) 55%, transparent 70%); animation: mine-puff 700ms ease-out forwards; }
 @keyframes mine-puff { from { transform: translate(-50%, -50%) scale(.4); } to { transform: translate(-50%, -60%) scale(1.5); opacity: 0; } }
@@ -28,6 +41,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .mine-pick.is-hit > img, .mine-chip, .mine-puff { animation: none !important; }
+    .mine-drop { animation-duration: 1ms !important; }
 }
 @media (max-width: 640px) {
     .mine-hud { left: 8px; right: 60px; transform: none; flex-wrap: wrap; gap: 2px 10px; padding: 4px 8px; font-size: 12px; white-space: normal; }

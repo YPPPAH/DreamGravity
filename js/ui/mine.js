@@ -9,7 +9,7 @@
 // - The mine is dark: the light is round the hero.
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
-import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, miningInfo, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
+import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, miningInfo, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
 import { h, pix, icon, num, duration } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
@@ -34,6 +34,7 @@ export function createMine({ ui, store, world, lobby }) {
     let canvas = null, pen = null, unpin = null, darkEl = null, unDark = null, hud = null, tiles = null, stopBeat = null;
     let dig = null;                        // { cell, at: [x, y], timer }
     let sendTimer = 0, lookTimer = 0, sending = null;
+    const shown = new Set();               // cells whose finds were told already (at the break, before the server answers)
 
 
     // ---------------------------------------------------------------- the rock, drawn
@@ -171,6 +172,7 @@ export function createMine({ ui, store, world, lobby }) {
             draw();
             puff(cx * CELL + 8, cy * CELL + 8);
             lobby.dig?.([[d.cell, total(d.cell)]]);                 // (the others see it open at once)
+            foretell(d.cell);
             stopDig();
             if (!sendTimer) sendTimer = setTimeout(send, SEND_MS);
             return;
@@ -225,12 +227,45 @@ export function createMine({ ui, store, world, lobby }) {
         if (waiting.size && here) sendTimer = setTimeout(send, 500);
         return null;
     }
-    /** What the cells broke gave: told in the chat's Drops, one line for all of them (no bubble over the rock). */
+    /** A cell this player broke: its finds are the save's own (rollFinds with its seed, as the server will give them), so
+     *  they jump out of the rock and are told in the chat at once, not when the server answers. */
+    function foretell(cell) {
+        const save = store.save;
+        if (!save || shown.has(cell) || save.mining?.got?.[day]?.includes(cell)) return;
+        shown.add(cell);
+        const r = rollFinds(save.seed, day, cell, lay.kinds[cell]);
+        const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs };
+        popOut(cell, f);
+        tell([f]);
+    }
+    /** The finds jump out of the broken rock, one picture each, and fly to the character. */
+    function popOut(cell, f) {
+        const [cx, cy] = cellXY(cell);
+        const from = [cx * CELL + 8, cy * CELL + 8];
+        const me = world().hero;
+        const pics = [...f.cards.map((c) => `assets/art/${c.id}.png`), ...(f.coins ? ['coin'] : []), ...Object.keys(f.packs || {}).map(() => 'pack')].slice(0, 6);
+        pics.forEach((src, k) => {
+            const el = h('span', { class: `mine-drop ${src.startsWith('assets/') ? 'is-card' : ''}`.trim(), 'aria-hidden': 'true', style: {
+                '--jx': Math.round((k - (pics.length - 1) / 2) * 7 + (Math.random() - 0.5) * 4), '--jy': -20 - Math.round(Math.random() * 6),
+                '--tx': Math.round(me.x - from[0]), '--ty': Math.round(me.y - 12 - from[1]), animationDelay: `${k * 70}ms` } },
+                src === 'coin' ? icon('coin', '') : src === 'pack' ? icon('pack', '') : pix(src, ''));
+            const off = world().pin(from, el, { under: 100000 });
+            setTimeout(off, 1300 + k * 70);
+        });
+    }
+    /** What the server says the cells gave: only those not told at the break (a cell another player broke, say). */
     function showFinds(res) {
+        tell((res.finds || []).filter((f) => f.day !== day || !shown.has(f.cell)));
+        for (const f of res.finds || []) if (f.day === day) shown.add(f.cell);
+        if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
+        drawHud();
+    }
+    /** Finds told in the chat's Drops, one line for all of them. */
+    function tell(finds) {
         const count = {};
         let coins = 0;
         const packs = {};
-        for (const f of res.finds || []) {
+        for (const f of finds) {
             for (const c of f.cards) count[c.id] = (count[c.id] || 0) + 1;
             coins += f.coins || 0;
             for (const [pack, n] of Object.entries(f.packs || {})) packs[pack] = (packs[pack] || 0) + n;
@@ -240,8 +275,6 @@ export function createMine({ ui, store, world, lobby }) {
         for (const [pack, n] of Object.entries(packs)) more.push(h('b', null, `${n > 1 ? `${n} ` : ''}${T.packs[pack]?.name || pack}`));
         const cards = Object.entries(count).map(([id, n]) => ({ id, count: n }));
         if (cards.length || more.length) ui.chatFound?.(cards, more);
-        if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
-        drawHud();
     }
     async function look() {
         clearTimeout(lookTimer);
@@ -260,7 +293,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (day && d !== day) ui.toast('A new mine has opened: everything is different down here today.');
         day = d;
         lay = mineLayout(d);
-        told.clear(); flying.clear(); waiting.clear();
+        told.clear(); flying.clear(); waiting.clear(); shown.clear();
         stopDig();
         draw();
         if (here) world().put?.('out');
