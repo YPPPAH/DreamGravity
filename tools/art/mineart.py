@@ -104,6 +104,32 @@ def rails(im, top, bottom, left_top, right_top, left_bot, right_bot, sleeper=WOO
             im.put(x, y, blend(col(c)[:3] and c, '#000000', dark) if dark else c)
 
 
+BED, BED_L, BED_D = '#8d8796', '#aaa4b2', '#6a6474'       # the track's gravel
+
+
+def track(im, top, bottom, gauge_top, gauge_bot, seed=1, every=4, edge_in=None):
+    """A railway track from `top` down to `bottom`: its gravel bed (ragged at the sides), wooden sleepers with lit
+    tops, two iron rails each lit on its left. The gauge (left rail x, right rail x) goes from `gauge_top` to `gauge_bot`."""
+    rnd = lcg(seed)
+    for y in range(top, bottom + 1):
+        k = (y - top) / max(1, bottom - top)
+        lx = round(gauge_top[0] + (gauge_bot[0] - gauge_top[0]) * k)
+        rx = round(gauge_top[1] + (gauge_bot[1] - gauge_top[1]) * k)
+        a, b = lx - 3 - int(next(rnd) * 3), rx + 4 + int(next(rnd) * 3)
+        for x in range(a, b + 1):
+            hsh = ((x * 73856093) ^ (y * 19349663)) & 1023
+            if (x in (a, b)) and hsh & 1:
+                continue
+            im.put(x, y, BED_D if hsh < 260 else BED_L if hsh > 900 else BED)
+        if (y - bottom) % every == 0:                     # a sleeper: lit on top, dark under
+            for x in range(lx - 2, rx + 4):
+                im.put(x, y, WOOD_L if (x + y) % 5 else WOOD)
+            for x in range(lx - 2, rx + 4):
+                im.put(x, y + 1, WOOD_D) if y + 1 <= bottom else None
+        for x, c in ((lx, STEEL_L), (lx + 1, STEEL_D), (rx, STEEL_L), (rx + 1, STEEL_D)):
+            im.put(x, y, c)
+
+
 def mine_entrance():
     """The old wooden mine entrance: a tunnel into the mountain held up by a frame of logs (two posts, a beam across,
     knee braces), a second frame deeper in, rails coming out of the dark, a lantern on a chain and the MINE board."""
@@ -131,14 +157,16 @@ def mine_entrance():
     for x, y in rect(19, 20, w - 20, 23):
         r, g, b, a = im.p[y][x]
         im.p[y][x] = (int(r * .4), int(g * .36), int(b * .4), 255)
-    # rails out of the dark, on their sleepers
-    rails(im, 38, h - 1, w // 2 - 4, w // 2 + 3, w // 2 - 11, w // 2 + 10, every=4)
-    for y in range(38, 46):                                # (deep in, the rails fade into the dark)
-        for x in range(w // 2 - 8, w // 2 + 8):
+    # the track going in: a gravel bed with ragged edges, sleepers, the rails a little closer the deeper they go
+    # (only a little: the tunnel runs straight in), all of it sinking into the dark
+    top = 26
+    track(im, top, h - 1, (w // 2 - 9, w // 2 + 8), (w // 2 - 11, w // 2 + 10), seed=3)
+    for y in range(top, h):                                # (deep in, it fades into the dark)
+        k = min(1, max(.0, (y - top) / 22)) ** 1.3
+        for x in range(14, w - 14):
             r, g, b, a = im.p[y][x]
-            if a:
-                k = .35 + .65 * (y - 38) / 8
-                im.p[y][x] = (int(r * k), int(g * k), int(b * k), 255)
+            if a and (x, y) in hole:
+                im.p[y][x] = (int(r * (.12 + .88 * k)), int(g * (.12 + .88 * k)), int(b * (.14 + .86 * k)), 255)
     # the front frame: two posts, the beam across them, the braces in the corners
     log_v(im, 8, 14, 13, h - 1, seed=3)
     log_v(im, w - 15, w - 9, 13, h - 1, seed=5)

@@ -21,6 +21,7 @@ export const forage = {
         river: { tree: 10, bush: 5, rock: 2 },
         outpost: { tree: 2, bush: 2 },
         plaza: { tree: 3 },
+        mountains: { tree: 2, bush: 1, rock: 2 },          // (a small map: a few)
     },
     odds: { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 },
     treasureIn: 1000000,

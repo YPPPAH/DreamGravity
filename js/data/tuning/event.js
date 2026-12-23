@@ -15,7 +15,7 @@ export const event = {
     winter: {
         name: 'Winter',
         currency: 'Snowflakes',
-        gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4 }, respawnMs: 10 * 60 * 1000, flakes: [3, 7] },
+        gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4, mountains: 3 }, respawnMs: 10 * 60 * 1000, flakes: [3, 7] },
         boss: 60,
         coinsPer: 3,
         dealPct: 50,

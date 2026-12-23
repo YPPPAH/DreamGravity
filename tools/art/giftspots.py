@@ -22,6 +22,7 @@ SCENES = {
     'forest': ('forest-scene.js', 'FOREST', 150, 44, 30, 6),
     'lake': ('lake.js', 'LAKE', 30, 26, 24, 6),
     'river': ('river.js', 'RIVER', 36, 26, 24, 6),
+    'mountains': ('mountains.js', 'MOUNTAINS', 24, 26, 24, 6),
 }
 
 

@@ -48,6 +48,7 @@ PLACES = (
     ('map', 'Way out', 'exitmat', MAT_AT, (MID, H - 30), 'down'),
 )
 UNDER = {'map'}
+SHAKE_ROCKS = {'boulder', 'big', 'copper', 'gem'}      # the big rocks that can be shaken (the clusters and crags not)
 SOON = {'mine', 'toolshed', 'picks', 'minelog', 'mineboard'}      # drawn and walked to, opening nothing yet (the next steps)
 CART = (MID - 13, RAIL_END - 28)                       # the minecart on the rails, near the buffer
 # big rocks round the meadow: (kind, x of its middle, y of its foot, seed)
@@ -210,20 +211,29 @@ def scree_foot(g, snow):
 
 
 def lay_rails(g, snow):
-    """The rails out of the mine onto the meadow, on sleepers in the gravel, to a buffer of logs."""
+    """The track out of the mine onto the meadow (the same as inside: tools/art/mineart.py track), its sleepers on
+    the same beat, to a buffer: a log across its end, held by two stakes, a heap of gravel behind it."""
     x0, x1 = RAIL_X
-    for y in range(ENTRANCE_FOOT, RAIL_END + 1):
-        for x in range(x0 - 3, x1 + 5):
-            hsh = ((x * 73856093) ^ (y * 19349663)) & 1023
-            g.put(x, y, (STONE_D if hsh < 300 else STONE if hsh < 800 else STONE_L) if not (snow and hsh > 400) else SNOW)
-        if (y - ENTRANCE_FOOT) % 4 == 3:
-            paint(g, rect(x0 - 2, y, x1 + 3, y), WOOD_D)
-        for x, c in ((x0, STEEL_L), (x0 + 1, STEEL_D), (x1, STEEL_L), (x1 + 1, STEEL_D)):
-            g.put(x, y, c)
-    buf = rect(x0 - 3, RAIL_END + 1, x1 + 4, RAIL_END + 4)
-    paint(g, buf, WOOD)
-    paint(g, rect(x0 - 3, RAIL_END + 1, x1 + 4, RAIL_END + 1), WOOD_L)
-    paint(g, rect(x0 - 3, RAIL_END + 4, x1 + 4, RAIL_END + 4), WOOD_DD)
+    mineart.track(g, ENTRANCE_FOOT, RAIL_END, (x0, x1), (x0, x1), seed=9)
+    if snow:                                               # snow lies on the bed between the sleepers, not on the rails
+        for y in range(ENTRANCE_FOOT, RAIL_END + 1):
+            for x in range(x0 - 6, x1 + 8):
+                c = g.p[y][x]
+                if c[:3] in (col(mineart.BED)[:3], col(mineart.BED_L)[:3]) and ((x * 7 + y * 3) % 5):
+                    g.put(x, y, SNOW if (x + y) % 3 else SNOW_L)
+    by = RAIL_END + 1
+    for cx, cy, r in ((x0 - 1, by + 4, 3.0), (x1 + 2, by + 5, 2.6), ((x0 + x1) // 2, by + 6, 3.4)):
+        paint(g, ell(cx, cy, r + 1.5, r), STONE_D)
+        paint(g, ell(cx - .5, cy - .6, r, r * .7), SNOW if snow else STONE)
+    for x in (x0 - 2, x1 + 3):                             # the stakes
+        paint(g, rect(x - 1, by - 2, x, by + 3), WOOD_D)
+        g.put(x - 1, by - 2, WOOD_L)
+    paint(g, rect(x0 - 4, by, x1 + 5, by + 2), WOOD)         # the log across
+    paint(g, rect(x0 - 4, by, x1 + 5, by), SNOW_L if snow else WOOD_L)
+    paint(g, rect(x0 - 4, by + 2, x1 + 5, by + 2), WOOD_DD)
+    for ex in (x0 - 4, x1 + 5):
+        paint(g, rect(ex, by, ex, by + 2), mineart.END)
+        g.put(ex, by + 1, mineart.END_D)
 
 
 def exitmat(ground, snow):
@@ -354,14 +364,14 @@ def scene(snow, ground):
     places['chest'].update(open=f'chest-open{tag}', open_img=cold(chest(True)))
     props = []
 
-    def prop(sprite, img, at):
+    def prop(sprite, img, at, shake=None):
         img, at = fit(img, at)
-        props.append({'sprite': sprite + tag, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1})
+        props.append({'sprite': sprite + tag, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, **({'shake': shake} if shake else {})})
 
     prop('minecart', cold(mineart.minecart()), CART)
     for kind, x, y, seed in ROCKS:
         im = rock_pic(kind, seed, snow)
-        prop(f'{kind}-{seed}', im, (x - im.w // 2, y - im.h + 1))
+        prop(f'{kind}-{seed}', im, (x - im.w // 2, y - im.h + 1), 'rock' if kind in SHAKE_ROCKS else None)      # (foraging: js/game/forage.js)
     for x, y in LAMPS:
         prop('lantern', cold(lantern()), (x - 3, y - 22))
     for x, _, tall in LEDGE_PINES:                          # pines on the ledge and on the plateau, out of reach
@@ -376,7 +386,8 @@ def scene(snow, ground):
         prop(f'hpine-{x}', im, (x - im.w // 2, y - im.h + 1))
     for name, (x, y) in wood():
         im = wood_pic(name, snow)
-        props.append({'sprite': f'wood-{name}{tag}', 'img': im, 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y})
+        shake = ('bush' if name.startswith('bush') else 'tree' if name.startswith(('tree', 'big-')) else None) if DEPTH(x, y) <= 8 else None
+        props.append({'sprite': f'wood-{name}{tag}', 'img': im, 'at': (x - im.w // 2, y - im.h + 1), 'size': (im.w, im.h), 'base': y, **({'shake': shake} if shake else {})})
     return places, props
 
 
