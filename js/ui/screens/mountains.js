@@ -34,19 +34,26 @@ function recipeRow(s, needs, can, one, all, made) {
 }
 
 /** The smelter: the furnace in the middle, what goes in on its left and what comes out on its right; how many and
- *  Smelt under it; the things it makes as cards below (one picked). Smelting: the cards go into the fire, it blazes, out
+ *  Smelt under it; the things it makes as small cards below (one picked), only those whose every input is known. Smelting: the cards go into the fire, it blazes, out
  *  comes the stack. */
 let smeltPick = null;          // (the thing picked, kept while the game is open)
 let smeltN = 1;
 let smeltJust = null;          // { id, n, at }: just made (the card out of the fire pops once)
 export function smelterScreen(ui) {
     const s = ui.store.save;
-    const ids = Object.keys(M().smelt);
+    // (only what the player knows how to make: every thing that goes in found once. The rest shows up as it is found)
+    const known = (id) => !!s.index[id] || heldOf(s, id) > 0;
+    const ids = Object.keys(M().smelt).filter((id) => Object.keys(M().smelt[id]).every(known));
     const most = (id) => affordable(s, (n) => smeltPrice(id, n), M().smeltMost);
     if (!ids.includes(smeltPick)) smeltPick = ids.find((id) => most(id) > 0) || ids[0];
     const el = h('section', { class: 'screen mtn-smelter' });
     let busy = false;
     function draw() {
+        if (!ids.length) {
+            el.replaceChildren(h('div', { class: 'smelt-forge smelt-forge--none' }, h('div', { class: 'smelt-fire is-cold', role: 'img', 'aria-label': 'The furnace, cold' }),
+                h('p', { class: 'plain' }, 'Bring ore and coal from the mine.')));
+            return;
+        }
         const id = smeltPick;
         const can = most(id);
         const n = Math.max(1, Math.min(smeltN, Math.max(can, 1)));
@@ -82,11 +89,11 @@ export function smelterScreen(ui) {
                     button('+', () => step(1), { cls: 'smelt-step', disabled: n >= Math.max(can, 1) }),
                     button(`Most (${num(can)})`, () => { smeltN = Math.max(can, 1); draw(); }, { disabled: can <= 1 || n === can })),
                 button('Smelt', go, { cls: 'btn--go btn--big', disabled: !can })),
-            h('div', { class: 'smelt-picks' }, ids.map((pid) => {
+            ids.length > 1 ? h('div', { class: 'smelt-picks' }, ids.map((pid) => {
                 const card = thing(s, pid, heldOf(s, pid) ? `x${num(heldOf(s, pid))}` : '');
                 return h('button', { class: `smelt-pick ${pid === id ? 'is-on' : ''} ${most(pid) > 0 ? 'is-ok' : ''}`.trim(), type: 'button', 'aria-pressed': String(pid === id),
                     onclick: () => { if (smeltPick !== pid) { smeltPick = pid; smeltN = 1; draw(); } } }, card);
-            })));
+            })) : null);
     }
     draw();
     return { el };

@@ -87,37 +87,73 @@
 /* the stands' recipe rows: the River's campfire rows, as they are */
 .mtn-go { display: grid; gap: 6px; justify-items: center; }
 .mtn-lead { margin: 0 0 12px; color: var(--muted, #b8aec8); }
-/* ---- the smelter: the things it makes (one picked), then what goes in > the furnace > what comes out, then how many */
-.smelt-picks { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; padding-top: 14px; border-top: 2px solid var(--line); }
-.smelt-pick { all: unset; cursor: pointer; border-radius: 4px; padding: 3px; opacity: .72; transition: opacity .15s, transform .15s; }
-.smelt-pick.is-ok, .smelt-pick.is-on { opacity: 1; }
-.smelt-pick .card { pointer-events: none; }
-.smelt-pick.is-on { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-3px); }
-.smelt-pick:focus-visible { outline: 2px solid var(--gold); }
-.smelt-forge { display: grid; grid-template-columns: minmax(0, 1.4fr) auto auto auto minmax(0, .8fr); grid-template-areas: 'in a1 fire a2 out'; align-items: center; justify-items: center; gap: 10px; padding: 14px 10px; margin: 0 0 12px; width: 100%; box-sizing: border-box;
-    background: radial-gradient(ellipse at 50% 60%, rgba(255, 140, 40, .16), transparent 60%), rgba(0, 0, 0, .18); box-shadow: inset 0 0 0 2px var(--line); border-radius: 6px; }
-.smelt-in { grid-area: in; justify-self: stretch; }
-.smelt-out { grid-area: out; justify-self: stretch; }
+/* ---- the smelter: its window is the inside of the smelter: soot-dark brick (assets/mine/smelter-wall.png) lit from
+   the fire below, an iron plate for its head, a stone hearth the furnace stands on; then how many and Smelt, molten;
+   the things it makes as small cards on an iron rack */
+.placepanel[data-place="smelter"] {
+    border-color: #3b3337;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #e8742a, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: radial-gradient(ellipse 70% 55% at 50% 42%, rgba(255, 120, 32, .26), transparent 70%),
+        linear-gradient(rgba(10, 6, 5, .35), rgba(10, 6, 5, 0) 40%, rgba(255, 110, 30, .12)),
+        url(../assets/mine/smelter-wall.png) 0 0 / 64px 64px #241614;
+    image-rendering: pixelated;
+}
+.placepanel[data-place="smelter"] .placehead {
+    background: radial-gradient(circle at 10px 50%, #8a8288 0 2px, #2a2427 2.5px 3px, transparent 3.5px) 0 0 / 100% 100% no-repeat,
+        radial-gradient(circle at calc(100% - 10px) 50%, #8a8288 0 2px, #2a2427 2.5px 3px, transparent 3.5px) 0 0 / 100% 100% no-repeat,
+        linear-gradient(#5a5357, #433c40 55%, #352f33);
+    box-shadow: inset 0 2px 0 #7a7276, inset 0 -3px 0 #e8742a, inset 0 -5px 0 #1a1214;
+}
+.placepanel[data-place="smelter"] .placehead-title { color: #ffd9a0; text-shadow: 2px 2px 0 #1a1214, 0 0 10px rgba(255, 140, 40, .5); }
+.placepanel[data-place="smelter"] .place-close { background: #2a2427; color: #ffd9a0; }
+.placepanel[data-place="smelter"] .plain { color: #f0d2b0; text-align: center; }
+.smelt-forge { display: grid; grid-template-columns: minmax(0, 1.4fr) auto auto auto minmax(0, .8fr); grid-template-areas: 'in a1 fire a2 out'; align-items: end; justify-items: center; gap: 10px;
+    padding: 10px 10px 22px; margin: 0 0 14px; width: 100%; box-sizing: border-box;
+    /* the hearth: a ledge of dressed stone along the foot, the things standing on it */
+    background: linear-gradient(transparent calc(100% - 18px), #6b6470 calc(100% - 18px) calc(100% - 15px), #4d4752 calc(100% - 15px) calc(100% - 4px), #2c272e calc(100% - 4px)),
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(0, 0, 0, .35) 46px 48px) 0 100% / 100% 14px no-repeat; }
+.smelt-forge--none { display: grid; grid-template-columns: 1fr; grid-template-areas: none; justify-items: center; gap: 8px; }
+.smelt-forge--none .smelt-fire { grid-area: auto; }
+.smelt-in { grid-area: in; justify-self: stretch; align-self: end; }
+.smelt-out { grid-area: out; justify-self: stretch; align-self: end; }
 .smelt-forge > .smelt-arrow:first-of-type { grid-area: a1; }
 .smelt-forge > .smelt-arrow:last-of-type { grid-area: a2; }
-.smelt-arrow { width: 0; height: 0; border: 10px solid transparent; border-left: 14px solid var(--gold); border-right: 0; opacity: .8; }
-.smelt-fire { grid-area: fire; width: clamp(150px, 20vw, 240px); aspect-ratio: 120 / 104; image-rendering: pixelated; background: url(../assets/mine/furnace-1.png) center / contain no-repeat;
-    animation: smelt-flicker .45s steps(1) infinite; }
+.smelt-forge .cook-need { opacity: .55; }
+.smelt-forge .cook-need.is-ok { opacity: 1; }
+.smelt-arrow { align-self: center; width: 0; height: 0; border: 10px solid transparent; border-left: 14px solid #ff9a3a; border-right: 0; filter: drop-shadow(0 0 4px rgba(255, 140, 40, .8)); }
+.smelt-fire { grid-area: fire; width: clamp(150px, 20vw, 240px); aspect-ratio: 120 / 104; image-rendering: pixelated; background: url(../assets/mine/furnace-1.png) center bottom / contain no-repeat;
+    filter: drop-shadow(0 0 18px rgba(255, 120, 30, .35)); animation: smelt-flicker .45s steps(1) infinite; }
 @keyframes smelt-flicker { 0% { background-image: url(../assets/mine/furnace-1.png); } 33% { background-image: url(../assets/mine/furnace-2.png); } 66% { background-image: url(../assets/mine/furnace-3.png); } }
-.smelt-fire.is-cold { animation: none; background-image: url(../assets/mine/furnace-0.png); }
+.smelt-fire.is-cold { animation: none; filter: none; background-image: url(../assets/mine/furnace-0.png); }
 .smelt-fire.is-hot { animation: smelt-blaze .65s ease-in both; background-image: url(../assets/mine/furnace-hot.png); }
-@keyframes smelt-blaze { 0% { transform: scale(1); filter: brightness(1); } 40% { transform: scale(1.04); filter: brightness(1.35); } 100% { transform: scale(1); filter: brightness(1.15); } }
+@keyframes smelt-blaze { 0% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 18px rgba(255, 120, 30, .35)); } 40% { transform: scale(1.04); filter: brightness(1.35) drop-shadow(0 0 30px rgba(255, 170, 60, .8)); } 100% { transform: scale(1); filter: brightness(1.15) drop-shadow(0 0 22px rgba(255, 140, 40, .6)); } }
 .mtn-smelter.is-smelting .smelt-in .card { animation: smelt-into .6s ease-in both; }
 @keyframes smelt-into { to { transform: translateX(60px) scale(.4); opacity: 0; } }
 .smelt-out.is-new .card { animation: smelt-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
-@keyframes smelt-pop { 0% { transform: translateX(-50px) scale(.3); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.smelt-go { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+@keyframes smelt-pop { 0% { transform: translateX(-50px) scale(.3); opacity: 0; filter: brightness(2.5) sepia(1) saturate(4) hue-rotate(-20deg); } 60% { filter: brightness(1.6) sepia(.6) saturate(3) hue-rotate(-20deg); } 100% { transform: none; opacity: 1; filter: none; } }
+/* how many and Smelt: on an iron plate */
+.smelt-go { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; width: fit-content; margin: 0 auto; padding: 10px 14px;
+    background: linear-gradient(#433c40, #2e292c); box-shadow: inset 0 2px 0 #6a6266, inset 0 -2px 0 #1a1214, 0 0 0 2px #1a1214, 0 4px 0 rgba(0, 0, 0, .4); border-radius: 4px; }
 .smelt-n { display: flex; gap: 6px; align-items: center; }
 .smelt-step { min-width: 40px; }
-.smelt-count { min-width: 48px; text-align: center; font-size: 18px; }
+.smelt-count { min-width: 48px; text-align: center; font-family: var(--pixel); font-size: 20px; color: #ffd9a0; text-shadow: 0 0 8px rgba(255, 140, 40, .6); }
+.mtn-smelter .smelt-go .btn--go { background: linear-gradient(#ffb04a, #e8742a 60%, #c4501c); color: #2a1206; box-shadow: inset 0 2px 0 #ffe0a0, inset 0 -3px 0 #8a3410, 0 0 12px rgba(255, 140, 40, .55); }
+.mtn-smelter .smelt-go .btn:not(.btn--go) { background: linear-gradient(#5a5357, #3a3437); color: #ffd9a0; box-shadow: inset 0 2px 0 #7a7276, inset 0 -3px 0 #1a1214; }
+.mtn-smelter .smelt-go .btn:not(.btn--go):disabled { color: #6a6266; box-shadow: inset 0 -3px 0 #1a1214; }
+.mtn-smelter .smelt-go .btn--go:disabled { background: #4a3a34; color: #8a7a70; box-shadow: none; }
+/* the things it makes: small cards hung on an iron rack */
+.smelt-picks { display: flex; flex-wrap: wrap; gap: 6px 4px; justify-content: center; margin-top: 18px; padding: 12px 8px 8px;
+    background: linear-gradient(#5a5357, #3a3437) 0 0 / 100% 6px no-repeat, rgba(10, 6, 5, .45); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .4); border-radius: 0 0 6px 6px; }
+.smelt-pick { all: unset; cursor: pointer; border-radius: 4px; padding: 2px; opacity: .6; transition: opacity .15s, transform .15s; }
+.smelt-pick .card.card--tile { --u: 1.5px; --uu: var(--u); --f-big: 11px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.smelt-pick.is-ok, .smelt-pick.is-on, .smelt-pick:hover { opacity: 1; }
+.smelt-pick .card { pointer-events: none; }
+.smelt-pick.is-on { box-shadow: 0 0 0 2px #ff9a3a, 0 0 12px rgba(255, 140, 40, .7); transform: translateY(-3px); }
+.smelt-pick:focus-visible { outline: 2px solid #ffd9a0; }
 @media (max-width: 560px) {
-    .smelt-forge { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'in in in' 'fire a2 out'; }
+    .smelt-forge { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'in in in' 'fire a2 out'; row-gap: 14px; }
     .smelt-forge > .smelt-arrow:first-of-type { display: none; }
     .smelt-fire { width: 150px; }
+    .smelt-pick .card.card--tile { --u: 1.25px; }
 }
 @media (prefers-reduced-motion: reduce) { .smelt-fire, .smelt-fire.is-hot, .mtn-smelter.is-smelting .smelt-in .card, .smelt-out.is-new .card { animation: none; } }

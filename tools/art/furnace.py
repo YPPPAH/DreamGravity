@@ -612,9 +612,41 @@ def furnace(state='cold', frame=0):
     return full
 
 
+def wall():
+    """The Smelter window's wall, a 32 x 32 tile: soot-dark bricks in courses of 8 (16 long, every other course moved
+    on by half a brick), each its own shade, lit along its top edge and shaded along its foot, in dark mortar."""
+    im = Img(32, 32)
+    mortar = '#1b1412'
+    tones = ['#3c2520', '#44291f', '#4a2e24', '#40271f', '#4e3127', '#3a231d']
+    for y in range(32):
+        for x in range(32):
+            im.put(x, y, mortar)
+    for row in range(4):
+        y0 = row * 8
+        off = 8 if row % 2 else 0
+        for b in range(3):
+            x0 = b * 16 - off
+            tone = tones[(row * 3 + b * 5 + (row * b)) % len(tones)]
+            for y in range(y0, y0 + 7):
+                for x in range(x0, x0 + 15):
+                    xx = x % 32
+                    v = _hash(xx, y, row * 7 + b) / 1023
+                    c = tone
+                    if y == y0:
+                        c = blend(tone, '#7a4a36', .45)                 # the top edge, catching the fire's light
+                    elif y == y0 + 6:
+                        c = blend(tone, '#120c0a', .45)                 # its foot
+                    elif v > .9:
+                        c = blend(tone, '#120c0a', .3)                  # soot, pits
+                    elif v < .06:
+                        c = blend(tone, '#7a4a36', .2)
+                    im.put(xx, y, c)
+    return im
+
+
 def pictures():
     """By file name in assets/mine/."""
-    out = {'furnace-0.png': furnace('cold')}
+    out = {'furnace-0.png': furnace('cold'), 'smelter-wall.png': wall()}
     for f in (1, 2, 3):
         out[f'furnace-{f}.png'] = furnace('burn', f)
     out['furnace-hot.png'] = furnace('hot', 2)
