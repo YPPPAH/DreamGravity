@@ -644,9 +644,38 @@ def wall():
     return im
 
 
+def plate():
+    """The Smelter window's iron plate, 18 x 18, cut in nine (6 a side) for a CSS border-image: a dark outline with its
+    corners notched, a lit top and left edge, a shaded foot and right, a rivet in each corner, flat iron between."""
+    im = Img(18, 18)
+    line, lit, mid, shade, deep = '#1a1214', '#7a7276', '#463f43', '#2e282b', '#221d20'
+    for y in range(18):
+        for x in range(18):
+            edge = x in (0, 17) or y in (0, 17)
+            corner = (x in (0, 17)) and (y in (0, 17))
+            if corner:
+                continue                                        # notched: the corner pixel left clear
+            if edge:
+                im.put(x, y, line)
+            elif y == 1 or x == 1:
+                im.put(x, y, lit)
+            elif y == 16 or x == 16:
+                im.put(x, y, shade)
+            elif y == 15:
+                im.put(x, y, deep if x > 1 else mid)
+            else:
+                im.put(x, y, mid)
+    for (rx, ry) in ((3, 3), (13, 3), (3, 13), (13, 13)):       # rivets: a lit pixel, its body, a shadow
+        im.put(rx, ry, '#a29aa0')
+        im.put(rx + 1, ry, '#6a6266')
+        im.put(rx, ry + 1, '#6a6266')
+        im.put(rx + 1, ry + 1, line)
+    return im
+
+
 def pictures():
     """By file name in assets/mine/."""
-    out = {'furnace-0.png': furnace('cold'), 'smelter-wall.png': wall()}
+    out = {'furnace-0.png': furnace('cold'), 'smelter-wall.png': wall(), 'smelter-plate.png': plate()}
     for f in (1, 2, 3):
         out[f'furnace-{f}.png'] = furnace('burn', f)
     out['furnace-hot.png'] = furnace('hot', 2)
