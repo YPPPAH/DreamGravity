@@ -2,7 +2,7 @@
 // - The day's rock is drawn on a canvas just over the floor: rock nobody has seen is dark; rock beside floor shows
 //   what it is (dirt, stone, hard rock, an ore, a find), its face where the floor is below it, cracks as it is hit.
 // - The rock closes the ground (world.setBlocked); a tap on rock beside floor walks up to it and swings at it until it
-//   gives way (or the player walks off, or the lamp is out).
+//   gives way (or the player walks off). No lamp: dig as long as you like.
 // - Hits are played here at once and sent a few at a time (mineHit); the server counts them on the shared rock and
 //   gives what the cells this player helped break held. Everybody's hits are asked for now and then (mineLook) and
 //   told to the others in the mine as they come (the lobby's 'dig'), so the rock cracks and opens for everybody.
@@ -10,14 +10,15 @@
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, lampNow, lampFullAt, miningInfo, cellXY, sides, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
+import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, miningInfo, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
 import { h, pix, icon, num, duration } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
 
 const TILES = MINE.tiles;
 const COLOURS = MINE.colours;
-const SEND_MS = 4000;                      // hits waiting are sent at least this often (and when a cell gives way)
+const SEND_MS = 8000;                      // hits waiting are sent this often (each sending writes the save: not too often)
+const PERIOD = MINE.period;                // the rock's tops and the floor repeat every so many cells
 const LOOK_MS = 12000;                     // everybody's hits asked for this often while in the mine
 const DAY_MS = 24 * 3600 * 1000;
 const baseOf = (kind, cx, cy) => (kind === 'wall' ? 'wall' : ['dirt', 'stone', 'hard'].includes(kind) ? kind : depthOf(cx, cy) < 0.62 ? 'stone' : 'hard');
@@ -35,8 +36,6 @@ export function createMine({ ui, store, world, lobby }) {
     let dig = null;                        // { cell, at: [x, y], timer }
     let sendTimer = 0, lookTimer = 0, sending = null;
 
-    const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
-    const lampLeft = () => lampNow(store.save.mining, now()).n - sum(flying) - sum(waiting);
 
     // ---------------------------------------------------------------- the rock, drawn
     let reached = new Set();               // the floor reached from the way in, as drawn (reachedFloor)
@@ -45,6 +44,11 @@ export function createMine({ ui, store, world, lobby }) {
         if (!pen || !lay || !tiles?.complete) return;
         pen.clearRect(0, 0, canvas.width, canvas.height);
         for (let i = 0; i < COLS * ROWS; i++) cellDraw(i);
+    }
+    /** Draws a few cells again (one hit: its cracks), not the whole mine. */
+    function redraw(cells) {
+        if (!pen || !lay || !tiles?.complete) return;
+        for (const i of cells) { const [cx, cy] = cellXY(i); pen.clearRect(cx * CELL, cy * CELL, CELL, CELL); cellDraw(i); }
     }
     const put = (name, dx, dy, sx = 0, sy = 0, w = null, hh = null) => {
         const b = TILES[name];
@@ -56,7 +60,9 @@ export function createMine({ ui, store, world, lobby }) {
         const kind = lay.kinds[i];
         const floorUp = cy > 0 && reached.has(i - COLS);
         const lit = seenAt(lay, hits, i, reached);
+        const wx = (cx % PERIOD) * CELL, wy = (cy % PERIOD) * CELL;
         if (floorAt(lay, hits, i) && reached.has(i)) {
+            put('floor', x, y, wx, wy, CELL, CELL);
             if (kind !== 'open') put(`rubble-${hash(i) % 3}`, x, y);           // (dug: loose stones lie about)
             const up = cy > 0 ? lay.kinds[i - COLS] : 'wall';
             if (!floorUp && (up === 'wall' || seenAt(lay, hits, i - COLS, reached))) {    // the face above casts its shade on the floor
@@ -65,8 +71,13 @@ export function createMine({ ui, store, world, lobby }) {
             }
             return;
         }
-        const wx = (cx % 4) * CELL, wy = (cy % 4) * CELL;
         if (!lit && kind !== 'wall') { put('fog', x, y, wx, wy, CELL, CELL); return; }      // (dark: rock, or a cavern not dug into yet)
+        if (floorAt(lay, hits, i)) {                         // a cave seen through the rock, not dug into yet: a dark hollow
+            put('floor', x, y, wx, wy, CELL, CELL);
+            pen.fillStyle = 'rgba(6, 4, 12, .62)';
+            pen.fillRect(x, y, CELL, CELL);
+            return;
+        }
         const base = baseOf(kind, cx, cy);
         const [L, , , DD] = COLOURS[base];
         put(`top-${base}`, x, y, wx, wy, CELL, CELL);
@@ -79,6 +90,8 @@ export function createMine({ ui, store, world, lobby }) {
             const f = t / hpOf(kind);
             put(`crack-${f < 0.4 ? 0 : f < 0.75 ? 1 : 2}`, x, y);
         }
+        // the rock seen furthest off (not beside a tunnel) lies in half dark
+        if (!round8(i).some((j) => reached.has(j))) { pen.fillStyle = 'rgba(6, 4, 12, .42)'; pen.fillRect(x, y, CELL, CELL); }
         // its edges where it meets the floor: lit along the top, a dark line on the sides
         pen.fillStyle = DD;
         if (floorUp) { pen.fillRect(x, y, CELL, 1); pen.fillStyle = L; pen.fillRect(x, y + 1, CELL, 1); pen.fillStyle = DD; }
@@ -124,7 +137,7 @@ export function createMine({ ui, store, world, lobby }) {
         const i = cy * COLS + cx;
         if (reached.has(i)) { stopDig(); return false; }                 // (floor: walk there as anywhere)
         if (!isRock(lay.kinds[i]) && !floorAt(lay, hits, i)) return true;     // (the border: nothing to do)
-        if (!seenAt(lay, hits, i, reached)) { world().bubble?.([x, y], [h('span', null, 'Dig your way there first.')], { lost: true }); return true; }
+        if (!seenAt(lay, hits, i, reached) || floorAt(lay, hits, i)) { world().bubble?.([x, y], [h('span', null, 'Dig your way there first.')], { lost: true }); return true; }
         if (!canHit(lay, hits, i, reached)) return true;
         startDig(i);
         return true;
@@ -151,23 +164,19 @@ export function createMine({ ui, store, world, lobby }) {
         const me = world().hero;
         if (me.moving || Math.hypot(me.x - d.at[0], me.y - d.at[1]) > 6) { stopDig(); return; }      // (walked off)
         if (!canHit(lay, hits, d.cell, reached)) { stopDig(); return; }
-        if (lampLeft() < 1) {
-            stopDig();
-            ui.toast(`Your lamp is out. It fills again by itself (full ${duration(lampFullAt(store.save.mining, now()) - now())} from now).`);
-            return;
-        }
         waiting.set(d.cell, (waiting.get(d.cell) || 0) + 1);
         const [cx, cy] = cellXY(d.cell);
         showSwing(d.at, [cx * CELL + 8, cy * CELL + 8]);
         const gone = floorAt(lay, hits, d.cell);
-        draw();
-        drawHud();
         if (gone) {
+            draw();
             puff(cx * CELL + 8, cy * CELL + 8);
+            lobby.dig?.([[d.cell, total(d.cell)]]);                 // (the others see it open at once)
             stopDig();
-            send();
+            if (!sendTimer) sendTimer = setTimeout(send, SEND_MS);
             return;
         }
+        redraw([d.cell]);
         if (!sendTimer) sendTimer = setTimeout(send, SEND_MS);
         d.timer = setTimeout(swing, T.mining.hitMs);
     }
@@ -255,20 +264,18 @@ export function createMine({ ui, store, world, lobby }) {
         if (here) world().put?.('out');
     }
 
-    // ---------------------------------------------------------------- what is round it: the light, the lamp
+    // ---------------------------------------------------------------- what is round it: the light, the level
     function drawHud() {
         if (!hud) return;
         const m = store.save.mining;
         const info = miningInfo(m.xp);
-        const lamp = Math.max(0, lampLeft());
         const next = new Date(`${day}T00:00:00Z`).getTime() + DAY_MS - now();
         hud.replaceChildren(
             h('span', { class: 'mine-hud-level', title: `${num(info.into)} / ${num(info.need)} XP` }, `Mining ${info.level}`),
-            h('span', { class: 'mine-hud-lamp', title: 'Your lamp: a hit each. It fills again by itself.' },
-                h('i', { class: 'mine-lamp-bar', style: { '--f': (lamp / T.mining.lamp.max).toFixed(3) } }), ` ${num(lamp)}`),
+            h('span', { class: 'mine-hud-xp' }, h('i', { class: 'mine-xp-bar', style: { '--f': info.max ? 1 : (info.into / info.need).toFixed(3) } })),
             h('span', { class: 'mine-hud-day' }, `New mine in ${duration(Math.max(0, next))}`));
     }
-    // the dark, drawn at half size (its light falls in steps of two pixels): every lamp cuts a ring of light out of it,
+    // the dark, drawn at a quarter size (its light falls in steps of four pixels): every lamp cuts a ring of light out of it,
     // the hero's, every other player's, and the lanterns of the start cavern
     const LANTERNS = MINE.props.filter((p) => p.sprite === 'lantern').map((p) => [p.at[0] + p.size[0] / 2, p.at[1] + 4]);
     function follow() {
@@ -276,21 +283,21 @@ export function createMine({ ui, store, world, lobby }) {
         const g = darkEl.getContext('2d');
         g.globalCompositeOperation = 'source-over';
         g.clearRect(0, 0, darkEl.width, darkEl.height);
-        g.fillStyle = 'rgba(6, 4, 12, .92)';
+        g.fillStyle = 'rgba(6, 4, 12, .9)';
         g.fillRect(0, 0, darkEl.width, darkEl.height);
         g.globalCompositeOperation = 'destination-out';
         const light = (x, y, r0, r1) => {
-            const grad = g.createRadialGradient(x / 2, y / 2, r0 / 2, x / 2, y / 2, r1 / 2);
+            const grad = g.createRadialGradient(x / 4, y / 4, r0 / 4, x / 4, y / 4, r1 / 4);
             grad.addColorStop(0, 'rgba(0,0,0,1)');
             grad.addColorStop(0.55, 'rgba(0,0,0,.55)');
             grad.addColorStop(1, 'rgba(0,0,0,0)');
             g.fillStyle = grad;
-            g.fillRect((x - r1) / 2, (y - r1) / 2, r1, r1);
+            g.fillRect((x - r1) / 4, (y - r1) / 4, r1 / 2, r1 / 2);
         };
         const me = world().hero;
-        light(me.x, me.y - 10, 26, 96);
-        for (const p of world().players || []) if (Math.abs(p.x - me.x) < 300 && Math.abs(p.y - me.y) < 300) light(p.x, p.y - 10, 18, 76);
-        for (const [x, y] of LANTERNS) light(x, y, 8, 54);
+        light(me.x, me.y - 10, 44, 150);
+        for (const p of world().players || []) if (Math.abs(p.x - me.x) < 300 && Math.abs(p.y - me.y) < 300) light(p.x, p.y - 10, 30, 110);
+        for (const [x, y] of LANTERNS) light(x, y, 12, 70);
     }
 
     function enter() {
@@ -300,7 +307,7 @@ export function createMine({ ui, store, world, lobby }) {
         canvas = h('canvas', { class: 'mine-rock', width: COLS * CELL, height: ROWS * CELL, 'aria-hidden': 'true', style: { '--w': COLS * CELL, '--h': ROWS * CELL } });
         pen = canvas.getContext('2d');
         unpin = world().pin([0, 0], canvas, { under: 1 });
-        darkEl = h('canvas', { class: 'mine-dark', width: COLS * CELL / 2, height: ROWS * CELL / 2, 'aria-hidden': 'true', style: { '--w': COLS * CELL, '--h': ROWS * CELL } });
+        darkEl = h('canvas', { class: 'mine-dark', width: COLS * CELL / 4, height: ROWS * CELL / 4, 'aria-hidden': 'true', style: { '--w': COLS * CELL, '--h': ROWS * CELL } });
         unDark = world().pin([0, 0], darkEl, { under: 99999 });
         hud = h('div', { class: 'mine-hud', role: 'status' });
         world().el.append(hud);
@@ -345,6 +352,6 @@ export function createMine({ ui, store, world, lobby }) {
         },
         stop() { leave(); clearInterval(hudTimer); hudTimer = 0; },
         /** For the walk-through: the day's layout, and everybody's hits as drawn. */
-        get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), lamp: lampLeft(), digging: dig?.cell ?? null }; },
+        get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null }; },
     };
 }

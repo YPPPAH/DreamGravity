@@ -61,7 +61,7 @@ import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
-import { mineLayout, canHit, hpOf, lampNow, cleanHits } from '../js/game/mine.js';
+import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits } from '../js/game/mine.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -407,7 +407,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     if (!(await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now)))) throw new Error('Someone got to it first.');
                     op.taken = true;
                 }
-                // the mine: the hits counted on the shared rock first (as many as the lamp has, on cells beside floor), then
+                // the mine: the hits counted on the shared rock first (at a swing's pace, on cells beside floor), then
                 // the cells this player hit that have given way (theirs, or anybody's hit): the move takes their finds
                 if (op.type === 'mineHit') await mineDig(save, user, op, db, now, ctx);
                 // a boss fight: the server says who was in it; only one of them takes its loot
@@ -644,21 +644,23 @@ async function look(raw, { user, verified, db, now, dateKey }) {
 const DAY_MS = 24 * 3600 * 1000;
 /** The mines whose finds may still be taken: today's and the days before it (T.mining.keepDays in all). */
 const mineDays = (now) => Array.from({ length: T.mining.keepDays }, (_, k) => dateKeyOf(now - k * DAY_MS));
-/** A mineHit move's hits put on the shared rock: `op.done` (what each used of the lamp) and `op.claims` set. */
+/** A mineHit move's hits put on the shared rock: `op.done` (the hits counted on each) and `op.claims` set. */
 async function mineDig(save, user, op, db, now, ctx) {
     const hits = cleanHits(op.hits || []);
     if (!hits) throw new Error('That is not a way to dig.');
     applyOp(save, { ...op, done: [], claims: [] }, ctx);            // (the player may be there at all)
     const day = ctx.dateKey, lay = mineLayout(day), days = mineDays(now);
     const state = new Map(hits.length ? await db.mineLook(day) : []);
-    let left = lampNow(save.mining, now).n;
+    let left = hitsAllowed(save.mining, now);                       // (no more than a swing's pace since the last hits)
+    let reached = reachedFloor(lay, state);
     const done = [];
     for (const [cell, n] of hits) {
         const want = Math.min(n, left);
         if (want < 1) break;
-        if (!canHit(lay, state, cell)) continue;                    // (somebody broke it first, or it is not beside floor)
+        if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
         const r = await db.mineHit(user, day, cell, want, hpOf(lay.kinds[cell]), days.at(-1));
         state.set(cell, r.hits);
+        if (r.hits >= hpOf(lay.kinds[cell])) reached = reachedFloor(lay, state);
         if (r.used) { done.push([cell, r.used]); left -= r.used; }
     }
     op.done = done;

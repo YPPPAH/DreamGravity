@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { MINE } from '../js/data/mine.js';
 import { setFeature } from '../js/data/features.js';
-import { COLS, ROWS, SIZE, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, lampNow, miningInfo, earns, rollFinds, cleanHits, cleanMining, newMining } from '../js/game/mine.js';
+import { COLS, ROWS, SIZE, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, earns, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -61,18 +61,31 @@ test('the shared rock: hit from the floor beside it only; it gives way at its hp
     for (const j of sides(i)) if (isRock(lay.kinds[j])) assert.ok(seenAt(lay, hits, j) && canHit(lay, hits, j));
 });
 
-test('the lamp: a hit a lamp; it fills one a minute up to its top', () => {
-    const { max, refillMs } = T.mining.lamp;
-    const m = { ...newMining(), lamp: { n: 10, at: NOW } };
-    assert.deepEqual(lampNow(m, NOW), { n: 10, at: NOW });
-    assert.deepEqual(lampNow(m, NOW + refillMs * 3 + 5), { n: 13, at: NOW + refillMs * 3 });
-    assert.equal(lampNow(m, NOW + refillMs * max * 2).n, max);
-    assert.equal(lampNow(newMining(), NOW).n, max);
+test('no lamp: the server takes hits at a swing\'s pace since the last, a few more, and no more than a burst', () => {
+    const m = { ...newMining(), at: NOW };
+    assert.equal(hitsAllowed(m, NOW), T.mining.slack);
+    assert.equal(hitsAllowed(m, NOW + 10 * T.mining.hitMs), 10 + T.mining.slack);
+    assert.equal(hitsAllowed(m, NOW + 3600e3), T.mining.burst);
+    assert.equal(hitsAllowed(newMining(), NOW), T.mining.burst);
 });
 
-test('Mining level: as fishing\'s, 1 to 50; a share of a cell\'s hits earns its finds; finds are the same for the same claim', () => {
-    assert.deepEqual(miningInfo(0), { level: 1, into: 0, need: 50, max: false });
-    assert.equal(miningInfo(50).level, 2);
+test('ore lies in pockets, few by the way in, more and richer further in', () => {
+    for (const day of ['2027-03-10', '2027-03-11', '2027-03-12']) {
+        const lay = mineLayout(day);
+        const ore = lay.kinds.map((k, i) => [k, i]).filter(([k]) => ORE_KINDS.includes(k));
+        const near = ore.filter(([, i]) => depthOf(...cellXY(i)) < 0.2).length, far = ore.filter(([, i]) => depthOf(...cellXY(i)) > 0.6).length;
+        assert.ok(near < far / 4, `${day}: ${near} near, ${far} far`);
+        assert.ok(ore.every(([k, i]) => depthOf(...cellXY(i)) >= T.mining.pockets.from || false), 'none right by the way in');
+        // (in pockets: most ore has ore of its kind beside it)
+        const alone = ore.filter(([k, i]) => !sides(i).some((j) => lay.kinds[j] === k)).length;
+        assert.ok(alone < ore.length * 0.15, `${day}: ${alone} of ${ore.length} alone`);
+        for (const [k, i] of ore) if (['obsidian', 'gem'].includes(k)) assert.ok(depthOf(...cellXY(i)) >= 0.55, `${k} deep only`);
+    }
+});
+
+test('Mining level: 1 to 50; a share of a cell\'s hits earns its finds; finds are the same for the same claim', () => {
+    assert.deepEqual(miningInfo(0), { level: 1, into: 0, need: T.mining.xpBase, max: false });
+    assert.equal(miningInfo(T.mining.xpBase).level, 2);
     assert.equal(miningInfo(1e9).level, T.mining.maxLevel);
     assert.ok(earns('stone', 0, true) && earns('stone', 2, false) && !earns('stone', 1, false));
     assert.deepEqual(rollFinds(5, DAY, 100, 'copper'), rollFinds(5, DAY, 100, 'copper'));
@@ -86,7 +99,7 @@ test('Mining level: as fishing\'s, 1 to 50; a share of a cell\'s hits earns its 
     assert.deepEqual(cleanMining(null), newMining());
 });
 
-test('the move: the lamp pays the hits, a claim gives finds once, and only to a player at the Mountains\' level', () => {
+test('the move: hits counted, a claim gives finds once, and only to a player at the Mountains\' level', () => {
     let s = newSave(3, NOW);
     assert.throws(() => applyOp(s, { type: 'mineHit', hits: [[40, 1]] }, ctx()), /level/);
     s.player.xp = playerXpFor(unlockLevel('mountains'));
@@ -95,13 +108,11 @@ test('the move: the lamp pays the hits, a claim gives finds once, and only to a 
     const r = applyOp(s, { type: 'mineHit', done: [[cell, 3]], claims: [[DAY, cell, 3, true]] }, ctx());
     s = r.save;
     assert.equal(r.result.used, 3);
-    assert.equal(s.mining.lamp.n, T.mining.lamp.max - 3);
+    assert.equal(s.mining.at, NOW);
     assert.ok(r.result.finds.length === 1 && s.stacks.copper_ore >= 1);
     assert.equal(r.result.xp, 3 * T.mining.xpHit + T.mining.xp.copper);
     const again = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, cell, 3, true]] }, ctx()).result;
     assert.equal(again.finds.length, 0, 'taken once');
-    s.mining.lamp = { n: 2, at: NOW };
-    assert.throws(() => applyOp(s, { type: 'mineHit', done: [[cell, 3]] }, ctx()), /lamp/);
 });
 
 test('the server: two players dig a cell together, both get its finds; nobody digs where there is no floor', async () => {
@@ -117,7 +128,7 @@ test('the server: two players dig a cell together, both get its finds; nobody di
         store.set(v);
     }
     const lay = mineLayout(DAY);
-    const cell = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i) && hpOf(lay.kinds[i]) >= 4);
+    const cell = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i) && hpOf(lay.kinds[i]) >= 3);
     const hp = hpOf(lay.kinds[cell]);
     const a = (await send('ana', [{ type: 'mineHit', hits: [[cell, hp - 2]] }])).body.results[0];
     assert.ok(!a.error, a.error);
@@ -126,16 +137,20 @@ test('the server: two players dig a cell together, both get its finds; nobody di
     const look = (await send('ben', [{ type: 'mineLook' }])).body.results[0].result;
     assert.deepEqual(look, { day: DAY, cells: [[cell, hp - 2]] });
     // ben breaks it with more than it takes: only what it took is paid
-    const b = (await send('ben', [{ type: 'mineHit', hits: [[cell, 9]] }])).body.results[0];
+    const b = (await send('ben', [{ type: 'mineHit', hits: [[cell, 9]] }], NOW + 5000)).body.results[0];
     assert.equal(b.result.used, 2);
     assert.equal(b.result.finds.length, 1, 'ben broke it');
     // ana gets hers on her next move (she gave most of its hits)
-    const a2 = (await send('ana', [{ type: 'mineHit', hits: [] }])).body.results[0];
+    const a2 = (await send('ana', [{ type: 'mineHit', hits: [] }], NOW + 6000)).body.results[0];
     assert.equal(a2.result.finds.length, 1);
     assert.equal(a2.result.finds[0].cell, cell);
     // a cell not beside floor: nothing is hit, nothing paid
     const far = lay.kinds.findIndex((k, i) => isRock(k) && !seenAt(lay, new Map([[cell, hp]]), i));
-    const c = (await send('ana', [{ type: 'mineHit', hits: [[far, 3]] }])).body.results[0];
+    const c = (await send('ana', [{ type: 'mineHit', hits: [[far, 3]] }], NOW + 9000)).body.results[0];
+    // too fast: no more than a swing's pace since the last hits
+    const near = lay.kinds.findIndex((_, i) => canHit(lay, new Map([[cell, hp]]), i) && i !== cell);
+    const quick = (await send('ana', [{ type: 'mineHit', hits: [[near, 20]] }], NOW + 9000 + 2 * T.mining.hitMs)).body.results[0];
+    assert.ok(quick.result.used <= 2 + T.mining.slack, `${quick.result.used}`);
     assert.equal(c.result.used, 0);
     // the next day: yesterday's finds still come, its rows stay until the day after
     const next = NOW + 24 * 3600 * 1000;

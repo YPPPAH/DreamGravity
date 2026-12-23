@@ -21,17 +21,18 @@ from px import Img, blend, lcg
 from world import (GOLD, GOLD_D, GOLD_L, ROCK, ROCK_D, ROCK_DD, ROCK_L, STEEL_D, STEEL_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, crop, ell, fit,
                    hero_sheet, lantern, outline, over, paint, poly, rect, shadow)
 
-COLS, ROWS, CELL16 = 32, 26, 16
+COLS, ROWS, CELL16 = 100, 96, 16
+TEX = 128                                             # the rock's tops, faces and the floor repeat every 128 pixels (8 cells)
 W, H = COLS * CELL16, ROWS * CELL16
 CELL = 4                                              # the walk grid's squares (as every map's)
 VIEW = (124, 200)
 # the start cavern (open every day), in cells: its middle and half sizes; the way out at the bottom, under it
-START = (16.0, 23.0, 4.4, 2.2)
-EXIT = (15, 16)                                       # the bottom row's open cells
-MIDX = (EXIT[0] + EXIT[1] + 1) * CELL16 // 2          # 256
+START = (COLS / 2, ROWS - 3.0, 4.4, 2.2)
+EXIT = (COLS // 2 - 1, COLS // 2)                     # the bottom row's open cells
+MIDX = COLS // 2 * CELL16
 SPAWN = (MIDX, H - 10)
-CART = (MIDX - 13, 340)
-RAIL_TOP = 358
+CART = (MIDX - 13, H - 76)
+RAIL_TOP = H - 58
 
 # each rock's colours, light to darkest: what its top, its face and its edges are drawn with
 BASES = {
@@ -86,40 +87,92 @@ def pnoise(x, y, cells, size, seed):
     return top + (bot - top) * fy
 
 
-def stones_top(base, seed, n, size=64, stretch=1.15, specks=0):
-    """Rock seen from above: stones fitted together, each lit on its top left, a dark seam between them."""
+def relief(seed, size, octaves):
+    """Lumpy ground for a rock's top: repeating noise, lit from the top left (each pixel against the one up and left
+    of it), so it reads as bumps and hollows. Values about 0 to 1."""
+    v = [[sum(pnoise(x, y, cells, size, seed + k) * w for k, (cells, w) in enumerate(octaves)) for x in range(size)] for y in range(size)]
+    return [[v[y][x] + (v[y][x] - v[(y - 2) % size][(x - 2) % size]) * 2.6 for x in range(size)] for y in range(size)]
+
+
+BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+
+
+def toned(im, field, tones, lo=.2, hi=.85):
+    """Paints a field of values in a few tones, dithered where one gives way to the next."""
+    n = len(tones) - 1
+    for y, row in enumerate(field):
+        for x, v in enumerate(row):
+            t = max(0, min(n - 1e-6, (v - lo) / (hi - lo) * n))
+            k = int(t)
+            im.put(x, y, tones[min(n, k + 1)] if t - k > (BAYER[y % 4][x % 4] + .5) / 16 else tones[k])
+
+
+def cracks(im, seed, size, n, dark, light, steps=(5, 14)):
+    """Thin cracks wandering through rock, a lit lip under each."""
+    rnd = lcg(seed)
+    for _ in range(n):
+        x, y = next(rnd) * size, next(rnd) * size
+        a = next(rnd) * math.pi * 2
+        for _ in range(int(steps[0] + next(rnd) * (steps[1] - steps[0]))):
+            a += (next(rnd) - .5) * 1.1
+            x, y = x + math.cos(a), y + math.sin(a) * .8
+            px_, py_ = int(x) % size, int(y) % size
+            im.put(px_, py_, dark)
+            if im.get(px_, (py_ + 1) % size)[:3] != tuple(int(dark[i:i + 2], 16) for i in (1, 3, 5)):
+                im.put(px_, (py_ + 1) % size, light)
+
+
+def rock_top(base, seed, size=TEX, n=26, specks=0, stretch=1.25):
+    """Rock seen from above, as the boulders outside are drawn: chunks of stone of many sizes, each a little dome lit
+    from the top left (lighter on its upper left, darker on its lower right); a dark seam only where one chunk sits
+    lower than the next, a lit ridge where it sits higher; a few cracks and pits; flecks of quartz in hard rock."""
     L, M, D, DD = BASES[base]
+    rnd = lcg(seed)
     pts = tor(seed, size, n)
     own = owners(pts, size, stretch)
-    rnd = lcg(seed * 7 + 1)
-    tone = [next(rnd) for _ in pts]
+    height = [next(rnd) for _ in pts]
+    tone = [(next(rnd) - .5) * .28 for _ in pts]
+    reach = [0.0] * n                                      # each chunk's size: how far its pixels lie from its middle
+    for y in range(size):
+        for x in range(size):
+            i = own[y][x]
+            reach[i] = max(reach[i], math.hypot(wrapd(x + .5, pts[i][0], size), wrapd(y + .5, pts[i][1], size) * stretch))
+    tones = (blend(M, DD, .55), blend(M, D, .6), M, blend(M, L, .45), blend(M, L, .85))
+    field = []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            i = own[y][x]
+            dx = ((x + .5 - pts[i][0] + size / 2) % size - size / 2) / max(3, reach[i])
+            dy = ((y + .5 - pts[i][1] + size / 2) % size - size / 2) / max(3, reach[i])
+            row.append(.55 - dx * .32 - dy * .42 + tone[i] + (pnoise(x, y, 16, size, seed) - .5) * .18)
+        field.append(row)
     im = Img(size, size)
+    toned(im, field, tones, .1, 1.0)
     o = lambda x, y: own[y % size][x % size]
     for y in range(size):
         for x in range(size):
             i = o(x, y)
-            seam = o(x + 1, y) != i or o(x, y + 1) != i
-            if seam:
-                im.put(x, y, DD)
-                continue
-            lit = o(x - 1, y) != i or o(x, y - 1) != i or o(x - 1, y - 1) != i
-            dark = o(x + 2, y) != i or o(x, y + 2) != i
-            t = tone[i]
-            c = blend(M, D, .35) if t < .3 else blend(M, L, .22) if t > .72 else M
-            if lit:
-                c = blend(c, L, .7)
-            elif dark:
-                c = blend(c, D, .6)
-            elif (x * 3 + y * 5 + i) % 11 == 0:
-                c = blend(c, D, .3)
-            im.put(x, y, c)
-    for k in range(specks):                               # flecks of something lighter in it
+            for j in (o(x + 1, y), o(x, y + 1)):
+                if j != i and abs(height[i] - height[j]) > .25:
+                    im.put(x, y, DD if height[i] < height[j] else D)
+                    break
+            else:
+                j = o(x - 1, y) if o(x - 1, y) != i else o(x, y - 1)
+                if j != i and height[i] > height[j] + .25:
+                    im.put(x, y, blend(M, L, .9))
+    cracks(im, seed + 5, size, 7, DD, blend(M, L, .5), steps=(4, 9))
+    for _ in range(30):                                   # pits: a dark pixel, lit under
         x, y = int(next(rnd) * size), int(next(rnd) * size)
-        im.put(x, y, blend(L, '#ffffff', .25))
+        im.put(x, y, D)
+        im.put((x + 1) % size, (y + 1) % size, blend(M, L, .5))
+    for _ in range(specks):                               # flecks of quartz in it
+        x, y = int(next(rnd) * size), int(next(rnd) * size)
+        im.put(x, y, blend(L, '#ffffff', .45))
     return im
 
 
-def dirt_top(seed, size=64):
+def dirt_top(seed, size=TEX):
     """Packed earth seen from above: soft patches, pebbles with their light side up, a few roots of dark."""
     L, M, D, DD = BASES['dirt']
     im = Img(size, size)
@@ -131,7 +184,7 @@ def dirt_top(seed, size=64):
                 c = blend(c, D, .4)
             im.put(x, y, c)
     rnd = lcg(seed + 11)
-    for _ in range(22):                                   # pebbles
+    for _ in range(80):                                   # pebbles
         cx, cy = next(rnd) * size, next(rnd) * size
         r = 1.1 + next(rnd) * 1.3
         for x, y in ell(cx, cy, r, r * .8):
@@ -141,38 +194,51 @@ def dirt_top(seed, size=64):
     return im
 
 
-def fog_top(seed, size=64):
-    """Rock nobody has seen yet: near black, only a hint of stones in it."""
+def fog_top(seed, size=TEX):
+    """Rock nobody has seen yet: near black, only a hint of its bumps in it."""
     a, b, c = FOG
-    pts = tor(seed, size, 14)
-    own = owners(pts, size, 1.2)
     im = Img(size, size)
-    for y in range(size):
-        for x in range(size):
-            i = own[y][x]
-            seam = own[y][(x + 1) % size] != i or own[(y + 1) % size][x] != i
-            im.put(x, y, c if seam else a if (own[(y - 1) % size][x] != i) else b)
+    toned(im, relief(seed, size, ((4, .6), (8, .4))), (c, b, a), .25, .85)
     return im
 
 
-def face(base, seed, size=64, h=8):
+def floor_tex(seed, size=TEX):
+    """The trodden floor of a tunnel: earth in patches, grit, small stones lit on top."""
+    im = Img(size, size)
+    field = [[pnoise(x, y, 6, size, seed) * .65 + pnoise(x, y, 16, size, seed + 1) * .35 for x in range(size)] for y in range(size)]
+    toned(im, field, (FLOOR_DD, FLOOR_D, FLOOR, FLOOR_L), .2, .8)
+    rnd = lcg(seed + 3)
+    for _ in range(70):
+        cx, cy = next(rnd) * size, next(rnd) * size
+        r = .7 + next(rnd) * 1.1
+        for x, y in ell(cx, cy, r + .2, r * .75):
+            im.put(x % size, y % size, FLOOR_DD)
+        im.put(int(cx) % size, int(cy - r * .5) % size, '#7a6650')
+    return im
+
+
+def face(base, seed, size=TEX, h=8):
     """A rock's face seen from the front (where the cell below it is open): lit along its top, cracks running down,
     darker to its foot. It repeats across every 64 pixels."""
     L, M, D, DD = BASES[base]
     im = Img(size, h)
     rnd = lcg(seed)
-    cracks = {int(next(rnd) * size): 2 + int(next(rnd) * (h - 3)) for _ in range(9)}
+    splits = {int(next(rnd) * size): 2 + int(next(rnd) * (h - 3)) for _ in range(18)}
     for y in range(h):
         for x in range(size):
             v = pnoise(x, y * 3, 16, size, seed)
             c = L if y == 0 else blend(M, L, .2) if y == 1 else M if y < h - 3 else D if y < h - 1 else DD
             if 1 < y < h - 1 and v < .35:
                 c = blend(c, D, .5)
-            if base == 'dirt' and y in (3, 5) and (x // 3) % 3:
-                c = blend(c, D, .55)                          # layers in the earth
-            if x in cracks and 1 <= y <= cracks[x]:
-                c = DD if y < cracks[x] else D
-            if (x - 1) in cracks and 1 <= y < cracks[x - 1]:
+            if base == 'dirt':                                # earth: darker than its top, clods and small stones in it
+                c = blend(c, D, .45)
+                if pnoise(x, y * 2, 32, size, seed + 4) > .62 and y < h - 2:
+                    c = blend(c, DD, .4)
+                if (x * 7 + y * 3) % 23 == 0 and 1 < y < h - 2:
+                    c = '#6a6478'
+            if x in splits and 1 <= y <= splits[x] and base != 'dirt':
+                c = DD if y < splits[x] else D
+            if (x - 1) in splits and 1 <= y < splits[x - 1] and base != 'dirt':
                 c = blend(c, L, .35)
             im.put(x, y, c)
     return im
@@ -329,74 +395,50 @@ def crate():
 
 
 def land():
-    """The floor: trodden earth, darker in its hollows, grit and pebbles, the track running in at the bottom."""
-    g = Img(W, H)
-    for y in range(H):
-        for x in range(W):
-            v = pnoise(x, y, 24, W, 5) * .6 + pnoise(x, y, 64, W, 9) * .4
-            c = FLOOR_D if v < .36 else FLOOR_L if v > .68 else FLOOR
-            if (x * 7 + y * 13) % 29 == 0:
-                c = FLOOR_DD
-            elif (x * 11 + y * 3) % 41 == 0:
-                c = FLOOR_L
-            g.put(x, y, c)
-    rnd = lcg(77)
-    for _ in range(900):                                  # pebbles
-        cx, cy = next(rnd) * W, next(rnd) * H
-        r = .7 + next(rnd) * 1.1
-        for x, y in ell(cx, cy, r + .2, r * .75):
-            if 0 <= x < W and 0 <= y < H:
-                g.put(x, y, FLOOR_DD)
-        if 0 <= int(cx) < W and 0 <= int(cy - r * .5) < H:
-            g.put(int(cx), int(cy - r * .5), '#7a6650')
-    gauge = (MIDX - 9, MIDX + 8)
-    mineart.track(g, RAIL_TOP, H - 1, gauge, gauge, seed=12)
-    for x, y in rect(MIDX - 12, RAIL_TOP - 3, MIDX + 11, RAIL_TOP - 1):     # the buffer at the track's end
-        g.put(x, y, WOOD_D if y == RAIL_TOP - 1 else WOOD)
-    for x in (MIDX - 12, MIDX + 11):
-        g.put(x, RAIL_TOP - 3, mineart.END_L)
-    return g
+    """The floor under everything: one flat colour (the page draws the floor with the rock, from tiles.png: only
+    where it has been reached)."""
+    return Img(W, H, FLOOR_D)
+
+
+def track():
+    """The track coming in at the bottom, from the way out up to a log buffer (drawn under everything)."""
+    w, h = 26, H - RAIL_TOP + 4
+    im = Img(w, h)
+    mid = w // 2
+    mineart.track(im, 4, h - 1, (mid - 9, mid + 8), (mid - 9, mid + 8), seed=12)
+    for x, y in rect(mid - 12, 1, mid + 11, 3):              # the buffer at its end, a log across
+        im.put(x, y, WOOD_D if y == 3 else WOOD)
+    for x in (mid - 12, mid + 11):
+        im.put(x, 1, mineart.END_L)
+        im.put(x, 2, mineart.END)
+    return im, (MIDX - mid, RAIL_TOP - 4)
 
 
 def scene():
-    """The places and props: the way out, and the start cavern's cart, lanterns and crate."""
+    """The places and props: the way out, the track, and the start cavern's cart, lanterns and crate."""
     places, props = {}, []
     s = sign_out()
-    at = (MIDX - 40, 372)
+    at = (MIDX - 40, H - 44)
     places['out'] = {'name': 'Way out', 'sprite': 'out', 'img': s, 'at': at, 'size': (s.w, s.h), 'base': at[1] + s.h - 1,
                      'spot': SPAWN, 'face': 'down', 'label': (at[0] + s.w // 2, at[1] - 1), 'to': 'mountains'}
 
-    def prop(sprite, img, at):
+    def prop(sprite, img, at, flat=False):
         img, at = fit(img, at)
-        props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1})
+        props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] if flat else at[1] + img.h - 1, 'flat': flat})
+    img, at = track()
+    prop('track', img, at, flat=True)
     prop('minecart', mineart.minecart(True), CART)
     lamp = lantern()
     for x in (MIDX - 44, MIDX + 40):
-        prop('lantern', lamp, (x - lamp.w // 2, 358 - lamp.h))
-    prop('crate', crate(), (MIDX + 22, 378))
+        prop('lantern', lamp, (x - lamp.w // 2, H - 58 - lamp.h))
+    prop('crate', crate(), (MIDX + 22, H - 38))
     return places, props
 
 
-def walk_rows(places, props):
-    """Where feet may be, as far as the picture goes: inside the border, off the things standing. (Rock is not in
-    it: the page closes the rock that stands that day, js/ui/mine.js.)"""
-    cols, rows = W // CELL, H // CELL
-    grid = [[1] * cols for _ in range(rows)]
-    for y in range(rows):
-        for x in range(cols):
-            px_, py_ = x * CELL + 2, y * CELL + 2
-            cx, cy = px_ // CELL16, py_ // CELL16
-            border = cx in (0, COLS - 1) or cy == 0 or (cy == ROWS - 1 and cx not in EXIT)
-            if border:
-                grid[y][x] = 0
-    for p in list(places.values()) + props:
-        x0, x1 = p['at'][0] + 1, p['at'][0] + p['size'][0] - 2
-        y0, y1 = p['base'] - 5, p['base']
-        for y in range(y0 // CELL, y1 // CELL + 1):
-            for x in range(x0 // CELL, x1 // CELL + 1):
-                if 0 <= y < rows and 0 <= x < cols:
-                    grid[y][x] = 0
-    return [''.join(str(v) for v in r) for r in grid]
+def blocks(places, props):
+    """The feet of what stands in the mine, [x0, y0, x1, y1]: no walking there (the page closes them, js/game/mine.js
+    mineWalk, with the border; the rock it closes as it stands that day)."""
+    return [[p['at'][0] + 1, p['base'] - 5, p['at'][0] + p['size'][0] - 2, p['base']] for p in list(places.values()) + props if not p.get('flat')]
 
 
 class Atlas:
@@ -420,12 +462,13 @@ class Atlas:
 
 
 def tiles():
-    a = Atlas(256)
+    a = Atlas(4 * TEX)
     a.add('top-dirt', dirt_top(3))
-    a.add('top-stone', stones_top('stone', 5, 20))
-    a.add('top-hard', stones_top('hard', 8, 30, stretch=1.0, specks=14))
-    a.add('top-wall', stones_top('wall', 13, 11, stretch=1.3))
+    a.add('top-stone', rock_top('stone', 5, n=22))
+    a.add('top-hard', rock_top('hard', 8, n=34, specks=40, stretch=1.0))
+    a.add('top-wall', rock_top('wall', 13, n=14, stretch=1.4))
     a.add('fog', fog_top(17))
+    a.add('floor', floor_tex(23))
     for base in BASES:
         a.add(f'face-{base}', face(base, 21 + len(a.boxes)))
     for kind in ORES:
@@ -445,12 +488,15 @@ HEADER = """\
 // with these things more:
 //
 //   grid      the mine's cells: [columns, rows, a cell's size]: every day's mine is laid out on them (js/game/mine.js)
+//   period    the rock's tops, faces and the floor repeat every so many cells (each cell shows its part)
+//   blocks    the feet of what stands in it [x0, y0, x1, y1]: the walk grid is made from them and the border
+//             (js/game/mine.js mineWalk)
 //   start     the start cavern, open every day: its middle and half sizes [cx, cy, rx, ry], in cells
 //   exit      the bottom row's cells left open: the way out
 //   tiles     where each piece the rock is drawn with is on tiles.png [x, y, w, h] (js/ui/mine.js)
 //   colours   each rock's colours, light to darkest (its edges are drawn with them)
 //
-// The walk grid is only the picture's: the rock standing that day closes more (js/ui/mine.js).
+// The walk grid closes only the border and the things standing: the rock standing that day closes more (js/ui/mine.js).
 //
 // Written by tools/art/build.py (tools/art/mine.py), which also draws the pictures: change it there.
 """
@@ -461,7 +507,6 @@ def build(root, sheets):
     os.makedirs(out_dir, exist_ok=True)
     ground = land()
     places, props = scene()
-    rows = walk_rows(places, props)
     atlas = tiles()
     # round the mine on a wide screen: its border rock under the dark (js/ui/mine.js lays 92% of it over the mine)
     tile = crop(atlas.image(), *(lambda b: (b[0], b[1], b[0] + 63, b[1] + 63))(atlas.boxes['top-wall']))
@@ -496,7 +541,7 @@ def build(root, sheets):
              f'    "grid": {_flat([COLS, ROWS, CELL16])}', f'    "start": {_flat(list(START))}', f'    "exit": {_flat(list(EXIT))}',
              '    "tiles": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(v)}' for k, v in atlas.boxes.items()) + '\n    }',
              f'    "colours": {_flat({k: list(v) for k, v in BASES.items()})}',
-             '    "walk": [\n' + ',\n'.join(f'        {_flat(v)}' for v in rows) + '\n    ]',
+             f'    "period": {TEX // CELL16}', f'    "blocks": {_flat(blocks(places, props))}',
              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(place(v))}' for k, v in places.items()) + '\n    }',
              '    "props": [\n' + ',\n'.join(f'        {_flat(_prop(v))}' for v in props) + '\n    ]']
     with open(os.path.join(root, 'js', 'data', 'mine.js'), 'w', encoding='utf-8', newline='\n') as f:

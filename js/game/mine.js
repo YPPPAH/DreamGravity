@@ -3,11 +3,11 @@
 // - Its layout comes from the day alone (mineLayout): a grid of cells (js/data/mine.js grid), each 'open' floor,
 //   'wall' (the border: never breaks) or a rock with hits to take (T.mining.hp): dirt, stone, hard rock, an ore, or a
 //   hidden find (a geode, a fossil, a buried chest, crystals). The start cavern at the bottom is open every day, a few
-//   caverns lie hidden in the rock, ore runs in veins, and the rock is harder the further in.
+//   caverns lie hidden in the rock, ore lies in pockets (few near the way in), and the rock is harder the further in.
 // - The hits are shared (the server keeps them: server/play.js mineHit): a cell gives way when everybody's hits on it
 //   reach its hp. A cell can only be hit from the floor beside it that is reached from the way in (reachedFloor).
 // - A cell's finds go to whoever broke it and to whoever gave it at least T.mining.share of its hits; each rolls their
-//   own (rollFinds), and gets Mining XP for it. Every hit costs a little of the lamp, which fills again by itself.
+//   own (rollFinds), and gets Mining XP for it. There is no lamp nor energy: dig as long as you like.
 import { T } from '../data/tuning.js';
 import { MINE } from '../data/mine.js';
 import { hashSeed, makeRng } from './rng.js';
@@ -67,6 +67,26 @@ function vnoise(seed, x, y, size) {
     return top + (bot - top) * fy;
 }
 
+/** The mine's walk grid (as every map's, js/ui/path.js): its border and the feet of what stands in it closed (the rock
+ * of the day closes more: js/ui/mine.js). */
+export function mineWalk(scene) {
+    const { cell } = scene;
+    const [w, h] = scene.size;
+    const rows = [];
+    for (let y = 0; y < h / cell; y++) {
+        let row = '';
+        for (let x = 0; x < w / cell; x++) {
+            const px = x * cell + cell / 2, py = y * cell + cell / 2;
+            const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
+            const border = cx === 0 || cx === COLS - 1 || cy === 0 || (cy === ROWS - 1 && !MINE.exit.includes(cx));
+            const foot = scene.blocks.some(([x0, y0, x1, y1]) => px >= x0 && px <= x1 + 1 && py >= y0 && py <= y1 + 1);
+            row += border || foot ? '0' : '1';
+        }
+        rows.push(row);
+    }
+    return rows;
+}
+
 const layouts = new Map();
 /**
  * The day's mine: { day, kinds } (`kinds[cell]`: 'open', 'wall' or a rock's kind), the same for everyone, worked out
@@ -86,10 +106,9 @@ export function mineLayout(day) {
             else if (inStart(cx, cy)) kinds[i] = 'open';
             else {
                 const d = depthOf(cx, cy);
-                const v = vnoise(nseed, cx, cy, 4) * 0.75 + vnoise(nseed + 1, cx, cy, 2) * 0.25;
-                kinds[i] = d < 0.3 ? (v < 0.62 ? 'dirt' : 'stone')
-                    : d < 0.62 ? (v < 0.2 ? 'dirt' : v < 0.8 ? 'stone' : 'hard')
-                        : (v < 0.45 ? 'stone' : 'hard');
+                const v = vnoise(nseed, cx, cy, 6) * 0.7 + vnoise(nseed + 1, cx, cy, 2.5) * 0.3;
+                const band = M().bands.find((x) => d < x.to) || M().bands.at(-1);
+                kinds[i] = v < band.dirt ? 'dirt' : v > 1 - band.hard ? 'hard' : 'stone';
             }
         }
     }
@@ -99,54 +118,51 @@ export function mineLayout(day) {
 
     // caverns hidden in the rock: open floor, perhaps a chest in the middle, crystals on the rim of the deep ones
     const caves = [];
-    for (let n = span(M().caverns), tries = 0; caves.length < n && tries < 200; tries++) {
-        const cx = 3 + rng.int(COLS - 6), cy = 2 + rng.int(ROWS - 9);
+    for (let n = span(M().caverns), tries = 0; caves.length < n && tries < 500; tries++) {
+        const cx = 4 + rng.int(COLS - 8), cy = 3 + rng.int(ROWS - 10);
         const d = depthOf(cx, cy);
-        if (d < 0.35 || caves.some((c) => Math.hypot(c.cx - cx, c.cy - cy) < 7)) continue;
-        caves.push({ cx, cy, rx: 1.4 + rng.next() * 1.4, ry: 1.2 + rng.next() * 1.0, d });
+        if (d < 0.18 || caves.some((c) => Math.hypot(c.cx - cx, c.cy - cy) < 12)) continue;
+        caves.push({ cx, cy, rx: 1.6 + rng.next() * 2.6, ry: 1.3 + rng.next() * 1.8, d });
     }
     for (const c of caves) {
-        for (let cy = 1; cy < ROWS - 1; cy++) {
-            for (let cx = 1; cx < COLS - 1; cx++) {
-                if (((cx - c.cx) / c.rx) ** 2 + ((cy - c.cy) / c.ry) ** 2 <= 1) kinds[at(cx, cy)] = 'open';
+        const near = [];
+        for (let cy = Math.max(1, Math.floor(c.cy - c.ry - 2)); cy <= Math.min(ROWS - 2, Math.ceil(c.cy + c.ry + 2)); cy++) {
+            for (let cx = Math.max(1, Math.floor(c.cx - c.rx - 2)); cx <= Math.min(COLS - 2, Math.ceil(c.cx + c.rx + 2)); cx++) {
+                const wob = vnoise(nseed + 7, cx, cy, 1.5) * 0.5;
+                if (((cx - c.cx) / c.rx) ** 2 + ((cy - c.cy) / c.ry) ** 2 <= 0.75 + wob) kinds[at(cx, cy)] = 'open';
+                else near.push(at(cx, cy));
             }
         }
-        if (rng.next() < 0.5) kinds[at(c.cx, c.cy)] = 'chest';
-        if (c.d > 0.6 && rng.next() < 0.7) {
-            const rim = [];
-            for (let cy = 1; cy < ROWS - 1; cy++) {
-                for (let cx = 1; cx < COLS - 1; cx++) {
-                    const i = at(cx, cy);
-                    if (rockAt(i) && Math.hypot(cx - c.cx, cy - c.cy) < c.rx + 2 && sides(i).some((j) => kinds[j] === 'open')) rim.push(i);
-                }
-            }
-            if (rim.length) kinds[rng.pick(rim)] = 'crystal';
+        if (rng.next() < 0.45) kinds[at(c.cx, c.cy)] = 'chest';
+        if (c.d > 0.55 && rng.next() < 0.7) {
+            const rim = near.filter((i) => rockAt(i) && sides(i).some((j) => kinds[j] === 'open'));
+            for (let k = 0; k < 1 + rng.int(2) && rim.length; k++) kinds[rim.splice(rng.int(rim.length), 1)[0]] = 'crystal';
         }
     }
 
-    // ore in veins: a short wander through the rock, of an ore that lies at that depth
-    const vein = (cx, cy) => {
-        const band = M().ores.find((b) => depthOf(cx, cy) < b.to) || M().ores[M().ores.length - 1];
+    // ore in pockets: a cluster of cells grown from one, of an ore found at that depth; few near the way in
+    const P = M().pockets;
+    for (let k = 0; k < P.count; k++) {
+        const cx = 1 + rng.int(COLS - 2), cy = 1 + rng.int(ROWS - 3);
+        const d = depthOf(cx, cy);
+        if (d < P.from || rng.next() > P.keep + (1 - P.keep) * d || !rockAt(at(cx, cy))) continue;
+        const band = M().ores.find((b) => d < b.to) || M().ores.at(-1);
         const names = Object.keys(band.kinds);
-        const kind = names[rng.weighted(names.map((k) => band.kinds[k]))];
-        let len = 3 + rng.int(5);
-        let [x, y] = [cx, cy];
-        for (let step = 0; len > 0 && step < 30; step++) {
-            const i = at(x, y);
-            if (inside(x, y) && rockAt(i)) { kinds[i] = kind; len--; }
-            const [dx, dy] = rng.pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-            if (inside(x + dx, y + dy)) { x += dx; y += dy; }
+        const kind = names[rng.weighted(names.map((n) => band.kinds[n]))];
+        const cells = [at(cx, cy)];
+        kinds[cells[0]] = kind;
+        for (let size = span(P.size), tries = 0; cells.length < size && tries < 40; tries++) {
+            const next = rng.pick(sides(rng.pick(cells)));
+            const [nx, ny] = cellXY(next);
+            if (inside(nx, ny) && rockAt(next) && depthOf(nx, ny) >= P.from) { kinds[next] = kind; cells.push(next); }
         }
-    };
-    vein(SX - 5 + rng.int(3), SY - 3);                          // two near the way in, so the first digs find something
-    vein(SX + 3 + rng.int(3), SY - 3);
-    for (let n = span(M().veins), k = 0; k < n; k++) vein(1 + rng.int(COLS - 2), 1 + rng.int(ROWS - 3));
+    }
 
     // the hidden finds, alone in the rock
     for (const [kind, n] of Object.entries(M().finds)) {
-        for (let k = 0, tries = 0; k < n && tries < 100; tries++) {
+        for (let k = 0, tries = 0; k < n && tries < 400; tries++) {
             const cx = 1 + rng.int(COLS - 2), cy = 1 + rng.int(ROWS - 3);
-            if (depthOf(cx, cy) < 0.25 || !rockAt(at(cx, cy))) continue;
+            if (depthOf(cx, cy) < M().findsFrom || !rockAt(at(cx, cy))) continue;
             kinds[at(cx, cy)] = kind;
             k++;
         }
@@ -179,25 +195,29 @@ export function reachedFloor(lay, hits) {
 /** Whether a cell can be hit now: rock not given way, beside reached floor. */
 export const canHit = (lay, hits, i, reached = reachedFloor(lay, hits)) => Number.isInteger(i) && i >= 0 && i < SIZE && isRock(lay.kinds[i])
     && !broken(lay, hits, i) && sides(i).some((j) => reached.has(j));
-/** Whether a cell has been seen: reached floor, or beside it (all else is dark). */
-export const seenAt = (lay, hits, i, reached = reachedFloor(lay, hits)) => reached.has(i) || round8(i).some((j) => reached.has(j));
-
-// ------------------------------------------------------------------ the player's own: lamp, XP, finds
-export const newMining = () => ({ xp: 0, lamp: { n: M().lamp.max, at: 0 }, got: {}, cells: 0, hits: 0, found: {} });
-
-/** The lamp at `now`: { n, at } (at: from when the next one fills; `now` when it is full). */
-export function lampNow(m, now) {
-    const { max, refillMs } = M().lamp;
-    const l = m?.lamp || { n: max, at: 0 };
-    if (l.n >= max) return { n: max, at: now };
-    const k = Math.floor(Math.max(0, now - l.at) / refillMs);
-    const n = Math.min(max, l.n + k);
-    return { n, at: n >= max ? now : l.at + k * refillMs };
+/** Whether a cell has been seen: reached floor, or rock up to SEEN cells from it (all else is dark: ore further off is
+ * found by digging towards what shows). */
+export const SEEN = 2;
+export function seenAt(lay, hits, i, reached = reachedFloor(lay, hits)) {
+    if (reached.has(i)) return true;
+    const [x, y] = cellXY(i);
+    for (let dy = -SEEN; dy <= SEEN; dy++) {
+        for (let dx = -SEEN; dx <= SEEN; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && reached.has(at(nx, ny))) return true;
+        }
+    }
+    return false;
 }
-/** When the lamp is full again (now, when it is). */
-export function lampFullAt(m, now) {
-    const l = lampNow(m, now);
-    return l.n >= M().lamp.max ? now : l.at + (M().lamp.max - l.n) * M().lamp.refillMs;
+
+// ------------------------------------------------------------------ the player's own: XP, finds
+// (`at`: when this player's last hits were counted: the server takes no more than a swing's pace since)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {} });
+
+/** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
+export function hitsAllowed(m, now) {
+    const since = Math.max(0, now - (m?.at || 0));
+    return Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack);
 }
 
 /** XP from Mining level L to L + 1. */
@@ -247,7 +267,6 @@ export function cleanHits(list) {
 export function cleanMining(m) {
     const o = m && typeof m === 'object' && !Array.isArray(m) ? m : {};
     const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
-    const l = o.lamp && typeof o.lamp === 'object' ? o.lamp : {};
     const got = {};
     for (const [day, cells] of Object.entries(o.got && typeof o.got === 'object' ? o.got : {})) {
         if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Array.isArray(cells)) got[day] = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < SIZE).slice(0, SIZE);
@@ -255,8 +274,7 @@ export function cleanMining(m) {
     const found = {};
     for (const [k, n] of Object.entries(o.found && typeof o.found === 'object' ? o.found : {})) if (isRock(k) && whole(n)) found[k] = n;
     return {
-        xp: whole(o.xp),
-        lamp: { n: Math.min(M().lamp.max, Number.isInteger(l.n) && l.n >= 0 ? l.n : M().lamp.max), at: Number.isFinite(l.at) && l.at >= 0 ? l.at : 0 },
+        xp: whole(o.xp), at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
         got, cells: whole(o.cells), hits: whole(o.hits), found,
     };
 }

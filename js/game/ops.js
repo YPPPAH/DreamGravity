@@ -42,7 +42,7 @@ import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
-import { mineLayout, isRock, hpOf, lampNow, miningInfo, earns, rollFinds, cleanHits } from './mine.js';
+import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits } from './mine.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -1858,17 +1858,15 @@ function run(s, op, ctx) {
             return { kind: op.kind, tier: r.tier, cards: addCards(s, [made], ctx.now) };
         }
         // The mine (js/game/mine.js): the hits the server counted on the shared rock (`done`: [[cell, n]], each n what was
-        // used of the lamp), and the cells that gave way that this player hit (`claims`: [[day, cell, n, broke]], from the
+        // counted), and the cells that gave way that this player hit (`claims`: [[day, cell, n, broke]], from the
         // server). A cell's finds are taken once; the player gets them if they broke it or gave enough of its hits.
         case 'mineHit': {
             sceneCheck(s, 'mountains');
             const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0)) : cleanHits(op.hits || []);
             if (!done) throw new Error('That is not a way to dig.');
             const used = done.reduce((a, [, n]) => a + n, 0);
-            const lamp = lampNow(s.mining, ctx.now);
-            if (used > lamp.n) throw new Error('Your lamp is out: it fills again by itself.');
             const was = miningInfo(s.mining.xp).level;
-            s.mining.lamp = { n: lamp.n - used, at: lamp.at };
+            if (used) s.mining.at = ctx.now;                        // (the pace the server takes the next hits at: hitsAllowed)
             s.mining.hits += used;
             let xp = used * T.mining.xpHit;
             const finds = [];
@@ -1895,7 +1893,7 @@ function run(s, op, ctx) {
             for (const d of days.slice(T.mining.keepDays)) delete s.mining.got[d];
             s.mining.xp += xp;
             const now = miningInfo(s.mining.xp);
-            return { used, done, lamp: s.mining.lamp.n, xp, finds, level: now.level, levelUp: now.level > was };
+            return { used, done, xp, finds, level: now.level, levelUp: now.level > was };
         }
         // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
         case 'openGeode': {
