@@ -143,13 +143,15 @@ export function createMine({ ui, store, world, lobby }) {
         return true;
     }
     function startDig(i) {
+        if (dig?.cell === i) return;                            // (tapping the rock being dug again: no extra swing)
         stopDig();
         const stand = standFor(i);
         if (!stand) return;
         const [cx, cy] = cellXY(i);
         const mid = [cx * CELL + 8, cy * CELL + 8];
         dig = { cell: i, at: stand, timer: 0 };
-        world().goTo(stand, () => { if (dig?.cell === i) swing(); }, mid);
+        // (never faster than a swing's pace, however often rocks are tapped: the server would not take the extra hits)
+        world().goTo(stand, () => { if (dig?.cell === i) dig.timer = setTimeout(swing, Math.max(0, lastSwing + T.mining.hitMs - performance.now())); }, mid);
     }
     function stopDig() {
         if (dig) clearTimeout(dig.timer);
@@ -157,13 +159,14 @@ export function createMine({ ui, store, world, lobby }) {
         pickEl?.remove();
         pickEl = null;
     }
-    let pickEl = null;
+    let pickEl = null, lastSwing = -1e9;
     function swing() {
         const d = dig;
         if (!d || !here) return;
         const me = world().hero;
         if (me.moving || Math.hypot(me.x - d.at[0], me.y - d.at[1]) > 6) { stopDig(); return; }      // (walked off)
         if (!canHit(lay, hits, d.cell, reached)) { stopDig(); return; }
+        lastSwing = performance.now();
         waiting.set(d.cell, (waiting.get(d.cell) || 0) + 1);
         const [cx, cy] = cellXY(d.cell);
         showSwing(d.at, [cx * CELL + 8, cy * CELL + 8]);

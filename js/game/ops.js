@@ -42,7 +42,7 @@ import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
-import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits } from './mine.js';
+import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter } from './mine.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -1866,7 +1866,7 @@ function run(s, op, ctx) {
             if (!done) throw new Error('That is not a way to dig.');
             const used = done.reduce((a, [, n]) => a + n, 0);
             const was = miningInfo(s.mining.xp).level;
-            if (used) s.mining.at = ctx.now;                        // (the pace the server takes the next hits at: hitsAllowed)
+            if (used) s.mining.at = atAfter(s.mining, ctx.now, used);                        // (the pace the server takes the next hits at: hitsAllowed)
             s.mining.hits += used;
             let xp = used * T.mining.xpHit;
             const finds = [];

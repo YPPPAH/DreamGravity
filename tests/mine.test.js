@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { MINE } from '../js/data/mine.js';
 import { setFeature } from '../js/data/features.js';
-import { COLS, ROWS, SIZE, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, earns, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
+import { COLS, ROWS, SIZE, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, earns, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, atAfter, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -67,6 +67,11 @@ test('no lamp: the server takes hits at a swing\'s pace since the last, a few mo
     assert.equal(hitsAllowed(m, NOW + 10 * T.mining.hitMs), 10 + T.mining.slack);
     assert.equal(hitsAllowed(m, NOW + 3600e3), T.mining.burst);
     assert.equal(hitsAllowed(newMining(), NOW), T.mining.burst);
+    // (what one sending leaves is kept: 30 s of swings sent as 20 now and the rest 10 s later are all taken)
+    const k = { at: NOW - 30e3 };
+    const first = Math.min(20, hitsAllowed(k, NOW));
+    k.at = atAfter(k, NOW, first);
+    assert.ok(hitsAllowed(k, NOW + 10e3) >= Math.floor(40e3 / T.mining.hitMs) - first, `${hitsAllowed(k, NOW + 10e3)}`);
 });
 
 test('ore lies in pockets, few by the way in, more and richer further in', () => {
@@ -108,7 +113,7 @@ test('the move: hits counted, a claim gives finds once, and only to a player at 
     const r = applyOp(s, { type: 'mineHit', done: [[cell, 3]], claims: [[DAY, cell, 3, true]] }, ctx());
     s = r.save;
     assert.equal(r.result.used, 3);
-    assert.equal(s.mining.at, NOW);
+    assert.equal(s.mining.at, NOW - T.mining.burst * T.mining.hitMs + 3 * T.mining.hitMs);
     assert.ok(r.result.finds.length === 1 && s.stacks.copper_ore >= 1);
     assert.equal(r.result.xp, 3 * T.mining.xpHit + T.mining.xp.copper);
     const again = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, cell, 3, true]] }, ctx()).result;
