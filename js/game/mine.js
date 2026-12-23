@@ -219,6 +219,13 @@ export function hitsAllowed(m, now) {
     const since = Math.max(0, now - (m?.at || 0));
     return Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack);
 }
+/** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
+ *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey. */
+export const MINE_V = 2;
+export const mineKey = (day) => `${day}v${MINE_V}`;
+/** A database key back to its day, or null when it is another layout's. */
+export const dayOfKey = (key) => (typeof key === 'string' && key === mineKey(key.slice(0, 10)) ? key.slice(0, 10) : null);
+
 /** The pace clock after `used` hits: moved on a swing's time for each, from no further back than a full burst (what is
  *  not used in one sending is kept for the next: a sending late or early loses no hits). */
 export const atAfter = (m, now, used) => Math.max(m?.at || 0, now - M().burst * M().hitMs) + used * M().hitMs;

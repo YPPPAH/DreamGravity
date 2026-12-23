@@ -61,7 +61,7 @@ import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
-import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits } from '../js/game/mine.js';
+import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits, mineKey, dayOfKey } from '../js/game/mine.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -636,7 +636,7 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
         case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene) };
-        case 'mineLook': return { result: { day: dateKey, cells: await db.mineLook(dateKey) } };      // (the mine: everybody's hits on today's rock)
+        case 'mineLook': return { result: { day: dateKey, cells: await db.mineLook(mineKey(dateKey)) } };      // (the mine: everybody's hits on today's rock)
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
 }
@@ -650,7 +650,7 @@ async function mineDig(save, user, op, db, now, ctx) {
     if (!hits) throw new Error('That is not a way to dig.');
     applyOp(save, { ...op, done: [], claims: [] }, ctx);            // (the player may be there at all)
     const day = ctx.dateKey, lay = mineLayout(day), days = mineDays(now);
-    const state = new Map(hits.length ? await db.mineLook(day) : []);
+    const state = new Map(hits.length ? await db.mineLook(mineKey(day)) : []);
     let left = hitsAllowed(save.mining, now);                       // (no more than a swing's pace since the last hits)
     let reached = reachedFloor(lay, state);
     const done = [];
@@ -658,13 +658,14 @@ async function mineDig(save, user, op, db, now, ctx) {
         const want = Math.min(n, left);
         if (want < 1) break;
         if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
-        const r = await db.mineHit(user, day, cell, want, hpOf(lay.kinds[cell]), days.at(-1));
+        const r = await db.mineHit(user, mineKey(day), cell, want, hpOf(lay.kinds[cell]), mineKey(days.at(-1)));
         state.set(cell, r.hits);
         if (r.hits >= hpOf(lay.kinds[cell])) reached = reachedFloor(lay, state);
         if (r.used) { done.push([cell, r.used]); left -= r.used; }
     }
     op.done = done;
-    op.claims = await db.mineMine(user, days);
+    // (the database keeps a day under its layout's key: back to plain days for the move)
+    op.claims = (await db.mineMine(user, days.map(mineKey))).map(([key, ...rest]) => [dayOfKey(key), ...rest]).filter(([d]) => d);
 }
 
 /** The polls in a player's mailbox. Only those with a confirmed email are asked: a guest account is made by anybody, as often as they like. */

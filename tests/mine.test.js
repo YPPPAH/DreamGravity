@@ -157,6 +157,17 @@ test('the server: two players dig a cell together, both get its finds; nobody di
     const quick = (await send('ana', [{ type: 'mineHit', hits: [[near, 20]] }], NOW + 9000 + 2 * T.mining.hitMs)).body.results[0];
     assert.ok(quick.result.used <= 2 + T.mining.slack, `${quick.result.used}`);
     assert.equal(c.result.used, 0);
+    // hits kept for today under an older layout (other cells, other hp: here a cell kept as a 3-hit one) are not read
+    const now = new Map((await send('ben', [{ type: 'mineLook' }], NOW + 20e3)).body.results[0].result.cells);
+    const other = lay.kinds.findIndex((_, i) => canHit(lay, now, i) && !now.has(i));
+    assert.ok(other >= 0);
+    const old = structuredClone(value);
+    old.mine[DAY] = { cells: { [other]: { hits: 2, hp: 3 } }, by: {} };
+    store.set(old);
+    const seen = (await send('ben', [{ type: 'mineLook' }], NOW + 20e3)).body.results[0].result.cells;
+    assert.ok(!seen.some(([i, n]) => i === other && n === 2), 'the old layout\'s hits are not shown');
+    const deep = (await send('ben', [{ type: 'mineHit', hits: [[other, 5]] }], NOW + 30e3)).body.results[0];
+    assert.equal(deep.result?.used, Math.min(5, hpOf(lay.kinds[other])), JSON.stringify(deep));      // (hit to its own hp, not the old layout's)
     // the next day: yesterday's finds still come, its rows stay until the day after
     const next = NOW + 24 * 3600 * 1000;
     assert.deepEqual((await send('ben', [{ type: 'mineLook' }], next)).body.results[0].result.cells, []);

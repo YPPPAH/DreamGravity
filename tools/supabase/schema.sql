@@ -1513,7 +1513,7 @@ grant execute on function public.switch_admin(uuid, text, boolean, timestamptz) 
 -- many it takes (hp: the server works it out from the day's layout). mine_hits: each player's hits on it, and
 -- whether theirs was the hit that broke it. Days older than the last two are deleted as new hits come.
 create table if not exists public.mine_cells (
-    day  text not null check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+    day  text not null check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}v[0-9]+$'),     -- (the day and the layout's number: js/game/mine.js mineKey)
     cell int not null check (cell >= 0 and cell < 65536),
     hits int not null default 0,
     hp   int not null check (hp > 0),
