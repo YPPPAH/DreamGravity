@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"da30a8c49a02997497fdbdd59b6c849b2724b82058fe9b2279979497bfe3474f","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ddd293af0c37b36ea297fa1a703088d35e97f7833c51a46de7b6880add8876e8","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1033,13 +1033,16 @@ function elementPct(attacker, defender) {
 // js/data/features.js
 var FEATURES = {};
 var featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
-var water = (op) => op.water === "river" ? "river" : "lake";
+var water = (op, save) => {
+  const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
+  return w === "river" ? "river" : "lake";
+};
 var SWITCHES = [
   { id: "casino", name: "The Casino", covers: ["casino", "casinoup"], ops: (op) => /^casino/.test(op.type) && op.type !== "casinoPrize" },
   { id: "market", name: "The Market", covers: ["market"], ops: (op) => /^(trade|bazaar)/.test(op.type) },
   { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" },
-  { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op) => /^fish/.test(op.type) && water(op) === "lake" || ["buyRod", "buyBait"].includes(op.type) },
-  { id: "river", name: "The River", covers: ["river"], ops: (op) => /^fish/.test(op.type) && water(op) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+  { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "lake" || ["buyRod", "buyBait"].includes(op.type) },
+  { id: "river", name: "The River", covers: ["river"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
   { id: "deep", name: "The Deep", covers: ["deep"], ops: (op) => op.type === "startBattle" && op.mode === "deep" },
   { id: "museum", name: "The Museum", covers: ["museum"], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
   { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) },
@@ -1057,7 +1060,8 @@ var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 function liveOff(id) {
   return LIVE.has(id) || COVERED.has(id) && LIVE.has(COVERED.get(id).id);
 }
-var offFor = (op) => LIVE.size ? SWITCHES.find((w) => LIVE.has(w.id) && w.ops(op)) || null : null;
+var offSwitch = (id) => LIVE.has(id) ? SWITCHES.find((w) => w.id === id) || null : COVERED.has(id) && LIVE.has(COVERED.get(id).id) ? COVERED.get(id) : null;
+var offFor = (op, save = null) => LIVE.size ? SWITCHES.find((w) => LIVE.has(w.id) && w.ops(op, save)) || null : null;
 var offWords = (w) => `${w.name} is temporarily unavailable.`;
 function setLiveOff(ids) {
   const next = new Set((Array.isArray(ids) ? ids : []).filter((id) => SWITCHES.some((w) => w.id === id)));
@@ -5880,7 +5884,7 @@ function validate(save) {
       casts: whole2(f.casts),
       lastCast: whole2(f.lastCast),
       lastAuto: whole2(f.lastAuto),
-      pending: isObj2(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch } : null,
+      pending: isObj2(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch, ...p.water === "river" ? { water: "river" } : {} } : null,
       autoWater: f.autoWater === "river" ? "river" : "lake",
       // (where the rod fishes by itself: the Lake or the River)
       rod: T.fishing.rods[f.rod] ? f.rod : "wooden",
@@ -5997,6 +6001,7 @@ function startOver(old, fresh, also = []) {
   s.casino.boardDay = old?.casino?.boardDay || "";
   s.forest.claimed = [...old?.forest?.claimed || []];
   if (old?.advent) s.advent = structuredClone(old.advent);
+  for (const k of ["won", "boardWeek", "first", "podium"]) if (old?.deep?.[k] !== void 0) s.deep[k] = structuredClone(old.deep[k]);
   s.sent = structuredClone(old?.sent || []);
   const dead = [...old?.trade?.dead || [], ...(old?.trade?.open || []).map((l) => l.id), ...also];
   if (dead.length) s.trade.dead = [...new Set(dead)].slice(-200);
@@ -7729,7 +7734,7 @@ function casinoOpen(s) {
 }
 function applyOp(save, op, ctx = {}) {
   checkOp(op);
-  const shut = offFor(op);
+  const shut = offFor(op, save);
   if (shut) throw new Error(offWords(shut));
   const s = structuredClone(save);
   setMoveNow(ctx.now);
@@ -7746,7 +7751,7 @@ function applyOp(save, op, ctx = {}) {
   return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 var BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
-var UID_LISTS = { feed: ["fodder"], startExpedition: ["cards"], setLoadout: ["cards"] };
+var UID_LISTS = { feed: ["fodder"], startExpedition: ["cards"], setLoadout: ["cards"], magicDust: ["uids"] };
 var diceSeed = (s, op) => {
   const x = Array.isArray(op.luck) ? op.luck[0] : null;
   return typeof x === "number" && x >= 0 && x < 1 ? hashSeed(s.seed, "dice", Math.floor(x * 2 ** 32)) : s.seed;
@@ -7903,7 +7908,7 @@ function run2(s, op, ctx) {
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.lastAuto = ctx.now;
-      s.fishing.pending = { no, at: ctx.now, catch: c };
+      s.fishing.pending = { no, at: ctx.now, catch: c, water: water2 };
       return { no, rarity: c.rarity, bait, run: run3 };
     }
     case "fishReel": {
@@ -8115,9 +8120,13 @@ function run2(s, op, ctx) {
     case "marketGot": {
       const seen = new Set(s.trade.got);
       const dead = new Set(s.trade.dead || []);
-      const gone = (op.rows || []).filter((r) => !seen.has(r.id) && r.listing && dead.has(r.listing));
+      const deadRow = (r) => {
+        const of = r.listing || r.bidOf;
+        return !!of && dead.has(of);
+      };
+      const gone = (op.rows || []).filter((r) => !seen.has(r.id) && deadRow(r));
       if (gone.length) s.trade.got = [...s.trade.got, ...gone.map((r) => r.id)].slice(-T.trade.keepGot);
-      const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !(r.listing && dead.has(r.listing)));
+      const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !deadRow(r));
       if (!rows.length) return { again: true };
       const lines = [];
       let coins = 0;
@@ -10479,6 +10488,7 @@ async function forestJoin(save, user, bossId, db, now) {
   const boss = bossAt(await db.forestBoss(now), now);
   if (!boss || String(bossId) !== boss.id) throw new Error("The boss is not here.");
   if (!isOpen(save, "forest")) throw new Error(`The Forest opens at level ${unlockLevel("forest")}.`);
+  if (liveOff("forest")) throw new Error(offWords(offSwitch("forest")));
   const unit = furious(buddyUnit(save, awayUids(save)), save, now);
   if (!unit) throw new Error("Bring a creature to the Forest first.");
   const B = T.forest.boss;
@@ -10664,7 +10674,8 @@ var owedOf = (r) => ({
   n: r.n == null ? null : Number(r.n),
   count: r.count,
   listing: r.listing == null ? null : Number(r.listing),
-  back: r.back
+  back: r.back,
+  bidOf: r.bid_of == null ? null : Number(r.bid_of)
 });
 function database(admin) {
   return {
@@ -10884,7 +10895,7 @@ function database(admin) {
       return must(await admin.rpc("market_sweep", { p_now: iso(now) }));
     },
     async marketOwed(user) {
-      const rows = must(await admin.from("market_owed").select("id, coins, cards, what, item, n, count, listing, back").eq("player", user).eq("state", "open").order("id").limit(200));
+      const rows = must(await admin.from("market_owed").select("id, coins, cards, what, item, n, count, listing, back, bid_of").eq("player", user).eq("state", "open").order("id").limit(200));
       return rows.map(owedOf);
     },
     async marketOwedDone(user, ids) {

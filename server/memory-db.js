@@ -480,7 +480,7 @@ export function memoryDb(store) {
                 if (l.auction && l.bidder) {
                     Object.assign(l, { state: 'won', buyer: l.bidder, soldAt: now });
                     own(db, l.card, l.bidder);
-                    owe(db, l.bidder, { cards: [l.card], what: 'won', item: l.card.id, n: l.card.n, coins: 0, paid: l.bid });
+                    owe(db, l.bidder, { cards: [l.card], what: 'won', item: l.card.id, n: l.card.n, coins: 0, paid: l.bid, bidOf: l.id });
                     owe(db, l.seller, { coins: l.bid, what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
                     db.sales.push({ item: l.card.id, price: l.bid, at: now, listing: l.id });
                 } else {
@@ -493,7 +493,7 @@ export function memoryDb(store) {
         },
         async marketOwed(user) {
             return read().owed.filter((o) => o.user === user && o.state === 'open')
-                .map(({ id, coins, cards, what, item, n, count, listing, back }) => ({ id, coins, cards, what, item, n, count, listing, back }));
+                .map(({ id, coins, cards, what, item, n, count, listing, back, bidOf = null }) => ({ id, coins, cards, what, item, n, count, listing, back, bidOf }));
         },
         async marketOwedDone(user, ids) {
             const db = read();

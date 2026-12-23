@@ -40,7 +40,7 @@
 //   feedbackDrop(user, id)  -> whether the player's answered message `id` was there: its answer leaves their mailbox
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 import { T } from '../js/data/tuning.js';
-import { setLiveOff } from '../js/data/features.js';
+import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
@@ -739,6 +739,7 @@ async function forestJoin(save, user, bossId, db, now) {
     const boss = bossAt(await db.forestBoss(now), now);
     if (!boss || String(bossId) !== boss.id) throw new Error('The boss is not here.');
     if (!isOpen(save, 'forest')) throw new Error(`The Forest opens at level ${unlockLevel('forest')}.`);
+    if (liveOff('forest')) throw new Error(offWords(offSwitch('forest')));        // (switched off for a while: no joining either)
     const unit = furious(buddyUnit(save, awayUids(save)), save, now);       // as strong as it is when it joins
     if (!unit) throw new Error('Bring a creature to the Forest first.');
     const B = T.forest.boss;
