@@ -1562,11 +1562,24 @@ end $$;
 revoke all on function public.mine_hit(uuid, text, int, int, int, text) from public, anon, authenticated;
 grant execute on function public.mine_hit(uuid, text, int, int, int, text) to service_role;
 
--- The cells of those days that a player hit and that have given way: their finds are theirs to take.
-create or replace function public.mine_mine(p_user uuid, p_days text[]) returns table (day text, cell int, n int, broke boolean)
-language sql security definer set search_path = public as $$
-    select h.day, h.cell, h.n, h.broke from public.mine_hits h join public.mine_cells c on c.day = h.day and c.cell = h.cell
-    where h.user_id = p_user and h.day = any (p_days) and c.hits >= c.hp;
+-- A day's hits, as one short text "cell:hits,cell:hits,...": one answer however many cells were hit (no row cap),
+-- and little to send.
+create or replace function public.mine_look(p_day text) returns text
+language sql stable security definer set search_path = public as $$
+    select coalesce(string_agg(c.cell || ':' || c.hits, ','), '') from public.mine_cells c where c.day = p_day;
 $$;
-revoke all on function public.mine_mine(uuid, text[]) from public, anon, authenticated;
-grant execute on function public.mine_mine(uuid, text[]) to service_role;
+revoke all on function public.mine_look(text) from public, anon, authenticated;
+grant execute on function public.mine_look(text) to service_role;
+
+-- The cells of those days that a player hit and that have given way, and that they have not taken yet (`p_got`:
+-- { day: [cell, ...] } from their save): their finds are theirs to take. One jsonb answer: [[day, cell, n, broke], ...].
+drop function if exists public.mine_mine(uuid, text[]);
+create or replace function public.mine_mine(p_user uuid, p_days text[], p_got jsonb) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_array(h.day, h.cell, h.n, h.broke)), '[]'::jsonb)
+    from public.mine_hits h join public.mine_cells c on c.day = h.day and c.cell = h.cell
+    where h.user_id = p_user and h.day = any (p_days) and c.hits >= c.hp
+      and not coalesce((p_got -> h.day) @> to_jsonb(h.cell), false);
+$$;
+revoke all on function public.mine_mine(uuid, text[], jsonb) from public, anon, authenticated;
+grant execute on function public.mine_mine(uuid, text[], jsonb) to service_role;

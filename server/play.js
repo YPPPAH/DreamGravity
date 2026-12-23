@@ -665,7 +665,9 @@ async function mineDig(save, user, op, db, now, ctx) {
     }
     op.done = done;
     // (the database keeps a day under its layout's key: back to plain days for the move)
-    op.claims = (await db.mineMine(user, days.map(mineKey))).map(([key, ...rest]) => [dayOfKey(key), ...rest]).filter(([d]) => d);
+    // (only the cells not taken yet are asked for: the rest would be sent for nothing, each time)
+    const got = Object.fromEntries(days.map((d) => [mineKey(d), save.mining?.got?.[d] || []]));
+    op.claims = (await db.mineMine(user, days.map(mineKey), got)).map(([key, ...rest]) => [dayOfKey(key), ...rest]).filter(([d]) => d);
 }
 
 /** The polls in a player's mailbox. Only those with a confirmed email are asked: a guest account is made by anybody, as often as they like. */

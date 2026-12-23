@@ -85,13 +85,14 @@ function database(admin) {
             const r = must(await admin.rpc('mine_hit', { p_user: user, p_day: day, p_cell: cell, p_n: n, p_hp: hp, p_oldest: oldest }));
             return { hits: Number(r.hits), used: Number(r.used), broke: r.broke === true };
         },
+        // (one short text for the whole day, "cell:hits,...": no row cap, and little to send)
         async mineLook(day) {
-            const rows = must(await admin.from('mine_cells').select('cell, hits').eq('day', day));
-            return (rows || []).map((r) => [Number(r.cell), Number(r.hits)]);
+            const text = must(await admin.rpc('mine_look', { p_day: day }));
+            return String(text || '').split(',').filter(Boolean).map((p) => p.split(':').map(Number));
         },
-        async mineMine(user, days) {
-            const rows = must(await admin.rpc('mine_mine', { p_user: user, p_days: days }));
-            return (rows || []).map((r) => [r.day, Number(r.cell), Number(r.n), r.broke === true]);
+        async mineMine(user, days, got = {}) {
+            const rows = must(await admin.rpc('mine_mine', { p_user: user, p_days: days, p_got: got }));
+            return (rows || []).map(([day, cell, n, broke]) => [day, Number(cell), Number(n), broke === true]);
         },
         async seen(user, now) {
             must(await admin.from('players_seen').upsert({ user_id: user, seen_at: new Date(now).toISOString() }));

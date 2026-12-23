@@ -126,7 +126,7 @@ export function memoryDb(store) {
             const m = read().mine[day];
             return m ? Object.entries(m.cells).map(([cell, c]) => [Number(cell), c.hits]) : [];
         },
-        async mineMine(user, days) {
+        async mineMine(user, days, got = {}) {
             const db = read();
             const out = [];
             for (const day of days) {
@@ -135,7 +135,7 @@ export function memoryDb(store) {
                 for (const [k, b] of Object.entries(m.by)) {
                     const [cell, who] = k.split('/');
                     const c = m.cells[cell];
-                    if (who === user && c && c.hits >= c.hp) out.push([day, Number(cell), b.n, b.broke]);
+                    if (who === user && c && c.hits >= c.hp && !(got[day] || []).includes(Number(cell))) out.push([day, Number(cell), b.n, b.broke]);
                 }
             }
             return out;

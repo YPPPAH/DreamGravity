@@ -65,6 +65,11 @@ test('no lamp: the server takes hits at a swing\'s pace since the last, a few mo
     const m = { ...newMining(), at: NOW };
     assert.equal(hitsAllowed(m, NOW), T.mining.slack);
     assert.equal(hitsAllowed(m, NOW + 10 * T.mining.hitMs), 10 + T.mining.slack);
+    // (a clock ahead of now, after a burst: no slack given again for each sending at that moment)
+    assert.equal(hitsAllowed({ at: NOW + 10 * T.mining.hitMs }, NOW), 0);
+    let fast = { at: 0 }, took = 0;
+    for (let k = 0; k < 100; k++) { const n = hitsAllowed(fast, NOW); took += n; fast = { at: atAfter(fast, NOW, n) }; }
+    assert.ok(took <= T.mining.burst + T.mining.slack, `${took} hits at one moment`);
     assert.equal(hitsAllowed(m, NOW + 3600e3), T.mining.burst);
     assert.equal(hitsAllowed(newMining(), NOW), T.mining.burst);
     // (what one sending leaves is kept: 30 s of swings sent as 20 now and the rest 10 s later are all taken)

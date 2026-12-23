@@ -218,8 +218,9 @@ export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, foun
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
-    const since = Math.max(0, now - (m?.at || 0));
-    return Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack);
+    // (not clamped at 0: when the clock is ahead of now, the slack is used up first, not given again each sending)
+    const since = now - (m?.at || 0);
+    return Math.max(0, Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack));
 }
 /** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
  *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey. */
