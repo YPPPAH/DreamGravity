@@ -154,7 +154,8 @@ export function memoryDb(store) {
         // treasures fished up, told to everybody: { user, name, card, n, at }; the last day's, newest first
         // the owner's polls (as polls_for, poll_vote and poll_admin)
         async pollsFor(user, now) {
-            return (read().polls || []).filter((p) => !p.hidden?.[user] && (pollOpen(p, now) || p.ends > now - POLL_SHOWN_MS)).reverse().slice(0, 10).map(({ votes, notes, hidden, ...p }) => {
+            return (read().polls || []).filter((p) => !p.hidden?.[user] && (pollOpen(p, now) || p.ends > now - POLL_SHOWN_MS)).reverse()
+                .sort((a, b) => Number(pollOpen(b, now)) - Number(pollOpen(a, now))).slice(0, 10).sort((a, b) => b.id - a.id).map(({ votes, notes, hidden, ...p }) => {
                 const pick = votes[user] ?? null;          // (only this player's own note: nobody else's)
                 return { ...p, write: !!p.write, note: (notes || {})[user]?.[0] ?? null, pick, counts: pick !== null || !pollOpen(p, now) ? p.options.map((_, i) => Object.values(votes).filter((v) => v === i).length) : null };
             });
@@ -198,7 +199,8 @@ export function memoryDb(store) {
             return 'ok';
         },
         async feedbackFor(user, now) {
-            return (read().feedback || []).filter((m) => m.user === user && !m.hidden && m.at > now - FEEDBACK_SHOWN_MS).reverse().slice(0, 30)
+            return (read().feedback || []).filter((m) => m.user === user && !m.hidden && m.at > now - FEEDBACK_SHOWN_MS).reverse()
+                .sort((a, b) => Number(!!b.reply) - Number(!!a.reply)).slice(0, 30).sort((a, b) => b.id - a.id)
                 .map(({ id, kind, text, at, reply, replied }) => ({ id, kind, text, at, reply, replied }));
         },
         async feedbackDrop(user, id) {
@@ -478,6 +480,9 @@ export function memoryDb(store) {
             return Object.fromEntries(Object.entries(out).map(([id, p]) => [id, { d1: p.n1 ? Math.round(p.s1 / p.n1) : 0, n1: p.n1, d7: Math.round(p.s7 / p.n7), n7: p.n7 }]));
         },
         // every card up at the Auction House (its time not up), newest first
+        async tradeLeading(user) {
+            return read().trade.filter((l) => l.state === 'open' && l.auction && l.bidder === user).map((l) => l.id);
+        },
         async tradeBrowse(now, n) {
             return read().trade.filter((l) => l.state === 'open' && l.ends > now).reverse().slice(0, n)
                 .map((l) => ({ id: l.id, seller: l.seller, name: l.name, card: l.card, price: l.price, auction: l.auction, bid: l.bid, bidder: l.bidder, bids: l.bids, ends: l.ends }));

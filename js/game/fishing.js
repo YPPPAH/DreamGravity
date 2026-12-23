@@ -120,6 +120,30 @@ export const baitOf = (save) => { const b = save?.fishing?.use; return b && T.fi
 export const baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishing.bait[id]?.mastery || 1);
 
 /**
+ * How many fish of `id` a save really caught (by hand, by the rod by itself, by its otters): not bought or
+ * given (save.fishing.caught: { id: n }). A save from before that was kept has only its index's counts (every
+ * fish got): the best known, so they stand in for it.
+ */
+export function caughtOf(save, id) {
+    const c = save?.fishing?.caught;
+    return c && typeof c === 'object' ? (Number.isInteger(c[id]) && c[id] > 0 ? c[id] : 0) : (save?.index?.[id]?.n || 0);
+}
+/** The caught counts a save from before they were kept starts with: its index's (every fish got so far). */
+export const caughtFromIndex = (save) => Object.fromEntries(FISH_IDS.filter((id) => save?.index?.[id]?.n > 0).map((id) => [id, save.index[id].n]));
+/** Makes sure save.fishing.caught is kept from now on (an old save's made from its index, before more fish come in any way). */
+export function keepCaught(save) {
+    if (!save?.fishing) return;
+    const c = save.fishing.caught;
+    if (!c || typeof c !== 'object' || Array.isArray(c)) save.fishing.caught = caughtFromIndex(save);
+}
+/** Counts a fish of `id` as really caught (anything else: nothing). */
+export function countCaught(save, id) {
+    if (!FISH_IDS.includes(id) || !save?.fishing) return;
+    keepCaught(save);
+    save.fishing.caught[id] = (save.fishing.caught[id] || 0) + 1;
+}
+
+/**
  * What a save stands on the fishing leaderboard with: `best` the order of the rarest rarity of fish it
  * ever caught (-1: none yet), `bestFish` the dearest fish of it and `bestN` how many of that rarity it
  * caught, `fish` how many fish it caught in all, `xp` its fishing XP (all of it: no top level caps it).
@@ -127,7 +151,7 @@ export const baitOpen = (save, id) => masteryLevel(save.fishing.xp) >= (T.fishin
 export function boardStats(save) {
     let best = -1, bestFish = null, bestN = 0, fish = 0;
     for (const id of FISH_IDS) {
-        const n = save.index?.[id]?.n || 0;
+        const n = caughtOf(save, id);
         if (!n) continue;
         fish += n;
         const order = RARITY[CARDS[id].rarity].order;
@@ -153,14 +177,15 @@ export function dayStats(save, dateKey) {
 
 /**
  * The numbers of all time for the leaderboard's All time tabs (as dayStats): the heaviest fish ever (its kind's
- * heaviest, as the index keeps it), the fish got in all (the index's counts) and the fishing XP in all.
+ * heaviest, as the index keeps it), the fish caught in all (caughtOf: not those bought) and the fishing XP in all.
  */
 export function everStats(save) {
     let best = -1, bestFish = null, fish = 0;
     for (const id of FISH_IDS) {
-        const ix = save.index?.[id];
-        if (!ix?.n) continue;
-        fish += ix.n;
+        const n = caughtOf(save, id);
+        if (!n) continue;
+        const ix = save.index?.[id] || {};
+        fish += n;
         if ((ix.g || 0) > best) { best = ix.g || 0; bestFish = id; }
     }
     return { best: fish ? best : -1, bestFish, fish, xp: save.fishing?.xp || 0 };

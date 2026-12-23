@@ -162,10 +162,10 @@ test('a version 16 save: starts fishing from nothing; a broken fishing record is
     delete v16.fishing;
     const up = migrate(JSON.stringify(v16));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual(up.fishing, { xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
+    assert.deepEqual(up.fishing, { xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
     const odd = structuredClone(up);
     odd.fishing = { xp: -4, casts: 2.5, pending: { no: 1, at: 5, catch: { kind: 'card', id: 'nope', rarity: 'x' } }, lastCast: 'x' };
-    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, lastCast: 0, lastAuto: 0, pending: null, autoWater: 'lake', rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], first: false, today: null, use: null });
+    assert.deepEqual(validate(odd).fishing, { xp: 0, casts: 0, caught: {}, lastCast: 0, lastAuto: 0, pending: null, autoWater: 'lake', rod: 'wooden', bait: {}, sets: [], boardDay: '', won: [], first: false, today: null, use: null });
 });
 
 test('the fishing shop: rods by mastery and coins, bait used up by casts and making rare fish likelier', () => {
@@ -250,7 +250,7 @@ test('every fish of a rarity caught: its reward, once, on the catch that makes i
     const ctx = { now, dateKey: '2027-01-10' };
     let s = newSave(9, now);
     const common = fishOf('lake').filter((id) => CARDS[id].rarity === 'common');
-    for (const id of common.slice(1)) s.index[id] = { n: 1, first: now, best: 0 };
+    for (const id of common.slice(1)) { s.index[id] = { n: 1, first: now, best: 0 }; s.fishing.caught[id] = 1; }
     const land = (save, id, n) => {
         const t = save.fishing.lastCast + T.fishing.castMs + 1000;
         save.fishing.pending = { no: save.fishing.casts, at: t, catch: { kind: 'card', id, rarity: 'common' } };
@@ -265,11 +265,12 @@ test('every fish of a rarity caught: its reward, once, on the catch that makes i
     // one still missing: nothing
     const s2 = structuredClone(s);
     delete s2.index[common[1]];
+    delete s2.fishing.caught[common[1]];
     assert.equal(land(s2, common[0], 503).result.set, undefined);
     // the River's fish are a set of their own: kept as 'river:common', the Lake's not touched
     const rc = fishOf('river').filter((id) => CARDS[id].rarity === 'common');
     const s3 = structuredClone(s);
-    for (const id of rc.slice(1)) s3.index[id] = { n: 1, first: now, best: 0 };
+    for (const id of rc.slice(1)) { s3.index[id] = { n: 1, first: now, best: 0 }; s3.fishing.caught[id] = 1; }
     const three = land(s3, rc[0], 504);
     assert.deepEqual([three.result.set.water, three.save.fishing.sets], ['river', ['river:common']]);
 });
@@ -294,6 +295,7 @@ test('the fishing leaderboard: confirmed players only, three tabs; the first of 
         for (const [id, n] of Object.entries(fish)) for (let i = 0; i < n; i++) countToday(sv, day1, id, 0, weighs[id] - i);
         countToday(sv, day1, null, mastery[u]);
         sv.index.carp = { n: 9999, first: NOW, best: 0 };          // (fish of other days do not count)
+        sv.fishing.caught = { carp: 9999 };
     }
     value = v;
     // (the fish ids used are real, of different rarities)
@@ -405,6 +407,7 @@ test('leaderboard order: Best catch by rarity then how many of it; rows even sha
     // from a save: the rarest rarity caught, how many of it, its dearest fish
     const s = newSave(7, NOW);
     s.index = { sturgeon: { n: 2 }, muskie: { n: 3 }, roach: { n: 40 } };
+    s.fishing.caught = { sturgeon: 2, muskie: 3, roach: 40 };
     s.fishing.xp = 123456;
     assert.deepEqual(boardStats(s), { best: RARITY.rare.order, bestFish: 'muskie', bestN: 5, fish: 45, xp: 123456 });
 });

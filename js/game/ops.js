@@ -39,7 +39,7 @@ import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
 import { nightKey, marketOffer, marketLeft } from './night.js';
-import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
+import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 
@@ -103,6 +103,8 @@ function addCards(s, cards, now) {
     if (cards.some((card) => CARDS[card.id]?.kind === 'treasure')) s.aura = now + T.profile.auraMs;
     return cards.map((card) => {
         if (isStack(card.id)) {
+            // (a fish: the caught counts kept from before it comes in, as it may be bought: countCaught counts real catches)
+            if (CARDS[card.id]?.kind === 'fish') keepCaught(s);
             s.stacks[card.id] = heldOf(s, card.id) + 1;
             const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
             const isNew = ix.n === 0;
@@ -355,7 +357,7 @@ function fishSet(s, id) {
     const r = CARDS[id].rarity;
     const key = setKey(water, r);
     const set = setOf(water, r);
-    if (!set || s.fishing.sets.includes(key) || !fishOf(water).filter((f) => CARDS[f].rarity === r).every((f) => s.index[f]?.n > 0)) return null;
+    if (!set || s.fishing.sets.includes(key) || !fishOf(water).filter((f) => CARDS[f].rarity === r).every((f) => caughtOf(s, f) > 0)) return null;
     s.fishing.sets = [...s.fishing.sets, key];
     for (const [pack, n] of Object.entries(set.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
     s.coins += set.coins || 0;
@@ -397,6 +399,7 @@ function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
         s.serials = giver.counters;
         out.cards = addCards(s, cards, now);
     }
+    if (c.kind === 'card') countCaught(s, c.id);          // (a fish: caught; the track's cards are not)
     if (c.kind === 'pack') {
         s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
         out.pack = c.pack;
@@ -1039,6 +1042,7 @@ function run(s, op, ctx) {
             const cards = mintIds(s, got.filter((c) => c.kind === 'card').map((c) => c.id), op.serials || null, ['otter-mint', s.river.made], ctx.now);
             const packs = {};
             for (const c of got) if (c.kind === 'pack') { s.packs[c.pack] = (s.packs[c.pack] || 0) + 1; packs[c.pack] = (packs[c.pack] || 0) + 1; }
+            for (const c of got) if (c.kind === 'card') countCaught(s, c.id);
             const sets = got.filter((c) => c.kind === 'card').map((c) => fishSet(s, c.id)).filter(Boolean);
             s.river.made += got.length;
             s.river.work.since = b.full ? ctx.now : o.since + got.length * o.every;

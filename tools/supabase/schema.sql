@@ -1030,7 +1030,7 @@ begin
     begin
         perform public.market_sweep(p_now);
         select coalesce(jsonb_agg(to_jsonb(o) order by o.id), '[]'::jsonb) into v_owed
-            from (select id, coins, cards, what, item, n, count, listing, back from public.market_owed
+            from (select id, coins, cards, what, item, n, count, listing, back, bid_of from public.market_owed
                   where player = p_user and state = 'open' order by id limit 200) o;
     exception when others then
         v_owed := null;
@@ -1349,7 +1349,8 @@ language sql stable security definer set search_path = public as $$
             'counts', case when x.pick is not null or x.ends_at <= p_now then public.poll_counts(x.id) end) order by x.id desc), '[]'::jsonb)
     from (select p.*, v.pick, v.note from public.polls p left join public.poll_votes v on v.poll_id = p.id and v.user_id = p_user
         where (p.ends_at is null or p.ends_at > p_now - interval '7 days')
-          and not exists (select 1 from public.poll_hidden d where d.poll_id = p.id and d.user_id = p_user) order by p.id desc limit 10) x;
+          and not exists (select 1 from public.poll_hidden d where d.poll_id = p.id and d.user_id = p_user)
+        order by (p.ends_at is null or p.ends_at > p_now) desc, p.id desc limit 10) x;      -- (the open ones first: one left open never drops off)
 $$;
 revoke all on function public.polls_for(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.polls_for(uuid, timestamptz) to service_role;
@@ -1438,7 +1439,8 @@ create or replace function public.feedback_for(p_user uuid, p_now timestamptz) r
 language sql stable security definer set search_path = public as $$
     select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'text', x.body, 'at', floor(extract(epoch from x.made_at) * 1000)::bigint,
             'reply', x.reply, 'replied', floor(extract(epoch from x.replied_at) * 1000)::bigint) order by x.id desc), '[]'::jsonb)
-    from (select * from public.feedback where user_id = p_user and not hidden and made_at > p_now - interval '60 days' order by id desc limit 30) x;
+    from (select * from public.feedback where user_id = p_user and not hidden and made_at > p_now - interval '60 days'
+          order by (reply is not null) desc, id desc limit 30) x;          -- (the answered ones first: an answer to an old message still comes)
 $$;
 revoke all on function public.feedback_for(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.feedback_for(uuid, timestamptz) to service_role;

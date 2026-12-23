@@ -229,7 +229,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                 case 'turns': setStatuses(f, f.statuses.map((s) => (s.id === e.id ? { ...s, turns: e.turns } : s))); break;
                 case 'expire': setStatuses(f, f.statuses.filter((s) => s.id !== e.id)); break;
                 case 'cleanse': setStatuses(f, f.statuses.filter((s) => !STATUSES[s.id].bad)); break;
-                case 'evade': float(f, 'Half', 'is-word'); say(result(f.u, 'Half', 'is-word')); await pause('evade'); break;
+                case 'evade': { const w = e.pct ? `-${e.pct}%` : 'Dodged'; float(f, w, 'is-word'); say(result(f.u, w, 'is-word')); await pause('evade'); break; }
                 case 'trigger':
                     // a passive answering: its own bubble, and its name in the row before what it does
                     shout(f, e.name, 'is-passive', (STEP.trigger + STEP.damage) / speed, 'Passive');

@@ -144,7 +144,7 @@ export function createBoard(initial, { onPick = null, under = null } = {}) {
                 case 'expire': case 'cleanse':
                     for (const x of [...t.st.children]) if (e.t === 'cleanse' ? STATUSES[x.dataset.id].bad : x.dataset.id === e.id) x.remove();
                     break;
-                case 'evade': float(t, 'Half', 'float--note'); await pause('evade'); break;
+                case 'evade': float(t, e.pct ? `-${e.pct}%` : 'Dodged', 'float--note'); await pause('evade'); break;
                 case 'trigger': float(t, e.name, 'float--note'); await pause('trigger'); break;
                 case 'skip': log(`${unitLabel(unit(e.unit))} is stunned and loses the turn.`); float(t, 'Stunned', 'float--bad'); await pause('skip'); break;
                 case 'death':
