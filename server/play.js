@@ -350,9 +350,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (raw?.type === 'restart') {
                 // (what the old game has at the Market: the auctions it leads go with it, its Bazaar orders are taken off
                 // the book with nothing given back)
-                const list = await quiet(() => db.tradeBrowse(now, T.trade.browse));
+                // (all the auctions it leads, however many are up: not only the newest the Market shows)
+                const leads = await quiet(() => db.tradeLeading(user));
                 for (const o of (await quiet(() => db.bazaarMine(user))) || []) await quiet(() => db.bazaarCancel(o.id, user));
-                save = startOver(save, newSave(seed(), now), (list || []).filter((l) => l.bidder === user).map((l) => l.id));
+                save = startOver(save, newSave(seed(), now), leads || []);
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: {} });
                 continue;

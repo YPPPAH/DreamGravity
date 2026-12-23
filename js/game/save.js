@@ -6,7 +6,7 @@ import { earlierXp } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook, ownLook, readLook } from './profile.js';
 import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
-import { FISH_IDS } from './fishing.js';
+import { FISH_IDS, caughtFromIndex } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
 import { newMining, cleanMining } from './mine.js';
 import { newPets, cleanPets } from './pets.js';
@@ -27,7 +27,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
  * Fishing as it starts: { xp (mastery), casts, pending: { no, at, catch } or null, lastCast, lastAuto (ms),
  * rod (the best owned), bait: { id: how many }, use (the bait chosen, or null) }.
  */
-const newFishing = () => ({ xp: 0, casts: 0, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
+const newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
 export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst'];
@@ -475,6 +475,8 @@ export function validate(save) {
             xp: whole(f.xp), casts: whole(f.casts), lastCast: whole(f.lastCast), lastAuto: whole(f.lastAuto),
             pending: isObj(p) && Number.isInteger(p.no) && p.no >= 0 && Number.isFinite(p.at) && okCatch(p.catch) ? { no: p.no, at: p.at, catch: p.catch, ...(p.water === 'river' ? { water: 'river' } : {}) } : null,
             autoWater: f.autoWater === 'river' ? 'river' : 'lake',         // (where the rod fishes by itself: the Lake or the River)
+            // (each fish caught, not bought: the boards and the sets go by it. A save from before: its index counts, the best known)
+            caught: isObj(f.caught) ? Object.fromEntries(Object.entries(f.caught).filter(([id, n]) => FISH_IDS.includes(id) && Number.isInteger(n) && n > 0)) : caughtFromIndex(save),
             rod: T.fishing.rods[f.rod] ? f.rod : 'wooden',
             bait: Object.fromEntries(Object.entries(isObj(f.bait) ? f.bait : {}).filter(([id, n]) => T.fishing.bait[id] && Number.isInteger(n) && n > 0)),
             sets: [...new Set((Array.isArray(f.sets) ? f.sets : []).filter((r) => typeof r === 'string' && T.fishing.sets[r.replace(/^river:/, '')]))],
@@ -606,6 +608,11 @@ export function startOver(old, fresh, also = []) {
     // (the Deep's weekly prizes given, and its badges: not given again)
     for (const k of ['won', 'boardWeek', 'first', 'podium']) if (old?.deep?.[k] !== undefined) s.deep[k] = structuredClone(old.deep[k]);
     s.sent = structuredClone(old?.sent || []);
+    // (prizes still waiting in the mailbox to be taken stay: their keys above say they were given, so they would never
+    // come again; the leaderboard badges they make, too. The device that plays stays the one: one taken over stays out)
+    s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
+    for (const k of ['fishing', 'casino']) if (old?.[k]?.first !== undefined) s[k].first = structuredClone(old[k].first);
+    if (old?.seats) s.seats = structuredClone(old.seats);
     // the old game is gone: its cards up at the Auction House stay there for others, and what they bring (a sale's
     // coins, a card come back, an auction it bid on) pays nobody (marketGot). (`also`: the listings it bid on.)
     const dead = [...(old?.trade?.dead || []), ...(old?.trade?.open || []).map((l) => l.id), ...also];

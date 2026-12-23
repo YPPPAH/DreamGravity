@@ -33,13 +33,18 @@ function holds(when, src, tgt) {
 /** From this round on, every hit grows, so no battle can stall. */
 export const fatiguePct = (round) => 100 + Math.max(0, round - T.battle.fatigueFrom + 1) * T.battle.fatiguePct;
 
+/** How much less the first hit on `tgt` this round does (its biggest "evade" mod), 0 if none. */
+export const evadePct = (tgt) => Math.max(0, ...modsOf(tgt).filter((m) => m.mod === 'evadeFirstHit').map((m) => m.pct));
+
 /**
  * What a hit of `pct` percent of the attacker's damage would do to `tgt` right now, before shields.
  * Pure: it changes nothing, so the Auto player can use it to choose targets.
+ * `indirect`: a hit from a passive (reflect, on-attack extras), which Primed does not double:
+ * Primed is for the creature's own next attack only.
  */
-export function hitAmount(s, src, tgt, pct) {
+export function hitAmount(s, src, tgt, pct, { indirect = false } = {}) {
     let bonus = (statusOf(src, 'boost')?.power || 0) - (statusOf(src, 'weaken')?.power || 0);
-    if (statusOf(src, 'primed')) bonus += 100;
+    if (!indirect && statusOf(src, 'primed')) bonus += 100;
     for (const m of modsOf(src)) if (m.mod === 'dealPct' && holds(m.when, src, tgt)) bonus += m.pct;
     for (const a of allies(s, src)) {
         if (a !== src) for (const m of modsOf(a)) if (m.mod === 'auraDealPct') bonus += m.pct;
@@ -53,7 +58,7 @@ export function hitAmount(s, src, tgt, pct) {
     amount = Math.floor(amount * elementPct(src.element, tgt.element) * fatiguePct(s.round) * take / 1e6);
     if (!tgt.evaded) {
         // (more than one, from its trait and its family: the biggest counts)
-        const evade = Math.max(0, ...modsOf(tgt).filter((m) => m.mod === 'evadeFirstHit').map((m) => m.pct));
+        const evade = evadePct(tgt);
         if (evade) amount = Math.floor(amount * (100 - evade) / 100);
     }
     return Math.max(1, amount);
@@ -116,12 +121,14 @@ function strike(s, src, tgt, e, ctx, ev) {
     // (a creature that has fallen strikes only from its own "when it falls" passive)
     if ((!alive(src) && !ctx.posthumous) || !alive(tgt)) return;
     const el = elementPct(src.element, tgt.element);
-    const amount = hitAmount(s, src, tgt, e.pct);
-    if (!tgt.evaded && modsOf(tgt).some((m) => m.mod === 'evadeFirstHit')) {
+    const amount = hitAmount(s, src, tgt, e.pct, { indirect: !!ctx.indirect });
+    const evade = tgt.evaded ? 0 : evadePct(tgt);
+    if (evade) {
         tgt.evaded = true;
-        ev.push({ t: 'evade', unit: tgt.id });
+        ev.push({ t: 'evade', unit: tgt.id, pct: evade });
     }
-    if (statusOf(src, 'primed')) ctx.usedPrimed = true;
+    // (only the creature's own attack or ability uses Primed up: battle.js reads this from the action's ctx)
+    if (!ctx.indirect && statusOf(src, 'primed')) ctx.usedPrimed = true;
     const lost = damage(s, tgt, amount, ev, {
         from: src.id, pierce: !!e.pierce, kind: ctx.indirect ? 'reflect' : 'hit', strong: el > 100, weak: el < 100,
     });

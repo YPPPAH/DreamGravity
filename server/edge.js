@@ -249,6 +249,10 @@ function database(admin) {
         async tradePrices(now) {
             return must(await admin.rpc('market_prices', { p_now: iso(now) })) || {};
         },
+        async tradeLeading(user) {
+            const rows = must(await admin.from('market_listings').select('id').eq('state', 'open').eq('auction', true).eq('bidder', user).limit(1000));
+            return rows.map((r) => Number(r.id));
+        },
         async tradeBrowse(now, n) {
             const rows = must(await admin.from('market_listings').select('id, seller, name, card, price, auction, bid, bidder, bids, ends_at').eq('state', 'open').gt('ends_at', iso(now))
                 .order('id', { ascending: false }).limit(n));

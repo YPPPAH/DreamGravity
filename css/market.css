@@ -2,7 +2,7 @@
    wooden counter, a pixel paper tag under each card (assets/market/tag.png, a nine-slice at 3 to one) */
 .market, .mk-sheet, .mk-detail, .mk-bid { --awn-r: #c8382a; --awn-w: #f6ecd8; --ink: #4a2c18; }
 .market { gap: 10px; }
-.mk-awning { height: 22px; margin: -8px -8px 0; flex: none;
+.mk-awning { height: 22px; margin: -8px 0 0; flex: none;
     background: repeating-linear-gradient(90deg, var(--awn-r) 0 16px, var(--awn-w) 16px 32px);
     -webkit-mask: radial-gradient(circle 8px at 8px 14px, #000 99%, transparent) 0 0 / 16px 22px repeat-x, linear-gradient(#000, #000) 0 0 / 100% 14px no-repeat;
     mask: radial-gradient(circle 8px at 8px 14px, #000 99%, transparent) 0 0 / 16px 22px repeat-x, linear-gradient(#000, #000) 0 0 / 100% 14px no-repeat;
