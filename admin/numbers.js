@@ -141,7 +141,7 @@ export function packsGive(body) {
 
 // ---- what people play: the places server/record.js counts (PLACE), with their names and pictures here
 export const PLACES = { cave: ['dmg', 'Cave'], water: ['fish', 'Lake and River'], shop: ['pack', 'Shop'], market: ['cup', 'Market'], expeditions: ['compass-arrow', 'Expeditions'],
-    forest: ['splat', 'Forest'], casino: ['chip', 'Casino'], forge: ['anvil', 'Forge'], night: ['star', 'Night market'], merchant: ['bell', 'Merchants'], forage: ['basket', 'Shaking and gifts'] };
+    forest: ['splat', 'Forest'], casino: ['chip', 'Casino'], forge: ['anvil', 'Forge'], night: ['star', 'Night market'], merchant: ['bell', 'Merchants'], forage: ['basket', 'Shaking and gifts'], mine: ['spade', 'Mine and Mountains'] };
 /** Each place on an average day: { id, pic, name, players, times, users, change (% more or fewer players than the same days before; null when those were not all counted) }. */
 export function places(body) {
     const n = counted(body);
