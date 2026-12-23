@@ -8,6 +8,7 @@ import { cleanName, isLook, ownLook, readLook } from './profile.js';
 import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
+import { newMining, cleanMining } from './mine.js';
 import { newPets, cleanPets } from './pets.js';
 import { newMuseum, THINGS } from './museum.js';
 
@@ -99,6 +100,7 @@ export function newSave(seed, now) {
         seen: [],                        // the places the player has opened (place ids): the others wear a sparkle
         fishing: newFishing(),           // the Lake: fishing XP, casts so far, the cast waiting to be reeled, when the rod last fished
         river: newRiver(),               // the River's own things (js/game/river.js): otters, rod parts, the map, the hut, the dam
+        mining: newMining(),             // the mine under the Mountains (js/game/mine.js): Mining XP, the lamp, the finds taken
         clock: { lastSeen: now },
         away: null,                      // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
         battle: null,                    // { mode, stage, date, seed, sides, actions }
@@ -492,6 +494,7 @@ export function validate(save) {
         save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
     }
     save.river = cleanRiver(save.river);
+    save.mining = cleanMining(save.mining);
     // cards owed: known designs, whole numbers
     {
         const o = isObj(save.owed) ? save.owed : {};

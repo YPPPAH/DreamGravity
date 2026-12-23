@@ -49,7 +49,8 @@ PLACES = (
 )
 UNDER = {'map'}
 SHAKE_ROCKS = {'boulder', 'big', 'copper', 'gem'}      # the big rocks that can be shaken (the clusters and crags not)
-SOON = {'mine', 'toolshed', 'picks', 'minelog', 'mineboard'}      # drawn and walked to, opening nothing yet (the next steps)
+SOON = {'toolshed', 'picks', 'minelog', 'mineboard'}      # drawn and walked to, opening nothing yet (the next steps)
+TO = {'mine': 'mine'}                                   # a place that leads into a room (the mine: tools/art/mine.py)
 CART = (MID - 13, RAIL_END - 28)                       # the minecart on the rails, near the buffer
 # big rocks round the meadow: (kind, x of its middle, y of its foot, seed)
 ROCKS = (('cluster', 74, 214, 1), ('cluster', W - 78, 226, 2), ('big', 128, 330, 3), ('boulder', W - 132, 316, 4),
@@ -316,7 +317,7 @@ def land(snow):
 
 # ------------------------------------------------------------------ what stands
 def _place(p):
-    return {**_lake_place(p), **({'soon': True} if p.get('soon') else {})}
+    return {**_lake_place(p), **({'soon': True} if p.get('soon') else {}), **({'to': p['to']} if p.get('to') else {})}
 
 
 def placed(row, img):
@@ -324,7 +325,7 @@ def placed(row, img):
     img, at = fit(img, at)
     top = next(y for y, r in enumerate(img.p) if any(c[3] for c in r))
     return {'name': name, 'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] if pid in UNDER else at[1] + img.h - 1,
-            'spot': spot, 'face': face, 'label': (at[0] + img.w // 2, at[1] + top - 1), 'soon': pid in SOON}
+            'spot': spot, 'face': face, 'label': (at[0] + img.w // 2, at[1] + top - 1), 'soon': pid in SOON, 'to': TO.get(pid)}
 
 
 _WOOD = []

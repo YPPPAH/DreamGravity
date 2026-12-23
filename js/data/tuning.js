@@ -24,6 +24,7 @@ import { prizes } from './tuning/prizes.js';
 import { museum } from './tuning/museum.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
+import { mining } from './tuning/mining.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -173,6 +174,7 @@ export const T = {
     // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
     letters: { keep: 30 },
     forage,
+    mining,
     merchants,
     casino,
     clothes,

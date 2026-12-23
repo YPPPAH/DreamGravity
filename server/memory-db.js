@@ -24,7 +24,7 @@ export function memoryDb(store) {
     const owe = (db, user, row) => {
         db.owed.push({ id: (db.owed.at(-1)?.id || 0) + 1, user, coins: 0, cards: [], count: 1, listing: null, back: false, n: null, state: 'open', ...row });
     };
-    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, deep: {}, deepPrizes: {}, firsts: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, ...(store.get() || {}) });
+    const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, deep: {}, deepPrizes: {}, firsts: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, mine: {}, ...(store.get() || {}) });
     const api = {
         async lock(user, now, fresh) {
             const db = read();
@@ -105,6 +105,40 @@ export function memoryDb(store) {
             db.shakes[key] = { gen: gen + 1, gone: now };
             store.set(db);
             return true;
+        },
+        // the mine's shared rock (js/game/mine.js): { 'day': { cells: { cell: { hits, hp } }, by: { 'cell/user': { n, broke } } } }
+        async mineHit(user, day, cell, n, hp, oldest) {
+            const db = read();
+            for (const d of Object.keys(db.mine)) if (d < oldest) delete db.mine[d];
+            const m = db.mine[day] || (db.mine[day] = { cells: {}, by: {} });
+            const c = m.cells[cell] || (m.cells[cell] = { hits: 0, hp });
+            const used = Math.max(0, Math.min(n, c.hp - c.hits));
+            if (used) {
+                c.hits += used;
+                const k = `${cell}/${user}`;
+                const b = m.by[k] || { n: 0, broke: false };
+                m.by[k] = { n: b.n + used, broke: b.broke || c.hits >= c.hp };
+            }
+            store.set(db);
+            return { hits: c.hits, used, broke: used > 0 && c.hits >= c.hp };
+        },
+        async mineLook(day) {
+            const m = read().mine[day];
+            return m ? Object.entries(m.cells).map(([cell, c]) => [Number(cell), c.hits]) : [];
+        },
+        async mineMine(user, days) {
+            const db = read();
+            const out = [];
+            for (const day of days) {
+                const m = db.mine[day];
+                if (!m) continue;
+                for (const [k, b] of Object.entries(m.by)) {
+                    const [cell, who] = k.split('/');
+                    const c = m.cells[cell];
+                    if (who === user && c && c.hits >= c.hp) out.push([day, Number(cell), b.n, b.broke]);
+                }
+            }
+            return out;
         },
         // who is online: when each player's page last asked
         async seen(user, now) {

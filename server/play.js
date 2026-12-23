@@ -61,6 +61,7 @@ import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
+import { mineLayout, canHit, hpOf, lampNow, cleanHits } from '../js/game/mine.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -115,6 +116,7 @@ const MOVES = {
     buyBait: ['bait', 'n'],
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
+    mineHit: ['hits'],
     openGeode: ['uid'],
     merchantTrade: ['visit', 'offer', 'cards', 'times'],
     casinoBuy: ['n'],
@@ -405,6 +407,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     if (!(await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now)))) throw new Error('Someone got to it first.');
                     op.taken = true;
                 }
+                // the mine: the hits counted on the shared rock first (as many as the lamp has, on cells beside floor), then
+                // the cells this player hit that have given way (theirs, or anybody's hit): the move takes their finds
+                if (op.type === 'mineHit') await mineDig(save, user, op, db, now, ctx);
                 // a boss fight: the server says who was in it; only one of them takes its loot
                 if (op.type === 'forestClaim') {
                     const boss = await bossFor(op.boss, db, now);
@@ -554,7 +559,7 @@ const SEATS_KEPT = 12;                   // (pages taken over from, remembered: 
 const ELSEWHERE = 'Your game goes on on another device.';
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
+const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'mineLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -631,8 +636,33 @@ async function look(raw, { user, verified, db, now, dateKey }) {
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
         case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene) };
+        case 'mineLook': return { result: { day: dateKey, cells: await db.mineLook(dateKey) } };      // (the mine: everybody's hits on today's rock)
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
+}
+
+const DAY_MS = 24 * 3600 * 1000;
+/** The mines whose finds may still be taken: today's and the days before it (T.mining.keepDays in all). */
+const mineDays = (now) => Array.from({ length: T.mining.keepDays }, (_, k) => dateKeyOf(now - k * DAY_MS));
+/** A mineHit move's hits put on the shared rock: `op.done` (what each used of the lamp) and `op.claims` set. */
+async function mineDig(save, user, op, db, now, ctx) {
+    const hits = cleanHits(op.hits || []);
+    if (!hits) throw new Error('That is not a way to dig.');
+    applyOp(save, { ...op, done: [], claims: [] }, ctx);            // (the player may be there at all)
+    const day = ctx.dateKey, lay = mineLayout(day), days = mineDays(now);
+    const state = new Map(hits.length ? await db.mineLook(day) : []);
+    let left = lampNow(save.mining, now).n;
+    const done = [];
+    for (const [cell, n] of hits) {
+        const want = Math.min(n, left);
+        if (want < 1) break;
+        if (!canHit(lay, state, cell)) continue;                    // (somebody broke it first, or it is not beside floor)
+        const r = await db.mineHit(user, day, cell, want, hpOf(lay.kinds[cell]), days.at(-1));
+        state.set(cell, r.hits);
+        if (r.used) { done.push([cell, r.used]); left -= r.used; }
+    }
+    op.done = done;
+    op.claims = await db.mineMine(user, days);
 }
 
 /** The polls in a player's mailbox. Only those with a confirmed email are asked: a guest account is made by anybody, as often as they like. */

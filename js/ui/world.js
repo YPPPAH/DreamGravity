@@ -91,7 +91,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     // null. The hero walks on `walk`, the grid with the ring's outside closed; the others walk on `grid`.
     let fenced = null;
     const inRing = (x, y) => !fenced || ((x - fenced.at[0]) / fenced.r[0]) ** 2 + ((y - fenced.at[1]) / fenced.r[1]) ** 2 <= 1;
-    const walk = { ...grid, open: (cx, cy) => grid.open(cx, cy) && inRing(...grid.centre(cx, cy)), openAt: (x, y) => grid.openAt(x, y) && inRing(x, y) };
+    // more ground closed for a while by what stands on it now (the mine's rock: js/ui/mine.js setBlocked): (x, y) => true where closed
+    let blocked = null;
+    const freeAt = (x, y) => inRing(x, y) && !blocked?.(x, y);
+    const walk = { ...grid, open: (cx, cy) => grid.open(cx, cy) && freeAt(...grid.centre(cx, cy)), openAt: (x, y) => grid.openAt(x, y) && freeAt(x, y) };
     const [W, H] = S.size;
     const fh = HERO.head;               // (how tall the character stands, its hair aside)
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1808,6 +1811,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         /** Whether a point is inside the ring of the fight on now (always, with none). */
         inRing,
+        /** Closes more ground to the hero: `fn(x, y)` true where it is closed (the mine's rock), or null. */
+        setBlocked(fn) { blocked = fn || null; },
         /** A new layer over the world, placed in art pixels like everything in it (a fight's fighters). Remove it when done. */
         layer() {
             const el = h('div', { class: 'world-layer' });

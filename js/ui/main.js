@@ -36,6 +36,7 @@ import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
+import { createMine } from './mine.js';
 import { createGifts } from './gifts.js';
 import { awake, createLooks, onWake, setAway as setLooksAway } from './looks.js';
 import { createForage } from './forage.js';
@@ -433,6 +434,7 @@ function start(save, backend) {
             riverLife.setHere(id === 'river');
             riverFish.setHere(id === 'river');
             riverThings.setHere(id === 'river');
+            mine.setHere(id === 'mine');
             gifts.setScene(id);
             forage.setScene(id);
             merchants.setScene(id);
@@ -488,6 +490,7 @@ function start(save, backend) {
         onBoss: (beaten) => { forest?.onBoss(); if (beaten) bossNote?.look(); },
         onGift: (k, g) => gifts?.onGift(k, g),
         onShake: (k, g) => forage?.onShake(k, g),
+        onDig: (k, c) => mine?.onDig(c),
         onSnow: (from, to) => world.throwBall(from, to),
         onChat: (from, m) => chat?.heard(from, m),
         onBuild: (n) => build?.hint(n),          // (presence may come before the watcher below is made)
@@ -549,6 +552,7 @@ function start(save, backend) {
     // ---- the shared checks of a map (sparkles, gifts, otters): one call a minute, while the game is looked at (js/ui/looks.js)
     const looks = createLooks(store);
     const riverThings = createRiverThings({ ui, store, world: () => world, lobby, looks });
+    const mine = createMine({ ui, store, world: () => world, lobby });
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
@@ -1016,7 +1020,7 @@ function start(save, backend) {
     setInterval(tripsNote, 5000);
     /** The owner switched something off (js/data/features.js): a player in it is sent out, a menu of it closes. */
     function shutOut() {
-        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic' };
+        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains' };
         const w = offSwitch(sceneId) || offSwitch(roomOf[sceneId] || sceneId);
         if (w && sceneId !== HOME) {
             // out by the way in: the first open scene with a door to it (up the floors: the Casino's upper one to the Plaza)
@@ -1142,7 +1146,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, askName: () => askName(true), get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, askName: () => askName(true), get world() { return world; }, lobby, forest, gifts, forage, merchants, mine, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);
@@ -1159,6 +1163,7 @@ function start(save, backend) {
         riverLife.setHere(sceneId === 'river');
         riverFish.setHere(sceneId === 'river');
         riverThings.setHere(sceneId === 'river');
+        mine.setHere(sceneId === 'mine');
         if (goOn.dir) world.face(goOn.dir);
         if (goOn.fishing && sceneId === 'lake') {
             lakeFish.start(goOn.xy);

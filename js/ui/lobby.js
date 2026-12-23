@@ -88,11 +88,12 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(beaten: boolean) => void} [o.onBoss]   another player here joined the boss fight, or one anywhere beat the boss
  * @param {(key: string, g: string) => void} [o.onGift]   another player here took a gift ('<scene>.<slot>.<gen>')
  * @param {(key: string, g: string) => void} [o.onShake]  another player here shook a sparkle ('<scene>.<kind>.<slot>.<gen>')
+ * @param {(key: string, cells: Array) => void} [o.onDig]   another player here hit the mine's rock: [[cell, everybody's hits as they know it]]
  * @param {(from: string, to: string) => void} [o.onSnow]   another player here threw a snowball (to: a key, or 'me')
  * @param {(build: number) => void} [o.onBuild]   the newest build another player in the channel is on
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onShake = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
+export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onShake = () => {}, onDig = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -322,6 +323,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onGift(payload.k, payload.g);
         } else if (event === 'shake') {
             if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.(tree|bush|rock)\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onShake(payload.k, payload.g);
+        } else if (event === 'dig') {
+            if (players.get(payload.k)?.room === room && Array.isArray(payload.c) && payload.c.length <= 60) onDig(payload.k, payload.c);
         } else if (event === 'chat') {
             const p = players.get(payload.k);
             const m = cleanChat(payload.m);
@@ -433,6 +436,10 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         /** Tells everybody here that this player shook a sparkle ('<scene>.<kind>.<slot>.<gen>'): it is gone for them too. */
         shake(g) {
             if (live()) link.send('shake', { k: key, g });
+        },
+        /** Tells everybody in the mine of this player's hits: [[cell, everybody's hits on it as this player knows it]]. */
+        dig(cells) {
+            if (live() && room === 'mine') link.send('dig', { k: key, c: cells.slice(0, 60) });
         },
         /** Says a line in the chat, to everybody. @returns the line as sent, or '' (not live, too soon, or nothing to say) */
         chat(text) {

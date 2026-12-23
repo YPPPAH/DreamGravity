@@ -81,6 +81,18 @@ function database(admin) {
         async shakeTake(key, gen, now, respawnMs) {
             return must(await admin.rpc('shake_take', { p_spot: key, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
         },
+        async mineHit(user, day, cell, n, hp, oldest) {
+            const r = must(await admin.rpc('mine_hit', { p_user: user, p_day: day, p_cell: cell, p_n: n, p_hp: hp, p_oldest: oldest }));
+            return { hits: Number(r.hits), used: Number(r.used), broke: r.broke === true };
+        },
+        async mineLook(day) {
+            const rows = must(await admin.from('mine_cells').select('cell, hits').eq('day', day));
+            return (rows || []).map((r) => [Number(r.cell), Number(r.hits)]);
+        },
+        async mineMine(user, days) {
+            const rows = must(await admin.rpc('mine_mine', { p_user: user, p_days: days }));
+            return (rows || []).map((r) => [r.day, Number(r.cell), Number(r.n), r.broke === true]);
+        },
         async seen(user, now) {
             must(await admin.from('players_seen').upsert({ user_id: user, seen_at: new Date(now).toISOString() }));
         },

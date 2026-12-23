@@ -1507,3 +1507,66 @@ begin
 end $$;
 revoke all on function public.switch_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
 grant execute on function public.switch_admin(uuid, text, boolean, timestamptz) to service_role;
+
+-- ---------------------------------------------------------------- the mine under the Mountains
+-- One mine a day, dug together (js/game/mine.js). mine_cells: everybody's hits on a cell of a day's mine, and how
+-- many it takes (hp: the server works it out from the day's layout). mine_hits: each player's hits on it, and
+-- whether theirs was the hit that broke it. Days older than the last two are deleted as new hits come.
+create table if not exists public.mine_cells (
+    day  text not null check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+    cell int not null check (cell >= 0 and cell < 4096),
+    hits int not null default 0,
+    hp   int not null check (hp > 0),
+    primary key (day, cell)
+);
+alter table public.mine_cells enable row level security;
+revoke all on public.mine_cells from anon, authenticated;
+grant select, insert, update, delete on public.mine_cells to service_role;
+
+create table if not exists public.mine_hits (
+    day     text not null,
+    cell    int not null,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    n       int not null default 0,
+    broke   boolean not null default false,
+    primary key (day, cell, user_id),
+    foreign key (day, cell) references public.mine_cells (day, cell) on delete cascade
+);
+create index if not exists mine_hits_user on public.mine_hits (user_id, day);
+alter table public.mine_hits enable row level security;
+revoke all on public.mine_hits from anon, authenticated;
+grant select, insert, update, delete on public.mine_hits to service_role;
+
+-- Up to p_n hits on a cell by a player: only as many as it still takes. Returns { hits, used, broke }.
+create or replace function public.mine_hit(p_user uuid, p_day text, p_cell int, p_n int, p_hp int, p_oldest text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    h int;
+    hp int;
+    u int;
+begin
+    if p_n < 1 or p_n > 40 or p_hp < 1 then
+        raise exception 'mine_hit: not a hit';
+    end if;
+    delete from public.mine_cells where day < p_oldest;
+    insert into public.mine_cells (day, cell, hp) values (p_day, p_cell, p_hp) on conflict (day, cell) do nothing;
+    select c.hits, c.hp into h, hp from public.mine_cells c where c.day = p_day and c.cell = p_cell for update;
+    u := greatest(0, least(p_n, hp - h));
+    if u > 0 then
+        update public.mine_cells set hits = h + u where day = p_day and cell = p_cell;
+        insert into public.mine_hits (day, cell, user_id, n, broke) values (p_day, p_cell, p_user, u, h + u >= hp)
+            on conflict (day, cell, user_id) do update set n = public.mine_hits.n + u, broke = public.mine_hits.broke or h + u >= hp;
+    end if;
+    return jsonb_build_object('hits', h + u, 'used', u, 'broke', u > 0 and h + u >= hp);
+end $$;
+revoke all on function public.mine_hit(uuid, text, int, int, int, text) from public, anon, authenticated;
+grant execute on function public.mine_hit(uuid, text, int, int, int, text) to service_role;
+
+-- The cells of those days that a player hit and that have given way: their finds are theirs to take.
+create or replace function public.mine_mine(p_user uuid, p_days text[]) returns table (day text, cell int, n int, broke boolean)
+language sql security definer set search_path = public as $$
+    select h.day, h.cell, h.n, h.broke from public.mine_hits h join public.mine_cells c on c.day = h.day and c.cell = h.cell
+    where h.user_id = p_user and h.day = any (p_days) and c.hits >= c.hp;
+$$;
+revoke all on function public.mine_mine(uuid, text[]) from public, anon, authenticated;
+grant execute on function public.mine_mine(uuid, text[]) to service_role;

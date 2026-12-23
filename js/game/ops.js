@@ -42,6 +42,7 @@ import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
+import { mineLayout, isRock, hpOf, lampNow, miningInfo, earns, rollFinds, cleanHits } from './mine.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -306,7 +307,7 @@ function shakeRoll(save, op) {
 }
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
-const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
+const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains' };
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 function sceneCheck(s, scene) {
     if (!featureOn(scene)) throw new Error('That is not open yet.');            // (switched off while it is built: js/data/features.js)
@@ -1855,6 +1856,46 @@ function run(s, op, ctx) {
             if (CARDS[r.id].kind === 'treasure') made.by = profileOf(s).name;          // (a treasure keeps who found it, as at the Lake)
             s.serials = giver.counters;
             return { kind: op.kind, tier: r.tier, cards: addCards(s, [made], ctx.now) };
+        }
+        // The mine (js/game/mine.js): the hits the server counted on the shared rock (`done`: [[cell, n]], each n what was
+        // used of the lamp), and the cells that gave way that this player hit (`claims`: [[day, cell, n, broke]], from the
+        // server). A cell's finds are taken once; the player gets them if they broke it or gave enough of its hits.
+        case 'mineHit': {
+            sceneCheck(s, 'mountains');
+            const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0)) : cleanHits(op.hits || []);
+            if (!done) throw new Error('That is not a way to dig.');
+            const used = done.reduce((a, [, n]) => a + n, 0);
+            const lamp = lampNow(s.mining, ctx.now);
+            if (used > lamp.n) throw new Error('Your lamp is out: it fills again by itself.');
+            const was = miningInfo(s.mining.xp).level;
+            s.mining.lamp = { n: lamp.n - used, at: lamp.at };
+            s.mining.hits += used;
+            let xp = used * T.mining.xpHit;
+            const finds = [];
+            for (const c of Array.isArray(op.claims) ? op.claims : []) {
+                const [day, cell, n, broke] = Array.isArray(c) ? c : [];
+                if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n)) continue;
+                const kind = mineLayout(day).kinds[cell];
+                if (!isRock(kind)) continue;
+                const got = s.mining.got[day] || (s.mining.got[day] = []);
+                if (got.includes(cell)) continue;
+                got.push(cell);
+                if (!earns(kind, n, !!broke)) continue;
+                const r = rollFinds(s.seed, day, cell, kind);
+                s.coins += r.coins;
+                for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
+                const cards = mintIds(s, r.cards, null, ['mine', day, cell], ctx.now);
+                s.mining.cells++;
+                s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
+                xp += T.mining.xp[kind] || 0;
+                finds.push({ day, cell, kind, cards, coins: r.coins, packs: r.packs });
+            }
+            // (only the last mines' cells are kept: an older one's finds can no longer be claimed)
+            const days = Object.keys(s.mining.got).sort().reverse();
+            for (const d of days.slice(T.mining.keepDays)) delete s.mining.got[d];
+            s.mining.xp += xp;
+            const now = miningInfo(s.mining.xp);
+            return { used, done, lamp: s.mining.lamp.n, xp, finds, level: now.level, levelUp: now.level > was };
         }
         // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
         case 'openGeode': {

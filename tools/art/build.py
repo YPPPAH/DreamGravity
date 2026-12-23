@@ -469,6 +469,8 @@ def main():
     stream = river.build(ROOT, SHEETS)                 # the River: its pictures and js/data/river.js
     import mountains
     hill = mountains.build(ROOT, SHEETS)               # the Mountains: its pictures and js/data/mountains.js
+    import mine
+    pit = mine.build(ROOT, SHEETS)                     # the mine under them: its floor, the rock's pieces and js/data/mine.js
     import gear
     gear.main()                                        # the fishing shop's bait and rods, drawn as cards: assets/art/gear-*.png
     import merchants

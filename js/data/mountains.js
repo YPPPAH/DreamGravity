@@ -124,7 +124,7 @@ export const MOUNTAINS = {
             "front": "front",
             "tile": "tile",
             "places": {
-                "mine": {"name": "Mine", "sprite": "entrance", "at": [241, 99], "size": [62, 62], "base": 160, "spot": [272, 168], "face": "up", "label": [272, 98], "soon": true},
+                "mine": {"name": "Mine", "sprite": "entrance", "at": [241, 99], "size": [62, 62], "base": 160, "spot": [272, 168], "face": "up", "label": [272, 98], "to": "mine"},
                 "toolshed": {"name": "Tool shed", "sprite": "toolshed", "at": [132, 206], "size": [52, 46], "base": 251, "spot": [158, 262], "face": "up", "label": [158, 205], "soon": true},
                 "picks": {"name": "Mining level", "sprite": "picks", "at": [330, 201], "size": [26, 27], "base": 227, "spot": [342, 236], "face": "up", "label": [343, 200], "soon": true},
                 "minelog": {"name": "Mine log", "sprite": "minelog", "at": [187, 172], "size": [32, 38], "base": 209, "spot": [203, 218], "face": "up", "label": [203, 171], "soon": true},
@@ -311,7 +311,7 @@ export const MOUNTAINS = {
             "front": "front-winter",
             "tile": "tile-winter",
             "places": {
-                "mine": {"name": "Mine", "sprite": "entrance-winter", "at": [241, 99], "size": [62, 62], "base": 160, "spot": [272, 168], "face": "up", "label": [272, 98], "soon": true},
+                "mine": {"name": "Mine", "sprite": "entrance-winter", "at": [241, 99], "size": [62, 62], "base": 160, "spot": [272, 168], "face": "up", "label": [272, 98], "to": "mine"},
                 "toolshed": {"name": "Tool shed", "sprite": "toolshed-winter", "at": [132, 206], "size": [52, 46], "base": 251, "spot": [158, 262], "face": "up", "label": [158, 205], "soon": true},
                 "picks": {"name": "Mining level", "sprite": "picks-winter", "at": [330, 201], "size": [26, 27], "base": 227, "spot": [342, 236], "face": "up", "label": [343, 200], "soon": true},
                 "minelog": {"name": "Mine log", "sprite": "minelog-winter", "at": [187, 172], "size": [32, 38], "base": 209, "spot": [203, 218], "face": "up", "label": [203, 171], "soon": true},
