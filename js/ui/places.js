@@ -89,7 +89,7 @@ export const PLACES = {
     smelter: { title: 'Smelter', screen: smelterScreen },
     toolshed: { title: 'Tool shed', screen: toolshedScreen },
     orders: { title: 'Order board', screen: ordersScreen },
-    cart: { title: 'Scrap cart', screen: cartScreen },
+    cart: { title: 'Cart', screen: cartScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
     mail: { title: 'Mailbox', screen: mailScreen },

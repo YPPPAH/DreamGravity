@@ -392,8 +392,10 @@ def shore_land():
 # trees, peaks, sand and sea go on over the edge.
 RIVER_E = [(66, 14), (65, 24), (62, 33), (59, 43), (57, 53), (55, 63), (56, 73), (54, 83), (51, 92), (49, 102), (48, 112), (48, 128)]
 BRIDGE_E = (49, 98)
-# (none stands behind the Mountains place, east x 0-56: there its own peak is the range's front, in a gap of it)
 MOUNTS = ((96, 20, 30, 20), (72, 26, 30, 26), (104, 30, 26, 22), (88, 36, 22, 18))
+# two more stand behind the Mountains place (east x 0-56), their feet hidden by its shoulders: its peak is the
+# range's front, these rise behind it on either side (clear of the near land's hills, the woods and the river)
+BEHIND = ((14, 32, 24, 23), (48, 31, 20, 21))
 EAST_WAYS = (
     [(-3, 94), (6, 95), (14, 98), (20, 101)],                         # the lane, on from the neighborhood
     [(14, 98), (17, 90), (20, 82), (23, 72), (26, 63), (27, 55), (24, 48)],   # and up over the meadow to the mine's mouth
@@ -477,8 +479,9 @@ def east_land():
         if cx + w / 2 + 1 >= W:
             peak(g, cx - W, foot, w, h, i * 5 + 2)
     # the mountains, the far ones first (the river comes out from among them)
-    for i, (cx, foot, w, h) in enumerate(sorted(MOUNTS, key=lambda m: m[1])):
-        mount(g, cx, foot, w, h, i * 7 + 3)
+    ranges = [(m, i * 7 + 3) for i, m in enumerate(sorted(MOUNTS, key=lambda m: m[1]))] + [(m, 40 + i * 7) for i, m in enumerate(BEHIND)]
+    for (cx, foot, w, h), seed in sorted(ranges, key=lambda r: r[0][1]):
+        mount(g, cx, foot, w, h, seed)
     for i, (x, y, r) in enumerate(((86, 90, 4.2), (108, 96, 4.4), (7, 88, 4.2), (36, 86, 4.0))):
         stand(g, tree(140 + i * 7, r), x, y)
     stand(g, shrub(4), 44, 90)

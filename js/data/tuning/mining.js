@@ -82,10 +82,10 @@ export const mining = {
     // rock within `r` cells (a round blast) of the rock it is put on gives way at once, its finds the thrower's.
     // `most`: things put down in a day's mine, by everybody (rails, supports and lanterns: a blast leaves nothing).
     kit: {
-        support: { needs: { wood_log: 3, cobblestone: 8, copper_ingot: 1 }, makes: 1, r: 4, times: 2 },
-        lantern: { needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
-        rail: { needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
-        dynamite: { needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
+        support: { rarity: 'uncommon', needs: { wood_log: 3, cobblestone: 8, copper_ingot: 1 }, makes: 1, r: 4, times: 2 },
+        lantern: { rarity: 'uncommon', needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
+        rail: { rarity: 'common', needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
+        dynamite: { rarity: 'rare', needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
     },
     kitMost: 99, thingsMost: 3000,
     // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,

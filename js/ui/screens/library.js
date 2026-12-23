@@ -399,11 +399,11 @@ function miningTab() {
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, 'Makes'), h('th', null, 'Of'), h('th', null, 'Does'))),
                 h('tbody', null, KIT_KINDS.map((k) => h('tr', null, h('td', null, `${M.kit[k].makes > 1 ? `${M.kit[k].makes} ` : ''}${KIT_NAMES[k]}`), h('td', null, needsWords(M.kit[k].needs)), h('td', null, kitSays(k))))))),
-        part('The order board and the scrap cart',
+        part('The order board and the cart',
             h('ul', { class: 'facts' },
                 fact(big(`${M.orders.count} orders`), 'a day, sized by your Mining level · one free reroll a day, then', big(`${num(M.orders.reroll)} coins`)),
                 fact('An order pays', big(`${M.orders.coinsPct}%`), 'of what it takes is worth, and Mining XP · from level', big(String(M.orders.packFrom)), 'a pack now and then'),
-                fact('The scrap cart buys any material for', big(`${M.scrapPct}%`), 'of its worth'))),
+                fact('The cart buys any material for', big(`${M.scrapPct}%`), 'of its worth'))),
     ];
 }
 const needsWords = (needs) => Object.entries(needs).map(([id, n]) => `${n} ${CARDS[id].name}`).join(', ');

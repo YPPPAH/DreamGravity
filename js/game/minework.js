@@ -61,6 +61,13 @@ export function litAt(things, cell) {
 /** Whether a thing can be put down at a cell: floor reached from the way in, not the way out, nothing there yet. */
 export const canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell)[1] < ROWS - 1 && !things.has(cell);
 /** The cells a stick of dynamite on rock `cell` breaks: the rock round it not given way (never the border). */
+/** How many cells dynamite reaches (rock or not): the round of its radius. */
+export function blastSize() {
+    const r = M().kit.dynamite.r, f = Math.floor(r);
+    let n = 0;
+    for (let y = -f; y <= f; y++) for (let x = -f; x <= f; x++) if (x * x + y * y <= r * r) n++;
+    return n;
+}
 export function blastCells(lay, hits, cell) {
     const r = M().kit.dynamite.r;
     const [x, y] = cellXY(cell);

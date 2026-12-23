@@ -2,7 +2,7 @@
 // Lake (js/data/lake.js): `dir`, `view` (the view follows the character), and `seasons`, each with its own
 // ground, top layer, tile, places and props. The places: `mine` (the mine's entrance), `toolshed` (supplies),
 // `picks` (the Mining level), `minelog` (the Mine log board), `mineboard` (the leaderboard), `smelter` (the stone
-// furnace), `orders` (the Order board), `cart` (the mole's Scrap cart), `chest` and `map` (the way out, on the
+// furnace), `orders` (the Order board), `cart` (the mole's Cart), `chest` and `map` (the way out, on the
 // path at the bottom).
 //
 // Written by tools/art/build.py (tools/art/mountains.py), which also draws the pictures: change it there.
@@ -132,7 +132,7 @@ export const MOUNTAINS = {
                 "mineboard": {"name": "Leaderboard", "sprite": "mineboard", "at": [376, 222], "size": [28, 38], "base": 259, "spot": [390, 268], "face": "up", "label": [390, 221], "soon": true},
                 "smelter": {"name": "Smelter", "sprite": "smelter", "at": [358, 137], "size": [54, 59], "base": 195, "spot": [384, 206], "face": "up", "label": [385, 136]},
                 "orders": {"name": "Order board", "sprite": "orderboard", "at": [318, 251], "size": [42, 41], "base": 291, "spot": [339, 299], "face": "up", "label": [339, 250]},
-                "cart": {"name": "Scrap cart", "sprite": "scrapcart", "at": [176, 271], "size": [50, 37], "base": 307, "spot": [201, 315], "face": "up", "label": [201, 270]},
+                "cart": {"name": "Cart", "sprite": "scrapcart", "at": [176, 271], "size": [50, 37], "base": 307, "spot": [201, 315], "face": "up", "label": [201, 270]},
                 "chest": {"name": "Chest", "sprite": "chest", "at": [302, 306], "size": [28, 20], "base": 325, "spot": [316, 330], "face": "up", "label": [316, 305], "open": "chest-open"},
                 "map": {"name": "Way out", "sprite": "exitmat", "at": [260, 382], "size": [24, 12], "base": 382, "spot": [272, 386], "face": "down", "label": [272, 381]}
             },
@@ -319,7 +319,7 @@ export const MOUNTAINS = {
                 "mineboard": {"name": "Leaderboard", "sprite": "mineboard-winter", "at": [376, 222], "size": [28, 38], "base": 259, "spot": [390, 268], "face": "up", "label": [390, 221], "soon": true},
                 "smelter": {"name": "Smelter", "sprite": "smelter-winter", "at": [358, 137], "size": [54, 59], "base": 195, "spot": [384, 206], "face": "up", "label": [385, 136]},
                 "orders": {"name": "Order board", "sprite": "orderboard-winter", "at": [318, 251], "size": [42, 41], "base": 291, "spot": [339, 299], "face": "up", "label": [339, 250]},
-                "cart": {"name": "Scrap cart", "sprite": "scrapcart-winter", "at": [176, 271], "size": [50, 37], "base": 307, "spot": [201, 315], "face": "up", "label": [201, 270]},
+                "cart": {"name": "Cart", "sprite": "scrapcart-winter", "at": [176, 271], "size": [50, 37], "base": 307, "spot": [201, 315], "face": "up", "label": [201, 270]},
                 "chest": {"name": "Chest", "sprite": "chest-winter", "at": [302, 306], "size": [28, 20], "base": 325, "spot": [316, 330], "face": "up", "label": [316, 305], "open": "chest-open-winter"},
                 "map": {"name": "Way out", "sprite": "exitmat-winter", "at": [260, 382], "size": [24, 12], "base": 382, "spot": [272, 386], "face": "down", "label": [272, 381]}
             },

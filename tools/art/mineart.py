@@ -675,7 +675,7 @@ def orders_board(snow=False):
 
 def scrap_cart(snow=False):
     """The Scrap cart: the mole's old wooden hand cart on big spoked wheels, its shafts down on the grass, heaped
-    with scrap (stones, a broken pickaxe, a copper pan, a bent length of rail), SCRAP painted on its side by hand."""
+    with scrap (stones, a broken pickaxe, a copper pan, a bent length of rail), its side plain planks (no lettering)."""
     w, h = 50, 42
     im = Img(w, h)
     # the far wheel, its rim showing behind the near one
@@ -714,7 +714,7 @@ def scrap_cart(snow=False):
     paint(im, ell(29.3, 13.8, 2.8, 1.6), COPPER_D)
     paint(im, {(x, y) for x, y in pan if (x, y - 1) not in pan}, COPPER_L)
     im.put(27, 13, COPPER_L)
-    # the cart's bed: a box of planks, iron corners, SCRAP painted on its side
+    # the cart's bed: a box of planks, iron corners
     bed = rect(9, 20, 44, 30)
     for x, y in bed:
         c = WOOD if (y - 20) % 4 else WOOD_L
@@ -727,13 +727,18 @@ def scrap_cart(snow=False):
         paint(im, rect(x, 20, x + 1, 30), STEEL_D)
         im.put(x, 21, STEEL_L)
         im.put(x, 28, STEEL_L)
-    paint(im, rect(11, 21, 32, 28), blend(WOOD_D, WOOD, .5))       # a darker board, the letters painted pale on it
-    paint(im, rect(11, 21, 32, 21), WOOD)
-    paint(im, rect(11, 28, 32, 28), WOOD_DD)
-    x = 12
-    for i, ch in enumerate('SCRAP'):                          # a hand's letters: the A sits a pixel high
-        x = text(im, x, 22 - (1 if i == 3 else 0), ch, '#f4ead2')
-    im.put(14, 27, blend('#f4ead2', WOOD_D, .4))              # a drip of paint under the S
+    # plain planks, no lettering: staggered butt joints, a nail each side of a joint, a knot in the wood
+    for y0, y1, xs in ((21, 22, (25,)), (24, 26, (17, 34)), (28, 29, (23,))):
+        for jx in xs:
+            paint(im, rect(jx, y0, jx, y1), WOOD_DD)
+            im.put(jx + 1, y0, WOOD_L)
+            im.put(jx - 2, y0 + (1 if y1 - y0 > 1 else 0), STEEL_D)
+            im.put(jx + 2, y0 + (1 if y1 - y0 > 1 else 0), STEEL_D)
+    paint(im, {(29, 25), (30, 25)}, WOOD_D)                     # the knot, a darker ring with a pale eye
+    im.put(28, 25, blend(WOOD, WOOD_D, .5))
+    im.put(31, 25, blend(WOOD, WOOD_D, .5))
+    paint(im, rect(12, 25, 15, 25), blend(WOOD, WOOD_L, .5))      # a bit of grain
+    paint(im, rect(27, 21, 31, 21), blend(WOOD, WOOD_L, .5))
     # the near wheel: an iron tyre, a wooden felloe, eight spokes, a hub; dark under the cart through the spokes
     cx, cy = 35, 33
     rim, hole = ell(cx, cy, 7.6, 7.6), ell(cx, cy, 5.6, 5.6)

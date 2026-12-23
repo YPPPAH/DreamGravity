@@ -46,7 +46,7 @@ PLACES = (
     ('mineboard', 'Leaderboard', 'mineboard', (MID + 104, 222), (MID + 118, 268), 'up'),
     ('smelter', 'Smelter', 'smelter', (MID + 86, 136), (MID + 112, 206), 'up'),
     ('orders', 'Order board', 'orderboard', (MID + 46, 250), (MID + 67, 299), 'up'),
-    ('cart', 'Scrap cart', 'scrapcart', (MID - 96, 266), (MID - 71, 315), 'up'),
+    ('cart', 'Cart', 'scrapcart', (MID - 96, 266), (MID - 71, 315), 'up'),
     ('chest', 'Chest', 'chest', (MID + 30, 300), (MID + 44, 330), 'up'),
     ('map', 'Way out', 'exitmat', MAT_AT, (MID, H - 30), 'down'),
 )
@@ -477,7 +477,7 @@ HEADER = """\
 // Lake (js/data/lake.js): `dir`, `view` (the view follows the character), and `seasons`, each with its own
 // ground, top layer, tile, places and props. The places: `mine` (the mine's entrance), `toolshed` (supplies),
 // `picks` (the Mining level), `minelog` (the Mine log board), `mineboard` (the leaderboard), `smelter` (the stone
-// furnace), `orders` (the Order board), `cart` (the mole's Scrap cart), `chest` and `map` (the way out, on the
+// furnace), `orders` (the Order board), `cart` (the mole's Cart), `chest` and `map` (the way out, on the
 // path at the bottom).
 //
 // Written by tools/art/build.py (tools/art/mountains.py), which also draws the pictures: change it there.

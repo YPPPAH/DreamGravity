@@ -1987,7 +1987,7 @@ function run(s, op, ctx) {
             sceneCheck(s, 'mountains');
             const n = op.n ?? 1;
             const each = scrapPrice(op.id);
-            if (!each) throw new Error('The scrap cart takes only materials.');
+            if (!each) throw new Error('The cart takes only materials.');
             if (!Number.isInteger(n) || n < 1 || n > T.mining.scrapMost) throw new Error('That is not a number to sell.');
             if (heldOf(s, op.id) < n) throw new Error(`You have ${heldOf(s, op.id)} ${CARDS[op.id].name}.`);
             takeStack(s, op.id, n);

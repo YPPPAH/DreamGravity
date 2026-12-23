@@ -7,6 +7,7 @@ winter event's four goods drawn as cards too.
     baits  Sweetcorn (basic), Worms (common), Shrimp (uncommon), Golden Lure (rare), Silver Minnow (superior)
     rods   Wooden (common), Bamboo (uncommon), Carbon (rare), Golden (superior)
     event  Hot Cocoa (basic), Fury, Lucky Charm, Study Lamp (uncommon); the Gift Compass (event, a relic)
+    mine   Support, Lantern, Rail, Dynamite: the mine's supplies (mine_gear.py)
 
 The colours follow the rods at the pier's end (lake.py, RODS) and the bait icons (icons.py, bait-*).
 Drawn like the equipment cards (items.py): Sprites shaded from the upper left and outlined, on a backdrop.
@@ -1062,7 +1063,8 @@ def main():
     root = os.path.normpath(os.path.join(HERE, '..', '..'))
     pics = []
     import river_gear                               # (the River's: drawn in a file of their own)
-    every = {**CARDS, **river_gear.CARDS}
+    import mine_gear                                # (and the mine's)
+    every = {**CARDS, **river_gear.CARDS, **mine_gear.CARDS}
     for cid, fn in every.items():
         img = fn()
         if (img.w, img.h) != (48, 36) or not img.opaque():

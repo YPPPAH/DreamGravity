@@ -11,7 +11,9 @@ gravel bed, sleepers and iron rails. The mine is seen from above at a slant, on 
   the two sides they leave through (rail-ne joins the top side to the right side), and rail-x where two lines cross.
   The rails run 3-4 and 11-12 px in from a side, the sleepers every 4 px, so any two tiles meet;
 - blast-1 .. blast-4: 48 x 48 frames of the dynamite going off (flash, fire ball, smoke and stones, dust), its middle at
-  (24, 24): over the cell blown up and round it.
+  (24, 24): over the cell blown up and round it;
+- furnace-0 (cold), furnace-1..3 (burning, a flicker loop), furnace-hot (the moment something is smelted): the Smelter
+  window's big furnace, 120 x 104, drawn in furnace.py.
 
     python3 tools/art/minekit.py [sheet.png]     writes assets/mine/<name>.png (and a contact sheet, if asked)
 (mine.py's build writes them too, with the rest of the mine.)
@@ -495,6 +497,8 @@ def pictures():
         out[f'rail-{sides}.png'] = rail_bend(sides)
     for f in range(1, 5):
         out[f'blast-{f}.png'] = blast(f)
+    import furnace                                                 # (the Smelter window's furnace: a file of its own)
+    out.update(furnace.pictures())
     return out
 
 

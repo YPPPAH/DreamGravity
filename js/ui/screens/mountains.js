@@ -1,15 +1,15 @@
 // The Mountains' stands by the mine (the rules: js/game/minework.js): the smelter (ore, sand and clay into ingots, glass
-// and bricks), the tool shed (supplies for the mine), the order board (three orders a day) and the scrap cart (any
-// material, for a quarter of its worth). Each row reads as the River's campfire: what it takes (cards, held/needed),
-// the button, what it makes.
+// and bricks), the tool shed (supplies for the mine), the order board (three orders a day) and the cart (any
+// material, for a quarter of its worth). The cards read as everywhere else: held/needed on what a recipe takes (the
+// River's campfire), x held on a card, supplies drawn as cards (the fishing shop's bait), the cart as the shop's Sell tab.
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { heldOf } from '../../game/cards.js';
 import { miningInfo } from '../../game/mine.js';
-import { smeltPrice, kitPrice, affordable, kitOf, KIT_KINDS, KIT_NAMES, boardOrders, rerollCost, scrapPrice } from '../../game/minework.js';
+import { smeltPrice, kitPrice, affordable, kitOf, KIT_KINDS, KIT_NAMES, boardOrders, rerollCost, scrapPrice, blastSize } from '../../game/minework.js';
 import { dateKey } from '../platform.js';
-import { designEl } from '../card.js';
-import { h, button, icon, pix, num } from '../dom.js';
+import { designEl, cardEl, gearEl } from '../card.js';
+import { h, button, icon, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
 
 const M = () => T.mining;
@@ -33,53 +33,100 @@ function recipeRow(s, needs, can, one, all, made) {
         h('div', { class: 'cook-dish' }, made));
 }
 
-/** The smelter: each ingot (glass, brick) a row. */
+/** The smelter: the furnace in the middle, what goes in on its left and what comes out on its right; how many and
+ *  Smelt under it; the things it makes as cards below (one picked). Smelting: the cards go into the fire, it blazes, out
+ *  comes the stack. */
+let smeltPick = null;          // (the thing picked, kept while the game is open)
+let smeltN = 1;
+let smeltJust = null;          // { id, n, at }: just made (the card out of the fire pops once)
 export function smelterScreen(ui) {
     const s = ui.store.save;
-    return {
-        el: h('section', { class: 'screen mtn-smelter' },
-            h('p', { class: 'mtn-lead' }, 'Ore, sand and clay in, coal to burn. What comes out stacks like any material: the order board wants it, and so does the tool shed.'),
-            h('div', { class: 'cook-list' }, Object.keys(M().smelt).map((id) => {
-                const can = affordable(s, (n) => smeltPrice(id, n), M().smeltMost);
-                return recipeRow(s, smeltPrice(id).needs, can,
-                    ['Smelt', () => { ui.act({ type: 'smelt', item: id, n: 1 }); }],
-                    [`All (${can})`, () => { ui.act({ type: 'smelt', item: id, n: can }); }],
-                    thing(s, id, heldOf(s, id) ? `You have ${num(heldOf(s, id))}` : ''));
-            }))),
-    };
+    const ids = Object.keys(M().smelt);
+    const most = (id) => affordable(s, (n) => smeltPrice(id, n), M().smeltMost);
+    if (!ids.includes(smeltPick)) smeltPick = ids.find((id) => most(id) > 0) || ids[0];
+    const el = h('section', { class: 'screen mtn-smelter' });
+    let busy = false;
+    function draw() {
+        const id = smeltPick;
+        const can = most(id);
+        const n = Math.max(1, Math.min(smeltN, Math.max(can, 1)));
+        const needs = smeltPrice(id, n).needs;
+        const coal = heldOf(s, 'coal') > 0;
+        const fire = h('div', { class: `smelt-fire ${coal ? '' : 'is-cold'}`.trim(), role: 'img', 'aria-label': coal ? 'The furnace, burning' : 'The furnace, cold' });
+        const ins = h('div', { class: 'cook-needs smelt-in', style: { '--n': Object.keys(needs).length } }, Object.entries(needs).map(([nid, k]) => {
+            const have = heldOf(s, nid);
+            return h('div', { class: `cook-need ${have >= k ? 'is-ok' : ''}`.trim() }, thing(s, nid, `${num(have)}/${num(k)}`));
+        }));
+        const just = smeltJust && smeltJust.id === id && Date.now() - smeltJust.at < 2500 ? smeltJust : null;
+        smeltJust = null;
+        const out = h('div', { class: `cook-needs smelt-out ${just ? 'is-new' : ''}`.trim(), style: { '--n': 1 } }, h('div', { class: 'cook-need is-ok' }, thing(s, id, heldOf(s, id) ? `x${num(heldOf(s, id))}` : '')));
+        const step = (d) => { smeltN = Math.max(1, Math.min(M().smeltMost, n + d)); draw(); };
+        const go = async () => {
+            if (busy || !can) return;
+            busy = true;
+            el.classList.add('is-smelting');
+            fire.classList.add('is-hot');
+            await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650));
+            smeltJust = { id, n, at: Date.now() };
+            const res = await ui.act({ type: 'smelt', item: id, n });
+            busy = false;
+            el.classList.remove('is-smelting');
+            if (!res || res.error) { smeltJust = null; draw(); }
+        };
+        el.replaceChildren(
+            h('div', { class: 'smelt-forge' }, ins, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), fire, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), out),
+            h('div', { class: 'smelt-go' },
+                h('div', { class: 'smelt-n' },
+                    button('-', () => step(-1), { cls: 'smelt-step', disabled: n <= 1 }),
+                    h('b', { class: 'smelt-count' }, `x${n}`),
+                    button('+', () => step(1), { cls: 'smelt-step', disabled: n >= Math.max(can, 1) }),
+                    button(`Most (${num(can)})`, () => { smeltN = Math.max(can, 1); draw(); }, { disabled: can <= 1 || n === can })),
+                button('Smelt', go, { cls: 'btn--go btn--big', disabled: !can })),
+            h('div', { class: 'smelt-picks' }, ids.map((pid) => {
+                const card = thing(s, pid, heldOf(s, pid) ? `x${num(heldOf(s, pid))}` : '');
+                return h('button', { class: `smelt-pick ${pid === id ? 'is-on' : ''} ${most(pid) > 0 ? 'is-ok' : ''}`.trim(), type: 'button', 'aria-pressed': String(pid === id),
+                    onclick: () => { if (smeltPick !== pid) { smeltPick = pid; smeltN = 1; draw(); } } }, card);
+            })));
+    }
+    draw();
+    return { el };
 }
 
-/** What a supply does, in a line. */
+/** A supply as a card (as the fishing shop's bait): its picture, its rarity, what it does in two short lines. */
+export function kitLines(kind) {
+    const k = M().kit[kind];
+    return {
+        support: [`Hits x${k.times}`, `${k.r} cells round`],
+        lantern: [`Light ${k.r} cells`, `Shows rock ${k.see} off`],
+        rail: [`Walk x${k.speed}`, `${k.makes} a make`],
+        dynamite: [`Breaks ${blastSize()} rocks`, 'Its finds are yours'],
+    }[kind];
+}
+/** What a supply does, in a line (the wiki). */
 export function kitSays(kind) {
     const k = M().kit[kind];
     return {
-        support: `Hits on rock within ${k.r} cells count ×${k.times}, for everybody`,
+        support: `Hits on rock within ${k.r} cells count x${k.times}, for everybody`,
         lantern: `Lights ${k.r} cells, and shows the rock ${k.see} cells round it`,
-        rail: `Walk ×${k.speed} on them. ${k.makes} a make`,
+        rail: `Walk x${k.speed} on them. ${k.makes} a make`,
         dynamite: `Breaks the rock up to ${Math.floor(k.r)} cells round where it goes: its finds are yours`,
     }[kind];
 }
-/** A supply as a tile: its picture, name, what it does, how many are held. */
-export function kitEl(s, kind, note) {
-    return h('div', { class: 'mtn-kit' },
-        pix(`assets/mine/kit-${kind}.png`, KIT_NAMES[kind], 'mtn-kit-pic'),
-        h('b', null, KIT_NAMES[kind]),
-        h('span', { class: 'mtn-kit-says' }, kitSays(kind)),
-        h('span', { class: 'mtn-kit-n' }, note ?? `You have ${num(kitOf(s)[kind])}`));
-}
+export const kitCard = (s, kind, count) => gearEl({ id: kind, name: KIT_NAMES[kind], rarity: M().kit[kind].rarity, lines: kitLines(kind), count });
 
-/** The tool shed: each supply a row. They are put down in the mine (its bar at the bottom), gone when the mine is new. */
+/** The tool shed: each supply a row, as the River's campfire. They are put down in the mine (its bar at the bottom),
+ *  gone when the mine is new. */
 export function toolshedScreen(ui) {
     const s = ui.store.save;
     return {
         el: h('section', { class: 'screen mtn-shed' },
-            h('p', { class: 'mtn-lead' }, 'Supplies for the mine. Put them down from the bar in the mine: they help everybody digging today, and go with the mine at midnight (UTC).'),
             h('div', { class: 'cook-list' }, KIT_KINDS.map((kind) => {
                 const can = affordable(s, (n) => kitPrice(kind, n), M().kitMost);
+                const held = kitOf(s)[kind];
                 return recipeRow(s, kitPrice(kind).needs, can,
                     ['Make', () => { ui.act({ type: 'kitMake', kind, n: 1 }); }],
                     [`All (${can})`, () => { ui.act({ type: 'kitMake', kind, n: can }); }],
-                    kitEl(s, kind));
+                    kitCard(s, kind, held ? `x${num(held)}` : ''));
             }))),
     };
 }
@@ -109,26 +156,25 @@ export function ordersScreen(ui) {
     };
 }
 
-/** The scrap cart: every material held, dearest first, with what one fetches, Sell 1 and Sell all. */
+/** The cart: every material held, dearest first, as the fishing shop's Sell tab (a card, x held, Sell). */
 export function cartScreen(ui) {
     const s = ui.store.save;
     const ids = Object.keys(s.stacks || {}).filter((id) => s.stacks[id] > 0 && scrapPrice(id) > 0)
         .sort((a, b) => scrapPrice(b) - scrapPrice(a) || CARDS[a].name.localeCompare(CARDS[b].name));
-    const junk = ids.filter((id) => CARDS[id].rarity === 'junk');
-    const junkCoins = junk.reduce((a, id) => a + scrapPrice(id) * s.stacks[id], 0);
+    const most = (id) => Math.min(s.stacks[id], M().scrapMost);
+    const common = ids.filter((id) => CARDS[id].rarity === 'junk');
+    const commonCoins = common.reduce((a, id) => a + scrapPrice(id) * most(id), 0);
     return {
         el: h('section', { class: 'screen mtn-cart' },
-            h('p', { class: 'mtn-lead' }, `Any material, for a quarter of its Market worth. The order board and the Market pay better.`),
-            junk.length > 1 ? h('div', { class: 'mtn-cart-all' }, button(['Sell all Common for ', ...coins(junkCoins)], async () => {
-                for (const id of junk) await ui.act({ type: 'scrapSell', id, n: Math.min(M().scrapMost, s.stacks[id]) });
-            })) : null,
-            ids.length ? h('div', { class: 'mtn-cart-grid' }, ids.map((id) => {
-                const n = s.stacks[id];
-                return h('div', { class: 'mtn-cart-item' }, thing(s, id, `×${num(n)}`),
-                    h('span', { class: 'mtn-cart-each' }, coins(scrapPrice(id)), ' each'),
-                    h('div', { class: 'mtn-cart-go' },
-                        button('Sell 1', () => { ui.act({ type: 'scrapSell', id, n: 1 }); }),
-                        n > 1 ? button(['All ', ...coins(scrapPrice(id) * Math.min(n, M().scrapMost))], () => { ui.act({ type: 'scrapSell', id, n: Math.min(n, M().scrapMost) }); }, { cls: 'btn--go' }) : null));
-            })) : h('p', { class: 'none' }, 'You have no materials to sell.')),
+            ids.length ? [
+                common.length > 1 ? h('div', { class: 'row row--center' }, button(['Sell all Common', ...coins(commonCoins)], async () => {
+                    for (const id of common) await ui.act({ type: 'scrapSell', id, n: most(id) });
+                }, { cls: 'btn--go btn--big shop-sellall' })) : null,
+                h('div', { class: 'grid shop-grid' }, ids.map((id) => h('div', { class: 'shop-cell', data: { card: id } },
+                    h('div', { class: 'shop-item' }, cardEl({ id, n: 0, q: {}, xp: 0 }, { badge: `x${num(s.stacks[id])}` }),
+                        h('div', { class: 'shop-under' },
+                            button(['Sell 1', ...coins(scrapPrice(id))], () => { ui.act({ type: 'scrapSell', id, n: 1 }); }),
+                            s.stacks[id] > 1 ? button(['Sell', ...coins(scrapPrice(id) * most(id))], () => { ui.act({ type: 'scrapSell', id, n: most(id) }); }, { cls: 'btn--go' }) : null))))),
+            ] : h('p', { class: 'plain' }, 'No materials yet: dig some in the mine.')),
     };
 }
