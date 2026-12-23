@@ -17,6 +17,7 @@ import { CAVE } from '../data/cave.js';
 import { FOREST } from '../data/forest-scene.js';
 import { LAKE } from '../data/lake.js';
 import { RIVER } from '../data/river.js';
+import { MOUNTAINS } from '../data/mountains.js';
 import { isOpen } from '../game/player.js';
 import { riverOpen } from '../game/fishing.js';
 import { featureOn } from '../data/features.js';
@@ -57,7 +58,7 @@ const DEEP = {
     },
     props: CAVE.props.filter((p) => p.sprite !== 'sign' && p.sprite !== 'runes'),      // (no Daily Hunt circle: there is no hunt down here)
 };
-export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, deep: DEEP, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, museum: MUSEUM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER) }).map(([id, scene]) => [id, framed(scene)]));
+export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, deep: DEEP, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, museum: MUSEUM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER), mountains: dressed(MOUNTAINS) }).map(([id, scene]) => [id, framed(scene)]));
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 // (a room inside another, left straight from: comes out where its way in is; the Deep is inside the Cave)
 const INSIDE = { deep: 'cave' };

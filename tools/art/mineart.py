@@ -1,0 +1,457 @@
+"""The Mountains' things, each drawn on its own (tools/art/mountains.py sets them out): the old wooden mine
+entrance, the minecart on its rails, big rocks and boulders, the tool shed and the boards.
+
+Run on its own it lays them all out, big, on a sheet to look at:  python3 mineart.py <out.png>
+"""
+import math
+import sys
+
+from px import Img, blend, col, lcg, sheet, text
+from world import (D, GOLD, GOLD_D, GOLD_L, GRASS, GRASS_D, GRASS_L, LEAF, LEAF_D, LEAF_L, ROCK, ROCK_D, ROCK_DD, ROCK_L, STEEL,
+                   STEEL_D, STEEL_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, dither, edge, ell, outline, paint, poly, rect, shade)
+
+DARK, DARK_2, DARK_3 = '#07070f', '#110e1a', '#1f1826'          # the tunnel, from deep in to its lip
+FLOOR, FLOOR_D = '#4a3a2c', '#33271d'                            # the mine's trodden floor
+END, END_L, END_D = '#c99a5e', '#e3bf86', '#8a6236'              # a log's sawn end
+RUST, RUST_D = '#8a4a2a', '#5e2f1c'
+LAMP, LAMP_L = '#ffb43a', '#fff0a8'
+
+
+def log_v(im, x0, x1, y0, y1, seed=1, dark=0.0):
+    """An upright log (a post): lit on its left, its grain running down, a knot or two."""
+    rnd = lcg(seed)
+    base, lo, hi, dd = (blend(c, '#140c08', dark) for c in (WOOD, WOOD_D, WOOD_L, WOOD_DD))
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            c = base
+            if x == x0:
+                c = hi
+            elif x == x1:
+                c = dd
+            elif x == x1 - 1:
+                c = lo
+            im.put(x, y, c)
+    for gx in range(x0 + 1, x1 - 1):                       # the grain: broken lines down the log
+        y = y0 + int(next(rnd) * 4)
+        while y < y1:
+            n = 2 + int(next(rnd) * 5)
+            for i in range(n):
+                if y + i <= y1 and (gx - x0) % 2 == 1:
+                    im.put(gx, y + i, lo)
+            y += n + 2 + int(next(rnd) * 4)
+    for _ in range(2):                                     # knots
+        ky = y0 + 4 + int(next(rnd) * max(1, y1 - y0 - 8))
+        kx = x0 + 1 + int(next(rnd) * max(1, x1 - x0 - 2))
+        im.put(kx, ky, dd)
+        im.put(kx + 1, ky, lo)
+        im.put(kx, ky - 1, lo)
+
+
+def log_h(im, x0, x1, y0, y1, seed=2, ends=True):
+    """A lying log (a beam): lit on top, its grain along it, its two sawn ends showing their rings."""
+    rnd = lcg(seed)
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            c = WOOD
+            if y == y0:
+                c = WOOD_L
+            elif y == y1:
+                c = WOOD_DD
+            elif y == y1 - 1:
+                c = WOOD_D
+            im.put(x, y, c)
+    for gy in range(y0 + 2, y1 - 1, 2):
+        x = x0 + int(next(rnd) * 5)
+        while x < x1:
+            n = 3 + int(next(rnd) * 7)
+            for i in range(n):
+                if x + i <= x1:
+                    im.put(x + i, gy, WOOD_D)
+            x += n + 3 + int(next(rnd) * 5)
+    if ends:
+        h = y1 - y0 + 1
+        for ex in (x0, x1 - 3):
+            face = ell(ex + 2, y0 + h / 2, 2.2, h / 2)
+            paint(im, face, END)
+            paint(im, {(x, y) for x, y in face if (x - ex - 2) ** 2 / 2 + (y - y0 - h / 2) ** 2 / 2 < 1.4}, END_D)
+            paint(im, {(x, y) for x, y in face if y == y0}, END_L)
+
+
+def lantern_hung(im, x, y, chain=5):
+    """A lantern hanging from a hook: its chain, a little iron cap, a glowing glass."""
+    for i in range(chain):
+        im.put(x, y + i, STEEL_D if i % 2 else STEEL)
+    y += chain
+    paint(im, rect(x - 2, y, x + 2, y), STEEL_D)
+    paint(im, rect(x - 2, y + 1, x + 2, y + 5), LAMP)
+    paint(im, rect(x - 1, y + 2, x, y + 3), LAMP_L)
+    for yy in (y + 1, y + 5):
+        im.put(x - 2, yy, STEEL_D)
+        im.put(x + 2, yy, STEEL_D)
+    paint(im, rect(x - 1, y + 6, x + 1, y + 6), STEEL_D)
+
+
+def rails(im, top, bottom, left_top, right_top, left_bot, right_bot, sleeper=WOOD_D, every=4, dark=0.0):
+    """Two rails from (left_top, right_top) at `top` widening to (left_bot, right_bot) at `bottom`, on sleepers."""
+    for y in range(top, bottom + 1):
+        k = (y - top) / max(1, bottom - top)
+        lx = round(left_top + (left_bot - left_top) * k)
+        rx = round(right_top + (right_bot - right_top) * k)
+        if (y - top) % every == every - 1:
+            for x in range(lx - 2, rx + 3):
+                im.put(x, y, blend(sleeper, '#000000', dark))
+        for x, c in ((lx, STEEL_L), (lx + 1, STEEL_D), (rx, STEEL_L), (rx + 1, STEEL_D)):
+            im.put(x, y, blend(col(c)[:3] and c, '#000000', dark) if dark else c)
+
+
+def mine_entrance():
+    """The old wooden mine entrance: a tunnel into the mountain held up by a frame of logs (two posts, a beam across,
+    knee braces), a second frame deeper in, rails coming out of the dark, a lantern on a chain and the MINE board."""
+    w, h = 66, 62
+    im = Img(w, h)
+    # the hole in the rock, and the dark in it: deepest at the back, a little lighter near the lip
+    hole = rect(13, 14, w - 14, h - 1)
+    for x, y in hole:
+        dx = abs(x - w / 2) / 18
+        dy = (h - 1 - y) / 40
+        d = max(dx, 1 - dy * 1.4)
+        im.put(x, y, DARK if d < .45 else DARK_2 if d < .7 else DARK_3)
+    # the floor going in (trodden dirt), darker the deeper
+    for y in range(36, h):
+        k = (y - 36) / (h - 36)
+        span = 9 + k * 9
+        for x in range(round(w / 2 - span), round(w / 2 + span) + 1):
+            if (x, y) in hole:
+                im.put(x, y, blend(FLOOR_D, FLOOR, k) if (x + y) % 3 else blend(DARK_3, FLOOR_D, k))
+    # the frame deeper in: dim posts and beam
+    for x0 in (20, w - 24):
+        log_v(im, x0, x0 + 3, 23, 44, seed=x0, dark=.62)
+    log_h(im, 19, w - 20, 20, 23, seed=7, ends=False)
+    paint(im, rect(19, 20, w - 20, 23), None) if False else None
+    for x, y in rect(19, 20, w - 20, 23):
+        r, g, b, a = im.p[y][x]
+        im.p[y][x] = (int(r * .4), int(g * .36), int(b * .4), 255)
+    # rails out of the dark, on their sleepers
+    rails(im, 38, h - 1, w // 2 - 4, w // 2 + 3, w // 2 - 11, w // 2 + 10, every=4)
+    for y in range(38, 46):                                # (deep in, the rails fade into the dark)
+        for x in range(w // 2 - 8, w // 2 + 8):
+            r, g, b, a = im.p[y][x]
+            if a:
+                k = .35 + .65 * (y - 38) / 8
+                im.p[y][x] = (int(r * k), int(g * k), int(b * k), 255)
+    # the front frame: two posts, the beam across them, the braces in the corners
+    log_v(im, 8, 14, 13, h - 1, seed=3)
+    log_v(im, w - 15, w - 9, 13, h - 1, seed=5)
+    for i in range(8):                                     # knee braces, from the posts up to the beam
+        for t in range(3):
+            im.put(15 + i, 22 - i + t, WOOD if t == 1 else WOOD_L if t == 0 else WOOD_D)
+            im.put(w - 16 - i, 22 - i + t, WOOD if t == 1 else WOOD_L if t == 0 else WOOD_D)
+    log_h(im, 3, w - 4, 6, 13, seed=11)
+    for x in (16, w - 17):                                 # iron bands where the braces meet the beam
+        paint(im, rect(x - 1, 14, x + 1, 15), STEEL_D)
+    # the MINE board nailed on the beam, a little askew
+    board = poly([(21, 1), (w - 21, 2), (w - 21, 8), (21, 7)])
+    paint(im, board, '#d9b77a')
+    paint(im, {(x, y) for x, y in board if y >= 6 or (x, y + 1) not in board}, '#b08a52')
+    paint(im, {(x, y) for x, y in board if (x, y - 1) not in board}, '#ecd3a0')
+    text(im, w // 2 - 7, 2, 'MINE', '#4a2a16')
+    for x, y in ((22, 3), (w - 22, 4)):
+        im.put(x, y, STEEL_D)
+    # a lantern on a chain from the beam, at one side of the way in
+    lantern_hung(im, w - 22, 14, chain=4)
+    # stones at the posts' feet
+    for cx, cy, r in ((7, h - 3, 3.2), (11, h - 2, 2.4), (w - 7, h - 3, 3.0), (w - 12, h - 2, 2.2)):
+        st = ell(cx, cy, r, r * .75)
+        shade(im, st, ROCK, ROCK_L, ROCK_D)
+    return outline(im)
+
+
+def minecart(full=True):
+    """A minecart on its wheels, heaped with ore (copper, a little gold)."""
+    im = Img(26, 20)
+    body = poly([(2, 6), (24, 6), (22, 16), (4, 16)])
+    paint(im, body, RUST)
+    paint(im, {(x, y) for x, y in body if y >= 14}, RUST_D)
+    paint(im, rect(2, 6, 24, 7), STEEL_L)                  # its iron rim
+    paint(im, rect(3, 8, 23, 8), STEEL_D)
+    for x in (7, 13, 19):                                  # rivets and ribs
+        for y in range(9, 15):
+            im.put(x, y, RUST_D if y % 2 else '#a85e36')
+    for x in (4, 22):
+        paint(im, rect(x - 1, 9, x, 15), STEEL_D)
+    if full:
+        heap = ell(13, 6, 10.5, 4.2)
+        heap = {(x, y) for x, y in heap if y <= 6}
+        shade(im, heap, ROCK, ROCK_L, ROCK_D)
+        for x, y, c in ((7, 4, '#d9822b'), (8, 4, '#f0a24a'), (15, 3, '#d9822b'), (12, 5, GOLD_L), (18, 4, GOLD), (10, 3, '#d9822b'),
+                        (20, 5, '#d9822b'), (14, 5, ROCK_DD)):
+            im.put(x, y, c)
+    for cx in (7, 19):                                     # wheels
+        wheel = ell(cx, 17, 2.6, 2.6)
+        paint(im, wheel, STEEL_D)
+        im.put(cx, 17, STEEL_L)
+    return outline(im)
+
+
+def _stone(im, cx, cy, rx, ry, seed, flat_foot=True, moss=True, ore=None, lumps=11):
+    """One faceted stone into `im`: a lumpy outline, its faces lit from the top left in four tones, crisp ridges
+    between the faces, moss on its top, maybe a vein glinting in it. Returns its pixels."""
+    rnd = lcg(seed)
+    pts = []
+    for i in range(lumps):
+        a = math.pi * 2 * i / lumps
+        k = .84 + next(rnd) * .18
+        x, y = cx + math.cos(a) * rx * k, cy + math.sin(a) * ry * k
+        if flat_foot and math.sin(a) > .35:
+            y = min(cy + ry, y + ry * .25)
+        pts.append((x, y))
+    body = poly(pts)
+    if not body:
+        return body
+    sectors = 5 + int(next(rnd) * 3)
+    turn = next(rnd) * math.pi
+    offs = [(next(rnd) - .5) * .5 for _ in range(sectors)]
+    tones = (ROCK_L, blend(ROCK_L, ROCK, .55), ROCK, ROCK_D, ROCK_DD)
+    face = {}
+    for x, y in body:
+        nx, ny = (x + .5 - cx) / rx, (y + .5 - cy) / ry
+        r = min(1, math.hypot(nx, ny))
+        sec = int(((math.atan2(ny, nx) + turn) % (2 * math.pi)) / (2 * math.pi) * sectors) if r > .38 else -1
+        face[(x, y)] = sec
+        v = .5 + nx * .55 + ny * .7 + (offs[sec] if sec >= 0 else -.25) * r
+        im.put(x, y, tones[max(0, min(4, int(v * 2.2 + 1.2)))])
+    for (x, y), sec in face.items():                     # ridges: where two faces meet, a light line on the lit side
+        if (x + 1, y) in face and face[(x + 1, y)] != sec or (x, y + 1) in face and face[(x, y + 1)] != sec:
+            r, g, b, _ = im.p[y][x]
+            im.put(x, y, blend('#%02x%02x%02x' % (r, g, b), ROCK_L if (x - cx) + (y - cy) < 0 else ROCK_DD, .5))
+    top = min(y for _, y in body)
+    bottom = max(y for _, y in body)
+    for x, y in body:                                    # the foot stands in its own shade
+        if bottom - y < 2 and (x, y + 1) not in body:
+            im.put(x, y, ROCK_DD)
+    if ore:
+        c, cl = ore
+        x0, y0 = int(cx - rx * .3 + next(rnd) * rx * .3), int(cy - ry * .1)
+        for i in range(7):
+            p = (x0 + i, y0 + (i * 2) // 3)
+            if p in body:
+                im.put(*p, c)
+                if i % 2 == 0 and (p[0], p[1] - 1) in body:
+                    im.put(p[0], p[1] - 1, cl)
+    if moss:
+        for x, y in body:
+            lim = 2 + ((x * 7 + seed) % 3)
+            if y - top < lim + 1 and x < cx + rx * .45 and (x, y - lim) not in body:
+                im.put(x, y, LEAF if (x + y) % 3 else LEAF_D)
+        for x, y in body:
+            if (x, y - 1) not in body and x < cx + rx * .45:
+                im.put(x, y, LEAF_L)
+    return body
+
+
+def boulder(seed=1, w=30, h=22, moss=True, ore=None):
+    """A big rock, faceted, lit from the top left."""
+    im = Img(w + 2, h + 2)
+    _stone(im, (w + 2) / 2, (h + 2) / 2, w / 2, h / 2, seed, moss=moss, ore=ore)
+    return outline(im)
+
+
+def rock_cluster(seed=1, w=60, h=40, moss=True):
+    """A heap of big rocks leant together: a tall one at the back, smaller ones round its foot."""
+    rnd = lcg(seed + 50)
+    im = Img(w + 2, h + 2)
+    parts = [(w * .5, h * .42, w * .27, h * .4), (w * .25, h * .62, w * .2, h * .3), (w * .74, h * .64, w * .22, h * .3),
+             (w * .5 + (next(rnd) - .5) * 6, h * .8, w * .16, h * .18)]
+    for i, (cx, cy, rx, ry) in enumerate(parts):
+        b = _stone(im, cx + 1, cy + 1, rx, ry, seed * 7 + i, moss=moss and i < 3)
+        sub = Img(w + 2, h + 2)
+        for x, y in b:                                   # each stone outlined against the ones behind it
+            sub.p[y][x] = im.p[y][x]
+        outline(sub)
+        for y in range(h + 2):
+            for x in range(w + 2):
+                if sub.p[y][x][3] and (x, y) not in b:
+                    im.p[y][x] = sub.p[y][x]
+    return outline(im)
+
+
+def standing_stone(seed=1, w=16, h=34):
+    """A tall upright crag: narrow, faceted, a little moss at its top."""
+    im = Img(w + 2, h + 2)
+    _stone(im, (w + 2) / 2, (h + 2) / 2, w / 2, h / 2, seed, lumps=9)
+    return outline(im)
+
+
+def scree(seed=1):
+    """A little heap of broken stones, for the foot of the cliff and the rocks."""
+    rnd = lcg(seed)
+    im = Img(20, 10)
+    for _ in range(8):
+        cx, cy = 3 + next(rnd) * 14, 4 + next(rnd) * 4
+        r = 1.6 + next(rnd) * 1.8
+        st = ell(cx, cy, r, r * .8)
+        shade(im, st, ROCK, ROCK_L, ROCK_D)
+    return outline(im)
+
+
+ORE = {'copper': ('#d9822b', '#f0a24a'), 'gold': (GOLD, GOLD_L), 'gem': ('#5ec8e8', '#c8f4ff'), 'ruby': ('#d8262e', '#ff8a8a'),
+       'coal': ('#2a2630', '#5a5468'), 'iron': ('#b0705a', '#d8a08a')}
+PAGE, PAGE_D, INK = '#f4ead2', '#cdbf9c', '#5a4a3a'
+
+
+PICK = ("..aSSSa..",
+        ".aS.w.Sa.",
+        "a...w...a",
+        "a...w...a",
+        "....h....",
+        "....w....",
+        "....w....",
+        "....h....",
+        "....w....",
+        "....w....",
+        "....d....")
+
+
+def pickaxe(im, x, y, flip=False, head=STEEL, handle=WOOD_L):
+    """A pickaxe standing up, its foot at (x, y): a curved iron head over a long handle."""
+    hi = blend(head, '#ffffff', .45)
+    lo = blend(head, '#000000', .35)
+    cols = {'S': hi, 'a': lo, 'w': handle, 'h': WOOD, 'd': WOOD_D}
+    top = y - len(PICK) + 1
+    for j, row in enumerate(PICK):
+        for i, ch in enumerate(row):
+            if ch in cols:
+                im.put(x - 4 + i, top + j, cols[ch])
+    im.put(x, top, head)                                    # the eye the handle goes through
+    im.put(x - 1, top, hi)
+
+
+def shovel(im, x, y):
+    for i in range(10):
+        im.put(x, y - i, WOOD_L if i % 3 else WOOD)
+    paint(im, rect(x - 2, y - 14, x + 2, y - 10), STEEL)
+    paint(im, rect(x - 2, y - 14, x - 1, y - 11), STEEL_L)
+    im.put(x, y - 15, STEEL_D)
+    paint(im, rect(x - 2, y + 1 - 0, x + 2, y + 1) & set(), STEEL)
+
+
+def ore_lump(im, cx, cy, kind, r=2.2):
+    c, cl = ORE[kind]
+    st = ell(cx, cy, r, r * .8)
+    shade(im, st, ROCK, ROCK_L, ROCK_D)
+    im.put(int(cx), int(cy), c)
+    im.put(int(cx) - 1, int(cy) - 1 if r > 2 else int(cy), cl)
+    if r > 2.4:
+        im.put(int(cx) + 1, int(cy), c)
+
+
+def toolshed(snow=False):
+    """The tool shed: an open-fronted lean-to of planks with a sloping roof, pickaxes and shovels hung on its back
+    wall, a grindstone at its side, a crate of ore at its front and a board with a crossed pick over it."""
+    im = Img(52, 48)
+    # the back wall of planks, in its shade
+    wall = rect(4, 13, 47, 37)
+    paint(im, wall, WOOD_D)
+    for x in range(6, 47, 5):
+        paint(im, rect(x, 13, x, 37), WOOD_DD)
+    paint(im, rect(4, 13, 47, 15), WOOD_DD)
+    # tools hung on the wall
+    for i, x in enumerate((11, 20, 33, 41)):
+        pickaxe(im, x, 31, head=(STEEL, '#c08a4a', STEEL, '#8fd3e6')[i])
+    shovel(im, 26, 32)
+    # the posts at its front corners and the roof sloping down to the front
+    for x in (2, 47):
+        paint(im, rect(x, 10, x + 2, 44), WOOD)
+        paint(im, rect(x, 10, x, 44), WOOD_L)
+        paint(im, rect(x + 2, 10, x + 2, 44), WOOD_DD)
+    roof = poly([(0, 6), (52, 6), (52, 13), (0, 13)])
+    for x, y in roof:
+        im.put(x, y, WOOD_L if (x // 6) % 2 == 0 else WOOD)
+    for x in range(0, 52, 6):
+        paint(im, rect(x, 6, x, 13), WOOD_D)
+    paint(im, rect(0, 13, 51, 13), WOOD_DD)
+    paint(im, rect(0, 5, 51, 5), WOOD_DD)
+    # the board over the roof: a crossed pick and shovel
+    sign = rect(17, 0, 34, 6)
+    shade(im, sign, '#e3bf86', '#f2d8a8', '#b08a52')
+    im.line(20, 5, 31, 1, STEEL_D)
+    im.line(20, 1, 31, 5, WOOD_D)
+    paint(im, {(29, 0), (30, 1), (31, 2), (32, 1)} & sign, STEEL)
+    # the counter at the front: a plank bench with an anvil-ish block, ore samples
+    bench = rect(6, 34, 45, 44)
+    shade(im, bench, WOOD, WOOD_L, WOOD_DD)
+    for x in (16, 26, 36):
+        paint(im, rect(x, 37, x, 44), WOOD_D)
+    paint(im, rect(6, 34, 45, 34), WOOD_L)
+    for cx, kind in ((11, 'copper'), (15, 'iron'), (40, 'gold')):
+        ore_lump(im, cx, 32.5, kind, 2.0)
+    anvil = rect(23, 29, 32, 31) | rect(26, 32, 29, 33) | rect(21, 29, 22, 30)
+    shade(im, anvil, STEEL, STEEL_L, STEEL_D)
+    out = outline(im)
+    return _snowy(out, snow)
+
+
+def _snowy(im, snow):
+    if not snow:
+        return im
+    import winter
+    return winter.snowy(im, 2)
+
+
+def picks_crate(snow=False):
+    """The Mining level: a crate full of ore with three pickaxes standing in it, a lamp hung on one, a pile of
+    stones at its side."""
+    im = Img(28, 32)
+    for (x, y, head) in ((7, 19, '#c08a4a'), (13, 17, STEEL), (19, 20, '#8fd3e6')):
+        pickaxe(im, x, y, head=head)
+    crate = rect(4, 18, 22, 30)
+    shade(im, crate, WOOD, WOOD_L, WOOD_DD)
+    paint(im, rect(4, 18, 22, 18), WOOD_DD)
+    for y in (22, 26):
+        paint(im, rect(4, y, 22, y), WOOD_D)
+    im.line(5, 29, 21, 19, WOOD_D)
+    for cx, kind in ((8, 'copper'), (12, 'coal'), (17, 'gold')):
+        ore_lump(im, cx, 18, kind, 2.4)
+    for cx, cy, kind in ((24, 28, 'gem'), (25.5, 30, 'copper')):
+        ore_lump(im, cx, cy, kind, 2.0)
+    lantern_hung(im, 21, 6, chain=2)
+    out = outline(im)
+    return _snowy(out, snow)
+
+
+def minelog(snow=False):
+    """The Mine log: a notice board under a little roof, what was found pinned to it, a pickaxe over the peak."""
+    im = Img(34, 38)
+    for x in (5, 27):
+        paint(im, rect(x, 10, x + 1, 35), WOOD)
+        paint(im, rect(x, 10, x, 35), WOOD_L)
+    paint(im, rect(4, 35, 7, 36) | rect(26, 35, 29, 36), WOOD_D)
+    roof = poly([(1, 11), (17, 4), (33, 11)])
+    shade(im, roof, WOOD, WOOD_L, WOOD_D)
+    paint(im, rect(2, 11, 31, 11), WOOD_DD)
+    paint(im, rect(4, 13, 29, 29), WOOD_DD)
+    paint(im, rect(5, 14, 28, 28), '#c9a56f')
+    for (a, b, c, d), tone in (((6, 15, 16, 22), PAGE), ((18, 15, 27, 20), '#e8f2ff'), ((18, 22, 26, 27), PAGE), ((7, 24, 15, 27), '#ffe9b0')):
+        paint(im, rect(a, b, c, d), tone)
+        paint(im, rect(a, d, c, d), PAGE_D)
+        im.put((a + c) // 2, b, '#e0483a')
+    ore_lump(im, 11, 18.5, 'gem', 2.6)                     # a gem drawn on the biggest paper
+    for y in (17, 19):
+        paint(im, rect(19, y, 26 - (y % 3), y), INK)
+    for y in (24, 26):
+        paint(im, rect(19, y, 25 - (y % 2), y), INK)
+    paint(im, rect(8, 25, 14, 25), INK)
+    pick = Img(34, 38)
+    pickaxe(pick, 17, 10, head=STEEL)
+    for y in range(0, 5):
+        for x in range(34):
+            if pick.p[y][x][3]:
+                im.p[y][x] = pick.p[y][x]
+    out = outline(im)
+    return _snowy(out, snow)
+
+
+if __name__ == '__main__':
+    items = [mine_entrance(), minecart(), minecart(False), boulder(1), boulder(2, 40, 28), boulder(3, 22, 16, ore=('#d9822b', '#f0a24a')),
+             boulder(4, 34, 24, moss=False, ore=('#5ec8e8', '#c8f4ff')), scree(1), scree(2), rock_cluster(1), rock_cluster(2, 48, 34), standing_stone(1), toolshed(), picks_crate(), minelog(), toolshed(True), picks_crate(True), minelog(True)]
+    sheet(items, 6, pad=6, bg=GRASS, labels=['entrance', 'cart', 'cart-empty', 'boulder', 'big', 'copper', 'gem', 'scree', 'scree', 'cluster', 'cluster2', 'crag', 'shed', 'level', 'log', 'shed-w', 'level-w', 'log-w']).save(sys.argv[1], 5)

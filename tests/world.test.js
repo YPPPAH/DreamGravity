@@ -160,7 +160,7 @@ test('the world map: nine places on the land, the Forest to the west with the lu
     // the first five where they always were
     // (all 64 to the right of where they were before the shore was added at the left, for the beach)
     assert.deepEqual(['outpost', 'lake', 'plaza', 'neighborhood', 'forest'].map((id) => M.places[id].at), [[153, 19], [235, 17], [179, 78], [251, 71], [74, 57]]);
-    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest', 'river'], 'the places that can be gone to');
+    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest', 'mountains', 'river'], 'the places that can be gone to');
     const list = Object.entries(M.places);
     // the Forest is in the woods west of the rest, and the beach on the shore beyond it, well apart from it
     const westOf = (a, b, gap = 0) => M.places[a].at[0] + M.places[a].size[0] + gap <= M.places[b].at[0];

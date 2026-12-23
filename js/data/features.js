@@ -10,6 +10,7 @@
 //
 // Example, while the Mountains are built:   mountains: false,
 export const FEATURES = {
+    mountains: false,            // the mining update (branch mountain): step 1, the Mountains map
 };
 
 /** Whether a feature (a scene or a place, by id) is open to players: anything not switched off here, nor by the owner for a while (below), is. */
