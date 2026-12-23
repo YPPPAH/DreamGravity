@@ -11,7 +11,6 @@ import { art, empty, esc, few, num, packPic, shortDay } from './view.js';
 const pctOf = (n) => `${few(n * 100)}%`;
 const name = (id) => esc(CARDS[id]?.name || id);
 const needsText = (needs) => Object.entries(needs).map(([id, n]) => `<span class="lab">${art(id)}${num(n)} ${name(id)}</span>`).join(' ');
-const needsShort = (needs) => Object.entries(needs).map(([id, n]) => `${num(n)} ${name(id)}`).join(', ');
 
 /** A day of the mine (stats_read `mine`: [key, broken 'cell,cell', hits, players, things]) worked out against its layout. */
 function dayOf([key, brokenText, hits, players, things]) {
@@ -89,7 +88,7 @@ export function ordersPart() {
     const packs = Object.entries(O.pack).map(([p, pct]) => `${packPic(p)} ${esc(T.packs[p]?.name || p)} ${pct}%`).join(', ');
     return `<p>Three orders a day for each player, drawn from these by their Mining level (kept for the day). Each need grows by ${few(O.grow * 100)}% a level. An order pays ${O.coinsPct}% of what it takes is worth at the Market (the scrap cart pays ${T.mining.scrapPct}%), Mining XP ${O.xpPct}% of it, and from Mining level ${O.packFrom} a pack now and then (${packs}). The first reroll of a day is free, then ${num(O.reroll)} coins.</p>
     <div style="overflow-x:auto"><table><thead><tr><th>Order</th><th>From level</th>${LEVELS.map((l) => `<th>At level ${l}</th>`).join('')}</tr></thead><tbody>${O.list.map((o) =>
-        `<tr><td><b>${esc(o.name)}</b></td><td>${o.from}</td>${LEVELS.map((l) => { const x = orderAt(o.id, l); return `<td>${l < o.from ? '–' : `${needsShort(x.needs)}<br><small>${num(x.coins)} coins · ${num(x.xp)} XP</small>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+        `<tr><td><b>${esc(o.name)}</b></td><td>${o.from}</td>${LEVELS.map((l) => { const x = orderAt(o.id, l); return `<td>${l < o.from ? '–' : `${Object.entries(x.needs).map(([id, n]) => `${num(n)} ${name(id)}`).join("<br>")}<br><small>${num(x.coins)} coins · ${num(x.xp)} XP</small>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export function scrapPart() {
