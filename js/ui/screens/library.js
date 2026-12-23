@@ -17,6 +17,8 @@ import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fis
 import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
 import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
+import { featureOn } from '../../data/features.js';
+import { miningInfo, ROCK_KINDS } from '../../game/mine.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -346,13 +348,56 @@ function foragingTab() {
     ];
 }
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
+// ------------------------------------------------------------------ mining
+const ROCK_NAMES = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems',
+    geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals' };
+const DEPTHS = ['Near the way in', 'Halfway', 'Far in'];
+/** What a rock gives, in words: each thing and in how many breaks of a hundred. */
+function lootText(kind) {
+    const M = T.mining;
+    return M.loot[kind].map(([id, pct, n], i, all) => {
+        if (i && all[i - 1][0] === id) return `a second ${pct}%`;          // (the same again: one more, now and then)
+        const what = id === 'coins' ? `${num(n[0])}-${num(n[1])} coins` : id.startsWith('pack:') ? packName(id.slice(5)) : id === 'gem' ? 'a gem' : CARDS[id]?.name || id;
+        return pct >= 100 ? what : `${what} ${pct}%`;
+    }).join(' · ');
+}
+
+function miningTab() {
+    const M = T.mining;
+    const ores = (band) => Object.entries(band.kinds).sort((a, b) => b[1] - a[1]).map(([k]) => ROCK_NAMES[k]).join(', ');
+    return [
+        part('The mine',
+            h('ul', { class: 'facts' },
+                fact('A new mine', big('every day'), '(midnight UTC) · the same for everybody'),
+                fact('Dug through', big('together'), '· a hit by anyone counts on a rock'),
+                fact('A rock broken: its finds to whoever broke it, and to everyone who gave it', big(`${Math.round(M.share * 100)}%`), 'of its hits'),
+                fact('Dig as long as you like · one swing every', big(`${M.hitMs / 1000} s`)),
+                fact('Hidden caves', big(`${M.caverns[0]}-${M.caverns[1]}`), 'a mine, with chests and crystals'),
+                fact('Finds not taken when the mine closes still come, for', big(`${M.keepDays} days`)))),
+        part('Ore, by how far in',
+            h('ul', { class: 'facts' },
+                ...M.ores.map((band, i) => fact(big(DEPTHS[i] || ''), ores(band))),
+                fact('Ore comes in pockets of', big(`${M.pockets.size[0]}-${M.pockets.size[1]}`), 'rocks: few near the way in'),
+                fact(big(num(M.finds.geode)), 'geodes and', big(num(M.finds.fossil)), 'fossils hidden in each mine'))),
+        part('Rocks',
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Hits'), h('th', null, 'XP'), h('th', null, 'Finds'))),
+                h('tbody', null, ROCK_KINDS.map((k) => h('tr', { data: { rock: k } }, h('td', null, ROCK_NAMES[k]), h('td', null, num(M.hp[k])), h('td', null, num(M.xp[k])), h('td', null, lootText(k))))))),
+        part('Mining level',
+            h('ul', { class: 'facts' },
+                fact('XP for every rock you get finds from'),
+                fact('Level 2 takes', big(`${num(miningInfo(0).need)} XP`), `· then +${M.xpStep} a level, up to ${M.maxLevel}`))),
+    ];
+}
+
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['mining', 'Mining', miningTab, 'mountains'], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/fishing). */
 export function wikiScreen(ui) {
-    const tab = TABS.find(([id]) => id === ui.route[1]) || TABS[0];
+    const tabs = TABS.filter(([, , , feature]) => !feature || featureOn(feature));      // (a part not open yet: not in the wiki either)
+    const tab = tabs.find(([id]) => id === ui.route[1]) || tabs[0];
     return { el: h('section', { class: 'screen wiki', data: { tab: tab[0] } },
-        h('div', { class: 'chips wiki-tabs' }, TABS.map(([id, name]) => h('button', {
+        h('div', { class: 'chips wiki-tabs' }, tabs.map(([id, name]) => h('button', {
             type: 'button', class: `chip ${id === tab[0] ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === tab[0]), onClick: () => ui.go(`wiki/${id}`),
         }, name))),
         tab[2](ui.store.save)) };

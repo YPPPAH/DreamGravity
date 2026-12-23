@@ -23,6 +23,8 @@ export const hpOf = (kind) => (isRock(kind) ? M().hp[kind] : kind === 'wall' ? I
 export const ORE_KINDS = ['coal', 'copper', 'tin', 'iron', 'gold', 'quartz', 'obsidian', 'gem'];
 export const FIND_KINDS = ['geode', 'fossil', 'chest', 'crystal'];
 export const BASE_KINDS = ['dirt', 'stone', 'hard'];
+/** Every kind of rock there is, the plain ones first (the Library's and the drop tables' order). */
+export const ROCK_KINDS = [...BASE_KINDS, ...ORE_KINDS, ...FIND_KINDS];
 
 const at = (cx, cy) => cy * COLS + cx;
 /** A cell's column and row. */

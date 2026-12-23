@@ -59,7 +59,7 @@ export function statsOf(db, days, now, skip) {
         players: ids.map((user) => {
             const s = db.saves[user].data;
             const heavy = Object.entries(s.index || {}).filter(([, x]) => x.g != null).sort(by(([, x]) => -x.g, ([id]) => id))[0];
-            return { user, seed: s.seed, profile: s.profile ?? null, created: s.createdAt, coins: s.coins, xp: s.player?.xp ?? null, cleared: s.progress?.cleared ?? null, fish: s.fishing?.xp ?? null,
+            return { user, seed: s.seed, profile: s.profile ?? null, created: s.createdAt, coins: s.coins, xp: s.player?.xp ?? null, cleared: s.progress?.cleared ?? null, fish: s.fishing?.xp ?? null, mine: s.mining?.xp ?? null, mineCells: s.mining?.cells ?? null,
                 today: s.fishing?.today ?? null, counters: s.counters, stacks: s.stacks ?? null, squad: s.squad, hat: s.hat ?? null, closet: s.closet ?? null, index: Object.fromEntries(Object.entries(s.index || {}).map(([id, x]) => [id, x.n])),
                 heavy: heavy ? [heavy[0], heavy[1].g] : null, cards: uidsOf(user).length, seen: Math.max(db.seen[user] || 0, db.saves[user].at || 0) || null };
         }),

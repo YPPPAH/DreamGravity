@@ -91,7 +91,7 @@ const stuck = (c) => {
 };
 const everyPlayer = (c) => grid('players', { by: 'seen', first: 25, find: 'Find a player', list: c.p, text: (r) => r.name, cols: [
     { k: 'name', n: 'Name', show: (r) => who(c, r.i), by: (r) => r.name.toLowerCase() }, { k: 'level', n: 'Level', show: (r) => num(r.level) }, { k: 'stage', n: 'Stage', hide: true, show: (r) => num(r.stage) },
-    { k: 'coins', n: 'Coins', show: (r) => num(r.coins) }, { k: 'fishing', n: 'Fishing', hide: true, show: (r) => num(r.fishing) }, { k: 'cards', n: 'Cards', hide: true, show: (r) => num(r.cards) },
+    { k: 'coins', n: 'Coins', show: (r) => num(r.coins) }, { k: 'fishing', n: 'Fishing', hide: true, show: (r) => num(r.fishing) }, { k: 'mining', n: 'Mining', hide: true, show: (r) => num(r.mining) }, { k: 'cards', n: 'Cards', hide: true, show: (r) => num(r.cards) },
     { k: 'worth', n: 'Bag worth', show: (r) => brief(r.worth) },          // (on a phone too: the owner looks for it there)
     { k: 'packs', n: 'Packs', hide: true, show: (r) => num(r.packs) }, { k: 'seen', n: 'Last seen', show: (r) => ago(r.seen, c.b.now) }] }) + '<p class="quiet">Press a name for everything about them.</p>';
 
@@ -401,7 +401,7 @@ export function playerBox(c, i) {
     const dear = p.dearest.map(([id, m, coins]) => `${m ? `${m === 'gold' ? 'Golden' : 'Rainbow'} ` : ''}${esc(N.nameOf(id))} (${brief(coins)})`).join(', ');
     const bag = p.worthBy ? `<p class="sub">Bag worth <b>${brief(p.worth)}</b> coins, where it comes from</p>${byKind(p.worthBy)}${dear ? `<p class="quiet">Dearest cards: ${dear}</p>` : ''}` : '';
     return `<h3>${esc(p.name)}</h3><p>Last seen: ${ago(p.seen, c.b.now).toLowerCase()}${p.joined ? ` · joined ${longDay(N.dayOf(p.joined))}` : ''}</p><dl>${[['Level', num(p.level)], ['Cave stage beaten', num(p.stage)], ['Coins', num(p.coins)], ['Cards', num(p.cards)], ['Packs opened', num(p.packs)], ['Fights', num(p.fights)], ['Expeditions', num(p.trips)], ['Crafted', num(p.crafts)],
-        ['Fishing level', num(p.fishing)], ['Fish caught', num(p.caught)], ...(p.heavy ? [['Heaviest fish', `${kgText(p.heavy[1])} ${esc(N.nameOf(p.heavy[0]))}`]] : []), ['Treasures', num(p.treasures)], [`Sold at the Auction House, ${per(c.b)}`, num(t?.[1] || 0)], [`Bought there, ${per(c.b)}`, num(t?.[2] || 0)],
+        ['Fishing level', num(p.fishing)], ['Fish caught', num(p.caught)], ...(p.heavy ? [['Heaviest fish', `${kgText(p.heavy[1])} ${esc(N.nameOf(p.heavy[0]))}`]] : []), ['Treasures', num(p.treasures)], ['Mining level', num(p.mining)], ['Rocks broken in the mine', num(p.mined)], [`Sold at the Auction House, ${per(c.b)}`, num(t?.[1] || 0)], [`Bought there, ${per(c.b)}`, num(t?.[2] || 0)],
         ['Casino, in all', bets ? `${signed(bets.allNet)} chips` : 'never played'], ['Squad now', p.squad.length ? [...new Set(p.squad)].map((id) => esc(N.nameOf(id))).join(', ') : 'empty']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${bag}<p class="quiet">This page only shows things. It cannot change a player’s game.</p><button type="button" class="btn" data-shut>Close</button>`;
 }
 /** What the box says about one card. */
