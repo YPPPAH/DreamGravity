@@ -79,13 +79,14 @@ export function newSave(seed, now) {
         daily: { date: null, done: false },
         advent: { year: null, days: [], got: {} },   // the advent calendar's doors opened in that year (days of the month), and the pack each gave
         sent: [],                                    // the moves already done, by page: [page id, last move's number] (server/play.js)
-        forest: { buddy: null, claimed: [], joined: null, grassAt: 0 },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), the boss last joined ('b<n>': the server pays its won fight if the player is away), and when a creature last jumped out of the tall grass
+        forest: { buddy: null, claimed: [], joined: null, grassAt: 0, fought: null },  // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), the boss last joined ('b<n>': the server pays its won fight if the player is away), and when a creature last jumped out of the tall grass
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
         deep: newDeep(),                 // the Cave's weekly Deep (js/game/deep.js)
         museum: newMuseum(),             // the museum on the Plaza: what was given (js/game/museum.js)
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
+        badges: [],                      // badges kept for good once earned (js/game/sheet.js BADGES: 'first-winter', 'advent')
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
         items: {},                       // things to use up (T.items): id -> how many
         owed: {},                        // cards the server still has to give (card id -> how many): it does at the next request
@@ -340,6 +341,14 @@ export function validate(save) {
     const adv = isObj(save.advent) ? save.advent : {};
     save.advent = { year: Number.isInteger(adv.year) ? adv.year : null,
         days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : [] };
+    // badges kept for good once earned, for those read from what lasts only a season (the event, a year's advent doors:
+    // js/game/sheet.js BADGES); a save from before them has them from what it holds now
+    {
+        const kept = Array.isArray(save.badges) ? save.badges.filter((b) => typeof b === 'string' && b.length <= 32) : [];
+        if (save.event?.id === 'winter-2026') kept.push('first-winter');
+        if (save.advent.days.length >= T.advent.days) kept.push('advent');
+        save.badges = [...new Set(kept)].slice(0, 64);
+    }
     // the Forest: a buddy that is one of the save's creatures, and claimed fights as short text ('b<boss>.<attempt>':
     // dropping them would let a boss's loot be taken again)
     const fo = isObj(save.forest) ? save.forest : {};
@@ -348,6 +357,10 @@ export function validate(save) {
         claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === 'string' && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-CLAIMS_KEPT) : [],
         joined: typeof fo.joined === 'string' && /^b\d{1,9}$/.test(fo.joined) ? fo.joined : null,
         grassAt: Number.isFinite(fo.grassAt) && fo.grassAt >= 0 ? fo.grassAt : 0,
+        // (the creature, with what it carried, that last joined a boss: its claim's XP goes to it; uids kept as they are,
+        // a card no longer held takes nothing)
+        fought: isObj(fo.fought) && typeof fo.fought.c === 'string' && fo.fought.c.length <= 64
+            ? { c: fo.fought.c, e: typeof fo.fought.e === 'string' && fo.fought.e.length <= 64 ? fo.fought.e : null, b: typeof fo.fought.b === 'string' && fo.fought.b.length <= 64 ? fo.fought.b : null } : null,
     };
     if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
     // the moves already done, by the page that sent them (server/play.js): a page's id and its last move's number
@@ -454,6 +467,10 @@ export function validate(save) {
         const day = typeof w.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : '';
         save.museum = {
             given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
+            // (the finds whose Hall of Firsts prize was paid, kept over a start-over: not paid again; a letter still held
+            // names some of them too)
+            firsts: [...new Set([...(Array.isArray(m.firsts) ? m.firsts : []),
+                ...(Array.isArray(save.letters) ? save.letters : []).flatMap((l) => (l?.kind === 'museumFirst' && Array.isArray(l.finds) ? l.finds : []))])].filter((id) => THINGS.includes(id)),
             wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] },
         };
     }
@@ -597,7 +614,7 @@ export function migrate(raw, extra = {}) {
  * A new game made over an old one (starting over): what the old one was already given stays given. Its
  * leaderboard prizes, boss loot and advent doors are not given again, and the moves already done stay done.
  */
-export function startOver(old, fresh, also = []) {
+export function startOver(old, fresh, also = [], firsts = []) {
     const s = structuredClone(fresh);
     if (old?.profile) s.profile = old.profile;
     s.fishing.won = [...(old?.fishing?.won || [])];
@@ -614,6 +631,10 @@ export function startOver(old, fresh, also = []) {
     s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
     for (const k of ['fishing', 'casino']) if (old?.[k]?.first !== undefined) s[k].first = structuredClone(old[k].first);
     if (old?.seats) s.seats = structuredClone(old.seats);
+    // (badges earned for good; the Hall of Firsts prizes paid: the old game's, and `firsts`, the finds the server
+    // has this player first for)
+    s.badges = [...new Set([...(old?.badges || []), ...(s.badges || [])])];
+    s.museum.firsts = [...new Set([...(old?.museum?.firsts || []), ...(old?.letters || []).flatMap((l) => (l?.kind === 'museumFirst' && Array.isArray(l.finds) ? l.finds : [])), ...firsts])];
     // the old game is gone: its cards up at the Auction House stay there for others, and what they bring (a sale's
     // coins, a card come back, an auction it bid on) pays nobody (marketGot). (`also`: the listings it bid on.)
     const dead = [...(old?.trade?.dead || []), ...(old?.trade?.open || []).map((l) => l.id), ...also];

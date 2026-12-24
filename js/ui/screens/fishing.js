@@ -33,7 +33,8 @@ export function fishShopScreen(ui) {
     const fishIds = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === 'fish');
     const fishN = fishIds.reduce((a, id) => a + s.stacks[id], 0);
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, n != null ? h('span', { class: 'seg-n' }, n) : null);
-    const buy = (op, text) => { const r = ui.act(op); if (r) ui.toast(text); };
+    // (at the mill, the River's shop: said with the move, so only the River's switch shuts it)
+    const buy = (op, text) => { const r = ui.act(base === 'mill' ? { ...op, water: 'river' } : op); if (r) ui.toast(text); };
 
     const baitCard = (id) => {
         const b = T.fishing.bait[id];

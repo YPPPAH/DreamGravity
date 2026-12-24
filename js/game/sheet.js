@@ -25,7 +25,7 @@ const ever = (s, m) => Object.values(s.index || {}).some((ix) => ix?.[m] > 0);
 
 /**
  * The badges, in the order they are shown: { id, name, icon, plate (its colour), has(save) }. Every one
- * is read from what the save keeps already: nothing new is stored to give them.
+ * is read from what the save keeps (those read from what lasts one season are kept for good in save.badges).
  */
 export const BADGES = [
     { id: 'cave-boss', group: 'Bosses', name: 'Beat a Cave boss', icon: 'elder', plate: '#8a94b0', has: (s) => s.progress.cleared >= T.stage.areaSize },
@@ -37,8 +37,8 @@ export const BADGES = [
     { id: 'perfect', group: 'Collection', name: 'A perfect card', icon: 'star', plate: '#e8ecf4', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
     { id: 'golden', group: 'Collection', name: 'Found a golden card', icon: 'star', plate: '#ffd24a', has: (s) => ever(s, 'gold') },
     { id: 'rainbow', group: 'Collection', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
-    { id: 'advent', group: 'Event', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.advent?.days || []).length >= 24 },
-    { id: 'first-winter', group: 'Event', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => s.event?.id === 'winter-2026' },
+    { id: 'advent', group: 'Event', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.badges || []).includes('advent') || (s.advent?.days || []).length >= T.advent.days },
+    { id: 'first-winter', group: 'Event', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => (s.badges || []).includes('first-winter') || s.event?.id === 'winter-2026' },
     { id: 'champion', group: 'Leaderboard', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => s.fishing?.first === true },
     { id: 'high-roller', group: 'Leaderboard', name: 'First on the casino leaderboard', icon: 'chip', plate: '#8a4fc8', has: (s) => s.casino?.first === true },
     { id: 'deepest', group: 'Leaderboard', name: 'Deepest of a week in the Deep', icon: 'cup', plate: '#3a6ae8', has: (s) => s.deep?.first === true },
@@ -57,6 +57,7 @@ const slim = (c) => {
     const out = { id: c.id, n: c.n, q: { ...c.q }, xp: Math.floor(c.xp) };
     if (c.m) out.m = c.m;
     if (c.u) out.u = c.u;
+    if (c.st) out.st = c.st;                 // (a creature's stars: its level cap and stats)
     return out;
 };
 
@@ -102,6 +103,8 @@ function cleanCard(raw, kind) {
     if (raw.m === 'gold' || raw.m === 'rainbow') out.m = raw.m;
     const u = int(raw.u, 1, T.upgrade.max);
     if (u && kind !== 'creature') out.u = u;
+    const st = int(raw.st, 1, 1000);
+    if (st && kind === 'creature') out.st = st;
     return out;
 }
 

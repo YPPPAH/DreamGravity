@@ -7,7 +7,7 @@ import { winXp } from '../../game/player.js';
 import { playOut } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { stageEnemies, farmXp } from '../../game/stages.js';
-import { squadUnits, fightMs } from '../../game/ops.js';
+import { squadUnits, fightMs, farmSidesAt, farmBoostsAt } from '../../game/ops.js';
 import { hashSeed } from '../../game/rng.js';
 import { h, button, fill, icon, num } from '../dom.js';
 import { createBoard, replayMs } from '../board.js';
@@ -44,10 +44,13 @@ function farm(ui) {
     let showing = -1;
     let playing = false;                 // a fight is being played on the board
     const lengths = new Map();           // fight number -> { ms, events, sides }
+    let boosts = null;                   // Fury and the dishes running when `lengths` was worked out
     const fightNo = (no) => {
+        const save = ui.store.save, t = now(), on = farmBoostsAt(save, t);
+        if (on !== boosts) { lengths.clear(); boosts = on; }     // (a boost started or ended: the server's fights change)
         if (!lengths.has(no)) {
-            const save = ui.store.save;
-            const sides = [squadUnits(save), stageEnemies(save.farm.stage)];
+            // (the sides the server fights with: with Fury and the dishes while they run, js/game/ops.js farmPending)
+            const sides = farmSidesAt(save, t) || [squadUnits(save), stageEnemies(save.farm.stage)];
             const seed = hashSeed(save.seed, 'farm', no);
             const { events, state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
             lengths.set(no, { ms: fightMs(events), events, sides, seed, won: state.winner === 0 });
@@ -139,7 +142,8 @@ function farm(ui) {
 
     return {
         el: h('div', null,
-            squad.some(Boolean) ? null : noSquad(ui),
+            // (noSquad went with the old menu: the Farm's own words for an empty squad)
+            squad.some(Boolean) ? null : h('p', { class: 'panel plain' }, 'Put a creature in your squad first.'),
             h('div', { class: 'panel' },
                 h('p', { class: 'mode-when' }, s.farm.on ? 'Running, also while you are away' : 'Stopped'),
                 status,
