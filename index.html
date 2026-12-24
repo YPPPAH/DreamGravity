@@ -38,9 +38,14 @@
 <link rel="stylesheet" href="css/artvote.css">
 <link rel="stylesheet" href="css/feedback.css">
 <link rel="stylesheet" href="css/locks.css">
+<link rel="stylesheet" href="css/loading.css">
 </head>
 <body>
-<div id="app" class="app"><p class="boot">DreamGravity is loading</p></div>
+<div id="app" class="app"><div class="loading" data-step="1" role="status">
+<div class="loading-snow"></div><div class="loading-ground"></div>
+<div class="loading-stage"><img class="loading-man" src="assets/world/snowman.png" alt=""></div>
+<p class="loading-title">DreamGravity</p><p class="loading-say">Loading</p>
+</div></div>
 <noscript><p class="boot">DreamGravity needs JavaScript to run.</p></noscript>
 <script type="module" src="js/ui/main.js"></script>
 </body>
