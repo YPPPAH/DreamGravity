@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"31cc592ddf5a4950ff58012fa0e6e86bbb8071d7bb8f1de3d51fdfde7df81b8b","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"62bdcfdf1dae745549f021517ad17ebd475f9ef3c3e82ec5a0687d724e9f5d9f","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -722,6 +722,39 @@ var forest = {
   }
 };
 
+// js/data/tuning/book.js
+var book = {
+  rows: {
+    "": {
+      common: { packs: { beginner: 1 } },
+      basic: { packs: { advanced: 1 } },
+      uncommon: { packs: { advanced: 2 } },
+      rare: { packs: { epic: 1 } },
+      superior: { packs: { epic: 2 } },
+      epic: { packs: { mutated_epic: 1 } }
+    },
+    gold: {
+      common: { packs: { starter: 1 } },
+      basic: { packs: { beginner: 1 } },
+      uncommon: { packs: { advanced: 1 } },
+      rare: { packs: { advanced: 2 } },
+      superior: { packs: { epic: 1 } },
+      epic: { packs: { epic: 2 } }
+    },
+    rainbow: {
+      common: { packs: { starter: 1 } },
+      basic: { packs: { beginner: 1 } },
+      uncommon: { packs: { advanced: 1 } },
+      rare: { packs: { advanced: 2 } },
+      superior: { packs: { epic: 1 } },
+      epic: { packs: { epic: 2 } }
+    }
+  },
+  // A family's page (js/data/families.js; its event creatures left out) all found: this much Stardust, once,
+  // and the family's crest on the profile (js/game/sheet.js). About twice what one of each turns into.
+  families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -955,6 +988,7 @@ var T = {
     ]
   },
   forest,
+  book,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
