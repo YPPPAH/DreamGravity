@@ -56,7 +56,7 @@ test('the set, per element: creatures of five rarities, five equipment and five 
     // a few cards are of every element: what the Forge makes of the four materials, and of the event's Candy Canes
     assert.deepEqual(CARD_IDS.filter((id) => !T.elements.includes(CARDS[id].element) && !CARDS[id].wild).map((id) => [id, CARDS[id].element, CARDS[id].kind]),
         [['elemental_totem', 'any', 'equipment'], ['forge_charm', 'any', 'material'], ['candy_cane', 'any', 'material'], ['peppermint_blade', 'any', 'equipment'], ['yule_blessing', 'any', 'blessing']]);
-    assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].rarity === 'junk' && !CARDS[id].wild).map((id) => [id, 1])) }, 'it takes one of each pack material');
+    assert.deepEqual(T.recipes.totem, { makes: 'elemental_totem', coins: T.recipes.totem.coins, needs: Object.fromEntries(CARD_IDS.filter((id) => CARDS[id].rarity === 'junk' && !CARDS[id].wild).map((id) => [id, 1])) }, 'it takes one of each pack material');
     for (const el of T.elements) {
         const mine = CARD_IDS.map((id) => CARDS[id]).filter((c) => c.element === el && c.rarity !== 'event' && c.kind !== 'fish' && c.kind !== 'treasure' && !c.wild && !c.run);
         const count = (kind, rarity) => mine.filter((c) => c.kind === kind && c.rarity === rarity).length;

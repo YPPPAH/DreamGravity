@@ -1017,6 +1017,7 @@ async function walk(name) {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
             const data = cloud.db.saves[cloud.user.id].data;
             ((cloud.db.saveCards ||= {})[cloud.user.id] ||= {})['feather#900'] = { at: data.started || 1 };       // (a card's row, packed)
+            data.coins = (data.coins || 0) + 1000;          // (the totem costs coins too: T.recipes.totem.coins)
             cloud.db.saves[cloud.user.id].rev += 1;
             localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         });

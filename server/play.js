@@ -150,7 +150,9 @@ const MOVES = {
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry'];
-const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt'];
+// (moves whose dice the server throws: the save's seed is known to its page, so without this a page could tell what a
+// pack, a craft, a buy or a trade would give before making it, and wait for a good one)
+export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
@@ -398,7 +400,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             const marks = [listedNow.length, boughtNow.length, bidNow.length, placedNow.length, cancelledNow.length];
             // the casino's luck is this server's own, never the save's (whose seed the page knows)
             if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
-            // (and the dice of packs, upgrades, the grindstone and the furnace: the save's seed is known to its page)
+            // (and the dice of packs, upgrades, the grindstone, the furnace, the Forge, the shops, the merchant and expeditions)
             if (DICE.includes(op.type)) op.luck = [luckOf(seed())];
             if (op.type === 'casinoWheel') op.verified = verified;
             try {

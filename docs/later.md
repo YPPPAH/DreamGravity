@@ -21,9 +21,10 @@ These only work for someone who edits the game's code in their browser. A normal
   sent (`smithSmelt` `hits`, `js/game/ops.js`; `js/ui/smeltgames.js`). A changed page can always send the best score.
 - **Tall grass:** the server takes the ring the page says the player stands in (`forestGrass` `op.ring`), so a
   changed page can claim the best ring from anywhere, every 8 seconds.
-- **Grass and mystery-pack luck known beforehand:** what a grass fight drops and what a merchant's mystery pack holds
-  come from the save's seed, which the page knows (`hashSeed(save.seed, 'forest', ...)`, `merchant.js mysteryPack`).
-  A changed page can work it out first and only fight, or buy, when it pays.
+- **Grass luck known beforehand:** what a grass fight drops comes from the save's seed, which the page knows
+  (`hashSeed(save.seed, 'forest', ...)`). A changed page can work it out first and only fight when it pays. (The
+  merchant's mystery pack and minted cards, crafts, event and night-market buys and expedition loot are the server's
+  dice since 2026-12-24: `DICE` in `server/play.js`.)
 - **Fix if wanted:** let the server roll these with its own luck (as dice do: `DICE` in `server/play.js`), and cap
   the furnace score by the time the game took.
 
