@@ -274,9 +274,10 @@ export const kgText = (g) => `${(g / 1000).toFixed(g < 10000 ? 2 : 1)} kg`;
  * water creature or a treasure) or { kind: 'pack', pack, rarity }; at the River's fish run (`run`) maybe one of its
  * own: a run creature (a card, `run`), { kind: 'otter', rarity, skin }, { kind: 'part', part } or { kind: 'roe', n }.
  * `rarity` sets the needle game ('junk' for what is not a fish, creature or treasure).
- * opts: `water` ('lake', 'river'), `run` (a cast by hand into the fish run), `otter` (an otter's catch: no treasure).
+ * opts: `water` ('lake', 'river'), `run` (a cast by hand into the fish run), `otter` (an otter's catch: no treasure),
+ * `rod` and `parts` (the save's rod and rod parts held: no part it does not need).
  */
-export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water = 'lake', run = false, otter = false } = {}) {
+export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water = 'lake', run = false, otter = false, rod = null, parts = null } = {}) {
     // a treasure: its own draw (the same chance for every cast, nothing changes it)
     const luck = makeRng(hashSeed(seed, 'treasure', no));
     const treasures = otter ? [] : TREASURES_OF[water];
@@ -287,7 +288,11 @@ export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, 
         const r = makeRng(hashSeed(seed, 'run', no));
         if (RUN_CREATURES.length && r.next() * R.creatureIn < 1) return { kind: 'card', id: r.pick(RUN_CREATURES), rarity: 'superior', run: true };
         if (r.next() * R.otterIn < 1) return { kind: 'otter', ...rollOtter(r), run: true };
-        if (r.next() * R.partIn < 1) return { kind: 'part', part: r.pick(Object.keys(F().river.parts)), rarity: 'rare', run: true };
+        if (r.next() * R.partIn < 1) {
+            // (a part not needed: the Leaping Salmon Rod built, or that part held already: the cast lands its plain catch)
+            const part = r.pick(Object.keys(F().river.parts));
+            if (rod !== 'leaping' && !(parts?.[part] > 0)) return { kind: 'part', part, rarity: 'rare', run: true };
+        }
         if (r.next() * R.roeIn < 1) return { kind: 'roe', n: R.roeN, rarity: 'rare', run: true };
     }
     const rng = makeRng(hashSeed(seed, 'fish', no));

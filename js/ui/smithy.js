@@ -113,7 +113,7 @@ export function createSmithy({ ui, store, world, onChange }) {
     /** The Forge Charm as one more card among what goes in, tapped to use it (`on`), its count and what it does under it. */
     const charmCard = (s, on, note, tag, onTap, { short = false, title = '' } = {}) => h('button', {
         type: 'button', class: `work-need smith-charm${on ? ' is-on is-ok' : ''}${short ? ' is-short' : ''}`, 'aria-pressed': String(on),
-        disabled: short, title, onClick: onTap }, workThing(s, T.upgrade.charm, note), h('i', null, tag));
+        disabled: short || busy, title, onClick: () => { if (!busy) onTap(); } }, workThing(s, T.upgrade.charm, note), h('i', null, tag));
 
     // ------------------------------------------------------------ the smith: upgrades
     function upgrade(uid = picked.anvil, result = null) {
@@ -285,7 +285,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         /** Came into the blacksmith, or left it. */
         setHere(yes) {
             if (yes === here) return;
-            if (!yes) { clearInterval(talk); talk = 0; shown = null; picked.anvil = picked.grind = picked.furnace = null; }
+            if (!yes) { clearInterval(talk); talk = 0; shown = null; if (!busy) stopHeat(); picked.anvil = picked.grind = picked.furnace = null; }   // (the furnace game stops with the hero gone)
             here = yes;
             charm = false;
             guard = false;

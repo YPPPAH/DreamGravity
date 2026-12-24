@@ -106,6 +106,36 @@ test('the run\'s own draws: creatures, otters, rod parts, Golden Roe, about as o
     }
 });
 
+test('no rod part it does not need: none once the Leaping Salmon Rod is built, none of a part held (the plain catch lands)', () => {
+    const parts = Object.keys(R.parts);
+    let hits = 0;
+    for (let no = 0; no < 60000; no++) {
+        const c = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true });
+        if (c.kind !== 'part') continue;
+        hits++;
+        const owned = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, rod: 'leaping' });
+        assert.ok(owned.kind !== 'part' && (owned.kind === 'pack' || owned.kind === 'roe' || CARDS[owned.id]), `cast ${no} lands something usable`);
+        const held = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, parts: { [c.part]: 1 } });
+        assert.notEqual(held.kind, 'part', `cast ${no}: ${c.part} held already`);
+        const other = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, parts: Object.fromEntries(parts.filter((k) => k !== c.part).map((k) => [k, 1])) });
+        assert.deepEqual(other, c, 'the missing part still comes');
+    }
+    assert.ok(hits > 50, `parts drawn ${hits}`);
+    // and a cast at the River goes by the save's rod
+    const s = fisher(35);
+    let no = 0;
+    while (rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, 1, 1, { water: 'river', run: true }).kind !== 'part') no++;
+    const cast = (rod) => {
+        const f = fisher(35);
+        f.fishing.casts = no;
+        if (rod) f.fishing.rod = rod;
+        at(f, { type: 'fishCast', water: 'river', at: runAt(NOW).at });
+        return f.fishing.pending.catch;
+    };
+    assert.equal(cast(null).kind, 'part');
+    assert.notEqual(cast('leaping').kind, 'part');
+});
+
 test('the Leaping Salmon Rod: not sold, built of the four parts at the mill', () => {
     const s = fisher();
     assert.throws(() => at(s, { type: 'buyRod', rod: 'leaping' }));

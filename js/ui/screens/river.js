@@ -21,6 +21,8 @@ import { workScreen, workSlot, workThing } from '../work.js';
 const R = () => T.fishing.river;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
+/** The basket's line: when the next catch comes and when it is full. */
+const otterWhen = (b) => (b.full ? 'Full: the otter waits until it is emptied.' : `Next catch in ${clock(b.next - now())}. Full in ${clock(b.fullAt - now())}.`);
 const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); const hh = Math.floor(t / 3600); const mm = Math.floor((t % 3600) / 60); return hh ? `${hh}h ${String(mm).padStart(2, '0')}m` : `${mm}:${String(t % 60).padStart(2, '0')}`; };
 
 /** An otter's card (as in the chest): its picture, rarity, how often it catches with the otters' rod, its basket;
@@ -69,7 +71,7 @@ function otters(ui) {
             pix(`assets/river/basket-${b.full ? 2 : b.n ? 1 : 0}.png`, 'The basket', 'otter-basket-img'),
             h('div', null,
                 h('b', null, `Basket: ${num(b.n)}/${num(o.basket)}`),
-                h('p', { class: 'plain' }, b.full ? 'Full: the otter waits until it is emptied.' : `Next catch in ${clock(b.next - now())}. Full in ${clock(b.fullAt - now())}.`),
+                h('p', { class: 'plain otter-when' }, otterWhen(b)),
                 h('p', { class: 'otter-claim' }, 'Claim on the basket, outside by the house.'))) : null,      // (a tap on the basket itself: js/ui/riverthings.js)
         // the otters' rod
         r.otters.length ? h('div', { class: 'otter-rod' },
@@ -111,9 +113,20 @@ export function workshopScreen(ui) {
     return { el: w.el, inPlace: true, onSync: () => { if (!w.el.classList.contains('is-working')) w.redraw(); } };
 }
 
-/** The otters' house, and the basket by it: the otters, their rod, the basket. */
+/** The otters' house, and the basket by it: the otters, their rod, the basket. Its clocks count down each second, and
+ *  it is drawn anew when a catch lands in the basket (the basket fills by the clock: no move tells it). */
 export function otterHouseScreen(ui) {
-    return { el: h('section', { class: 'screen fishshop' }, otters(ui)) };
+    const el = h('section', { class: 'screen fishshop' });
+    const key = () => { const s = ui.store.save, b = basketOf(s, now()); return `${workingOtter(s)?.no ?? ''}|${b.n}|${b.full}`; };
+    let shown = '';
+    const draw = () => { shown = key(); el.replaceChildren(otters(ui)); };
+    draw();
+    const onTick = () => {
+        if (key() !== shown) { draw(); return; }
+        const line = el.querySelector('.otter-when');
+        if (line) line.textContent = otterWhen(basketOf(ui.store.save, now()));
+    };
+    return { el, onTick };
 }
 
 /** A card standing for something given or needed: its picture and name, a count under it. */
