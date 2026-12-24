@@ -2153,6 +2153,17 @@ function run(s, op, ctx) {
             s.letters = s.letters.filter((l) => !l.claimed);
             return { n: n - s.letters.length };
         }
+        // the mailbox's Delete all: every letter but those still holding a prize (never lost so), or only those of
+        // `kinds` (the senders the mailbox's filter shows), and none written after `upTo` (come while it asked: unseen).
+        // @returns { n } letters gone
+        case 'dropLetters': {
+            const kinds = op.kinds ?? null, upTo = op.upTo ?? Infinity;
+            if (kinds !== null && !(Array.isArray(kinds) && kinds.length <= 20 && kinds.every((k) => typeof k === 'string'))) throw new Error('No such letters.');
+            if (typeof upTo !== 'number' || Number.isNaN(upTo)) throw new Error('No such letters.');
+            const n = s.letters.length;
+            s.letters = s.letters.filter((l) => l.held || l.at > upTo || (kinds && !kinds.includes(l.kind)));
+            return { n: n - s.letters.length };
+        }
         // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
         // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
         case 'claimLetter': {
