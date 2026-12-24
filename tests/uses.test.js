@@ -34,7 +34,9 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
     // willow twigs: the campfire's skewers; gold nuggets: the grindstone (Superior), every piece of jewellery
     assert.ok(use('willow_twig', 'campfire').some((r) => gives(r)[0] === 'fish_skewer'));
     assert.deepEqual(use('gold_nugget', 'grind').map((r) => r.gives[0].reroll), ['superior']);
-    assert.deepEqual(use('gold_nugget', 'jeweler').map((r) => gives(r)[0]).sort(), Object.keys(T.jeweler.jewels).sort());
+    // (the jewellery's gold: nuggets, or on the Mountains' branch gold ingots)
+    const gold = Object.keys(T.jeweler.jewels.ruby_ring.needs).find((x) => x.startsWith('gold'));
+    assert.deepEqual(use(gold, 'jeweler').map((r) => gives(r)[0]).sort(), Object.keys(T.jeweler.jewels).sort());
     assert.deepEqual(use('quartz', 'jeweler').map((r) => gives(r)[0]), ['cut_quartz']);
     assert.ok(use('honeycomb', 'petfood').some((r) => gives(r)[0] === 'honey_treat'));
     // the Forge Charm: a better try at all three upgrades
@@ -161,4 +163,23 @@ test('an expedition, the night market and the Forest boss give what the rows tel
     const boss = { id: 'b' }, won = count(N, (i) => [bossLoot({ save: { seed: 8 }, boss, attempt: i, serials: {}, now: 0 }).cards.map((c) => c.id), bossLoot({ save: { seed: 8 }, boss, attempt: i, serials: {}, now: 0 }).pack]);
     fits(drop('charcoal', 'boss')[0].pct, won.charcoal || 0, N, 'boss charcoal');
     fits(packFrom(T.forest.boss.rarer).find((r) => r.at === 'boss').pct, won[T.forest.boss.rarer] || 0, N, 'boss rarer pack');
+});
+
+test('the Mountains: the smelter, the mine\'s rock, the crystal veins, the tool shed, the orders, the cart', () => {
+    // copper ore: five an ingot at the smelter, the Tinker's order, the cart; it comes of a copper rock (at least one, always)
+    assert.deepEqual(use('copper_ore', 'smelter').map((r) => [r.n, gives(r)[0]]), [[5, 'copper_ingot']]);
+    assert.ok(use('copper_ore', 'orders').some((r) => r.place === 'Tinker'));
+    assert.ok(use('copper_ore', 'cart')[0].gives[0].coins > 0);
+    assert.deepEqual(drop('copper_ore', 'mine').map((r) => [r.note, Math.round(r.pct)]), [['Copper', 100]]);
+    // ingots: made at the smelter; an iron one goes into supports and rails at the tool shed
+    assert.deepEqual(drop('iron_ingot', 'smelter')[0].from.map((x) => x.card).sort(), ['coal', 'iron_ore']);
+    assert.deepEqual(use('iron_ingot', 'toolshed').map((r) => r.gives[0].kit).sort(), ['rail', 'support']);
+    // quartz: a crystal vein's, always; amethyst a tenth of them; a gem one of the gems of a gem rock
+    assert.equal(Math.round(drop('quartz', 'vein')[0].pct), 100);
+    assert.equal(Math.round(drop('amethyst', 'vein')[0].pct), 10);
+    const gemRock = drop(T.forage.gems[0], 'mine').find((r) => r.note === 'Gems');
+    assert.ok(Math.abs(gemRock.pct - 100 / T.forage.gems.length) < 1e-9);
+    // the mine's chests and the orders give packs
+    assert.ok(packFrom('materials').some((r) => r.at === 'mine' && r.note === 'A chest'));
+    assert.ok(packFrom('materials').some((r) => r.at === 'orders'));
 });

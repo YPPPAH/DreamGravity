@@ -9,7 +9,7 @@
 //                   one of them). A `with` or `gives` thing is one of { card, n } { fish: rarity, water, n } (any fish of it)
 //                   { mat: tier, n } (any found material of it) { pack, n } { item, n } { meal, n } { bait, n } { coins }
 //                   { dust } { xp } { flakes, currency } { up, of } (a place's upgrade) { gear, elements } (an upgrade try)
-//                   { charm, gear } { reroll: rarity } { star: every } { mystery } { finds: n } (`more`: at least that; `each`: a piece)
+//                   { charm, gear } { kit } (a tool shed supply) { reroll: rarity } { star: every } { mystery } { finds: n } (`more`: at least that; `each`: a piece)
 //   dropsOf(id)   every source that gives it: [{ at, place, pct, low, per, from, note, pack }]
 //                   pct: in how many of a hundred `per` (a pack, a shake, a cast...) it comes, where that can be told
 //                   (low: the least of a span); from: what it takes (a recipe, a trade's price); pack: the pack, for a pack's row
@@ -36,6 +36,7 @@ import { wingOf, thingRarity, giftPay } from './museum.js';
 import { townOrder, piecePay, pointsOf, weekKey } from './town.js';
 import { dustOf } from './magic.js';
 import { upgradeMaterial } from './ops.js';
+import { orderAt, scrapPrice } from './minework.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
@@ -49,6 +50,18 @@ const fishIds = (rarity, water = null) => CARD_IDS.filter((x) => CARDS[x].kind =
 const others = (needs, but = null) => Object.entries(needs || {}).filter(([x]) => x !== but).map(([card, n]) => ({ card, n }));
 /** What a merchant's trade takes or gives, as `with` / `gives` things (js/game/merchant.js poolOf). */
 const giveOf = (g) => [...(g.coins ? [{ coins: g.coins }] : []), ...(g.fish ? [{ fish: g.fish[0], n: g.fish[1] }] : []), ...(g.mat ? [{ mat: g.mat[0], n: g.mat[1] }] : []), ...(g.packs ? [{ pack: g.packs[0], n: g.packs[1] }] : [])];
+/** The mine's rock kinds by name (as the wiki's Mining tab, js/ui/screens/library.js). */
+const ROCK = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems', geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals' };
+/** A loot list's cards (js/game/mine.js rollLoot: each line rolled on its own; `gem` one of the gems): { id: in how many
+ *  of a hundred at least one comes }. */
+function lootPcts(list) {
+    const miss = {};
+    for (const [id, pct] of list || []) {
+        if (id === 'coins' || id.startsWith('pack:')) continue;
+        for (const x of id === 'gem' ? T.forage.gems : [id]) miss[x] = (miss[x] ?? 1) * (1 - pct / 100 / (id === 'gem' ? T.forage.gems.length : 1));
+    }
+    return Object.fromEntries(Object.entries(miss).map(([x, m]) => [x, 100 * (1 - m)]));
+}
 const getOf = (g) => (g.pack ? { pack: g.pack, n: 1 } : g.item ? { item: g.item, n: 1 } : g.card ? { card: g.card, n: 1 } : g.mat ? { mat: g.mat, n: 1 } : g.bait ? { bait: g.bait[0], n: g.bait[1] } : g.mystery ? { mystery: true } : { coins: g.coins });
 
 // ---------------------------------------------------------------- chances
@@ -216,7 +229,19 @@ function walkUses() {
     // a Geode cracked open (js/game/ops.js openGeode, js/game/forage.js crackGeode): a gem, or a stone's find
     if (CARDS.geode) {
         const g = T.forage.geode;
-        add('geode', { at: 'geode', place: 'Cracked open', n: 1, gives: T.forage.gems.map((card) => ({ card })), or: true, note: `${Math.round((g.gem / (g.gem + g.uncommon + g.junk)) * 100)}% a gem, or a stone’s find` });
+        add('geode', { at: 'geode', place: T.mining?.geodeCut ? 'Geode cutter' : 'Cracked open', n: 1, with: T.mining?.geodeCut ? [{ coins: T.mining.geodeCut.coins }] : [], gives: T.forage.gems.map((card) => ({ card })), or: true, note: `${Math.round((g.gem / (g.gem + g.uncommon + g.junk)) * 100)}% a gem, or a stone’s find` });
+    }
+    // the Mountains (js/game/minework.js): the smelter, the tool shed's supplies, the order board (each order as it is
+    // first given: its needs grow with the Mining level), the scrap cart
+    if (T.mining) {
+        const MI = T.mining;
+        for (const [made, needs] of Object.entries(MI.smelt)) for (const [id, n] of Object.entries(needs)) add(id, { at: 'smelter', place: 'Smelter', n, with: others(needs, id), gives: [{ card: made, n: 1 }] });
+        for (const [kit, k] of Object.entries(MI.kit)) for (const [id, n] of Object.entries(k.needs)) add(id, { at: 'toolshed', place: 'Tool shed', n, with: others(k.needs, id), gives: [{ kit, n: k.makes }] });
+        for (const o of MI.orders.list) {
+            const at = orderAt(o.id, o.from);
+            for (const [id, n] of Object.entries(at.needs)) add(id, { at: 'orders', place: o.name, n, with: others(at.needs, id), gives: [{ coins: at.coins }, { xp: at.xp }], note: `Mining level ${o.from}+, more as it grows` });
+        }
+        for (const id of CARD_IDS) { const c = scrapPrice(id); if (c) add(id, { at: 'cart', place: 'Cart', n: 1, gives: [{ coins: c }] }); }
     }
     return out;
 }
@@ -232,6 +257,14 @@ function walkDrops() {
     for (const [cut, p] of Object.entries(T.jeweler.polish)) add(cut, { at: 'jeweler', place: 'Jeweler', from: [{ card: p.from, n: 1 }, { coins: p.coins }] });
     for (const [jewel, j] of Object.entries(T.jeweler.jewels)) add(jewel, { at: 'jeweler', place: 'Jeweler', from: [...others(j.needs), { coins: j.coins }] });
     for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.to, { at: 'shed', place: 'Drying shed', from: [{ card: wood, n: d.n }] });
+    // the Mountains: smelted; a rock of the mine given way (each kind's finds: js/game/mine.js rollLoot); a crystal vein at night
+    if (T.mining) {
+        for (const [made, needs] of Object.entries(T.mining.smelt)) add(made, { at: 'smelter', place: 'Smelter', from: others(needs) });
+        const rows = [];
+        for (const [kind, list] of Object.entries(T.mining.loot)) for (const [id, pct] of Object.entries(lootPcts(list))) rows.push([id, { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind }]);
+        for (const [id, row] of rows.sort((a, b) => b[1].pct - a[1].pct)) add(id, row);
+        for (const [id, pct] of Object.entries(lootPcts(T.mining.veins?.loot))) add(id, { at: 'vein', place: 'Crystal vein', pct, per: 'vein', note: 'at night' });
+    }
     // the furnace: each material of a smelt by the equipment's rarity (the rarity that gives it most often)
     const best = {};
     for (const rarity of Object.keys(T.smithy.smelt.odds)) {
@@ -428,6 +461,12 @@ function walkPacks() {
             for (const [id, x] of w) add(id, { ...row, pct: (100 * x) / all, per: 'mystery pack' });
         }
     }
+    // the Mountains: a chest in the mine's rock; an order filled (from a Mining level on)
+    if (T.mining) {
+        for (const [kind, list] of Object.entries(T.mining.loot)) for (const [id, pct] of list) if (id.startsWith('pack:')) add(id.slice(5), { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind });
+        const O = T.mining.orders;
+        for (const [id, pct] of Object.entries(O.pack || {})) add(id, { at: 'orders', place: 'Order board', pct, per: 'order', note: `Mining level ${O.packFrom}+` });
+    }
     // the night market; an event's shop
     const NM = T.night.market;
     NM.pool.forEach((o, i) => { if (o.kind === 'pack') add(o.pack, { at: 'night', place: 'Night market', pct: drawnPct(NM.pool.map((x) => x.weight), NM.count, NM.countWeights, i), per: 'night', from: [{ coins: o.coins }] }); });
@@ -444,7 +483,7 @@ function walkPacks() {
 // (walked once, the first time they are asked)
 let USES = null, DROPS = null, PACKS = null;
 // a card's uses in this order: what is made of it first, then what it is traded or given for, and last what any card is fed or given to
-const FIRST = ['forge', 'anvil', 'magic', 'grind', 'furnace', 'jeweler', 'campfire', 'shed', 'petfood', 'geode', 'town', 'hut', 'merchant', 'fishshop', 'museum', 'wish', 'feed'];
+const FIRST = ['forge', 'anvil', 'magic', 'grind', 'furnace', 'smelter', 'toolshed', 'jeweler', 'campfire', 'shed', 'petfood', 'geode', 'town', 'orders', 'hut', 'merchant', 'cart', 'fishshop', 'museum', 'wish', 'feed'];
 const rank = (at) => { const i = FIRST.indexOf(at.split('.')[0]); return i < 0 ? FIRST.length : i; };
 const inOrder = (all) => Object.fromEntries(Object.entries(all).map(([id, rows]) => [id, rows.map((r, i) => [r, i]).sort(([a, i], [b, j]) => rank(a.at) - rank(b.at) || i - j).map(([r]) => r)]));
 /** Every place that takes the card in (see the top of this file). */
