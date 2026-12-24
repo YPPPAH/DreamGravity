@@ -19,7 +19,7 @@ const R = () => T.fishing.river;
  * map pieces and Treasure Maps held, digs made, bottles opened and when the last one was, the day the fisher's
  * hut was last helped, when the dam was last tapped and how often.
  */
-export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0, shed: Array(R().shed.racks.start).fill(null), rackUp: 0, dried: 0, pans: Array(R().pans.start).fill(null), panUp: 0 });
+export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
 
 /** A River part of a save made whole (unknown or broken bits dropped). */
 export function cleanRiver(r) {
@@ -38,11 +38,12 @@ export function cleanRiver(r) {
         pieces: whole(o.pieces), maps: whole(o.maps), dug: whole(o.dug), bottles: whole(o.bottles), bottleAt: whole(o.bottleAt),
         hut: typeof o.hut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hut) ? o.hut : '',
         hutTaken: typeof o.hutTaken === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : '', damAt: whole(o.damAt), dams: whole(o.dams),
-        rackUp: Math.min(whole(o.rackUp), R().shed.racks.more.length),
-        shed: Array.from({ length: R().shed.racks.start + Math.min(whole(o.rackUp), R().shed.racks.more.length) }, (_, i) => { const x = Array.isArray(o.shed) ? o.shed[i] : null; return x && R().shed.dry[x.wood] && Number.isFinite(x.at) && x.at >= 0 ? { wood: x.wood, at: x.at } : null; }),
+        // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
+        rackUp: Math.min(whole(o.rackUp), R().shed.ups.length),
+        shed: (Array.isArray(o.shed) ? o.shed : []).filter((x) => x && R().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
         dried: whole(o.dried),
-        panUp: Math.min(whole(o.panUp), R().pans.more.length),
-        pans: Array.from({ length: R().pans.start + Math.min(whole(o.panUp), R().pans.more.length) }, (_, i) => { const x = Array.isArray(o.pans) ? o.pans[i] : null; return x && R().cook[x.dish] && Number.isFinite(x.at) && x.at >= 0 ? { dish: x.dish, at: x.at } : null; }),
+        panUp: Math.min(whole(o.panUp), R().cookUps.length),
+        pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3),
     };
 }
 
@@ -148,46 +149,57 @@ export const damNext = (save) => (save.river?.damAt || 0) + R().dam.everyMs;
 export const damFind = (seed, no) => (makeRng(hashSeed(seed, 'dam', no)).next() * R().dam.toothIn < 1 ? 'beaver_tooth' : 'willow_twig');
 
 // ------------------------------------------------------------------ the drying shed
-/** When a rack's wood is dry (a rack as saved: { wood, at }). */
-export const dryAt = (rack) => rack.at + R().shed.dry[rack.wood].ms;
-/** What a wood put on a rack would take ({ id: n }), and whether there is enough. */
-export function shedUse(save, wood) {
+/** Whether a wood dries at the shed yet (the shed upgraded far enough). */
+export const shedKnows = (save, wood) => (save.river?.rackUp || 0) >= R().shed.dry[wood].up;
+/** What drying `n` of a wood would take ({ id: n }), and whether there is enough. */
+export function shedUse(save, wood, n = 1) {
     const d = R().shed.dry[wood];
     const have = heldOf(save, wood);
-    return { need: d.n, have, ok: have >= d.n, use: { [wood]: d.n } };
+    return { need: d.n * n, have, ok: have >= d.n * n, use: { [wood]: d.n * n } };
 }
+/** How many of a wood can be dried now (0: not known yet, or not enough), up to the most at one go. */
+export const shedCan = (save, wood) => (shedKnows(save, wood) ? Math.min(R().shed.most, Math.floor(heldOf(save, wood) / R().shed.dry[wood].n)) : 0);
 
 // ------------------------------------------------------------------ the campfire
-/** When a pan's dish is ready (a pan as saved: { dish, at }). */
-export const cookedAt = (pan) => pan.at + R().cook[pan.dish].ms;
+/** Whether a dish is cooked at the campfire yet (the campfire upgraded far enough). */
+export const cookKnows = (save, dish) => (save.river?.panUp || 0) >= R().cook[dish].up;
 /** The next of a place's upgrades (`list`, `done` of them made): its cards, how many of each are held, what
- *  it would take ({ id: n }); or null when all are made. */
-function upNext(save, list, done) {
+ *  it would take ({ id: n }), what it opens (`opens`: the recipes with up = done + 1); or null when all are made. */
+function upNext(save, list, done, recipes) {
     const want = list[done || 0];
     if (!want) return null;
     const needs = Object.entries(want).map(([id, need]) => ({ id, need, have: heldOf(save, id) }));
-    return { needs, ok: needs.every((n) => n.have >= n.need), use: Object.fromEntries(needs.map((n) => [n.id, n.need])) };
+    const opens = Object.keys(recipes).filter((id) => recipes[id].up === (done || 0) + 1);
+    return { needs, opens, ok: needs.every((n) => n.have >= n.need), use: Object.fromEntries(needs.map((n) => [n.id, n.need])) };
 }
-/** The next pan to add at the campfire, or null at the most. */
-export const panNext = (save) => upNext(save, R().pans.more, save.river?.panUp);
-/** The next rack to add at the drying shed, or null at the most. */
-export const rackNext = (save) => upNext(save, R().shed.racks.more, save.river?.rackUp);
+/** The campfire's next upgrade (the dishes it opens), or null at the most. */
+export const panNext = (save) => upNext(save, R().cookUps, save.river?.panUp, R().cook);
+/** The drying shed's next upgrade (the woods it opens), or null at the most. */
+export const rackNext = (save) => upNext(save, R().shed.ups, save.river?.rackUp, R().shed.dry);
 /**
- * How a dish stands for a save: what it takes (River fish of a rarity, other cards), how many of each are held,
- * and the cards cooking it would use (the fish held most of first, then the oldest of each other card).
+ * How cooking `n` of a dish stands for a save: what it takes (River fish of a rarity, other cards), how many of each
+ * are held, and the cards it would use (the fish held most of first, then each other card).
  */
-export function cookState(save, dish) {
+export function cookState(save, dish, n = 1) {
     const c = R().cook[dish];
     const kinds = Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === 'fish' && CARDS[id].water === 'river' && CARDS[id].rarity === c.fish[0])
         .sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
     const use = {};
-    let left = c.fish[1], fishHave = 0;
+    const fishNeed = c.fish[1] * n;
+    let left = fishNeed, fishHave = 0;
     for (const id of kinds) {
         fishHave += heldOf(save, id);
         const k = Math.min(left, heldOf(save, id));
         if (k > 0) { use[id] = k; left -= k; }
     }
-    const needs = Object.entries(c.needs).map(([id, need]) => ({ id, need, have: heldOf(save, id) }));
-    for (const n of needs) use[n.id] = (use[n.id] || 0) + n.need;
-    return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHave }, needs, ok: fishHave >= c.fish[1] && needs.every((n) => n.have >= n.need), use };
+    const needs = Object.entries(c.needs).map(([id, need]) => ({ id, need: need * n, have: heldOf(save, id) }));
+    for (const x of needs) use[x.id] = (use[x.id] || 0) + x.need;
+    return { fish: { rarity: c.fish[0], need: fishNeed, have: fishHave }, needs, ok: fishHave >= fishNeed && needs.every((x) => x.have >= x.need), use };
+}
+/** How many of a dish can be cooked now (0: not known yet, or not enough), up to the most at one go. */
+export function cookCan(save, dish) {
+    if (!cookKnows(save, dish)) return 0;
+    let n = 0;
+    while (n < R().cookMost && cookState(save, dish, n + 1).ok) n++;
+    return n;
 }

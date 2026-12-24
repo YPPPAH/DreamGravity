@@ -35,7 +35,7 @@ import { isNight, nightTurn } from '../game/night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
-import { basketOf, damNext, dryAt, cookedAt } from '../game/river.js';
+import { basketOf, damNext } from '../game/river.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
@@ -184,21 +184,9 @@ export function worldInfo(save) {
         riverlog: { status: found(save, fishOf('river')) },
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
         hut: save.river?.hut === dateKey() ? { status: 'Helped today' } : { status: 'Wants three fish', plate: { mark: 'alert' } },
-        campfire: (() => {
-            const pans = (save.river?.pans || []).filter(Boolean);
-            if (pans.some((p) => cookedAt(p) <= now())) return { status: 'A dish is ready', plate: { mark: 'alert' } };
-            if (!pans.length) return { status: 'Cook River fish' };
-            const soon = Math.min(...pans.map(cookedAt)) - now();
-            return { status: `Cooking: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
-        })(),
-        // (wood dry on a rack: the alert mark; drying: the time to the first one dry)
-        shed: (() => {
-            const racks = (save.river?.shed || []).filter(Boolean);
-            if (racks.some((r) => dryAt(r) <= now())) return { status: 'Wood is dry', plate: { mark: 'alert' } };
-            if (!racks.length) return { status: 'Dry wood into better wood' };
-            const soon = Math.min(...racks.map(dryAt)) - now();
-            return { status: `Drying: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
-        })(),
+        // (something left on a pan or a rack from when they took time: the alert mark)
+        campfire: save.river?.pans?.length ? { status: 'A dish is ready', plate: { mark: 'alert' } } : { status: 'Cook River fish' },
+        shed: save.river?.shed?.length ? { status: 'Wood is dry', plate: { mark: 'alert' } } : { status: 'Dry wood into better wood' },
         // (a timer on it as on the Trips: when the beavers will have something again)
         dam: !save.river || damNext(save) <= now() ? { status: 'The beavers have something', plate: { mark: 'alert' } }
             : { status: `Busy: ${timeLeft(damNext(save) - now())}`, plate: { text: timeLeft(damNext(save) - now()) } },

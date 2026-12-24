@@ -9,7 +9,7 @@ import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { masteryXpFor, masteryLevel, runAt, inRun, rollCatch, fishOf, autoMsOf } from '../js/game/fishing.js';
-import { basketOf, bottleNext, digSpotOf, hutWant, damNext, cookState, cookedAt } from '../js/game/river.js';
+import { basketOf, bottleNext, digSpotOf, hutWant, damNext, cookState, cookCan } from '../js/game/river.js';
 import { RIVER_SPOTS } from '../js/data/river-spots.js';
 
 const NOW = 1_800_000_000_000;
@@ -198,37 +198,50 @@ test('the old fisher\'s request taken on as a quest for the day (kept in the sav
     assert.throws(() => at(s, { type: 'hutTake' }), /tomorrow/);
 });
 
-test('the drying shed: wood on a rack comes off as the next wood up, once dry', () => {
+test('the drying shed: wood dries at once into the next wood up; upgrades unlock the better woods', () => {
     const s = fisher();
     const S = T.fishing.river.shed;
-    assert.equal(s.river.shed.length, S.racks.start);
-    assert.throws(() => at(s, { type: 'shedPut', wood: 'wood_log' }), /takes 3 Log/);
+    assert.deepEqual(s.river.shed, []);
+    assert.throws(() => at(s, { type: 'dry', wood: 'willow_twig' }), /takes 3 Willow Twig/);
+    give(s, 'willow_twig', 7);
     give(s, 'wood_log', 3);
-    give(s, 'willow_twig', 3);
-    give(s, 'hardwood', 3);
-    assert.equal(at(s, { type: 'shedPut', wood: 'wood_log' }).rack, 0);
-    assert.equal(count(s, 'wood_log'), 0);
-    assert.throws(() => at(s, { type: 'shedPut', wood: 'willow_twig' }), /full/, 'one rack to start');
-    assert.throws(() => at(s, { type: 'rackAdd' }), /Another rack takes/);
-    for (const [id, n] of Object.entries(S.racks.more[0])) give(s, id, n);
+    assert.equal(at(s, { type: 'dry', wood: 'willow_twig', n: 2 }).cards.length, 2);
+    assert.equal(count(s, 'willow_twig'), 1);
+    assert.equal(count(s, 'wood_log'), 5);
+    assert.throws(() => at(s, { type: 'dry', wood: 'wood_log' }), /needs an upgrade/, 'Log to Hardwood: locked to start');
+    for (const bad of [0, -1, 1.5, '2', S.most + 1]) assert.throws(() => at(s, { type: 'dry', wood: 'willow_twig', n: bad }), /at one go/, String(bad));
+    assert.throws(() => at(s, { type: 'dry', wood: 'mushroom' }), /does not dry/);
+    assert.throws(() => at(s, { type: 'dry', wood: 'constructor' }), /does not dry|not allowed/);
+    assert.throws(() => at(s, { type: 'rackAdd' }), /upgrade takes/);
+    for (const [id, n] of Object.entries(S.ups[0])) give(s, id, n);
     at(s, { type: 'rackAdd' });
-    assert.equal(s.river.shed.length, 2);
-    give(s, 'willow_twig', 3);
-    at(s, { type: 'shedPut', wood: 'willow_twig' });
-    assert.throws(() => at(s, { type: 'shedPut', wood: 'hardwood' }), /full/);
-    assert.throws(() => at(s, { type: 'shedPut', wood: 'mushroom' }), /does not dry/);
-    assert.throws(() => at(s, { type: 'shedTake', rack: 0 }, NOW + S.dry.wood_log.ms - 1), /not dry/);
-    at(s, { type: 'shedTake', rack: 0 }, NOW + S.dry.wood_log.ms);
-    assert.equal(count(s, 'hardwood'), 4);
-    assert.equal(s.river.shed[0], null);
-    assert.throws(() => at(s, { type: 'shedTake', rack: 0 }, NOW + S.dry.wood_log.ms), /Nothing/);
-    at(s, { type: 'shedTake', rack: 1 }, NOW + S.dry.willow_twig.ms);
-    assert.equal(count(s, 'wood_log'), 1);
-    // kept in the save as it is
-    at(s, { type: 'shedPut', wood: 'hardwood' }, NOW + 5);
-    assert.deepEqual(validate(JSON.parse(JSON.stringify(s))).river.shed, [{ wood: 'hardwood', at: NOW + 5 }, null]);
-    // every wood dries into a wood
+    assert.equal(s.river.rackUp, 1);
+    at(s, { type: 'dry', wood: 'wood_log' });
+    assert.equal(count(s, 'hardwood'), 1);
+    assert.throws(() => at(s, { type: 'dry', wood: 'hardwood' }), /needs an upgrade/);
+    for (const [id, n] of Object.entries(S.ups[1])) give(s, id, n);
+    at(s, { type: 'rackAdd' });
+    assert.throws(() => at(s, { type: 'rackAdd' }), /all the way/);
+    assert.equal(validate(JSON.parse(JSON.stringify(s))).river.rackUp, 2, 'kept on load');
+    // every wood dries into a wood; every upgrade unlocks something
     for (const [id, d] of Object.entries(S.dry)) assert.ok(CARDS[id].type === 'wood' && CARDS[d.to].type === 'wood', id);
+    for (let u = 1; u <= S.ups.length; u++) assert.ok(Object.values(S.dry).some((d) => d.up === u), `shed upgrade ${u}`);
+});
+
+test('what was left on a rack or a pan when they took time is kept, ready to take', () => {
+    const s = fisher();
+    s.river.shed = [{ wood: 'wood_log', at: NOW }, null, { wood: 'driftwood', at: NOW + 99e9 }];
+    s.river.pans = [null, { dish: 'smoked_fish', at: NOW }];
+    const v = validate(JSON.parse(JSON.stringify(s)));
+    assert.deepEqual(v.river.shed, [{ wood: 'wood_log' }, { wood: 'driftwood' }]);
+    assert.deepEqual(v.river.pans, [{ dish: 'smoked_fish' }]);
+    at(v, { type: 'shedTake', rack: 1 });
+    assert.equal(count(v, 'wood_log'), 1);
+    assert.deepEqual(v.river.shed, [{ wood: 'wood_log' }]);
+    at(v, { type: 'cookTake', pan: 0 });
+    assert.equal(v.items.smoked_fish, 1);
+    assert.deepEqual(v.river.pans, []);
+    assert.throws(() => at(v, { type: 'cookTake', pan: 0 }), /Nothing/);
 });
 
 test('the beaver dam: a Willow Twig (now and then a Beaver Tooth) every half hour', () => {
@@ -240,56 +253,52 @@ test('the beaver dam: a Willow Twig (now and then a Beaver Tooth) every half hou
     assert.equal(count(s, 'willow_twig') + count(s, 'beaver_tooth'), 2);
 });
 
-test('every dish at the campfire takes wood for the fire, and a while to cook', () => {
-    for (const [id, c] of Object.entries(R.cook)) assert.ok(Object.keys(c.needs).some((n) => CARDS[n].type === 'wood') && c.ms > 0, id);
+test('every dish at the campfire takes wood for the fire; every upgrade unlocks dishes', () => {
+    for (const [id, c] of Object.entries(R.cook)) assert.ok(Object.keys(c.needs).some((n) => CARDS[n].type === 'wood') && Number.isInteger(c.up), id);
+    for (let u = 1; u <= R.cookUps.length; u++) assert.ok(Object.values(R.cook).some((c) => c.up === u), `campfire upgrade ${u}`);
 });
 
-test('the campfire: River fish and finds cooked into a dish, used like a boost', () => {
+test('the campfire: River fish and finds cooked at once into dishes, used like a boost', () => {
     const s = fisher();
+    s.river.panUp = 1;
     assert.equal(cookState(s, 'smoked_fish').ok, false);
     assert.throws(() => at(s, { type: 'cook', dish: 'smoked_fish' }));
     const rare = fishOf('river').find((id) => CARDS[id].rarity === 'rare');
-    give(s, rare, 1);
-    give(s, 'hardwood', 1);
+    give(s, rare, 2);
+    give(s, 'hardwood', 3);
     give(s, fishOf('lake').find((id) => CARDS[id].rarity === 'rare'), 1);          // (a Lake fish does not count)
-    assert.equal(cookState(s, 'smoked_fish').ok, true);
-    assert.equal(at(s, { type: 'cook', dish: 'smoked_fish' }).pan, 0);
-    assert.equal(s.items.smoked_fish || 0, 0, 'on the pan, not ready yet');
+    assert.equal(cookCan(s, 'smoked_fish'), 2);
+    assert.throws(() => at(s, { type: 'cook', dish: 'smoked_fish', n: 3 }), /needs 3 rare/);
+    assert.equal(at(s, { type: 'cook', dish: 'smoked_fish', n: 2 }).n, 2);
+    assert.equal(s.items.smoked_fish, 2);
     assert.equal(count(s, rare), 0);
-    assert.equal(count(s, 'hardwood'), 0);
-    const ready = cookedAt(s.river.pans[0]);
-    assert.equal(ready, NOW + R.cook.smoked_fish.ms);
-    assert.throws(() => at(s, { type: 'cookTake', pan: 0 }, ready - 1), /not ready/);
-    assert.deepEqual(validate(JSON.parse(JSON.stringify(s))).river.pans, [{ dish: 'smoked_fish', at: NOW }]);
-    at(s, { type: 'cookTake', pan: 0 }, ready);
-    assert.equal(s.items.smoked_fish, 1);
-    assert.equal(s.river.pans[0], null);
-    assert.throws(() => at(s, { type: 'cookTake', pan: 0 }, ready), /Nothing/);
+    assert.equal(count(s, 'hardwood'), 1);
     const before = autoMsOf(s, NOW);
     at(s, { type: 'useItem', item: 'smoked_fish' });
     assert.ok(autoMsOf(s, NOW + 1000) < before, 'the auto rod is quicker while it lasts');
-    assert.equal(autoMsOf(s, NOW + T.items.smoked_fish.ms + 1000), before);
+    assert.equal(autoMsOf(s, NOW + T.items.smoked_fish.ms * 2 + 1000), before);
 });
 
-test('the campfire: one pan to start, more for their cards', () => {
+test('the campfire: upgrades unlock dishes', () => {
     const s = fisher();
-    assert.equal(s.river.pans.length, R.pans.start);
     give(s, fishOf('river').find((id) => CARDS[id].rarity === 'common'), 6);
     give(s, 'sticks', 2);
     at(s, { type: 'cook', dish: 'grilled_dace' });
-    assert.throws(() => at(s, { type: 'cook', dish: 'grilled_dace' }), /Every pan/);
-    assert.throws(() => at(s, { type: 'panAdd' }), /Another pan takes/);
-    for (const [id, n] of Object.entries(R.pans.more[0])) give(s, id, n);
-    at(s, { type: 'panAdd' });
-    assert.equal(s.river.pans.length, 2);
-    assert.equal(count(s, 'iron_ore'), 0);
     at(s, { type: 'cook', dish: 'grilled_dace' });
-    assert.equal(s.river.pans.filter(Boolean).length, 2);
-    assert.equal(validate(JSON.parse(JSON.stringify(s))).river.pans.length, 2, 'kept on load');
-    for (const [id, n] of Object.entries(R.pans.more[1])) give(s, id, n);
+    assert.equal(s.items.grilled_dace, 2, 'no pan to wait for');
+    give(s, fishOf('river').find((id) => CARDS[id].rarity === 'rare'), 1);
+    give(s, 'hardwood', 1);
+    assert.equal(cookCan(s, 'smoked_fish'), 0);
+    assert.throws(() => at(s, { type: 'cook', dish: 'smoked_fish' }), /needs an upgrade/);
+    assert.throws(() => at(s, { type: 'panAdd' }), /upgrade takes/);
+    for (const [id, n] of Object.entries(R.cookUps[0])) give(s, id, n);
     at(s, { type: 'panAdd' });
-    assert.throws(() => at(s, { type: 'panAdd' }), /every pan/);
-    assert.equal(s.river.pans.length, R.pans.start + R.pans.more.length);
+    assert.equal(count(s, 'iron_ore'), 0);
+    at(s, { type: 'cook', dish: 'smoked_fish' });
+    for (const [id, n] of Object.entries(R.cookUps[1])) give(s, id, n);
+    at(s, { type: 'panAdd' });
+    assert.throws(() => at(s, { type: 'panAdd' }), /all the way/);
+    assert.equal(validate(JSON.parse(JSON.stringify(s))).river.panUp, 2, 'kept on load');
 });
 
 test('a save from before the River gets its River on load', () => {

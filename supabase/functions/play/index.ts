@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7197137ed5cda843c046f5b0249d4969d0b07f4eb617e2064814b8ee8aa8ab3d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"536c68471aa6c5c2effe2031bdcd14b31155a0be96f5293ced2df25b0df8fe1d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -49,30 +49,33 @@ var river = {
   hut: { want: [["common", "basic"], ["basic", "uncommon"]], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
   // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
   dam: { everyMs: 30 * 60 * 1e3, toothIn: 20 },
-  // The drying shed (the woodcutter's corner in the woods): on a rack, `n` of a wood dries in `ms` into one
-  // of the next wood up (`to`). One rack to start; each of `more` adds one, for its cards.
+  // The drying shed (the woodcutter's corner in the woods): `n` of a wood dries at once into one of the next wood
+  // up (`to`), up to `most` at one go. A wood dries there once the shed has been upgraded `up` times; each of `ups`
+  // is one upgrade, for its cards. (Racks that dried over time until 0.47.51: what was left on them is taken off.)
   shed: {
-    racks: { start: 1, more: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }] },
+    most: 99,
+    ups: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }],
     dry: {
-      driftwood: { n: 2, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
-      willow_twig: { n: 3, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
-      wood_log: { n: 3, to: "hardwood", ms: 3 * 60 * 60 * 1e3 },
-      hardwood: { n: 3, to: "bog_oak", ms: 6 * 60 * 60 * 1e3 }
+      driftwood: { n: 2, to: "wood_log", up: 0 },
+      willow_twig: { n: 3, to: "wood_log", up: 0 },
+      wood_log: { n: 3, to: "hardwood", up: 1 },
+      hardwood: { n: 3, to: "bog_oak", up: 2 }
     }
   },
   // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
-  // on a free pan; the dish is ready `ms` later. One pan to start; each of `more` adds one, for its cards.
-  // (every dish takes wood for the fire: the wood rarer as the dish is)
-  pans: { start: 1, more: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }] },
+  // cooked at once, up to `cookMost` at one go. A dish is cooked once the campfire has been upgraded `up` times
+  // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is)
+  cookMost: 99,
+  cookUps: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }],
   cook: {
-    grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, ms: 5 * 60 * 1e3 },
-    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, ms: 10 * 60 * 1e3 },
-    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, ms: 15 * 60 * 1e3 },
-    river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, ms: 15 * 60 * 1e3 },
-    smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, ms: 30 * 60 * 1e3 },
-    golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, ms: 30 * 60 * 1e3 },
-    hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, ms: 60 * 60 * 1e3 },
-    feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, ms: 120 * 60 * 1e3 }
+    grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, up: 0 },
+    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, up: 0 },
+    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, up: 1 },
+    river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
+    smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, up: 1 },
+    golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
+    hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
+    feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 }
   }
 };
 var dishes = {
@@ -5254,7 +5257,7 @@ function catchCards(save, c, auto = false, times = 1) {
 
 // js/game/river.js
 var R2 = () => T.fishing.river;
-var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: "", hutTaken: "", damAt: 0, dams: 0, shed: Array(R2().shed.racks.start).fill(null), rackUp: 0, dried: 0, pans: Array(R2().pans.start).fill(null), panUp: 0 });
+var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: "", hutTaken: "", damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
 function cleanRiver(r) {
   const o = r && typeof r === "object" && !Array.isArray(r) ? r : {};
   const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
@@ -5278,17 +5281,12 @@ function cleanRiver(r) {
     hutTaken: typeof o.hutTaken === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : "",
     damAt: whole2(o.damAt),
     dams: whole2(o.dams),
-    rackUp: Math.min(whole2(o.rackUp), R2().shed.racks.more.length),
-    shed: Array.from({ length: R2().shed.racks.start + Math.min(whole2(o.rackUp), R2().shed.racks.more.length) }, (_, i) => {
-      const x = Array.isArray(o.shed) ? o.shed[i] : null;
-      return x && R2().shed.dry[x.wood] && Number.isFinite(x.at) && x.at >= 0 ? { wood: x.wood, at: x.at } : null;
-    }),
+    // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
+    rackUp: Math.min(whole2(o.rackUp), R2().shed.ups.length),
+    shed: (Array.isArray(o.shed) ? o.shed : []).filter((x) => x && R2().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
     dried: whole2(o.dried),
-    panUp: Math.min(whole2(o.panUp), R2().pans.more.length),
-    pans: Array.from({ length: R2().pans.start + Math.min(whole2(o.panUp), R2().pans.more.length) }, (_, i) => {
-      const x = Array.isArray(o.pans) ? o.pans[i] : null;
-      return x && R2().cook[x.dish] && Number.isFinite(x.at) && x.at >= 0 ? { dish: x.dish, at: x.at } : null;
-    })
+    panUp: Math.min(whole2(o.panUp), R2().cookUps.length),
+    pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R2().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3)
   };
 }
 function otterPace(rarity, rod) {
@@ -5368,26 +5366,28 @@ function hutReward(seed, dateKey, level = 1) {
 }
 var damNext = (save) => (save.river?.damAt || 0) + R2().dam.everyMs;
 var damFind = (seed, no) => makeRng(hashSeed(seed, "dam", no)).next() * R2().dam.toothIn < 1 ? "beaver_tooth" : "willow_twig";
-var dryAt = (rack) => rack.at + R2().shed.dry[rack.wood].ms;
-function shedUse(save, wood) {
+var shedKnows = (save, wood) => (save.river?.rackUp || 0) >= R2().shed.dry[wood].up;
+function shedUse(save, wood, n = 1) {
   const d = R2().shed.dry[wood];
   const have = heldOf(save, wood);
-  return { need: d.n, have, ok: have >= d.n, use: { [wood]: d.n } };
+  return { need: d.n * n, have, ok: have >= d.n * n, use: { [wood]: d.n * n } };
 }
-var cookedAt = (pan) => pan.at + R2().cook[pan.dish].ms;
-function upNext(save, list, done) {
+var cookKnows = (save, dish) => (save.river?.panUp || 0) >= R2().cook[dish].up;
+function upNext(save, list, done, recipes) {
   const want = list[done || 0];
   if (!want) return null;
   const needs2 = Object.entries(want).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
-  return { needs: needs2, ok: needs2.every((n) => n.have >= n.need), use: Object.fromEntries(needs2.map((n) => [n.id, n.need])) };
+  const opens = Object.keys(recipes).filter((id) => recipes[id].up === (done || 0) + 1);
+  return { needs: needs2, opens, ok: needs2.every((n) => n.have >= n.need), use: Object.fromEntries(needs2.map((n) => [n.id, n.need])) };
 }
-var panNext = (save) => upNext(save, R2().pans.more, save.river?.panUp);
-var rackNext = (save) => upNext(save, R2().shed.racks.more, save.river?.rackUp);
-function cookState(save, dish) {
+var panNext = (save) => upNext(save, R2().cookUps, save.river?.panUp, R2().cook);
+var rackNext = (save) => upNext(save, R2().shed.ups, save.river?.rackUp, R2().shed.dry);
+function cookState(save, dish, n = 1) {
   const c = R2().cook[dish];
   const kinds = Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === "fish" && CARDS[id].water === "river" && CARDS[id].rarity === c.fish[0]).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
   const use = {};
-  let left = c.fish[1], fishHave = 0;
+  const fishNeed = c.fish[1] * n;
+  let left = fishNeed, fishHave = 0;
   for (const id of kinds) {
     fishHave += heldOf(save, id);
     const k = Math.min(left, heldOf(save, id));
@@ -5396,9 +5396,9 @@ function cookState(save, dish) {
       left -= k;
     }
   }
-  const needs2 = Object.entries(c.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
-  for (const n of needs2) use[n.id] = (use[n.id] || 0) + n.need;
-  return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHave }, needs: needs2, ok: fishHave >= c.fish[1] && needs2.every((n) => n.have >= n.need), use };
+  const needs2 = Object.entries(c.needs).map(([id, need3]) => ({ id, need: need3 * n, have: heldOf(save, id) }));
+  for (const x of needs2) use[x.id] = (use[x.id] || 0) + x.need;
+  return { fish: { rarity: c.fish[0], need: fishNeed, have: fishHave }, needs: needs2, ok: fishHave >= fishNeed && needs2.every((x) => x.have >= x.need), use };
 }
 
 // js/data/museum.js
@@ -7549,6 +7549,11 @@ function countsOf(save, op, now) {
     const r = save.river?.shed?.[op.rack];
     return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : [];
   }
+  if (op.type === "dry") {
+    const d = Object.hasOwn(T.fishing.river.shed.dry, op.wood) ? T.fishing.river.shed.dry[op.wood] : null;
+    const n = op.n ?? 1;
+    return d && Number.isInteger(n) && n >= 1 && n <= T.fishing.river.shed.most ? Array(n).fill(countOf(d.to)) : [];
+  }
   if (op.type === "payOwed") return owedList(save).map((id) => countOf(id));
   if (op.type === "shake") {
     const r = shakeRoll(save, op);
@@ -8334,72 +8339,74 @@ function run2(s, op, ctx) {
       s.river.damAt = ctx.now;
       return { cards };
     }
-    // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
-    case "shedPut": {
+    // The drying shed (T.fishing.river.shed): `n` lots of a wood dried at once into the next wood up, once the
+    // shed has been upgraded far enough for it.
+    case "dry": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-      const d = T.fishing.river.shed.dry[op.wood];
+      const S = T.fishing.river.shed;
+      const d = Object.hasOwn(S.dry, op.wood) ? S.dry[op.wood] : null;
       if (!d) throw new Error("That does not dry into anything.");
-      const rack = s.river.shed.findIndex((x) => !x);
-      if (rack < 0) throw new Error(s.river.shed.length > 1 ? "Every rack is full." : "The rack is full.");
-      const u = shedUse(s, op.wood);
-      if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
+      if (!shedKnows(s, op.wood)) throw new Error("The shed needs an upgrade for that.");
+      const n = op.n ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > S.most) throw new Error(`From 1 to ${S.most} at one go.`);
+      const u = shedUse(s, op.wood, n);
+      if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[op.wood].name}.`);
       takeUse(s, u.use);
-      s.river.shed[rack] = { wood: op.wood, at: ctx.now };
-      return { rack };
+      const cards = mintIds(s, Array(n).fill(d.to), op.serials || null, ["shed-mint", s.river.dried], ctx.now);
+      s.river.dried += n;
+      return { cards };
     }
-    // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
+    // An upgrade of the drying shed, for its cards (T.fishing.river.shed.ups): the next woods dry there.
     case "rackAdd": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const nx = rackNext(s);
-      if (!nx) throw new Error("The shed has every rack it can hold.");
-      if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
+      if (!nx) throw new Error("The shed is upgraded all the way.");
+      if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(", ")}.`);
       takeUse(s, nx.use);
       s.river.rackUp += 1;
-      s.river.shed.push(null);
-      return { racks: s.river.shed.length };
+      return { up: s.river.rackUp };
     }
+    // What was left on a rack when drying stopped taking time (0.47.51): taken off, dry.
     case "shedTake": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
       if (!r) throw new Error("Nothing is drying there.");
-      if (ctx.now < dryAt(r)) throw new Error("It is not dry yet.");
       const cards = mintIds(s, [T.fishing.river.shed.dry[r.wood].to], op.serials || null, ["shed-mint", s.river.dried], ctx.now);
-      s.river.shed[op.rack] = null;
+      s.river.shed.splice(op.rack, 1);
       s.river.dried += 1;
       return { cards };
     }
-    // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
-    // dish (T.items) is taken off it when it is ready (cookTake).
+    // Cooking `n` of a dish at the campfire (T.fishing.river.cook) at once: River fish and other cards in, the
+    // dishes among the things to use (T.items); once the campfire has been upgraded far enough for it.
     case "cook": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-      if (!T.fishing.river.cook[op.dish]) throw new Error("There is no such dish.");
-      const st = cookState(s, op.dish);
-      if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join("")}.`);
-      const pan = s.river.pans.findIndex((x) => !x);
-      if (pan < 0) throw new Error("Every pan is in use.");
+      if (!Object.hasOwn(T.fishing.river.cook, op.dish)) throw new Error("There is no such dish.");
+      if (!cookKnows(s, op.dish)) throw new Error("The campfire needs an upgrade for that.");
+      const n = op.n ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > T.fishing.river.cookMost) throw new Error(`From 1 to ${T.fishing.river.cookMost} at one go.`);
+      const st = cookState(s, op.dish, n);
+      if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((x) => `, ${x.need} ${CARDS[x.id].name}`).join("")}.`);
       takeUse(s, st.use);
-      s.river.pans[pan] = { dish: op.dish, at: ctx.now };
-      return { dish: op.dish, pan, used: Object.values(st.use).reduce((a, n) => a + n, 0) };
+      s.items[op.dish] = (s.items[op.dish] || 0) + n;
+      return { dish: op.dish, n, used: Object.values(st.use).reduce((a, k) => a + k, 0) };
     }
-    // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
+    // An upgrade of the campfire, for its cards (T.fishing.river.cookUps): the next dishes are cooked there.
     case "panAdd": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const nx = panNext(s);
-      if (!nx) throw new Error("The campfire has every pan it can hold.");
-      if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
+      if (!nx) throw new Error("The campfire is upgraded all the way.");
+      if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(", ")}.`);
       takeUse(s, nx.use);
       s.river.panUp += 1;
-      s.river.pans.push(null);
-      return { pans: s.river.pans.length };
+      return { up: s.river.panUp };
     }
-    // A dish taken off its pan once it is ready: one more of it among the things to use.
+    // What was left on a pan when cooking stopped taking time (0.47.51): taken off, ready.
     case "cookTake": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
       if (!p) throw new Error("Nothing is cooking there.");
-      if (ctx.now < cookedAt(p)) throw new Error("It is not ready yet.");
       s.items[p.dish] = (s.items[p.dish] || 0) + 1;
-      s.river.pans[op.pan] = null;
+      s.river.pans.splice(op.pan, 1);
       return { dish: p.dish };
     }
     case "setBait": {
@@ -9983,11 +9990,11 @@ var MOVES = {
   riverDig: ["spot"],
   hutGive: [],
   hutTake: [],
-  shedPut: ["wood"],
+  dry: ["wood", "n"],
   shedTake: ["rack"],
   rackAdd: [],
   damTap: [],
-  cook: ["dish"],
+  cook: ["dish", "n"],
   cookTake: ["pan"],
   panAdd: []
 };
@@ -10010,7 +10017,8 @@ var MINTS = [
   "riverDig",
   "hutGive",
   "damTap",
-  "shedTake"
+  "shedTake",
+  "dry"
 ];
 var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt"];
 var OTTER_SEEN_MS = 60 * 60 * 1e3;

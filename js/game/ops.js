@@ -40,7 +40,7 @@ import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash,
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
 import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -282,6 +282,7 @@ function countsOf(save, op, now) {
     if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
     if (op.type === 'damTap') return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
     if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
+    if (op.type === 'dry') { const d = Object.hasOwn(T.fishing.river.shed.dry, op.wood) ? T.fishing.river.shed.dry[op.wood] : null; const n = op.n ?? 1; return d && Number.isInteger(n) && n >= 1 && n <= T.fishing.river.shed.most ? Array(n).fill(countOf(d.to)) : []; }
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
     if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card, o.m)] : []; }
@@ -1117,72 +1118,74 @@ function run(s, op, ctx) {
             s.river.damAt = ctx.now;
             return { cards };
         }
-        // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
-        case 'shedPut': {
+        // The drying shed (T.fishing.river.shed): `n` lots of a wood dried at once into the next wood up, once the
+        // shed has been upgraded far enough for it.
+        case 'dry': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            const d = T.fishing.river.shed.dry[op.wood];
+            const S = T.fishing.river.shed;
+            const d = Object.hasOwn(S.dry, op.wood) ? S.dry[op.wood] : null;
             if (!d) throw new Error('That does not dry into anything.');
-            const rack = s.river.shed.findIndex((x) => !x);
-            if (rack < 0) throw new Error(s.river.shed.length > 1 ? 'Every rack is full.' : 'The rack is full.');
-            const u = shedUse(s, op.wood);
-            if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
+            if (!shedKnows(s, op.wood)) throw new Error('The shed needs an upgrade for that.');
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > S.most) throw new Error(`From 1 to ${S.most} at one go.`);
+            const u = shedUse(s, op.wood, n);
+            if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[op.wood].name}.`);
             takeUse(s, u.use);
-            s.river.shed[rack] = { wood: op.wood, at: ctx.now };
-            return { rack };
+            const cards = mintIds(s, Array(n).fill(d.to), op.serials || null, ['shed-mint', s.river.dried], ctx.now);
+            s.river.dried += n;
+            return { cards };
         }
-        // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
+        // An upgrade of the drying shed, for its cards (T.fishing.river.shed.ups): the next woods dry there.
         case 'rackAdd': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const nx = rackNext(s);
-            if (!nx) throw new Error('The shed has every rack it can hold.');
-            if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            if (!nx) throw new Error('The shed is upgraded all the way.');
+            if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(', ')}.`);
             takeUse(s, nx.use);
             s.river.rackUp += 1;
-            s.river.shed.push(null);
-            return { racks: s.river.shed.length };
+            return { up: s.river.rackUp };
         }
+        // What was left on a rack when drying stopped taking time (0.47.51): taken off, dry.
         case 'shedTake': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
             if (!r) throw new Error('Nothing is drying there.');
-            if (ctx.now < dryAt(r)) throw new Error('It is not dry yet.');
             const cards = mintIds(s, [T.fishing.river.shed.dry[r.wood].to], op.serials || null, ['shed-mint', s.river.dried], ctx.now);
-            s.river.shed[op.rack] = null;
+            s.river.shed.splice(op.rack, 1);
             s.river.dried += 1;
             return { cards };
         }
-        // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
-        // dish (T.items) is taken off it when it is ready (cookTake).
+        // Cooking `n` of a dish at the campfire (T.fishing.river.cook) at once: River fish and other cards in, the
+        // dishes among the things to use (T.items); once the campfire has been upgraded far enough for it.
         case 'cook': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            if (!T.fishing.river.cook[op.dish]) throw new Error('There is no such dish.');
-            const st = cookState(s, op.dish);
-            if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join('')}.`);
-            const pan = s.river.pans.findIndex((x) => !x);
-            if (pan < 0) throw new Error('Every pan is in use.');
+            if (!Object.hasOwn(T.fishing.river.cook, op.dish)) throw new Error('There is no such dish.');
+            if (!cookKnows(s, op.dish)) throw new Error('The campfire needs an upgrade for that.');
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > T.fishing.river.cookMost) throw new Error(`From 1 to ${T.fishing.river.cookMost} at one go.`);
+            const st = cookState(s, op.dish, n);
+            if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((x) => `, ${x.need} ${CARDS[x.id].name}`).join('')}.`);
             takeUse(s, st.use);
-            s.river.pans[pan] = { dish: op.dish, at: ctx.now };
-            return { dish: op.dish, pan, used: Object.values(st.use).reduce((a, n) => a + n, 0) };
+            s.items[op.dish] = (s.items[op.dish] || 0) + n;
+            return { dish: op.dish, n, used: Object.values(st.use).reduce((a, k) => a + k, 0) };
         }
-        // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
+        // An upgrade of the campfire, for its cards (T.fishing.river.cookUps): the next dishes are cooked there.
         case 'panAdd': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const nx = panNext(s);
-            if (!nx) throw new Error('The campfire has every pan it can hold.');
-            if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            if (!nx) throw new Error('The campfire is upgraded all the way.');
+            if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(', ')}.`);
             takeUse(s, nx.use);
             s.river.panUp += 1;
-            s.river.pans.push(null);
-            return { pans: s.river.pans.length };
+            return { up: s.river.panUp };
         }
-        // A dish taken off its pan once it is ready: one more of it among the things to use.
+        // What was left on a pan when cooking stopped taking time (0.47.51): taken off, ready.
         case 'cookTake': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
             if (!p) throw new Error('Nothing is cooking there.');
-            if (ctx.now < cookedAt(p)) throw new Error('It is not ready yet.');
             s.items[p.dish] = (s.items[p.dish] || 0) + 1;
-            s.river.pans[op.pan] = null;
+            s.river.pans.splice(op.pan, 1);
             return { dish: p.dish };
         }
         case 'setBait': {

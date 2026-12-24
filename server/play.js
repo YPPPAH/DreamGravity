@@ -135,16 +135,16 @@ const MOVES = {
     riverDig: ['spot'],
     hutGive: [],
     hutTake: [],
-    shedPut: ['wood'],
+    dry: ['wood', 'n'],
     shedTake: ['rack'],
     rackAdd: [],
     damTap: [],
-    cook: ['dish'],
+    cook: ['dish', 'n'],
     cookTake: ['pan'],
     panAdd: [],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
-    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
+    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry'];
 const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
