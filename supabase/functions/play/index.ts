@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"112e37008bc7033d9b7d3bb668c7f89ce330ee4b2e136c23cb21b5b289d94718","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"84f36dc4a3efdf0a53e97b2caffeefd7ed415767a4020c36c615e5104919bc82","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -277,6 +277,36 @@ var night = {
       { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
       { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
     ]
+  },
+  // Night life (js/game/night.js nightLife): at night the outdoor maps change; by day nothing of this counts.
+  // - forest: a creature out of the tall grass is one of `pool` (real animals of the night, by tier: its tier is
+  //   drawn as by day), and the pack chance of a win is `packPct`% of the day's (pct, perLevel and min alike).
+  // - fish: a fish hooked at the Lake or the River is rarer (`rarePct`% of the rarer kinds' weights, as a rod's
+  //   x rare), and the fish of the night of its water (`lake`, `river`) weigh `weight` times the others of their rarity.
+  //   (The rod by itself too; the otters' baskets fill over hours: not they.)
+  // - fireflies: `slots` of them over a map at once, walked into for a small find of the bush pool (`odds`, %:
+  //   the rest is nothing), shared and back again as a shaken tree is (T.forage respawnMs, by who is online).
+  life: {
+    forest: {
+      pool: {
+        common: ["storm_owl", "dusk_bat", "cinder_moth", "hedgehog", "badger", "ember_fox", "lava_toad"],
+        basic: ["ember_firefly", "cinder_hare", "armadillo"],
+        uncommon: ["timber_wolf", "ember_lynx", "ash_viper", "thorn_porcupine", "spark_gecko"],
+        rare: ["smoke_panther", "blaze_tiger"],
+        superior: ["crystal_pangolin", "opal_anteater", "lava_crocodile", "aurora_swan"]
+      },
+      packPct: 200
+    },
+    fish: {
+      rarePct: 125,
+      weight: 3,
+      lake: ["eel", "catfish", "zander", "starlight_koi", "storm_eel"],
+      river: ["burbot", "walleye", "wels_catfish", "moonlit_salmon"]
+    },
+    fireflies: {
+      slots: { plaza: 4 },
+      odds: { junk: 80, uncommon: 15, rare: 2, epic: 0.2 }
+    }
   }
 };
 
@@ -4934,9 +4964,28 @@ var SHAKE_SPOTS = {
   }
 };
 
+// js/data/firefly-spots.js
+var FIREFLY_SPOTS = {
+  plaza: [
+    [479, 92, 479, 92],
+    [247, 172, 247, 172],
+    [453, 172, 453, 172],
+    [441, 420, 441, 420],
+    [184, 416, 184, 416],
+    [520, 85, 520, 85],
+    [247, 284, 247, 284],
+    [442, 110, 442, 110],
+    [453, 284, 453, 284],
+    [542, 416, 542, 416]
+  ]
+};
+
 // js/game/forage.js
 var F = () => T.forage;
 var SHAKE_KINDS = ["tree", "bush", "rock"];
+var NIGHT_KINDS = ["firefly"];
+var SPOTS = Object.fromEntries([.../* @__PURE__ */ new Set([...Object.keys(SHAKE_SPOTS), ...Object.keys(FIREFLY_SPOTS)])].map((scene) => [scene, { ...SHAKE_SPOTS[scene], ...FIREFLY_SPOTS[scene] ? { firefly: FIREFLY_SPOTS[scene] } : {} }]));
+var slotsOf = (scene, kind) => (kind === "firefly" ? T.night.life?.fireflies.slots[scene] : F().slots[scene]?.[kind]) || 0;
 var TIERS = ["junk", "uncommon", "rare", "epic"];
 var POOLS = Object.fromEntries(["rock", "tree", "bush", "water", "river"].map((source) => [
   source,
@@ -4946,24 +4995,24 @@ var TREASURES_OF = Object.fromEntries(["rock", "tree", "bush", "water", "river"]
   source,
   CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === source)
 ]));
-var SHAKE_SCENES = Object.keys(F().slots);
-var shakeSlots = (scene, kind) => Math.min(SHAKE_SPOTS[scene]?.[kind]?.length || 0, F().slots[scene]?.[kind] || 0);
-var ALL_SLOTS = SHAKE_SCENES.flatMap((scene) => SHAKE_KINDS.flatMap((kind) => Array.from({ length: shakeSlots(scene, kind) }, (_, slot) => ({ scene, kind, slot }))));
+var SHAKE_SCENES = [.../* @__PURE__ */ new Set([...Object.keys(F().slots), ...Object.keys(T.night.life?.fireflies.slots || {})])];
+var shakeSlots = (scene, kind) => Math.min(SPOTS[scene]?.[kind]?.length || 0, slotsOf(scene, kind));
+var ALL_SLOTS = SHAKE_SCENES.flatMap((scene) => [...SHAKE_KINDS, ...NIGHT_KINDS].flatMap((kind) => Array.from({ length: shakeSlots(scene, kind) }, (_, slot) => ({ scene, kind, slot }))));
 var shakeKey = (scene, kind, slot) => `${scene}.${kind}.${slot}`;
 function shakeAt(scene, kind, slot, gen) {
   const n = shakeSlots(scene, kind);
   if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
-  const mine = SHAKE_SPOTS[scene][kind].map((at, spot) => ({ at, spot })).filter((_, i) => i % n === slot);
+  const mine = SPOTS[scene][kind].map((at, spot) => ({ at, spot })).filter((_, i) => i % n === slot);
   const half = mine.filter((_, i) => i % 2 === gen % 2);
   const from = half.length ? half : mine;
   const pick = from[makeRng(hashSeed("shake", scene, kind, slot, gen)).int(from.length)];
-  return { scene, kind, slot, gen, spot: pick.spot, at: pick.at.slice(0, 2), stand: pick.at.slice(2, 4) };
+  return { scene, kind, slot, gen, spot: pick.spot, at: pick.at.slice(0, 2), stand: pick.at.slice(2, 4), ...NIGHT_KINDS.includes(kind) ? { night: true } : {} };
 }
 function respawnFor(online) {
   const n = Math.max(1, Math.floor(online) || 1);
   return Math.max(F().respawnMinMs, Math.round(F().respawnMs / Math.sqrt(n) / 6e4) * 6e4);
 }
-var poolOf = (kind) => kind === "tree" ? "tree" : kind === "bush" ? "bush" : "rock";
+var poolOf = (kind) => kind === "tree" ? "tree" : kind === "bush" || kind === "firefly" ? "bush" : "rock";
 function rollTier(rng, odds, more = 1) {
   let roll = rng.next() * 100;
   for (const tier of [...TIERS].reverse()) {
@@ -4978,7 +5027,7 @@ function rollShake(seed, key, gen, kind, more = 1) {
   const luck2 = makeRng(hashSeed(seed, "shake-treasure", key, gen));
   if (TREASURES_OF[source].length && luck2.next() * F().treasureIn < 1) return { id: luck2.pick(TREASURES_OF[source]), tier: "treasure" };
   const rng = makeRng(hashSeed(seed, "shake", key, gen));
-  const tier = rollTier(rng, F().odds, more);
+  const tier = rollTier(rng, kind === "firefly" ? T.night.life.fireflies.odds : F().odds, more);
   if (!tier || !POOLS[source][tier].length) return null;
   return { id: rng.pick(POOLS[source][tier]), tier };
 }
@@ -5013,10 +5062,10 @@ function eventAt(now) {
   return span && T.event[span.season] ? { ...T.event[span.season], ...span } : null;
 }
 var GIFT_SCENES = Object.keys(GIFT_SPOTS);
-var slotsOf = (event2, scene) => event2 && GIFT_SPOTS[scene] ? event2.gifts.slots[scene] || 0 : 0;
+var slotsOf2 = (event2, scene) => event2 && GIFT_SPOTS[scene] ? event2.gifts.slots[scene] || 0 : 0;
 var giftKey = (scene, slot) => `${scene}.${slot}`;
 function giftAt(event2, scene, slot, gen) {
-  const n = slotsOf(event2, scene);
+  const n = slotsOf2(event2, scene);
   if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
   const mine = GIFT_SPOTS[scene].filter((_, i) => i % n === slot);
   const half = mine.filter((_, i) => i % 2 === gen % 2);
@@ -5247,7 +5296,7 @@ function fishGrams(seed, no, rarity, big = 1) {
   for (let i = 0; i < Math.max(1, big); i++) u = Math.max(u, rng.next());
   return Math.round((lo + (hi - lo) * u ** F2().kgSkew) * 1e3);
 }
-function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water: water2 = "lake", run: run3 = false, otter = false, rod = null, parts = null } = {}) {
+function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water: water2 = "lake", run: run3 = false, otter = false, rod = null, parts = null, night: night2 = false } = {}) {
   const luck2 = makeRng(hashSeed(seed, "treasure", no));
   const treasures = otter ? [] : TREASURES_OF2[water2];
   if (treasures.length && luck2.next() * F2().treasureIn < 1) return { kind: "card", id: luck2.pick(treasures), rarity: "treasure" };
@@ -5267,9 +5316,11 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water
   const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
   const tag = run3 ? { run: true } : {};
   if (kind === "fish") {
-    const odds = fishOdds(level, auto, more, water2);
+    const odds = fishOdds(level, auto, more * (night2 ? nightRare() : 1), water2);
     const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
-    return { kind: "card", id: rng.pick(FISH_OF[water2][rarity]), rarity, g: fishGrams(seed, no, rarity, big), ...tag };
+    const ids = FISH_OF[water2][rarity];
+    const id = night2 ? ids[rng.weighted(ids.map((x) => nightWeight(water2, x)))] : rng.pick(ids);
+    return { kind: "card", id, rarity, g: fishGrams(seed, no, rarity, big), ...tag };
   }
   if (kind === "creature") {
     const tiers = Object.entries(F2().creature).filter(([r]) => WATER_CREATURES[r]?.length);
@@ -5283,6 +5334,9 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water
   const mutated = MUTATED_OF[pack] && rng.next() * 100 < (F2().packMutatedPct || 0) ? MUTATED_OF[pack] : null;
   return { kind: "pack", pack: mutated || pack, rarity: "junk", ...mutated ? { mutated: true } : {}, ...tag };
 }
+var nightRare = () => T.night.life.fish.rarePct / 100;
+var nightFish = (water2 = "lake") => (T.night.life.fish[water2] || []).filter((id) => waterOf(id) === water2 && CARDS[id]?.kind === "fish");
+var nightWeight = (water2, id) => nightFish(water2).includes(id) ? T.night.life.fish.weight : 1;
 function catchXp(c, auto = false, times = 1) {
   const base = c.kind !== "card" ? F2().xpOther : CARDS[c.id].kind === "treasure" ? F2().xpTreasure : CARDS[c.id].kind === "fish" ? F2().xp[c.rarity] ?? F2().xpOther : F2().xpOther;
   return Math.round(base * (auto ? F2().auto.xpPct / 100 : 1) * times);
@@ -6967,7 +7021,7 @@ function polishPrice(id, n = 1) {
 var jewelPrice = (id) => Object.hasOwn(T.jeweler.jewels, id) ? T.jeweler.jewels[id] : null;
 
 // js/game/forest.js
-var SPOTS = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
+var SPOTS2 = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
 var byTier = {};
 for (const id of CARD_IDS) {
   const def = CARDS[id];
@@ -6984,7 +7038,7 @@ function pickTier(rng, tiers) {
   return names[rng.weighted(names.map((r) => tiers[r]))];
 }
 function wildAt(spot, gen) {
-  const at = SPOTS[spot];
+  const at = SPOTS2[spot];
   if (!at || !Number.isInteger(gen) || gen < 0) return null;
   const ring = T.forest.rings[at.ring];
   const rng = makeRng(hashSeed("forest", spot, gen));
@@ -6994,15 +7048,17 @@ function wildAt(spot, gen) {
   const level = lo + Math.floor(rng.next() * (hi - lo + 1));
   return { spot, gen, ring: at.ring, id, level, unit: wildUnit(id, levelMult(level)) };
 }
-function grassWild(seed, no, ring) {
+var nightPool = (tier) => (T.night.life?.forest.pool[tier] || []).filter((id) => byTier[tier]?.includes(id));
+function grassWild(seed, no, ring, night2 = false) {
   const r = T.forest.rings[ring];
   if (!r || !Number.isInteger(no) || no < 0) return null;
   const rng = makeRng(hashSeed(seed, "forest-grass", no));
   const tier = pickTier(rng, r.tiers);
-  const id = rng.pick(byTier[tier]);
+  const dark = night2 ? nightPool(tier) : [];
+  const id = rng.pick(dark.length ? dark : byTier[tier]);
   const [lo, hi] = r.levels;
   const level = lo + Math.floor(rng.next() * (hi - lo + 1));
-  return { spot: null, gen: no, ring, id, level, unit: wildUnit(id, levelMult(level)) };
+  return { spot: null, gen: no, ring, id, level, unit: wildUnit(id, levelMult(level)), ...dark.length ? { night: true } : {} };
 }
 function buddyOf(save, away = []) {
   const owned = (uid) => uid && save.cards[uid] && CARDS[save.cards[uid].id].kind === "creature" && !away.includes(uid);
@@ -7020,6 +7076,10 @@ function buddyUnit(save, away = []) {
 var fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, over));
 var materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === "material" && !CARDS[id].wild && CARDS[id].element === element);
 var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && !CARDS[id].wild);
+var nightPack = () => {
+  const k = T.night.life.forest.packPct / 100, P2 = T.forest.pack;
+  return { pct: P2.pct * k, perLevel: P2.perLevel * k, min: P2.min * k };
+};
 function forestFight({ save, wild: wild2, unit, no, serials, given: given2 = null, now }) {
   const seed = hashSeed(save.seed, "forest", no);
   const sides = [[unit], [wild2.unit]];
@@ -7032,7 +7092,7 @@ function forestFight({ save, wild: wild2, unit, no, serials, given: given2 = nul
   const over = unit.level - wild2.level;
   out.coins = Math.round(F3.coinBase + F3.coinPerLevel * wild2.level);
   if (rng.next() * 100 < fallingPct(F3.junk, over)) out.junk.push(materialOf(CARDS[wild2.id].element));
-  if (rng.next() * 100 < fallingPct(F3.pack, over)) out.pack = F3.packs.find((p) => wild2.level < p.below).pack;
+  if (rng.next() * 100 < fallingPct(wild2.night ? nightPack() : F3.pack, over)) out.pack = F3.packs.find((p) => wild2.level < p.below).pack;
   out.charm = makeRng(hashSeed(save.seed, "forest-charm", no)).next() * 100 < fallingPct(F3.charm, over);
   const giver = serialGiver(serials, given2);
   out.cards = [...out.junk, ...out.charm ? [T.upgrade.charm] : []].map((id) => mint(id, rng, giver.next(countOf(id)), now));
@@ -7325,7 +7385,7 @@ var sliceOf = (x) => Math.min(C().wheel.slices.length - 1, Math.floor(x * C().wh
 var POCKETS = 37;
 var RED = /* @__PURE__ */ new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 var numberOf = (x) => Math.min(POCKETS - 1, Math.floor(x * POCKETS));
-var SPOTS2 = (() => {
+var SPOTS3 = (() => {
   const out = {};
   const add = (nums) => {
     out[nums.join("-")] = nums;
@@ -7357,7 +7417,7 @@ var SPOTS2 = (() => {
   });
   return out;
 })();
-var roulettePays = (spot, n) => SPOTS2[spot]?.includes(n) ? 36 / SPOTS2[spot].length : 0;
+var roulettePays = (spot, n) => SPOTS3[spot]?.includes(n) ? 36 / SPOTS3[spot].length : 0;
 var houseCreature = (element) => Object.values(CARDS).find((c) => c.kind === "creature" && c.element === element && c.rarity === "common")?.id || Object.values(CARDS).find((c) => c.kind === "creature" && c.element === element)?.id;
 var cardOf = (x) => Math.min(51, Math.floor(x * 52));
 var rankOf = (n) => n % 13 + 1;
@@ -7464,6 +7524,7 @@ function isNight(now) {
   const { from, to } = T.night;
   return from > to ? h >= from || h < to : h >= from && h < to;
 }
+var nightLife = (now) => Number.isFinite(now) && featureOn("nightlife") && isNight(now);
 function nightKey(now) {
   if (!isNight(now)) return null;
   const w = wall(now);
@@ -7638,7 +7699,7 @@ function countsOf(save, op, now) {
     return wild2 && unit ? forestCounts({ save, wild: wild2, unit, no: save.counters.forest }) : [];
   }
   if (op.type === "forestGrass") {
-    const wild2 = grassWild(save.seed, save.counters.forest, op.ring);
+    const wild2 = grassWild(save.seed, save.counters.forest, op.ring, nightLife(now));
     const unit = furious(buddyUnit(save, awayUids(save)), save, now);
     return wild2 && unit ? forestCounts({ save, wild: wild2, unit, no: save.counters.forest }) : [];
   }
@@ -7650,7 +7711,7 @@ function countsOf(save, op, now) {
     const p = save.fishing?.pending;
     return p && op.hits === T.fishing.hits && now - p.at <= T.fishing.maxReelMs ? catchCards(save, p.catch, false, xpTimes(save, p.catch, now)).map((id) => countOf(id)) : [];
   }
-  if (op.type === "fishAuto") return save.fishing ? catchCards(save, autoCatch(save), true, xpTimes(save, null, now)).map((id) => countOf(id)) : [];
+  if (op.type === "fishAuto") return save.fishing ? catchCards(save, autoCatch(save, now), true, xpTimes(save, null, now)).map((id) => countOf(id)) : [];
   if (op.type === "otterBasket") return save.river ? basketCatches(save, now).filter((c) => c.kind === "card").map((c) => countOf(c.id)) : [];
   if (op.type === "riverDig") {
     const f = save.river && chestOf(save.seed, save.river.dug).find;
@@ -7711,7 +7772,7 @@ function waterCheck(s, water2) {
   return "lake";
 }
 var pearl = (save) => 1 + treasurePct(save, "rarePct") / 100;
-var autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === "river" ? "river" : "lake" });
+var autoCatch = (save, now) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === "river" ? "river" : "lake", night: nightLife(now) });
 var dateKeyAt = (now) => new Date(now).toISOString().slice(0, 10);
 var trackIds = (save, xp) => {
   const out = [];
@@ -8077,7 +8138,7 @@ function run2(s, op, ctx) {
       }
       const no = s.fishing.casts;
       const run3 = water2 === "river" && inRun(s, op.at, ctx.now);
-      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s), bait && F3.bait[bait].big || 1, { water: water2, run: run3, rod: s.fishing.rod, parts: s.river?.parts });
+      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s), bait && F3.bait[bait].big || 1, { water: water2, run: run3, rod: s.fishing.rod, parts: s.river?.parts, night: nightLife(ctx.now) });
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.lastAuto = ctx.now;
@@ -8107,7 +8168,7 @@ function run2(s, op, ctx) {
       if (s.fishing.pending && ctx.now - s.fishing.pending.at <= T.fishing.maxReelMs) throw new Error("Reel in the cast first.");
       if (ctx.now - s.fishing.lastAuto < autoMsOf(s, ctx.now)) throw new Error("The rod is still waiting for a bite.");
       const no = s.fishing.casts;
-      const c = autoCatch(s);
+      const c = autoCatch(s, ctx.now);
       s.fishing.casts = no + 1;
       s.fishing.lastAuto = ctx.now;
       return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no, day: ctx.dateKey, times: xpTimes(s, null, ctx.now) }), auto: true };
@@ -8761,7 +8822,7 @@ function run2(s, op, ctx) {
       if (!unit) throw new Error("Bring a creature to the Forest first.");
       if (ctx.now - s.forest.grassAt < T.forest.grass.gapMs) throw new Error("Nothing stirs in the grass yet.");
       s.forest.grassAt = ctx.now;
-      return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring), unit, op, ctx);
+      return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring, nightLife(ctx.now)), unit, op, ctx);
     }
     // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
     // units in the order they joined) after checking the player was one of them and the fight is on.
@@ -9220,6 +9281,7 @@ function run2(s, op, ctx) {
       sceneCheck(s, op.scene);
       const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
       if (!spot) throw new Error("There is nothing to shake there.");
+      if (spot.night && !nightLife(ctx.now)) throw new Error("The fireflies come out at night.");
       if (!op.taken) throw new Error("Someone got to it first.");
       const r = shakeRoll(s, op);
       s.counters.shake = (s.counters.shake || 0) + 1;
@@ -9524,7 +9586,7 @@ function run2(s, op, ctx) {
       const bets = op.bets && typeof op.bets === "object" && !Array.isArray(op.bets) ? Object.entries(op.bets) : [];
       if (!bets.length || bets.length > R3.spots) throw new Error(`Put chips on 1 to ${R3.spots} places on the table.`);
       for (const [spot, n] of bets) {
-        if (!Object.hasOwn(SPOTS2, spot)) throw new Error("There is no such bet on the table.");
+        if (!Object.hasOwn(SPOTS3, spot)) throw new Error("There is no such bet on the table.");
         if (!Number.isInteger(n) || n < 1) throw new Error("A bet is a whole number of chips.");
       }
       const total = bets.reduce((t, [, n]) => t + n, 0);
@@ -10780,7 +10842,7 @@ async function giftLook(db, now) {
   const gifts = {};
   for (const scene of GIFT_SCENES) {
     gifts[scene] = {};
-    for (let slot = 0; slot < slotsOf(ev, scene); slot++) {
+    for (let slot = 0; slot < slotsOf2(ev, scene); slot++) {
       const r = taken[giftKey(scene, slot)];
       gifts[scene][slot] = { gen: r?.gen ?? 0, back: r?.gone == null ? 0 : r.gone + ev.gifts.respawnMs };
     }

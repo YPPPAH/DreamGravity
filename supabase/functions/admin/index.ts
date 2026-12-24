@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"62bdcfdf1dae745549f021517ad17ebd475f9ef3c3e82ec5a0687d724e9f5d9f","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"7ce60c8c93874f0db067aad7cfaf98a8200ae5d22750bac51296f8ad48c7d433","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -277,6 +277,36 @@ var night = {
       { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
       { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
     ]
+  },
+  // Night life (js/game/night.js nightLife): at night the outdoor maps change; by day nothing of this counts.
+  // - forest: a creature out of the tall grass is one of `pool` (real animals of the night, by tier: its tier is
+  //   drawn as by day), and the pack chance of a win is `packPct`% of the day's (pct, perLevel and min alike).
+  // - fish: a fish hooked at the Lake or the River is rarer (`rarePct`% of the rarer kinds' weights, as a rod's
+  //   x rare), and the fish of the night of its water (`lake`, `river`) weigh `weight` times the others of their rarity.
+  //   (The rod by itself too; the otters' baskets fill over hours: not they.)
+  // - fireflies: `slots` of them over a map at once, walked into for a small find of the bush pool (`odds`, %:
+  //   the rest is nothing), shared and back again as a shaken tree is (T.forage respawnMs, by who is online).
+  life: {
+    forest: {
+      pool: {
+        common: ["storm_owl", "dusk_bat", "cinder_moth", "hedgehog", "badger", "ember_fox", "lava_toad"],
+        basic: ["ember_firefly", "cinder_hare", "armadillo"],
+        uncommon: ["timber_wolf", "ember_lynx", "ash_viper", "thorn_porcupine", "spark_gecko"],
+        rare: ["smoke_panther", "blaze_tiger"],
+        superior: ["crystal_pangolin", "opal_anteater", "lava_crocodile", "aurora_swan"]
+      },
+      packPct: 200
+    },
+    fish: {
+      rarePct: 125,
+      weight: 3,
+      lake: ["eel", "catfish", "zander", "starlight_koi", "storm_eel"],
+      river: ["burbot", "walleye", "wels_catfish", "moonlit_salmon"]
+    },
+    fireflies: {
+      slots: { plaza: 4 },
+      odds: { junk: 80, uncommon: 15, rare: 2, epic: 0.2 }
+    }
   }
 };
 
