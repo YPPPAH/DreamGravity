@@ -1,0 +1,40 @@
+/* What opens a locked thing (js/ui/locks.js): the padlock with its mark (tools/art/locks.py), a few letters after it.
+   Drawn at whole screen pixels to an art pixel: 12 x 14 beside words, 24 x 28 over a card. */
+.lock-tag { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; font-family: var(--pixel); }
+.lock-tag b { font-weight: 400; }
+.lock-pic { display: inline-block; flex: none; width: 12px; height: 14px; background: url(../assets/icon/lock.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+[data-lock="fishing"] > .lock-pic { background-image: url(../assets/icon/lock-fish.png); }
+[data-lock="up"] > .lock-pic { background-image: url(../assets/icon/lock-up.png); }
+[data-lock="night"] > .lock-pic { background-image: url(../assets/icon/lock-moon.png); }
+
+/* over a place in the world: the plate as it was ("LEVEL 7"), the padlock before its words */
+.place-label[data-icon^="lock"] i { display: inline-flex; align-items: center; gap: 4px; }
+.place-label[data-icon^="lock"] i::before {
+    content: ''; flex: none; width: 12px; height: 14px; margin: 1px 0;
+    background: url(../assets/icon/lock.png) center / 100% 100% no-repeat; image-rendering: pixelated;
+}
+.place-label[data-icon="lock-fish"] i::before { background-image: url(../assets/icon/lock-fish.png); }
+.place-label[data-icon="lock-up"] i::before { background-image: url(../assets/icon/lock-up.png); }
+.place-label[data-icon="lock-moon"] i::before { background-image: url(../assets/icon/lock-moon.png); }
+
+/* on the world map: under the place's name */
+.map-label .lock-tag { font-family: var(--read); font-weight: 700; font-size: 11px; letter-spacing: .5px; }
+.map-label .lock-tag b { font-weight: 700; }
+
+/* a shop's tag or button in place of a price */
+.shop-tag .lock-tag, .offer-level .lock-tag { gap: 5px; }
+
+/* over a thing to pick that the place does not make yet (css/work.css .work-locked): the padlock big, its letters under it */
+.work-locked > .lock-tag { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); flex-direction: column; gap: 3px; pointer-events: none; }
+.work-locked > .lock-tag .lock-pic { width: 24px; height: 28px; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .6)); }
+.work-locked > .lock-tag b { padding: 1px 4px; background: rgba(13, 15, 31, .9); box-shadow: 0 0 0 2px #0d0f1f; color: #fff1c8; font-size: 11px; line-height: 1.2; }
+
+/* the upgrade's number on its tile, as the locks it opens show it: a tab on the tile's top edge */
+.pan-add { position: relative; }
+.up-n { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 1px 5px; background: #0d0f1f; box-shadow: 0 0 0 2px var(--gold); color: #fff1c8; font: 400 11px/1.2 var(--pixel); white-space: nowrap; }
+
+/* in a merchant's notice: the place is not open to the player yet */
+.notice-text .notice-time .lock-tag { gap: 6px; }
+.notice-text .lock-tag b { font: 400 16px/1 var(--pixel); color: #ffd24a; text-shadow: 0 2px 0 #000; }
+.notice-time .lock-pic { width: 24px; height: 28px; }
+.river-work .pan-add { padding-top: 14px; }

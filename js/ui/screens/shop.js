@@ -4,6 +4,7 @@ import { h, button, icon, num } from '../dom.js';
 import { packSize, packOdds } from '../../game/packs.js';
 import { packImg } from './packs.js';
 import { isOpen, unlockLevel } from '../../game/player.js';
+import { lockTag } from '../locks.js';
 
 const FOR_SALE = T.shop.packs.filter((id) => T.packs[id]?.price != null);
 
@@ -41,7 +42,7 @@ export function shopScreen(ui) {
                 most < Infinity ? h('span', { class: `offer-left${left > 0 ? '' : ' is-out'}`, title: `${left} of ${most} left for you` }, `${left}/${most}`) : null),
             h('h3', { class: 'head head--small offer-name' }, pack.name),
             left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true, title: `The Shop sells ${most} to a player` })
-            : shut ? button(`Level ${unlockLevel(id)}`, () => {}, { cls: 'offer-buy offer-level', disabled: true, title: `Opens at level ${unlockLevel(id)}` })
+            : shut ? button(lockTag('level', unlockLevel(id)), () => {}, { cls: 'offer-buy offer-level', disabled: true, title: `Opens at level ${unlockLevel(id)}` })
                 : button([icon('coin', 'Coins'), ` ${num(pack.price)}`], () => { ui.act({ type: 'buyPack', pack: id }); },
                     { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? `${num(pack.price - s.coins)} coins short` : `Buy a ${pack.name}` }));
     };

@@ -17,6 +17,7 @@ import { heldOf } from '../../game/cards.js';
 import { packImg, packName } from './packs.js';
 import { itemLines } from './event.js';
 import { workScreen, workSlot, workThing } from '../work.js';
+import { lockTag } from '../locks.js';
 
 const R = () => T.fishing.river;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
@@ -166,13 +167,14 @@ export function hutScreen(ui) {
     return { el: w.el, inPlace: true, onSync: () => { if (!w.el.classList.contains('is-working')) w.redraw(); } };
 }
 
-/** The tile over a place's window that upgrades it: what it unlocks (`next.opens`, named by `nameOf`), each card it
- *  takes (its picture, held/needed) and the button (`next`: river.js's rackNext / panNext; null at the most: no tile). */
-function upTile(ui, next, nameOf, op) {
+/** The tile over a place's window that upgrades it: its number (`n`, as the padlocks it opens say it), what it unlocks
+ *  (`next.opens`, named by `nameOf`), each card it takes (its picture, held/needed) and the button (`next`: river.js's
+ *  rackNext / panNext; null at the most: no tile). */
+function upTile(ui, next, n, nameOf, op) {
     if (!next) return null;
     const s = ui.store.save;
     return h('div', { class: 'shed-rack pan-add' },
-        h('b', { class: 'pan-add-title' }, `Unlocks ${next.opens.length > 2 ? `${next.opens.length} more` : next.opens.map(nameOf).join(', ')}`),
+        h('b', { class: 'pan-add-title' }, h('span', { class: 'up-n' }, `UP ${n}`), `Unlocks ${next.opens.length > 2 ? `${next.opens.length} more` : next.opens.map(nameOf).join(', ')}`),
         h('div', { class: 'pan-add-needs' }, next.needs.map((n) => h('span', { class: `pan-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), title: CARDS[n.id].name },
             pix(s.index[n.id] ? `assets/art/${n.id}.png` : `assets/sil/${n.id}.png`, CARDS[n.id].name, 'pan-need-pic'),
             h('span', { class: 'pan-need-name' }, CARDS[n.id].name),
@@ -181,8 +183,9 @@ function upTile(ui, next, nameOf, op) {
 }
 /** What was left on a rack or a pan when they stopped taking time (0.47.51): ready, with Take. */
 const leftTile = (card, take) => h('div', { class: 'shed-rack is-dry' }, card, button('Take', take, { cls: 'btn--go' }));
-/** A thing to pick that the place does not make yet: dimmed, with a lock on it. */
-const lockedPick = (card) => h('span', { class: 'work-locked' }, card, h('i', { class: 'work-lock', 'aria-label': 'Locked' }));
+/** A thing to pick that the place does not make yet: dimmed, with the upgrade padlock on it and the upgrade it opens with
+ *  (`up`: "UP 2", js/ui/locks.js). */
+const lockedPick = (card, up) => h('span', { class: 'work-locked' }, card, lockTag('up', up));
 /** The row over a place's window (left-over things, the upgrade), or null when it has nothing. */
 const overRow = (...tiles) => (tiles.some(Boolean) ? h('div', { class: 'shed-racks' }, ...tiles) : null);
 
@@ -200,11 +203,11 @@ export function shedScreen(ui) {
         st: shedSt, cls: 'river-shed river-work', most: S.most,
         ids: () => Object.keys(S.dry),
         before: (s) => overRow(...s.river.shed.map((r, i) => leftTile(workThing(s, S.dry[r.wood].to, 'Dry!'), async () => { await ui.ask({ type: 'shedTake', rack: i }); })),
-            upTile(ui, rackNext(s), (w) => CARDS[S.dry[w].to].name, 'rackAdd')),
+            upTile(ui, rackNext(s), (s.river?.rackUp || 0) + 1, (w) => CARDS[S.dry[w].to].name, 'rackAdd')),
         ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${num(u.need)}`))]; },
         can: shedCan,
         card: (s, wood) => { const to = S.dry[wood].to; return workThing(s, to, heldOf(s, to) ? `x${num(heldOf(s, to))}` : ''); },
-        pickCard: (s, wood) => { const c = workThing(s, wood, heldOf(s, wood) ? `x${num(heldOf(s, wood))}` : ''); return shedKnows(s, wood) ? c : lockedPick(c); },
+        pickCard: (s, wood) => { const c = workThing(s, wood, heldOf(s, wood) ? `x${num(heldOf(s, wood))}` : ''); return shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up); },
         work: (s, wood, hot) => h('div', { class: `work-pic shed-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The drying shed' }),
         verb: (s, wood) => (shedKnows(s, wood) ? 'Dry' : 'Locked'),
         go: (wood, n) => moment(() => ui.ask({ type: 'dry', wood, n })),
@@ -222,7 +225,7 @@ export function campfireScreen(ui) {
         st: cookSt, cls: 'river-cook river-work', most: R().cookMost,
         ids: () => Object.keys(R().cook),
         before: (s) => overRow(...s.river.pans.map((p, i) => leftTile(dishCard(p.dish, 'Ready!'), () => { ui.act({ type: 'cookTake', pan: i }); })),
-            upTile(ui, panNext(s), (d) => T.items[d].name, 'panAdd')),
+            upTile(ui, panNext(s), (s.river?.panUp || 0) + 1, (d) => T.items[d].name, 'panAdd')),
         ins: (s, id, n) => {
             const c = cookState(s, id, n);
             const r = c.fish.rarity;
@@ -233,7 +236,7 @@ export function campfireScreen(ui) {
         },
         can: cookCan,
         card: (s, id) => dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''),
-        pickCard: (s, id) => { const c = dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''); return cookKnows(s, id) ? c : lockedPick(c); },
+        pickCard: (s, id) => { const c = dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''); return cookKnows(s, id) ? c : lockedPick(c, R().cook[id].up); },
         work: (s, id, hot) => h('div', { class: `work-pic cook-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The campfire' }),
         verb: (s, id) => (cookKnows(s, id) ? 'Cook' : 'Locked'),
         go: (dish, n) => moment(() => ui.act({ type: 'cook', dish, n })),

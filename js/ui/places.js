@@ -1,6 +1,7 @@
 // What each place in the outpost, the Plaza and the Library opens, what (if anything) floats over it,
 // and the one-line hint under the world.
 import { isOpen, unlockLevel } from '../game/player.js';
+import { lockPlate } from './locks.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { stageInfo, stageEnemies } from '../game/stages.js';
 import { T } from '../data/tuning.js';
@@ -32,6 +33,7 @@ import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
 import { nightMarketScreen } from './screens/nightmarket.js';
 import { isNight, nightTurn } from '../game/night.js';
+import { clockAt } from './night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
@@ -113,8 +115,8 @@ export const PLACES = {
 
 /** A place that opens nothing yet: no plate over it (the Plaza shows its buildings as they are, none "coming soon"). */
 const SOON = { status: 'Closed for now' };
-/** A place the player's level has not opened yet says the level it opens at. */
-const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
+/** A place the player's level has not opened yet says the level it opens at: the padlock, "LV 7" (js/ui/locks.js). */
+const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: lockPlate('level', unlockLevel(id)) });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source);        // equipment, blessings and materials: the Library's second index (fish and treasures: the Fish log; materials found in the world: the Index)
 /** Whether the Forge can make something now. */
@@ -153,6 +155,7 @@ export function worldInfo(save) {
         map: { status: 'World map' },
         // the Cave's inside: its camp
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
+        deep: { status: 'Down to the Deep' },          // (its way down: the level padlock over it till the level opens it)
         // the Plaza
         library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
@@ -160,7 +163,8 @@ export function worldInfo(save) {
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)
         ...jewelInfo(save),              // (the jeweler, and what is inside it)
-        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: 'Opens at night' },
+        // (by day: the moon padlock and the time it opens)
+        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: `Opens at night, at ${clockAt(nightTurn(now()))}`, plate: lockPlate('night', clockAt(nightTurn(now()))) },
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
