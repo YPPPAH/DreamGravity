@@ -178,14 +178,9 @@ export function cartScreen(ui) {
     const ids = Object.keys(s.stacks || {}).filter((id) => s.stacks[id] > 0 && scrapPrice(id) > 0)
         .sort((a, b) => scrapPrice(b) - scrapPrice(a) || CARDS[a].name.localeCompare(CARDS[b].name));
     const most = (id) => Math.min(s.stacks[id], M().scrapMost);
-    const common = ids.filter((id) => CARDS[id].rarity === 'junk');
-    const commonCoins = common.reduce((a, id) => a + scrapPrice(id) * most(id), 0);
     return {
         el: h('section', { class: 'screen mtn-cart' },
             ids.length ? [
-                common.length > 1 ? h('div', { class: 'row row--center' }, button(['Sell all Common', ...coins(commonCoins)], async () => {
-                    for (const id of common) await ui.act({ type: 'scrapSell', id, n: most(id) });
-                }, { cls: 'btn--go btn--big shop-sellall' })) : null,
                 h('div', { class: 'grid shop-grid' }, ids.map((id) => h('div', { class: 'shop-cell', data: { card: id } },
                     h('div', { class: 'shop-item' }, cardEl({ id, n: 0, q: {}, xp: 0 }, { badge: `x${num(s.stacks[id])}` }),
                         h('div', { class: 'shop-under' },
@@ -193,4 +188,49 @@ export function cartScreen(ui) {
                             s.stacks[id] > 1 ? button(['Sell', ...coins(scrapPrice(id) * most(id))], () => { ui.act({ type: 'scrapSell', id, n: most(id) }); }, { cls: 'btn--go' }) : null))))),
             ] : h('p', { class: 'plain' }, 'No materials yet: dig some in the mine.')),
     };
+}
+
+/** The geode cutter: a Geode on its stone in the middle, the one to open on its left (held/1), what came out of the
+ *  last one on its right; Open, for its coins. Opening: the hammer comes down, the geode splits, out comes the card. */
+let geodeGot = null;           // { id, at }: what the last one held (shown on the right while the window is open)
+let geodeHit = 0;              // when the hammer came down (the window is drawn anew when the server answers: it stays split)
+export function geodesScreen(ui) {
+    const el = h('section', { class: 'screen mtn-geodes' });
+    let busy = false;
+    function draw() {
+        const s = ui.store.save;
+        const price = M().geodeCut.coins;
+        const have = heldOf(s, 'geode');
+        const can = have > 0 && s.coins >= price;
+        const block = h('div', { class: `smelt-fire geode-block ${Date.now() - geodeHit < 600 ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'A geode on the cutting stone' });
+        const ins = h('div', { class: 'cook-needs smelt-in', style: { '--n': 1 } },
+            h('div', { class: `cook-need ${have ? 'is-ok' : ''}`.trim() }, thing(s, 'geode', `${num(have)}/1`)));
+        const just = geodeGot && Date.now() - geodeGot.at < 2500;
+        const out = h('div', { class: `cook-needs smelt-out ${just ? 'is-new' : ''}`.trim(), style: { '--n': 1 } },
+            geodeGot ? h('div', { class: 'cook-need is-ok' }, thing(s, geodeGot.id, `x${num(heldOf(s, geodeGot.id))}`)) : h('div', { class: 'geode-none' }, '?'));
+        const go = async () => {
+            if (busy || !can) return;
+            busy = true;
+            geodeHit = Date.now();
+            block.classList.add('is-hot');
+            const wait = new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650));
+            const r = await ui.ask({ type: 'openGeode' });
+            await wait;
+            busy = false;
+            const card = r?.cards?.[0];
+            if (card) {
+                geodeGot = { id: card.id, at: Date.now() };
+                ui.toast(r.gem ? `A gem: ${CARDS[card.id].name}!` : `It broke into ${CARDS[card.id].name}.`);
+            }
+            if (el.isConnected) draw(); else ui.refresh?.();         // (the window shown now is a newer one)
+        };
+        el.replaceChildren(
+            h('div', { class: 'smelt-forge' }, ins, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), block, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), out),
+            h('div', { class: 'smelt-go' },
+                h('b', { class: 'smelt-count geode-price' }, coins(price)),
+                button('Open', go, { cls: 'btn--go btn--big', disabled: !can })),
+            ...(have ? [] : [h('p', { class: 'plain geode-where' }, 'Geodes are dug up in the mine and shaken out of stones.')]));
+    }
+    draw();
+    return { el };
 }

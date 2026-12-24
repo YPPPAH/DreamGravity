@@ -480,9 +480,59 @@ def blast(frame):
 
 
 # ----------------------------------------------------------------------------------------------- all of it
+
+def kit_bar():
+    """The supplies' bar in the mine, 18 x 18, cut in nine (6 a side) for a CSS border-image: a timber frame (the mine's
+    supports' wood) with its corners notched and an iron plate on each, dark rock between."""
+    im = Img(18, 18)
+    line = '#140f18'
+    for y in range(18):
+        for x in range(18):
+            if x in (0, 17) and y in (0, 17):
+                continue
+            if x in (0, 17) or y in (0, 17):
+                im.put(x, y, line)
+            elif y in (1, 2, 3, 14, 15, 16) or x in (1, 2, 3, 14, 15, 16):
+                c = WOOD
+                if y == 1 or x == 1:
+                    c = WOOD_L
+                elif y == 16 or x == 16:
+                    c = WOOD_DD
+                elif y == 3 and 3 <= x <= 14 or x == 3 and 3 <= y <= 14:
+                    c = WOOD_D
+                im.put(x, y, c)
+            else:
+                im.put(x, y, '#231d2c' if (x * 7 + y * 3) % 11 else '#2c2536')
+    for cx, cy in ((2, 2), (15, 2), (2, 15), (15, 15)):
+        im.put(cx, cy, STEEL_L)
+    return im
+
+
+def kit_slot(on=False):
+    """A slot in that bar, 12 x 12, cut in nine (4 a side): sunk into the rock (dark at its top and left, lit along its
+    foot and right); picked, framed in gold."""
+    im = Img(12, 12)
+    edge, lo, hi, mid = ('#8a5f12', '#d9a52c', '#ffd76b', '#3a3020') if on else ('#0e0b12', '#120e18', '#4a4258', '#1b1622')
+    for y in range(12):
+        for x in range(12):
+            if x in (0, 11) and y in (0, 11):
+                continue
+            if x in (0, 11) or y in (0, 11):
+                im.put(x, y, edge)
+            elif x == 1 or y == 1:
+                im.put(x, y, lo)
+            elif x == 10 or y == 10:
+                im.put(x, y, hi)
+            else:
+                im.put(x, y, mid)
+    return im
+
 def pictures():
     """Every picture, by its file name in assets/mine/."""
     out = {
+        'kit-bar.png': kit_bar(),
+        'kit-slot.png': kit_slot(),
+        'kit-slot-on.png': kit_slot(True),
         'kit-support.png': icon_support(),
         'kit-lantern.png': icon_lantern(),
         'kit-rail.png': icon_rail(),
@@ -501,6 +551,8 @@ def pictures():
     out.update(furnace.pictures())
     import workbench                                               # (the Tool shed window's bench, wall and board)
     out.update(workbench.pictures())
+    import geodecut                                                # (the Geode cutter window's stone, geode and wall)
+    out.update(geodecut.pictures())
     import boardui                                                 # (the Order board window's pieces)
     out.update(boardui.pictures())
     return out

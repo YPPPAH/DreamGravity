@@ -88,6 +88,9 @@ export const mining = {
         dynamite: { rarity: 'rare', needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
     },
     kitMost: 99, thingsMost: 3000,
+    // the geode cutter by the mine opens a Geode for `coins` (nowhere else: the user's ask; the price mine, about half
+    // of what one is worth opened)
+    geodeCut: { coins: 200 },
     // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
     // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
     // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of

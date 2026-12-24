@@ -62,6 +62,7 @@ const NOTES = {
     toolshed: ['Tool shed', 'Supplies for the mine'],
     orders: ['Order board', 'Three orders a day'],
     cart: ['Cart', 'Sells any material'],
+    geodes: ['Geode cutter', 'Opens geodes for coins'],
     // the Library
     wiki: ['Wiki', 'How things work'],
     book: ['Index', 'Every creature found'],

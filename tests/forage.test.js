@@ -14,6 +14,7 @@ import { unitOf, isStack, gotCard, heldOf } from '../js/game/cards.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
 import { memoryDb, heldCards } from '../server/memory-db.js';
+import { setFeature } from '../js/data/features.js';
 
 const NOW = Date.UTC(2027, 2, 10, 12);
 const ctx = (now = NOW) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
@@ -122,9 +123,16 @@ test('a Geode opens into a gem a third of the time, else it breaks into a lesser
         assert.ok(g.gem ? T.forage.gems.includes(g.id) : POOLS.rock[CARDS[g.id].rarity].includes(g.id));
     }
     assert.ok(Math.abs(kinds.gem / 200 - 35) < 1.5 && Math.abs(kinds.uncommon / 200 - 35) < 1.5 && Math.abs(kinds.junk / 200 - 30) < 1.5, JSON.stringify(kinds));
+    setFeature('mountains', true);
     const s = newSave(4, NOW);
     give(s, 'geode'); give(s, 'geode');
+    assert.throws(() => applyOp(s, { type: 'openGeode' }, ctx()), /opens at level/, 'at the geode cutter in the Mountains only');
+    s.player.xp = playerXpFor(unlockLevel('mountains'));
+    const price = T.mining.geodeCut.coins;
+    assert.throws(() => applyOp({ ...s, coins: price - 1 }, { type: 'openGeode' }, ctx()), /asks/, 'for its coins');
+    s.coins = price * 2;
     const out = applyOp(s, { type: 'openGeode' }, ctx());
+    assert.equal(out.save.coins, price, 'its price paid');
     assert.equal(out.save.stacks.geode, 1, 'one Geode used up');
     assert.equal(out.result.cards.length, 1);
     assert.equal(heldOf(out.save, out.result.cards[0].id), 1, 'what it gave is on its count');

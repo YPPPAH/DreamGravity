@@ -44,7 +44,7 @@ export const SWITCHES = [
     { id: 'nightshop', name: 'The Night market', covers: ['nightshop'], ops: (op) => op.type === 'nightBuy' },
     { id: 'forge', name: 'The Forge', covers: ['forge'], ops: (op) => op.type === 'craft' || (op.type === 'upgrade' && upgradeAt(op) === 'forge') },
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
-    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine'], ops: (op) => /^mine|^(smelt|kitMake|orderFill|orderReroll|scrapSell)$/.test(op.type) },
+    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine'], ops: (op) => /^mine|^(smelt|kitMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
 ];
 const LIVE = new Set();                  // the switches off now

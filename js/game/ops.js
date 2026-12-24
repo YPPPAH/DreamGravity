@@ -2006,8 +2006,13 @@ function run(s, op, ctx) {
             return { id: op.id, n, coins: each * n };
         }
         // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
+        // (at the geode cutter in the Mountains, for coins)
         case 'openGeode': {
+            sceneCheck(s, 'mountains');
             if (!heldOf(s, 'geode')) throw new Error('You have no Geode.');
+            const price = T.mining.geodeCut.coins;
+            if (s.coins < price) throw new Error(`The geode cutter asks ${price} coins.`);
+            s.coins -= price;
             const no = s.counters.geode || 0;
             const got = crackGeode(s.seed, no);
             s.counters.geode = no + 1;
@@ -2016,7 +2021,7 @@ function run(s, op, ctx) {
             const giver = serialGiver(s.serials, op.serials || null);
             const made = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
             s.serials = giver.counters;
-            return { gem: got.gem, cards: addCards(s, [made], ctx.now) };
+            return { gem: got.gem, coins: price, cards: addCards(s, [made], ctx.now) };
         }
         case 'pickGift': {
             const ev = eventAt(ctx.now);

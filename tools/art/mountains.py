@@ -33,7 +33,7 @@ SPAWN = (MID, H - 46)
 MAT_AT = (MID - 12, H - 34)
 PATH = ((MID, H - 1), (MID + 2, H - 60), (MID - 10, 316), (MID - 24, 280), (MID - 14, 240), (MID - 2, 214), (MID, ENTRANCE_FOOT + 2))
 SIDE_PATHS = (((MID - 22, 268), (MID - 60, 262), (MID - 92, 254)),          # to the tool shed
-              ((MID - 6, 226), (MID + 40, 228), (MID + 76, 236), (MID + 112, 262)))   # to the Mining level and the board
+              ((MID - 6, 226), (MID + 40, 228), (MID + 76, 236), (MID + 112, 262), (MID + 150, 278), (MID + 190, 286)))   # to the Mining level, the board and the geode cutter
 OPEN = (40, 120, W - 40, H - 24, 30)   # the meadow: a box with round corners; past it the wood
 DEPTH = woodland.depth_fn(OPEN, 17)
 
@@ -48,6 +48,7 @@ PLACES = (
     ('orders', 'Order board', 'orderboard', (MID + 46, 250), (MID + 67, 299), 'up'),
     ('cart', 'Cart', 'scrapcart', (MID - 96, 266), (MID - 71, 315), 'up'),
     ('chest', 'Chest', 'chest', (MID + 30, 300), (MID + 44, 330), 'up'),
+    ('geodes', 'Geode cutter', 'geodecutter', (MID + 168, 238), (MID + 190, 284), 'up'),
     ('map', 'Way out', 'exitmat', MAT_AT, (MID, H - 30), 'down'),
 )
 UNDER = {'map'}
@@ -361,7 +362,7 @@ def scene(snow, ground):
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
     draw = {'entrance': lambda: cold(mineart.mine_entrance()), 'toolshed': lambda: mineart.toolshed(snow), 'picks': lambda: mineart.picks_crate(snow),
             'minelog': lambda: mineart.minelog(snow), 'smelter': lambda: mineart.smelter(snow),
-            'orderboard': lambda: mineart.orders_board(snow), 'scrapcart': lambda: mineart.scrap_cart(snow), 'mineboard': lambda: fishboard(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow)}
+            'orderboard': lambda: mineart.orders_board(snow), 'scrapcart': lambda: mineart.scrap_cart(snow), 'mineboard': lambda: fishboard(snow), 'chest': lambda: cold(chest()), 'geodecutter': lambda: mineart.geode_cutter(snow), 'exitmat': lambda: exitmat(ground, snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row

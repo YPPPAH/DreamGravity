@@ -8,6 +8,7 @@ import { squadUnits, recipeState } from '../game/ops.js';
 import { returnsAt } from '../game/expeditions.js';
 import { adventDay, adventWaiting } from '../game/advent.js';
 import { num } from './dom.js';
+import { heldOf } from '../game/cards.js';
 import { now, dateKey } from './platform.js';
 import { shopScreen } from './screens/shop.js';
 import { chestScreen } from './screens/chest.js';
@@ -34,7 +35,7 @@ import { nightMarketScreen } from './screens/nightmarket.js';
 import { isNight, nightTurn } from '../game/night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
-import { smelterScreen, toolshedScreen, ordersScreen, cartScreen } from './screens/mountains.js';
+import { smelterScreen, toolshedScreen, ordersScreen, cartScreen, geodesScreen } from './screens/mountains.js';
 import { boardOrders } from '../game/minework.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
 import { basketOf, damNext, dryAt, cookedAt } from '../game/river.js';
@@ -90,6 +91,7 @@ export const PLACES = {
     toolshed: { title: 'Tool shed', screen: toolshedScreen },
     orders: { title: 'Order board', screen: ordersScreen },
     cart: { title: 'Cart', screen: cartScreen },
+    geodes: { title: 'Geode cutter', screen: geodesScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
     mail: { title: 'Mailbox', screen: mailScreen },
@@ -182,6 +184,7 @@ export function worldInfo(save) {
         smelter: { status: 'Ore and coal into ingots' }, toolshed: { status: 'Supplies for the mine' },
         orders: { status: (() => { const left = boardOrders(save, dateKey()).filter((o) => !o.done).length; return left ? `${left} to deliver` : 'All delivered today'; })() },
         cart: { status: 'Sells any material' },
+        geodes: { status: heldOf(save, 'geode') ? `${num(heldOf(save, 'geode'))} geodes to open` : 'Opens geodes' },
         // the Lake
         rod: { status: `Fishing level ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },

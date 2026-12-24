@@ -215,7 +215,7 @@ function rulesOf(def, card) {
     if (def.id === T.upgrade.charm) return [h('p', { class: 'plain' }, `Used up on an upgrade at the Forge: +${T.upgrade.charmPct}% chance.`)];
     if (def.id === 'geode') {
         const g = T.forage.geode;
-        return [h('p', { class: 'plain' }, 'Shaken out of a stone. Open it:'),
+        return [h('p', { class: 'plain' }, `Shaken out of a stone, or dug up in the mine. The geode cutter in the Mountains opens it for ${num(T.mining.geodeCut.coins)} coins:`),
             h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
     }
     if (def.made) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. Made at the Plaza's Jeweler.`)];
@@ -294,8 +294,7 @@ export function openCard(ui, uid) {
                     ...rulesText(def, card),
                     artVote(ui, def, draw),
                     h('div', { class: 'row' },
-                        def.id === 'geode' ? button('Open', () => openGeode(ui, close), { cls: 'btn--go' }) : null,
-                        button('Close', () => close(), def.id === 'geode' ? {} : { cls: 'btn--go' }))));
+                        button('Close', () => close(), { cls: 'btn--go' }))));
             return;
         }
         const lv = levelInfo(card.xp);
@@ -404,21 +403,6 @@ function artVote(ui, def, draw) {
         h('span', { class: 'art-vote-q' }, 'Do you like the picture?'),
         pick(1, 'Yes', 'I like the picture'),
         pick(-1, 'No', 'I do not like the picture'));
-}
-
-let cracking = false;                    // (a geode on its way to the server: a second press does not crack another)
-/** Opens a Geode (js/game/forage.js crackGeode): what came of it is shown in its place. */
-async function openGeode(ui, close) {
-    if (cracking) return;
-    cracking = true;
-    let r = null;
-    try { r = await ui.ask({ type: 'openGeode' }); } finally { cracking = false; }
-    if (!r) return;
-    const made = r.cards?.[0] && gotCard(ui.store.save, r.cards[0]);
-    close();
-    if (!made) return;
-    ui.toast(r.gem ? `A gem: ${CARDS[made.id].name}!` : `It broke into ${CARDS[made.id].name}.`);
-    openCard(ui, r.cards[0].uid || made.id);
 }
 
 function openFeed(ui, targetUid, after) {

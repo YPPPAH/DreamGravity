@@ -344,7 +344,7 @@ function foragingTab() {
         part(CARDS.geode.name,
             h('div', { class: 'wiki-odds' },
                 tag('epic', `Gem ${F.geode.gem}%`), tag('uncommon', `Breaks: Uncommon stone ${F.geode.uncommon}%`), tag('junk', `Breaks: common stone ${F.geode.junk}%`)),
-            h('ul', { class: 'facts' }, fact('Open it in the Chest, Items'))),
+            h('ul', { class: 'facts' }, fact('Opened by the geode cutter in the Mountains, for', ' ', icon('coin', 'Coins'), ' ', big(num(T.mining.geodeCut.coins))))),
         part('Treasures',
             h('ul', { class: 'facts' }, ...treasures.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)))))),
     ];

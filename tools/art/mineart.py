@@ -768,3 +768,68 @@ if __name__ == '__main__':
              smelter(), orders_board(), scrap_cart(), smelter(True), orders_board(True), scrap_cart(True)]
     sheet(items, 6, pad=6, bg=GRASS, labels=['entrance', 'cart', 'cart-empty', 'boulder', 'big', 'copper', 'gem', 'scree', 'scree', 'cluster', 'cluster2', 'crag', 'shed', 'level', 'log', 'shed-w', 'level-w', 'log-w',
                                                        'smelter', 'orders', 'scrap', 'smelt-w', 'order-w', 'scrap-w']).save(sys.argv[1], 5)
+
+
+def _geode(im, cx, cy, r=3.2, split=False):
+    """A geode: a round grey stone in a dark rim; split, its face shows a pale rind round purple crystals, a white glint."""
+    paint(im, ell(cx, cy, r + .7, r * .85 + .7), '#2a2434')            # (a dark rim: each stone apart from the next)
+    st = ell(cx, cy, r, r * .85)
+    shade(im, st, '#7a7484', '#a49eb0', '#4a4556')
+    if split:
+        paint(im, ell(cx, cy, r - 1, (r - 1) * .85), '#e6e0ee')            # the rind, pale
+        core = ell(cx, cy, r - 1.9, (r - 1.9) * .85)
+        shade(im, core, '#8a4fc8', '#c89af0', '#4a2a7a')
+        im.put(int(cx) - 1, int(cy) - 1, '#ffffff')
+        im.put(int(cx) + 1, int(cy), '#c89af0')
+
+
+def geode_cutter(snow=False):
+    """The geode cutter: a miner in a yellow hard hat with its lamp, standing behind a block of stone on a stump; on the
+    block a geode split open (purple crystals) beside a whole one, the hammer; a chisel stood up; a basket of whole
+    geodes at the front; a little board on a stick with a split geode painted on it."""
+    import merchants
+    from world import crop, hero_sheet
+    hero = crop(hero_sheet('red'), 0, 0, 15, 21)
+    hero = merchants._lower(hero)
+    for x, y in rect(2, 0, 13, 4):                                   # (the hood's top goes under the hat)
+        hero.put(x, y, (0, 0, 0, 0))
+    paint(hero, ell(7.5, 4, 5, 3.2) - rect(0, 5, 15, 9), GOLD)       # the hard hat's dome
+    paint(hero, rect(4, 1, 7, 1), GOLD_L)
+    paint(hero, rect(2, 5, 13, 5), GOLD_D)                            # its brim
+    paint(hero, rect(6, 2, 8, 3), '#fff6c8')                         # the lamp on its front
+    hero.put(7, 2, '#ffffff')
+    hero = outline(hero)
+    im = Img(48, 34)
+    im.paste(hero, 15, 0)
+    # the stump and the block on it, in front of the miner's legs
+    stump = rect(16, 25, 31, 32)
+    shade(im, stump, WOOD, WOOD_L, WOOD_DD)
+    paint(im, rect(16, 25, 31, 25), '#d8a868')
+    for x in (20, 26):
+        paint(im, rect(x, 27, x, 32), WOOD_D)
+    block = rect(12, 19, 35, 24)
+    shade(im, block, STONE, STONE_L, STONE_D)
+    paint(im, rect(12, 19, 35, 19), STONE_L)
+    _geode(im, 19, 16.5, 4.6, split=True)                             # split open on the block
+    _geode(im, 27, 17, 3.2)                                           # and a whole one
+    # the hammer lying on the block's right end
+    paint(im, rect(30, 17, 35, 18), WOOD_L)
+    paint(im, rect(33, 14, 35, 18), STEEL)
+    paint(im, rect(33, 14, 35, 14), STEEL_L)
+    # the chisel stood up at its left
+    paint(im, rect(10, 12, 10, 17), STEEL_L)
+    paint(im, rect(10, 18, 10, 21), WOOD)
+    # the basket of whole geodes at the front left
+    basket = rect(1, 26, 13, 32)
+    shade(im, basket, '#a8703e', '#d09a5e', '#5a3820')
+    for y in (28, 30):
+        paint(im, rect(1, y, 13, y), '#7a4a2c')
+    for cx, cy in ((4, 24.5), (10, 24.5), (7, 22)):
+        _geode(im, cx, cy, 2.4)
+    # the board on its stick at the right, a split geode painted on it
+    paint(im, rect(42, 19, 43, 33), WOOD_D)
+    sign = rect(37, 7, 47, 18)
+    shade(im, sign, WOOD_L, '#e3bf86', WOOD)
+    _geode(im, 42, 12.5, 3.6, split=True)
+    out = outline(im)
+    return _snowy(out, snow)
