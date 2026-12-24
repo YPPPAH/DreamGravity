@@ -5,7 +5,7 @@
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, everStats, kgText, fishOf, setKey, setOf } from '../../game/fishing.js';
-import { dateKey } from '../platform.js';
+import { dateKey, now } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { prizeFor, nextDayKey } from '../../game/prizes.js';
@@ -255,9 +255,9 @@ function boardValue(tab, r, when = 'day') {
 export function prizeClock() {
     const el = h('span', { class: 'fb-daily', title: 'At midnight UTC the first of the day get the prize, and everyone starts again from 0' });
     const show = () => {
-        const now = Date.now();
-        const next = Math.floor(now / 86400000) * 86400000 + 86400000;
-        el.textContent = `today · new in ${duration(next - now + 59999)}`;        // (minutes rounded up: never "in 0 min")
+        const t = now();
+        const next = Math.floor(t / 86400000) * 86400000 + 86400000;
+        el.textContent = `today · new in ${duration(next - t + 59999)}`;        // (minutes rounded up: never "in 0 min")
     };
     show();
     const timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); return; } show(); }, 15000);
@@ -291,7 +291,7 @@ export function fishBoardScreen(ui) {
             // the day's prizes, as a picture: #1, #2, #3 -> their pack (as the casino's board); all time has none
             when === 'day'
                 ? h('div', { class: 'fb-prize cb-prize', title: `The first three when the day changes (midnight UTC): this, by letter (rows even share a place). Fewer than ${T.prizes.quiet} on the tab: a smaller pack` },
-                    ...T.fishing.board.prizes.map((b, i) => prizeFor('daily', `fishing.${tab}`, nextDayKey(Date.now()), i + 1, null, b)).map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
+                    ...T.fishing.board.prizes.map((b, i) => prizeFor('daily', `fishing.${tab}`, nextDayKey(now()), i + 1, null, b)).map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
                         ...Object.entries(p.packs || {}).map(([id, n]) => [packImg(id, 'fb-pack'), n > 1 ? `x${n}` : '']),
                         p.coins ? [icon('coin', 'Coins'), ` ${num(p.coins)}`] : null)),
                     prizeClock())

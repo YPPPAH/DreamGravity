@@ -201,7 +201,10 @@ function database(admin) {
         async museumFirst(user, name, find, at) {
             // (rows come back only for what was put in: none when somebody had given it first)
             const rows = must(await admin.from('museum_firsts').upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: 'find', ignoreDuplicates: true }).select('find'));
-            return rows.length > 0;
+            if (rows.length > 0) return true;
+            // (theirs already: a move tried again after its save was not written; a thing is given once, so not twice paid)
+            const had = must(await admin.from('museum_firsts').select('user_id').eq('find', find).limit(1));
+            return had[0]?.user_id === user;
         },
         async museumFirsts() {
             const rows = must(await admin.from('museum_firsts').select('find, user_id, name, at_ms').limit(500));

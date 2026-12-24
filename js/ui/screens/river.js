@@ -116,6 +116,8 @@ export function otterHouseScreen(ui) {
 /** A card standing for something given or needed: its picture and name, a count under it. */
 const thing = (id, note, found = true) => designEl(CARDS[id], { found, named: true, note });
 
+let giving = false;                      // (the hut's fish on their way to the server)
+
 /** The old fisher's hut: today's three fish, and what bringing them gives. */
 export function hutScreen(ui) {
     const s = ui.store.save;
@@ -145,7 +147,8 @@ export function hutScreen(ui) {
                 // (first taken on, as a quest: then it shows at the top left till it is brought)
                 : s.river.hutTaken !== day ? button('Accept', () => { ui.act({ type: 'hutTake' }); }, { cls: 'btn--go btn--big' })
                 // (the XP it gives floats up under the top bar's level: js/ui/purse.js)
-                : button('Give them', () => ui.ask({ type: 'hutGive' }), { cls: 'btn--go btn--big', disabled: !ok })),
+                // (dimmed till the answer: a second press does not give twice)
+                : button('Give them', (e) => { const b = e.currentTarget; if (giving) return; giving = true; b.disabled = true; ui.ask({ type: 'hutGive' }).finally(() => { giving = false; if (b.isConnected) b.disabled = !ok; }); }, { cls: 'btn--go btn--big', disabled: !ok })),
     };
 }
 

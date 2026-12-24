@@ -56,7 +56,7 @@ const PROFILE_GAP = 1000;               // a player's profile asked for, or sent
 const CHAT_GAP = 1500;                  // a line every 1.5 s at most (said or heard: more from one player are dropped)
 
 /** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
-export const cleanChat = (m) => (typeof m === 'string' ? m.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX) : '');
+export const cleanChat = (m) => (typeof m === 'string' ? m.replace(/[\p{Cc}\u2028\u2029]/gu, ' ').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX) : '');
 export const HATS = Object.keys(HAT_NAMES);          // the hats there are
 const ANSWER_MS = 150;                  // the first in line answers a 'hi' after this long,
 const ANSWER_STEP = 250;                // the next ones this much later each, if it is still needed
@@ -445,8 +445,8 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         chat(text) {
             const m = cleanChat(text);
             if (!live() || !m || now() - chatAt < CHAT_GAP) return '';
+            if (link.send('chat', { k: key, m }) === false) return '';       // (the link is down, not yet told: the line went nowhere)
             chatAt = now();
-            link.send('chat', { k: key, m });
             return m;
         },
         /** Throws a snowball at another player here (by key), for everybody to see. @returns whether it flew */

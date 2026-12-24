@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ad896e03fffa3aa8efd3805330984b1224a7a17b1f83e6dd0083c4231c0cd180","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"00a334aed108d543b8971917ff295946a0b1aee8277f67ceef0e144b2de8d23d","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -964,7 +964,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -3661,21 +3661,23 @@ var water = (op, save) => {
   const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
   return w === "river" ? "river" : "lake";
 };
+var upgradeAt = (op) => op.at === "anvil" || op.at === "magic" ? op.at : "forge";
 var SWITCHES = [
   { id: "casino", name: "The Casino", covers: ["casino", "casinoup"], ops: (op) => /^casino/.test(op.type) && op.type !== "casinoPrize" },
   { id: "market", name: "The Market", covers: ["market"], ops: (op) => /^(trade|bazaar)/.test(op.type) },
-  { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" },
+  { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" && op.type !== "forestClaim" },
+  // (loot already won is paid: the server pays it before any move)
   { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "lake" || ["buyRod", "buyBait"].includes(op.type) },
   { id: "river", name: "The River", covers: ["river"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
   { id: "deep", name: "The Deep", covers: ["deep"], ops: (op) => op.type === "startBattle" && op.mode === "deep" },
   { id: "museum", name: "The Museum", covers: ["museum"], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
-  { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) },
-  { id: "smithy", name: "The Blacksmith", covers: ["smithy"], ops: (op) => /^smith/.test(op.type) },
+  { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) || op.type === "upgrade" && upgradeAt(op) === "magic" },
+  { id: "smithy", name: "The Blacksmith", covers: ["smithy"], ops: (op) => /^smith/.test(op.type) || op.type === "upgrade" && upgradeAt(op) === "anvil" },
   { id: "jeweler", name: "The Jeweler", covers: ["jeweler"], ops: (op) => /^jewel/.test(op.type) },
   { id: "clothes", name: "The Clothes shop", covers: ["clothes", "clothesback"], ops: (op) => ["clothesBuy", "outfitBuy"].includes(op.type) },
   { id: "petshop", name: "The Pet shop", covers: ["petshop"], ops: (op) => ["petBuy", "petTagBuy", "petFoodBuy", "petFoodMake"].includes(op.type) },
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
-  { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => ["craft", "upgrade"].includes(op.type) },
+  { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" }
 ];

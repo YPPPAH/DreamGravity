@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"810f9955d31670f12c993e98a1a042ef9447712b85e21d685960ab66314f967b","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"6ad8d012a3543b02f32e49f5b485b61e11ccdb25e2dd020ebf3d172d3d04e81a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -964,7 +964,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -1037,21 +1037,23 @@ var water = (op, save) => {
   const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
   return w === "river" ? "river" : "lake";
 };
+var upgradeAt = (op) => op.at === "anvil" || op.at === "magic" ? op.at : "forge";
 var SWITCHES = [
   { id: "casino", name: "The Casino", covers: ["casino", "casinoup"], ops: (op) => /^casino/.test(op.type) && op.type !== "casinoPrize" },
   { id: "market", name: "The Market", covers: ["market"], ops: (op) => /^(trade|bazaar)/.test(op.type) },
-  { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" },
+  { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" && op.type !== "forestClaim" },
+  // (loot already won is paid: the server pays it before any move)
   { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "lake" || ["buyRod", "buyBait"].includes(op.type) },
   { id: "river", name: "The River", covers: ["river"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
   { id: "deep", name: "The Deep", covers: ["deep"], ops: (op) => op.type === "startBattle" && op.mode === "deep" },
   { id: "museum", name: "The Museum", covers: ["museum"], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
-  { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) },
-  { id: "smithy", name: "The Blacksmith", covers: ["smithy"], ops: (op) => /^smith/.test(op.type) },
+  { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) || op.type === "upgrade" && upgradeAt(op) === "magic" },
+  { id: "smithy", name: "The Blacksmith", covers: ["smithy"], ops: (op) => /^smith/.test(op.type) || op.type === "upgrade" && upgradeAt(op) === "anvil" },
   { id: "jeweler", name: "The Jeweler", covers: ["jeweler"], ops: (op) => /^jewel/.test(op.type) },
   { id: "clothes", name: "The Clothes shop", covers: ["clothes", "clothesback"], ops: (op) => ["clothesBuy", "outfitBuy"].includes(op.type) },
   { id: "petshop", name: "The Pet shop", covers: ["petshop"], ops: (op) => ["petBuy", "petTagBuy", "petFoodBuy", "petFoodMake"].includes(op.type) },
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
-  { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => ["craft", "upgrade"].includes(op.type) },
+  { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" }
 ];
@@ -3719,9 +3721,10 @@ function seasonSpan(now) {
 // js/game/advent.js
 function adventDay(dateKey) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
-  if (!m || seasonAt(Date.parse(`${dateKey}T12:00:00Z`)) !== "winter" || Number(m[2]) !== T.advent.month) return null;
-  const day = Number(m[3]);
-  return day >= 1 && day <= T.advent.days ? { year: Number(m[1]), day } : null;
+  if (!m || seasonAt(Date.parse(`${dateKey}T12:00:00Z`)) !== "winter") return null;
+  const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+  if (month === T.advent.month) return day >= 1 && day <= T.advent.days ? { year, day } : day > T.advent.days ? { year, day: T.advent.days, after: true } : null;
+  return month <= 6 ? { year: year - 1, day: T.advent.days, after: true } : null;
 }
 var adventOdds = () => {
   const list = Object.entries(T.advent.packs).filter(([id, n]) => T.packs[id] && n > 0);
@@ -3737,7 +3740,7 @@ function adventPackBefore(seed, dateKey) {
   return packs[Math.floor(makeRng(hashSeed(seed, "advent", dateKey)).next() * packs.length)];
 }
 var adventOpened = (save, year) => save.advent && save.advent.year === year ? save.advent.days : [];
-var adventDate = (dateKey, day) => `${dateKey.slice(0, 8)}${String(day).padStart(2, "0")}`;
+var adventDate = (year, day) => `${year}-${String(T.advent.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
 // js/data/looks.js
 var HAIRS = {
@@ -5852,10 +5855,10 @@ function validate(save) {
     };
     const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;
     const bj = c.bj;
-    if (isObj2(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up };
+    if (isObj2(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up, ...typeof bj.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(bj.d) ? { d: bj.d } : {} };
     const hl = c.hl;
     if (isObj2(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
-      save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n };
+      save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n, ...typeof hl.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(hl.d) ? { d: hl.d } : {} };
     }
   }
   {
@@ -7729,14 +7732,14 @@ function stake(s, bet, range) {
 }
 function twentyOneEnd(s, ctx, luck2) {
   const c = s.casino;
-  const { bet, me, up } = c.bj;
+  const { bet, me, up, d } = c.bj;
   const dealer = dealerHand(up, luck2);
   const mine = handTotal(me);
   const theirs = handTotal(dealer);
   const win = theirs > 21 || mine > theirs ? payOf(bet, T.casino.twentyOne.win) : mine === theirs ? bet : 0;
   c.chips += win;
   c.bj = null;
-  casinoPaid(s, ctx.dateKey, "twentyone", bet, win);
+  casinoPaid(s, ctx.dateKey, "twentyone", bet, win, d || ctx.dateKey);
   return { me, dealer, win, done: true };
 }
 function bazaarQty(s, item, qty) {
@@ -7807,12 +7810,13 @@ function run2(s, op, ctx) {
     case "openAdvent": {
       const today = adventDay(ctx.dateKey);
       if (!today) throw new Error("The advent calendar is not open today.");
+      if (!isOpen(s, "advent")) throw new Error(`The advent calendar opens at level ${unlockLevel("advent")}.`);
       const day = op.day ?? today.day;
       if (!Number.isInteger(day) || day < 1 || day > T.advent.days) throw new Error("The calendar has no such door.");
       if (day > today.day) throw new Error("That door cannot be opened yet.");
       const opened = adventOpened(s, today.year);
       if (opened.includes(day)) throw new Error("You have opened that door.");
-      const pack = adventPack(s.seed, adventDate(ctx.dateKey, day));
+      const pack = adventPack(s.seed, adventDate(today.year, day));
       const got = s.advent.year === today.year ? s.advent.got : {};
       s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
       s.packs[pack] = (s.packs[pack] || 0) + 1;
@@ -8749,13 +8753,14 @@ function run2(s, op, ctx) {
           continue;
         }
         const { name, look: look2 } = profileOf(s);
-        s.profile = { name, look: writeLook({ ...readLook(look2), [kindOf(id)]: id }) };
+        s.profile = { name, look: writeLook({ ...readLook(look2), [kindOf(id)]: id }), ...s.profile?.fixed ? { fixed: true } : {} };
       }
       return { items, price };
     }
     // A look kept at the clothes shop's mirror (js/ui/screens/wardrobe.js), to put on at once: in one of the player's
     // places for outfits (T.clothes.outfits: `free` of them, the others bought), of what is theirs to wear.
     case "outfitSave": {
+      if (!isOpen(s, "clothes")) throw new Error(`The clothes shop opens at level ${unlockLevel("clothes")}.`);
       const slots = s.outfitSlots;
       if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= slots) throw new Error("There is no such outfit.");
       if (!isLook(op.look)) throw new Error("There is no such look.");
@@ -8770,6 +8775,7 @@ function run2(s, op, ctx) {
       return { slot: op.slot };
     }
     case "outfitBuy": {
+      if (!isOpen(s, "clothes")) throw new Error(`The clothes shop opens at level ${unlockLevel("clothes")}.`);
       const { most, price } = T.clothes.outfits;
       if (s.outfitSlots >= most) throw new Error(`${most} outfits are the most there can be.`);
       if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
@@ -9399,7 +9405,7 @@ function run2(s, op, ctx) {
         casinoPaid(s, ctx.dateKey, "twentyone", op.bet, win);
         return { me, dealer, win, natural: true, done: true };
       }
-      c.bj = { bet: op.bet, me, up: u };
+      c.bj = { bet: op.bet, me, up: u, d: ctx.dateKey };
       return { me, up: u, done: false };
     }
     case "casinoHit": {
@@ -9411,7 +9417,7 @@ function run2(s, op, ctx) {
       const total = handTotal(c.bj.me);
       if (total > 21) {
         const out = { me: c.bj.me, bust: true, win: 0, done: true };
-        casinoPaid(s, ctx.dateKey, "twentyone", c.bj.bet, 0);
+        casinoPaid(s, ctx.dateKey, "twentyone", c.bj.bet, 0, c.bj.d || ctx.dateKey);
         c.bj = null;
         return out;
       }
@@ -9434,7 +9440,7 @@ function run2(s, op, ctx) {
         if (!c.hl || c.hl.n < 1) throw new Error("There is nothing to take yet.");
         const pot2 = c.hl.pot;
         c.chips += pot2;
-        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, pot2);
+        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, pot2, c.hl.d || ctx.dateKey);
         c.hl = null;
         return { took: pot2 };
       }
@@ -9443,7 +9449,7 @@ function run2(s, op, ctx) {
         stake(s, op.bet, H.bet);
         casinoStaked(s, ctx.dateKey, op.bet);
         const [x2] = luckFor(op, 1);
-        c.hl = { bet: op.bet, card: cardOf(x2), pot: op.bet, n: 0 };
+        c.hl = { bet: op.bet, card: cardOf(x2), pot: op.bet, n: 0, d: ctx.dateKey };
         return { card: c.hl.card };
       }
       if (!c.hl) throw new Error("Turn a card up first.");
@@ -9455,7 +9461,7 @@ function run2(s, op, ctx) {
       const right = op.guess === "hi" ? rankOf(next) > rank : rankOf(next) < rank;
       if (!right) {
         const lost = c.hl.pot;
-        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, 0);
+        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, 0, c.hl.d || ctx.dateKey);
         c.hl = null;
         return { card: next, right: false, lost };
       }
@@ -9463,7 +9469,7 @@ function run2(s, op, ctx) {
       const n = c.hl.n + 1;
       if (n >= H.most) {
         c.chips += pot;
-        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, pot);
+        casinoPaid(s, ctx.dateKey, "hilo", c.hl.bet, pot, c.hl.d || ctx.dateKey);
         c.hl = null;
         return { card: next, right: true, pot, took: pot };
       }
@@ -10870,7 +10876,9 @@ function database(admin) {
     // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
     async museumFirst(user, name, find, at) {
       const rows = must(await admin.from("museum_firsts").upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: "find", ignoreDuplicates: true }).select("find"));
-      return rows.length > 0;
+      if (rows.length > 0) return true;
+      const had = must(await admin.from("museum_firsts").select("user_id").eq("find", find).limit(1));
+      return had[0]?.user_id === user;
     },
     async museumFirsts() {
       const rows = must(await admin.from("museum_firsts").select("find, user_id, name, at_ms").limit(500));

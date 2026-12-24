@@ -9,6 +9,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { POCKETS, WHEEL_ORDER, colourOf, rankOf, handTotal, hiloWins, hiloPot, ELEMENTS, houseCreature } from '../../game/casino.js';
 import { h, pix, num, wait, onHold } from '../dom.js';
+import { now } from '../platform.js';
 import { bets, still, ART, noChips, addChip, keptBet, tooSmall, chipRack, at, pxTable, chipStack, chipsFor, chipOff, offWithRightClick, says } from './casino.js';
 
 const C = () => T.casino;
@@ -373,7 +374,8 @@ export function twentyOneScreen(ui) {
     const theirN = says(24, 78, 'ptext--pot', 24);
     const myN = says(24, 136, 'ptext--pot', 24);
     const said = says(104, 156, 'ptext--small', 88);
-    let stage = 'bet';                           // bet -> dealing -> play -> asking -> done
+    // (a hand left on the table is played on: its bet is already off the chips held, so the rack counts them all)
+    let stage = ui.store.save.casino.bj ? 'play' : 'bet';            // bet -> dealing -> play -> asking -> done
     const betting = () => stage === 'bet' || stage === 'done';
     const bet = betSpot(ui, 'twentyOne', 34, 170, betting);
     const dealBtn = pbtn('deal', 116, 172, 'Deal', () => deal());
@@ -488,7 +490,8 @@ export function hiloScreen(ui) {
     const layer = h('div', { class: 'pcards' });
     let top = null;                               // the card turned up
     const said = says(80, 128, 'ptext--small', 120);
-    let stage = 'bet';                           // bet -> asking -> guess -> done
+    // (a round left on the table is played on: its bet is already off the chips held, so the rack counts them all)
+    let stage = ui.store.save.casino.hl ? 'guess' : 'bet';           // bet -> asking -> guess -> done
     const betting = () => stage === 'bet' || stage === 'done';
     const bet = betSpot(ui, 'hilo', 34, 168, betting);
     const dealBtn = pbtn('deal', 124, 86, 'Turn a card up', () => start());
@@ -567,11 +570,12 @@ export function hiloScreen(ui) {
         if (stage !== 'guess') return;
         stage = 'asking';
         draw();
+        const was = ui.store.save.casino.hl?.card;          // (the card the guess was on: once lost, the round is gone from the save)
         const out = await ui.ask({ type: 'casinoHiLo', guess: g });
         if (!out) { stage = 'guess'; draw(); return; }
         await turnUp(out.card);
         if (!out.right) {
-            said.textContent = rankOf(out.card) === rankOf(ui.store.save.casino.hl?.card ?? -1) ? 'The same: the pot is lost' : `${RANK_NAME(out.card)}: the pot is lost`;
+            said.textContent = was != null && rankOf(out.card) === rankOf(was) ? 'The same: the pot is lost' : `${RANK_NAME(out.card)}: the pot is lost`;
             said.classList.remove('is-win');
             potN.textContent = '';
             await potStack.lose();
@@ -827,7 +831,7 @@ export function duelScreen(ui) {
 // A drink for chips, just for fun: the player holds it in the world (all see it) for a while, bubbles rising
 // from it and a hiccup now and then (js/ui/world.js setDrink). Pixels of tools/art/casinogames.py bar_front.
 const DRINK_X = [26, 62, 98, 134];
-const minsLeft = (d) => Math.max(1, Math.ceil((d.until - Date.now()) / 60000));
+const minsLeft = (d) => Math.max(1, Math.ceil((d.until - now()) / 60000));
 
 export function barScreen(ui) {
     const B = C().bar;
@@ -855,7 +859,7 @@ export function barScreen(ui) {
     function draw() {
         const s = ui.store.save;
         held.textContent = `${num(s.casino.chips)} chips`;
-        const d = s.casino.drink && s.casino.drink.until > Date.now() ? s.casino.drink : null;
+        const d = s.casino.drink && s.casino.drink.until > now() ? s.casino.drink : null;
         inHand.textContent = d ? `${B.drinks[d.id].name} in hand: ${minsLeft(d)} min` : 'In hand for 10 minutes';
         ids.forEach((id, i) => {
             plates[i].disabled = s.casino.chips < B.drinks[id].chips;
@@ -881,6 +885,6 @@ export function casinoUpInfo(save) {
         dice: bet('dice'),
         duel: bet('duel'),
         casinoboard: { status: 'Top players' },
-        bar: c.drink && c.drink.until > Date.now() ? { status: `${C().bar.drinks[c.drink.id].name} in hand` } : { status: 'Drinks for chips' },
+        bar: c.drink && c.drink.until > now() ? { status: `${C().bar.drinks[c.drink.id].name} in hand` } : { status: 'Drinks for chips' },
     };
 }

@@ -72,7 +72,7 @@ function farm(ui) {
     const drawLevels = () => {
         const save = ui.store.save;
         const wins = ahead();
-        const xp = wins ? boosted(farmXp(save.farm.stage || stage) * wins, 'study', boostOn(save, 'study', now()) ? 1 : 0, treasurePct(save, 'xpPct')) : 0;
+        const xp = wins ? boosted(farmXp(save.farm.stage || stage) * wins, 'study', boostOn(save, 'study', now()) ? 1 : 0, treasurePct(save, 'xpPct', now())) : 0;
         save.squad.forEach((slot, i) => {
             const real = save.cards[slot.c];
             if (!real || !levels[i]) return;

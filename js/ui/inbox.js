@@ -24,6 +24,7 @@ export function createInbox({ go, onOpen = () => {} }) {
     // each: { key, pic (a picture's path) or icon (an icon's name), title, text, until (ms), go (a map's id), seen }
     let notes = load().filter((n) => n && typeof n.key === 'string' && Number.isFinite(n.until) && n.until > now());
     let open = false;
+    let shownAs = null;                       // what the open list shows (its notices, as text)
     const badge = h('span', { class: 'inbox-n', hidden: true });
     const btn = h('button', { type: 'button', class: 'inbox-btn', 'aria-label': 'Notices', title: 'Notices', 'aria-expanded': 'false', onClick: () => show(!open) }, icon('bell', ''), badge);
     const list = h('div', { class: 'inbox-list' });
@@ -55,7 +56,20 @@ export function createInbox({ go, onOpen = () => {} }) {
         el.classList.toggle('is-empty', !notes.length);
         if (!notes.length && open && before) show(false);
         if (!open) return;
-        list.replaceChildren(...(notes.length ? notes.slice().sort((a, b) => b.at - a.at).map((n) => h('div', { class: 'inbox-note', data: { note: n.key } },
+        // (drawn anew only when what it shows changed: a list swapped every 15 s took a press on Go or × with it;
+        // otherwise only the times left are brought up to date, where they are)
+        const sorted = notes.slice().sort((a, b) => b.at - a.at);
+        const is = JSON.stringify(sorted.map((n) => [n.key, n.pic, n.frames, n.icon, n.title, n.text, !!n.lasting, n.go]));
+        if (is === shownAs) {
+            for (const row of list.children) {
+                const n = sorted.find((x) => x.key === row.dataset.note);
+                const time = row.querySelector('.inbox-time');
+                if (n && time) time.textContent = left(n.until - t);
+            }
+            return;
+        }
+        shownAs = is;
+        list.replaceChildren(...(sorted.length ? sorted.map((n) => h('div', { class: 'inbox-note', data: { note: n.key } },
             h('span', { class: 'inbox-pic' }, n.pic ? pix(n.pic, '', n.frames ? 'is-strip' : '') : icon(n.icon || 'bell', '')),
             h('span', { class: 'inbox-text' }, h('b', null, n.title), h('span', null, n.text), n.lasting ? null : h('span', { class: 'inbox-time' }, left(n.until - t))),
             n.go ? h('button', { type: 'button', class: 'btn btn--go inbox-go', onClick: () => { show(false); go(n.go); } }, 'Go') : null,

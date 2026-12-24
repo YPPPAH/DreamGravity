@@ -55,7 +55,7 @@ let lobbyLeft = Promise.resolve();      // the last channel being left: the next
  * @param handlers { key, onStatus, onPresence, onMessage }: `key` is what the player is known by here.
  *        onStatus('on') each time the channel is joined (also after a break), ('off', why) while it is
  *        not, ('gone', why) once, when it has been closed for good.
- * @returns {{ track(record), send(event, payload), close() }}
+ * @returns {{ track(record), send(event, payload) (whether it went: false while the link is down), close() }}
  */
 export function outpostLink(client, { key, onStatus, onPresence, onMessage }, { topic = 'outpost', isPrivate = true } = {}) {
     let channel = null;
@@ -125,7 +125,7 @@ export function outpostLink(client, { key, onStatus, onPresence, onMessage }, { 
     })();
     return {
         track(record) { if (joined) channel.track(record).catch(() => {}); },
-        send(event, payload) { if (joined && client.realtime.isConnected()) channel.send({ type: 'broadcast', event, payload }).catch(() => {}); },
+        send(event, payload) { if (!joined || !client.realtime.isConnected()) return false; channel.send({ type: 'broadcast', event, payload }).catch(() => {}); return true; },
         close() { if (!closed) drop(); },
     };
 }

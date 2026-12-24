@@ -395,7 +395,7 @@ export function memoryDb(store) {
         // museumFirst says whether this player is now named (they were the first)
         async museumFirst(user, name, find, at) {
             const db = read();
-            if (db.firsts[find]) return false;
+            if (db.firsts[find]) return db.firsts[find].user === user;    // (theirs already: a move tried again after its save was not written)
             db.firsts[find] = { user, name, at };
             store.set(db);
             return true;

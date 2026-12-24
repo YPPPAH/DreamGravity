@@ -406,9 +406,13 @@ function artVote(ui, def, draw) {
         pick(-1, 'No', 'I do not like the picture'));
 }
 
+let cracking = false;                    // (a geode on its way to the server: a second press does not crack another)
 /** Opens a Geode (js/game/forage.js crackGeode): what came of it is shown in its place. */
 async function openGeode(ui, close) {
-    const r = await ui.ask({ type: 'openGeode' });
+    if (cracking) return;
+    cracking = true;
+    let r = null;
+    try { r = await ui.ask({ type: 'openGeode' }); } finally { cracking = false; }
     if (!r) return;
     const made = r.cards?.[0] && gotCard(ui.store.save, r.cards[0]);
     close();

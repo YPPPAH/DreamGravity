@@ -426,11 +426,11 @@ export function validate(save) {
         // a hand of Twenty-One on the table: its bet, the player's cards (0..51), the dealer's card up
         const card = (n) => Number.isInteger(n) && n >= 0 && n <= 51;
         const bj = c.bj;
-        if (isObj(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up };
+        if (isObj(bj) && Number.isInteger(bj.bet) && bj.bet > 0 && Array.isArray(bj.me) && bj.me.length >= 2 && bj.me.length <= 11 && bj.me.every(card) && card(bj.up)) save.casino.bj = { bet: bj.bet, me: [...bj.me], up: bj.up, ...(typeof bj.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bj.d) ? { d: bj.d } : {}) };
         // a round of high or low: its bet, the card showing, the pot, how many guesses were right
         const hl = c.hl;
         if (isObj(hl) && Number.isInteger(hl.bet) && hl.bet > 0 && card(hl.card) && Number.isInteger(hl.pot) && hl.pot > 0 && Number.isInteger(hl.n) && hl.n >= 0 && hl.n < T.casino.hilo.most) {
-            save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n };
+            save.casino.hl = { bet: hl.bet, card: hl.card, pot: hl.pot, n: hl.n, ...(typeof hl.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(hl.d) ? { d: hl.d } : {}) };   // (`d`: the day it was bet on)
         }
     }
     // the Deep (js/game/deep.js): whole numbers, weeks as dates; a save from before has none

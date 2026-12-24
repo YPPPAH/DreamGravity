@@ -6,9 +6,12 @@ import { seasonAt } from './season.js';
 /** Which door belongs to a date ('2026-12-04' -> { year: 2026, day: 4 }), or null when the calendar is not open that day. */
 export function adventDay(dateKey) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || '');
-    if (!m || seasonAt(Date.parse(`${dateKey}T12:00:00Z`)) !== 'winter' || Number(m[2]) !== T.advent.month) return null;
-    const day = Number(m[3]);
-    return day >= 1 && day <= T.advent.days ? { year: Number(m[1]), day } : null;
+    if (!m || seasonAt(Date.parse(`${dateKey}T12:00:00Z`)) !== 'winter') return null;
+    const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+    // after the last door, while the season lasts (into the new year: the calendar of the year before), every door is
+    // open, missed ones too (`after`: there is no door of the day)
+    if (month === T.advent.month) return day >= 1 && day <= T.advent.days ? { year, day } : day > T.advent.days ? { year, day: T.advent.days, after: true } : null;
+    return month <= 6 ? { year: year - 1, day: T.advent.days, after: true } : null;     // (November: before the calendar)
 }
 
 /** The calendar's chances: [[pack, in how many doors of a hundred]], packs the game has only. */
@@ -39,8 +42,8 @@ export const adventOpened = (save, year) => (save.advent && save.advent.year ===
 /** The pack an opened door gave (it is kept in the save, so a change to the chances never changes it), or null. */
 export const adventGot = (save, year, day) => (save.advent && save.advent.year === year && save.advent.got && save.advent.got[day]) || null;
 
-/** The date of a door of the calendar that is open on `dateKey`: day 4 -> '2026-12-04'. */
-export const adventDate = (dateKey, day) => `${dateKey.slice(0, 8)}${String(day).padStart(2, '0')}`;
+/** The date of a door of the calendar of `year`: day 4 -> '2026-12-04' (its pack is drawn by it). */
+export const adventDate = (year, day) => `${year}-${String(T.advent.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
 /** The doors that can be opened now: today's, and those of the days before that were missed. */
 export function adventWaiting(save, dateKey) {

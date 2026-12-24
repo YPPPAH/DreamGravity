@@ -41,7 +41,8 @@ export const event = {
 };
 
 // The advent calendar, open while the season is winter: each of the first `days` days of `month` has
-// a door, which can be opened on its day or any later day of the calendar. It holds one of `packs`:
+// a door, which can be opened on its day or any later day of the season: after the last door, missed doors stay open
+// until the winter season ends (the user, 2026-12-24); from level 10, as the Market (T.player.unlocks). It holds one of `packs`:
 // in how many doors of a hundred each pack is: every pack of creatures as likely (the user's wish,
 // 2026-12-10). The calendar does not show them.
 export const advent = {

@@ -227,7 +227,7 @@ export function createPetShop({ ui, store, world, onChange }) {
             else if ((m = TAG.exec(place))) tag(m[1]);
             else if (place === 'mixer') { mixer(); return true; }
             else if (place === 'food') {
-                const room = Math.min(MEALS_MOST, T.pets.foodMost - save().pets.food);
+                const room = Math.min(MEALS_MOST, T.pets.foodMost - mealsOf(save()));
                 meals = meals + MEALS_STEP > room ? 0 : meals + MEALS_STEP;
             } else return false;
             dress();
