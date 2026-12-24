@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ef633a8cb63b395b9a58f3f64c12ce7e69689f9aa410d5595c86e21951121279","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"5abc78f15a8c22dad67a494f771159816b0c4a50d5076d6f329d6767cbb2eda3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -54,10 +54,10 @@ var river = {
   // is one upgrade, for its cards. (Racks that dried over time until 0.47.51: what was left on them is taken off.)
   shed: {
     most: 99,
-    ups: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }],
+    ups: [{ bark: 10, sapling: 5, iron_ore: 2 }, { hardwood: 3, resin: 5, beaver_tooth: 1 }],
     dry: {
-      driftwood: { n: 2, to: "wood_log", up: 0 },
-      willow_twig: { n: 3, to: "wood_log", up: 0 },
+      bark: { n: 3, to: "wood_log", up: 0 },
+      willow_twig: { n: 5, to: "wood_log", up: 0 },
       wood_log: { n: 3, to: "hardwood", up: 1 },
       hardwood: { n: 3, to: "bog_oak", up: 2 }
     }
@@ -66,11 +66,11 @@ var river = {
   // cooked at once, up to `cookMost` at one go. A dish is cooked once the campfire has been upgraded `up` times
   // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is)
   cookMost: 99,
-  cookUps: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }],
+  cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
   cook: {
     grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, up: 0 },
     fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, up: 0 },
-    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, up: 1 },
+    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
     river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
     smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, up: 1 },
     golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
@@ -89,7 +89,7 @@ var dishes = {
   // more health for every creature
   smoked_fish: { name: "Smoked Fish", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, autoPct: 25 },
   // the rod fishing by itself quicker
-  golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, coinPct: 50 },
+  golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 180 * 60 * 1e3, coinPct: 50 },
   // more coins from fights and the Farm
   hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 20, healPct: 2 },
   feast: { name: "Riverside Feast", rarity: "epic", dish: true, ms: 60 * 60 * 1e3, kgTimes: 2, runTimes: 2 }
@@ -5287,7 +5287,7 @@ function cleanRiver(r) {
     dams: whole2(o.dams),
     // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
     rackUp: Math.min(whole2(o.rackUp), R2().shed.ups.length),
-    shed: (Array.isArray(o.shed) ? o.shed : []).filter((x) => x && R2().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
+    shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => x?.wood === "driftwood" ? { wood: "bark" } : x).filter((x) => x && R2().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
     dried: whole2(o.dried),
     panUp: Math.min(whole2(o.panUp), R2().cookUps.length),
     pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R2().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3)
