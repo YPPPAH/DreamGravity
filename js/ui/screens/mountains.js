@@ -11,6 +11,9 @@ import { designEl, cardEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
 import { mineXpFloat } from '../xpfloat.js';
+import { workScreen } from '../work.js';
+
+const wait = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
 
 const M = () => T.mining;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
@@ -23,80 +26,21 @@ function needsEl(s, needs) {
         return h('div', { class: `cook-need ${have >= n ? 'is-ok' : ''}`.trim() }, thing(s, id, `${num(have)}/${num(n)}`));
     }));
 }
-/** A stand's window (the smelter, the tool shed): its work place in the middle (`work`: the furnace, the bench), what goes
- *  in on its left and what comes out on its right; how many and the button under it; the things it makes as small
- *  cards below (one picked). Making: the cards go in, the work place blazes, out comes the stack. */
-function workScreen(ui, w) {
-    const s = ui.store.save;
-    const ids = w.ids(s);
-    const most = (id) => affordable(s, (n) => w.price(id, n), w.most);
-    if (!ids.includes(w.st.pick)) w.st.pick = ids.find((id) => most(id) > 0) || ids[0];
-    const el = h('section', { class: `screen ${w.cls}` });
-    let busy = false;
-    function draw() {
-        if (!ids.length) {
-            el.replaceChildren(h('div', { class: 'smelt-forge smelt-forge--none' }, w.work(s, false),
-                h('p', { class: 'plain' }, w.none)));
-            return;
-        }
-        const st = w.st;
-        const id = st.pick;
-        const can = most(id);
-        const n = Math.max(1, Math.min(st.n, Math.max(can, 1)));
-        const needs = w.price(id, n).needs;
-        const fire = w.work(s, true);
-        const ins = h('div', { class: 'cook-needs smelt-in', style: { '--n': Object.keys(needs).length } }, Object.entries(needs).map(([nid, k]) => {
-            const have = heldOf(s, nid);
-            return h('div', { class: `cook-need ${have >= k ? 'is-ok' : ''}`.trim() }, thing(s, nid, `${num(have)}/${num(k)}`));
-        }));
-        const just = st.just && st.just.id === id && Date.now() - st.just.at < 2500 ? st.just : null;
-        st.just = null;
-        const out = h('div', { class: `cook-needs smelt-out ${just ? 'is-new' : ''}`.trim(), style: { '--n': 1 } }, h('div', { class: 'cook-need is-ok' }, w.card(s, id)));
-        const step = (d) => { st.n = Math.max(1, Math.min(w.most, n + d)); draw(); };
-        const go = async () => {
-            if (busy || !can) return;
-            busy = true;
-            el.classList.add('is-smelting');
-            fire.classList.add('is-hot');
-            await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650));
-            st.just = { id, n, at: Date.now() };
-            const res = await ui.act(w.op(id, n));
-            busy = false;
-            el.classList.remove('is-smelting');
-            if (!res || res.error) { st.just = null; draw(); }
-        };
-        el.replaceChildren(
-            h('div', { class: 'smelt-forge' }, ins, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), fire, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), out),
-            h('div', { class: 'smelt-go' },
-                h('div', { class: 'smelt-n' },
-                    button('-', () => step(-1), { cls: 'smelt-step', disabled: n <= 1 }),
-                    h('b', { class: 'smelt-count' }, `x${n}`),
-                    button('+', () => step(1), { cls: 'smelt-step', disabled: n >= Math.max(can, 1) }),
-                    button(`Most (${num(can)})`, () => { st.n = Math.max(can, 1); draw(); }, { disabled: can <= 1 || n === can })),
-                button(w.verb, go, { cls: 'btn--go btn--big', disabled: !can })),
-            ids.length > 1 ? h('div', { class: 'smelt-picks' }, ids.map((pid) => {
-                return h('button', { class: `smelt-pick ${pid === id ? 'is-on' : ''} ${most(pid) > 0 ? 'is-ok' : ''}`.trim(), type: 'button', 'aria-pressed': String(pid === id),
-                    onclick: () => { if (st.pick !== pid) { st.pick = pid; st.n = 1; draw(); } } }, w.card(s, pid));
-            })) : null);
-    }
-    draw();
-    return { el };
-}
-
 const smeltSt = { pick: null, n: 1, just: null };      // (the thing picked and how many, kept while the game is open)
 /** The smelter: only what the player knows how to make (every thing that goes in found once; the rest shows up as it
  *  is found). The furnace burns while there is coal. */
 export function smelterScreen(ui) {
     const known = (s, id) => !!s.index[id] || heldOf(s, id) > 0;
     return workScreen(ui, {
-        st: smeltSt, cls: 'mtn-smelter', verb: 'Smelt', most: M().smeltMost, none: 'Bring ore and coal from the mine.',
+        st: smeltSt, cls: 'mtn-smelter', verb: () => 'Smelt', most: M().smeltMost, none: 'Bring ore and coal from the mine.',
         ids: (s) => Object.keys(M().smelt).filter((id) => Object.keys(M().smelt[id]).every((k) => known(s, k))),
         price: smeltPrice,
-        op: (item, n) => ({ type: 'smelt', item, n }),
+        // (the moment plays first: the move draws the window anew)
+        go: async (item, n) => { await wait(600); return ui.act({ type: 'smelt', item, n }); },
         card: (s, id) => thing(s, id, heldOf(s, id) ? `x${num(heldOf(s, id))}` : ''),
-        work: (s) => {
+        work: (s, id, hot) => {
             const coal = heldOf(s, 'coal') > 0;
-            return h('div', { class: `smelt-fire ${coal ? '' : 'is-cold'}`.trim(), role: 'img', 'aria-label': coal ? 'The furnace, burning' : 'The furnace, cold' });
+            return h('div', { class: `work-pic smelt-fire ${hot ? 'is-hot' : coal ? '' : 'is-cold'}`.trim(), role: 'img', 'aria-label': coal ? 'The furnace, burning' : 'The furnace, cold' });
         },
     });
 }
@@ -128,12 +72,12 @@ const shedSt = { pick: null, n: 1, just: null };
  *  are put down in the mine (its bar at the bottom), gone when the mine is new. */
 export function toolshedScreen(ui) {
     return workScreen(ui, {
-        st: shedSt, cls: 'mtn-shed', verb: 'Make', most: M().kitMost, none: '',
+        st: shedSt, cls: 'mtn-shed', verb: () => 'Make', most: M().kitMost, none: '',
         ids: () => KIT_KINDS,
         price: kitPrice,
-        op: (kind, n) => ({ type: 'kitMake', kind, n }),
+        go: async (kind, n) => { await wait(600); return ui.act({ type: 'kitMake', kind, n }); },
         card: (s, kind) => { const held = kitOf(s)[kind]; return kitCard(s, kind, held ? `x${num(held)}` : ''); },
-        work: () => h('div', { class: 'smelt-fire shed-bench', role: 'img', 'aria-label': 'The workbench' }),
+        work: (s, id, hot) => h('div', { class: `work-pic smelt-fire shed-bench ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The workbench' }),
     });
 }
 
@@ -195,19 +139,19 @@ export function cartScreen(ui) {
 let geodeGot = null;           // { id, at }: what the last one held (shown on the right while the window is open)
 let geodeHit = 0;              // when the hammer came down (the window is drawn anew when the server answers: it stays split)
 export function geodesScreen(ui) {
-    const el = h('section', { class: 'screen mtn-geodes' });
+    const el = h('section', { class: 'screen work mtn-geodes' });
     let busy = false;
     function draw() {
         const s = ui.store.save;
         const price = M().geodeCut.coins;
         const have = heldOf(s, 'geode');
         const can = have > 0 && s.coins >= price;
-        const block = h('div', { class: `smelt-fire geode-block ${Date.now() - geodeHit < 600 ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'A geode on the cutting stone' });
-        const ins = h('div', { class: 'cook-needs smelt-in', style: { '--n': 1 } },
-            h('div', { class: `cook-need ${have ? 'is-ok' : ''}`.trim() }, thing(s, 'geode', `${num(have)}/1`)));
+        const block = h('div', { class: `work-pic smelt-fire geode-block ${Date.now() - geodeHit < 600 ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'A geode on the cutting stone' });
+        const ins = h('div', { class: 'work-in', style: { '--n': 1 } },
+            h('div', { class: `work-need ${have ? 'is-ok' : ''}`.trim() }, thing(s, 'geode', `${num(have)}/1`)));
         const just = geodeGot && Date.now() - geodeGot.at < 2500;
-        const out = h('div', { class: `cook-needs smelt-out ${just ? 'is-new' : ''}`.trim(), style: { '--n': 1 } },
-            geodeGot ? h('div', { class: 'cook-need is-ok' }, thing(s, geodeGot.id, `x${num(heldOf(s, geodeGot.id))}`)) : h('div', { class: 'geode-none' }, '?'));
+        const out = h('div', { class: `work-out ${just ? 'is-new' : ''}`.trim() },
+            geodeGot ? h('div', { class: 'work-need is-ok' }, thing(s, geodeGot.id, `x${num(heldOf(s, geodeGot.id))}`)) : h('div', { class: 'geode-none' }, '?'));
         const go = async () => {
             if (busy || !can) return;
             busy = true;
@@ -224,9 +168,9 @@ export function geodesScreen(ui) {
             if (el.isConnected) draw(); else ui.refresh?.();         // (the window shown now is a newer one)
         };
         el.replaceChildren(
-            h('div', { class: 'smelt-forge' }, ins, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), block, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), out),
-            h('div', { class: 'smelt-go' },
-                h('b', { class: 'smelt-count geode-price' }, coins(price)),
+            h('div', { class: 'work-row' }, ins, h('i', { class: 'work-arrow', 'aria-hidden': 'true' }), block, h('i', { class: 'work-arrow', 'aria-hidden': 'true' }), out),
+            h('div', { class: 'work-go' },
+                h('b', { class: 'work-count geode-price' }, coins(price)),
                 button('Open', go, { cls: 'btn--go btn--big', disabled: !can })));
     }
     draw();

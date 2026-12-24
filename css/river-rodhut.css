@@ -1,0 +1,99 @@
+/* ---- the River's Rod workshop and Old fisher's hut as work windows (js/ui/work.js, js/ui/screens/river.js): each in
+   its own look. Pictures: tools/art/rodbench.py, tools/art/fisherhut.py (assets/river/). */
+
+/* the Rod workshop: its back wall of cedar boards (rodshop-wall), warm from the lantern; a cedar head with a teal
+   line under it (the silk line, the River); the bench on a floor of boards; Build on a cedar board with brass corners */
+.placepanel[data-place="workshop"] {
+    border-color: #3a2012;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #5ec4c0, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: radial-gradient(ellipse 55% 50% at 66% 34%, rgba(255, 200, 110, .14), transparent 70%),
+        linear-gradient(rgba(14, 8, 4, .3), rgba(14, 8, 4, 0) 40%),
+        url(../assets/river/rodshop-wall.png) 0 0 / 64px 64px #4a2a18;
+    image-rendering: pixelated;
+}
+.placepanel[data-place="workshop"] .placehead {
+    background: repeating-linear-gradient(#b07650 0 3px, #8a5636 3px 15px, #4a2a18 15px 18px);
+    box-shadow: inset 0 -3px 0 #5ec4c0, inset 0 -5px 0 #2a160c;
+}
+.placepanel[data-place="workshop"] .placehead-title { color: #fff0d8; text-shadow: 2px 2px 0 #2a160c; }
+.placepanel[data-place="workshop"] .place-close { background: #3a2012; color: #fff0d8; }
+.river-rodshop { --work-pick: #8ff0e6; --work-line: #2a160c; --work-ink: #fff0d8; }
+.river-rodshop .work-row {
+    background: linear-gradient(transparent calc(100% - 18px), #8a5636 calc(100% - 18px) calc(100% - 15px), #5a3420 calc(100% - 15px) calc(100% - 4px), #2a160c calc(100% - 4px)),
+        repeating-linear-gradient(90deg, transparent 0 44px, rgba(0, 0, 0, .4) 44px 46px) 0 100% / 100% 14px no-repeat; }
+.work-pic.rod-bench { width: clamp(180px, 24vw, 280px); background-image: url(../assets/river/rodbench-1.png); animation: rod-flicker .6s steps(1) infinite; }
+@keyframes rod-flicker { 0% { background-image: url(../assets/river/rodbench-1.png); } 33% { background-image: url(../assets/river/rodbench-2.png); } 66% { background-image: url(../assets/river/rodbench-3.png); } }
+.work-pic.rod-bench.is-done { animation: none; background-image: url(../assets/river/rodbench-done.png); }
+.work-pic.rod-bench.is-hot { animation: rod-build .9s steps(1) both; background-image: url(../assets/river/rodbench-hot.png); }
+@keyframes rod-build { 0%, 40% { background-image: url(../assets/river/rodbench-2.png); } 41%, 100% { background-image: url(../assets/river/rodbench-hot.png); } }
+.river-rodshop .work-in { --n: 2 !important; --cap: 2px; row-gap: 4px; }      /* (the four parts two by two: twice the size four across would be) */
+.river-rodshop .work-need, .river-hutwork .work-in .work-need { display: grid; justify-items: center; }
+.river-rodshop .work-go { padding: 0 2px; border: 12px solid transparent; border-image: url(../assets/river/rodshop-plate.png) 6 fill / 12px; background: none; box-shadow: none; }
+.river-rodshop .work-go .btn--go { background: linear-gradient(#8ff0e6, #3aa8a4 60%, #24807e); color: #0e2a2a; box-shadow: inset 0 2px 0 #d8fff8, inset 0 -3px 0 #145452; }
+.river-rodshop .work-go .btn--go:disabled { background: #4a3424; color: #a08870; box-shadow: inset 0 -3px 0 #2a160c; }
+.river-rodshop .work-go .btn--go:has(.cook-price) { display: grid; justify-items: center; gap: 2px; }
+.river-rodshop .cook-price { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.river-rodshop .cook-price > .ico { width: 14px; height: 14px; }
+
+/* (both: the cards as big as their room lets them, as the campfire's rows do: --n side by side, at most the chest's size) */
+.river-rodshop .work-in, .river-rodshop .work-out, .river-hutwork .work-in, .hut-finds { container-type: inline-size; }
+.river-rodshop .work-out, .river-hutwork .work-out { padding-inline: 12px; }      /* (room for a rarity's frame, which reaches past the card) */
+.river-rodshop .work-need .card.card--tile, .river-hutwork .work-in .card.card--tile, .hut-finds .card.card--tile {
+    --u: clamp(1.25px, calc((100cqw - (var(--n, 1) - 1) * 6px - 4px) / (var(--n, 1) * 56)), var(--cap, 3px));
+    --f-big: max(12px, calc(var(--u) * 6)); --f-name: max(10px, calc(var(--u) * 4.3)); --f-bar: max(10px, calc(var(--u) * 4)); --f-small: max(9px, calc(var(--u) * 3.8)); --f-meta: max(9px, calc(var(--u) * 3.5)); --f-tag: max(8px, calc(var(--u) * 3.3));
+}
+@supports (width: round(up, 1.5px, 1px)) {
+    .river-rodshop .work-need .card.card--tile, .river-hutwork .work-in .card.card--tile, .hut-finds .card.card--tile { --uu: round(down, var(--u), calc(var(--px, 1px) / 4)); }
+}
+
+/* the Old fisher's hut: outdoors, against his cabin's logs (fisherhut-wall); a head of bark shingles with moss under
+   it; the old fisher at his door on the beaten earth before it; Accept / Give them on weathered planks, moss green */
+.placepanel[data-place="hut"] {
+    border-color: #2a1c10;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #9ad05a, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: linear-gradient(rgba(12, 8, 4, .35), rgba(12, 8, 4, .05) 45%, rgba(12, 8, 4, .25)),
+        url(../assets/river/fisherhut-wall.png) 0 0 / 64px 64px #5a3a20;
+    image-rendering: pixelated;
+}
+.placepanel[data-place="hut"] .placehead {
+    background: repeating-linear-gradient(#8a7658 0 3px, #6a5a44 3px 12px, #4a3e30 12px 15px);
+    box-shadow: inset 0 -3px 0 #9ad05a, inset 0 -6px 0 #3f6a2e, inset 0 -8px 0 #1e1a14;
+}
+.placepanel[data-place="hut"] .placehead-title { color: #f4f0d8; text-shadow: 2px 2px 0 #1e1a14; }
+.placepanel[data-place="hut"] .place-close { background: #3a3226; color: #f4f0d8; }
+.river-hutwork { --work-pick: #c8f08a; --work-line: #1e1a14; --work-ink: #f4f0d8; }
+.river-hutwork .work-row { grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1.1fr);
+    background: linear-gradient(transparent calc(100% - 18px), #9a7a52 calc(100% - 18px) calc(100% - 15px), #6a5034 calc(100% - 15px) calc(100% - 4px), #2e2216 calc(100% - 4px)); }
+.work-pic.hut-door { width: clamp(170px, 22vw, 260px); background-image: url(../assets/river/fisherhut-1.png); animation: hut-smoke 1.2s steps(1) infinite; }
+@keyframes hut-smoke { 0% { background-image: url(../assets/river/fisherhut-1.png); } 33% { background-image: url(../assets/river/fisherhut-2.png); } 66% { background-image: url(../assets/river/fisherhut-3.png); } }
+.work-pic.hut-door.is-done { background-image: url(../assets/river/fisherhut-done-1.png); animation-name: hut-smoke-done; }
+@keyframes hut-smoke-done { 0% { background-image: url(../assets/river/fisherhut-done-1.png); } 33% { background-image: url(../assets/river/fisherhut-done-2.png); } 66% { background-image: url(../assets/river/fisherhut-done-3.png); } }
+.work-pic.hut-door.is-hot { animation: none; background-image: url(../assets/river/fisherhut-hot.png); }
+/* what it gives: the finds as cards, under them the pack, coins and XP, small */
+.hut-gifts { display: grid; gap: 8px; justify-items: center; }
+.hut-finds { container-type: inline-size; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 6px; width: 100%; }
+.hut-more { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 4px 12px; }
+.hut-gift { display: flex; align-items: center; gap: 6px; }
+.hut-gift > .ico { width: 24px; height: 24px; image-rendering: pixelated; }
+.hut-gift > b { font: 700 15px/1 var(--pixel); color: #ffe48a; text-shadow: 2px 2px 0 #1e1a14; text-transform: uppercase; }
+.hut-gift--pack { grid-row: span 3; display: grid; justify-items: center; gap: 2px; }
+.hut-gift--pack > b { font: 700 11px/1.15 var(--read); color: #f4f0d8; text-transform: none; text-align: center; max-width: 72px; }
+.hut-pack { height: 52px; width: auto; image-rendering: pixelated; }
+.river-hutwork .work-go { padding: 0 2px; border: 12px solid transparent; border-image: url(../assets/river/fisherhut-plate.png) 6 fill / 12px; background: none; box-shadow: none; }
+.river-hutwork .work-go .btn--go { background: linear-gradient(#c8f08a, #6aae3a 60%, #4a8a2a); color: #12240a; box-shadow: inset 0 2px 0 #ecffc8, inset 0 -3px 0 #2a5418; }
+.river-hutwork .work-go .btn--go:disabled { background: #4a4234; color: #9a9080; box-shadow: inset 0 -3px 0 #1e1a14; }
+/* brought: the button stays, said in green, as the old Completed tag was */
+.river-hutwork .work-go .btn--go:disabled:has(.hut-done) { background: #1e2a16; color: #5fd85a; box-shadow: inset 0 0 0 2px #5fd85a; opacity: 1; }
+@media (max-width: 560px) {
+    /* (the hut on a phone: the fish, an arrow, the old fisher; what he gives under them, the whole width) */
+    .river-hutwork .work-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'in a1 pic' 'out out out'; }
+    .river-hutwork .work-row > .work-arrow:first-of-type { display: block; }
+    .river-hutwork .work-row > .work-arrow:last-of-type { display: none; }
+    .hut-gifts { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; }
+    .work-pic.rod-bench, .work-pic.hut-door { width: 150px; }
+    .river-rodshop .work-in { --cap: 1.5px; }
+    .hut-gift > .ico { width: 20px; height: 20px; }
+    .hut-gift > b { font-size: 13px; }
+    .hut-pack { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .work-pic.rod-bench, .work-pic.hut-door { animation: none !important; } }

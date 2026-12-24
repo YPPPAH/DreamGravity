@@ -1,0 +1,75 @@
+/* ---- the Forge (js/ui/screens/forge.js): the work window (css/work.css) in the forge's own stone and iron. Its wall of
+   rough fieldstone (assets/forge/forge-wall.png), a stone lintel for its head with an ember line under it, the flagstones
+   the forge and the anvil stand on, its fire and anvil in the middle (tools/art/forgework.py); then the button on a plate
+   of blued anvil steel, cherry red as hot iron; the recipes as small cards on an iron rack */
+.placepanel[data-place="forge"] {
+    border-color: #2a2430;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #e0402a, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: linear-gradient(rgba(12, 8, 14, .35), rgba(12, 8, 14, 0) 40%), url(../assets/forge/forge-wall.png) 0 0 / 64px 64px #2c2630;
+    image-rendering: pixelated;
+}
+.placepanel[data-place="forge"] .placehead {
+    /* a lintel of dressed stone: a lit top, the slab, its shadowed foot, a joint now and then */
+    background: repeating-linear-gradient(90deg, transparent 0 94px, #454053 94px 96px),
+        linear-gradient(#b0aabb 0 2px, #8a8494 2px 5px, #767080 5px calc(100% - 6px), #625c70 calc(100% - 6px));
+    box-shadow: inset 0 -3px 0 #e0402a, inset 0 -5px 0 #16121a;
+}
+.placepanel[data-place="forge"] .placehead-title { color: #fff0dc; text-shadow: 2px 2px 0 #16121a; }
+.placepanel[data-place="forge"] .place-close { background: #2a2430; color: #ffd9b0; }
+.forge-screen { --work-pick: #ff9a3a; --work-line: #16121a; --work-ink: #ffd9b0; }
+.forge-screen .forge-tabs { align-self: center; }
+.forge-screen .plain { color: #f0d8c0; }
+.forge-work .work-row {
+    /* the flagstones: a lit edge, the slabs, joints between them */
+    background: linear-gradient(transparent calc(100% - 18px), #8a8494 calc(100% - 18px) calc(100% - 15px), #625c70 calc(100% - 15px) calc(100% - 4px), #2a2532 calc(100% - 4px)),
+        repeating-linear-gradient(90deg, transparent 0 54px, #454053 54px 56px) 0 calc(100% - 4px) / 100% 11px no-repeat; }
+.forge-work .work-arrow { border-left-color: #ff7a3a; }
+.forge-pic { width: clamp(170px, 22vw, 260px); background-image: url(../assets/forge/forge-1.png); animation: forge-flicker .5s steps(1) infinite; }
+@keyframes forge-flicker { 0% { background-image: url(../assets/forge/forge-1.png); } 33% { background-image: url(../assets/forge/forge-2.png); } 66% { background-image: url(../assets/forge/forge-3.png); } }
+.forge-pic.is-hot { animation: forge-strike .65s steps(1) both; background-image: url(../assets/forge/forge-hot.png); }
+@keyframes forge-strike { 0%, 45% { background-image: url(../assets/forge/forge-2.png); } 46%, 100% { background-image: url(../assets/forge/forge-hot.png); } }
+/* how many and the button: on a plate of anvil steel; the button hot iron */
+.forge-work .work-go { padding: 0 2px; border: 12px solid transparent; border-image: url(../assets/forge/forge-plate.png) 6 fill / 12px; background: none; box-shadow: none; }
+.forge-work .work-go .btn--go { background: linear-gradient(#ff8a4a, #e0402a 60%, #a82a1e); color: #fff4e0; text-shadow: 1px 1px 0 #4a1008;
+    box-shadow: inset 0 2px 0 #ffc890, inset 0 -3px 0 #6a160e; }
+.forge-work .work-go .btn--go:disabled { background: #3a3644; color: #8a8494; text-shadow: none; box-shadow: inset 0 -3px 0 #16121a; }
+.forge-work .work-go .btn:not(.btn--go) { background: #4a5266; color: #ffd9b0; box-shadow: inset 0 2px 0 #9aa4bc, inset 0 -3px 0 #16121a; }
+.forge-work .work-go .btn:not(.btn--go):disabled { background: #353b4c; color: #6a7084; box-shadow: inset 0 -3px 0 #16121a; }
+/* the recipes: small cards hung on an iron rack */
+.forge-work .work-picks { background: linear-gradient(#9aa4bc, #5f677d 2px, #353b4c) 0 0 / 100% 6px no-repeat, rgba(12, 8, 14, .45); }
+
+/* Upgrade: the equipment picked goes in with its material and a Forge Charm (tapped to use one); its price in the button;
+   its chance under it; the grid to pick from below */
+.forge-up .forge-upwork { margin-bottom: 6px; }
+.forge-up-card { position: relative; }
+.forge-up-card .up-burst b { font-size: 40px; }
+.forge-charm { all: unset; cursor: pointer; min-width: 0; opacity: .55; }
+.forge-charm.is-on { opacity: 1; filter: drop-shadow(2px 0 0 #ffd24a) drop-shadow(-2px 0 0 #ffd24a) drop-shadow(0 2px 0 #ffd24a) drop-shadow(0 -2px 0 #ffd24a); }
+.forge-charm:focus-visible { outline: 2px solid #ffd9b0; }
+.forge-charm .card { pointer-events: none; }
+.forge-nomat { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; aspect-ratio: 3 / 4; font-family: var(--pixel); font-size: 30px; color: #8a8494;
+    border: 4px solid #454053; box-shadow: inset 0 0 0 2px #16121a, 0 0 0 2px #16121a; background: rgba(12, 8, 14, .5); box-sizing: border-box; }
+.forge-nomat .ico { height: 40px; }
+.forge-nomat span { font-size: 14px; color: #ff8a8a; }
+.forge-price { display: inline-flex; align-items: center; gap: 2px; margin-right: 4px; padding-right: 8px; border-right: 2px solid rgba(74, 16, 8, .45); }
+.forge-price .ico { height: 18px; }
+.forge-price.is-short { color: #ffb0a0; }
+.forge-chance { width: min(100%, 360px); margin: 10px auto 0; }
+.forge-chance .up-chance-bar { box-shadow: inset 0 0 0 2px #16121a; background: #2a2430; }
+.forge-up .up-max { text-align: center; color: #ffd9b0; }
+@media (prefers-reduced-motion: reduce) { .forge-pic, .forge-pic.is-hot { animation: none; } }
+/* the cards in the row a step smaller than the inventory's, so the forge stands as tall as them; what goes in shares
+   its column (up to four materials): its cards as big as fit, the text with them */
+.forge-work .work-in, .forge-work .work-out { justify-items: center; }
+.forge-work .work-in { container-type: inline-size; }
+.forge-work .work-out .card.card--tile { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; }
+.forge-work .work-in .card.card--tile { --u: clamp(1.25px, calc((100cqw - (var(--n) - 1) * 6px) / var(--n) / 57), 3px);
+    --f-big: max(11px, calc(var(--u) * 6.3)); --f-name: max(9px, calc(var(--u) * 4.4)); --f-bar: max(8px, calc(var(--u) * 4)); --f-small: max(8px, calc(var(--u) * 4));
+    --f-meta: max(7px, calc(var(--u) * 3.4)); --f-tag: max(7px, calc(var(--u) * 3.4)); }
+/* (rounded down, not up as cards are elsewhere, to a quarter dot: rounded up, four would no longer fit side by side) */
+@supports (width: round(up, 1.5px, 1px)) { .forge-work .work-in .card.card--tile { --uu: round(down, var(--u), calc(var(--px, 1px) / 4)); } }
+@media (max-width: 560px) {
+    .forge-work .work-out .card.card--tile { --u: 2.5px; --f-big: 15px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 9px; }
+    .forge-upwork .work-go .btn--go { white-space: nowrap; font-size: 15px; padding-inline: 14px; }
+    .forge-pic { width: 150px; }
+}

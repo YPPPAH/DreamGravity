@@ -178,9 +178,9 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 .card[data-rarity='legendary'] .card-frame { filter: drop-shadow(0 0 calc(3 * var(--uu)) rgba(255, 210, 74, .8)); }
 .card[data-rarity='mythic'] .card-frame { filter: drop-shadow(0 0 calc(3 * var(--uu)) rgba(255, 61, 42, .85)); }
 .card[data-rarity='godly'] .card-frame { filter: drop-shadow(0 0 calc(2 * var(--uu)) rgba(255, 255, 255, .9)) drop-shadow(0 0 calc(5 * var(--uu)) rgba(255, 210, 74, 1)); }
-/* small pictures in rows of a set height (the Forge's recipes, the Event Shop's offers) keep their exact
+/* small pictures in rows of a set height (the Event Shop's offers) keep their exact
    size: rounded up, a 1x screen would draw them twice as big */
-.recipe-makes .card, .event-pic .card { --uu: var(--u); }
+.event-pic .card { --uu: var(--u); }
 .card-meta .card-up { font-weight: 900; }
 .card--full .card-lock { display: none; }          /* (the card's own sheet says it in words, under it) */
 /* a card's own menu (right click, or a finger held on it: js/ui/cardmenu.js) */
