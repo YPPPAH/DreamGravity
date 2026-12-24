@@ -1,57 +1,111 @@
 /* The town's give window (js/ui/town.js): the project and how far it is, the week's rows (a card with the shared
    got/needed on it, x n and Give, as the work windows), the three marks and what they pay, the player's share, the
-   plaque of the week's top givers. */
-.town { --town-ink: #4a2a16; --town-paper: #f4e6c4; --town-edge: #8f5d36; display: grid; gap: 14px; }
+   plaque of the week's top givers. Dressed as the town hall it builds (tools/art/townlot.py): a roof of red tiles with
+   white eaves for a head, the body the plan pinned on the board (blue paper, a faint grid, white lines), the top
+   givers on a brass plaque screwed to a plank. */
+.town { --town-ink: #4a2a16; --town-paper: #f4e6c4; --town-edge: #8f5d36; --plan: #2a4a78; --plan-d: #1c355a; --plan-line: #a8c8f0;
+    display: grid; gap: 14px; }
+
+/* ---- the window: its head a tiled roof, its body the plan */
+.placepanel[data-place="town"] {
+    border-color: #4a1a12;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #efe2c6, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: repeating-linear-gradient(0deg, transparent 0 30px, rgba(168, 200, 240, .14) 30px 32px),
+        repeating-linear-gradient(90deg, transparent 0 30px, rgba(168, 200, 240, .14) 30px 32px), #2a4a78;
+}
+.placepanel[data-place="town"] .placehead {
+    background: #b8442e repeating-linear-gradient(0deg, transparent 0 6px, #8a3222 6px 8px);
+    box-shadow: inset 0 2px 0 #d8664a, inset 0 -5px 0 #efe2c6, inset 0 -7px 0 var(--line);
+    padding-bottom: 7px;
+}
+.placepanel[data-place="town"] .placehead-title { color: #fff6e0; text-shadow: 2px 2px 0 #4a1a12; }
+.placepanel[data-place="town"] .place-close { background: #4a1a12; }
+.placepanel[data-place="town"] .placebody { background: transparent; }
+/* (no picture in the head: the lot shrunk that small is a smudge) */
+.placepanel[data-place="town"] .placehead-icon { display: none; }
+
+/* ---- the head: the project's name on a cream board, and how far everybody got */
 .town-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
-.town-name { font-family: var(--pixel); font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); text-shadow: 2px 2px 0 var(--line); }
-/* how far everybody got: a bar with the marks' ticks on it */
-.town-meter { position: relative; height: 22px; background: #1a1e33; box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #0d0f1f; }
-.town-meter-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: linear-gradient(#ffd76b, #d9a52c 60%, #8a5f12); }
-.town-tick { position: absolute; top: -4px; bottom: -4px; left: calc(var(--at) * 100% - 2px); width: 4px; background: #3a2a1c; box-shadow: 0 0 0 1px var(--line); }
+.town-name { padding: 6px 12px 5px; font-family: var(--pixel); font-size: 18px; font-weight: 400; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--town-ink); background: #efe2c6; box-shadow: 0 0 0 2px var(--line), inset 0 -3px 0 #cdbc98, inset 0 2px 0 #fff8e8, 3px 3px 0 rgba(0, 0, 0, .35); }
+/* the bar: scaffold planks filling with gold, the marks' ticks on it */
+.town-meter { position: relative; height: 24px; background: var(--plan-d) repeating-linear-gradient(90deg, transparent 0 14px, rgba(168, 200, 240, .18) 14px 16px);
+    box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #0d1a30; }
+.town-meter-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%);
+    background: linear-gradient(#ffd76b, #d9a52c 60%, #8a5f12); box-shadow: inset 0 2px 0 #fff1b8, inset -2px 0 0 #6a4510; }
+.town-tick { position: absolute; top: -5px; bottom: -5px; left: calc(var(--at) * 100% - 2px); width: 4px; background: #3a2a1c; box-shadow: 0 0 0 1px var(--line); }
 .town-tick:last-of-type { left: calc(100% - 4px); }
 .town-tick.is-on { background: #fff6d8; }
-.town-meter-pct { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--pixel); font-size: 14px; color: #fff; text-shadow: 1px 1px 0 var(--line), -1px -1px 0 var(--line), 1px -1px 0 var(--line), -1px 1px 0 var(--line); }
-/* the rows: a card each, the shared count on it; how many and Give beside it */
+.town-meter-pct { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--pixel); font-size: 14px; color: #fff;
+    text-shadow: 1px 1px 0 var(--line), -1px -1px 0 var(--line), 1px -1px 0 var(--line), -1px 1px 0 var(--line); }
+
+/* ---- the rows: a box drawn on the plan each, the card with the shared count; how many and Give beside it */
 .town-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-.town-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px; background: var(--panel); box-shadow: inset 0 0 0 2px var(--line); }
-.town-row.is-ok { box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px var(--gold); }
-.town-row.is-full { opacity: .7; }
+.town-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px;
+    background: rgba(18, 34, 60, .88); box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px rgba(168, 200, 240, .35), 3px 3px 0 rgba(0, 0, 0, .3); }
+.town-row.is-ok { box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px var(--gold), 3px 3px 0 rgba(0, 0, 0, .3); }
+.town-row.is-full .town-card { opacity: .7; }
 .town-card { display: grid; gap: 4px; justify-items: stretch; }
 .town-card .card.card--tile { --u: 1.75px; --uu: var(--u); --f-big: 12px; --f-name: 10px; --f-bar: 9px; --f-small: 10px; --f-meta: 9px; --f-tag: 8px; }
-.town-bar { display: block; height: 8px; background: linear-gradient(90deg, #6ad0a0 calc(var(--p) * 100%), #1a1e33 0); box-shadow: 0 0 0 2px var(--line); }
+.town-bar { display: block; height: 8px; background: linear-gradient(90deg, #6ad0a0 calc(var(--p) * 100%), #0d1a30 0); box-shadow: 0 0 0 2px var(--line); }
 .town-go { display: grid; gap: 8px; justify-items: center; }
-.town-each { font-size: 13px; color: var(--soft); }
+.town-each { font-size: 13px; color: #c8dcf4; }
 .town-each i { font-style: normal; }
 .town-pay { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: #ffe07a; font-weight: 700; }
 .town-buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .town .work-count { font-size: 18px; min-width: 44px; }
-.town-done { font-family: var(--pixel); font-size: 18px; color: #9fe07a; text-transform: uppercase; text-shadow: 2px 2px 0 var(--line); justify-self: center; }
-/* under them: the marks and the player's share on the left, the plaque on the right */
+/* a full row: stamped Done, in green, a little askew */
+.town-done { justify-self: center; padding: 4px 10px 3px; font-family: var(--pixel); font-size: 18px; font-weight: 400; color: #9fe07a; text-transform: uppercase; letter-spacing: 2px;
+    border: 3px solid #9fe07a; box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--line); transform: rotate(-8deg); text-shadow: 2px 2px 0 var(--line); }
+
+/* ---- under them: the marks and the player's share on the left, the plaque on the right */
 .town-foot { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .town-side { display: grid; gap: 10px; }
 .town-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.town-mark { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; background: #232843; box-shadow: 0 0 0 2px var(--line); text-align: center; opacity: .75; }
-.town-mark.is-on { opacity: 1; box-shadow: 0 0 0 2px var(--line), 0 0 0 4px var(--gold); }
-.town-mark b { font-family: var(--pixel); font-size: 13px; }
+/* each mark a cream card with its medal pinned at the top, dim till it is reached */
+.town-mark { display: grid; justify-items: center; gap: 2px; padding: 6px 4px 8px; color: var(--town-ink); text-align: center;
+    background: #efe2c6; box-shadow: 0 0 0 2px var(--line), inset 0 -3px 0 #cdbc98, 3px 3px 0 rgba(0, 0, 0, .3); filter: saturate(.55) brightness(.78); }
+.town-mark.is-on { filter: none; box-shadow: 0 0 0 2px var(--line), 0 0 0 4px var(--gold), inset 0 -3px 0 #cdbc98, 3px 3px 0 rgba(0, 0, 0, .3); }
+.town-mark b { font-family: var(--pixel); font-size: 14px; font-weight: 400; }
 .town-medal { width: 32px; height: 40px; image-rendering: pixelated; }
-.town-mark:not(.is-on) .town-medal { filter: grayscale(.7) brightness(.75); }
+.town-mark:not(.is-on) .town-medal { filter: grayscale(.7); }
 .town-mark-pay { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; font-size: 12px; }
+.town-mark .town-pay { color: #8a5a10; }
 .town-pack { width: 18px; height: auto; image-rendering: pixelated; }
 .town-mark-pay .dust-ico { width: 14px; height: 14px; }
-.town-you { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-weight: 700; }
+.town-you { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 10px; font-weight: 700;
+    background: rgba(18, 34, 60, .88); box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px rgba(168, 200, 240, .35); }
+.town-you .town-bar { height: 10px; }
 .town-you.is-in b { color: #9fe07a; }
-/* the plaque: brass, the names engraved */
-.town-plaque { padding: 8px 12px; color: #3a2408; background: linear-gradient(#ffe08a, #d9a52c); box-shadow: 0 0 0 2px #5a3e0a, inset 0 2px 0 #fff1c0, inset 0 -3px 0 #a87a1c, 4px 4px 0 rgba(0, 0, 0, .35); }
-.town-plaque-head { display: block; font-family: var(--pixel); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; text-align: center; margin-bottom: 4px; }
-.town-plaque ol { margin: 0; padding-left: 22px; font: 600 14px/1.5 var(--read); }
-.town-plaque li::marker { font-family: var(--pixel); }
-.town-plaque li { padding-right: 4px; }
-.town-plaque li span { display: inline-block; max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-.town-plaque li i { float: right; font-style: normal; font-family: var(--pixel); font-size: 12px; }
-.town-plaque li.is-me { color: #1f5a12; }
-.town-none { margin: 0; text-align: center; font: 600 13px var(--read); }
+
+/* ---- the plaque: a brass plate screwed to a plank, the names engraved; the first three with the marks' medals */
+.town-plaque { position: relative; padding: 10px; background: #6a4228 repeating-linear-gradient(0deg, transparent 0 10px, rgba(0, 0, 0, .18) 10px 12px);
+    box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #8a5a36, inset 0 -3px 0 #3a2414, 4px 4px 0 rgba(0, 0, 0, .35); }
+.town-plaque::before { content: ''; position: absolute; inset: 10px; pointer-events: none;
+    background: linear-gradient(#ffe590, #e8b840 45%, #c8901c);
+    box-shadow: 0 0 0 2px #4a3008, inset 0 2px 0 #fff4c8, inset 0 -3px 0 #9a6a14, inset 2px 0 0 #fff0b0, inset -2px 0 0 #a87a1c; }
+/* its four screws */
+.town-plaque::after { content: ''; position: absolute; inset: 15px; pointer-events: none;
+    --s: radial-gradient(circle at center, #4a3008 0 2px, #8a6418 2px 3px, transparent 3px);
+    background: var(--s) left top / 6px 6px no-repeat, var(--s) right top / 6px 6px no-repeat, var(--s) left bottom / 6px 6px no-repeat, var(--s) right bottom / 6px 6px no-repeat; }
+.town-plaque > * { position: relative; z-index: 1; }
+.town-plaque-head { display: block; margin: 8px 0 6px; font-family: var(--pixel); font-size: 14px; font-weight: 400; text-transform: uppercase; letter-spacing: 2px;
+    text-align: center; color: #4a3008; text-shadow: 0 1px 0 #fff4c8; }
+.town-givers { margin: 0 8px 8px; padding: 0; list-style: none; display: grid; gap: 2px; }
+.town-giver { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 24px; padding: 2px 6px;
+    color: #3a2408; font: 600 14px/1.2 var(--read); border-top: 1px solid rgba(90, 60, 10, .35); }
+.town-giver:first-child { border-top: 0; }
+.town-giver-medal { width: 16px; height: 20px; image-rendering: pixelated; justify-self: center; }
+.town-giver-k { justify-self: center; font-family: var(--pixel); font-size: 12px; font-weight: 400; color: #6a4810; }
+.town-giver-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.town-giver--1 .town-giver-name { font-size: 16px; font-weight: 800; }
+.town-giver-pts { font-style: normal; font-family: var(--pixel); font-size: 13px; color: #4a3008; }
+.town-giver.is-me { background: rgba(60, 140, 40, .28); box-shadow: inset 3px 0 0 #2e6a2a; color: #1f4a12; }
+.town-none { position: relative; margin: 4px 8px 14px; text-align: center; font: 600 13px var(--read); color: #4a3008; }
+
 @media (max-width: 560px) {
-    .town-head { grid-template-columns: 1fr; gap: 6px; }
+    .town-head { grid-template-columns: 1fr; gap: 8px; }
+    .town-name { justify-self: start; }
     .town-foot { grid-template-columns: 1fr; }
     .town-rows { grid-template-columns: 1fr; }
     .placepanel[data-place="town"] .placehead-title { font-size: 17px; padding: 2px 6px; letter-spacing: 0; }
