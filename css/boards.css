@@ -1,0 +1,92 @@
+/* Every leaderboard's look: the fishing board (js/ui/screens/fishing.js, at the Lake and the River), the casino's
+   (casinoboard.js, css/casino.css), the Deep's (deep.js) and all of them at the Plaza (ranks.js). One shape, each in
+   its place's colours (--fb-*): tabs with a lit top edge, the first three raised like a podium (gold, silver, bronze,
+   a medal each: tools/art/medals.py), an iron plate for every other place, the player's own row in green with a tag.
+   (Hard edges only: no blur, no round corners.) */
+
+/* the Lake's: the dock's dark wood, in gold (as its window, css/lake.css) */
+.fishboard {
+    --fb-row: #2c2228; --fb-edge: #4a3828; --fb-tab: #241c20; --fb-tab-on: #4a3626; --fb-tab-line: #4a3828;
+    --fb-trim: #ffd24a; --fb-soft: #b8a48a; --fb-plate: #1a1020;
+}
+/* the Deep's: cold cave stone, in ice blue */
+.fishboard.deep-board {
+    --fb-row: #182038; --fb-edge: #2c3a62; --fb-tab: #121a2e; --fb-tab-on: #26365c; --fb-tab-line: #2c3a62;
+    --fb-trim: #a8d0ff; --fb-soft: #8a9cc4; --fb-plate: #0c1020;
+}
+
+/* ---- tabs: the one on lit along its top, pressed in when off */
+.fishboard .seg { background: var(--fb-tab-line); padding: 2px; gap: 2px; }
+.fishboard .seg-b { background: var(--fb-tab); color: var(--fb-soft); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3); }
+.fishboard .seg-b:hover:not(.is-on) { color: #f4ead8; }
+.fishboard .seg-b.is-on { background: var(--fb-tab-on); color: var(--fb-trim); box-shadow: inset 0 3px 0 var(--fb-trim), inset 0 -3px 0 rgba(0, 0, 0, .2); }
+.fishboard .fb-when .seg-b.is-on { box-shadow: inset 0 2px 0 var(--fb-trim); }
+
+/* ---- the prizes' strip: a medal for #1, #2, #3 */
+.fishboard .fb-prize { background: var(--fb-plate); box-shadow: 0 0 0 2px var(--fb-edge); }
+.fishboard .fb-cup { display: inline-block; width: 18px; height: 22px; overflow: hidden; color: transparent; font-size: 0;
+    background: url(../assets/boards/medal-1.png) 0 0 / 18px 22px no-repeat; image-rendering: pixelated; }
+.fishboard .fb-cup:is(.cb-2, .fb-cup--2) { background-image: url(../assets/boards/medal-2.png); }
+.fishboard .fb-cup:is(.cb-3, .fb-cup--3) { background-image: url(../assets/boards/medal-3.png); }
+
+/* ---- rows */
+.fishboard .fb-list { gap: 6px; padding: 2px; }
+.fishboard .fb-row { position: relative; grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 42px; background: var(--fb-row);
+    box-shadow: 0 0 0 2px var(--fb-edge), inset 0 2px 0 rgba(255, 255, 255, .06), inset 0 -3px 0 rgba(0, 0, 0, .25); }
+/* a place: an iron plate with its number */
+.fishboard .fb-k { justify-self: center; display: grid; place-items: center; min-width: 30px; height: 28px; padding: 0 4px; box-sizing: border-box;
+    background: var(--fb-plate); color: #e8e0d0; font: 400 15px/1 var(--pixel);
+    box-shadow: 0 0 0 2px #0d0f1f, inset 2px 2px 0 rgba(255, 255, 255, .12), inset -2px -2px 0 rgba(0, 0, 0, .45); }
+.fishboard .fb-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fishboard .fb-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the first three: a podium, each a step lower (1st tallest), its metal's colours, its medal for its number */
+.fishboard .fb-1 { --fb-metal: #ffd24a; --fb-metal-d: #8a6014; }
+.fishboard .fb-2 { --fb-metal: #d8e0ec; --fb-metal-d: #5a6478; }
+.fishboard .fb-3 { --fb-metal: #e0965a; --fb-metal-d: #7a4218; }
+.fishboard .fb-list :is(.fb-1, .fb-2, .fb-3) { min-height: 52px; padding-left: 6px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--fb-metal) 24%, var(--fb-row)) 0 52px, color-mix(in srgb, var(--fb-metal) 9%, var(--fb-row)) 52px);
+    box-shadow: 0 0 0 2px var(--fb-metal-d), inset 0 2px 0 color-mix(in srgb, var(--fb-metal) 55%, transparent), inset 0 -3px 0 rgba(0, 0, 0, .3); }
+.fishboard .fb-list :is(.fb-1, .fb-2, .fb-3) .fb-k { width: 36px; height: 44px; min-width: 0; padding: 0; color: transparent; font-size: 0;
+    background: url(../assets/boards/medal-1.png) 0 0 / 36px 44px no-repeat; image-rendering: pixelated; box-shadow: none; }
+.fishboard .fb-list .fb-2 .fb-k { background-image: url(../assets/boards/medal-2.png); }
+.fishboard .fb-list .fb-3 .fb-k { background-image: url(../assets/boards/medal-3.png); }
+.fishboard .fb-list :is(.fb-1, .fb-2, .fb-3) .fb-name { color: var(--fb-metal); }
+.fishboard .fb-list .fb-1 { min-height: 60px; }
+.fishboard .fb-list .fb-1 .fb-name { font-size: 17px; }
+/* (on the place where the player stands below the list, the first three keep their colour on the plate) */
+.fishboard .fb-you :is(.fb-1, .fb-2, .fb-3) .fb-k { color: var(--fb-metal); }
+
+/* the player's own: in green, with a tag */
+.fishboard .fb-row.is-me { background: linear-gradient(90deg, #6ad85a 0 4px, color-mix(in srgb, #6ad85a 12%, var(--fb-row)) 4px);
+    box-shadow: 0 0 0 2px #6ad85a, inset 0 2px 0 rgba(255, 255, 255, .08), inset 0 -3px 0 rgba(0, 0, 0, .25); }
+.fishboard .fb-list :is(.fb-1, .fb-2, .fb-3).is-me { background: linear-gradient(90deg, #6ad85a 0 4px, color-mix(in srgb, var(--fb-metal) 24%, var(--fb-row)) 4px 52px, color-mix(in srgb, #6ad85a 12%, var(--fb-row)) 52px); }
+.fb-me { flex: none; padding: 3px 4px 2px; background: #2e6a2a; color: #d8ffc8; font: 400 10px/1 var(--pixel); text-transform: uppercase; letter-spacing: 1px;
+    box-shadow: 0 0 0 2px #0d0f1f, inset 0 -2px 0 #1c4a1a; }
+.fb-you .fb-me { display: none; }           /* (that row is named You already) */
+.fishboard .fb-you { border-top-color: var(--fb-edge); }
+
+@media (max-width: 480px) {
+    .fishboard .fb-row { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; padding: 4px 8px; }
+    .fishboard .fb-list :is(.fb-1, .fb-2, .fb-3) { padding-left: 4px; }
+    .fishboard .fb-list .fb-1 .fb-name { font-size: 15px; }
+}
+
+/* ---- the Deep's window, at its sign in the Deep: cave stone in an ice-blue frame (as the Lake's board, css/lake.css) */
+.placepanel[data-place="deepboard"] {
+    border-color: #1c2440;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #a8d0ff, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: #0e1324 repeating-linear-gradient(0deg, transparent 0 30px, rgba(168, 208, 255, .04) 30px 32px);
+}
+.placepanel[data-place="deepboard"] .placehead {
+    background: #222c4c repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, .18) 22px 24px);
+    box-shadow: inset 0 2px 0 #3a4a7a, inset 0 -3px 0 #a8d0ff;
+}
+.placepanel[data-place="deepboard"] .placehead-title { color: #d8e8ff; text-shadow: 2px 2px 0 #0c1020; }
+.placepanel[data-place="deepboard"] .place-close { background: #0c1020; }
+
+/* ---- the Plaza's leaderboards: a tab for each board, wooden, the one on lit */
+.ranks-tabs { background: #3a2418; }
+.ranks-tabs .seg-b { background: #5a3a22; color: #e8c8a0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3); }
+.ranks-tabs .seg-b:hover:not(.is-on) { color: #fff0d8; }
+.ranks-tabs .seg-b.is-on { background: #8a5a30; color: #ffe79a; box-shadow: inset 0 3px 0 #ffd24a, inset 0 -3px 0 rgba(0, 0, 0, .2); }

@@ -315,16 +315,21 @@ export function memoryDb(store) {
                 .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place, of]) => ({ day: d, board, place, of: of ?? null }))));
         },
         // the Deep's leaderboard (js/game/deep.js): one row a player, of the week it was last written in
-        // ({ week, name, stage, at })
+        // ({ week, name, stage, at }; `ever`: { stage, at } the deepest of any week)
         async deepSet(user, e) {
             const db = read();
-            db.deep[user] = { week: e.week, name: e.name, stage: e.stage, at: e.at };
+            db.deep[user] = { week: e.week, name: e.name, stage: e.stage, at: e.at, ever: e.ever?.stage ? { stage: e.ever.stage, at: e.ever.at } : db.deep[user]?.ever || null };
             store.set(db);
         },
-        // the first n rows of the week `week` ({ name, stage, at, me, k }), and where `user` stands
+        // the first n rows of the week `week` ({ name, stage, at, me, k }), and where `user` stands; `ever`: the same of all time
         async deepTop(user, n, week) {
-            const ranked = deepRanks(Object.entries(read().deep).filter(([, r]) => r.week === week && r.stage > 0).map(([u, r]) => ({ user: u, ...r })));
-            return { week, rows: ranked.slice(0, n).map(({ user: u, week: _w, ...r }) => ({ ...r, me: u === user })), mine: ranked.find((r) => r.user === user)?.k ?? null };
+            const all = Object.entries(read().deep);
+            const tab = (rows) => {
+                const ranked = deepRanks(rows);
+                return { rows: ranked.slice(0, n).map(({ user: u, ...r }) => ({ ...r, me: u === user })), mine: ranked.find((r) => r.user === user)?.k ?? null };
+            };
+            const ever = tab(all.filter(([, r]) => r.ever?.stage > 0).map(([u, r]) => ({ user: u, name: r.name, stage: r.ever.stage, at: r.ever.at })));
+            return { week, ...tab(all.filter(([, r]) => r.week === week && r.stage > 0).map(([u, { week: _w, ever: _e, ...r }]) => ({ user: u, ...r }))), ever };
         },
         // a week's first look decides the first three of the week before it was played; a player is told theirs
         // of the last five weeks ([{ week: the week won, place }]; the save keeps which it was paid)

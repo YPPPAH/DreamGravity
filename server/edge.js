@@ -172,7 +172,7 @@ function database(admin) {
         },
         // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
         async deepSet(user, e) {
-            must(await admin.from('deep_board').upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), updated_at: new Date().toISOString() }));
+            must(await admin.from('deep_board').upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), ...(e.ever?.stage ? { e_stage: e.ever.stage, e_ms: Math.round(e.ever.at) } : {}), updated_at: new Date().toISOString() }));
         },
         async deepTop(user, n, week) {
             return must(await admin.rpc('deep_board_top', { p_user: user, p_n: n, p_week: week }));

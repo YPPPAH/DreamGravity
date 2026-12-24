@@ -1,5 +1,6 @@
 // The Deep: the Cave's weekly season, through the gate at the back of the Cave (js/game/deep.js). This week's
-// family, the next stage and its monsters, what a stage gives, the week's leaderboard and its prizes. The fight
+// family, the next stage and its monsters, what a stage gives, the leaderboard (the week's and its prizes, or of all
+// time: the deepest stage of any week, no prizes). The fight
 // itself is played in the arena of the Deep's room (js/ui/cave.js). Only players signed in with a confirmed email are on the
 // board; the first three get a prize by letter when the next week starts (Monday, midnight UTC).
 import { T } from '../../data/tuning.js';
@@ -11,6 +12,7 @@ import { packImg } from './packs.js';
 import { dustIcon } from './magic.js';
 import { now } from '../platform.js';
 import { prizeFor } from '../../game/prizes.js';
+import { boardName } from './fishing.js';
 
 const ASK_MS = 30000;
 let board = { at: 0, week: '', data: null, asking: false, failed: false };
@@ -52,25 +54,33 @@ export function deepScreen(ui, { boardOnly = false } = {}) {
     const info = deepInfo(n);
     const foes = deepEnemies(week, n).filter(Boolean);
 
+    // the leaderboard: this week's (prizes) or of all time (`deepboard/ever`: the deepest of any week, none)
+    const when = ui.route[0] === 'deepboard' && ui.route[1] === 'ever' ? 'ever' : 'week';
     const row = (r) => h('div', { class: `fb-row ${r.k <= 3 ? `fb-${r.k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
-        h('span', { class: 'fb-k' }, `${r.k}`), h('span', { class: 'fb-name' }, r.name), h('span', { class: 'fb-val fb-num' }, `Stage ${num(r.stage)}`));
-    const d = board.data;
-    const me = !d ? null : !d.verified
+        h('span', { class: 'fb-k' }, `${r.k}`), boardName(r), h('span', { class: 'fb-val fb-num' }, `Stage ${num(r.stage)}`));
+    const all = board.data;
+    const d = when === 'ever' ? all?.ever : all;           // (`ever`: none from a server of before it)
+    const mine = when === 'ever' ? Math.max(s.deep?.best || 0, cleared) : cleared;
+    const me = !all || !d ? null : !all.verified
         ? h('div', { class: 'fb-you fb-guest' }, h('span', null, 'Guests are not on it'), button('Add an email', () => ui.go('settings'), { cls: 'btn--go' }))
-        : d.mine ? (d.rows.some((r) => r.me) ? null : h('div', { class: 'fb-you' }, row({ name: 'You', me: true, stage: cleared, k: d.mine })))
-            : h('div', { class: 'fb-you' }, h('span', null, 'Clear stage 1 to be on it'));
+        : d.mine ? (d.rows.some((r) => r.me) ? null : h('div', { class: 'fb-you' }, row({ name: 'You', me: true, stage: mine, k: d.mine })))
+            : h('div', { class: 'fb-you' }, h('span', null, when === 'ever' ? 'Clear stage 1 to be on it' : 'Clear stage 1 this week to be on it'));
     const P = T.deep.prizes.map((b, i) => prizeFor('weekly', 'deep', week, i + 1, null, b));
-    const prizes = h('div', { class: 'fb-prize', title: `The first three when the week ends: this, by letter, and a badge for good (rows even share a place). Fewer than ${T.prizes.quiet} on it: a smaller pack, half the Stardust` },
-        ...P.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup fb-cup--${i + 1}` }, `#${i + 1}`),
-            ...Object.entries(p.packs || {}).map(([id]) => packImg(id, 'fb-pack')), dustIcon(), ` ${num(p.dust)}`)));
+    const prizes = when === 'ever'
+        ? h('div', { class: 'fb-prize' }, h('span', { class: 'fb-daily' }, 'All time · no prizes'))
+        : h('div', { class: 'fb-prize', title: `The first three when the week ends: this, by letter, and a badge for good (rows even share a place). Fewer than ${T.prizes.quiet} on it: a smaller pack, half the Stardust` },
+            ...P.map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup fb-cup--${i + 1}` }, `#${i + 1}`),
+                ...Object.entries(p.packs || {}).map(([id]) => packImg(id, 'fb-pack')), dustIcon(), ` ${num(p.dust)}`)));
+    const whenB = (id, label) => h('button', { type: 'button', class: `seg-b ${when === id ? 'is-on' : ''}`, 'aria-pressed': String(when === id), onClick: () => ui.go(id === 'ever' ? 'deepboard/ever' : 'deepboard') }, label);
 
     const leaders = h('div', { class: 'fishboard deep-board' },
-        h('h3', { class: 'deep-h' }, 'Deepest this week'),
+        h('div', { class: 'seg fb-when' }, whenB('week', 'This week'), whenB('ever', 'All time')),
         prizes,
-        weekClock(),
-        !d ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
-            : d.rows.length ? h('div', { class: 'fb-list' }, d.rows.map(row))
-                : h('p', { class: 'plain fb-wait' }, 'Nobody yet this week.'),
+        when === 'week' ? weekClock() : null,
+        !all ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
+            : !d ? h('p', { class: 'plain fb-wait' }, 'All time is not there yet.')
+                : d.rows.length ? h('div', { class: 'fb-list' }, d.rows.map(row))
+                    : h('p', { class: 'plain fb-wait' }, when === 'ever' ? 'Nobody yet.' : 'Nobody yet this week.'),
         me);
     if (boardOnly) return { el: h('section', { class: 'screen deep' }, leaders), onSync() { ui.refresh(); } };
     return {

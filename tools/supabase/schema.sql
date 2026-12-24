@@ -627,6 +627,10 @@ create table if not exists public.deep_board (
     reached_ms bigint not null default 0,
     updated_at timestamptz not null default now()
 );
+-- (the all-time tab: the deepest stage of any week too, and when (ms). A row of before starts with its week's)
+alter table public.deep_board add column if not exists e_stage int not null default 0 check (e_stage >= 0);
+alter table public.deep_board add column if not exists e_ms bigint not null default 0;
+update public.deep_board set e_stage = stage, e_ms = reached_ms where e_stage < stage;
 alter table public.deep_board enable row level security;
 revoke all on public.deep_board from anon, authenticated;
 grant select, insert, update, delete on public.deep_board to service_role;
@@ -647,7 +651,8 @@ revoke all on public.deep_prize_weeks, public.deep_prizes from anon, authenticat
 grant select, insert, update, delete on public.deep_prize_weeks, public.deep_prizes to service_role;
 
 -- The first p_n rows of the week p_week ({ name, stage, at, me, k }: k its place, rows even sharing one), and
--- where p_user stands (mine). (The order is js/game/deep.js deepRanks.)
+-- where p_user stands (mine); `ever`: the same of all time ({ rows, mine }: the deepest stage of any week).
+-- (The order is js/game/deep.js deepRanks.)
 create or replace function public.deep_board_top(p_user uuid, p_n int, p_week text) returns jsonb
 language sql stable security definer set search_path = public as $$
     with r as (
@@ -655,10 +660,18 @@ language sql stable security definer set search_path = public as $$
                row_number() over (order by stage desc, reached_ms, user_id) as n,
                rank() over (order by stage desc, reached_ms) as k
         from public.deep_board where week = p_week and stage > 0
+    ), e as (
+        select user_id, name, e_stage as stage, e_ms as reached_ms,
+               row_number() over (order by e_stage desc, e_ms, user_id) as n,
+               rank() over (order by e_stage desc, e_ms) as k
+        from public.deep_board where e_stage > 0
     )
     select jsonb_build_object('week', p_week,
         'rows', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'stage', stage, 'at', reached_ms, 'me', user_id = p_user, 'k', k) order by n) from r where n <= p_n), '[]'::jsonb),
-        'mine', (select k from r where user_id = p_user));
+        'mine', (select k from r where user_id = p_user),
+        'ever', jsonb_build_object(
+            'rows', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'stage', stage, 'at', reached_ms, 'me', user_id = p_user, 'k', k) order by n) from e where n <= p_n), '[]'::jsonb),
+            'mine', (select k from e where user_id = p_user)));
 $$;
 revoke all on function public.deep_board_top(uuid, int, text) from public, anon, authenticated;
 grant execute on function public.deep_board_top(uuid, int, text) to service_role;

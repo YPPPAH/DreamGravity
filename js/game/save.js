@@ -39,10 +39,11 @@ export function keepLetters(list) {
 
 /**
  * The Deep (js/game/deep.js) of a save with nothing in it: the week its stages count for ('YYYY-MM-DD', its Monday),
- * the deepest stage cleared that week and when; the week the leaderboard's prizes were last looked for; the prizes
- * paid ('week'); whether it was ever first of a week, or among the first three (the badges).
+ * the deepest stage cleared that week and when; the deepest stage of any week and when (best, bestAt: the all-time
+ * leaderboard); the week the leaderboard's prizes were last looked for; the prizes paid ('week'); whether it was ever
+ * first of a week, or among the first three (the badges).
  */
-export const newDeep = () => ({ week: '', cleared: 0, at: 0, boardWeek: '', won: [], first: false, podium: false });
+export const newDeep = () => ({ week: '', cleared: 0, at: 0, best: 0, bestAt: 0, boardWeek: '', won: [], first: false, podium: false });
 
 /** A casino part of a save with nothing in it. */
 // The leaderboards' prizes paid ('day/tab', up to 3 tabs a day for the 30 days the server looks back) and the boss
@@ -439,9 +440,12 @@ export function validate(save) {
             week: day(d.week), cleared: Number.isInteger(d.cleared) && d.cleared >= 0 && d.cleared <= 1e6 ? d.cleared : 0,
             at: Number.isFinite(d.at) && d.at >= 0 ? d.at : 0, boardWeek: day(d.boardWeek),
             won: (Array.isArray(d.won) ? d.won : []).filter((k) => day(k)).slice(-PRIZES_KEPT),
+            best: Number.isInteger(d.best) && d.best >= 0 && d.best <= 1e6 ? d.best : 0, bestAt: Number.isFinite(d.bestAt) && d.bestAt >= 0 ? d.bestAt : 0,
             first: d.first === true, podium: d.podium === true || d.first === true,
         };
         if (!save.deep.week) { save.deep.cleared = 0; save.deep.at = 0; }
+        // (a save from before the all-time tab has no best: the week it last played is its deepest known)
+        if (save.deep.cleared > save.deep.best) { save.deep.best = save.deep.cleared; save.deep.bestAt = save.deep.at; }
     }
     // the museum (js/game/museum.js): things given once each; the day visitors were last given finds, and which of them
     {

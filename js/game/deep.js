@@ -50,8 +50,15 @@ export const deepDust = (n) => (deepInfo(n).boss ? D().bossDust : D().dust);
 /** A save's Deep as it stands in `week`: { cleared, at } (an older week's counts as nothing). */
 export const deepNow = (save, week) => (save.deep?.week === week ? { cleared: save.deep.cleared, at: save.deep.at } : { cleared: 0, at: 0 });
 
-/** What the leaderboard is told of a save: its stage this week and when it got there, or null with none. */
-export const deepRow = (save, now) => { const w = weekKey(now), d = deepNow(save, w); return d.cleared ? { week: w, stage: d.cleared, at: d.at } : null; };
+/**
+ * What the leaderboard is told of a save: its stage this week and when it got there, and `ever`: its deepest of any
+ * week and when; or null with none this week.
+ */
+export const deepRow = (save, now) => {
+    const w = weekKey(now), d = deepNow(save, w);
+    const ever = save.deep.best >= d.cleared ? { stage: save.deep.best, at: save.deep.bestAt } : { stage: d.cleared, at: d.at };
+    return d.cleared ? { week: w, stage: d.cleared, at: d.at, ever } : null;
+};
 
 /** The rows of a week in leaderboard order ({ stage, at, ... }), each with its place `k` (rows even share one). */
 export function deepRanks(rows) {
