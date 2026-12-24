@@ -172,7 +172,9 @@ function eventsTab(save) {
 }
 
 /** The player's own level: what a win gives, and what the levels open. */
-const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save)), ...(luckOff() ? [] : [part('Luck', luckLine(save), luckFacts(save, dateKey()))])];
+const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save))];
+// (a tab of its own, the owner's ask 2026-12-24; shown while the Luck level is on)
+const luckTab = (save) => [part('Luck', luckLine(save), luckFacts(save, dateKey()))];
 
 // ---------------------------------------------------------------- fishing
 function fishingTab() {
@@ -374,13 +376,14 @@ function nightPart() {
             fact(h('span', { class: 'wiki-odds' }, ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(L.fireflies.odds[t])}`)), h('span', { class: 'odds-tag' }, `Nothing ${+flyOdds.toFixed(2)}%`)))));
 }
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['luck', 'Luck', luckTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/fishing). */
 export function wikiScreen(ui) {
-    const tab = TABS.find(([id]) => id === ui.route[1]) || TABS[0];
+    const tabs = TABS.filter(([id]) => id !== 'luck' || !luckOff());
+    const tab = tabs.find(([id]) => id === ui.route[1]) || tabs[0];
     return { el: h('section', { class: 'screen wiki', data: { tab: tab[0] } },
-        h('div', { class: 'chips wiki-tabs' }, TABS.map(([id, name]) => h('button', {
+        h('div', { class: 'chips wiki-tabs' }, tabs.map(([id, name]) => h('button', {
             type: 'button', class: `chip ${id === tab[0] ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === tab[0]), onClick: () => ui.go(`wiki/${id}`),
         }, name))),
         tab[2](ui.store.save)) };
