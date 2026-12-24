@@ -68,6 +68,7 @@ export function createPurse({ act, level = () => null }) {
     main.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!box.hidden) { close(); return; }
+        document.dispatchEvent(new CustomEvent('dg:menu', { detail: box }));     // (the other one of the top bar shuts)
         box.hidden = false;
         main.setAttribute('aria-expanded', 'true');
         main.classList.add('is-open');
@@ -75,6 +76,7 @@ export function createPurse({ act, level = () => null }) {
     });
     document.addEventListener('click', (e) => { if (!box.hidden && !box.contains(e.target) && !main.contains(e.target)) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
+    document.addEventListener('dg:menu', (e) => { if (e.detail !== box && !box.hidden) close(); });
 
     /** The amounts of each currency now. */
     const amounts = (v) => ({ pxp: v.save.player?.xp || 0, coins: v.save.coins, dust: v.save.dust || 0, chips: v.save.casino?.chips || 0, event: v.flakes, packs: Object.values(v.save.packs).reduce((a, b) => a + b, 0) });

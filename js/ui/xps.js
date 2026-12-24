@@ -40,6 +40,7 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
     level.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!box.hidden) { close(); return; }
+        document.dispatchEvent(new CustomEvent('dg:menu', { detail: box }));     // (the other one of the top bar shuts)
         box.hidden = false;
         box.style.left = `${Math.max(8, Math.min(level.offsetLeft, (box.offsetParent?.clientWidth || 9999) - box.offsetWidth - 8))}px`;   // (under the LV)
         level.setAttribute('aria-expanded', 'true');
@@ -48,6 +49,7 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
     });
     document.addEventListener('click', (e) => { if (!box.hidden && !box.contains(e.target) && !level.contains(e.target)) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
+    document.addEventListener('dg:menu', (e) => { if (e.detail !== box && !box.hidden) close(); });
 
     function row(pic, name, info, tick, onOpen) {
         return h('div', { class: `purse-row xps-row xps-row--${pic}` },
