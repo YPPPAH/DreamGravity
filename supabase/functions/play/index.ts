@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7197137ed5cda843c046f5b0249d4969d0b07f4eb617e2064814b8ee8aa8ab3d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ae076ef46aaf753ef50df9f3ddbe76c4c6a296465662b6a3e59277bf9ff839f9","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -49,30 +49,33 @@ var river = {
   hut: { want: [["common", "basic"], ["basic", "uncommon"]], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
   // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
   dam: { everyMs: 30 * 60 * 1e3, toothIn: 20 },
-  // The drying shed (the woodcutter's corner in the woods): on a rack, `n` of a wood dries in `ms` into one
-  // of the next wood up (`to`). One rack to start; each of `more` adds one, for its cards.
+  // The drying shed (the woodcutter's corner in the woods): `n` of a wood dries at once into one of the next wood
+  // up (`to`), up to `most` at one go. A wood dries there once the shed has been upgraded `up` times; each of `ups`
+  // is one upgrade, for its cards. (Racks that dried over time until 0.47.51: what was left on them is taken off.)
   shed: {
-    racks: { start: 1, more: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }] },
+    most: 99,
+    ups: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }],
     dry: {
-      driftwood: { n: 2, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
-      willow_twig: { n: 3, to: "wood_log", ms: 1 * 60 * 60 * 1e3 },
-      wood_log: { n: 3, to: "hardwood", ms: 3 * 60 * 60 * 1e3 },
-      hardwood: { n: 3, to: "bog_oak", ms: 6 * 60 * 60 * 1e3 }
+      driftwood: { n: 2, to: "wood_log", up: 0 },
+      willow_twig: { n: 3, to: "wood_log", up: 0 },
+      wood_log: { n: 3, to: "hardwood", up: 1 },
+      hardwood: { n: 3, to: "bog_oak", up: 2 }
     }
   },
   // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
-  // on a free pan; the dish is ready `ms` later. One pan to start; each of `more` adds one, for its cards.
-  // (every dish takes wood for the fire: the wood rarer as the dish is)
-  pans: { start: 1, more: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }] },
+  // cooked at once, up to `cookMost` at one go. A dish is cooked once the campfire has been upgraded `up` times
+  // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is)
+  cookMost: 99,
+  cookUps: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }],
   cook: {
-    grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, ms: 5 * 60 * 1e3 },
-    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, ms: 10 * 60 * 1e3 },
-    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, ms: 15 * 60 * 1e3 },
-    river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, ms: 15 * 60 * 1e3 },
-    smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, ms: 30 * 60 * 1e3 },
-    golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, ms: 30 * 60 * 1e3 },
-    hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, ms: 60 * 60 * 1e3 },
-    feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, ms: 120 * 60 * 1e3 }
+    grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, up: 0 },
+    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, up: 0 },
+    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, up: 1 },
+    river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
+    smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, up: 1 },
+    golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
+    hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
+    feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 }
   }
 };
 var dishes = {
@@ -1040,14 +1043,15 @@ var water = (op, save) => {
   const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
   return w === "river" ? "river" : "lake";
 };
+var SHOP = ["buyRod", "buyBait"];
 var upgradeAt = (op) => op.at === "anvil" || op.at === "magic" ? op.at : "forge";
 var SWITCHES = [
   { id: "casino", name: "The Casino", covers: ["casino", "casinoup"], ops: (op) => /^casino/.test(op.type) && op.type !== "casinoPrize" },
   { id: "market", name: "The Market", covers: ["market"], ops: (op) => /^(trade|bazaar)/.test(op.type) },
   { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" && op.type !== "forestClaim" },
   // (loot already won is paid: the server pays it before any move)
-  { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "lake" || ["buyRod", "buyBait"].includes(op.type) },
-  { id: "river", name: "The River", covers: ["river"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+  { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === "lake" },
+  { id: "river", name: "The River", covers: ["river"], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
   { id: "deep", name: "The Deep", covers: ["deep"], ops: (op) => op.type === "startBattle" && op.mode === "deep" },
   { id: "museum", name: "The Museum", covers: ["museum"], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
   { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) || op.type === "upgrade" && upgradeAt(op) === "magic" },
@@ -4880,8 +4884,8 @@ var SHAKE_SPOTS = {
     rock: [[214, 252, 206, 258], [272, 265, 274, 270], [412, 267, 410, 274], [474, 250, 478, 258]]
   },
   river: {
-    tree: [[146, 96, 146, 102], [484, 88, 482, 94], [577, 84, 578, 90], [601, 87, 602, 90], [646, 86, 646, 90], [685, 107, 686, 110], [131, 143, 130, 146], [193, 130, 194, 134], [493, 130, 494, 134], [505, 155, 506, 158], [512, 135, 510, 138], [517, 152, 518, 158], [706, 159, 706, 162], [139, 198, 138, 202], [146, 165, 146, 170], [448, 184, 446, 190], [459, 175, 458, 178], [492, 178, 494, 182], [696, 177, 694, 182], [130, 235, 130, 238], [452, 206, 454, 210], [471, 229, 470, 234], [488, 223, 490, 226], [504, 226, 502, 230], [521, 205, 522, 210], [528, 230, 530, 234], [544, 205, 542, 210], [599, 232, 598, 238], [609, 202, 610, 206], [620, 228, 618, 234], [641, 207, 642, 210], [647, 226, 646, 230], [657, 208, 658, 214], [677, 205, 678, 210], [127, 266, 126, 270], [435, 248, 434, 254], [448, 276, 446, 282], [456, 253, 458, 258], [469, 256, 470, 262], [500, 248, 502, 254], [583, 272, 582, 278], [608, 255, 606, 258], [639, 254, 638, 258], [654, 272, 654, 278], [667, 273, 666, 278], [692, 272, 690, 278], [706, 249, 706, 254], [150, 309, 150, 314], [171, 291, 170, 294], [429, 303, 430, 306], [516, 280, 514, 286], [517, 299, 518, 302], [573, 302, 574, 306], [586, 296, 586, 302], [609, 304, 610, 310], [633, 298, 634, 302], [127, 327, 126, 330], [150, 349, 150, 354], [263, 357, 262, 362], [431, 346, 430, 350], [479, 348, 478, 354], [500, 349, 498, 354], [505, 321, 506, 326], [586, 321, 586, 326], [590, 343, 590, 346], [617, 348, 618, 354], [622, 326, 622, 330], [643, 321, 642, 326], [672, 322, 674, 326], [679, 348, 678, 354], [142, 383, 142, 386], [441, 372, 442, 378], [457, 393, 458, 398], [461, 368, 462, 374], [486, 369, 486, 374], [505, 391, 506, 394], [511, 368, 510, 374], [695, 375, 694, 378], [128, 408, 126, 414], [145, 431, 146, 434], [161, 405, 162, 410], [211, 408, 210, 414], [137, 456, 138, 462], [451, 442, 450, 446], [552, 471, 550, 474], [569, 445, 570, 450], [618, 444, 618, 450], [637, 444, 638, 450], [653, 444, 654, 450], [135, 494, 134, 498], [174, 518, 174, 522], [291, 511, 290, 514], [464, 513, 462, 518], [516, 512, 514, 518], [520, 492, 522, 498], [540, 519, 542, 522], [551, 492, 550, 498], [618, 487, 618, 490], [625, 517, 626, 522], [647, 511, 646, 514], [658, 493, 658, 498], [145, 535, 146, 538], [474, 535, 474, 538], [540, 541, 542, 546], [570, 544, 570, 550], [594, 536, 594, 542], [639, 542, 638, 546], [655, 542, 654, 546], [676, 520, 674, 526], [135, 585, 134, 590], [211, 560, 210, 566], [302, 590, 302, 594], [446, 585, 446, 590], [554, 561, 554, 566], [631, 583, 630, 586], [660, 584, 658, 590], [703, 586, 702, 590], [146, 610, 146, 614], [271, 626, 270, 630], [592, 634, 590, 638], [605, 609, 606, 614], [608, 635, 606, 638], [623, 608, 622, 614], [660, 632, 658, 638], [706, 637, 706, 642], [144, 646, 142, 650], [187, 667, 186, 670], [317, 655, 318, 658], [646, 659, 646, 662], [673, 659, 674, 662], [147, 701, 146, 706], [448, 708, 446, 714], [465, 704, 466, 710], [505, 703, 506, 706], [561, 712, 562, 718], [678, 684, 678, 690], [151, 732, 150, 738], [164, 755, 162, 758], [354, 759, 354, 762], [464, 755, 462, 758], [518, 731, 518, 734], [548, 728, 550, 734], [132, 762, 134, 766], [303, 787, 302, 790], [471, 782, 470, 786], [483, 760, 482, 766], [497, 781, 498, 786], [523, 780, 522, 786], [585, 781, 586, 786], [662, 780, 662, 786]],
-    bush: [[675, 122, 674, 126], [186, 188, 186, 194], [673, 179, 674, 182], [177, 239, 178, 242], [591, 216, 590, 222], [217, 298, 218, 302], [566, 284, 566, 290], [575, 335, 574, 338], [333, 383, 334, 386], [484, 396, 482, 402], [562, 429, 562, 434], [179, 466, 178, 470], [338, 502, 338, 506], [245, 520, 246, 526], [518, 553, 518, 558], [158, 575, 158, 578], [208, 621, 206, 626], [704, 675, 702, 678], [195, 716, 194, 722], [264, 718, 262, 722], [340, 710, 338, 714]],
+    tree: [[146, 96, 146, 102], [484, 88, 482, 94], [577, 84, 578, 90], [601, 87, 602, 90], [646, 86, 646, 90], [685, 107, 686, 110], [131, 143, 130, 146], [193, 130, 194, 134], [493, 130, 494, 134], [512, 135, 510, 138], [139, 198, 138, 202], [146, 165, 146, 170], [445, 177, 446, 182], [471, 184, 470, 190], [482, 175, 482, 178], [502, 160, 502, 166], [515, 178, 514, 182], [130, 235, 130, 238], [459, 205, 458, 210], [494, 229, 494, 234], [496, 206, 494, 210], [511, 223, 510, 226], [523, 201, 522, 206], [527, 226, 526, 230], [607, 204, 606, 210], [622, 232, 622, 238], [632, 202, 634, 206], [643, 228, 642, 234], [664, 207, 662, 210], [670, 226, 670, 230], [680, 208, 682, 214], [700, 205, 702, 210], [127, 266, 126, 270], [446, 278, 446, 282], [458, 248, 458, 254], [479, 253, 478, 258], [492, 256, 494, 262], [517, 273, 518, 278], [523, 248, 522, 254], [599, 278, 598, 282], [631, 255, 630, 258], [649, 276, 650, 282], [662, 254, 662, 258], [689, 273, 690, 278], [150, 309, 150, 314], [171, 291, 170, 294], [425, 297, 426, 302], [473, 296, 474, 302], [501, 298, 502, 302], [588, 296, 590, 302], [619, 302, 618, 306], [632, 296, 634, 302], [655, 304, 654, 310], [672, 280, 674, 286], [675, 319, 674, 322], [679, 298, 678, 302], [127, 327, 126, 330], [150, 349, 150, 354], [263, 357, 262, 362], [446, 322, 446, 326], [473, 346, 474, 350], [481, 324, 482, 330], [511, 324, 510, 330], [595, 343, 594, 346], [611, 348, 610, 354], [651, 327, 650, 330], [679, 348, 678, 354], [705, 351, 706, 354], [142, 383, 142, 386], [481, 369, 482, 374], [495, 394, 494, 398], [505, 370, 506, 374], [673, 374, 674, 378], [699, 397, 698, 402], [128, 408, 126, 414], [145, 431, 146, 434], [161, 405, 162, 410], [211, 408, 210, 414], [137, 456, 138, 462], [506, 471, 506, 474], [529, 465, 530, 470], [577, 468, 578, 474], [593, 445, 594, 450], [608, 467, 606, 470], [615, 445, 614, 450], [624, 469, 626, 474], [650, 468, 650, 474], [664, 444, 662, 450], [683, 444, 682, 450], [691, 470, 690, 474], [699, 444, 698, 450], [135, 494, 134, 498], [174, 518, 174, 522], [291, 511, 290, 514], [455, 492, 454, 498], [460, 515, 462, 518], [522, 487, 522, 490], [532, 516, 530, 522], [542, 491, 542, 494], [562, 512, 562, 518], [586, 519, 586, 522], [613, 496, 614, 502], [653, 487, 654, 490], [671, 517, 670, 522], [676, 493, 674, 498], [693, 511, 694, 514], [145, 535, 146, 538], [475, 544, 474, 550], [526, 539, 526, 542], [542, 541, 542, 546], [568, 540, 570, 546], [632, 536, 630, 542], [686, 537, 686, 542], [135, 585, 134, 590], [211, 560, 210, 566], [302, 590, 302, 594], [459, 566, 458, 570], [459, 584, 458, 590], [476, 591, 474, 594], [574, 563, 574, 566], [599, 562, 598, 566], [618, 588, 618, 594], [639, 590, 638, 594], [652, 565, 654, 570], [660, 589, 662, 594], [667, 564, 666, 570], [690, 564, 690, 570], [146, 610, 146, 614], [271, 626, 270, 630], [488, 610, 490, 614], [578, 614, 578, 618], [618, 637, 618, 642], [632, 613, 630, 618], [636, 632, 638, 638], [642, 610, 642, 614], [654, 637, 654, 642], [668, 615, 666, 618], [687, 636, 686, 642], [144, 646, 142, 650], [187, 667, 186, 670], [317, 655, 318, 658], [605, 660, 606, 666], [669, 659, 670, 662], [696, 659, 694, 662], [147, 701, 146, 706], [471, 708, 470, 714], [488, 704, 490, 710], [528, 703, 530, 706], [584, 712, 586, 718], [638, 687, 638, 690], [701, 684, 702, 690], [151, 732, 150, 738], [164, 755, 162, 758], [354, 759, 354, 762], [459, 729, 458, 734], [476, 731, 478, 734], [489, 755, 490, 758], [505, 729, 506, 734], [533, 758, 534, 762], [546, 729, 546, 734], [561, 734, 562, 738], [584, 733, 586, 738], [132, 762, 134, 766], [303, 787, 302, 790], [455, 782, 454, 786], [494, 782, 494, 786], [520, 781, 518, 786], [546, 780, 546, 786], [608, 781, 606, 786], [663, 783, 662, 786], [699, 784, 698, 790]],
+    bush: [[675, 122, 674, 126], [186, 188, 186, 194], [519, 160, 518, 166], [648, 196, 646, 202], [673, 179, 674, 182], [177, 239, 178, 242], [217, 298, 218, 302], [566, 284, 566, 290], [643, 356, 642, 362], [333, 383, 334, 386], [179, 466, 178, 470], [338, 502, 338, 506], [245, 520, 246, 526], [158, 575, 158, 578], [208, 621, 206, 626], [544, 613, 542, 618], [195, 716, 194, 722], [264, 718, 262, 722], [340, 710, 338, 714]],
     rock: [[438, 392, 438, 398], [358, 502, 358, 506], [438, 502, 438, 506], [354, 632, 342, 634]]
   },
   outpost: {
@@ -4889,7 +4893,7 @@ var SHAKE_SPOTS = {
     bush: [[329, 100, 330, 106], [232, 147, 230, 150], [321, 174, 322, 178], [231, 224, 230, 230]]
   },
   plaza: {
-    tree: [[474, 79, 474, 86], [459, 93, 458, 98], [496, 85, 494, 90], [508, 96, 510, 102], [216, 178, 218, 182], [464, 178, 462, 182], [216, 318, 214, 322], [464, 318, 462, 322], [170, 416, 170, 422], [198, 425, 198, 430], [226, 425, 226, 430], [454, 425, 446, 426], [482, 425, 482, 430], [510, 416, 514, 422]]
+    tree: [[474, 79, 474, 86], [459, 93, 458, 98], [496, 85, 494, 90], [508, 96, 510, 102], [237, 162, 238, 166], [443, 162, 442, 166], [237, 274, 238, 278], [443, 274, 442, 278], [170, 416, 170, 422], [198, 425, 198, 430], [226, 425, 226, 430], [454, 425, 446, 426], [482, 425, 482, 430], [510, 416, 514, 422]]
   }
 };
 
@@ -4955,15 +4959,15 @@ function crackGeode(seed, no) {
 }
 
 // js/data/river-spots.js
-var RIVER_SPOTS = { "runs": [[403, 124], [380, 350], [394, 538], [380, 644], [400, 732], [405, 804]], "digs": [[654, 106], [706, 770], [478, 450], [562, 630], [558, 226], [538, 366], [554, 110], [466, 606]] };
+var RIVER_SPOTS = { "runs": [[403, 124], [380, 350], [394, 538], [380, 644], [400, 732], [405, 804]], "digs": [[654, 106], [466, 454], [542, 290], [546, 118], [570, 394], [570, 222], [626, 162], [514, 418]] };
 
 // js/data/gift-spots.js
 var GIFT_SPOTS = {
   outpost: [[234, 102], [254, 90], [278, 94], [282, 114], [302, 114], [250, 126], [254, 146], [274, 150], [302, 154], [334, 150], [306, 174], [306, 190], [274, 222], [294, 218]],
-  plaza: [[118, 58], [146, 54], [538, 58], [98, 86], [126, 114], [538, 90], [222, 130], [346, 126], [402, 142], [70, 170], [122, 190], [238, 178], [262, 190], [302, 174], [398, 186], [558, 186], [78, 214], [470, 230], [558, 238], [230, 254], [278, 274], [554, 266], [610, 254], [74, 290], [358, 306], [562, 302], [82, 330], [122, 334], [234, 338], [294, 330], [418, 354], [446, 334], [478, 338], [566, 350], [78, 362], [114, 378], [142, 362], [186, 366], [366, 378], [474, 370]],
+  plaza: [[114, 66], [554, 42], [606, 54], [66, 86], [98, 94], [134, 106], [150, 82], [578, 94], [122, 150], [258, 150], [302, 138], [550, 122], [558, 158], [70, 194], [450, 174], [78, 238], [142, 202], [238, 218], [562, 206], [150, 270], [374, 262], [586, 270], [74, 314], [142, 298], [226, 310], [334, 286], [394, 310], [514, 318], [82, 354], [114, 338], [150, 334], [466, 322], [490, 346], [530, 354], [542, 326], [614, 338], [106, 382], [170, 366], [234, 382], [414, 362]],
   forest: [[242, 218], [362, 234], [530, 218], [818, 206], [962, 238], [1086, 202], [194, 242], [274, 258], [894, 266], [1030, 266], [1194, 258], [406, 282], [574, 302], [858, 314], [1194, 306], [194, 334], [502, 322], [546, 338], [598, 346], [666, 334], [970, 330], [1022, 358], [1130, 346], [1270, 342], [210, 382], [926, 366], [978, 382], [1226, 374], [402, 430], [510, 402], [950, 434], [266, 442], [318, 446], [458, 450], [538, 450], [734, 446], [862, 446], [1022, 442], [382, 490], [498, 518], [602, 506], [670, 494], [730, 506], [850, 490], [906, 498], [982, 506], [1270, 498], [358, 558], [414, 534], [774, 558], [874, 530], [1098, 538], [498, 562], [558, 598], [698, 590], [930, 586], [978, 578], [1090, 598], [1202, 574], [1310, 562], [362, 606], [502, 626], [794, 622], [838, 634], [874, 602], [958, 634], [1310, 622], [314, 654], [554, 642], [646, 650], [814, 674], [870, 678], [1206, 678], [254, 714], [366, 694], [410, 718], [558, 710], [650, 714], [966, 710], [1002, 682], [1062, 710], [1130, 702], [498, 750], [686, 746], [790, 738], [838, 722], [1186, 734], [210, 766], [270, 778], [346, 778], [726, 786], [854, 774], [978, 794], [1102, 778], [1214, 798], [174, 830], [366, 822], [446, 814], [726, 838], [1054, 838], [1314, 826], [278, 854], [574, 846], [754, 878], [802, 842], [186, 902], [354, 898], [450, 886], [494, 886], [886, 894], [962, 898], [1142, 898], [362, 946], [586, 930], [698, 938], [774, 922], [846, 922], [1114, 942], [294, 974], [338, 994], [446, 982], [622, 986], [802, 978], [918, 982], [1006, 966], [222, 1018], [618, 1034], [662, 1026], [742, 1006], [974, 1022], [1234, 1022], [506, 1050], [574, 1054], [710, 1058], [770, 1078], [826, 1050], [1214, 1062], [318, 1082], [374, 1098], [690, 1110], [830, 1114], [962, 1086], [1202, 1106], [358, 1150], [534, 1134], [638, 1142], [710, 1150], [774, 1158], [1006, 1138], [1138, 1146]],
   lake: [[194, 106], [222, 98], [458, 102], [490, 102], [502, 126], [302, 162], [378, 162], [342, 210], [202, 262], [250, 274], [342, 250], [498, 254], [178, 314], [230, 294], [274, 290], [322, 298], [350, 282], [354, 314], [478, 282], [486, 318], [206, 354], [318, 346], [458, 358], [182, 366], [230, 366], [382, 370], [410, 362], [494, 366]],
-  river: [[174, 118], [226, 110], [306, 98], [190, 158], [222, 142], [338, 182], [630, 166], [158, 234], [170, 202], [574, 218], [214, 314], [266, 394], [310, 362], [606, 382], [166, 482], [234, 502], [266, 514], [330, 518], [174, 594], [206, 574], [262, 582], [430, 594], [502, 566], [514, 602], [146, 654], [230, 646], [266, 670], [314, 678], [574, 646], [174, 682], [202, 698], [246, 718], [290, 698], [250, 754], [538, 790], [626, 790]]
+  river: [[174, 118], [226, 110], [306, 98], [190, 158], [222, 142], [338, 182], [158, 234], [170, 202], [554, 230], [538, 270], [214, 314], [550, 294], [542, 338], [266, 394], [310, 362], [590, 366], [166, 482], [234, 502], [266, 514], [330, 518], [502, 522], [174, 594], [206, 574], [262, 582], [514, 578], [146, 654], [230, 646], [266, 670], [314, 678], [174, 682], [202, 698], [246, 718], [290, 698], [430, 706], [250, 754], [258, 790]]
 };
 
 // js/game/event.js
@@ -5206,7 +5210,7 @@ function fishGrams(seed, no, rarity, big = 1) {
   for (let i = 0; i < Math.max(1, big); i++) u = Math.max(u, rng.next());
   return Math.round((lo + (hi - lo) * u ** F2().kgSkew) * 1e3);
 }
-function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water: water2 = "lake", run: run3 = false, otter = false } = {}) {
+function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water: water2 = "lake", run: run3 = false, otter = false, rod = null, parts = null } = {}) {
   const luck2 = makeRng(hashSeed(seed, "treasure", no));
   const treasures = otter ? [] : TREASURES_OF2[water2];
   if (treasures.length && luck2.next() * F2().treasureIn < 1) return { kind: "card", id: luck2.pick(treasures), rarity: "treasure" };
@@ -5215,7 +5219,10 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water
     const r = makeRng(hashSeed(seed, "run", no));
     if (RUN_CREATURES.length && r.next() * R3.creatureIn < 1) return { kind: "card", id: r.pick(RUN_CREATURES), rarity: "superior", run: true };
     if (r.next() * R3.otterIn < 1) return { kind: "otter", ...rollOtter(r), run: true };
-    if (r.next() * R3.partIn < 1) return { kind: "part", part: r.pick(Object.keys(F2().river.parts)), rarity: "rare", run: true };
+    if (r.next() * R3.partIn < 1) {
+      const part = r.pick(Object.keys(F2().river.parts));
+      if (rod !== "leaping" && !(parts?.[part] > 0)) return { kind: "part", part, rarity: "rare", run: true };
+    }
     if (r.next() * R3.roeIn < 1) return { kind: "roe", n: R3.roeN, rarity: "rare", run: true };
   }
   const rng = makeRng(hashSeed(seed, "fish", no));
@@ -5254,7 +5261,7 @@ function catchCards(save, c, auto = false, times = 1) {
 
 // js/game/river.js
 var R2 = () => T.fishing.river;
-var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: "", hutTaken: "", damAt: 0, dams: 0, shed: Array(R2().shed.racks.start).fill(null), rackUp: 0, dried: 0, pans: Array(R2().pans.start).fill(null), panUp: 0 });
+var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: "", hutTaken: "", damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
 function cleanRiver(r) {
   const o = r && typeof r === "object" && !Array.isArray(r) ? r : {};
   const whole2 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
@@ -5278,17 +5285,12 @@ function cleanRiver(r) {
     hutTaken: typeof o.hutTaken === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : "",
     damAt: whole2(o.damAt),
     dams: whole2(o.dams),
-    rackUp: Math.min(whole2(o.rackUp), R2().shed.racks.more.length),
-    shed: Array.from({ length: R2().shed.racks.start + Math.min(whole2(o.rackUp), R2().shed.racks.more.length) }, (_, i) => {
-      const x = Array.isArray(o.shed) ? o.shed[i] : null;
-      return x && R2().shed.dry[x.wood] && Number.isFinite(x.at) && x.at >= 0 ? { wood: x.wood, at: x.at } : null;
-    }),
+    // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
+    rackUp: Math.min(whole2(o.rackUp), R2().shed.ups.length),
+    shed: (Array.isArray(o.shed) ? o.shed : []).filter((x) => x && R2().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
     dried: whole2(o.dried),
-    panUp: Math.min(whole2(o.panUp), R2().pans.more.length),
-    pans: Array.from({ length: R2().pans.start + Math.min(whole2(o.panUp), R2().pans.more.length) }, (_, i) => {
-      const x = Array.isArray(o.pans) ? o.pans[i] : null;
-      return x && R2().cook[x.dish] && Number.isFinite(x.at) && x.at >= 0 ? { dish: x.dish, at: x.at } : null;
-    })
+    panUp: Math.min(whole2(o.panUp), R2().cookUps.length),
+    pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R2().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3)
   };
 }
 function otterPace(rarity, rod) {
@@ -5368,26 +5370,28 @@ function hutReward(seed, dateKey, level = 1) {
 }
 var damNext = (save) => (save.river?.damAt || 0) + R2().dam.everyMs;
 var damFind = (seed, no) => makeRng(hashSeed(seed, "dam", no)).next() * R2().dam.toothIn < 1 ? "beaver_tooth" : "willow_twig";
-var dryAt = (rack) => rack.at + R2().shed.dry[rack.wood].ms;
-function shedUse(save, wood) {
+var shedKnows = (save, wood) => (save.river?.rackUp || 0) >= R2().shed.dry[wood].up;
+function shedUse(save, wood, n = 1) {
   const d = R2().shed.dry[wood];
   const have = heldOf(save, wood);
-  return { need: d.n, have, ok: have >= d.n, use: { [wood]: d.n } };
+  return { need: d.n * n, have, ok: have >= d.n * n, use: { [wood]: d.n * n } };
 }
-var cookedAt = (pan) => pan.at + R2().cook[pan.dish].ms;
-function upNext(save, list, done) {
+var cookKnows = (save, dish) => (save.river?.panUp || 0) >= R2().cook[dish].up;
+function upNext(save, list, done, recipes) {
   const want = list[done || 0];
   if (!want) return null;
   const needs2 = Object.entries(want).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
-  return { needs: needs2, ok: needs2.every((n) => n.have >= n.need), use: Object.fromEntries(needs2.map((n) => [n.id, n.need])) };
+  const opens = Object.keys(recipes).filter((id) => recipes[id].up === (done || 0) + 1);
+  return { needs: needs2, opens, ok: needs2.every((n) => n.have >= n.need), use: Object.fromEntries(needs2.map((n) => [n.id, n.need])) };
 }
-var panNext = (save) => upNext(save, R2().pans.more, save.river?.panUp);
-var rackNext = (save) => upNext(save, R2().shed.racks.more, save.river?.rackUp);
-function cookState(save, dish) {
+var panNext = (save) => upNext(save, R2().cookUps, save.river?.panUp, R2().cook);
+var rackNext = (save) => upNext(save, R2().shed.ups, save.river?.rackUp, R2().shed.dry);
+function cookState(save, dish, n = 1) {
   const c = R2().cook[dish];
   const kinds = Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === "fish" && CARDS[id].water === "river" && CARDS[id].rarity === c.fish[0]).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
   const use = {};
-  let left = c.fish[1], fishHave = 0;
+  const fishNeed = c.fish[1] * n;
+  let left = fishNeed, fishHave = 0;
   for (const id of kinds) {
     fishHave += heldOf(save, id);
     const k = Math.min(left, heldOf(save, id));
@@ -5396,9 +5400,9 @@ function cookState(save, dish) {
       left -= k;
     }
   }
-  const needs2 = Object.entries(c.needs).map(([id, need3]) => ({ id, need: need3, have: heldOf(save, id) }));
-  for (const n of needs2) use[n.id] = (use[n.id] || 0) + n.need;
-  return { fish: { rarity: c.fish[0], need: c.fish[1], have: fishHave }, needs: needs2, ok: fishHave >= c.fish[1] && needs2.every((n) => n.have >= n.need), use };
+  const needs2 = Object.entries(c.needs).map(([id, need3]) => ({ id, need: need3 * n, have: heldOf(save, id) }));
+  for (const x of needs2) use[x.id] = (use[x.id] || 0) + x.need;
+  return { fish: { rarity: c.fish[0], need: fishNeed, have: fishHave }, needs: needs2, ok: fishHave >= fishNeed && needs2.every((x) => x.have >= x.need), use };
 }
 
 // js/data/museum.js
@@ -5433,7 +5437,7 @@ var WING_THINGS = Object.fromEntries(WINGS.map((w) => {
 var THINGS = WINGS.flatMap((w) => WING_THINGS[w]);
 var WING_OF = Object.fromEntries(WINGS.flatMap((w) => WING_THINGS[w].map((id) => [id, w])));
 var wingOf = (id) => WING_OF[id] || null;
-var newMuseum = () => ({ given: [], wish: { day: "", done: [] } });
+var newMuseum = () => ({ given: [], firsts: [], wish: { day: "", done: [] } });
 var given = (save, id) => save.museum.given.includes(id);
 function giftPay(n) {
   const g = T.museum.gift;
@@ -5469,7 +5473,7 @@ function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
 }
-var newDeep = () => ({ week: "", cleared: 0, at: 0, boardWeek: "", won: [], first: false, podium: false });
+var newDeep = () => ({ week: "", cleared: 0, at: 0, best: 0, bestAt: 0, boardWeek: "", won: [], first: false, podium: false });
 var PRIZES_KEPT = 200;
 var CLAIMS_KEPT = 200;
 var SENT_KEPT = 5;
@@ -5513,7 +5517,7 @@ function newSave(seed, now) {
     // the advent calendar's doors opened in that year (days of the month), and the pack each gave
     sent: [],
     // the moves already done, by page: [page id, last move's number] (server/play.js)
-    forest: { buddy: null, claimed: [], joined: null, grassAt: 0 },
+    forest: { buddy: null, claimed: [], joined: null, grassAt: 0, fought: null },
     // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), the boss last joined ('b<n>': the server pays its won fight if the player is away), and when a creature last jumped out of the tall grass
     merchant: null,
     // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
@@ -5526,6 +5530,8 @@ function newSave(seed, now) {
     // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
     night: null,
     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
+    badges: [],
+    // badges kept for good once earned (js/game/sheet.js BADGES: 'first-winter', 'advent')
     event: null,
     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
     items: {},
@@ -5782,12 +5788,21 @@ function validate(save) {
     year: Number.isInteger(adv.year) ? adv.year : null,
     days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
   };
+  {
+    const kept2 = Array.isArray(save.badges) ? save.badges.filter((b) => typeof b === "string" && b.length <= 32) : [];
+    if (save.event?.id === "winter-2026") kept2.push("first-winter");
+    if (save.advent.days.length >= T.advent.days) kept2.push("advent");
+    save.badges = [...new Set(kept2)].slice(0, 64);
+  }
   const fo = isObj2(save.forest) ? save.forest : {};
   save.forest = {
     buddy: typeof fo.buddy === "string" && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === "creature" ? fo.buddy : null,
     claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === "string" && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-CLAIMS_KEPT) : [],
     joined: typeof fo.joined === "string" && /^b\d{1,9}$/.test(fo.joined) ? fo.joined : null,
-    grassAt: Number.isFinite(fo.grassAt) && fo.grassAt >= 0 ? fo.grassAt : 0
+    grassAt: Number.isFinite(fo.grassAt) && fo.grassAt >= 0 ? fo.grassAt : 0,
+    // (the creature, with what it carried, that last joined a boss: its claim's XP goes to it; uids kept as they are,
+    // a card no longer held takes nothing)
+    fought: isObj2(fo.fought) && typeof fo.fought.c === "string" && fo.fought.c.length <= 64 ? { c: fo.fought.c, e: typeof fo.fought.e === "string" && fo.fought.e.length <= 64 ? fo.fought.e : null, b: typeof fo.fought.b === "string" && fo.fought.b.length <= 64 ? fo.fought.b : null } : null
   };
   if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
   save.sent = (Array.isArray(save.sent) ? save.sent : []).filter((x) => Array.isArray(x) && x.length === 2 && typeof x[0] === "string" && x[0].length <= 24 && Number.isSafeInteger(x[1]) && x[1] >= 0).slice(-SENT_KEPT);
@@ -5873,12 +5888,18 @@ function validate(save) {
       at: Number.isFinite(d.at) && d.at >= 0 ? d.at : 0,
       boardWeek: day(d.boardWeek),
       won: (Array.isArray(d.won) ? d.won : []).filter((k) => day(k)).slice(-PRIZES_KEPT),
+      best: Number.isInteger(d.best) && d.best >= 0 && d.best <= 1e6 ? d.best : 0,
+      bestAt: Number.isFinite(d.bestAt) && d.bestAt >= 0 ? d.bestAt : 0,
       first: d.first === true,
       podium: d.podium === true || d.first === true
     };
     if (!save.deep.week) {
       save.deep.cleared = 0;
       save.deep.at = 0;
+    }
+    if (save.deep.cleared > save.deep.best) {
+      save.deep.best = save.deep.cleared;
+      save.deep.bestAt = save.deep.at;
     }
   }
   {
@@ -5887,6 +5908,12 @@ function validate(save) {
     const day = typeof w.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : "";
     save.museum = {
       given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
+      // (the finds whose Hall of Firsts prize was paid, kept over a start-over: not paid again; a letter still held
+      // names some of them too)
+      firsts: [.../* @__PURE__ */ new Set([
+        ...Array.isArray(m.firsts) ? m.firsts : [],
+        ...(Array.isArray(save.letters) ? save.letters : []).flatMap((l) => l?.kind === "museumFirst" && Array.isArray(l.finds) ? l.finds : [])
+      ])].filter((id) => THINGS.includes(id)),
       wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] }
     };
   }
@@ -6016,7 +6043,7 @@ function migrate(raw, extra = {}) {
   }
   return validate(save);
 }
-function startOver(old, fresh, also = []) {
+function startOver(old, fresh, also = [], firsts = []) {
   const s = structuredClone(fresh);
   if (old?.profile) s.profile = old.profile;
   s.fishing.won = [...old?.fishing?.won || []];
@@ -6030,6 +6057,8 @@ function startOver(old, fresh, also = []) {
   s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
   for (const k of ["fishing", "casino"]) if (old?.[k]?.first !== void 0) s[k].first = structuredClone(old[k].first);
   if (old?.seats) s.seats = structuredClone(old.seats);
+  s.badges = [.../* @__PURE__ */ new Set([...old?.badges || [], ...s.badges || []])];
+  s.museum.firsts = [.../* @__PURE__ */ new Set([...old?.museum?.firsts || [], ...(old?.letters || []).flatMap((l) => l?.kind === "museumFirst" && Array.isArray(l.finds) ? l.finds : []), ...firsts])];
   const dead = [...old?.trade?.dead || [], ...(old?.trade?.open || []).map((l) => l.id), ...also];
   if (dead.length) s.trade.dead = [...new Set(dead)].slice(-200);
   return s;
@@ -6650,7 +6679,8 @@ var deepDust = (n) => deepInfo(n).boss ? D().bossDust : D().dust;
 var deepNow = (save, week) => save.deep?.week === week ? { cleared: save.deep.cleared, at: save.deep.at } : { cleared: 0, at: 0 };
 var deepRow = (save, now) => {
   const w = weekKey(now), d = deepNow(save, w);
-  return d.cleared ? { week: w, stage: d.cleared, at: d.at } : null;
+  const ever = save.deep.best >= d.cleared ? { stage: save.deep.best, at: save.deep.bestAt } : { stage: d.cleared, at: d.at };
+  return d.cleared ? { week: w, stage: d.cleared, at: d.at, ever } : null;
 };
 
 // js/game/prizes.js
@@ -6693,11 +6723,11 @@ function prizeFor(kind, board, key, place, of = null, base = {}) {
 
 // js/game/idle.js
 var coinsPerHour = (stage) => T.farm.coinBase + T.farm.coinMul * Math.pow(stage, T.farm.coinPow);
-function advanceClock(clock, wall2, visible, exact = false) {
-  if (!visible) return { clock, openMs: 0, awayMs: 0 };
-  const gap = wall2 - clock.lastSeen;
-  if (!(gap > 0)) return { clock, openMs: 0, awayMs: 0 };
-  const next = { ...clock, lastSeen: wall2 };
+function advanceClock(clock2, wall2, visible, exact = false) {
+  if (!visible) return { clock: clock2, openMs: 0, awayMs: 0 };
+  const gap = wall2 - clock2.lastSeen;
+  if (!(gap > 0)) return { clock: clock2, openMs: 0, awayMs: 0 };
+  const next = { ...clock2, lastSeen: wall2 };
   if (exact) return { clock: next, openMs: 0, awayMs: gap };
   if (gap >= T.clock.minGapMs) return { clock: next, openMs: 0, awayMs: gap };
   return { clock: next, openMs: Math.min(gap, T.clock.maxTickMs), awayMs: 0 };
@@ -7549,6 +7579,11 @@ function countsOf(save, op, now) {
     const r = save.river?.shed?.[op.rack];
     return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : [];
   }
+  if (op.type === "dry") {
+    const d = Object.hasOwn(T.fishing.river.shed.dry, op.wood) ? T.fishing.river.shed.dry[op.wood] : null;
+    const n = op.n ?? 1;
+    return d && Number.isInteger(n) && n >= 1 && n <= T.fishing.river.shed.most ? Array(n).fill(countOf(d.to)) : [];
+  }
   if (op.type === "payOwed") return owedList(save).map((id) => countOf(id));
   if (op.type === "shake") {
     const r = shakeRoll(save, op);
@@ -7576,6 +7611,7 @@ function shakeRoll(save, op) {
 }
 var SCENE_LOCK = { forest: "forest", lake: "lake" };
 function sceneCheck(s, scene) {
+  if (typeof scene !== "string") throw new Error("That is not open yet.");
   if (!featureOn(scene)) throw new Error("That is not open yet.");
   if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
   if (scene === "river" && !riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
@@ -7691,12 +7727,12 @@ function forestPaid(s, wild2, unit, op, ctx) {
   out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
   return out;
 }
-function forestXp(s, stage, wins, now) {
-  const b = buddyOf(s, awayUids(s));
-  if (!b) return 0;
+function forestXp(s, stage, wins, now, who = null) {
+  const b = who || buddyOf(s, awayUids(s));
+  if (!b || !s.cards[b.c] || CARDS[s.cards[b.c].id].kind !== "creature") return 0;
   const xp = boosted(farmXp(stage) * wins, "study", boostOn(s, "study", now) ? 1 : 0, treasurePct(s, "xpPct"));
   let got = 0;
-  for (const uid of [b.c, b.e, b.b]) if (uid) {
+  for (const uid of [b.c, b.e, b.b]) if (uid && s.cards[uid]) {
     const took = gainFarmXp(s.cards[uid], xp);
     if (uid === b.c) got = took;
   }
@@ -7718,9 +7754,14 @@ function settleEvent(s, now) {
   if (out.flakes > 0) s.letters = keepLetters([...s.letters || [], { at: now, kind: "eventEnd", ...out, read: false, held: true }]);
   return out;
 }
+var keepBadge = (s, id) => {
+  if (!(s.badges || []).includes(id)) s.badges = [...s.badges || [], id];
+};
+var EVENT_BADGES = { "winter-2026": "first-winter" };
 function eventRec(s, ev, now) {
   settleEvent(s, now);
   if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+  if (EVENT_BADGES[s.event.id]) keepBadge(s, EVENT_BADGES[s.event.id]);
   if (s.event.week !== weekOf(now)) {
     s.event.week = weekOf(now);
     s.event.bought = {};
@@ -7781,6 +7822,7 @@ function applyOp(save, op, ctx = {}) {
   } finally {
     setMoveNow(null);
   }
+  if (Array.isArray(s.loadouts)) s.loadouts = s.loadouts.map((l) => Array.isArray(l) ? l.filter((uid) => s.cards[uid]) : l);
   if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error("That move went wrong.");
   const earned = earnRewards(s);
   const pets2 = earnPets(s);
@@ -7793,11 +7835,13 @@ var diceSeed = (s, op) => {
   const x = Array.isArray(op.luck) ? op.luck[0] : null;
   return typeof x === "number" && x >= 0 && x < 1 ? hashSeed(s.seed, "dice", Math.floor(x * 2 ** 32)) : s.seed;
 };
+var TEXT_KEYS = /* @__PURE__ */ new Set(["scene", "pack", "recipe", "item", "pet", "hat", "tag", "meal", "bait", "rod", "dish", "gem", "drink", "wood", "find", "card", "water", "kind"]);
 function checkOp(op) {
   if (!op || typeof op !== "object") throw new Error("That move is not allowed.");
   for (const [key, v] of Object.entries(op)) {
     if (typeof v === "string" && BUILT_IN.has(v)) throw new Error("That move is not allowed.");
-    if ((key === "uid" || key === "target") && v != null && typeof v !== "string") throw new Error("You do not have that card.");
+    if ((key === "uid" || key === "target" || key === "copy") && v != null && typeof v !== "string") throw new Error("You do not have that card.");
+    if (TEXT_KEYS.has(key) && v != null && typeof v !== "string") throw new Error("That move is not allowed.");
   }
   for (const key of UID_LISTS[op.type] || []) {
     const list = op[key];
@@ -7828,6 +7872,7 @@ function run2(s, op, ctx) {
       const pack = adventPack(s.seed, adventDate(today.year, day));
       const got = s.advent.year === today.year ? s.advent.got : {};
       s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
+      if (s.advent.days.length >= T.advent.days) keepBadge(s, "advent");
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
     }
@@ -7942,7 +7987,7 @@ function run2(s, op, ctx) {
       }
       const no = s.fishing.casts;
       const run3 = water2 === "river" && inRun(s, op.at, ctx.now);
-      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s), bait && F3.bait[bait].big || 1, { water: water2, run: run3 });
+      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s), bait && F3.bait[bait].big || 1, { water: water2, run: run3, rod: s.fishing.rod, parts: s.river?.parts });
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.lastAuto = ctx.now;
@@ -7980,6 +8025,7 @@ function run2(s, op, ctx) {
     // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
     // bait (`n` of a kind), and which bait the next casts use (null: none).
     case "buyRod": {
+      if (op.water != null) waterCheck(s, op.water);
       const rod = T.fishing.rods[op.rod];
       if (!rod || !isOpen(s, "lake")) throw new Error("There is no such rod.");
       if (rod.built) throw new Error(`The ${rod.name} is not sold: it is built at the River's mill.`);
@@ -7991,6 +8037,7 @@ function run2(s, op, ctx) {
       return { rod: op.rod, coins: rod.price };
     }
     case "buyBait": {
+      if (op.water != null) waterCheck(s, op.water);
       const bait = Object.hasOwn(T.fishing.bait, op.bait) ? T.fishing.bait[op.bait] : null;
       const n = op.n ?? 1;
       if (!bait || !isOpen(s, "lake") || bait.sold === false) throw new Error("There is no such bait.");
@@ -8334,72 +8381,74 @@ function run2(s, op, ctx) {
       s.river.damAt = ctx.now;
       return { cards };
     }
-    // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
-    case "shedPut": {
+    // The drying shed (T.fishing.river.shed): `n` lots of a wood dried at once into the next wood up, once the
+    // shed has been upgraded far enough for it.
+    case "dry": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-      const d = T.fishing.river.shed.dry[op.wood];
+      const S = T.fishing.river.shed;
+      const d = Object.hasOwn(S.dry, op.wood) ? S.dry[op.wood] : null;
       if (!d) throw new Error("That does not dry into anything.");
-      const rack = s.river.shed.findIndex((x) => !x);
-      if (rack < 0) throw new Error(s.river.shed.length > 1 ? "Every rack is full." : "The rack is full.");
-      const u = shedUse(s, op.wood);
-      if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
+      if (!shedKnows(s, op.wood)) throw new Error("The shed needs an upgrade for that.");
+      const n = op.n ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > S.most) throw new Error(`From 1 to ${S.most} at one go.`);
+      const u = shedUse(s, op.wood, n);
+      if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[op.wood].name}.`);
       takeUse(s, u.use);
-      s.river.shed[rack] = { wood: op.wood, at: ctx.now };
-      return { rack };
+      const cards = mintIds(s, Array(n).fill(d.to), op.serials || null, ["shed-mint", s.river.dried], ctx.now);
+      s.river.dried += n;
+      return { cards };
     }
-    // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
+    // An upgrade of the drying shed, for its cards (T.fishing.river.shed.ups): the next woods dry there.
     case "rackAdd": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const nx = rackNext(s);
-      if (!nx) throw new Error("The shed has every rack it can hold.");
-      if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
+      if (!nx) throw new Error("The shed is upgraded all the way.");
+      if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(", ")}.`);
       takeUse(s, nx.use);
       s.river.rackUp += 1;
-      s.river.shed.push(null);
-      return { racks: s.river.shed.length };
+      return { up: s.river.rackUp };
     }
+    // What was left on a rack when drying stopped taking time (0.47.51): taken off, dry.
     case "shedTake": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
       if (!r) throw new Error("Nothing is drying there.");
-      if (ctx.now < dryAt(r)) throw new Error("It is not dry yet.");
       const cards = mintIds(s, [T.fishing.river.shed.dry[r.wood].to], op.serials || null, ["shed-mint", s.river.dried], ctx.now);
-      s.river.shed[op.rack] = null;
+      s.river.shed.splice(op.rack, 1);
       s.river.dried += 1;
       return { cards };
     }
-    // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
-    // dish (T.items) is taken off it when it is ready (cookTake).
+    // Cooking `n` of a dish at the campfire (T.fishing.river.cook) at once: River fish and other cards in, the
+    // dishes among the things to use (T.items); once the campfire has been upgraded far enough for it.
     case "cook": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-      if (!T.fishing.river.cook[op.dish]) throw new Error("There is no such dish.");
-      const st = cookState(s, op.dish);
-      if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join("")}.`);
-      const pan = s.river.pans.findIndex((x) => !x);
-      if (pan < 0) throw new Error("Every pan is in use.");
+      if (!Object.hasOwn(T.fishing.river.cook, op.dish)) throw new Error("There is no such dish.");
+      if (!cookKnows(s, op.dish)) throw new Error("The campfire needs an upgrade for that.");
+      const n = op.n ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > T.fishing.river.cookMost) throw new Error(`From 1 to ${T.fishing.river.cookMost} at one go.`);
+      const st = cookState(s, op.dish, n);
+      if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((x) => `, ${x.need} ${CARDS[x.id].name}`).join("")}.`);
       takeUse(s, st.use);
-      s.river.pans[pan] = { dish: op.dish, at: ctx.now };
-      return { dish: op.dish, pan, used: Object.values(st.use).reduce((a, n) => a + n, 0) };
+      s.items[op.dish] = (s.items[op.dish] || 0) + n;
+      return { dish: op.dish, n, used: Object.values(st.use).reduce((a, k) => a + k, 0) };
     }
-    // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
+    // An upgrade of the campfire, for its cards (T.fishing.river.cookUps): the next dishes are cooked there.
     case "panAdd": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const nx = panNext(s);
-      if (!nx) throw new Error("The campfire has every pan it can hold.");
-      if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(", ")}.`);
+      if (!nx) throw new Error("The campfire is upgraded all the way.");
+      if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(", ")}.`);
       takeUse(s, nx.use);
       s.river.panUp += 1;
-      s.river.pans.push(null);
-      return { pans: s.river.pans.length };
+      return { up: s.river.panUp };
     }
-    // A dish taken off its pan once it is ready: one more of it among the things to use.
+    // What was left on a pan when cooking stopped taking time (0.47.51): taken off, ready.
     case "cookTake": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
       const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
       if (!p) throw new Error("Nothing is cooking there.");
-      if (ctx.now < cookedAt(p)) throw new Error("It is not ready yet.");
       s.items[p.dish] = (s.items[p.dish] || 0) + 1;
-      s.river.pans[op.pan] = null;
+      s.river.pans.splice(op.pan, 1);
       return { dish: p.dish };
     }
     case "setBait": {
@@ -8565,7 +8614,7 @@ function run2(s, op, ctx) {
       } else if (won && b.mode === "deep") {
         pxp = winXp.hand(s.progress.cleared + 1);
         if (b.week === weekKey(ctx.now) && b.stage === deepNow(s, b.week).cleared + 1) {
-          s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now };
+          s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now, ...b.stage > s.deep.best ? { best: b.stage, bestAt: ctx.now } : {} };
           out.dust = deepDust(b.stage);
           s.dust += out.dust;
           out.firstClear = true;
@@ -8644,7 +8693,7 @@ function run2(s, op, ctx) {
         coins,
         cards: addCards(s, loot.cards, ctx.now),
         player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)),
-        xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now),
+        xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now, s.forest.fought),
         flakes: ev && eventAt(ctx.now)?.id === ev.id ? addFlakes(s, ev, ev.boss, ctx.now) : 0
       };
     }
@@ -8870,6 +8919,9 @@ function run2(s, op, ctx) {
     case "museumFirst": {
       const id = op.find;
       if (typeof id !== "string" || !wingOf(id) || !given(s, id)) throw new Error("The museum does not have that from you.");
+      const firsts = s.museum.firsts || [];
+      if (firsts.includes(id)) return { find: id, coins: 0, dust: 0, again: true };
+      s.museum.firsts = [...firsts, id];
       const r = giftPay(s.museum.given.indexOf(id) + 1), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;
       const open = (s.letters || []).findIndex((l) => l.kind === "museumFirst" && l.held);
       if (open < 0) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "museumFirst", finds: [id], n: 1, coins, dust, read: false, held: true }]);
@@ -9581,6 +9633,17 @@ function run2(s, op, ctx) {
       s.letters = s.letters.filter((l) => !l.claimed);
       return { n: n - s.letters.length };
     }
+    // the mailbox's Delete all: every letter but those still holding a prize (never lost so), or only those of
+    // `kinds` (the senders the mailbox's filter shows), and none written after `upTo` (come while it asked: unseen).
+    // @returns { n } letters gone
+    case "dropLetters": {
+      const kinds = op.kinds ?? null, upTo = op.upTo ?? Infinity;
+      if (kinds !== null && !(Array.isArray(kinds) && kinds.length <= 20 && kinds.every((k) => typeof k === "string"))) throw new Error("No such letters.");
+      if (typeof upTo !== "number" || Number.isNaN(upTo)) throw new Error("No such letters.");
+      const n = s.letters.length;
+      s.letters = s.letters.filter((l) => l.held || l.at > upTo || kinds && !kinds.includes(l.kind));
+      return { n: n - s.letters.length };
+    }
     // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
     // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
     case "claimLetter": {
@@ -9614,7 +9677,7 @@ function run2(s, op, ctx) {
 }
 
 // js/game/polls.js
-var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };
+var POLL = { q: 160, answer: 60, min: 2, max: 10, days: [1, 3, 7, 14, 0], note: 200 };
 var POLL_SHOWN_MS = 7 * 864e5;
 var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
 var cleanNote = (x) => line(x).slice(0, POLL.note);
@@ -9937,6 +10000,7 @@ var MOVES = {
   useItem: ["item", "uid"],
   readLetters: [],
   dropClaimed: [],
+  dropLetters: ["kinds", "upTo"],
   claimLetter: ["at", "kind", "board"],
   seePlace: ["place"],
   upgrade: ["uid", "charm", "at"],
@@ -9953,8 +10017,8 @@ var MOVES = {
   fishAuto: [],
   fishAutoOn: ["water"],
   sellFish: ["id"],
-  buyRod: ["rod"],
-  buyBait: ["bait", "n"],
+  buyRod: ["rod", "water"],
+  buyBait: ["bait", "n", "water"],
   setBait: ["bait"],
   shake: ["scene", "kind", "slot", "gen"],
   openGeode: ["uid"],
@@ -9983,11 +10047,11 @@ var MOVES = {
   riverDig: ["spot"],
   hutGive: [],
   hutTake: [],
-  shedPut: ["wood"],
+  dry: ["wood", "n"],
   shedTake: ["rack"],
   rackAdd: [],
   damTap: [],
-  cook: ["dish"],
+  cook: ["dish", "n"],
   cookTake: ["pan"],
   panAdd: []
 };
@@ -10010,7 +10074,8 @@ var MINTS = [
   "riverDig",
   "hutGive",
   "damTap",
-  "shedTake"
+  "shedTake",
+  "dry"
 ];
 var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt"];
 var OTTER_SEEN_MS = 60 * 60 * 1e3;
@@ -10066,6 +10131,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
   let listedNow = [];
   let boughtNow = [];
   let bidNow = [];
+  let placedNow = [];
+  let cancelledNow = [];
+  const begun = clock();
   if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
   const mail = { n: 0 };
   if (ops.length && ops.every((o) => LOOKS.has(o?.type))) {
@@ -10170,10 +10238,16 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         results.push({ result: {}, again: true });
         continue;
       }
+      if (results.length && clock() - begun > MOVES_MS) {
+        results.push({ error: TOO_LONG });
+        break;
+      }
       if (raw?.type === "restart") {
         const leads = await quiet(() => db.tradeLeading(user));
-        for (const o of await quiet(() => db.bazaarMine(user)) || []) await quiet(() => db.bazaarCancel(o.id, user));
-        save = startOver(save, newSave(seed(), now), leads || []);
+        const forgot = await quiet(() => db.marketForget(user));
+        if (!forgot) for (const o of await quiet(() => db.bazaarMine(user)) || []) await quiet(() => db.bazaarCancel(o.id, user));
+        const firsts = (await quiet(() => db.museumFirsts()) || []).filter((r) => r.user === user).map((r) => r.find);
+        save = startOver(save, newSave(seed(), now), leads || [], firsts);
         if (numbered) markDone(raw.page, raw.seq);
         results.push({ result: {} });
         continue;
@@ -10202,7 +10276,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         results.push({ error: "That move is not allowed." });
         break;
       }
-      const marks = [listedNow.length, boughtNow.length, bidNow.length];
+      const marks = [listedNow.length, boughtNow.length, bidNow.length, placedNow.length, cancelledNow.length];
       if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf2(seed()));
       if (DICE.includes(op.type)) op.luck = [luckOf2(seed())];
       if (op.type === "casinoWheel") op.verified = verified;
@@ -10222,7 +10296,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         if (op.type === "shake") {
           if (typeof op.scene !== "string" || typeof op.kind !== "string" || !Number.isInteger(op.slot) || !Number.isInteger(op.gen)) throw new Error("There is nothing to shake there.");
           applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-          await quiet(() => db.seen(user, now));
+          if (verified) await quiet(() => db.seen(user, now));
           if (!await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now))) throw new Error("Someone got to it first.");
           op.taken = true;
         }
@@ -10244,6 +10318,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         if (op.type === "tradeCancel") {
           applyOp(save, op, ctx);
           if (!await market2(() => db.tradeCancel(op.id, user))) throw new Error("That card was just bought, or its time is up: it comes back by itself.");
+          cancelledNow.push({ id: op.id });
           op.back = true;
         }
         if (op.type === "tradeBuy") {
@@ -10288,12 +10363,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             rest: true,
             now
           }));
+          if (r.id != null) placedNow.push(r.id);
           op.placed = { id: r.id, fills: r.fills, left: r.left };
         }
         if (op.type === "bazaarCancel") {
           applyOp(save, op, ctx);
           const back = await market2(() => db.bazaarCancel(op.id, user));
           if (!back) throw new Error("That order was filled, or is gone.");
+          cancelledNow.push({ id: op.id, bazaar: true });
           op.back = back;
         }
         if (MINTS.includes(op.type)) {
@@ -10316,6 +10393,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         for (const id of listedNow.splice(marks[0])) await quiet(() => db.tradeCancel(id, user));
         for (const id of boughtNow.splice(marks[1])) await quiet(() => db.tradeUnbuy(id, user));
         for (const b of bidNow.splice(marks[2])) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
+        await undoMore(db, user, placedNow.splice(marks[3]), cancelledNow.splice(marks[4]));
         results.push({ error: refusal(e) });
         break;
       }
@@ -10325,6 +10403,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     listedNow = [];
     boughtNow = [];
     bidNow = [];
+    placedNow = [];
+    cancelledNow = [];
     const stats = dayStats(save, ctx.dateKey), ever = everStats(save);
     const casino2 = casinoStats(save, ctx.dateKey);
     const otter = otterRow(save, now);
@@ -10352,6 +10432,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));
     for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
     for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
+    await undoMore(db, user, placedNow, cancelledNow);
     await db.unlock(user, now);
     await quiet(() => db.statsAdd(user, dateKeyOf(now), { all: { error: 1 }, me: {}, cards: {}, stages: [] }));
     throw e;
@@ -10402,6 +10483,8 @@ var LOOKS = /* @__PURE__ */ new Set([
 ]);
 async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) {
   if (MAIL_OPS.has(raw.type) && mailTooMany(user, raw.type, now, mail)) return { error: TOO_MANY };
+  mail.looks = (mail.looks || 0) + 1;
+  if (mail.looks > LOOK_MOST || raw.type === "feedbackSend" && (mail.sent = (mail.sent || 0) + 1) > 1) return { error: TOO_MANY };
   switch (raw.type) {
     case "boardLook": {
       const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
@@ -10433,7 +10516,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
       return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: "The Hall of Firsts cannot be read now. Try again later." };
     }
     case "findLook": {
-      await quiet(() => db.seen(user, now));
+      if (verified) await quiet(() => db.seen(user, now));
       const finds = await quiet(() => db.findsSince(now - FIND_MS));
       return { result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } };
     }
@@ -10485,7 +10568,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     case "giftLook":
       return { result: await giftLook(db, now) };
     case "shakeLook":
-      return { result: await shakeLook(user, db, now, raw.scene) };
+      return { result: await shakeLook(user, db, now, raw.scene, verified) };
     default:
       return { result: await forestLook(user, db, now) };
   }
@@ -10566,6 +10649,7 @@ async function forestJoin(save, user, bossId, db, now) {
     }
     if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) {
       save.forest.joined = boss.id;
+      save.forest.fought = buddyOf(save, awayUids(save));
       return;
     }
   }
@@ -10616,8 +10700,8 @@ async function giftLook(db, now) {
 async function shakeRespawn(db, now) {
   return respawnFor(await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
 }
-async function shakeLook(user, db, now, scene = null) {
-  await quiet(() => db.seen(user, now));
+async function shakeLook(user, db, now, scene = null, verified = false) {
+  if (verified) await quiet(() => db.seen(user, now));
   const online = Math.max(1, await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
   const respawnMs = respawnFor(online);
   const taken = await db.shakeSpots();
@@ -10647,6 +10731,14 @@ async function quiet(call) {
   }
 }
 var LOCK_MS = 15e3;
+var MOVES_MS = LOCK_MS / 2;
+var TOO_LONG = "That took too long: the rest of your moves were not made. Try again.";
+var clock = () => performance.now();
+var LOOK_MOST = 12;
+async function undoMore(db, user, placed, cancelled) {
+  for (const id of placed) await quiet(() => db.bazaarCancel(id, user));
+  for (const c of cancelled) await quiet(() => c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user));
+}
 
 // server/auth.js
 var b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
@@ -10898,7 +10990,7 @@ function database(admin) {
     },
     // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
     async deepSet(user, e) {
-      must(await admin.from("deep_board").upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+      must(await admin.from("deep_board").upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), ...e.ever?.stage ? { e_stage: e.ever.stage, e_ms: Math.round(e.ever.at) } : {}, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
     },
     async deepTop(user, n, week) {
       return must(await admin.rpc("deep_board_top", { p_user: user, p_n: n, p_week: week }));
@@ -11015,6 +11107,17 @@ function database(admin) {
     async bazaarMine(user) {
       const rows = must(await admin.from("market_orders").select("id, side, item, price, qty, left_n, at").eq("player", user).eq("state", "open").order("id"));
       return rows.map((r) => ({ id: Number(r.id), side: r.side, item: r.item, price: Number(r.price), qty: r.qty, left: r.left_n, at: Date.parse(r.at) }));
+    },
+    // (a request whose save was not written: what it took back is put up again, as it was. Nobody can touch a cancelled one)
+    async tradeUncancel(id, seller) {
+      must(await admin.from("market_listings").update({ state: "open" }).eq("id", id).eq("seller", seller).eq("state", "cancelled"));
+    },
+    async bazaarUncancel(id, user) {
+      must(await admin.from("market_orders").update({ state: "open" }).eq("id", id).eq("player", user).eq("state", "cancelled"));
+    },
+    // (starting over: the old game's orders off the book, what its listings and bids bring marked given as it comes)
+    async marketForget(user) {
+      return must(await admin.rpc("market_forget", { p_user: user }));
     },
     async unlock(user, now) {
       let q = admin.from("saves").update({ lock_until: null }).eq("user_id", user);

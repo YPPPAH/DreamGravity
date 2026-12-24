@@ -544,3 +544,50 @@ test('a profile is asked of the player it is about, and their answer is checked 
     // a player who is not here cannot be asked
     assert.equal(await ana.lobby.profile('abcd1234'), null);
 });
+
+test('a player changing places fast is seen in the place they went to, though presence waits', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const [ana, ben, cat] = ['Ana', 'Ben', 'Cat'].map((name) => player(clock, net, name));
+    for (const p of [ana, ben, cat]) p.lobby.join();
+    clock.pass(31000);
+    cat.lobby.setRoom('casinoup', 100, 100);
+    clock.pass(31000);
+    // five changes of place in a few seconds: more than presence may be written in half a minute
+    for (const [room, x, y] of [['plaza', 116, 218], ['casino', 120, 200], ['casinoup', 110, 190], ['casino', 120, 200], ['outpost', 90, 90]]) {
+        ben.lobby.setRoom(room, x, y);
+        clock.pass(300);
+    }
+    const where = (who) => who.lobby.everyone.find((p) => p.key === ben.key)?.room;
+    assert.deepEqual([ana.at(ben), cat.at(ben), where(ana), where(cat)], [[90, 90], null, 'outpost', 'outpost']);
+    // an old record of Ben's shown again (anybody's presence changing sends all of them) does not take him back
+    net.forgePresence({});
+    assert.deepEqual([ana.at(ben), cat.at(ben), where(ana)], [[90, 90], null, 'outpost']);
+    ben.lobby.go(100, 100);
+    clock.pass(500);
+    assert.deepEqual([ana.at(ben), cat.at(ben)], [[100, 100], null], 'his walk is seen where he is, not where he was');
+    clock.pass(40000);
+    assert.deepEqual([where(ana), where(cat)], ['outpost', 'outpost']);
+});
+
+test('a chat line a little late on the way is still heard; a flood is not', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const heard = [];
+    const make = (name) => createLobby({
+        key: publicKey(`user-${name}`, 'tab-1'), me: () => ({ name, look: 'teal' }), at: [126, 158], size: SIZE, open: (h) => net.open(h),
+        now: clock.now, later: clock.later, onChat: (from, m) => heard.push([name, m]),
+    });
+    const ana = make('Ana');
+    const ben = make('Ben');
+    ana.join(); ben.join();
+    clock.pass(3000);
+    // said 1.6 s apart, the first 200 ms on the way and the second 50 ms: they arrive 1.45 s apart
+    const k = publicKey('user-Ana', 'tab-1');
+    net.forge('chat', { k, m: 'hello' });
+    clock.pass(1450);
+    net.forge('chat', { k, m: 'there' });
+    clock.pass(100);
+    net.forge('chat', { k, m: 'flood' });
+    assert.deepEqual(heard.filter(([to]) => to === 'Ben').map(([, m]) => m), ['hello', 'there']);
+});

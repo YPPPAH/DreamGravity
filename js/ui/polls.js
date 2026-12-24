@@ -118,7 +118,7 @@ export function pollLetter(ui, p) {
             h('p', { class: 'poll-q' }, p.q),
             box,
             !ask && p.note ? h('p', { class: 'poll-mine' }, 'You wrote: ', h('q', null, p.note)) : null,
-            ask ? h('div', { class: 'poll-answers', role: 'group', 'aria-label': 'Your answer' }, p.options.map((o, i) => button(o, (e) => vote(i, e), { cls: `poll-answer ${i === p.pick ? 'is-mine' : ''}`.trim() })))
+            ask ? h('div', { class: `poll-answers ${p.options.length > 6 ? 'is-many' : ''}`.trim(), role: 'group', 'aria-label': 'Your answer' }, p.options.map((o, i) => button(o, (e) => vote(i, e), { cls: `poll-answer ${i === p.pick ? 'is-mine' : ''}`.trim() })))
                 : h('ul', { class: 'poll-result' }, p.options.map((o, i) => h('li', { class: i === p.pick ? 'is-mine' : '' },
                     h('i', { class: 'poll-bar', style: { width: `${share[i]}%` } }), h('span', null, o, i === p.pick ? h('small', null, ' Your vote') : null), h('b', null, `${share[i]}%`)))),
             h('p', { class: 'poll-foot' }, [ask && p.pick == null ? 'Nobody sees who picked what' : `${num(all)} ${all === 1 ? 'vote' : 'votes'}`, open ? (p.ends ? `closes in ${left(p.ends - t)}` : null) : 'closed'].filter(Boolean).join(' · '))),

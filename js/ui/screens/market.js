@@ -57,10 +57,18 @@ const fresh = (ui) => { look.at = 0; ask(ui); };
 const canTrade = (ui) => !!ui.cloud.user()?.verified;
 /** Fills an element with what is given, leaving out what is not there (null). */
 const put = (el, ...kids) => el.replaceChildren(...kids.filter((k) => k !== null && k !== undefined && k !== false));
-/** Moves to the server, each its own, all at once: how many went, and the first reason one did not. */
+// (the most moves sent in one request: the server takes 400 at most with those waiting to go, server/play.js MAX_MOVES)
+const AT_ONCE = 100;
+/** Moves to the server, each its own, AT_ONCE to a request: how many went, and the first reason one did not. */
 async function askAll(ui, ops) {
-    let rs = [];
-    try { rs = await ui.store.request(ops); } catch (e) { ui.toast(e?.updating ? e.message : `That needs the server: ${e.message}`); return { done: 0, results: [] }; }
+    const rs = [];
+    for (let i = 0; i < ops.length; i += AT_ONCE) {
+        try { rs.push(...await ui.store.request(ops.slice(i, i + AT_ONCE))); } catch (e) {
+            if (!rs.length) { ui.toast(e?.updating ? e.message : `That needs the server: ${e.message}`); return { done: 0, results: [] }; }
+            rs.push({ error: e?.updating ? e.message : `That needs the server: ${e.message}` });
+            break;
+        }
+    }
     const why = rs.find((r) => r?.error)?.error;
     const done = rs.filter((r) => r?.result).length;
     if (why) ui.toast(done ? `${done} went. ${why}` : why);
@@ -539,7 +547,8 @@ function openBazaar(ui, item, start = 'buy') {
         const ask0 = b.sell[0]?.[0] ?? null, bid0 = b.buy[0]?.[0] ?? null;
         const worth = valueOf(sample(item));
         const dflt = { buyorder: bid0 != null ? bid0 + 1 : Math.max(1, worth), selloffer: ask0 != null ? Math.max(1, ask0 - 1) : Math.max(1, worth) };
-        const most = { buynow: others.sellN, sellnow: Math.min(have.length, others.buyN), buyorder: T.trade.bazaar.most, selloffer: have.length }[mode];
+        // (at most bazaar.most in one go, whichever way: the server takes no more)
+        const most = Math.min(T.trade.bazaar.most, { buynow: others.sellN, sellnow: Math.min(have.length, others.buyN), buyorder: T.trade.bazaar.most, selloffer: have.length }[mode]);
         qty = Math.max(1, Math.min(qty, Math.max(1, most)));
         const priceOf = () => prices[mode] ?? dflt[mode];
         const summary = h('p', { class: 'mk-sum' });           // (only what needs saying: not enough coins, nobody buying, ...)

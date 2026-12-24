@@ -31,13 +31,13 @@ const NOTES = {
     casino: ['Casino', 'Games for chips'],
     nightshop: ['Night market', 'Rare packs, at night'],
     deep: ['The Deep', 'A new challenge each week'],
-    deepboard: ['Deepest', 'This week\'s leaderboard and prizes'],
+    deepboard: ['Deepest', 'Leaderboard: this week (prizes) and all time'],
     advent: ['Advent', 'A gift each day'],
     // the Magic shop's room
     altar: ['Star altar', 'A star: one level more for a creature'],
     cauldron: ['Cauldron', 'Spare creatures into Stardust'],
     font: ['Blessing font', 'Upgrade blessings'],
-    event: ['Event Shop', 'Spend the event\'s Candy Canes'],
+    event: ['Event Shop', 'Spend the event\'s Snowflakes'],
     // the Cave and the Forest
     tent: ['Camp', 'Choose your squad'],
     camp: ['Camp', 'Pick the creature that fights with you'],
@@ -56,6 +56,8 @@ const NOTES = {
     basket: ['Otter basket', 'What your otters caught'],
     campfire: ['Campfire', 'Cook River fish into dishes'],
     dam: ['Beaver dam', 'Help the beavers for a find'],
+    fireup: ['Campfire upgrade', 'Unlock more dishes'],
+    shedup: ['Shed upgrade', 'Unlock better wood'],
     shed: ['Drying shed', 'Dry wood into better wood'],
     // the Mountains
     smelter: ['Smelter', 'Ore and coal into ingots'],

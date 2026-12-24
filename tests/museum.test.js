@@ -138,7 +138,7 @@ test('the visitors: each wants a different find a day, the same for everybody; e
     // a save of when there was one visitor: that day, the first had theirs
     const old = JSON.parse(JSON.stringify(s));
     old.museum = { given: [], wish: day, box: 5 };
-    assert.deepEqual(migrate(old).museum, { given: [], wish: { day, done: [0] } });
+    assert.deepEqual(migrate(old).museum, { given: [], firsts: [], wish: { day, done: [0] } });
 });
 
 test('the Hall of Firsts: the first confirmed player to give a thing is named, never replaced', async () => {

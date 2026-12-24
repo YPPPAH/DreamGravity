@@ -193,7 +193,7 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
     let seeds = 500;
-    const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
+    const send = (user, ops, now = NOW) => play({ user, verified: true, ops, db, now, seed: () => seeds++ });
     const join = async (user) => {
         await send(user, []);
         const v = structuredClone(value);
@@ -285,7 +285,7 @@ test('the more players online, the sooner what was shaken sparkles again: 30 min
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
     let seeds = 900;
-    const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
+    const send = (user, ops, now = NOW) => play({ user, verified: true, ops, db, now, seed: () => seeds++ });
     const look = async (user, now = NOW) => (await send(user, [{ type: 'shakeLook' }], now)).body.results[0].result;
     assert.deepEqual(((r) => [r.online, r.respawnMs])(await look('ana')), [1, 30 * 60000], 'alone: 30 min');
     for (const who of ['ben', 'cid', 'dot']) await look(who);

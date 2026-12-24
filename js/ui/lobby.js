@@ -8,13 +8,15 @@
 //                 z: 1 while the player is away from the game (AFK). The server allows only a few
 //                 changes of it per half minute, so it is written when a player arrives, when their
 //                 name or cloak changes and when they go away or come back, never for walking.
-//   'hi'          { k, x, y, n }: "I am player k, at (x, y). Where is everybody?" Said once on arriving.
+//   'hi'          { k, x, y, n, s }: "I am player k, at (x, y) in place s. Where is everybody?" Said once on arriving.
 //   'all'         { who: { k: [x, y, n] } }: the answer: where everybody stands, as far as the sender
 //                 knows. ONE player answers: each waits a moment that depends on its place among the
 //                 keys, and stays quiet when an answer that has it right was given meanwhile. So a
 //                 newcomer costs one message, not one per player.
-//   'go'          { k, x, y, n, r }: player k walks (r: runs) to (x, y). One per tap; every browser
-//                 finds the way and plays the walk itself.
+//   'go'          { k, x, y, n, r, s }: player k walks (r: runs) to (x, y) in place s. One per tap; every
+//                 browser finds the way and plays the walk itself. (The place goes with it: presence may be
+//                 written only a few times per half minute, and a player changing places fast is not left
+//                 walking in the place they left.)
 //   'did'         { k, w }: something to show over k's head for a moment (a pack opened, a boss beaten).
 //   'fight'       { k, f }: player k fights a wild creature in the Forest; f is what it takes to play
 //                 the same fight again (js/ui/forest.js), so whoever passes by sees it.
@@ -60,7 +62,9 @@ const SNOW_GAP = 1000;                  // a snowball a second at most
 export const CHAT_MAX = 120;            // letters in a chat line
 const PROFILE_MS = 4000;                // a profile asked for that has not come in this long: not coming
 const PROFILE_GAP = 1000;               // a player's profile asked for, or sent to the same player, once a second at most
-const CHAT_GAP = 1500;                  // a line every 1.5 s at most (said or heard: more from one player are dropped)
+const CHAT_GAP = 1500;                  // a line every 1.5 s at most (said: more are not sent)
+const HEARD_GAP = CHAT_GAP / 2;         // (heard: lines from one player closer than this are a flood, dropped; less than the
+                                        //  gap a line is said at, so one late on the way and the next on time both arrive)
 
 /** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
 export const cleanChat = (m) => (typeof m === 'string' ? m.replace(/[\p{Cc}\u2028\u2029]/gu, ' ').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX) : '');
@@ -153,21 +157,25 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
     const isMine = (pos) => pos.n === mine.n && pos.x === mine.x && pos.y === mine.y;
 
     /** Takes a position for a player if it is newer than what is known. @returns whether it changed anything */
-    function place(k, pos, run) {
+    function place(k, pos, run, where = null) {
         const p = players.get(k);
         if (!p) {
             // heard about before presence has shown them: kept for when it does
             if (!(early.get(k)?.n >= pos.n)) {
                 early.delete(k);
                 if (early.size >= MAX_PLAYERS * 2) early.delete(early.keys().next().value);
-                early.set(k, { ...pos, run });
+                early.set(k, { ...pos, run, where });
             }
             return false;
         }
         if (pos.n <= p.n) return false;
-        Object.assign(p, pos, { run });
+        Object.assign(p, { x: pos.x, y: pos.y, n: pos.n, run });
+        // the place said with the move (a newer word than a presence record written before it: see onPresence)
+        if (where) { p.room = where; p.roomN = pos.n; }
         return true;
     }
+    /** A place's name as said by another player (null: none said, or not one). */
+    const placeOf = (s) => (typeof s === 'string' && /^[a-z]{1,16}$/.test(s) ? s : null);
 
     /**
      * Something on the channel puts this player where it is not. Only this player's own browser says
@@ -206,7 +214,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
         const wait = goAt + GO_GAP - now();
         if (wait > 0) { cancelGo = later(sendGo, wait); return; }
         goAt = now();
-        link.send('go', { k: key, x: mine.x, y: mine.y, n: mine.n, r: mine.run ? 1 : 0 });
+        link.send('go', { k: key, x: mine.x, y: mine.y, n: mine.n, r: mine.run ? 1 : 0, s: room });
     }
 
     function tellAll() {
@@ -232,7 +240,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
     /** The link is ready (for the first time, or again after a break): say who and where this player is. */
     function arrive() {
         track();
-        link.send('hi', { k: key, x: mine.x, y: mine.y, n: mine.n });
+        link.send('hi', { k: key, x: mine.x, y: mine.y, n: mine.n, s: room });
     }
 
     // ---- what the link reports
@@ -291,7 +299,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             const known = players.get(k);
             if (o && latest.get(o.tag) > o.at && awayAt && !(known && known.n > awayAt)) continue;
             // the place they are in (a game from before there were two says nothing: the outpost)
-            const where = typeof best.meta.s === 'string' && /^[a-z]{1,16}$/.test(best.meta.s) ? best.meta.s : HOME;
+            const where = placeOf(best.meta.s) || HOME;
             // the creature walking with them (only a name of a design: what it is, js/ui/world.js checks)
             const pet = typeof best.meta.b === 'string' && /^[a-z0-9_-]{1,40}$/.test(best.meta.b) ? best.meta.b : null;
             // the hat on their head (only one there is: a sheet of that name must exist, js/ui/world.js)
@@ -310,12 +318,13 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
                 players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod, aura, drink, animal });
                 const heard = early.get(k);
                 early.delete(k);
-                if (heard) place(k, heard, heard.run);
+                if (heard) place(k, heard, heard.run, heard.where);
             } else {
                 p.name = name;
                 p.look = look;
                 p.awayAt = awayAt;
-                p.room = where;
+                // (a record written before the place they said with a later move: that move's place stands)
+                if (!(p.roomN > best.pos.n)) p.room = where;
                 p.pet = pet;
                 p.hat = hat;
                 p.rod = rod;
@@ -339,7 +348,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
                 if (!isMine(pos)) heal(pos.n);
                 return;
             }
-            const moved = place(payload.k, pos, event === 'go' && payload.r === 1);
+            const moved = place(payload.k, pos, event === 'go' && payload.r === 1, placeOf(payload.s));
             if (event === 'hi') answerSoon(payload.k);
             if (moved) onChange();
         } else if (event === 'all') {
@@ -372,7 +381,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
         } else if (event === 'chat') {
             const p = players.get(payload.k);
             const m = cleanChat(payload.m);
-            if (!p || !m || now() - (heardAt.get(payload.k) ?? -Infinity) < CHAT_GAP) return;
+            if (!p || !m || now() - (heardAt.get(payload.k) ?? -Infinity) < HEARD_GAP) return;
             heardAt.set(payload.k, now());
             onChat({ key: payload.k, name: p.name, here: p.room === room }, m);
         } else if (event === 'pa') {
@@ -529,7 +538,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             link.send('boss', beaten ? { k: key, w: 1 } : { k: key });
         },
         /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura, drink, animal }] */
-        get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
+        get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, roomN: _n, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** Everybody else online, wherever they are: [{ key, name, look, hat, room, afk }] */
         get everyone() { return [...players.values()].map((p) => ({ key: p.key, name: p.name, look: p.look, hat: p.hat, room: p.room ?? HOME, afk: p.awayAt > 0 && p.awayAt >= p.n })); },
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */

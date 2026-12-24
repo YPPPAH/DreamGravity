@@ -23,6 +23,10 @@ export function memoryDb(store) {
     /** Something kept for a player until they come (the Market's). */
     const owe = (db, user, row) => {
         db.owed.push({ id: (db.owed.at(-1)?.id || 0) + 1, user, coins: 0, cards: [], count: 1, listing: null, back: false, n: null, state: 'open', ...row });
+        // (as the trigger market_owed_forget: what a listing or a bid of a game started over brings is given to nobody)
+        const of = row.listing ?? row.bidOf;
+        if (of != null && (db.forgotten || []).some((f) => f.user === user && f.listing === of
+            && (f.bid == null || (row.what === 'outbid' && row.coins === f.bid) || (row.what === 'won' && row.paid === f.bid)))) db.owed.at(-1).state = 'given';
     };
     const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, deep: {}, deepPrizes: {}, firsts: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, mine: {}, ...(store.get() || {}) });
     const api = {
@@ -366,16 +370,21 @@ export function memoryDb(store) {
                 .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place, of]) => ({ day: d, board, place, of: of ?? null }))));
         },
         // the Deep's leaderboard (js/game/deep.js): one row a player, of the week it was last written in
-        // ({ week, name, stage, at })
+        // ({ week, name, stage, at }; `ever`: { stage, at } the deepest of any week)
         async deepSet(user, e) {
             const db = read();
-            db.deep[user] = { week: e.week, name: e.name, stage: e.stage, at: e.at };
+            db.deep[user] = { week: e.week, name: e.name, stage: e.stage, at: e.at, ever: e.ever?.stage ? { stage: e.ever.stage, at: e.ever.at } : db.deep[user]?.ever || null };
             store.set(db);
         },
-        // the first n rows of the week `week` ({ name, stage, at, me, k }), and where `user` stands
+        // the first n rows of the week `week` ({ name, stage, at, me, k }), and where `user` stands; `ever`: the same of all time
         async deepTop(user, n, week) {
-            const ranked = deepRanks(Object.entries(read().deep).filter(([, r]) => r.week === week && r.stage > 0).map(([u, r]) => ({ user: u, ...r })));
-            return { week, rows: ranked.slice(0, n).map(({ user: u, week: _w, ...r }) => ({ ...r, me: u === user })), mine: ranked.find((r) => r.user === user)?.k ?? null };
+            const all = Object.entries(read().deep);
+            const tab = (rows) => {
+                const ranked = deepRanks(rows);
+                return { rows: ranked.slice(0, n).map(({ user: u, ...r }) => ({ ...r, me: u === user })), mine: ranked.find((r) => r.user === user)?.k ?? null };
+            };
+            const ever = tab(all.filter(([, r]) => r.ever?.stage > 0).map(([u, r]) => ({ user: u, name: r.name, stage: r.ever.stage, at: r.ever.at })));
+            return { week, ...tab(all.filter(([, r]) => r.week === week && r.stage > 0).map(([u, { week: _w, ever: _e, ...r }]) => ({ user: u, ...r }))), ever };
         },
         // a week's first look decides the first three of the week before it was played; a player is told theirs
         // of the last five weeks ([{ week: the week won, place }]; the save keeps which it was paid)
@@ -411,6 +420,9 @@ export function memoryDb(store) {
             const db = read();
             if (!(db.owners || []).includes(user)) return null;
             db.switches ||= {};
+            // (as switch_admin: the Market on again, its listings get the time it was off)
+            const was = db.switches.market;
+            if (id === 'market' && !off && was?.off) for (const l of db.trade) if (l.state === 'open' && l.ends > was.at) l.ends += now - was.at;
             if (id) { db.switches[id] = { off: !!off, at: now }; store.set(db); }
             return Object.entries(db.switches).map(([sid, w]) => ({ id: sid, off: w.off, at: w.at }));
         },
@@ -448,6 +460,12 @@ export function memoryDb(store) {
             const db = read();
             const l = db.trade.find((x) => x.id === id && x.state === 'sold' && x.buyer === buyer);
             if (!l) return;
+            // (only while its seller has not been paid: once they were, the buy stands and the card is kept for its buyer)
+            if (!db.owed.some((o) => o.listing === l.id && o.what === 'sold' && o.state === 'open')) {
+                owe(db, buyer, { cards: [l.card], what: 'bought', item: l.card.id, n: l.card.n });
+                store.set(db);
+                return;
+            }
             Object.assign(l, { state: 'open', buyer: null, soldAt: null });
             own(db, l.card, l.seller);
             db.owed = db.owed.filter((o) => !(o.listing === l.id && o.state === 'open'));
@@ -482,16 +500,27 @@ export function memoryDb(store) {
         // a bid whose bidder's save could not be written: as if it was never made
         async tradeUnbid(id, user, amount) {
             const db = read();
-            const l = db.trade.find((x) => x.id === id && x.bidder === user && x.bid === amount && x.prev);
-            if (!l) return;
-            if (l.prev.bidder) db.owed = db.owed.filter((o) => !(o.bidOf === l.id && o.user === l.prev.bidder && o.coins === l.prev.bid && o.state === 'open'));
-            Object.assign(l, { bid: l.prev.bid, bidder: l.prev.bidder, bidderName: l.prev.bidderName, ends: l.prev.ends, bids: l.bids - 1, prev: null });
+            const l = db.trade.find((x) => x.id === id && x.state === 'open' && x.bidder === user && x.bid === amount && x.prev);
+            if (!l) {
+                // (outbid since: the bid's coins owed back to it, never paid, are not given either)
+                const o = db.owed.findLast((x) => x.bidOf === id && x.user === user && x.what === 'outbid' && x.coins === amount && x.state === 'open');
+                if (o) { db.owed = db.owed.filter((x) => x !== o); store.set(db); }
+                return;
+            }
+            // (the bid before, owed back to its bidder: once they took it, theirs is not the top bid again: the auction has none)
+            const back = l.prev.bidder && db.owed.findLast((o) => o.bidOf === l.id && o.user === l.prev.bidder && o.coins === l.prev.bid && o.state === 'open');
+            if (l.prev.bidder && !back) Object.assign(l, { bid: 0, bidder: null, bidderName: '', ends: l.prev.ends, bids: l.bids - 1, prev: null });
+            else {
+                if (back) db.owed = db.owed.filter((o) => o !== back);
+                Object.assign(l, { bid: l.prev.bid, bidder: l.prev.bidder, bidderName: l.prev.bidderName, ends: l.prev.ends, bids: l.bids - 1, prev: null });
+            }
             store.set(db);
         },
         // every listing whose time is up: an auction with a bid goes to its winner (the seller owed the bid), any
         // other back to its seller
         async marketSweep(now) {
             const db = read();
+            if (db.switches?.market?.off) return 0;           // (as market_sweep: the Market's time stands while it is off)
             let n = 0;
             for (const l of db.trade) {
                 if (l.state !== 'open' || l.ends > now) continue;
@@ -600,6 +629,31 @@ export function memoryDb(store) {
         async bazaarMine(user) {
             return read().orders.filter((o) => o.user === user && o.state === 'open')
                 .map((o) => ({ id: o.id, side: o.side, item: o.item, price: o.price, qty: o.qty, left: o.left, at: o.at }));
+        },
+        // (as the real ones: what a request whose save was not written took back, put up again)
+        async tradeUncancel(id, seller) {
+            const db = read();
+            const l = db.trade.find((x) => x.id === id && x.seller === seller && x.state === 'cancelled');
+            if (l) { l.state = 'open'; store.set(db); }
+        },
+        async bazaarUncancel(id, user) {
+            const db = read();
+            const o = db.orders.find((x) => x.id === id && x.user === user && x.state === 'cancelled');
+            if (o) { o.state = 'open'; store.set(db); }
+        },
+        // (as market_forget: a game started over leaves the Market. Its orders off the book; its listings stay up for
+        // others, and what they and the auctions it leads bring it is marked given as it comes)
+        async marketForget(user) {
+            const db = read();
+            for (const o of db.orders) if (o.user === user && o.state === 'open') o.state = 'cancelled';
+            db.forgotten = (db.forgotten || []).filter((f) => f.user !== user || !db.trade.some((l) => l.id === f.listing && l.state === 'open'));
+            for (const l of db.trade) {
+                if (l.state !== 'open') continue;
+                if (l.seller === user) db.forgotten.push({ user, listing: l.id, bid: null });
+                else if (l.auction && l.bidder === user) db.forgotten.push({ user, listing: l.id, bid: l.bid });
+            }
+            store.set(db);
+            return { ok: true };
         },
         // what happened, for the owner's stats page (as stats_add): { days: { day: { key: n } }, users: { day: { user: { key: n } } },
         // cards: { day: { 'mode.card': {...} } }, stages: { user: { stage: { tries, wonAt } } } }

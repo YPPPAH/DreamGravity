@@ -60,6 +60,6 @@ test('the order board: drawn at the level of the day\'s first Mining XP, kept wh
     assert.throws(() => applyOp(up, { type: 'orderFill', slot: 0, id: 'not-it' }, ctx), /orders have changed/);
     assert.equal(applyOp(up, { type: 'orderReroll', slot: 0, id: seen[0].id }, ctx).result.slot, 0);
     // the smelter and the cart take ids as words only
-    assert.throws(() => applyOp(up, { type: 'smelt', item: ['glass'] }, ctx), /no such thing/);
+    assert.throws(() => applyOp(up, { type: 'smelt', item: ['glass'] }, ctx), /no such thing|not allowed/);
     assert.throws(() => applyOp(up, { type: 'scrapSell', id: ['sand'] }, ctx), /only materials/);
 });

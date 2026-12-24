@@ -40,7 +40,7 @@ import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash,
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
 import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
@@ -154,9 +154,14 @@ function farmSides(s, fury = false, dishes = []) {
     return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
 
+/** The Farm's two sides as the server fights them at `now` (with Fury and the dishes running then; null: none). */
+export const farmSidesAt = (save, now = null) => farmSides(save, now != null && boostOn(save, 'fury', now), now != null ? FIGHT_DISHES.filter((id) => boostOn(save, id, now)) : []);
+/** Which of Fury and the fight dishes run at `now`, as text: the board plays its fights again when it changes. */
+export const farmBoostsAt = (save, now) => ['fury', ...FIGHT_DISHES].filter((id) => boostOn(save, id, now)).join(',');
+
 /** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
 export function farmPending(save, now = null) {
-    const sides = save.farm.on ? farmSides(save, now != null && boostOn(save, 'fury', now), now != null ? FIGHT_DISHES.filter((id) => boostOn(save, id, now)) : []) : null;
+    const sides = save.farm.on ? farmSidesAt(save, now) : null;
     if (!sides) return null;
     const seed = hashSeed(save.seed, 'farm', save.counters.farm);
     return { ms: fightMs(playOut({ seed, sides, policies: [autoAction, autoAction] }).events), doneMs: save.farm.creditMs };
@@ -284,6 +289,7 @@ function countsOf(save, op, now) {
     if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
     if (op.type === 'damTap') return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
     if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
+    if (op.type === 'dry') { const d = Object.hasOwn(T.fishing.river.shed.dry, op.wood) ? T.fishing.river.shed.dry[op.wood] : null; const n = op.n ?? 1; return d && Number.isInteger(n) && n >= 1 && n <= T.fishing.river.shed.most ? Array(n).fill(countOf(d.to)) : []; }
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
     if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card, o.m)] : []; }
@@ -313,6 +319,7 @@ function shakeRoll(save, op) {
 const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains' };
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 function sceneCheck(s, scene) {
+    if (typeof scene !== 'string') throw new Error('That is not open yet.');
     if (!featureOn(scene)) throw new Error('That is not open yet.');            // (switched off while it is built: js/data/features.js)
     if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
     if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
@@ -448,12 +455,13 @@ function forestPaid(s, wild, unit, op, ctx) {
     return out;
 }
 
-function forestXp(s, stage, wins, now) {
-    const b = buddyOf(s, awayUids(s));
-    if (!b) return 0;
+/** `who`: the creature ({ c, e, b }) that fought (a boss fight's: forest.fought); else the one brought to the Forest now. */
+function forestXp(s, stage, wins, now, who = null) {
+    const b = who || buddyOf(s, awayUids(s));
+    if (!b || !s.cards[b.c] || CARDS[s.cards[b.c].id].kind !== 'creature') return 0;
     const xp = boosted(farmXp(stage) * wins, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
     let got = 0;
-    for (const uid of [b.c, b.e, b.b]) if (uid) { const took = gainFarmXp(s.cards[uid], xp); if (uid === b.c) got = took; }
+    for (const uid of [b.c, b.e, b.b]) if (uid && s.cards[uid]) { const took = gainFarmXp(s.cards[uid], xp); if (uid === b.c) got = took; }
     return got;
 }
 
@@ -490,9 +498,15 @@ function settleEvent(s, now) {
 }
 
 /** The save's record of the event that is on (a new one when the last was another event). */
+/** A badge kept for good (js/game/sheet.js BADGES). */
+const keepBadge = (s, id) => { if (!(s.badges || []).includes(id)) s.badges = [...(s.badges || []), id]; };
+/** The badge an event gives the players who take part in it. */
+const EVENT_BADGES = { 'winter-2026': 'first-winter' };
+
 function eventRec(s, ev, now) {
     settleEvent(s, now);
     if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+    if (EVENT_BADGES[s.event.id]) keepBadge(s, EVENT_BADGES[s.event.id]);
     // (what was bought counts for one week: a new week, the shop's limits are whole again)
     if (s.event.week !== weekOf(now)) { s.event.week = weekOf(now); s.event.bought = {}; }
     return s.event;
@@ -564,6 +578,8 @@ export function applyOp(save, op, ctx = {}) {
     setMoveNow(ctx.now);                            // (the pet's bonus counts if it is fed at the move's time: js/game/event.js)
     let result;
     try { result = run(s, op, ctx) || {}; } finally { setMoveNow(null); }
+    // (a card the move took out of the save (fed, sold, dusted, given) leaves the loadouts it was in, too)
+    if (Array.isArray(s.loadouts)) s.loadouts = s.loadouts.map((l) => (Array.isArray(l) ? l.filter((uid) => s.cards[uid]) : l));
     // (a move that left the coins not a number (NaN), endless or below none went wrong: nothing of it stands)
     if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error('That move went wrong.');
     const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
@@ -593,11 +609,16 @@ const diceSeed = (s, op) => {
     return typeof x === 'number' && x >= 0 && x < 1 ? hashSeed(s.seed, 'dice', Math.floor(x * 2 ** 32)) : s.seed;
 };
 
+/** The fields that, when a move has them, name one thing by its id: text or nothing, never a list (['river'] finds
+ * GIFT_SPOTS.river as a key, but not `scene === 'river'` nor a Set's has). */
+const TEXT_KEYS = new Set(['scene', 'pack', 'recipe', 'item', 'pet', 'hat', 'tag', 'meal', 'bait', 'rod', 'dish', 'gem', 'drink', 'wood', 'find', 'card', 'water', 'kind']);
+
 function checkOp(op) {
     if (!op || typeof op !== 'object') throw new Error('That move is not allowed.');
     for (const [key, v] of Object.entries(op)) {
         if (typeof v === 'string' && BUILT_IN.has(v)) throw new Error('That move is not allowed.');
-        if ((key === 'uid' || key === 'target') && v != null && typeof v !== 'string') throw new Error('You do not have that card.');
+        if ((key === 'uid' || key === 'target' || key === 'copy') && v != null && typeof v !== 'string') throw new Error('You do not have that card.');
+        if (TEXT_KEYS.has(key) && v != null && typeof v !== 'string') throw new Error('That move is not allowed.');
     }
     for (const key of UID_LISTS[op.type] || []) {
         const list = op[key];
@@ -630,6 +651,7 @@ function run(s, op, ctx) {
             const pack = adventPack(s.seed, adventDate(today.year, day));
             const got = s.advent.year === today.year ? s.advent.got : {};
             s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
+            if (s.advent.days.length >= T.advent.days) keepBadge(s, 'advent');      // (kept: next December's doors start again)
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
         }
@@ -742,7 +764,7 @@ function run(s, op, ctx) {
             if (bait && --s.fishing.bait[bait] <= 0) { delete s.fishing.bait[bait]; s.fishing.use = null; }
             const no = s.fishing.casts;
             const run = water === 'river' && inRun(s, op.at, ctx.now);
-            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1, { water, run });
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1, { water, run, rod: s.fishing.rod, parts: s.river?.parts });
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.lastAuto = ctx.now;
@@ -782,6 +804,7 @@ function run(s, op, ctx) {
         // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
         // bait (`n` of a kind), and which bait the next casts use (null: none).
         case 'buyRod': {
+            if (op.water != null) waterCheck(s, op.water);             // (at the River's mill: only once the River is open)
             const rod = T.fishing.rods[op.rod];
             if (!rod || !isOpen(s, 'lake')) throw new Error('There is no such rod.');
             if (rod.built) throw new Error(`The ${rod.name} is not sold: it is built at the River's mill.`);
@@ -793,6 +816,7 @@ function run(s, op, ctx) {
             return { rod: op.rod, coins: rod.price };
         }
         case 'buyBait': {
+            if (op.water != null) waterCheck(s, op.water);
             const bait = Object.hasOwn(T.fishing.bait, op.bait) ? T.fishing.bait[op.bait] : null;
             const n = op.n ?? 1;
             if (!bait || !isOpen(s, 'lake') || bait.sold === false) throw new Error('There is no such bait.');
@@ -1119,72 +1143,74 @@ function run(s, op, ctx) {
             s.river.damAt = ctx.now;
             return { cards };
         }
-        // The drying shed (T.fishing.river.shed): a wood put on a free rack; taken off dry, one of the next wood up.
-        case 'shedPut': {
+        // The drying shed (T.fishing.river.shed): `n` lots of a wood dried at once into the next wood up, once the
+        // shed has been upgraded far enough for it.
+        case 'dry': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            const d = T.fishing.river.shed.dry[op.wood];
+            const S = T.fishing.river.shed;
+            const d = Object.hasOwn(S.dry, op.wood) ? S.dry[op.wood] : null;
             if (!d) throw new Error('That does not dry into anything.');
-            const rack = s.river.shed.findIndex((x) => !x);
-            if (rack < 0) throw new Error(s.river.shed.length > 1 ? 'Every rack is full.' : 'The rack is full.');
-            const u = shedUse(s, op.wood);
-            if (!u.ok) throw new Error(`It takes ${d.n} ${CARDS[op.wood].name}.`);
+            if (!shedKnows(s, op.wood)) throw new Error('The shed needs an upgrade for that.');
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > S.most) throw new Error(`From 1 to ${S.most} at one go.`);
+            const u = shedUse(s, op.wood, n);
+            if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[op.wood].name}.`);
             takeUse(s, u.use);
-            s.river.shed[rack] = { wood: op.wood, at: ctx.now };
-            return { rack };
+            const cards = mintIds(s, Array(n).fill(d.to), op.serials || null, ['shed-mint', s.river.dried], ctx.now);
+            s.river.dried += n;
+            return { cards };
         }
-        // One more rack at the drying shed, for its cards (T.fishing.river.shed.racks.more).
+        // An upgrade of the drying shed, for its cards (T.fishing.river.shed.ups): the next woods dry there.
         case 'rackAdd': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const nx = rackNext(s);
-            if (!nx) throw new Error('The shed has every rack it can hold.');
-            if (!nx.ok) throw new Error(`Another rack takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            if (!nx) throw new Error('The shed is upgraded all the way.');
+            if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(', ')}.`);
             takeUse(s, nx.use);
             s.river.rackUp += 1;
-            s.river.shed.push(null);
-            return { racks: s.river.shed.length };
+            return { up: s.river.rackUp };
         }
+        // What was left on a rack when drying stopped taking time (0.47.51): taken off, dry.
         case 'shedTake': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const r = Number.isInteger(op.rack) ? s.river.shed[op.rack] : null;
             if (!r) throw new Error('Nothing is drying there.');
-            if (ctx.now < dryAt(r)) throw new Error('It is not dry yet.');
             const cards = mintIds(s, [T.fishing.river.shed.dry[r.wood].to], op.serials || null, ['shed-mint', s.river.dried], ctx.now);
-            s.river.shed[op.rack] = null;
+            s.river.shed.splice(op.rack, 1);
             s.river.dried += 1;
             return { cards };
         }
-        // Cooking a dish at the campfire (T.fishing.river.cook): River fish and other cards put on a free pan; the
-        // dish (T.items) is taken off it when it is ready (cookTake).
+        // Cooking `n` of a dish at the campfire (T.fishing.river.cook) at once: River fish and other cards in, the
+        // dishes among the things to use (T.items); once the campfire has been upgraded far enough for it.
         case 'cook': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            if (!T.fishing.river.cook[op.dish]) throw new Error('There is no such dish.');
-            const st = cookState(s, op.dish);
-            if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((n) => `, ${n.need} ${CARDS[n.id].name}`).join('')}.`);
-            const pan = s.river.pans.findIndex((x) => !x);
-            if (pan < 0) throw new Error('Every pan is in use.');
+            if (!Object.hasOwn(T.fishing.river.cook, op.dish)) throw new Error('There is no such dish.');
+            if (!cookKnows(s, op.dish)) throw new Error('The campfire needs an upgrade for that.');
+            const n = op.n ?? 1;
+            if (!Number.isInteger(n) || n < 1 || n > T.fishing.river.cookMost) throw new Error(`From 1 to ${T.fishing.river.cookMost} at one go.`);
+            const st = cookState(s, op.dish, n);
+            if (!st.ok) throw new Error(`${T.items[op.dish].name} needs ${st.fish.need} ${st.fish.rarity} River fish${st.needs.map((x) => `, ${x.need} ${CARDS[x.id].name}`).join('')}.`);
             takeUse(s, st.use);
-            s.river.pans[pan] = { dish: op.dish, at: ctx.now };
-            return { dish: op.dish, pan, used: Object.values(st.use).reduce((a, n) => a + n, 0) };
+            s.items[op.dish] = (s.items[op.dish] || 0) + n;
+            return { dish: op.dish, n, used: Object.values(st.use).reduce((a, k) => a + k, 0) };
         }
-        // One more pan at the campfire, for its cards (T.fishing.river.pans.more).
+        // An upgrade of the campfire, for its cards (T.fishing.river.cookUps): the next dishes are cooked there.
         case 'panAdd': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const nx = panNext(s);
-            if (!nx) throw new Error('The campfire has every pan it can hold.');
-            if (!nx.ok) throw new Error(`Another pan takes ${nx.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(', ')}.`);
+            if (!nx) throw new Error('The campfire is upgraded all the way.');
+            if (!nx.ok) throw new Error(`The upgrade takes ${nx.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(', ')}.`);
             takeUse(s, nx.use);
             s.river.panUp += 1;
-            s.river.pans.push(null);
-            return { pans: s.river.pans.length };
+            return { up: s.river.panUp };
         }
-        // A dish taken off its pan once it is ready: one more of it among the things to use.
+        // What was left on a pan when cooking stopped taking time (0.47.51): taken off, ready.
         case 'cookTake': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
             const p = Number.isInteger(op.pan) ? s.river.pans[op.pan] : null;
             if (!p) throw new Error('Nothing is cooking there.');
-            if (ctx.now < cookedAt(p)) throw new Error('It is not ready yet.');
             s.items[p.dish] = (s.items[p.dish] || 0) + 1;
-            s.river.pans[op.pan] = null;
+            s.river.pans.splice(op.pan, 1);
             return { dish: p.dish };
         }
         case 'setBait': {
@@ -1347,7 +1373,7 @@ function run(s, op, ctx) {
                 // (a fight begun on Sunday and won after midnight counts for nothing: the Deep has started over)
                 pxp = winXp.hand(s.progress.cleared + 1);
                 if (b.week === weekKey(ctx.now) && b.stage === deepNow(s, b.week).cleared + 1) {
-                    s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now };
+                    s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now, ...(b.stage > s.deep.best ? { best: b.stage, bestAt: ctx.now } : {}) };
                     out.dust = deepDust(b.stage);
                     s.dust += out.dust;
                     out.firstClear = true;
@@ -1425,7 +1451,7 @@ function run(s, op, ctx) {
             const ev = eventAt(Number.isFinite(op.start) ? op.start : ctx.now);
             return {
                 pack: loot.pack, coins, cards: addCards(s, loot.cards, ctx.now),
-                player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now),
+                player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now, s.forest.fought),
                 flakes: ev && eventAt(ctx.now)?.id === ev.id ? addFlakes(s, ev, ev.boss, ctx.now) : 0,
             };
         }
@@ -1650,6 +1676,10 @@ function run(s, op, ctx) {
         case 'museumFirst': {
             const id = op.find;
             if (typeof id !== 'string' || !wingOf(id) || !museumHas(s, id)) throw new Error('The museum does not have that from you.');
+            // (paid once a player: a find given again after starting over is not the first again)
+            const firsts = s.museum.firsts || [];
+            if (firsts.includes(id)) return { find: id, coins: 0, dust: 0, again: true };
+            s.museum.firsts = [...firsts, id];
             const r = giftPay(s.museum.given.indexOf(id) + 1), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;     // (what that gift paid)
             const open = (s.letters || []).findIndex((l) => l.kind === 'museumFirst' && l.held);
             if (open < 0) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'museumFirst', finds: [id], n: 1, coins, dust, read: false, held: true }]);
@@ -2491,6 +2521,17 @@ function run(s, op, ctx) {
         case 'dropClaimed': {
             const n = s.letters.length;
             s.letters = s.letters.filter((l) => !l.claimed);
+            return { n: n - s.letters.length };
+        }
+        // the mailbox's Delete all: every letter but those still holding a prize (never lost so), or only those of
+        // `kinds` (the senders the mailbox's filter shows), and none written after `upTo` (come while it asked: unseen).
+        // @returns { n } letters gone
+        case 'dropLetters': {
+            const kinds = op.kinds ?? null, upTo = op.upTo ?? Infinity;
+            if (kinds !== null && !(Array.isArray(kinds) && kinds.length <= 20 && kinds.every((k) => typeof k === 'string'))) throw new Error('No such letters.');
+            if (typeof upTo !== 'number' || Number.isNaN(upTo)) throw new Error('No such letters.');
+            const n = s.letters.length;
+            s.letters = s.letters.filter((l) => l.held || l.at > upTo || (kinds && !kinds.includes(l.kind)));
             return { n: n - s.letters.length };
         }
         // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one

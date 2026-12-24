@@ -73,6 +73,7 @@ const RACK_X = [10, 26, 42, 58, 74, 90];
 const TRAY = [100, 156];
 const PILE = 8;                                 // the chips in a pile (then the next is begun)
 const PILES = 5;                                // the most piles in the tray (more chips: they grow taller)
+const TALLEST = 12;                              // the most chips in a pile (more: not drawn, the number under the tray says them; taller covers the table)
 const PILED = [500, ...[...RACK].reverse()];     // the chips in the tray, the biggest first (500s too: never bet at once)
 /**
  * The chips held, laid out: one in each groove while there are enough for it (from the smallest), and the
@@ -84,6 +85,17 @@ export function chipsLaid(n) {
     const tray = {};
     for (const v of PILED) { const k = Math.floor(n / v); tray[v] = k; n -= k * v; }
     return { grooves, tray };
+}
+/**
+ * The tray's piles, left to right, for the chips laid in it (`tray`: chipsLaid's): each pile its chips from the
+ * bottom, the biggest first, PILE to a pile (the first filled, then the next), in at most PILES piles; more chips
+ * than that, the piles grow taller, up to TALLEST (the rest, the smallest, are not drawn).
+ */
+export function trayPiles(tray) {
+    const all = PILED.flatMap((v) => Array(Math.min(tray[v] || 0, PILES * TALLEST)).fill(v)).slice(0, PILES * TALLEST);
+    const nPiles = Math.min(PILES, Math.ceil(all.length / PILE));
+    const tall = Math.min(TALLEST, Math.max(PILE, Math.ceil(all.length / Math.max(1, nPiles))));
+    return Array.from({ length: nPiles }, (_, i) => all.slice(i * tall, (i + 1) * tall));
 }
 /**
  * The player's rack of chips in front of a table: in each groove a chip of its value, there while the chips
@@ -110,12 +122,9 @@ export function chipRack(ui, onPick, held = () => 0) {
         const { grooves, tray: want } = chipsLaid(n);
         RACK.forEach((v, i) => { chips[i].hidden = !grooves.includes(v); btns[i].disabled = !on || n < v; });
         total.textContent = num(n);
-        // the piles: every chip in the tray, the biggest first, PILE to a pile (the first filled, then the next),
-        // in at most PILES piles (more chips than that: the piles grow taller)
-        const all = PILED.flatMap((v) => Array(want[v]).fill(v));
-        const nPiles = Math.min(PILES, Math.ceil(all.length / PILE));
-        const tall = Math.max(PILE, Math.ceil(all.length / Math.max(1, nPiles)));
-        const cols = Array.from({ length: nPiles }, (_, i) => all.slice(i * tall, (i + 1) * tall));
+        // the piles: the chips in the tray, the biggest first (trayPiles)
+        const cols = trayPiles(want);
+        const nPiles = cols.length;
         const room = TRAY[1] - TRAY[0] - 15;
         const step = nPiles > 1 ? Math.min(14, room / (nPiles - 1)) : 0;
         const x0 = (TRAY[0] + TRAY[1]) / 2 - (step * (nPiles - 1)) / 2;
@@ -816,15 +825,15 @@ export function flipScreen(ui) {
         onSync: () => { if (!flipping) draw(); } };
 }
 
-/** What the casino's places say, under their names. */
-export function casinoInfo(save) {
+/** What the casino's places say, under their names (`verified`: a confirmed email, which the free spin wants). */
+export function casinoInfo(save, verified = true) {
     const c = save.casino;
     const bet = (game) => ({ status: `Bet ${C()[game].bet[0]} to ${C()[game].bet[1]}` });
     return {
         casino: { status: 'Go in' },
         cashier: { status: `${num(c.chips)} chips` },
         ...Object.fromEntries(Object.keys(MACHINES).map((id) => [id, bet('slots')])),
-        wheel: { status: freeSpin(save, dateKey()) ? 'A free spin today' : `A spin: ${C().wheel.cost} chips` },
+        wheel: { status: verified && freeSpin(save, dateKey()) ? 'A free spin today' : `A spin: ${C().wheel.cost} chips` },
         ...Object.fromEntries(Object.keys(DEALERS).map((id) => [id, id.startsWith('shell') ? bet('shell')
             : c.flip ? { status: `Pot ${num(c.flip.pot)} on the table` } : bet('flip')])),
         stairs: { status: 'Up to the tables' },

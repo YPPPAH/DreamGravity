@@ -34,6 +34,7 @@ from world import wood_pic
 import lamps
 import xmas
 import river_props as rp
+import riverups as ru
 import fisherhut
 import rodbench
 
@@ -70,6 +71,8 @@ CAMPFIRE_AT = (518, 334)                # (the first clearing)
 HUT_AT = (542, 660)                     # (the second)
 HERON = (272, 380)                      # where the heron's feet are, in the shallows by the west bank
 SHED_AT = (474, 70)                     # the woodcutter's corner, where the north path ends (the third clearing): the drying shed
+FIREUP_AT = (490, 342)                  # the campfire's upgrades: a cook's crate on its west side (js/ui/riverups.js)
+SHEDUP_AT = (442, 96)                   # the drying shed's: a sawhorse on its west side, where the clearing opens
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
 RIVERLOG_AT = (204, 386)                # by the road to the stepping stones, on its north side
 FISHBOARD_AT = (124, 388)               # the fishing leaderboard (the Lake's own board): across the path from the fish log
@@ -157,6 +160,9 @@ PLACES = (
     ('campfire', 'Campfire', 'campfire', CAMPFIRE_AT, (CAMPFIRE_AT[0] + 12, CAMPFIRE_AT[1] + 32), 'up'),
     ('dam', 'Beaver dam', 'dam', DAM_AT, (DAM_AT[0] + 32, DAM_AT[1] + 38), 'up'),
     ('shed', 'Drying shed', 'shed', SHED_AT, (SHED_AT[0] + 24, SHED_AT[1] + 52), 'up'),
+    # beside each, where it is upgraded (a small menu, no window)
+    ('fireup', 'Campfire upgrade', 'fireup', FIREUP_AT, (FIREUP_AT[0] + 11, FIREUP_AT[1] + 26), 'up'),
+    ('shedup', 'Shed upgrade', 'shedup', SHEDUP_AT, (SHEDUP_AT[0] + 13, SHEDUP_AT[1] + 26), 'up'),
 )
 
 
@@ -174,7 +180,7 @@ def stone_spots():
 
 
 # what stands in the woods, room kept round it (top left, size): no tree's foot below it hides it, none behind it
-WOODS_THINGS = ((SHED_AT, (58 + 26, 44)), (CAMPFIRE_AT, (24, 24)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
+WOODS_THINGS = ((SHED_AT, (58 + 26, 44)), (CAMPFIRE_AT, (24, 24)), (FIREUP_AT, (22, 20)), (SHEDUP_AT, (26, 20)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
 
 
 def clearings():
@@ -762,7 +768,8 @@ def scene(snow, ground, way=frozenset()):
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
     draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
             'riverlog': lambda: fishlog(snow), 'fishboard': lambda: fishboard(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'workshop': lambda: rp.workshop(snow), 'hut': lambda: rp.hut(snow),
-            'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow), 'shed': lambda: rp.shed(snow)}
+            'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow), 'shed': lambda: rp.shed(snow),
+            'fireup': lambda: ru.cook_crate(snow), 'shedup': lambda: ru.sawhorse(snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
@@ -1193,25 +1200,51 @@ def _trail():
 
 
 _WOOD = []
+_DIGS = []                              # where a Treasure Map may mark the woods (the River's own numbers): set by build first
+
+
+def woods_rim(x, y, im):
+    """Whether a tree of the wood (its foot at (x, y) of the wide picture) may stand on the River's own land: on the
+    woods' east side, past their last trees, so the woods and the wood round them meet with no strip of bare floor
+    between. Clear of the clearings, the paths and the Treasure Map's spots, as the woods' own trees are."""
+    xi, yi = x - OX, y - OY
+    if xi < W - 26 or not is_east(xi - 30, yi):
+        return False
+    box = (xi - im.w // 2, yi - im.h + 1, xi + im.w // 2, yi)
+    keep = clearings() | stroke(WOOD_PATH, 12) | stroke(WOOD_PATH2, 12) | stroke(WOOD_PATH3, 12)
+    if any((bx, by) in keep for bx in range(box[0], box[2] + 1, 4) for by in range(box[1], box[3] + 1, 4)):
+        return False
+    return not any(box[0] - 14 < dx < box[2] + 14 and box[1] - 10 < dy < box[3] + 16 for dx, dy in _DIGS)
 
 
 def wood():
     """The wood round the River: [(name, (x, y) its foot)], in the wide picture (made once). Every one is a prop."""
     if _WOOD:
         return _WOOD
+    if not _DIGS:
+        sys.exit('river: the Treasure Map spots must be known before the wood is planted')
     kept = _kept()
+    # the woods' own trees and bushes, so the wood's trees on their rim do not stand in them
+    stood = []
+    for tx, ty, kind in woods_trees():
+        im = tree(kind, False)
+        stood.append((tx + OX, ty + OY, im.w, im.h, woodland.trunk('tree', im.h)))
+    for bx, by, seed in woods_bushes():
+        im = bush(seed)
+        stood.append((bx + OX, by + OY, im.w, im.h, 0))
 
     def off(x, y, name, im):
         if any((x + dx, y + dy) in kept for dx, dy in ((0, 0), (-12, 0), (12, 0), (0, -8), (0, 9), (-9, 6), (9, 6), (-9, -6), (9, -6))):
-            return True
+            return not woods_rim(x, y, im)
         if river_at(x, y) < 14 + im.w / 2:                                  # (the river runs on, clear, off both ends)
             return True
         if abs(x - 122 - OX) < (18 if DEPTH(x, y) > 0 else 13) and y > 780 + OY:     # (the path goes out between them)
             return True
-        if woodland.trunk(name, im.h) and any((x, y - k) in kept for k in (im.h // 2, im.h * 3 // 4)) and y > 40 + OY:
-            return True                                                    # (no crown over the land, hiding who walks there)
+        if woodland.trunk(name, im.h) and any((x, y - k) in kept for k in (im.h // 2, im.h * 3 // 4)) and y > 40 + OY \
+                and not woods_rim(x, y, im):
+            return True                                                    # (no crown over the land, hiding who walks there; but in the woods)
         return False
-    _WOOD.extend(woodland.plant(WW, WH, DEPTH, off, [], close=lambda x, y: is_east(x - OX - 20, y - OY)))      # (east: the woods go on)
+    _WOOD.extend(woodland.plant(WW, WH, DEPTH, off, [], stood, close=lambda x, y: is_east(x - OX - 20, y - OY)))      # (east: the woods go on)
     return _WOOD
 
 
@@ -1328,7 +1361,7 @@ def build(root, sheets):
             if (x, y) not in wet and (ground.p[y][x] != tile.p[y % 32][x % 32] or front.p[y][x][3]):
                 sys.exit(f'river: something reaches the edge of the world at ({x}, {y})')
         season_rows = walk_rows(places, props)
-        wide = wide_rows(places, props)
+        walk_props = list(props)
         if snow:                                    # (Christmas lights: after the shadows and the walking, in nobody's way)
             props += xmas.eaves(places, {'mill': [(13, 67, 27)], 'workshop': [(2, 37, 7)], 'otters': [(3, 35, 20)], 'hut': [(3, 41, 23)], 'shed': [(2, 47, 16)]})
         if rows is not None and season_rows != rows:
@@ -1337,6 +1370,8 @@ def build(root, sheets):
         seen = check_layout(rows, places, front)                # (the River's own checks, in its own numbers)
         if not snow:
             things_old = list(places.values()) + list(props)
+            _DIGS[:] = dig_spots(rows, seen, things_old)     # (before the wood is planted: none of it stands over them)
+        wide = wide_rows(places, walk_props)
         if wide_walk is not None and wide != wide_walk:
             sys.exit('river: the two seasons must leave the same ground to walk on (in the wide picture)')
         wide_walk = wide

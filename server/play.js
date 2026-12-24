@@ -39,12 +39,16 @@
 //                              (not those whose answer they deleted)
 //   feedbackDrop(user, id)  -> whether the player's answered message `id` was there: its answer leaves their mailbox
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
+//   tradeUncancel(id, seller), bazaarUncancel(id, user) -> a listing or order taken back in a request whose save was not
+//                              written, put up again (undoMore)
+//   marketForget(user)      -> starting over: the player's orders off the book, and what their listings and bids bring
+//                              later marked given as it comes (market_forget); null when that failed
 import { T } from '../js/data/tuning.js';
 import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
-import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } from '../js/game/forest.js';
+import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit, buddyOf } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
@@ -102,6 +106,7 @@ const MOVES = {
     useItem: ['item', 'uid'],
     readLetters: [],
     dropClaimed: [],
+    dropLetters: ['kinds', 'upTo'],
     claimLetter: ['at', 'kind', 'board'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm', 'at'],
@@ -113,8 +118,8 @@ const MOVES = {
     fishAuto: [],
     fishAutoOn: ['water'],
     sellFish: ['id'],
-    buyRod: ['rod'],
-    buyBait: ['bait', 'n'],
+    buyRod: ['rod', 'water'],
+    buyBait: ['bait', 'n', 'water'],
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
     mineHit: ['hits', 'blast', 'day'],
@@ -139,16 +144,16 @@ const MOVES = {
     riverDig: ['spot'],
     hutGive: [],
     hutTake: [],
-    shedPut: ['wood'],
+    dry: ['wood', 'n'],
     shedTake: ['rack'],
     rackAdd: [],
     damTap: [],
-    cook: ['dish'],
+    cook: ['dish', 'n'],
     cookTake: ['pan'],
     panAdd: [],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
-    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake'];
+    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry'];
 const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
@@ -231,8 +236,12 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     let listedNow = [];                  // (the Market's listings made in this request, until its save is written)
     let boughtNow = [];                  // (and the ones bought: put up again if it never is)
     let bidNow = [];                     // (and the bids made: undone if it never is)
+    let placedNow = [];                  // (the Bazaar orders put on the book: taken off again if it never is)
+    let cancelledNow = [];               // (and the listings and orders taken back: put up again if it never is: undoMore)
+    const begun = clock();               // (when the request began: it makes no moves past MOVES_MS, well inside its lock)
     // (A Bazaar trade is not undone so: the save is locked for this request, and is only not written when the
-    // database fails right after the trade. Then the player keeps what they paid with, and gets what they bought.)
+    // database fails right after the trade. Then the player keeps what they paid with, and gets what they bought.
+    // What waits on the book is taken off again, though: placedNow. And no request outlives its lock by its moves: MOVES_MS.)
     if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: 'Too many moves at once.' } };
     const mail = { n: 0 };               // (the mailbox's moves in this request: mailTooMany)
     // Only looking at what all players share (the page asks so every half minute or minute, on every map): answered
@@ -345,6 +354,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         for (const raw of ops) {
             const numbered = typeof raw?.page === 'string' && raw.page.length >= 4 && raw.page.length <= 24 && Number.isSafeInteger(raw.seq) && raw.seq >= 0;
             if (numbered && raw.seq <= doneOf(raw.page)) { results.push({ result: {}, again: true }); continue; }
+            // (a request that went on too long stops here: its save is written while its lock surely holds. Its first
+            // move is always made: a slow database alone does not stop all play)
+            if (results.length && clock() - begun > MOVES_MS) { results.push({ error: TOO_LONG }); break; }
             // starting over is the one move that is not in the rules: the save is simply made anew.
             // Cards the old game held stay in the ledger under the player's name; they are gone from play.
             // The player stays who they were: a chosen name and cloak go over to the new game, and what the old
@@ -354,8 +366,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 // the book with nothing given back)
                 // (all the auctions it leads, however many are up: not only the newest the Market shows)
                 const leads = await quiet(() => db.tradeLeading(user));
-                for (const o of (await quiet(() => db.bazaarMine(user))) || []) await quiet(() => db.bazaarCancel(o.id, user));
-                save = startOver(save, newSave(seed(), now), leads || []);
+                // (market_forget: every order off the book, and what its listings and bids bring later marked given as it
+                // comes, however many: the save's own list, trade.dead, keeps only the newest. Not there yet: the orders
+                // one by one, as before)
+                const forgot = await quiet(() => db.marketForget(user));
+                if (!forgot) for (const o of (await quiet(() => db.bazaarMine(user))) || []) await quiet(() => db.bazaarCancel(o.id, user));
+                // (the finds this player is first for in the Hall of Firsts: their prize is not paid to the new game again)
+                const firsts = ((await quiet(() => db.museumFirsts())) || []).filter((r) => r.user === user).map((r) => r.find);
+                save = startOver(save, newSave(seed(), now), leads || [], firsts);
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: {} });
                 continue;
@@ -382,7 +400,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             const op = clean(raw);
             if (!op) { results.push({ error: 'That move is not allowed.' }); break; }
             // (what this move did at the Market, undone if the move itself then fails: the save goes on without it)
-            const marks = [listedNow.length, boughtNow.length, bidNow.length];
+            const marks = [listedNow.length, boughtNow.length, bidNow.length, placedNow.length, cancelledNow.length];
             // the casino's luck is this server's own, never the save's (whose seed the page knows)
             if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
             // (and the dice of packs, upgrades, the grindstone and the furnace: the save's seed is known to its page)
@@ -408,13 +426,13 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (op.type === 'shake') {
                     if (typeof op.scene !== 'string' || typeof op.kind !== 'string' || !Number.isInteger(op.slot) || !Number.isInteger(op.gen)) throw new Error('There is nothing to shake there.');
                     applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-                    await quiet(() => db.seen(user, now));
+                    if (verified) await quiet(() => db.seen(user, now));
                     if (!(await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now)))) throw new Error('Someone got to it first.');
                     op.taken = true;
                 }
                 // the mine: the hits counted on the shared rock first (at a swing's pace, on cells beside floor), then
                 // the cells this player hit that have given way (theirs, or anybody's hit): the move takes their finds
-                if ((op.type === 'mineHit' || op.type === 'minePut') && mineTooMany(mail, 'moves')) throw new Error(TOO_MANY);
+                if ((op.type === 'mineHit' || op.type === 'minePut') && mineTooMany(mail, 'mineMoves')) throw new Error(TOO_MANY);
                 if (op.type === 'mineHit') await mineDig(save, user, op, db, now, ctx);
                 // supplies put down in the mine are everybody's: on reached floor, one a cell (the first to put one there)
                 if (op.type === 'minePut') await minePutDo(save, user, op, db, ctx);
@@ -438,6 +456,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (op.type === 'tradeCancel') {
                     applyOp(save, op, ctx);
                     if (!(await market(() => db.tradeCancel(op.id, user)))) throw new Error('That card was just bought, or its time is up: it comes back by itself.');
+                    cancelledNow.push({ id: op.id });
                     op.back = true;
                 }
                 if (op.type === 'tradeBuy') {
@@ -475,12 +494,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     applyOp(save, op, ctx);
                     const r = await market(() => db.bazaarTrade({ user, name: profileOf(save).name, item: op.item, side: op.side, price: op.price,
                         qty: op.qty, rest: true, now }));
+                    if (r.id != null) placedNow.push(r.id);
                     op.placed = { id: r.id, fills: r.fills, left: r.left };
                 }
                 if (op.type === 'bazaarCancel') {
                     applyOp(save, op, ctx);
                     const back = await market(() => db.bazaarCancel(op.id, user));
                     if (!back) throw new Error('That order was filled, or is gone.');
+                    cancelledNow.push({ id: op.id, bazaar: true });
                     op.back = back;
                 }
                 if (MINTS.includes(op.type)) {
@@ -510,6 +531,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 for (const id of listedNow.splice(marks[0])) await quiet(() => db.tradeCancel(id, user));
                 for (const id of boughtNow.splice(marks[1])) await quiet(() => db.tradeUnbuy(id, user));
                 for (const b of bidNow.splice(marks[2])) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
+                await undoMore(db, user, placedNow.splice(marks[3]), cancelledNow.splice(marks[4]));
                 results.push({ error: refusal(e) });
                 break;
             }
@@ -520,6 +542,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         listedNow = [];
         boughtNow = [];
         bidNow = [];
+        placedNow = [];
+        cancelledNow = [];
         // What others see of this player, updated once the save is written: the player need not wait for it
         // (`defer`: the real server finishes it after the answer has gone).
         const stats = dayStats(save, ctx.dateKey), ever = everStats(save);
@@ -556,6 +580,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));
         for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
         for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
+        await undoMore(db, user, placedNow, cancelledNow);
         await db.unlock(user, now);           // (only the lock this request took: another may hold it by now)
         await quiet(() => db.statsAdd(user, dateKeyOf(now), { all: { error: 1 }, me: {}, cards: {}, stages: [] }));
         throw e;
@@ -603,7 +628,10 @@ const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 
  */
 async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) {
     if (MAIL_OPS.has(raw.type) && mailTooMany(user, raw.type, now, mail)) return { error: TOO_MANY };
-    if (raw.type === 'mineLook' && mineTooMany(mail, 'looks')) return { error: TOO_MANY };
+    if (raw.type === 'mineLook' && mineTooMany(mail, 'mineLooks')) return { error: TOO_MANY };
+    // (the page asks a few at a time; past LOOK_MOST in one request, or a second message, nothing is asked of the database)
+    mail.looks = (mail.looks || 0) + 1;
+    if (mail.looks > LOOK_MOST || (raw.type === 'feedbackSend' && (mail.sent = (mail.sent || 0) + 1) > 1)) return { error: TOO_MANY };
     switch (raw.type) {
         case 'boardLook': {                 // (the fishing leaderboard)
             const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
@@ -632,7 +660,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: 'The Hall of Firsts cannot be read now. Try again later.' };
         }
         case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)
-            await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online)
+            if (verified) await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online. A guest, made by anybody as often as they like, is not counted)
             const finds = await quiet(() => db.findsSince(now - FIND_MS));
             return { result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } };
         }
@@ -672,7 +700,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
         }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
-        case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene) };
+        case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene, verified) };
         case 'mineLook': { const m = await db.mineLook(mineKey(dateKey)); return { result: { day: dateKey, cells: m.hits, things: m.things } }; }      // (the mine: everybody's hits on today's rock, and what is put down in it)
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
@@ -680,7 +708,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
 
 // (the mine's moves each cost the database a few calls, a look sends the whole day's rock back: the page sends one hit
 // move, one put and one look at a time. More in one request are refused.)
-const MINE_PER_REQUEST = { looks: 2, moves: 4 };
+const MINE_PER_REQUEST = { mineLooks: 2, mineMoves: 4 };
 /** Whether one more mine look or move (`what`) in this request is too many (if not, it is counted). */
 function mineTooMany(count, what) {
     count[what] = (count[what] || 0) + 1;
@@ -850,7 +878,11 @@ async function forestJoin(save, user, bossId, db, now) {
         if (st.beaten) throw new Error('The boss was beaten already.');
         // (the save keeps which boss was joined: if the player is away when the fight is won, payBoss pays them)
         if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) { save.forest.joined = boss.id; return; }
-        if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) { save.forest.joined = boss.id; return; }
+        if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) {
+            save.forest.joined = boss.id;
+            save.forest.fought = buddyOf(save, awayUids(save));        // (the creature that fights takes the boss's XP: forestClaim)
+            return;
+        }
     }
     throw new Error('The fight is starting without you. Try the next one.');
 }
@@ -917,8 +949,8 @@ async function shakeRespawn(db, now) {
  * The player asking is online.
  */
 /** Where the sparkles stand: of the map `scene` only when one is asked for (the page asks for its own), every map's else. */
-async function shakeLook(user, db, now, scene = null) {
-    await quiet(() => db.seen(user, now));
+async function shakeLook(user, db, now, scene = null, verified = false) {
+    if (verified) await quiet(() => db.seen(user, now));
     const online = Math.max(1, (await quiet(() => db.onlineSince(now - T.forage.onlineMs))) || 1);
     const respawnMs = respawnFor(online);
     const taken = await db.shakeSpots();
@@ -950,4 +982,23 @@ async function quiet(call) {
 }
 
 export const LOCK_MS = 15000;
+
+// ---- a request's time. Its lock runs out after LOCK_MS: another request may then take the save, and the slow one's
+// write is refused (save_write), its Market steps undone after the other side may have acted on them. So no move is
+// begun past MOVES_MS: the rest are refused (TOO_LONG), and the save is written while the lock surely holds.
+// (A normal request takes well under a second.)
+export const MOVES_MS = LOCK_MS / 2;
+const TOO_LONG = 'That took too long: the rest of your moves were not made. Try again.';
+let clock = () => performance.now();
+/** For the tests: the clock a request's time is read by (none: the real one). */
+export const setClock = (f) => { clock = f || (() => performance.now()); };
+const LOOK_MOST = 12;                    // (looks answered in one request: the page sends a handful at most)
+
+/** What a request did at the Bazaar and the Market's cancels, undone when its save is not written (or the move failed
+ * after them): its orders taken off the book (what was filled at once stands), the listings and orders it took back
+ * put up again (nobody can have touched a cancelled one). */
+async function undoMore(db, user, placed, cancelled) {
+    for (const id of placed) await quiet(() => db.bazaarCancel(id, user));
+    for (const c of cancelled) await quiet(() => (c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user)));
+}
 export { T };

@@ -35,6 +35,7 @@ import { createPurse } from './purse.js';
 import { createXps } from './xps.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
+import { isRiverUp, riverUpMenu } from './riverups.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
@@ -369,6 +370,7 @@ function start(save, backend) {
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at, true); }      // (fishing is done on the pier, not in a menu; at the spot walked to, the float out at once)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
+            else if (isRiverUp(id) && sceneId === 'river') { firstVisit(id); riverUpMenu(ui, id); }     // (the campfire's and the shed's upgrades: a small menu)
             else if (CLOTHES_ROOMS.includes(sceneId) && clothes.visit(id)) { if (!isStand(id) || hasNote(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
             else if (PETSHOP_ROOMS.includes(sceneId) && petShop.visit(id)) { if (!isPetThing(id) || hasNote(id)) firstVisit(id); }    // (the pet shop: the same)
             else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id) || hasNote(id)) firstVisit(id); }    // (the blacksmith: the same)
@@ -430,9 +432,14 @@ function start(save, backend) {
         // (the mine's hits waiting go first: their finds were told already)
         mine.flush().catch(() => {}).then(() => store.sync()).catch(() => {}).finally(() => location.reload());       // (where the player stood is kept on the way out: pagehide)
     }, 15 * 1000);
-    /** Goes to another place: the world is drawn anew, and the others are told where this player now is. */
+    /**
+     * Goes to another place: the world is drawn anew, and the others are told where this player now is.
+     * Not while a fight in the Cave or the Deep is played: its panel is drawn on this world, and would go with it.
+     * @returns whether the player went (or was there already)
+     */
     function travel(id) {
-        if (!SCENES[id]) return;
+        if (!SCENES[id]) return false;
+        if (id !== sceneId && cave.fighting) { ui.toast('Finish the fight first.'); return false; }
         if (id !== sceneId) {
             const old = world;
             const from = sceneId;
@@ -470,6 +477,7 @@ function start(save, backend) {
         }
         closePlace();
         if (!shown) render();
+        return true;
     }
 
     // ---- the other players. They are only ever drawn: nothing they send touches this game (js/ui/lobby.js).
@@ -708,9 +716,11 @@ function start(save, backend) {
     /** Brings the world in step with the game: name plates, the hint, the training ring, and whether it listens. */
     /** A place opened for the first time: its sparkle goes (only places that stand somewhere have one). */
     function firstVisit(id) {
-        // (one table of a game seen is all of them seen: the casino's twin tables share one screen)
+        // (one table of a game seen is all of them seen: the casino's twin tables share one screen; only in the same
+        //  room: the Lake's shop and the River's Mill share one too, and each is new in its own place)
         const screen = PLACES[id]?.screen;
-        const ids = screen ? Object.keys(PLACES).filter((k) => PLACES[k].screen === screen) : [id];
+        const rooms = Object.values(SCENES).filter((sc) => sc.places[id]);
+        const ids = screen ? Object.keys(PLACES).filter((k) => k === id || (PLACES[k].screen === screen && rooms.some((sc) => sc.places[k]))) : [id];
         for (const k of ids) {
             // (a save whose list is full keeps no more: asking again would only draw the page again, and ask again)
             if (store.save.seen.includes(k) || store.save.seen.length >= T.seenMax || !Object.values(SCENES).some((sc) => sc.places[k])) continue;
@@ -720,7 +730,7 @@ function start(save, backend) {
 
     /** How each place stands (js/ui/places.js), and a place that is open but never opened yet sparkles over whatever it would show. */
     function placesNow() {
-        const info = worldInfo(store.save);
+        const info = worldInfo(store.save, { verified: !!ui.cloud?.user()?.verified });
         for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
             if (!p.soon && sceneId !== 'cave' && sceneId !== 'deep' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id) && !isJewelThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
@@ -814,13 +824,21 @@ function start(save, backend) {
         }
     }
 
+    /** Whether a place's menu may be open, whatever the address says: as walking to it would (onVisit). */
+    function routeOpen(id) {
+        if (!isOpen(store.save, id) || !featureOn(id) || offSwitch(id)) return false;
+        const rooms = Object.keys(SCENES).filter((sc) => SCENES[sc].places[id]);
+        return !rooms.length || rooms.some((sc) => sceneOpen(store.save, sc) && !offSwitch(sc));
+    }
+
     function render(fresh = null) {
         header();                             // (the top bar's coins are chips inside the casino)
         if (pressed && shown) { later = true; fresh?.unmount?.(); return; }      // (a press held on the menu: drawn when it is let go)
         later = false;
         pending++;                                     // (a redraw waiting for its pictures is out of date now)
         // (a place the player's level has not opened has no menu yet, whatever the address says: back to the world)
-        if (PLACES[ui.route[0]] && !isOpen(store.save, ui.route[0])) history.replaceState(null, '', '#/');
+        // (nor one switched off, or standing only where this game may not be yet: the River before its fishing level)
+        if (PLACES[ui.route[0]] && !routeOpen(ui.route[0])) history.replaceState(null, '', '#/');
         const same = drawn === location.hash;
         drawn = location.hash;
         // (a screen that keeps itself up to date, still the one open, updates where it is: what moves on it goes on moving)
@@ -1086,6 +1104,8 @@ function start(save, backend) {
     setInterval(tripsNote, 5000);
     /** The owner switched something off (js/data/features.js): a player in it is sent out, a menu of it closes. */
     function shutOut() {
+        // (in a fight in the Deep: sent out once it is over, the fight's panel going with the world otherwise)
+        if (cave.fighting) { setTimeout(shutOut, 2000); return; }
         const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains' };
         const w = offSwitch(sceneId) || offSwitch(roomOf[sceneId] || sceneId);
         if (w && sceneId !== HOME) {

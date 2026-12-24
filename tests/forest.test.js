@@ -164,12 +164,12 @@ test('a version 12 save: brought nobody to the Forest yet', () => {
     delete v12.counters.forest;
     const up = migrate(JSON.stringify(v12));
     assert.equal(up.v, SAVE_VERSION);
-    assert.deepEqual([up.forest, up.counters.forest], [{ buddy: null, claimed: [], joined: null, grassAt: 0 }, 0]);
+    assert.deepEqual([up.forest, up.counters.forest], [{ buddy: null, claimed: [], joined: null, grassAt: 0, fought: null }, 0]);
     const odd = structuredClone(up);
     odd.forest = { buddy: 'nope#1', claimed: ['12.0', 'x', 5], joined: 'zz', grassAt: -5 };
     odd.counters.forest = -3;
     const fixed = validate(odd);
-    assert.deepEqual([fixed.forest, fixed.counters.forest], [{ buddy: null, claimed: ['12.0'], joined: null, grassAt: 0 }, 0]);
+    assert.deepEqual([fixed.forest, fixed.counters.forest], [{ buddy: null, claimed: ['12.0'], joined: null, grassAt: 0, fought: null }, 0]);
 });
 
 test('the boss: out for half an hour, the next 40 minutes after it went, sooner for every Forest win', () => {

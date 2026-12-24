@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { FAMILY_OF } from '../js/data/families.js';
-import { weekKey, weekEnds, weekFamily, deepEnemies, deepInfo, deepDust, deepRanks } from '../js/game/deep.js';
+import { weekKey, weekEnds, weekFamily, deepEnemies, deepInfo, deepDust, deepRanks, deepRow } from '../js/game/deep.js';
 import { prizeFor, packRank } from '../js/game/prizes.js';
-import { newSave } from '../js/game/save.js';
+import { newSave, migrate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { wildUnit } from '../js/game/cards.js';
 import { playerXpFor } from '../js/game/player.js';
@@ -70,6 +70,10 @@ test('the Deep: opens at its level; a stage won counts for the week, gives Stard
     let r = win(s, MON + 2000);
     assert.equal(r.result.won, true);
     assert.deepEqual([r.save.deep.week, r.save.deep.cleared, r.save.deep.at, r.save.dust - dust], ['2026-12-21', 1, MON + 2000, T.deep.dust]);
+    assert.deepEqual([r.save.deep.best, r.save.deep.bestAt], [1, MON + 2000], 'the deepest ever, too');
+    // the next week's stage 1 is no deeper: the deepest ever stays as it was
+    const w2 = win(applyOp(r.save, { type: 'startBattle', mode: 'deep' }, ctxAt(MON + 7 * DAY)).save, MON + 7 * DAY + 500).save;
+    assert.deepEqual([w2.deep.week, w2.deep.cleared, w2.deep.best, w2.deep.bestAt], ['2026-12-28', 1, 1, MON + 2000]);
     s = applyOp(r.save, { type: 'startBattle', mode: 'deep' }, ctxAt(MON + 3000)).save;
     assert.equal(s.battle.stage, 2);
     s = applyOp(s, { type: 'leaveBattle' }, ctxAt(MON + 3000)).save;
@@ -121,6 +125,32 @@ test('the leaderboard: confirmed players of the week, deepest first; the next we
     assert.equal(again.body.save.letters.filter((l) => l.kind === 'deepWon').length, 1, 'paid once');
     const cy = await send('cy', [], MON + 8 * DAY);
     assert.equal(cy.body.save.letters.find((l) => l.kind === 'deepWon')?.place, 3);
+    // all time: last week's deepest stays when the week starts over; a week deeper than ever moves a player up
+    const fresh = (await send('ana', [{ type: 'deepLook' }], MON + 8 * DAY + 1000)).body.results[0].result;
+    assert.deepEqual([fresh.rows, fresh.mine], [[], null], 'the new week starts empty');
+    assert.deepEqual(fresh.ever.rows.map((x) => [x.stage, x.k, x.me]), [[7, 1, false], [4, 2, true], [2, 3, false]]);
+    assert.equal(fresh.ever.mine, 2);
+    const v = structuredClone(store.get());
+    v.saves.cy.data.deep = { ...v.saves.cy.data.deep, week: '2026-12-28', cleared: 5, at: MON + 8 * DAY + 5, boardWeek: '' };
+    store.set(v);
+    await send('cy', [], MON + 8 * DAY + 2000);
+    const later = (await send('cy', [{ type: 'deepLook' }], MON + 8 * DAY + 3000)).body.results[0].result;
+    assert.deepEqual(later.rows.map((x) => [x.stage, x.me]), [[5, true]]);
+    assert.deepEqual(later.ever.rows.map((x) => [x.stage, x.me]), [[7, false], [5, true], [4, false]]);
+    assert.equal(later.ever.mine, 2);
+    assert.equal(later.ever.rows.length + later.rows.length, 4, 'a guest is on neither');
+});
+
+test('the deepest stage ever: kept in the save, raised only by a deeper stage; a save of before gets its last week\'s', () => {
+    const s = newSave(1, MON);
+    assert.deepEqual([s.deep.best, s.deep.bestAt], [0, 0]);
+    const old = structuredClone(s);
+    delete old.deep.best; delete old.deep.bestAt;
+    old.deep = { ...old.deep, week: '2026-12-14', cleared: 9, at: 1234 };
+    const m = migrate(old);
+    assert.deepEqual([m.deep.best, m.deep.bestAt], [9, 1234]);
+    assert.deepEqual(deepRow({ ...m, deep: { ...m.deep, week: '2026-12-21', cleared: 3, at: 99 } }, MON), { week: '2026-12-21', stage: 3, at: 99, ever: { stage: 9, at: 1234 } });
+    assert.equal(deepRow(m, MON), null, 'nothing this week: not written');
 });
 
 test('prizes: drawn by rank, the same for everybody, smaller on a quiet day; a new pack joins by itself', () => {

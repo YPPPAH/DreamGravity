@@ -7,7 +7,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { WORLDMAP } from '../data/worldmap.js';
 import { BADGES, BADGE_GROUPS, CREATURES_BY_ELEMENT } from '../game/sheet.js';
-import { h, button, icon, num } from './dom.js';
+import { h, button, icon, num, pix } from './dom.js';
 import { cardEl } from './card.js';
 import { heroPicture } from './hero.js';
 
@@ -23,8 +23,9 @@ export function closeMenu() {
 }
 
 /**
- * A small menu at (x, y) on the screen: [{ label, run }]. A press anywhere else, Escape, or the window
- * changing closes it.
+ * A small menu at (x, y) on the screen: [{ label, run }]. An item may also have a picture (`pic`: its src), a note on
+ * its right (`note`; `ok`: drawn green) and be shut (`off`: shown, not pressed; no `run`: a line that only says).
+ * A press anywhere else, Escape, or the window changing closes it.
  */
 export function openMenu(x, y, items, label = 'Player') {
     closeMenu();
@@ -32,12 +33,14 @@ export function openMenu(x, y, items, label = 'Player') {
     menuOff = off;
     menuEl = h('div', { class: 'pmenu', role: 'menu', 'aria-label': label },
         h('p', { class: 'pmenu-head' }, label),
-        items.map((it) => h('button', { type: 'button', class: 'pmenu-item', role: 'menuitem', onClick: () => { closeMenu(); it.run(); } }, it.label)));
+        items.map((it) => h('button', { type: 'button', class: `pmenu-item ${it.pic || it.note != null ? 'has-pic' : ''} ${it.go ? 'is-go' : ''}`.trim(), role: 'menuitem', disabled: !!it.off || !it.run, onClick: () => { closeMenu(); it.run(); } },
+            it.pic ? pix(it.pic, '', 'pmenu-pic') : null, h('span', { class: 'pmenu-label' }, it.label),
+            it.note != null ? h('span', { class: `pmenu-note ${it.ok ? 'is-ok' : ''}`.trim() }, it.note) : null)));
     document.body.append(menuEl);
     const box = menuEl.getBoundingClientRect();
     menuEl.style.left = `${Math.max(4, Math.min(x, innerWidth - box.width - 4))}px`;
     menuEl.style.top = `${Math.max(4, Math.min(y, innerHeight - box.height - 4))}px`;
-    menuEl.querySelector('.pmenu-item')?.focus({ preventScroll: true });
+    menuEl.querySelector('.pmenu-item:not(:disabled)')?.focus({ preventScroll: true });
     const away = (e) => { if (!menuEl?.contains(e.target)) closeMenu(); };
     setTimeout(() => {
         if (off.signal.aborted) return;

@@ -76,8 +76,8 @@ export function createPurse({ act, level = () => null }) {
     });
     // (on the way down, before anything else hears it: the world's places, gifts and creatures keep their clicks to themselves)
     document.addEventListener('click', (e) => { if (!box.hidden && !box.contains(e.target) && !main.contains(e.target)) close(); }, true);
-    // (Escape shuts the list only: the menu behind it stays open)
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); close(); } }, true);
+    // (Escape shuts the list only: the menu behind it stays open, the rod stays out: nothing else on the page hears it)
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true);
     document.addEventListener('dg:menu', (e) => { if (e.detail !== box && !box.hidden) close(); });
 
     /** The amounts of each currency now. */

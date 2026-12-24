@@ -58,7 +58,9 @@ export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false
         const soon = s.expeditions.filter((e) => returnsAt(e) > now() && loadoutOfTrip(s, e) >= 0);
         if (soon.length) timers.push(() => { if (soon.some((e) => returnsAt(e) <= now())) { soon.length = 0; ui.refresh(); } });
     }
-    const rows = s.loadouts.map((l, i) => {
+    // (a creature no longer held is left out: the server drops it at the next move)
+    const rows = s.loadouts.map((all, i) => {
+        const l = all.filter((uid) => s.cards[uid]);
         const st = loadoutState(s, l, chosen);
         const name = `Loadout ${i + 1}`;
         const tag = h('span', { class: `lo-tag lo-tag--${st.kind}` }, st.kind === 'out' ? outText(st.trip, left) : st.label);
@@ -94,7 +96,7 @@ const view = { element: 'all', sort: 'value' };
  */
 export function editLoadout(ui, no) {
     const s = ui.store.save, most = T.expedition.maxCards;
-    const chosen = new Set(s.loadouts[no]);
+    const chosen = new Set(s.loadouts[no].filter((uid) => s.cards[uid]));
     const away = new Map();
     for (const e of s.expeditions) for (const uid of e.cards) away.set(uid, e);
     const squad = new Set(squadUids(s));

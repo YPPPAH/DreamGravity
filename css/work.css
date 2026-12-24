@@ -44,8 +44,12 @@
 .work-pick:focus-visible { outline: 2px solid var(--work-pick); }
 @media (max-width: 560px) {
     .work-row { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'in in in' 'pic a2 out'; row-gap: 14px; }
+    .work-row.work-row--none { grid-template-columns: 1fr; grid-template-areas: none; }   /* (nothing to make: the words under the picture) */
     .work-row > .work-arrow:first-of-type { display: none; }
     .work-pic { width: 150px; }
     .work-pick .card.card--tile { --u: 1.25px; }
 }
 @media (prefers-reduced-motion: reduce) { .work-pic, .work.is-working .work-in .card, .work-out.is-new .card { animation: none !important; } }
+/* a thing the place does not make yet: dimmed, the upgrade padlock on it (css/locks.css, tools/art/locks.py) */
+.work-locked { position: relative; display: block; }
+.work-locked > .card { filter: grayscale(.8) brightness(.7); }

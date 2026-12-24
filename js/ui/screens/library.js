@@ -282,20 +282,20 @@ function riverTab() {
                 fact('No treasures, no fishing XP'))),
         part('Campfire dishes',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, 'Dish'), h('th', null, 'Cook with'), h('th', null, 'Pan'), h('th', null, 'Does'), h('th', null, 'Lasts'))),
+                h('thead', null, h('tr', null, h('th', null, 'Dish'), h('th', null, 'Cook with'), h('th', null, 'Upgrade'), h('th', null, 'Does'), h('th', null, 'Lasts'))),
                 h('tbody', null, Object.entries(R.cook).map(([id, c]) => {
                     const d = T.items[id];
                     return h('tr', null, h('td', null, tag(d.rarity, d.name)), h('td', null, `${c.fish[1]} ${RARITY[c.fish[0]].name} River fish, ${cardsText(c.needs)}`),
-                        h('td', null, mins(c.ms)), h('td', null, dishDoes(d)), h('td', null, d.ms ? mins(d.ms) : 'at once'));
+                        h('td', null, c.up ? num(c.up) : '-'), h('td', null, dishDoes(d)), h('td', null, d.ms ? mins(d.ms) : 'at once'));
                 }))),
             h('ul', { class: 'facts' },
-                fact('Pans:', big(num(R.pans.start)), '· more for materials, up to', big(num(R.pans.start + R.pans.more.length))),
+                fact('Upgrades:', big(num(R.cookUps.length)), '· each unlocks more dishes'),
                 fact('Eaten again while it runs: it lasts longer'))),
         part('Drying shed',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, 'Wood'), h('th', null, 'Dries into'), h('th', null, 'Time'))),
-                h('tbody', null, Object.entries(R.shed.dry).map(([id, d]) => h('tr', null, h('td', null, `${d.n} ${CARDS[id].name}`), h('td', null, `1 ${CARDS[d.to].name}`), h('td', null, mins(d.ms)))))),
-            h('ul', { class: 'facts' }, fact('Racks:', big(num(R.shed.racks.start)), '· more for materials, up to', big(num(R.shed.racks.start + R.shed.racks.more.length))))),
+                h('thead', null, h('tr', null, h('th', null, 'Wood'), h('th', null, 'Dries into'), h('th', null, 'Upgrade'))),
+                h('tbody', null, Object.entries(R.shed.dry).map(([id, d]) => h('tr', null, h('td', null, `${d.n} ${CARDS[id].name}`), h('td', null, `1 ${CARDS[d.to].name}`), h('td', null, d.up ? num(d.up) : '-'))))),
+            h('ul', { class: 'facts' }, fact('Upgrades:', big(num(R.shed.ups.length)), '· each unlocks a better wood'))),
         part("Old fisher's hut",
             h('ul', { class: 'facts' },
                 fact('Each day: 2 of one River fish and 1 of another'),

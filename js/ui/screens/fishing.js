@@ -10,6 +10,7 @@ import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { prizeFor, nextDayKey } from '../../game/prizes.js';
 import { packImg, packName } from './packs.js';
+import { lockTag } from '../locks.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'treasure'];      // (the last row: the treasures)
@@ -32,7 +33,8 @@ export function fishShopScreen(ui) {
     const fishIds = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === 'fish');
     const fishN = fishIds.reduce((a, id) => a + s.stacks[id], 0);
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, n != null ? h('span', { class: 'seg-n' }, n) : null);
-    const buy = (op, text) => { const r = ui.act(op); if (r) ui.toast(text); };
+    // (at the mill, the River's shop: said with the move, so only the River's switch shuts it)
+    const buy = (op, text) => { const r = ui.act(base === 'mill' ? { ...op, water: 'river' } : op); if (r) ui.toast(text); };
 
     const baitCard = (id) => {
         const b = T.fishing.bait[id];
@@ -47,7 +49,7 @@ export function fishShopScreen(ui) {
         if (!baitOpen(s, id)) {
             return h('div', { data: { bait: id }, class: 'shop-cell is-shut' }, item(
                 gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b) }),
-                h('span', { class: 'shop-tag shop-tag--shut' }, `Level ${b.mastery}`)));
+                h('span', { class: 'shop-tag shop-tag--shut' }, lockTag('fishing', b.mastery))));
         }
         return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
             gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b), count: held ? `x${num(held)}` : '' }),
@@ -68,7 +70,7 @@ export function fishShopScreen(ui) {
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
             gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }),
             using ? h('span', { class: 'shop-tag' }, 'In use') : owned ? h('span', { class: 'shop-tag shop-tag--soft' }, 'Owned')
-                : shut ? h('span', { class: 'shop-tag shop-tag--shut' }, `Level ${r.mastery}`)
+                : shut ? h('span', { class: 'shop-tag shop-tag--shut' }, lockTag('fishing', r.mastery))
                     : button(coins(r.price), () => buy({ type: 'buyRod', rod: id }, `${r.name}!`), { cls: 'btn--go', disabled: s.coins < r.price })));
     };
 
@@ -251,6 +253,9 @@ function boardValue(tab, r, when = 'day') {
     return h('span', { class: 'fb-val fb-num', title: when === 'ever' ? 'Fishing XP in all' : 'Fishing XP got today' }, icon('fxp', 'Fishing XP'), ` ${num(r.xp)} XP`);
 }
 
+/** A leaderboard row's name (every board's: css/boards.css), with a tag on the player's own. */
+export const boardName = (r) => h('span', { class: 'fb-name' }, h('span', { class: 'fb-nm' }, r.name), r.me ? h('b', { class: 'fb-me' }, 'You') : null);
+
 /** "new in 5 h 12 min": the time to the next prize and a new board (midnight UTC), kept up to date while it is on screen. */
 export function prizeClock() {
     const el = h('span', { class: 'fb-daily', title: 'At midnight UTC the first of the day get the prize, and everyone starts again from 0' });
@@ -273,7 +278,7 @@ export function fishBoardScreen(ui) {
     const d = when === 'ever' ? all?.ever : all;           // (`ever`: none from a server of before 0.47.9)
     // (k: the row's place; rows even share one)
     const row = (r, k) => h('div', { class: `fb-row ${k <= 3 ? `fb-${k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
-        h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), boardValue(tab, r, when));
+        h('span', { class: 'fb-k' }, `${k}`), boardName(r), boardValue(tab, r, when));
     // (where the player stands: their row when on it; else why not)
     const mineAt = d?.mine?.[tab];
     const mine = when === 'ever' ? everStats(s) : dayStats(s, dateKey());

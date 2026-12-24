@@ -90,16 +90,19 @@ export function openUpgrade(ui, uid, { at = 'forge' } = {}) {
                             ` ${num(mats)}/1`),                   // (owned/needed, as everywhere)
                         // the Forge Charm, one more chip of the same kind: its picture and how many, tapped to use one
                         charms ? h('button', { type: 'button', class: `up-pay up-charm${charm ? ' is-on' : ''}`, 'aria-pressed': String(charm),
-                            title: `${CARDS[T.upgrade.charm].name}: +${T.upgrade.charmPct}% (tap to use one)`, onClick: () => { charm = !charm; draw(); } },
+                            title: `${CARDS[T.upgrade.charm].name}: +${T.upgrade.charmPct}% (tap to use one)`, onClick: () => { if (busy) return; charm = !charm; draw(fx); } },
                             pix(`assets/art/${T.upgrade.charm}.png`, CARDS[T.upgrade.charm].name, 'up-mat'), ` ${num(charms)}${charm ? '/1' : ''}`,
                             h('i', null, `+${T.upgrade.charmPct}%`)) : null),
                     why ? h('p', { class: 'up-why' }, why) : null,
                 ],
                 h('div', { class: 'row row--wrap' },
                     cost ? button(`Upgrade to +${cost.to}`, async () => {
+                        if (busy) return;                     // (one try at a time: a double tap pays once)
                         busy = true;
-                        const out = await ui.ask({ type: 'upgrade', uid, ...(at === 'forge' ? {} : { at }), ...(charm ? { charm: true } : {}) });
-                        busy = false;
+                        draw(fx);
+                        let out = null;
+                        try { out = await ui.ask({ type: 'upgrade', uid, ...(at === 'forge' ? {} : { at }), ...(charm ? { charm: true } : {}) }); }
+                        finally { busy = false; }
                         draw(out || null);
                     }, { cls: 'btn--go up-go', disabled: !can }) : null,
                     button('Close', () => close()))));
@@ -191,7 +194,9 @@ function upgradeWork(ui) {
         card: (s) => {
             const card = left(s);
             const cost = upgradeCost(card);
-            return cardEl(cost ? { ...card, u: cost.to } : card, { cls: 'up-next' });
+            // (just made: the card as it is now; else its next + to come)
+            const won = upSt.fx && upSt.fx.ok && upSt.fx.uid === upSt.uid && Date.now() - upSt.fx.at < 2500;
+            return cardEl(cost && !won ? { ...card, u: cost.to } : card, { cls: 'up-next' });
         },
         work: (s, id, hot) => forgePic(hot),
         verb: (s) => {
@@ -242,7 +247,9 @@ export function forgeScreen(ui) {
     const el = h('section', { class: 'screen forge-screen forge-up' });
     let work = null, grid = null;
     const gridOf = () => upgradeTab(ui, { picked: upSt.uid, onPick: (uid) => {
-        if (upSt.uid !== uid) { upSt.uid = uid; upSt.charm = false; upSt.fx = null; }
+        if (upSt.uid === uid) return;                 // (already shown: drawing it anew would let a second paid try in)
+        if (work?.el.classList.contains('is-working')) return;
+        upSt.uid = uid; upSt.charm = false; upSt.fx = null;
         draw();
         work?.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     } });

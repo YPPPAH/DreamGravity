@@ -189,7 +189,7 @@ function database(admin) {
         },
         // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
         async deepSet(user, e) {
-            must(await admin.from('deep_board').upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), updated_at: new Date().toISOString() }));
+            must(await admin.from('deep_board').upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), ...(e.ever?.stage ? { e_stage: e.ever.stage, e_ms: Math.round(e.ever.at) } : {}), updated_at: new Date().toISOString() }));
         },
         async deepTop(user, n, week) {
             return must(await admin.rpc('deep_board_top', { p_user: user, p_n: n, p_week: week }));
@@ -277,6 +277,17 @@ function database(admin) {
         async bazaarMine(user) {
             const rows = must(await admin.from('market_orders').select('id, side, item, price, qty, left_n, at').eq('player', user).eq('state', 'open').order('id'));
             return rows.map((r) => ({ id: Number(r.id), side: r.side, item: r.item, price: Number(r.price), qty: r.qty, left: r.left_n, at: Date.parse(r.at) }));
+        },
+        // (a request whose save was not written: what it took back is put up again, as it was. Nobody can touch a cancelled one)
+        async tradeUncancel(id, seller) {
+            must(await admin.from('market_listings').update({ state: 'open' }).eq('id', id).eq('seller', seller).eq('state', 'cancelled'));
+        },
+        async bazaarUncancel(id, user) {
+            must(await admin.from('market_orders').update({ state: 'open' }).eq('id', id).eq('player', user).eq('state', 'cancelled'));
+        },
+        // (starting over: the old game's orders off the book, what its listings and bids bring marked given as it comes)
+        async marketForget(user) {
+            return must(await admin.rpc('market_forget', { p_user: user }));
         },
         async unlock(user, now) {
             // (only the lock that request took, `now` its start: once it ran out another request may have taken it)

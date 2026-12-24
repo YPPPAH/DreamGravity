@@ -36,3 +36,20 @@ These only work for someone who edits the game's code in their browser. A normal
   `tools/supabase/schema.sql`.
 - **Fix if wanted:** ignore a jump of `n` far above the last one seen, and send chat through the server (an edge
   function that stamps the sender), or sign each player's messages.
+
+## 4. Market corners left after the fourth bug hunt (2026-12-24)
+
+- **What happens:** rare cases where a server request fails half way:
+  - a listing bought just before its seller's save failed to write leaves the card with both players;
+  - an auction that ends while its bidder's request is still running still pays out after that request is undone;
+  - a Bazaar trade filled at once (`bazaarSell` / `bazaarBuy`, or an order's instant fill) is not undone when the
+    database fails right after it.
+  The 7.5 s move limit added then (`MOVES_MS` in `server/play.js`) means a player can no longer cause these at will.
+- **Fix if wanted:** a debt row (or a forced save rewrite) for the first two; a fill-reversal SQL function for the third.
+
+## 5. Moves made in the last 400 ms before the tab closes
+
+- **What happens:** moves are sent in batches; one made just before the tab closes is shown done in the cached copy but
+  never reaches the server.
+- **Where:** `js/ui/store.js` (another agent's file).
+- **Fix if wanted:** send what is waiting on `pagehide` with `navigator.sendBeacon` or `fetch(..., { keepalive: true })`.

@@ -65,7 +65,7 @@ export function workScreen(ui, w) {
         const ins = h('div', { class: 'work-in', style: { '--n': 1 } }, ...(w.ins ? w.ins(s, id, n) : workNeeds(s, w.price(id, n).needs)));
         ins.style.setProperty('--n', ins.childElementCount || 1);
         const just = st.just && st.just.id === id && Date.now() - st.just.at < 2500;
-        st.just = null;
+        if (!st.just?.hold) st.just = null;           // (kept while the moment plays: a window drawn anew in it, by the move, still pops it after)
         const out = h('div', { class: `work-out ${just ? 'is-new' : ''}`.trim() }, workSlot(true, w.card(s, id)));
         const step = (d) => { st.n = Math.max(1, Math.min(most, n + d)); draw(); };
         const go = async () => {
@@ -76,14 +76,15 @@ export function workScreen(ui, w) {
             const hot = w.work(s, id, true);               // (the moment's picture, swapped in where the picture is)
             if (hot !== pic) pic.replaceWith(hot);
             const moment = new Promise((r) => setTimeout(r, reduced() ? 0 : (w.ms ?? 650)));
-            st.just = { id, at: Date.now() };
+            const made = st.just = { id, at: Date.now(), hold: true };
             let res = null;
             try { res = await w.go(id, n); } finally {
                 await moment;
                 busy = false;
+                made.hold = false;
                 el.classList.remove('is-working');
             }
-            if (!res || res.error) st.just = null;
+            if (!res || res.error) { if (st.just === made) st.just = null; }
             if (el.isConnected) draw(); else ui.refresh?.();        // (the window shown now may be a newer one)
         };
         const verb = w.verb ? w.verb(s, id) : 'Make';

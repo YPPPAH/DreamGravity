@@ -9,7 +9,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
 import { playerLevel } from '../../game/player.js';
-import { workingOtter, basketOf, hutWant, hutReward, cookState, dryAt, shedUse, cookedAt, panNext, rackNext } from '../../game/river.js';
+import { workingOtter, basketOf, hutWant, hutReward, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num } from '../dom.js';
@@ -17,11 +17,13 @@ import { heldOf } from '../../game/cards.js';
 import { packImg, packName } from './packs.js';
 import { itemLines } from './event.js';
 import { workScreen, workSlot, workThing } from '../work.js';
+import { lockTag } from '../locks.js';
 
 const R = () => T.fishing.river;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 const item = (card, ...under) => h('div', { class: 'shop-item' }, card, h('div', { class: 'shop-under' }, ...under));
-const mins = (ms) => (ms >= 3600000 ? `${ms / 3600000} h` : `${ms / 60000} min`);
+/** The basket's line: when the next catch comes and when it is full. */
+const otterWhen = (b) => (b.full ? 'Full: the otter waits until it is emptied.' : `Next catch in ${clock(b.next - now())}. Full in ${clock(b.fullAt - now())}.`);
 const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); const hh = Math.floor(t / 3600); const mm = Math.floor((t % 3600) / 60); return hh ? `${hh}h ${String(mm).padStart(2, '0')}m` : `${mm}:${String(t % 60).padStart(2, '0')}`; };
 
 /** An otter's card (as in the chest): its picture, rarity, how often it catches with the otters' rod, its basket;
@@ -70,7 +72,7 @@ function otters(ui) {
             pix(`assets/river/basket-${b.full ? 2 : b.n ? 1 : 0}.png`, 'The basket', 'otter-basket-img'),
             h('div', null,
                 h('b', null, `Basket: ${num(b.n)}/${num(o.basket)}`),
-                h('p', { class: 'plain' }, b.full ? 'Full: the otter waits until it is emptied.' : `Next catch in ${clock(b.next - now())}. Full in ${clock(b.fullAt - now())}.`),
+                h('p', { class: 'plain otter-when' }, otterWhen(b)),
                 h('p', { class: 'otter-claim' }, 'Claim on the basket, outside by the house.'))) : null,      // (a tap on the basket itself: js/ui/riverthings.js)
         // the otters' rod
         r.otters.length ? h('div', { class: 'otter-rod' },
@@ -112,9 +114,20 @@ export function workshopScreen(ui) {
     return { el: w.el, inPlace: true, onSync: () => { if (!w.el.classList.contains('is-working')) w.redraw(); } };
 }
 
-/** The otters' house, and the basket by it: the otters, their rod, the basket. */
+/** The otters' house, and the basket by it: the otters, their rod, the basket. Its clocks count down each second, and
+ *  it is drawn anew when a catch lands in the basket (the basket fills by the clock: no move tells it). */
 export function otterHouseScreen(ui) {
-    return { el: h('section', { class: 'screen fishshop' }, otters(ui)) };
+    const el = h('section', { class: 'screen fishshop' });
+    const key = () => { const s = ui.store.save, b = basketOf(s, now()); return `${workingOtter(s)?.no ?? ''}|${b.n}|${b.full}`; };
+    let shown = '';
+    const draw = () => { shown = key(); el.replaceChildren(otters(ui)); };
+    draw();
+    const onTick = () => {
+        if (key() !== shown) { draw(); return; }
+        const line = el.querySelector('.otter-when');
+        if (line) line.textContent = otterWhen(basketOf(ui.store.save, now()));
+    };
+    return { el, onTick };
 }
 
 /** A card standing for something given or needed: its picture and name, a count under it. */
@@ -167,107 +180,63 @@ export function hutScreen(ui) {
     return { el: w.el, inPlace: true, onSync: () => { if (!w.el.classList.contains('is-working')) w.redraw(); } };
 }
 
-/** The tile beside a place's racks or pans that adds one more: each card it takes (its picture, held/needed),
- *  and the button (`next`: river.js's rackNext / panNext; null at the most: no tile). */
-function addTile(ui, next, title, label, op) {
-    if (!next) return null;
-    const s = ui.store.save;
-    return h('div', { class: 'shed-rack pan-add' },
-        h('b', { class: 'pan-add-title' }, title),
-        h('div', { class: 'pan-add-needs' }, next.needs.map((n) => h('span', { class: `pan-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), title: CARDS[n.id].name },
-            pix(s.index[n.id] ? `assets/art/${n.id}.png` : `assets/sil/${n.id}.png`, CARDS[n.id].name, 'pan-need-pic'),
-            h('span', { class: 'pan-need-name' }, CARDS[n.id].name),
-            h('span', { class: 'pan-need-n' }, `${num(n.have)}/${n.need}`)))),
-        button(label, () => { ui.act({ type: op }); }, { cls: 'btn--go', disabled: !next.ok }));
-}
+/** What was left on a rack or a pan when they stopped taking time (0.47.51): ready, with Take. */
+const leftTile = (card, take) => h('div', { class: 'shed-rack is-dry' }, card, button('Take', take, { cls: 'btn--go' }));
+/** A thing to pick that the place does not make yet: dimmed, with the upgrade padlock on it and the upgrade it opens with
+ *  (`up`: "UP 2", js/ui/locks.js). */
+const lockedPick = (card, up) => h('span', { class: 'work-locked' }, card, lockTag('up', up));
+/** The row over a place's window (things left from when they took time), or null when it has nothing. */
+const overRow = (...tiles) => (tiles.some(Boolean) ? h('div', { class: 'shed-racks' }, ...tiles) : null);
 
 /** How long the place's moment plays (the picture blazing, the cards going in) before the move is made: the menu is
  *  drawn anew by the move, so the moment comes first. */
 const moment = (f) => new Promise((done) => setTimeout(() => done(f()), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650));
-/** Which rack or pan was just filled ({ i, at }): it pops in when the menu is drawn anew. */
-const fresh = (put, i) => put.i === i && Date.now() - put.at < 2500;
 
 const shedSt = { pick: null, n: 1, just: null };
-const shedPut = { i: -1, at: 0 };
-/** The drying shed, as a work window (js/ui/work.js): its racks over it (empty, drying with the time left, or dry with
- *  Take; and the tile that adds one); the wood that goes on a rack (held/needed), the shed, the wood it comes off as;
- *  Dry with how long it takes; the woods to pick below. */
+/** The drying shed, as a work window (js/ui/work.js): the wood that goes in (held/needed), the shed, the wood it
+ *  comes off as, at once; how many and Dry; the woods to pick below, the ones the shed does not dry yet locked; (upgraded
+ *  outside, at the sawhorse: js/ui/riverups.js). */
 export function shedScreen(ui) {
     const S = R().shed;
-    const timers = [];
-    const rack = (s, r, i) => {
-        if (!r) return h('div', { class: 'shed-rack is-empty' }, h('span', null, 'Empty rack'));
-        const to = S.dry[r.wood].to;
-        const left = () => dryAt(r) - now();
-        if (left() <= 0) {
-            return h('div', { class: 'shed-rack is-dry' }, thing(to, 'Dry!', true),
-                button('Take', async () => { await ui.ask({ type: 'shedTake', rack: i }); }, { cls: 'btn--go' }));
-        }
-        const t = h('span', { class: 'shed-left' }, clock(left()));
-        timers.push(() => { if (left() <= 0) ui.refresh(); else t.textContent = clock(left()); });
-        return h('div', { class: `shed-rack ${fresh(shedPut, i) ? 'is-new' : ''}`.trim() }, thing(to, 'Drying', !!s.index[to]), t);
-    };
-    const free = (s) => s.river.shed.some((x) => !x);
     const screen = workScreen(ui, {
-        st: shedSt, cls: 'river-shed river-work',
+        st: shedSt, cls: 'river-shed river-work', most: S.most,
         ids: () => Object.keys(S.dry),
-        before: (s) => { timers.length = 0; return h('div', { class: 'shed-racks' }, s.river.shed.map((r, i) => rack(s, r, i)), addTile(ui, rackNext(s), 'Another rack', 'Add rack', 'rackAdd')); },
-        ins: (s, wood) => { const u = shedUse(s, wood); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${u.need}`))]; },
-        can: (s, wood) => (shedUse(s, wood).ok && free(s) ? 1 : 0),
+        before: (s) => overRow(...s.river.shed.map((r, i) => leftTile(workThing(s, S.dry[r.wood].to, 'Dry!'), async () => { await ui.ask({ type: 'shedTake', rack: i }); }))),
+        ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${num(u.need)}`))]; },
+        can: shedCan,
         card: (s, wood) => { const to = S.dry[wood].to; return workThing(s, to, heldOf(s, to) ? `x${num(heldOf(s, to))}` : ''); },
-        pickCard: (s, wood) => workThing(s, wood, heldOf(s, wood) ? `x${num(heldOf(s, wood))}` : ''),
+        pickCard: (s, wood) => { const c = workThing(s, wood, heldOf(s, wood) ? `x${num(heldOf(s, wood))}` : ''); return shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up); },
         work: (s, wood, hot) => h('div', { class: `work-pic shed-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The drying shed' }),
-        verb: (s, wood) => [free(s) ? 'Dry' : s.river.shed.length > 1 ? 'Racks full' : 'Rack in use', h('span', { class: 'cook-time' }, mins(S.dry[wood].ms))],
-        go: (wood) => moment(() => {
-            const i = ui.store.save.river.shed.findIndex((x) => !x);
-            Object.assign(shedPut, { i, at: Date.now() });
-            return ui.act({ type: 'shedPut', wood });
-        }),
+        verb: (s, wood) => (shedKnows(s, wood) ? 'Dry' : 'Locked'),
+        go: (wood, n) => moment(() => ui.ask({ type: 'dry', wood, n })),
     });
-    return { el: screen.el, onTick() { for (const f of timers) f(); } };
+    return { el: screen.el };
 }
 
 const dishCard = (id, note) => { const def = T.items[id]; return gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), count: note }); };
 const cookSt = { pick: null, n: 1, just: null };
-const panPut = { i: -1, at: 0 };
-/** The campfire, as a work window (js/ui/work.js): its pans over it (empty, cooking with the time left, or ready with
- *  Take; and the tile that adds one); what the dish takes (any River fish of a rarity, one card standing for them all;
- *  the other cards; held/needed), the fire with its pot, the dish; Cook with how long it takes; the dishes below. */
+/** The campfire, as a work window (js/ui/work.js): what the dish takes (any River fish of a rarity, one card
+ *  standing for them all; the other cards; held/needed), the fire with its pot, the dish, at once; how many and Cook;
+ *  the dishes below, the ones the campfire does not cook yet locked; (upgraded outside, at the cook's crate: js/ui/riverups.js). */
 export function campfireScreen(ui) {
-    const timers = [];
-    const pan = (p, i) => {
-        if (!p) return h('div', { class: 'shed-rack is-empty' }, h('span', null, 'Empty pan'));
-        const left = () => cookedAt(p) - now();
-        if (left() <= 0) {
-            return h('div', { class: 'shed-rack is-dry' }, dishCard(p.dish, 'Ready!'),
-                button('Take', () => { ui.act({ type: 'cookTake', pan: i }); }, { cls: 'btn--go' }));
-        }
-        const t = h('span', { class: 'shed-left' }, clock(left()));
-        timers.push(() => { if (left() <= 0) ui.refresh(); else t.textContent = clock(left()); });
-        return h('div', { class: `shed-rack ${fresh(panPut, i) ? 'is-new' : ''}`.trim() }, dishCard(p.dish, 'Cooking'), t);
-    };
-    const free = (s) => s.river.pans.some((x) => !x);
     const screen = workScreen(ui, {
-        st: cookSt, cls: 'river-cook river-work',
+        st: cookSt, cls: 'river-cook river-work', most: R().cookMost,
         ids: () => Object.keys(R().cook),
-        before: (s) => { timers.length = 0; return h('div', { class: 'shed-racks' }, s.river.pans.map(pan), addTile(ui, panNext(s), 'Another pan', 'Add pan', 'panAdd')); },
-        ins: (s, id) => {
-            const c = cookState(s, id);
+        before: (s) => overRow(...s.river.pans.map((p, i) => leftTile(dishCard(p.dish, 'Ready!'), () => { ui.act({ type: 'cookTake', pan: i }); }))),
+        ins: (s, id, n) => {
+            const c = cookState(s, id, n);
             const r = c.fish.rarity;
             return [
-                workSlot(c.fish.have >= c.fish.need, gearEl({ id: 'anyfish', name: 'Any River fish', rarity: r, lines: [`Any ${RARITY[r].name}`, 'River fish'], count: `${num(c.fish.have)}/${c.fish.need}` })),
-                ...c.needs.map((n) => workSlot(n.have >= n.need, workThing(s, n.id, `${num(n.have)}/${n.need}`))),
+                workSlot(c.fish.have >= c.fish.need, gearEl({ id: 'anyfish', name: 'Any River fish', rarity: r, lines: [`Any ${RARITY[r].name}`, 'River fish'], count: `${num(c.fish.have)}/${num(c.fish.need)}` })),
+                ...c.needs.map((x) => workSlot(x.have >= x.need, workThing(s, x.id, `${num(x.have)}/${num(x.need)}`))),
             ];
         },
-        can: (s, id) => (cookState(s, id).ok && free(s) ? 1 : 0),
+        can: cookCan,
         card: (s, id) => dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''),
+        pickCard: (s, id) => { const c = dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''); return cookKnows(s, id) ? c : lockedPick(c, R().cook[id].up); },
         work: (s, id, hot) => h('div', { class: `work-pic cook-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The campfire' }),
-        verb: (s, id) => [free(s) ? 'Cook' : s.river.pans.length > 1 ? 'Pans full' : 'Pan in use', h('span', { class: 'cook-time' }, mins(R().cook[id].ms))],
-        go: (dish) => moment(() => {
-            const i = ui.store.save.river.pans.findIndex((x) => !x);
-            Object.assign(panPut, { i, at: Date.now() });
-            return ui.act({ type: 'cook', dish });
-        }),
+        verb: (s, id) => (cookKnows(s, id) ? 'Cook' : 'Locked'),
+        go: (dish, n) => moment(() => ui.act({ type: 'cook', dish, n })),
     });
-    return { el: screen.el, onTick() { for (const f of timers) f(); } };
+    return { el: screen.el };
 }

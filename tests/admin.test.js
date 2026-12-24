@@ -7,7 +7,7 @@ import { world } from '../tools/stats-sample.js';
 import * as N from '../admin/numbers.js';
 import { fairJobs, fairRun, fairAdd, fairRead, FAIR_TIERS } from '../admin/fair.js';
 import { esc, grid, plot } from '../admin/view.js';
-import { CATS, playerBox, cardBox } from '../admin/parts.js';
+import { CATS, GROUPS, playerBox, cardBox } from '../admin/parts.js';
 import { PLACE, TABLE } from '../server/record.js';
 
 const NOW = Date.parse('2026-12-12T15:30:00Z');
@@ -51,6 +51,13 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
     assert.equal(CATS.flatMap((c) => c[4]).length, 45, 'every part: with Drop chances, Switches and the Mountains');
+});
+
+test('every heading sits in one category, and no category is empty', () => {
+    const ids = GROUPS.flatMap((g) => g[3]);
+    assert.deepEqual([...ids].sort(), CATS.map((c) => c[0]).sort(), 'each heading once, and only headings');
+    assert.ok(GROUPS.every((g) => g[3].length > 0));
+    assert.equal(new Set(GROUPS.map((g) => g[0])).size, GROUPS.length);
 });
 
 test('a bag\'s worth is split by where it comes from: its kinds add up to it, and its three dearest cards', async () => {

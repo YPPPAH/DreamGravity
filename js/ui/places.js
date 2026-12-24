@@ -1,6 +1,7 @@
 // What each place in the outpost, the Plaza and the Library opens, what (if anything) floats over it,
 // and the one-line hint under the world.
 import { isOpen, unlockLevel } from '../game/player.js';
+import { lockPlate } from './locks.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { stageInfo, stageEnemies } from '../game/stages.js';
 import { T } from '../data/tuning.js';
@@ -33,12 +34,14 @@ import { campScreen } from './screens/camp.js';
 import { eventScreen } from './screens/event.js';
 import { nightMarketScreen } from './screens/nightmarket.js';
 import { isNight, nightTurn } from '../game/night.js';
+import { clockAt } from './night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
 import { smelterScreen, toolshedScreen, ordersScreen, cartScreen, geodesScreen } from './screens/mountains.js';
 import { boardOrders } from '../game/minework.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
-import { basketOf, damNext, dryAt, cookedAt } from '../game/river.js';
+import { basketOf, damNext } from '../game/river.js';
+import { riverUpStatus } from './riverups.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
@@ -122,8 +125,8 @@ export const PLACES = {
 
 /** A place that opens nothing yet: no plate over it (the Plaza shows its buildings as they are, none "coming soon"). */
 const SOON = { status: 'Closed for now' };
-/** A place the player's level has not opened yet says the level it opens at. */
-const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: { text: `Level ${unlockLevel(id)}` } });
+/** A place the player's level has not opened yet says the level it opens at: the padlock, "LV 7" (js/ui/locks.js). */
+const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: lockPlate('level', unlockLevel(id)) });
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source);        // equipment, blessings and materials: the Library's second index (fish and treasures: the Fish log; materials found in the world: the Index)
 /** Whether the Forge can make something now. */
@@ -141,9 +144,9 @@ const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && 
  * stage (in the black of its mouth), the Farm shows swords while it runs and z's while it is stopped,
  * the signpost shows the time until an expedition is back and then an exclamation mark, and a place
  * that is not open yet says so. The others are known by their pictures; what waits in them is told
- * by the hint.
+ * by the hint. `verified`: the player's email is confirmed (the casino's free spin is only for them).
  */
-export function worldInfo(save) {
+export function worldInfo(save, { verified = true } = {}) {
     const packs = packsHeld(save);
     const next = stageInfo(save.progress.cleared + 1);
     const back = backNow(save);
@@ -162,6 +165,7 @@ export function worldInfo(save) {
         map: { status: 'World map' },
         // the Cave's inside: its camp
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
+        deep: { status: 'Down to the Deep' },          // (its way down: the level padlock over it till the level opens it)
         // the Plaza
         library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
@@ -169,7 +173,8 @@ export function worldInfo(save) {
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)
         ...jewelInfo(save),              // (the jeweler, and what is inside it)
-        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: 'Opens at night' },
+        // (by day: the moon padlock and the time it opens)
+        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: `Opens at night, at ${clockAt(nightTurn(now()))}`, plate: lockPlate('night', clockAt(nightTurn(now()))) },
         // the Library's inside
         book: { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
@@ -198,28 +203,18 @@ export function worldInfo(save) {
         riverlog: { status: found(save, fishOf('river')) },
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
         hut: save.river?.hut === dateKey() ? { status: 'Helped today' } : { status: 'Wants three fish', plate: { mark: 'alert' } },
-        campfire: (() => {
-            const pans = (save.river?.pans || []).filter(Boolean);
-            if (pans.some((p) => cookedAt(p) <= now())) return { status: 'A dish is ready', plate: { mark: 'alert' } };
-            if (!pans.length) return { status: 'Cook River fish' };
-            const soon = Math.min(...pans.map(cookedAt)) - now();
-            return { status: `Cooking: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
-        })(),
-        // (wood dry on a rack: the alert mark; drying: the time to the first one dry)
-        shed: (() => {
-            const racks = (save.river?.shed || []).filter(Boolean);
-            if (racks.some((r) => dryAt(r) <= now())) return { status: 'Wood is dry', plate: { mark: 'alert' } };
-            if (!racks.length) return { status: 'Dry wood into better wood' };
-            const soon = Math.min(...racks.map(dryAt)) - now();
-            return { status: `Drying: ${timeLeft(soon)}`, plate: { text: timeLeft(soon) } };
-        })(),
+        // (something left on a pan or a rack from when they took time: the alert mark)
+        campfire: save.river?.pans?.length ? { status: 'A dish is ready', plate: { mark: 'alert' } } : { status: 'Cook River fish' },
+        shed: save.river?.shed?.length ? { status: 'Wood is dry', plate: { mark: 'alert' } } : { status: 'Dry wood into better wood' },
+        fireup: save.river ? riverUpStatus(save, 'fireup') : null,
+        shedup: save.river ? riverUpStatus(save, 'shedup') : null,
         // (a timer on it as on the Trips: when the beavers will have something again)
         dam: !save.river || damNext(save) <= now() ? { status: 'The beavers have something', plate: { mark: 'alert' } }
             : { status: `Busy: ${timeLeft(damNext(save) - now())}`, plate: { text: timeLeft(damNext(save) - now()) } },
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
-    Object.assign(info, casinoInfo(save), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
+    Object.assign(info, casinoInfo(save, verified), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
     // a feature switched off while it is built (js/data/features.js): its place says so, and nothing more
     for (const id of Object.keys(info)) if (!featureOn(id)) info[id] = SOON;

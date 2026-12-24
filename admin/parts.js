@@ -396,6 +396,16 @@ export const CATS = [
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
     ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],
 ];
+/** The categories over the headings: [id, picture, name, its headings' ids]. The address keeps the heading (#power), so an old link opens its category too;
+ *  a category's own id (#economy) opens its first heading. Each heading is in one category. */
+export const GROUPS = [
+    ['overview', 'star', 'Overview', ['overview', 'lifetime']],
+    ['players', 'people', 'Players', ['players']],
+    ['cards', 'pack', 'Cards', ['all', 'cards', 'power', 'drops']],
+    ['economy', 'coin', 'Economy', ['coins', 'market', 'games', 'mountains']],
+    ['messages', 'feedback', 'Messages', ['messages', 'polls']],
+    ['settings', 'gear', 'Settings', ['switches', 'server']],
+];
 
 /** What the box says about one player. */
 export function playerBox(c, i) {
