@@ -50,10 +50,10 @@ export const river = {
     // is one upgrade, for its cards. (Racks that dried over time until 0.47.51: what was left on them is taken off.)
     shed: {
         most: 99,
-        ups: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }],
+        ups: [{ bark: 10, sapling: 5, iron_ore: 2 }, { hardwood: 3, resin: 5, beaver_tooth: 1 }],
         dry: {
-            driftwood: { n: 2, to: 'wood_log', up: 0 },
-            willow_twig: { n: 3, to: 'wood_log', up: 0 },
+            bark: { n: 3, to: 'wood_log', up: 0 },
+            willow_twig: { n: 5, to: 'wood_log', up: 0 },
             wood_log: { n: 3, to: 'hardwood', up: 1 },
             hardwood: { n: 3, to: 'bog_oak', up: 2 },
         },
@@ -62,11 +62,11 @@ export const river = {
     // cooked at once, up to `cookMost` at one go. A dish is cooked once the campfire has been upgraded `up` times
     // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is)
     cookMost: 99,
-    cookUps: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }],
+    cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
     cook: {
         grilled_dace: { fish: ['common', 3], needs: { sticks: 1 }, up: 0 },
         fish_skewer: { fish: ['basic', 2], needs: { willow_twig: 1 }, up: 0 },
-        herb_trout: { fish: ['uncommon', 1], needs: { watercress: 1, driftwood: 1 }, up: 1 },
+        herb_trout: { fish: ['uncommon', 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
         river_chowder: { fish: ['uncommon', 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
         smoked_fish: { fish: ['rare', 1], needs: { hardwood: 1 }, up: 1 },
         golden_pie: { fish: ['rare', 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
@@ -83,7 +83,7 @@ export const dishes = {
     herb_trout: { name: 'Herb Trout', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, zone: 5 },                // the needle's green wider (points of %)
     river_chowder: { name: 'River Chowder', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, hpPct: 15 },        // more health for every creature
     smoked_fish: { name: 'Smoked Fish', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, autoPct: 25 },              // the rod fishing by itself quicker
-    golden_pie: { name: 'Golden Pie', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, coinPct: 50 },                // more coins from fights and the Farm
+    golden_pie: { name: 'Golden Pie', rarity: 'rare', dish: true, ms: 180 * 60 * 1000, coinPct: 50 },                // more coins from fights and the Farm
     hunters_stew: { name: "Hunter's Stew", rarity: 'superior', dish: true, ms: 60 * 60 * 1000, dmgPct: 20, healPct: 2 },
     feast: { name: 'Riverside Feast', rarity: 'epic', dish: true, ms: 60 * 60 * 1000, kgTimes: 2, runTimes: 2 },  // fish weigh twice as much; the run's XP doubled
 };

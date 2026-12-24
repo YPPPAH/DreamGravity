@@ -40,7 +40,8 @@ export function cleanRiver(r) {
         hutTaken: typeof o.hutTaken === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : '', damAt: whole(o.damAt), dams: whole(o.dams),
         // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
         rackUp: Math.min(whole(o.rackUp), R().shed.ups.length),
-        shed: (Array.isArray(o.shed) ? o.shed : []).filter((x) => x && R().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
+        shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => (x?.wood === 'driftwood' ? { wood: 'bark' } : x))       // (driftwood dried into a Log until bark took its place: still a Log)
+            .filter((x) => x && R().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
         dried: whole(o.dried),
         panUp: Math.min(whole(o.panUp), R().cookUps.length),
         pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3),
