@@ -1,5 +1,6 @@
 // The Luck level (js/game/luck.js): the sheet the top bar's clover opens, and the same facts for the wiki's Level tab.
-// Few words: the level, its bar, the luck it gives, what gives XP, and the prizes of the next levels.
+// Few words: the level, its bar, the luck it gives, the casino XP left today, and the prizes of the next levels (what
+// gives XP: the wiki's Level tab, with the same facts and the table).
 import { T } from '../../data/tuning.js';
 import { luckLevelInfo, luckXp, levelPts, luckPrize, casinoLuckLeft } from '../../game/luck.js';
 import { h, icon, num, button } from '../dom.js';
@@ -18,8 +19,9 @@ export function luckLine(save) {
         h('span', { class: 'xpline-n' }, `${num(lv.into)}/${num(lv.need)}`));
 }
 
-/** The luck now (everywhere, and at the casino), what gives Luck XP, and the next levels' prizes. */
-export function luckFacts(save, dateKey) {
+/** The luck now (everywhere, and at the casino), what gives Luck XP, and the next levels' prizes. `table`: false in the
+ *  clover's sheet (the user, 2026-12-24: the XP table is the wiki's; the sheet keeps the casino's limit as one line). */
+export function luckFacts(save, dateKey, table = true) {
     const lv = luckLevelInfo(luckXp(save)).level;
     const pts = levelPts(lv), most = T.luck.casino.most;
     const X = T.luck.xp, K = T.luck.casino;
@@ -31,7 +33,8 @@ export function luckFacts(save, dateKey) {
             h('span', { class: 'luck-pts-n' }, ptsText(pts)),
             h('span', { class: 'luck-pts-at' }, h('b', null, 'every chance')),
             h('span', { class: 'luck-pts-at' }, h('b', null, 'casino '), ptsText(Math.min(pts, most)), h('span', { class: 'soft' }, ` / ${ptsText(most)}`))),
-        h('table', { class: 'wiki-table level-table luck-table', data: { table: 'xp' } },
+        table ? null : h('p', { class: 'luck-casino' + (left ? '' : ' is-shut') }, clover(), h('b', null, ` ${num(left)}`), ` / ${num(K.dayMost)} casino XP left today`),
+        !table ? null : h('table', { class: 'wiki-table level-table luck-table', data: { table: 'xp' } },
             h('thead', null, h('tr', null, h('th', null, 'Gamble'), h('th', null, clover(), ' XP'))),
             h('tbody', null,
                 row('Pack opened', X.pack),
@@ -54,7 +57,7 @@ export function showLuck(ui, dateKey) {
     const close = ui.modal(h('div', { class: 'level-sheet luck-sheet' },
         h('h2', { class: 'head' }, clover(), ' Luck'),
         luckLine(save),
-        luckFacts(save, dateKey),
+        luckFacts(save, dateKey, false),
         h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))),
     { cls: 'sheet--small' });
 }
