@@ -372,6 +372,11 @@ button.unit { cursor: default; }
 .pmenu-item--unlock, .pmenu-item--unlock:disabled { background: #24452e; box-shadow: inset 3px 0 0 #6fdc6f; margin-bottom: 2px; }
 .pmenu-item--unlock .pmenu-note { padding: 2px 4px; background: var(--gold); color: #2a1606; font-size: 11px; }
 .pmenu-item--cost .pmenu-note.is-short { color: #ff8a7a; }
+/* the building upgrades' menu: the pixel font at 16 px, where its letters sit on whole pixels (at 11-14 px a C reads as an O) */
+.pmenu--big .pmenu-head, .pmenu--big .pmenu-sub { font-size: 16px; }
+.pmenu--big .pmenu-item { min-height: 44px; font-size: 16px; }
+.pmenu--big .pmenu-note, .pmenu--big .pmenu-item--unlock .pmenu-note { font-size: 16px; }
+.pmenu--big .pmenu-pic { width: 32px; height: 32px; }
 .pmenu-item.is-go { margin-top: 4px; text-align: center; background: var(--gold, #e8b830); color: #2a1606; }
 .pmenu-item.is-go:disabled { background: var(--bg2); color: var(--soft); }
 .pmenu-item:not(:disabled):hover.is-go { filter: brightness(1.1); }
