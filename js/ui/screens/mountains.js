@@ -149,7 +149,7 @@ export function ordersScreen(ui) {
             h('p', { class: 'mtn-lead' }, `Three orders a day, sized by your Mining level (${miningInfo(s.mining.xp).level}). New ones at midnight (UTC), with the mine.`),
             h('div', { class: 'mtn-order-list' }, list.map((o) => {
                 const ok = Object.entries(o.needs).every(([id, n]) => heldOf(s, id) >= n);
-                return h('div', { class: `mtn-order ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.trim() },
+                return h('div', { class: `mtn-order ${o.pack ? 'has-pack' : ''} ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim() },
                     h('div', { class: 'mtn-order-head' }, h('b', null, o.name), o.done ? h('span', { class: 'mtn-order-done' }, 'Delivered') : null),
                     needsEl(s, o.needs),
                     h('div', { class: 'mtn-order-pay' },

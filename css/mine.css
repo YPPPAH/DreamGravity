@@ -64,16 +64,46 @@
 }
 
 /* the Mountains' stands (js/ui/screens/mountains.js) */
-.mtn-order-list { display: grid; gap: 12px; }
-.mtn-order { display: grid; gap: 8px; padding: 10px; box-shadow: inset 0 0 0 2px var(--line); }
-.mtn-order.is-ok { box-shadow: inset 0 0 0 2px var(--gold); }
-.mtn-order.is-done { opacity: .6; }
-.mtn-order-head { display: flex; justify-content: space-between; align-items: center; }
-.mtn-order-done { color: var(--gold); font-weight: 700; }
-.mtn-order-pay { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: center; }
+/* ---- the order board: its window is the board itself (mineart.py orders_board(); pieces in boardui.py, at 2x): the
+   slate roof for its head with the ORDERS plank for its title, planks behind, each order a paper pinned to them with a
+   wax seal at its foot (purple: it pays a pack), DELIVERED stamped in red across one done */
+.placepanel[data-place="orders"] {
+    border-color: #3a2416;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #bd8650, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: url(../assets/mine/orders-wood.png) 0 0 / 96px 40px #8f5d36; image-rendering: pixelated;
+}
+.placepanel[data-place="orders"] .placehead {
+    background: url(../assets/mine/orders-eave.png) 0 100% / 8px 8px repeat-x, url(../assets/mine/orders-slate.png) 0 0 / 40px 20px #5f677d;
+    box-shadow: none; padding-bottom: 12px; image-rendering: pixelated;
+}
+.placepanel[data-place="orders"] .placehead-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; margin: 0 auto 0 0; padding: 2px 16px; color: #4a2a16; text-shadow: none;
+    border: 8px solid transparent; border-image: url(../assets/mine/orders-sign.png) 4 fill / 8px; image-rendering: pixelated; }
+.placepanel[data-place="orders"] .place-close { background: #5a3820; color: #ecd3a0; box-shadow: inset 0 2px 0 #8f5d36, inset 0 -3px 0 #3a2416; }
+.mtn-orders .mtn-lead { color: #fff4dc; text-shadow: 2px 2px 0 #3a2416; text-align: center; }
+.mtn-order-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px 14px; align-items: start; padding-top: 8px; }
+.mtn-order { position: relative; display: grid; gap: 8px; padding: 14px 6px 22px; color: #4a2a16;
+    border: 8px solid transparent; border-image: url(../assets/mine/orders-paper.png) 4 fill / 8px; image-rendering: pixelated; }
+.mtn-order::before { content: ''; position: absolute; left: 50%; top: -18px; width: 12px; height: 15px; margin-left: -6px;
+    background: url(../assets/mine/orders-pin.png) 0 0 / 12px 15px; image-rendering: pixelated; }
+.mtn-order::after { content: ''; position: absolute; left: 2px; bottom: -2px; width: 30px; height: 24px;
+    background: url(../assets/mine/orders-seal.png) 0 0 / 30px 24px; image-rendering: pixelated; }
+.mtn-order.has-pack::after { background-image: url(../assets/mine/orders-seal-p.png); }
+.mtn-order.is-ok { filter: drop-shadow(2px 0 0 #ffd24a) drop-shadow(-2px 0 0 #ffd24a) drop-shadow(0 2px 0 #ffd24a) drop-shadow(0 -2px 0 #ffd24a); }
+.mtn-order-head { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mtn-order-head b { font-family: var(--pixel); font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: #4a2a16; }
+.mtn-order .cook-need { opacity: .6; }
+.mtn-order .cook-need.is-ok { opacity: 1; }
+.mtn-order-pay { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; font-weight: 700; color: #4a2a16; }
 .mtn-order-pack { display: inline-flex; gap: 6px; align-items: center; }
-.mtn-pack-pic { width: 28px; height: auto; }
+.mtn-pack-pic { width: 28px; height: auto; image-rendering: pixelated; }
 .mtn-order-go { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.mtn-order-go .btn:not(.btn--go) { background: #8f5d36; color: #fff4dc; box-shadow: inset 0 2px 0 #bd8650, inset 0 -3px 0 #3a2416; }
+.mtn-order-go .btn:not(.btn--go):disabled { background: #6a4a32; color: #b08a6a; }
+/* done: the paper stays, DELIVERED stamped across it in red */
+.mtn-order.is-done > :not(.mtn-order-head) { opacity: .45; }
+.mtn-order-done { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); padding: 4px 10px; font-family: var(--pixel); font-size: 22px;
+    text-transform: uppercase; letter-spacing: 2px; color: #c0303a; border: 4px solid #c0303a; background: rgba(244, 234, 210, .6); pointer-events: none; }
+@media (max-width: 560px) { .mtn-order-list { grid-template-columns: 1fr; } .placepanel[data-place="orders"] .placehead-title { font-size: 17px; padding: 2px 6px; letter-spacing: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
     .mine-pick.is-hit > img, .mine-chip, .mine-puff { animation: none !important; }
