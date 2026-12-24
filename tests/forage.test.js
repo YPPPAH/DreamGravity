@@ -232,8 +232,11 @@ test('the server: a sparkle goes to the first who shakes it and is back 30 minut
     try {
         const r = (await send('ben', [{ type: 'shake', scene: 'forest', kind: 'tree', slot: 0, gen: 0 }])).body.results[0].result;
         assert.equal(r.tier, 'treasure');
-        assert.deepEqual(r.cards.map((c) => heldCards(value, 'ben')[c.uid].id), ['golden_acorn']);
-        assert.deepEqual(value.finds.map((f) => [f.user, f.card]), [['ben', 'golden_acorn']]);
+        // (which of the tree's treasures: the server's dice, server/play.js DICE)
+        const got = r.cards.map((c) => heldCards(value, 'ben')[c.uid].id);
+        assert.equal(got.length, 1);
+        assert.ok(TREASURES_OF.tree.includes(got[0]), got[0]);
+        assert.deepEqual(value.finds.map((f) => [f.user, f.card]), [['ben', got[0]]]);
     } finally { T.forage.treasureIn = was; }
     assert.equal(shakeKey('forest', 'bush', 0), 'forest.bush.0');
 });

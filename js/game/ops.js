@@ -339,7 +339,7 @@ function merchantOffer(save, op, now) {
 /** What shaking the sparkle `op` names ({ scene, kind, slot, gen }) gives this save: { id, tier }, or null for nothing. */
 function shakeRoll(save, op) {
     const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
-    return spot && rollShake(save.seed, shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, 'foragePct') / 100);
+    return spot && rollShake(diceSeed(save, op), shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, 'foragePct') / 100);   // (the server's dice: DICE)
 }
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
@@ -1866,6 +1866,10 @@ function run(s, op, ctx) {
             const week = weekKey(ctx.now), order = townOrder(week);
             const asked = givesOf(order, op.items);
             for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+            // (an older week's marks still to be looked for, as the Giant's: a gift to the new week would put it out of reach.
+            // The server looks again at the next request: js/game/town.js townDue)
+            const was = townOf(s);
+            if (was.week && was.week !== week && !was.closed && was.pts >= T.town.least && was.paid < T.town.marks.length) throw new Error('Last week\'s town is still being counted. Try again in a moment.');
             if (op.used === undefined) return { week, asked };
             const used = {};
             let coins = 0, pieces = 0, pts = 0;
@@ -2081,7 +2085,7 @@ function run(s, op, ctx) {
             const today = dateKeyAt(ctx.now);
             s.pets.patDay = today;
             const meal = s.pets.have[following(s)].meal || 'plain';
-            const gift = giftOf(makeRng(hashSeed(s.seed, 'pat', today)).next, meal);
+            const gift = giftOf(makeRng(hashSeed(diceSeed(s, op), 'pat', today)).next, meal);   // (the server's dice: DICE)
             if (gift.pack) s.packs[gift.pack] = (s.packs[gift.pack] || 0) + 1;
             const cards = gift.material ? addStack(s, gift.material, 1, ctx.now) : [];
             return { pet: following(s), meal, ...gift, cards };
