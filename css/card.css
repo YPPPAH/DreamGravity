@@ -126,6 +126,26 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
     font: 800 var(--f-meta)/1 var(--read); pointer-events: none;
 }
 .card-stars::before { content: ''; width: calc(3.6 * var(--uu)); height: calc(3.6 * var(--uu)); background: #ffd24a; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
+/* ... from 5, 10 and 25 stars a crest of bronze, silver or gold (js/ui/card.js STAR_CRESTS): the plate is of that metal,
+   lit on top and shaded under, with the star and the count struck dark in it; the gold one glows */
+.card-stars--bronze, .card-stars--silver, .card-stars--gold { --ink: #2a1406; color: var(--ink); box-shadow: 0 0 0 1px #1a1020, inset 0 calc(0.6 * var(--uu)) 0 var(--hi), inset 0 calc(-0.6 * var(--uu)) 0 var(--lo); }
+.card-stars--bronze::before, .card-stars--silver::before, .card-stars--gold::before { background: var(--ink); }
+.card-stars--bronze { --hi: #f6c08a; --lo: #7a3e16; background: #c47a3c; }
+.card-stars--silver { --ink: #1a1f2e; --hi: #ffffff; --lo: #7c879c; background: #c8d0dc; }
+.card-stars--gold { --hi: #fff6c0; --lo: #b0741a; background: #ffd24a; box-shadow: 0 0 0 1px #1a1020, inset 0 calc(0.6 * var(--uu)) 0 var(--hi), inset 0 calc(-0.6 * var(--uu)) 0 var(--lo), 0 0 calc(1.6 * var(--uu)) calc(0.4 * var(--uu)) rgba(255, 210, 74, .85); }
+/* The match tag (js/ui/card.js matchTag): an equipment or blessing of its creature's element counts x1.5 on it. A
+   green tag that glows, in the pixel font, on the picture's bottom left (where a creature wears its stars); in a
+   line of text (a card's window) it stands in the line. The same tag on the Squad tab, its pickers and a card's
+   window, so the rule reads as one picture. */
+.match-tag {
+    position: absolute; left: calc(4.5 * var(--uu)); bottom: calc(31.5 * var(--uu)); padding: 2px 4px 1px;
+    font: 400 16px/1 var(--pixel); text-transform: none; white-space: nowrap;           /* (not let through to the card: its title shows on a hover) */
+    background: #6fd26a; color: #0c1a0c; box-shadow: 0 0 0 2px #0d0f1f, 0 0 8px 2px rgba(150, 240, 130, .75);
+    animation: match-glow 1.6s steps(4) infinite;
+}
+.match-tag--inline { position: static; display: inline-block; margin: 0 2px 0 6px; vertical-align: 1px; animation: none; box-shadow: 0 0 0 2px #0d0f1f, 0 0 6px 1px rgba(150, 240, 130, .6); }
+@keyframes match-glow { 50% { background: #a8f0a0; box-shadow: 0 0 0 2px #0d0f1f, 0 0 12px 4px rgba(150, 240, 130, .9); } }
+@media (prefers-reduced-motion: reduce) { .match-tag { animation: none; } }
 /* a card the player locked: a padlock on its top right corner (drawn here: a shackle over a body) */
 .card-lock {
     position: absolute; right: calc(-3.5 * var(--uu)); top: calc(-4.5 * var(--uu)); width: calc(8 * var(--uu)); height: calc(8 * var(--uu));
