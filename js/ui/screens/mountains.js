@@ -227,8 +227,7 @@ export function geodesScreen(ui) {
             h('div', { class: 'smelt-forge' }, ins, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), block, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), out),
             h('div', { class: 'smelt-go' },
                 h('b', { class: 'smelt-count geode-price' }, coins(price)),
-                button('Open', go, { cls: 'btn--go btn--big', disabled: !can })),
-));
+                button('Open', go, { cls: 'btn--go btn--big', disabled: !can })));
     }
     draw();
     return { el };
