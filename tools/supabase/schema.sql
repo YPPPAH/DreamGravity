@@ -1291,14 +1291,14 @@ grant execute on function public.stats_read(uuid, int, timestamptz, text[]) to s
 create table if not exists public.polls (
     id      bigint generated always as identity primary key,
     q       text not null check (char_length(q) between 1 and 160),
-    options jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 6),
+    options jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 10),
     made_at timestamptz not null default now(),
     ends_at timestamptz                                          -- (null: until the owner closes it)
 );
 create table if not exists public.poll_votes (
     poll_id  bigint not null references public.polls (id) on delete cascade,
     user_id  uuid not null references auth.users (id) on delete cascade,
-    pick     int not null check (pick between 0 and 5),
+    pick     int not null check (pick between 0 and 9),
     voted_at timestamptz not null default now(),
     primary key (poll_id, user_id)
 );
@@ -1306,6 +1306,11 @@ create index if not exists poll_votes_user on public.poll_votes (user_id);
 -- (later: a poll may let players write a few words with their vote, `write`; what they wrote is the vote's `note`)
 alter table public.polls add column if not exists write boolean not null default false;
 alter table public.poll_votes add column if not exists note text check (char_length(note) <= 200);
+-- (later: up to 10 answers, not 6; js/game/polls.js POLL.max. The checks of tables made before are swapped)
+alter table public.polls drop constraint if exists polls_options_check;
+alter table public.polls add constraint polls_options_check check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 10);
+alter table public.poll_votes drop constraint if exists poll_votes_pick_check;
+alter table public.poll_votes add constraint poll_votes_pick_check check (pick between 0 and 9);
 alter table public.polls enable row level security;
 alter table public.poll_votes enable row level security;
 revoke all on public.polls, public.poll_votes from anon, authenticated;

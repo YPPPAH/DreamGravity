@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { adminPolls } from '../server/admin.js';
 import { play, forgetMail } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
+import { readFileSync } from 'node:fs';
 import { cleanPoll, cleanNote, pollShares, POLL, POLL_SHOWN_MS } from '../js/game/polls.js';
 
 const NOW = Date.parse('2026-12-12T12:00:00Z'), DAY = 86400000;
@@ -59,9 +60,29 @@ test('a poll closes by itself or by the owner, shows its result a week, and can 
     assert.deepEqual((await g.admin({ do: 'delete', id: 2 })).body.polls.map((p) => p.id), [1]);
 });
 
+test('a poll may have up to ten answers, and the last can be voted for', async () => {
+    const g = game();
+    assert.equal(POLL.max, 10);
+    const ten = Array.from({ length: 10 }, (_, i) => `Answer ${i + 1}`);
+    assert.deepEqual((await g.admin({ do: 'new', q: 'Which next?', options: ten, days: 7 })).body.polls[0].options, ten);
+    assert.equal((await g.admin({ do: 'new', q: 'Too many?', options: [...ten, 'Answer 11'], days: 7 })).status, 400);
+    const p = (await g.player('ana', { type: 'pollVote', poll: 1, pick: 9 })).results[0].result.polls[0];
+    assert.deepEqual([p.pick, p.counts], [9, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]]);
+    assert.ok((await g.player('ana', { type: 'pollVote', poll: 1, pick: 10 })).results[0].error, 'no eleventh answer');
+});
+
+test('the database takes as many answers as the game lets the owner write', () => {
+    const sql = readFileSync(new URL('../tools/supabase/schema.sql', import.meta.url), 'utf8');
+    // (the tables as first made, and the checks swapped on tables made before)
+    assert.equal(sql.split(`jsonb_array_length(options) between ${POLL.min} and ${POLL.max})`).length - 1, 2);
+    assert.equal(sql.split(`check (pick between 0 and ${POLL.max - 1})`).length - 1, 2);
+    assert.match(sql, /drop constraint if exists polls_options_check;/);
+    assert.match(sql, /drop constraint if exists poll_votes_pick_check;/);
+});
+
 test('a poll is made clean, or says what is wrong with it', () => {
     assert.deepEqual(cleanPoll({ q: '  What​  next?\n', options: [' A ', '', 'B'], days: '7' }), { q: 'What next?', options: ['A', 'B'], days: 7, write: false });
-    for (const [over, why] of [[{ q: ' ' }, /question first/], [{ q: 'x'.repeat(POLL.q + 1) }, /letters/], [{ options: ['a'] }, /at least/], [{ options: 'abcdefg'.split('') }, /at most/], [{ options: ['a', 'x'.repeat(61)] }, /letters/], [{ options: ['Yes', 'yes'] }, /same/], [{ days: 5 }, /how long/], [{ options: null }, /at least/]]) {
+    for (const [over, why] of [[{ q: ' ' }, /question first/], [{ q: 'x'.repeat(POLL.q + 1) }, /letters/], [{ options: ['a'] }, /at least/], [{ options: 'abcdefghijk'.split('') }, /at most/], [{ options: ['a', 'x'.repeat(61)] }, /letters/], [{ options: ['Yes', 'yes'] }, /same/], [{ days: 5 }, /how long/], [{ options: null }, /at least/]]) {
         assert.throws(() => cleanPoll({ q: 'q', options: ['a', 'b'], days: 1, ...over }), why);
     }
     assert.deepEqual(pollShares([2, 1, 1]), [50, 25, 25]);

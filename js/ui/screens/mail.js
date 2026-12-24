@@ -142,6 +142,19 @@ export function mailScreen(ui) {
     const asked = filter === 'all' || filter === 'polls' ? polls : [];
     const told = filter === 'all' || filter === 'messages' ? messages : [];
     const heldShown = shown.filter((l) => l.held);
+    // Delete all: of what the filter shows, the letters (but those still holding a prize: they stay) and the owner's answers
+    const goes = shown.filter((l) => !l.held);
+    const dropAll = async () => {
+        const many = (n, one) => `${num(n)} ${one}${n === 1 ? '' : 's'}`;
+        const what = [goes.length ? many(goes.length, 'letter') : null, told.length ? many(told.length, 'answer') : null].filter(Boolean).join(' and ');
+        const stay = heldShown.length ? (heldShown.length === 1 ? ' The letter with a prize to claim stays.' : ` The ${num(heldShown.length)} letters with a prize to claim stay.`) : '';
+        if (!await ui.confirm(`Delete ${what}?${stay}`, 'Delete', 'Keep them')) return;
+        const upTo = Math.max(...goes.map((l) => l.at));
+        if (goes.length && !ui.act({ type: 'dropLetters', upTo, ...(filter === 'all' ? {} : { kinds: [...new Set(goes.map((l) => l.kind))] }) })) return;
+        const why = await ui.feedback?.dropAll(told) || '';
+        ui.toast(why || 'Deleted.');
+        if (ui.route[0] === 'mail') ui.refresh();
+    };
     const seg = tabs.length > 2 || (tabs.length === 2 && letters.length > 1)
         ? h('div', { class: 'seg mail-filters', role: 'group', 'aria-label': 'Show' }, tabs.map(([id, name]) => h('button', { type: 'button', class: `seg-b ${filter === id ? 'is-on' : ''}`, 'aria-pressed': String(filter === id),
             onClick: () => { if (filter !== id) { filter = id; ui.refresh(); } } }, name)))
@@ -150,7 +163,9 @@ export function mailScreen(ui) {
         el: h('section', { class: 'screen mail' },
             seg,
             // (Claim all: of what the filter shows; every letter's at once when it shows them all)
-            heldShown.length > 1 ? h('div', { class: 'row mail-all' }, button(`Claim all (${heldShown.length})`, () => (heldShown.length === held.length ? claim(null) : claim(null, heldShown)), { cls: 'btn--go' })) : null,
+            heldShown.length > 1 || goes.length || told.length ? h('div', { class: 'row mail-all' },
+                goes.length || told.length ? button('Delete all', dropAll, { cls: 'mail-del-all' }) : null,
+                heldShown.length > 1 ? button(`Claim all (${heldShown.length})`, () => (heldShown.length === held.length ? claim(null) : claim(null, heldShown)), { cls: 'btn--go' }) : null) : null,
             shown.length || asked.length || told.length
                 // (each: Sender, Subject, Reward on the left; the day, and Claim, on the right)
                 ? [...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...told.map((m) => [m.replied || m.at, () => feedbackLetter(ui, m, ui.feedback.isNew(m) || justAnswered.keys.has(answerOf(m)))]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },

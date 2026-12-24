@@ -100,6 +100,7 @@ const MOVES = {
     useItem: ['item', 'uid'],
     readLetters: [],
     dropClaimed: [],
+    dropLetters: ['kinds', 'upTo'],
     claimLetter: ['at', 'kind', 'board'],
     seePlace: ['place'],
     upgrade: ['uid', 'charm', 'at'],

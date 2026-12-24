@@ -155,6 +155,17 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
                 ui.toast('Deleted.');
             } catch (e) { ui.toast(e?.updating ? e.message : 'The server could not be reached.'); }
         },
+        /** Deletes these answers from the mailbox, without asking (the mailbox's Delete all asked). @returns {Promise<string>} '' or why not */
+        async dropAll(ms) {
+            if (!ms.length) return '';
+            try {
+                const rs = await store.request(ms.map((m) => ({ type: 'feedbackDrop', id: m.id })));
+                const last = rs.filter((r) => r?.result).at(-1);
+                ms.forEach((m, i) => { if (rs[i]?.result) onGone(`reply:${m.id}`); });
+                if (last) take(last.result);
+                return rs.find((r) => r?.error)?.error || '';
+            } catch (e) { return e?.updating ? e.message : 'The server could not be reached.'; }
+        },
         look,
         show,
         stop() { stopped = true; clearTimeout(timer); },

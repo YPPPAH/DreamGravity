@@ -3,7 +3,7 @@
 // rows of their own in the database (tools/supabase/schema.sql, "polls").
 
 /** What a poll may be. (The database checks the same.) */
-export const POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };          // days it stays open; 0: until it is closed; note: what a player may write
+export const POLL = { q: 160, answer: 60, min: 2, max: 10, days: [1, 3, 7, 14, 0], note: 200 };          // days it stays open; 0: until it is closed; note: what a player may write
 /** A closed poll still shows its result in the mailbox this long. */
 export const POLL_SHOWN_MS = 7 * 86400000;
 
