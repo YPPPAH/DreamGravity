@@ -22,6 +22,9 @@ import { every } from './clock.js';
 const TILES = MINE.tiles;
 const COLOURS = MINE.colours;
 const SEND_MS = 8000;                      // hits waiting are sent this often (each sending writes the save: not too often)
+// (a rock given way is sent sooner, at most this often: the rock behind it, dug by another player, counts at the server only
+// once this one is there; and supplies put on the new floor, or dynamite on the new face, are checked against it)
+const BREAK_MS = 2500;
 const PERIOD = MINE.period;                // the rock's tops and the floor repeat every so many cells
 const LOOK_MS = 12000;                     // everybody's hits asked for this often while in the mine
 const DAY_MS = 24 * 3600 * 1000;
@@ -45,7 +48,7 @@ export function createMine({ ui, store, world, lobby }) {
     const hits = { get: total };           // (what the rules read: js/game/mine.js)
     let canvas = null, pen = null, unpin = null, darkEl = null, unDark = null, hud = null, tiles = null, stopBeat = null;
     let dig = null;                        // { cell, at: [x, y], timer }
-    let sendTimer = 0, lookTimer = 0, sending = null;
+    let sendTimer = 0, lookTimer = 0, sending = null, lastSent = 0;
     const shown = new Set();               // cells whose finds were told already (at the break, before the server answers)
     const foretold = new Set();            // cells broken here and told at the break, not yet said so by the server
     let closing = false;                   // (the page is about to load again: what is waiting is sent, nothing asked after)
@@ -215,6 +218,7 @@ export function createMine({ ui, store, world, lobby }) {
         const { kind, cells } = putting;
         putting.kind = null; putting.cells = []; putting.timer = 0;
         if (!kind || !cells.length) return;
+        if (waitSw.size || sending) await send();
         const d = day;
         let r = null;
         try { [r] = await store.request([{ type: 'minePut', kind, cells, day: d }]); } catch { r = { error: 'The server could not be reached.' }; }
@@ -229,6 +233,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (blasting || haveOf('dynamite') <= 0) return;
         blasting = true;
         drawKit();
+        if (waitSw.size || sending) await send();
         const [cx, cy] = cellXY(i);
         boom(cx * CELL + 8, cy * CELL + 8);
         const d = day;
@@ -347,7 +352,9 @@ export function createMine({ ui, store, world, lobby }) {
             foretell(d.cell);
             stopDig();
             // (a glowing vein: sent at once, so its crystal comes now, and the night has not ended when it gets there)
-            if (vein) { clearTimeout(sendTimer); sendTimer = setTimeout(send, 0); } else if (!sendTimer) sendTimer = setTimeout(send, SEND_MS);
+            const soon = vein ? 0 : Math.max(0, lastSent + BREAK_MS - Date.now());
+            clearTimeout(sendTimer);
+            sendTimer = setTimeout(send, soon);
             return;
         }
         redraw([d.cell]);
@@ -387,11 +394,19 @@ export function createMine({ ui, store, world, lobby }) {
         for (const [i, n] of moved) { flying.set(i, (flying.get(i) || 0) + n); waiting.delete(i); waitSw.delete(i); }
         const sentDay = day;
         sendNo++;
+        lastSent = Date.now();
         sending = (async () => {
-            let r = null;
-            try { [r] = await store.request([{ type: 'mineHit', hits: list, day: sentDay }]); } catch { r = { error: 'The server could not be reached.' } }
+            let r = null, lost = false;
+            try { [r] = await store.request([{ type: 'mineHit', hits: list, day: sentDay }]); } catch { r = { error: 'The server could not be reached.' }; lost = true; }
             for (const [i, n] of moved) { const left = (flying.get(i) || 0) - n; if (left > 0) flying.set(i, left); else flying.delete(i); }
             if (sentDay !== day) return;
+            // (it did not get there: a blip, a new build: the hits wait for the next sending, the rock stays dug)
+            if (lost) {
+                for (const [i, n] of moved) waiting.set(i, (waiting.get(i) || 0) + n);
+                for (const [i, n] of list) waitSw.set(i, (waitSw.get(i) || 0) + n);
+                if (!sendTimer && here && !closing) sendTimer = setTimeout(send, SEND_MS);
+                return;
+            }
             if (r?.result) {
                 for (const [i, n] of r.result.done || []) told.set(i, (told.get(i) || 0) + n);
                 lobby.dig?.(list.map(([i]) => [i, told.get(i) || 0]));
@@ -629,17 +644,24 @@ export function createMine({ ui, store, world, lobby }) {
         onDig(cells) {
             if (!here || !Array.isArray(cells)) return;
             let changed = false;
-            for (const c of cells.slice(0, 60)) {
-                if (!Array.isArray(c)) continue;
-                const [i, n] = c;
-                if (!Number.isInteger(i) || !Number.isInteger(n) || i < 0 || i >= COLS * ROWS || n <= (told.get(i) || 0)) continue;
-                // (only rock that can be dug now, and no more hits than it takes: anything else is not believed; the
-                // next look says what is so)
-                if (!canHit(lay, hits, i, reached)) continue;
-                const was = floorAt(lay, hits, i);
-                told.set(i, Math.min(n, hpOf(lay.kinds[i])));
-                changed = true;
-                if (!was && floorAt(lay, hits, i)) reached = reachedFloor(lay, hits);
+            // (a blast's cells come row by row: one beside the floor opens the way to the next, so pass after pass)
+            let left = cells.slice(0, 60);
+            for (let pass = 0; pass < 8 && left.length; pass++) {
+                const later = [];
+                for (const c of left) {
+                    if (!Array.isArray(c)) continue;
+                    const [i, n] = c;
+                    if (!Number.isInteger(i) || !Number.isInteger(n) || i < 0 || i >= COLS * ROWS || n <= (told.get(i) || 0)) continue;
+                    // (only rock that can be dug now, and no more hits than it takes: anything else is not believed; the
+                    // next look says what is so)
+                    if (!canHit(lay, hits, i, reached)) { later.push(c); continue; }
+                    const was = floorAt(lay, hits, i);
+                    told.set(i, Math.min(n, hpOf(lay.kinds[i])));
+                    changed = true;
+                    if (!was && floorAt(lay, hits, i)) reached = reachedFloor(lay, hits);
+                }
+                if (later.length === left.length) break;
+                left = later;
             }
             if (changed) drawSoon();
         },

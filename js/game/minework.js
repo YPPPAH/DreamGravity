@@ -150,5 +150,5 @@ export function rerolled(save, day, slot) {
 // ------------------------------------------------------------------ the scrap cart
 /** What the scrap cart pays for one of a card design (0: it does not take it). It takes materials found or smelted, never
  *  the jeweler's (cut gems and jewellery cost far more coins than a quarter of their Market worth). */
-export const scrapPrice = (id) => (CARDS[id]?.kind === 'material' && CARDS[id].source !== 'jeweler'
+export const scrapPrice = (id) => (CARDS[id]?.kind === 'material' && CARDS[id].source !== 'jeweler' && CARDS[id].rarity !== 'event' && id !== T.upgrade.charm
     ? Math.floor((coinsOf({ id, n: 0, q: {}, xp: 0 }) * M().scrapPct) / 100) : 0);

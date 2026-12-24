@@ -52,7 +52,7 @@ export function kitLines(kind) {
         support: [`Hits x${k.times}`, `${k.r} cells round`],
         lantern: [`Light ${k.r} cells`, `Shows rock ${k.see} off`],
         rail: [`Walk x${k.speed}`, `${k.makes} a make`],
-        dynamite: [`Breaks ${blastSize()} rocks`, 'Its finds are yours'],
+        dynamite: [`Breaks up to ${blastSize() - 1} rocks`, 'Its finds are yours'],
     }[kind];
 }
 /** What a supply does, in a line (the wiki). */
@@ -107,6 +107,7 @@ export function ordersScreen(ui) {
                         button('Deliver', async () => {
                             const res = await ui.act({ type: 'orderFill', slot: o.slot, id: o.id });
                             if (!res || res.error) return;
+                            if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
                             // (the Mining XP it paid floats up from its paper's pay, as the player's XP does under the level)
                             requestAnimationFrame(() => mineXpFloat(document.querySelector(`.mtn-order[data-slot="${o.slot}"]`), o.xp));
                         }, { cls: 'btn--go', disabled: !ok }),
