@@ -608,3 +608,31 @@ test('a chat line a little late on the way is still heard; a flood is not', () =
     net.forge('chat', { k, m: 'flood' });
     assert.deepEqual(heard.filter(([to]) => to === 'Ben').map(([, m]) => m), ['hello', 'there']);
 });
+
+test('a trade\'s message goes to the one player it is for, from a player here; a flood or an outsize one is dropped', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const got = { ana: [], ben: [], cho: [] };
+    const make = (name) => {
+        const key = publicKey(`user-${name}`, 'tab-1');
+        const lobby = createLobby({ key, me: () => ({ name, look: 'teal' }), at: [126, 158], size: SIZE, open: (h) => net.open(h), now: clock.now, later: clock.later,
+            onTrade: (from, m) => got[name.toLowerCase()].push([from, m]) });
+        return { key, lobby };
+    };
+    const ana = make('Ana'), ben = make('Ben'), cho = make('Cho');
+    for (const p of [ana, ben, cho]) p.lobby.join();
+    clock.pass(4000);
+    assert.equal(ana.lobby.trade(ben.key, { i: 'abcd.1', w: 'ask', h: 'xyz' }), true);
+    assert.deepEqual(got.ben, [[ana.key, { i: 'abcd.1', w: 'ask', h: 'xyz' }]], 'to him, without the keys');
+    assert.deepEqual(got.cho, [], 'not to the others, though the channel carries it to all');
+    // from somebody not here, or for somebody else: nothing
+    net.forge('tr', { k: 'zzzz9999', t: ben.key, i: 'abcd.1', w: 'off' });
+    assert.equal(got.ben.length, 1);
+    assert.equal(ana.lobby.trade(ben.key, { i: 'abcd.1', w: 'set', c: 'x'.repeat(9000) }), false, 'too big to send');
+    // a flood from one player: the first ones only
+    for (let i = 0; i < 60; i++) net.forge('tr', { k: cho.key, t: ben.key, i: 'cccc.1', w: 'rdy', r: null });
+    assert.equal(got.ben.filter(([k]) => k === cho.key).length, 40);
+    clock.pass(11000);
+    net.forge('tr', { k: cho.key, t: ben.key, i: 'cccc.1', w: 'rdy', r: null });
+    assert.equal(got.ben.filter(([k]) => k === cho.key).length, 41, 'heard again after a while');
+});

@@ -9,7 +9,8 @@ import { SCENES } from '../scenes.js';
 import { packImg, packName } from './packs.js';
 
 /** What a level opens, in words: a place of the world by its name, or a thing the rules know. */
-const PERKS = { forest: () => 'The Forest', lake: () => 'The Lake: fishing', petshop: () => 'Pet shop', smithy: () => 'Blacksmith', jeweler: () => 'Jeweler', advent: () => 'Advent calendar' };
+const PERKS = { forest: () => 'The Forest', lake: () => 'The Lake: fishing', petshop: () => 'Pet shop', smithy: () => 'Blacksmith', jeweler: () => 'Jeweler', advent: () => 'Advent calendar',
+    swap: () => 'Trading' };           // (with another player: a right click on them, js/ui/livetrade.js)
 export function unlockName(id) {
     if (PERKS[id]) return PERKS[id]();
     if (T.packs[id]) return T.packs[id].name;

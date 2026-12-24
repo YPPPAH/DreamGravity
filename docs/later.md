@@ -65,7 +65,7 @@ growing with the bronze, silver and gold marks (`js/game/town.js`, `js/data/tuni
 - **Smelter things in the orders:** the rows use materials nothing else uses and none of the Mountain's. Once the
   `mountain` branch is merged, add rows such as `['brick']`, `['glass']`, `['iron_ingot', 'copper_ingot']` to the
   projects in `js/data/tuning/town.js` (and a `rowWorth` for their rarity if it is new). Nothing else changes.
-## 6. The post box: hearts, and what was left out (2026-12-24)
+## 6. The post box (now live trades): hearts, and what was left out (2026-12-24)
 
 - **Hearts do nothing yet.** The first gift of a day between two players gives both a heart (`save.swap.hearts`,
   shown on the post box and the profile). No reward is tied to them: the owner may add some later (a title, a frame, a
@@ -76,6 +76,19 @@ growing with the bronze, silver and gold marks (`js/game/town.js`, `js/data/tuni
 - **No coins in offers.** Only cards, fish and materials. Coins would make it a way round the Market's fee.
 - **An offer's cards are gone from the sender's grid while it waits** (escrow, as Market listings). Taken back,
   declined or not answered in 7 days, they come back by the mailbox (the Market's owed path, `market_owed`).
+
+Since the live trade (a right click on a player, Trade: `js/ui/livetrade.js`) the post box in the Plaza is gone; a
+trade is made of one of its offers, made and taken at once. What that leaves open:
+
+- **3 trades a day.** The post box's `perDay` (offers made a day) holds for trades too: counted on the side that
+  makes the offer (the one who asked, or the giver of a gift). Raise it in `js/data/tuning/swap.js` if live trading
+  wants more; offers taken back (a trade stopped) do not count.
+- **Who can be traded with** is still the post box's friend rule: a verified player at the Market's level, seen in
+  the last 30 days and among the 60 seen last. A player outside that is answered "The trade did not go through."
+- **The sender gets a 'Trade done' letter** with what came in (the server's swap letter, as for the post box), though
+  they just saw it happen. Dropping it needs a change on the server.
+- **A card changed in the moment between the check and the taking** (a reroll by the other page) goes as it is then:
+  the server checks the card is held, not its numbers. The window shows the change, but the offer may already be made.
 
 ## Luck levels: what the first step leaves out (2026-12-24)
 

@@ -48,6 +48,7 @@ import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
 import { createSwaps } from './swaps.js';
+import { createLiveTrade } from './livetrade.js';
 import { createFeedback } from './feedback.js';
 import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
@@ -361,6 +362,7 @@ function start(save, backend) {
 
     // ---- the world: walking to a place opens its menu
     let sceneId = HOME;                       // the place the player walks around in: the outpost, the Plaza or the Library's inside
+    let trade = null;                         // (a live trade with another player here, js/ui/livetrade.js: made with the lobby, below)
     // the page loaded anew (an update, or a reload): the player goes on where they were (the place, the spot, fishing)
     const kept = takeKept();
     // (only to a place this game has opened: signed out in a shop, a new guest game starts outside)
@@ -412,10 +414,15 @@ function start(save, backend) {
             const name = other ? other.name : profileOf(store.save, now()).name;
             // (to another player: a wave or a heart, over this player's head for everybody here; as often as any moment, lobby.js SAY_GAP)
             const greet = (what) => ({ label: what === 'wave' ? 'Wave' : 'Heart', pic: `assets/icon/${what}.png`, run: () => { if (lobby.say(what)) world.showMoment('me', what); } });
+            // (and a trade with them, from the level trading opens at: shut till then, the level said; not while the
+            // owner has trading switched off)
+            const why = trade ? trade.cant() : 'off';
+            const trading = why === 'off' ? [] : [{ label: 'Trade', pic: 'assets/icon/trade.png', run: () => trade.ask(key),
+                ...(why === 'level' ? { off: true, note: `LV ${unlockLevel('swap')}` } : {}) }];
             openMenu(x, y, [{ label: 'Profile', run: () => {
                 if (other) openProfile(ui, name, () => lobby.profile(key), { room: other.room ?? sceneId, afk: other.afk });
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
-            } }, ...(other ? [greet('wave'), greet('heart')] : [])], name);
+            } }, ...(other ? [...trading, greet('wave'), greet('heart')] : [])], name);
         },
         snow: SEASON === 'winter' && outdoors(),          // (no snow falls indoors)
         night: outdoors() && isNight(now()),
@@ -463,6 +470,7 @@ function start(save, backend) {
         if (!SCENES[id]) return false;
         if (id !== sceneId && cave.fighting) { ui.toast('Finish the fight first.'); return false; }
         if (id !== sceneId) {
+            trade?.moved();                           // (a trade ends with the place: js/ui/livetrade.js)
             const old = world;
             const from = sceneId;
             sceneId = id;
@@ -550,6 +558,7 @@ function start(save, backend) {
         onGift: (k, g) => gifts?.onGift(k, g),
         onShake: (k, g) => forage?.onShake(k, g),
         onSnow: (from, to) => world.throwBall(from, to),
+        onTrade: (from, m) => trade?.heard(from, m),
         onChat: (from, m) => chat?.heard(from, m),
         onBuild: (n) => build?.hint(n),          // (presence may come before the watcher below is made)
         onChange() {
@@ -565,8 +574,12 @@ function start(save, backend) {
             }
             if (current?.onLobby) current.onLobby();
             chat?.refresh();
+            trade?.onLobby();
         },
     });
+    // ---- trading with another player here, live (js/ui/livetrade.js): a right click on them, then one window for both
+    trade = createLiveTrade({ ui, store, lobby, now });
+    ui.trade = trade;
     // the chat, at the bottom left (js/ui/chat.js): everybody online hears it
     chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save, now()), twoTabs: () => store.save.settings?.chat === 'two' });
     // ---- who is online, and where (js/ui/online.js)
@@ -621,8 +634,8 @@ function start(save, backend) {
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     // ---- the owner's polls, in the mailbox (js/ui/polls.js)
     ui.polls = createPolls({ store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
-    // ---- the post box's offers: those that came lie in the mailbox (js/ui/swaps.js)
-    ui.swaps = createSwaps({ ui, store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail' || shown === 'swap') ui.refresh(); } });
+    // ---- the post box's offers (a trade is made of one): those still waiting lie in the mailbox (js/ui/swaps.js)
+    ui.swaps = createSwaps({ ui, store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
     // ---- messages to the owner, from the button under the bell; the answers in the mailbox (js/ui/feedback.js)
     ui.feedback = createFeedback({ ui, store, pic: MAIL_PIC, place: () => [sceneId, ui.route[0]].filter(Boolean).join(' / '), onNote: inbox.add, onGone: inbox.drop,
         onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); }, onOpen: () => inbox.close() });
@@ -1081,7 +1094,7 @@ function start(save, backend) {
             purse.main,
             ...purse.extras,
             gear, purse.box),
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, trade.el, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn

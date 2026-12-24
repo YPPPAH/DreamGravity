@@ -48,8 +48,9 @@ export const SWITCHES = [
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
     { id: 'town', name: 'Town projects', covers: ['town'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot: js/game/town.js; marks reached are still paid)
-    // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
-    { id: 'swap', name: 'Gifts and swaps', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
+    // (trading with another player: no trade made or taken while it is off; an offer still waiting can be taken back or
+    // declined, its things come back)
+    { id: 'swap', name: 'Trading', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
