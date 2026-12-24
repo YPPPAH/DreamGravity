@@ -10,12 +10,21 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { SHAKE_SPOTS } from '../data/shake-spots.js';
+import { FIREFLY_SPOTS } from '../data/firefly-spots.js';
 import { hashSeed, makeRng } from './rng.js';
 
 const F = () => T.forage;
 
 /** The kinds of thing that can be shaken, and the pool each is shaken out of. */
 export const SHAKE_KINDS = ['tree', 'bush', 'rock'];
+/**
+ * What is out at night only, and kept as a shaken thing is: fireflies over a map (T.night.life.fireflies), walked into
+ * for a small find of the bush pool. Out by day too as far as the shared records go: the moves and the page see to the night.
+ */
+export const NIGHT_KINDS = ['firefly'];
+const SPOTS = Object.fromEntries([...new Set([...Object.keys(SHAKE_SPOTS), ...Object.keys(FIREFLY_SPOTS)])]
+    .map((scene) => [scene, { ...SHAKE_SPOTS[scene], ...(FIREFLY_SPOTS[scene] ? { firefly: FIREFLY_SPOTS[scene] } : {}) }]));
+const slotsOf = (scene, kind) => (kind === 'firefly' ? T.night.life?.fireflies.slots[scene] : F().slots[scene]?.[kind]) || 0;
 /** The tiers of a pool, the commonest first ('junk' is the Material tier). */
 export const TIERS = ['junk', 'uncommon', 'rare', 'epic'];
 /** The pools: rock, tree, bush, water (the Lake's) and river (the River's), each by tier: { rock: { junk: [ids], ... } }. */
@@ -26,13 +35,13 @@ export const TREASURES_OF = Object.fromEntries(['rock', 'tree', 'bush', 'water',
     CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === source)]));
 
 /** The maps things are shaken on, in order. */
-export const SHAKE_SCENES = Object.keys(F().slots);
+export const SHAKE_SCENES = [...new Set([...Object.keys(F().slots), ...Object.keys(T.night.life?.fireflies.slots || {})])];
 
 /** How many sparkles of a kind a map has at once (0: none): never more than it has of them. */
-export const shakeSlots = (scene, kind) => Math.min(SHAKE_SPOTS[scene]?.[kind]?.length || 0, F().slots[scene]?.[kind] || 0);
+export const shakeSlots = (scene, kind) => Math.min(SPOTS[scene]?.[kind]?.length || 0, slotsOf(scene, kind));
 
 /** Every slot of every map: [{ scene, kind, slot }]. */
-export const ALL_SLOTS = SHAKE_SCENES.flatMap((scene) => SHAKE_KINDS.flatMap((kind) =>
+export const ALL_SLOTS = SHAKE_SCENES.flatMap((scene) => [...SHAKE_KINDS, ...NIGHT_KINDS].flatMap((kind) =>
     Array.from({ length: shakeSlots(scene, kind) }, (_, slot) => ({ scene, kind, slot }))));
 
 /** The shared record's name of a slot: 'forest.tree.12'. */
@@ -40,17 +49,17 @@ export const shakeKey = (scene, kind, slot) => `${scene}.${kind}.${slot}`;
 
 /**
  * The sparkle of a slot at its `gen`: { scene, kind, slot, gen, spot (the thing's index), at: [x, y] (its foot),
- * stand: [x, y] (where it is shaken from) }, the same for everybody; or null for a slot or gen there is not.
+ * stand: [x, y] (where it is shaken from), night (out at night only: fireflies) }, the same for everybody; or null for a slot or gen there is not.
  */
 export function shakeAt(scene, kind, slot, gen) {
     const n = shakeSlots(scene, kind);
     if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
-    const mine = SHAKE_SPOTS[scene][kind].map((at, spot) => ({ at, spot })).filter((_, i) => i % n === slot);
+    const mine = SPOTS[scene][kind].map((at, spot) => ({ at, spot })).filter((_, i) => i % n === slot);
     // two halves of the slot's things, taken by turns: the next sparkle is never where the last one was
     const half = mine.filter((_, i) => i % 2 === gen % 2);
     const from = half.length ? half : mine;
     const pick = from[makeRng(hashSeed('shake', scene, kind, slot, gen)).int(from.length)];
-    return { scene, kind, slot, gen, spot: pick.spot, at: pick.at.slice(0, 2), stand: pick.at.slice(2, 4) };
+    return { scene, kind, slot, gen, spot: pick.spot, at: pick.at.slice(0, 2), stand: pick.at.slice(2, 4), ...(NIGHT_KINDS.includes(kind) ? { night: true } : {}) };
 }
 
 /**
@@ -69,7 +78,7 @@ export function shakeStanding(scene, kind, slot, rec, now) {
 }
 
 /** The pool a kind of thing is shaken out of. */
-export const poolOf = (kind) => (kind === 'tree' ? 'tree' : kind === 'bush' ? 'bush' : 'rock');
+export const poolOf = (kind) => (kind === 'tree' ? 'tree' : kind === 'bush' || kind === 'firefly' ? 'bush' : 'rock');
 
 /**
  * The tier drawn with `rng` from `odds` (% each; what is left over is nothing: null). `more` (1.1: 10% more)
@@ -95,7 +104,7 @@ export function rollShake(seed, key, gen, kind, more = 1) {
     const luck = makeRng(hashSeed(seed, 'shake-treasure', key, gen));
     if (TREASURES_OF[source].length && luck.next() * F().treasureIn < 1) return { id: luck.pick(TREASURES_OF[source]), tier: 'treasure' };
     const rng = makeRng(hashSeed(seed, 'shake', key, gen));
-    const tier = rollTier(rng, F().odds, more);
+    const tier = rollTier(rng, kind === 'firefly' ? T.night.life.fireflies.odds : F().odds, more);
     if (!tier || !POOLS[source][tier].length) return null;
     return { id: rng.pick(POOLS[source][tier]), tier };
 }

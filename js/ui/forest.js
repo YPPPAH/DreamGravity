@@ -17,11 +17,12 @@ import { featureOn } from '../data/features.js';
 import { playOut } from '../game/battle.js';
 import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
-import { h, pix, duration } from './dom.js';
+import { h, pix, icon, duration } from './dom.js';
 import { now } from './platform.js';
 import { SEASON } from './scenes.js';
 import { awake, onWake } from './looks.js';
 import { gotCard } from '../game/cards.js';
+import { nightLife } from '../game/night.js';
 
 // In winter the boss is the Frost Elder: the same fight, drawn icy (css/world.css, .wild--frozen)
 const FROZEN = SEASON === 'winter';
@@ -337,6 +338,14 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         }
     }
 
+    /** At night (night life): a tag in the corner, the moon, an owl and the better pack chance. */
+    function nightTag() {
+        const on = here && nightLife(now());
+        const k = T.night.life.forest.packPct / 100;
+        world().setBadge?.(on ? [icon('moon', ''), pix('assets/art/storm_owl.png', '', 'world-badge-art'), h('span', null, `Packs x${k}`)] : null,
+            on ? `Night: creatures of the night in the tall grass, packs x${k}` : '');
+    }
+
     /** The player tapped a creature on the map: only the boss stands on it. */
     function tap(key) {
         if (key.startsWith('boss.')) joinBoss();
@@ -354,6 +363,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
             walked = 0;
             world().onStep?.(here ? stepped : null);
             world().setGrass?.(here ? (x, y) => grassAt(x, y) !== null : null, `assets/forest/grass-over${FROZEN ? '-winter' : ''}.png`);
+            nightTag();
             if (!here) { looked = false; boss = null; return; }
             look();
         },
@@ -388,6 +398,8 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
             world().setSign(soon ? { at: FOREST.den, head: 'Boss in', text: soon.start - t < 60000 ? `${Math.ceil((soon.start - t) / 1000)} s` : duration(soon.start - t) } : null);
         },
         joinBoss,
+        /** Night fell or day broke. */
+        night: nightTag,
         /** The boss that is out now (and the fights against it), or null; and when the next comes. */
         get boss() { return out() ? boss : null; },
         get nextBoss() { return coming; },

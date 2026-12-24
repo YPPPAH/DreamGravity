@@ -13,7 +13,8 @@ import { levelLine, levelFacts } from './level.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
 import { oddsOf } from '../../game/expeditions.js';
-import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fishOf, RUN_CREATURES } from '../../game/fishing.js';
+import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fishOf, RUN_CREATURES, nightFish } from '../../game/fishing.js';
+import { nightPool } from '../../game/forest.js';
 import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
 import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
@@ -343,7 +344,23 @@ function foragingTab() {
             h('ul', { class: 'facts' }, fact('Open it in the Chest, Items'))),
         part('Treasures',
             h('ul', { class: 'facts' }, ...treasures.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)))))),
+        nightPart(),
     ];
+}
+
+/** Night life (T.night.life): what changes outdoors at night, a line each, with pictures. */
+function nightPart() {
+    const L = T.night.life;
+    const art = (id) => pix(`assets/art/${id}.png`, CARDS[id].name, 'wiki-night-art');
+    const owls = [...new Set(Object.keys(L.forest.pool).flatMap((t) => nightPool(t)))];
+    const flyOdds = 100 - Object.values(L.fireflies.odds).reduce((a, b) => a + b, 0);
+    return part('At night',
+        h('ul', { class: 'facts' },
+            fact(icon('moon', ''), big(`${T.night.from}:00 – ${String(T.night.to).padStart(2, '0')}:00`), 'Paris time'),
+            fact(big('Forest'), ...owls.slice(0, 4).map(art), `+${owls.length - 4} · packs`, big(times(L.forest.packPct))),
+            fact(big('Fishing'), ...[...nightFish('lake'), ...nightFish('river')].slice(0, 4).map(art), '· rare fish', big(times(L.fish.rarePct)), '· night fish', big(`x${L.fish.weight}`)),
+            fact(big('Plaza'), pix('assets/plaza/firefly.png', '', 'wiki-night-fly'), `${L.fireflies.slots.plaza} fireflies · walk into them`),
+            fact(h('span', { class: 'wiki-odds' }, ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(L.fireflies.odds[t])}`)), h('span', { class: 'odds-tag' }, `Nothing ${+flyOdds.toFixed(2)}%`)))));
 }
 
 const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];

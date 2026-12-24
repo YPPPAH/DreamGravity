@@ -11,7 +11,8 @@
 // The rules: js/game/fishing.js, js/game/river.js.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { masteryInfo, needleOf, rodOf, baitOf, kgText, runAt, inRun, dishOn } from '../game/fishing.js';
+import { masteryInfo, needleOf, rodOf, baitOf, kgText, runAt, inRun, dishOn, nightFish } from '../game/fishing.js';
+import { nightLife } from '../game/night.js';
 import { h, icon, pix, num } from './dom.js';
 import { cardEl } from './card.js';
 import { SCENES } from './scenes.js';
@@ -227,9 +228,13 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
     const runTag = h('span', { class: 'fish-tag fish-tag--xp', hidden: true });
     const autoTag = h('span', { class: 'fish-tag fish-tag--auto', hidden: true, title: 'The rod fishes by itself, without bait' }, 'Auto');
     autoTag.insertAdjacentHTML('beforeend', RUNNING);
+    // at night (night life, T.night.life.fish): the moon and how much rarer the fish are
+    const nightTag = h('span', { class: 'fish-tag fish-tag--night', hidden: true,
+        title: `Night: rarer fish, and more of ${nightFish(water).map((id) => CARDS[id].name).join(', ')}` },
+    icon('moon', ''), `Rare x${T.night.life.fish.rarePct / 100}`);
     // (the bait and, on a River fishing spot, its XP side by side under the hint; while the rod fishes by itself
     // neither counts: one tag says Auto in their place)
-    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-hud-row' }, autoTag, baitBtn, runTag));
+    const hud = h('div', { class: 'fish-hud', role: 'group', 'aria-label': 'Fishing' }, hintEl, h('div', { class: 'fish-hud-row' }, autoTag, baitBtn, runTag, nightTag));
     let unHud = null;
     let hudAt = null;
     function putHud(at) {
@@ -269,7 +274,8 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         const inside = !LAKE && float && inRun(s, float, now());
         runTag.hidden = !inside || auto;
         if (inside) { runTag.textContent = dishOn(s, 'feast', now()) ? 'XP x3' : 'XP x1.5'; runTag.title = 'A fishing spot: more XP here'; }
-        hud.classList.toggle('is-empty', hintEl.hidden && baitBtn.hidden && runTag.hidden && autoTag.hidden);
+        nightTag.hidden = !on || !nightLife(now());
+        hud.classList.toggle('is-empty', hintEl.hidden && baitBtn.hidden && runTag.hidden && autoTag.hidden && nightTag.hidden);
     }
 
     const floatEl = h('span', { class: 'lf-float rf-float', 'aria-hidden': 'true' }, h('i'));

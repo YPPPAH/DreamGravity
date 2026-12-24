@@ -60,19 +60,24 @@ export function wildAt(spot, gen) {
     return { spot, gen, ring: at.ring, id, level, unit: wildUnit(id, levelMult(level)) };
 }
 
+/** The creatures of the night of a tier (T.night.life.forest.pool): those of them that are wild creatures of that tier. */
+export const nightPool = (tier) => (T.night.life?.forest.pool[tier] || []).filter((id) => byTier[tier]?.includes(id));
+
 /**
  * The wild creature that jumps out of the tall grass at a save's `no`-th Forest fight, in a ring:
  * { spot: null, gen: no, ring, id, level, unit }, or null. Only the save's own: nobody else sees it.
+ * At `night` (js/game/night.js nightLife) it is one of the night's creatures of its tier, and says so (`night`).
  */
-export function grassWild(seed, no, ring) {
+export function grassWild(seed, no, ring, night = false) {
     const r = T.forest.rings[ring];
     if (!r || !Number.isInteger(no) || no < 0) return null;
     const rng = makeRng(hashSeed(seed, 'forest-grass', no));
     const tier = pickTier(rng, r.tiers);
-    const id = rng.pick(byTier[tier]);
+    const dark = night ? nightPool(tier) : [];
+    const id = rng.pick(dark.length ? dark : byTier[tier]);
     const [lo, hi] = r.levels;
     const level = lo + Math.floor(rng.next() * (hi - lo + 1));
-    return { spot: null, gen: no, ring, id, level, unit: wildUnit(id, levelMult(level)) };
+    return { spot: null, gen: no, ring, id, level, unit: wildUnit(id, levelMult(level)), ...(dark.length ? { night: true } : {}) };
 }
 
 /**
@@ -110,6 +115,9 @@ export const fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.per
 const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && !CARDS[id].wild && CARDS[id].element === element);
 const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild);      // (an event's material comes from its shop only)
 
+/** The pack chance of a win over a creature of the night: the day's times T.night.life.forest.packPct %. */
+const nightPack = () => { const k = T.night.life.forest.packPct / 100, P = T.forest.pack; return { pct: P.pct * k, perLevel: P.perLevel * k, min: P.min * k }; };
+
 /**
  * A fight with the wild creature in a spot: who fought and what it won. Pure: it is the same on the
  * server and here. `no` is the save's own count of Forest fights, so a save never sees the same dice twice.
@@ -127,7 +135,7 @@ export function forestFight({ save, wild, unit, no, serials, given = null, now }
     const over = unit.level - wild.level;
     out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
     if (rng.next() * 100 < fallingPct(F.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
-    if (rng.next() * 100 < fallingPct(F.pack, over)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
+    if (rng.next() * 100 < fallingPct(wild.night ? nightPack() : F.pack, over)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
     // a Forge Charm card: dice of its own, so what else a fight gives is as it was before charms
     out.charm = makeRng(hashSeed(save.seed, 'forest-charm', no)).next() * 100 < fallingPct(F.charm, over);
     const giver = serialGiver(serials, given);

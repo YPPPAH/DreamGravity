@@ -39,7 +39,7 @@ import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } f
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
-import { nightKey, marketOffer, marketLeft } from './night.js';
+import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
@@ -270,7 +270,7 @@ function countsOf(save, op, now) {
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
     }
     if (op.type === 'forestGrass') {
-        const wild = grassWild(save.seed, save.counters.forest, op.ring);
+        const wild = grassWild(save.seed, save.counters.forest, op.ring, nightLife(now));
         const unit = furious(buddyUnit(save, awayUids(save)), save, now);
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
     }
@@ -282,7 +282,7 @@ function countsOf(save, op, now) {
         const p = save.fishing?.pending;
         return p && op.hits === T.fishing.hits && now - p.at <= T.fishing.maxReelMs ? catchCards(save, p.catch, false, xpTimes(save, p.catch, now)).map((id) => countOf(id)) : [];
     }
-    if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save), true, xpTimes(save, null, now)).map((id) => countOf(id)) : [];
+    if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save, now), true, xpTimes(save, null, now)).map((id) => countOf(id)) : [];
     // the River's (js/game/river.js)
     if (op.type === 'otterBasket') return save.river ? basketCatches(save, now).filter((c) => c.kind === 'card').map((c) => countOf(c.id)) : [];
     if (op.type === 'riverDig') { const f = save.river && chestOf(save.seed, save.river.dug).find; return f ? [countOf(f)] : []; }
@@ -337,7 +337,7 @@ function waterCheck(s, water) {
 
 /** What the rod fishing by itself lands next (at the water it was turned on at). */
 const pearl = (save) => 1 + treasurePct(save, 'rarePct') / 100;      // (the Tide Pearl: rarer fish, not more treasures)
-const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === 'river' ? 'river' : 'lake' });
+const autoCatch = (save, now) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === 'river' ? 'river' : 'lake', night: nightLife(now) });
 /** The day (UTC) of a time, as ctx.dateKey writes it. */
 const dateKeyAt = (now) => new Date(now).toISOString().slice(0, 10);
 /** The cards the mastery track gives for `xp` more fishing XP. */
@@ -768,7 +768,7 @@ function run(s, op, ctx) {
             if (bait && --s.fishing.bait[bait] <= 0) { delete s.fishing.bait[bait]; s.fishing.use = null; }
             const no = s.fishing.casts;
             const run = water === 'river' && inRun(s, op.at, ctx.now);
-            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1, { water, run, rod: s.fishing.rod, parts: s.river?.parts });
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1, { water, run, rod: s.fishing.rod, parts: s.river?.parts, night: nightLife(ctx.now) });
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.lastAuto = ctx.now;
@@ -800,7 +800,7 @@ function run(s, op, ctx) {
             if (s.fishing.pending && ctx.now - s.fishing.pending.at <= T.fishing.maxReelMs) throw new Error('Reel in the cast first.');
             if (ctx.now - s.fishing.lastAuto < autoMsOf(s, ctx.now)) throw new Error('The rod is still waiting for a bite.');
             const no = s.fishing.casts;
-            const c = autoCatch(s);
+            const c = autoCatch(s, ctx.now);
             s.fishing.casts = no + 1;
             s.fishing.lastAuto = ctx.now;
             return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no, day: ctx.dateKey, times: xpTimes(s, null, ctx.now) }), auto: true };
@@ -1434,7 +1434,7 @@ function run(s, op, ctx) {
             if (!unit) throw new Error('Bring a creature to the Forest first.');
             if (ctx.now - s.forest.grassAt < T.forest.grass.gapMs) throw new Error('Nothing stirs in the grass yet.');
             s.forest.grassAt = ctx.now;
-            return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring), unit, op, ctx);
+            return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring, nightLife(ctx.now)), unit, op, ctx);
         }
         // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
         // units in the order they joined) after checking the player was one of them and the fight is on.
@@ -1893,6 +1893,8 @@ function run(s, op, ctx) {
             sceneCheck(s, op.scene);
             const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
             if (!spot) throw new Error('There is nothing to shake there.');
+            // (fireflies are out at night only: T.night.life.fireflies)
+            if (spot.night && !nightLife(ctx.now)) throw new Error('The fireflies come out at night.');
             if (!op.taken) throw new Error('Someone got to it first.');
             const r = shakeRoll(s, op);
             s.counters.shake = (s.counters.shake || 0) + 1;
