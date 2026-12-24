@@ -401,7 +401,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | museum:is-shut:LV 10 Museum | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | advent:is-shut:LV 10 Advent calendar | museum:is-shut:LV 10 Museum | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the Shop sells the Starter Pack only, ten to a player (the better packs come from playing)
@@ -423,7 +423,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Advent calendar, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
@@ -1480,7 +1480,7 @@ async function walk(name) {
         if (!today) {
             check(/closed/i.test(await page.locator('.advent').innerText()), 'outside its days the advent calendar should say it is closed');
         } else {
-            check(doors.open + doors.ready + doors.shut === 24 && doors.today === 1 && doors.ready === today.day, `the calendar should have 24 presents, and every day up to today ready to open (${JSON.stringify(doors)})`);
+            check(doors.open + doors.ready + doors.shut === 24 && doors.today === (today.after ? 0 : 1) && doors.ready === today.day, `the calendar should have 24 presents, and every day up to today ready to open (${JSON.stringify(doors)})`);
             check(await page.locator('.advent').getByRole('button', { name: /^Open door/ }).count() === 0 && await page.locator('.advent .calendar').count() === 0, 'there should be no button under the calendar and no board inside the menu');
             const frame = await page.evaluate(() => { const p = document.querySelector('.placepanel'); const g = document.querySelector('.doors').getBoundingClientRect(); const b = document.querySelector('.placebody').getBoundingClientRect(); return { border: getComputedStyle(p).borderTopColor, share: g.width / b.width, gift: document.querySelector('.door-gift').getBoundingClientRect().width }; });
             check(frame.border === 'rgb(138, 44, 44)', `the calendar's menu should have its own frame, not the wooden one (${frame.border})`);
@@ -1490,7 +1490,8 @@ async function walk(name) {
             const all = await page.evaluate(() => document.querySelector('.door[data-day="24"]').getBoundingClientRect().bottom <= document.querySelector('.placebody').getBoundingClientRect().bottom + 1);
             if (SIZES[name].width >= 700) check(all, 'on a wide screen all 24 presents should fit without scrolling');
             const held0 = await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)');
-            await page.locator('.door--today').click();
+            // (after the last door, while the season lasts, every door is ready and none is today's: the last one is opened)
+            await page.locator(today.after ? '.door--ready[data-day="24"]' : '.door--today').click();
             await page.waitForSelector('.advent-got');
             await shot('advent-door');
             check(await dg('Object.values(__dg.store.save.packs).reduce((a, b) => a + b, 0)') === held0 + 1, 'today\'s present should give one pack');
@@ -3140,7 +3141,7 @@ async function lobbyWalk() {
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
     // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest;
     // h: a hat; r: the rod in their hands; v: the build of the page they are on; a: until when a treasure's fire burns round them)
-    check(records.length >= 4 && records.every((keys) => /^(a,)?b?,?(h,)?look,n,name,(r,)?(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(records.length >= 4 && records.every((keys) => /^(a,)?(b,)?(d,du,)?(h,)?look,n,name,(p,)?(r,)?(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
     check(records.includes('b,look,n,name,s,v,x,y'), 'and in the Forest the creature with them');
     check(records.includes('look,n,name,v,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
