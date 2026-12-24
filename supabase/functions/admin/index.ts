@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"5fdc1c0a80d938c587b9ef091686ee2ef4703d2d6fe03df50c5ed4c3a34874e1","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"dca9ffad630efedd225139ee9c031dbe849ff5cdc9492bf69b4164ddf85155a9","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -827,6 +827,15 @@ var town = {
   ]
 };
 
+// js/data/tuning/shop.js
+var shop = {
+  packs: ["starter", "beginner", "advanced", "epic"],
+  week: { starter: 5, beginner: 3, advanced: 2, epic: 1 },
+  // (the levels of the Daily Hunt's packs: T.rewards.dailyByLevel)
+  from: { beginner: 10, advanced: 20, epic: 30 },
+  dealPct: 50
+};
+
 // js/data/tuning/giant.js
 var giant = {
   swings: 3,
@@ -980,10 +989,8 @@ var T = {
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
-  // The Shop at the outpost sells only these packs, each up to `most` in all for a player (so coins cannot be
-  // turned into packs, and their cards into Stardust, at will: js/data/tuning/magic.js). The others come from
-  // playing. (A pack's `price` stays what it is worth: the merchants trade by it.)
-  shop: { packs: ["starter"], most: { starter: 10 } },
+  // The Shop at the outpost: its packs, each up to so many a week, and the day's deal (js/data/tuning/shop.js)
+  shop,
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
   mutations: {
@@ -1132,8 +1139,8 @@ var T = {
   // stage is worth a few hours of it, and an hour of fighting by hand about a day of it.
   // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
-  // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-  // opened. (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
+  // before. (No pack waits for a level here: any pack won or given opens. The Shop sells its better packs from
+  // levels of its own: T.shop.from.) (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
   player: {
     xpBase: 2500,
     xpStep: 50,

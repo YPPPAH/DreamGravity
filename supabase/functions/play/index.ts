@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6f262353abf4a930586566b978df9ab5af824535aa9a892abc3d569fe4d24a82","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"b6cd75e434ae5b1684f56e4dfddd44885810395ad9e35baa7d32e630c143e1c1","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -827,6 +827,15 @@ var town = {
   ]
 };
 
+// js/data/tuning/shop.js
+var shop = {
+  packs: ["starter", "beginner", "advanced", "epic"],
+  week: { starter: 5, beginner: 3, advanced: 2, epic: 1 },
+  // (the levels of the Daily Hunt's packs: T.rewards.dailyByLevel)
+  from: { beginner: 10, advanced: 20, epic: 30 },
+  dealPct: 50
+};
+
 // js/data/tuning/giant.js
 var giant = {
   swings: 3,
@@ -980,10 +989,8 @@ var T = {
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
-  // The Shop at the outpost sells only these packs, each up to `most` in all for a player (so coins cannot be
-  // turned into packs, and their cards into Stardust, at will: js/data/tuning/magic.js). The others come from
-  // playing. (A pack's `price` stays what it is worth: the merchants trade by it.)
-  shop: { packs: ["starter"], most: { starter: 10 } },
+  // The Shop at the outpost: its packs, each up to so many a week, and the day's deal (js/data/tuning/shop.js)
+  shop,
   // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
   // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
   mutations: {
@@ -1132,8 +1139,8 @@ var T = {
   // stage is worth a few hours of it, and an hour of fighting by hand about a day of it.
   // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
-  // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-  // opened. (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
+  // before. (No pack waits for a level here: any pack won or given opens. The Shop sells its better packs from
+  // levels of its own: T.shop.from.) (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
   player: {
     xpBase: 2500,
     xpStep: 50,
@@ -5864,6 +5871,33 @@ function townDue(s, now) {
   return t.week !== weekKey(now) || !(now - t.at < T.town.checkMs && now >= t.at);
 }
 
+// js/game/shop.js
+var WEEK_RE2 = /^\d{4}-\d{2}-\d{2}$/;
+var SHOP_PACKS = T.shop.packs.filter((id) => T.packs[id]?.price != null && T.shop.week[id] > 0);
+var shopLevel = (id) => T.shop.from[id] || 1;
+var shopOpen = (save, id) => SHOP_PACKS.includes(id) && playerLevel(save) >= shopLevel(id);
+var openPacks = (save) => SHOP_PACKS.filter((id) => shopOpen(save, id));
+function shopDeal(save, dateKey) {
+  const open = openPacks(save);
+  return open.length ? open[makeRng(hashSeed("shop-deal", dateKey)).int(open.length)] : null;
+}
+var shopPrice = (save, id, dateKey) => {
+  const price = T.packs[id].price;
+  return shopDeal(save, dateKey) === id ? Math.ceil(price * T.shop.dealPct / 100) : price;
+};
+var shopBought = (save, id, now) => save.shop?.week === weekOf(now) ? save.shop.bought[id] || 0 : 0;
+var shopLeft = (save, id, now) => Math.max(0, (SHOP_PACKS.includes(id) ? T.shop.week[id] : 0) - shopBought(save, id, now));
+function shopAdd(save, id, now) {
+  const week = weekOf(now);
+  const bought = save.shop?.week === week ? save.shop.bought : {};
+  return { week, bought: { ...bought, [id]: (bought[id] || 0) + 1 } };
+}
+function cleanShop(x) {
+  if (!x || typeof x !== "object" || typeof x.week !== "string" || !WEEK_RE2.test(x.week)) return void 0;
+  const b = x.bought && typeof x.bought === "object" && !Array.isArray(x.bought) ? x.bought : {};
+  return { week: x.week, bought: Object.fromEntries(Object.entries(b).filter(([id, n]) => SHOP_PACKS.includes(id) && Number.isInteger(n) && n > 0 && n <= 1e6)) };
+}
+
 // js/game/save.js
 var SAVE_VERSION = 24;
 var OWN_COUNTS = 7;
@@ -6340,9 +6374,11 @@ function validate(save) {
   }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
   for (const key of ["star", "dusted"]) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
-  if ("bought" in save.counters) {
-    const b = isObj2(save.counters.bought) ? save.counters.bought : {};
-    save.counters.bought = Object.fromEntries(Object.entries(b).filter(([id, n]) => T.packs[id] && Number.isInteger(n) && n > 0));
+  delete save.counters.bought;
+  {
+    const sh = cleanShop(save.shop);
+    if (sh) save.shop = sh;
+    else delete save.shop;
   }
   {
     const f = isObj2(save.fishing) ? save.fishing : {};
@@ -8479,17 +8515,18 @@ function run2(s, op, ctx) {
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
     }
+    // A pack bought at the Shop (js/game/shop.js): from its level, up to its limit this week, the day's deal for less.
     case "buyPack": {
       const pack = T.packs[op.pack];
-      if (!pack || pack.price == null || !T.shop.packs.includes(op.pack)) throw new Error("That pack is not for sale.");
-      if (!isOpen(s, op.pack)) throw new Error(`The ${pack.name} opens at level ${unlockLevel(op.pack)}.`);
-      const bought = s.counters.bought || {}, most = T.shop.most[op.pack] ?? Infinity;
-      if ((bought[op.pack] || 0) >= most) throw new Error(`The Shop sells ${most} ${pack.name}s to a player, and you have had them all.`);
-      if (s.coins < pack.price) throw new Error(`You need ${pack.price - s.coins} more coins.`);
-      s.coins -= pack.price;
+      if (!pack || !SHOP_PACKS.includes(op.pack)) throw new Error("That pack is not for sale.");
+      if (!shopOpen(s, op.pack)) throw new Error(`The Shop sells the ${pack.name} from level ${shopLevel(op.pack)}.`);
+      if (shopLeft(s, op.pack, ctx.now) <= 0) throw new Error("You have bought all you may of that this week.");
+      const price = shopPrice(s, op.pack, ctx.dateKey);
+      if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
+      s.coins -= price;
       s.packs[op.pack] = (s.packs[op.pack] || 0) + 1;
-      s.counters.bought = { ...bought, [op.pack]: (bought[op.pack] || 0) + 1 };
-      return { pack: op.pack, left: most - s.counters.bought[op.pack] };
+      s.shop = shopAdd(s, op.pack, ctx.now);
+      return { pack: op.pack, price, left: shopLeft(s, op.pack, ctx.now) };
     }
     case "setSquad": {
       noBattle(s);
