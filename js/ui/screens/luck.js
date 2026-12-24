@@ -31,7 +31,6 @@ export function luckFacts(save, dateKey, table = true) {
     return [
         h('div', { class: 'luck-pts', data: { pts: String(pts) } },
             h('span', { class: 'luck-pts-n' }, ptsText(pts)),
-            h('span', { class: 'luck-pts-at' }, h('b', null, 'every chance')),
             h('span', { class: 'luck-pts-at' }, h('b', null, 'casino '), ptsText(Math.min(pts, most)), h('span', { class: 'soft' }, ` / ${ptsText(most)}`))),
         table ? null : h('p', { class: 'luck-casino' + (left ? '' : ' is-shut') }, clover(), h('b', null, ` ${num(left)}`), ` / ${num(K.dayMost)} casino XP left today`),
         !table ? null : h('table', { class: 'wiki-table level-table luck-table', data: { table: 'xp' } },
