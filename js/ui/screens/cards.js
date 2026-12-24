@@ -14,6 +14,11 @@ import { cardEl, designEl, socket, bonusText, editionIcon, pickCard } from '../c
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
 import { POOLS, TREASURES_OF, TIERS, tierName } from '../../game/forage.js';
+import { BOOK_TABS, tabIds, tabRarities, rowIds, rowKey, rowReward, familyIds, familyKey, familyDust, FAMILY_IDS, foundOn, paidOf } from '../../game/book.js';
+import { FAMILIES, FAMILY_OF } from '../../data/families.js';
+import { CREST_PLATES } from '../../game/sheet.js';
+import { packImg, packsText } from './packs.js';
+import { dustIcon } from './magic.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -50,9 +55,6 @@ export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelNa
 /** Which of two copies of a design is the better one: by value (the rolls, weighed), then by the rolls themselves. */
 const betterCopy = (a, b) => valueOf(a) - valueOf(b) || qualityOf(a) - qualityOf(b);
 
-const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
-// an event's creatures come from its shop and the Forge, never golden or rainbow: the plain tab only
-const VARIABLE = CREATURES.filter((id) => CARDS[id].rarity !== 'event');
 // (fish and treasures have the Lake's own log; materials found in the world, the Library's Materials book)
 const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source);
 /** The Library's Materials book: by where they are found, then by tier, and the treasures found there. */
@@ -67,23 +69,76 @@ export function chips(options, current, pick) {
         h('button', { type: 'button', class: `chip ${id === current ? 'is-on' : ''}`, 'aria-pressed': String(id === current), onClick: () => pick(id) }, label)));
 }
 
-const bookView = { m: '', src: 'rock' };     // which cards the index shows: plain ones ('') or a variation; the Materials book: a source
+const bookView = { m: '', src: 'rock', fam: FAMILY_IDS[0] };     // which cards the index shows: plain ones (''), a variation or 'family' (its page: fam); the Materials book: a source
 
 /**
- * The Library's index: every creature there is, found or not. The tabs show the same creatures as
- * golden and as rainbow cards: found ones in their colours, the others as outlines.
+ * The Library's index: every creature there is, found or not, a row for each rarity, as the fish log has. The tabs
+ * show the same creatures as golden and as rainbow cards: found ones in their colours, the others as outlines. A
+ * whole row pays once (js/game/book.js), and so does a whole family page (the Families tab).
  */
 export function bookScreen(ui) {
     const s = ui.store.save;
-    const list = (m) => (m ? VARIABLE : CREATURES);
-    const got = (m) => list(m).filter((id) => (m ? s.index[id]?.[m] : s.index[id])).length;
+    if (bookView.m !== 'family' && !BOOK_TABS.includes(bookView.m)) bookView.m = '';
+    const got = (tab) => tabIds(tab).filter((id) => foundOn(s, id, tab)).length;
     const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])];
-    return { el: h('section', { class: 'screen cards' },
-        h('div', { class: 'chips index-kinds' }, tabs.map(([id, name]) => h('button', {
+    const chipN = (id) => (id === 'family' ? `${FAMILY_IDS.filter((f) => paidOf(s).includes(familyKey(f))).length}/${FAMILY_IDS.length}` : `${got(id)}/${tabIds(id).length}`);
+    return { el: h('section', { class: 'screen cards bookrows' },
+        h('div', { class: 'chips index-kinds' }, [...tabs, ['family', 'Families']].map(([id, name]) => h('button', {
             type: 'button', class: `chip chip--kind ${id === bookView.m ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === bookView.m), data: { mutation: id || 'none' },
             onClick: () => { bookView.m = id; ui.refresh(); },
-        }, name, h('span', { class: 'chip-n' }, `${got(id)}/${list(id).length}`)))),
-        index(ui, list(bookView.m), { mutation: bookView.m || null })) };
+        }, name, h('span', { class: 'chip-n' }, chipN(id))))),
+        bookView.m === 'family' ? familyPage(ui) : tabRarities(bookView.m).map((r) => bookRow(ui, bookView.m, r))) };
+}
+
+/** What a whole row or family page just gave (js/game/book.js earnBook), in a few words. */
+export const bookText = (d) => (d.family
+    ? `${FAMILIES[d.family]?.name || 'Family'} page done: +${num(d.dust)} Stardust`
+    : `Index row done: ${d.tab ? `${T.mutations[d.tab]?.name} ` : ''}${RARITY[d.rarity]?.name}, ${Object.entries(d.packs || {}).map(([p, n]) => packsText(p, n)).join(', ')}`);
+
+/** What a whole row or page gives, as the fish log's sets show it: ticked once given. */
+const bookSet = (packs, dust, done) => h('span', { class: `fish-set ${done ? 'is-done' : ''}`.trim(), title: done ? 'Given: every one was found' : 'For finding every one' },
+    ...Object.entries(packs || {}).map(([p, n]) => h('span', null, packImg(p, 'fish-set-pack'), n > 1 ? `x${n}` : '')),
+    dust ? h('span', null, dustIcon(), ` ${num(dust)}`) : null,
+    done ? h('b', { class: 'fish-set-tick' }, '✓') : null);
+
+/** A creature of the index, as the tab shows it (`tab`: '' or a variation). */
+function bookCard(ui, id, tab) {
+    const s = ui.store.save;
+    const n = foundOn(s, id, tab);
+    const el = designEl(CARDS[id], { found: n > 0, mutation: tab || null, named: !!s.index[id], note: n ? `x${n}` : '', onClick: n ? () => openDesign(ui, id, tab || null) : null });
+    el.dataset.creature = id;
+    return el;
+}
+
+/** A tab's row of a rarity: its creatures, and what finding every one gives (js/game/book.js). */
+function bookRow(ui, tab, r) {
+    const s = ui.store.save;
+    const ids = rowIds(tab, r);
+    const set = rowReward(tab, r);
+    return h('div', { class: 'fish-row', data: { rarity: r } },
+        h('div', { class: 'fish-row-head' },
+            h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[r].colors.tag } }, RARITY[r].name, ` ${ids.filter((id) => foundOn(s, id, tab)).length}/${ids.length}`),
+            set ? bookSet(set.packs, 0, paidOf(s).includes(rowKey(tab, r))) : null),
+        h('div', { class: 'fish-cards' }, ids.map((id) => bookCard(ui, id, tab))));
+}
+
+/** The Families tab: a chip for each family, and its page: its creatures, the commonest first, and its Stardust. */
+function familyPage(ui) {
+    const s = ui.store.save;
+    if (!FAMILY_IDS.includes(bookView.fam)) bookView.fam = FAMILY_IDS[0];
+    const f = bookView.fam;
+    const ids = familyIds(f).slice().sort((a, b) => RARITY[CARDS[a].rarity].order - RARITY[CARDS[b].rarity].order);
+    const have = (x) => familyIds(x).filter((id) => foundOn(s, id, '')).length;
+    const done = paidOf(s).includes(familyKey(f));
+    const fam = familyText(Object.keys(FAMILY_OF).find((id) => FAMILY_OF[id] === f));
+    return h('div', { class: 'book-families' },
+        chips(FAMILY_IDS.map((x) => [x, [icon(`crest-${x}`, '', 'book-crest'), FAMILIES[x].name, h('span', { class: 'chip-n' }, `${have(x)}/${familyIds(x).length}`)]]), f, (x) => { bookView.fam = x; ui.refresh(); }),
+        h('div', { class: 'fish-row', data: { family: f } },
+            h('div', { class: 'fish-row-head' },
+                h('span', { class: `book-crest-plate ${done ? 'is-on' : ''}`.trim(), style: { '--plate': CREST_PLATES[f] }, title: done ? 'On your profile' : 'Your profile gets it' }, icon(`crest-${f}`, '')),
+                h('span', { class: 'odds-tag fish-row-tag', title: fam ? `Two: ${fam.two} Three: ${fam.three}` : '' }, FAMILIES[f].name, ` ${have(f)}/${ids.length}`),
+                bookSet(null, familyDust(f), done)),
+            h('div', { class: 'fish-cards' }, ids.map((id) => bookCard(ui, id, '')))));
 }
 
 /** The Library's Materials book (the reading table with materials on it): every material found in the world. */

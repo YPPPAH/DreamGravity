@@ -25,6 +25,7 @@ import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, rea
 import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
+import { earnBook } from './book.js';
 import { earnPets, following, isFed, mayPat, giftOf, foodState, mealsOf, bestMeal, addMeals } from './pets.js';
 import { PETS } from '../data/pets.js';
 import { rerollPrice, payState, rollSmelt } from './smithy.js';
@@ -582,7 +583,8 @@ export function applyOp(save, op, ctx = {}) {
     if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error('That move went wrong.');
     const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
     const pets = earnPets(s);                       // (and the special pets: js/game/pets.js)
-    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}) };
+    const book = earnBook(s);                       // (the Index's rows and family pages made whole: js/game/book.js)
+    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(book.length ? { book } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 
