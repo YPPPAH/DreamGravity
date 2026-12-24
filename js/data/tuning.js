@@ -161,7 +161,7 @@ export const T = {
     // the nearest gift, js/ui/gifts.js).
     items: {
         cocoa: { name: 'Hot Cocoa', rarity: 'basic', levels: 2 },
-        fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 25 },
+        fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 20 },
         luck: { name: 'Lucky Charm', rarity: 'uncommon', ms: 30 * 60 * 1000, coinPct: 100 },
         study: { name: 'Study Lamp', rarity: 'uncommon', ms: 30 * 60 * 1000, xpPct: 100 },
         compass: { name: 'Gift Compass', rarity: 'event', relic: true },

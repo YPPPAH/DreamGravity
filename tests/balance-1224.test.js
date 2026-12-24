@@ -90,3 +90,14 @@ test('B12 Geode Golem, nerfed a little: health 170 -> 162, Stone Body takes 15% 
     assert.equal(g.passive.triggers[0].effects[0].turns, 2, 'the taunt stays');
     assert.match(passiveFace(g.passive), /15/);
 });
+
+test('B13 Fury and Hunter\'s Stew, 5 points less each: Fury +20% damage, the Stew +15%', async () => {
+    const { T } = await import('../js/data/tuning.js');
+    const { withFury, withDishes } = await import('../js/game/event.js');
+    assert.equal(T.items.fury.dmgPct, 20);
+    assert.equal(T.items.hunters_stew.dmgPct, 15);
+    assert.equal(T.items.hunters_stew.healPct, 2, 'its heal stays');
+    const u = { dmg: 100, maxHp: 100, passives: [] };
+    assert.equal(withFury(u).dmg, 120);
+    assert.equal(withDishes(withFury(u), ['hunters_stew']).dmg, 138);
+});

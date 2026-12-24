@@ -238,7 +238,7 @@ test('boosts count in fights: Fury hits harder, the Lucky Charm doubles coins, t
     s.boosts = { fury: { from: WINTER, until: WINTER + 1000 } };
     const plain = op({ ...s, boosts: {} }, { type: 'startBattle', mode: 'trail', stage: 1 }).save.battle.sides[0];
     const fury = op(s, { type: 'startBattle', mode: 'trail', stage: 1 }).save.battle.sides[0];
-    plain.forEach((u, i) => assert.equal(fury[i].dmg, Math.round(u.dmg * 1.25)));
+    plain.forEach((u, i) => assert.equal(fury[i].dmg, Math.round(u.dmg * (100 + T.items.fury.dmgPct) / 100)));
     const after = op(s, { type: 'startBattle', mode: 'trail', stage: 1 }, WINTER + 1000).save.battle.sides[0];
     assert.deepEqual(after.map((u) => u.dmg), plain.map((u) => u.dmg), 'and not once it is over');
     // the Farm: an hour of it, with each boost on for all of it
