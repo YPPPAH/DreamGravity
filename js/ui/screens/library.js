@@ -10,13 +10,15 @@ import { unlockLevel } from '../../game/player.js';
 import { h, icon, pix, num, fill, duration } from '../dom.js';
 import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
+import { luckLine, luckFacts } from './luck.js';
+import { luckOff } from '../../game/luck.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
 import { oddsOf } from '../../game/expeditions.js';
 import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fishOf, RUN_CREATURES, nightFish } from '../../game/fishing.js';
 import { nightPool } from '../../game/forest.js';
 import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
-import { now } from '../platform.js';
+import { now, dateKey } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
 import { featureOn } from '../../data/features.js';
 import { GIANT_ID } from '../../game/giant.js';
@@ -39,8 +41,8 @@ function packsTab() {
         h('div', { class: 'wiki-pack-text' },
             h('h2', { class: 'head head--small' }, pack.name),
             pack.contains === 'pack' ? h('p', { class: 'fact-line' }, 'Holds ', big(1), ' pack: any pack of creatures there is, or ever will be · not sold') :
-            h('p', { class: 'fact-line' }, big(packSize(id)), pack.wild ? ' materials, ones found in the world too' : pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
-                T.shop.packs.includes(id) ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)}`, T.shop.most[id] ? ` · ${T.shop.most[id]} for each player` : null, unlockLevel(id) > 1 ? ` · from level ${unlockLevel(id)}` : null] : ' · not sold'),
+            h('p', { class: 'fact-line' }, big(packSize(id)), pack.holds.any ? ' cards of any kind' : pack.wild ? ' materials, ones found in the world too' : pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
+                pack.given === 'luck' ? [' · ', icon('luck', ''), ' each Luck level'] : T.shop.packs.includes(id) ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)}`, T.shop.most[id] ? ` · ${T.shop.most[id]} for each player` : null, unlockLevel(id) > 1 ? ` · from level ${unlockLevel(id)}` : null] : ' · not sold'),
             h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),
             pack.mutation ? h('div', { class: 'wiki-odds' }, Object.entries(pack.mutation).map(([m, pct]) => h('span', { class: `odds-tag odds-tag--${m}` }, `${T.mutations[m].name} ${pct}%`))) : null,
             pack.extra ? h('div', { class: 'wiki-odds wiki-odds--extra', title: 'One extra card, in that many packs of a hundred' }, '+ ', tag(pack.extra.rarity, `${RARITY[pack.extra.rarity].name} ${pack.extra.pct}%`)) : null,
@@ -170,7 +172,7 @@ function eventsTab(save) {
 }
 
 /** The player's own level: what a win gives, and what the levels open. */
-const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save))];
+const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save)), ...(luckOff() ? [] : [part('Luck', luckLine(save), luckFacts(save, dateKey()))])];
 
 // ---------------------------------------------------------------- fishing
 function fishingTab() {

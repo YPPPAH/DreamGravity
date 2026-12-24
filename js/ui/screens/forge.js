@@ -7,6 +7,7 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { recipeState, upgradeMaterial } from '../../game/ops.js';
+import { luckPts } from '../../game/luck.js';
 import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf, exactStatsOf, statKeys, gotCard, heldOf } from '../../game/cards.js';
 import { filteredGrid } from './cards.js';
 import { h, button, pix, num, icon, fill } from '../dom.js';
@@ -31,6 +32,8 @@ function showDesign(ui, def) {
 }
 
 const pct = (x) => `${Math.round(x)}%`;
+/** An upgrade's chance with the player's Luck level on top (js/game/luck.js), as the move works it out. */
+const luckyChance = (s, x) => Math.min(100, x + luckPts(s, 'upgrade'));
 const tenth = (x) => (Math.floor(x * 10 + 1e-6) / 10).toFixed(1);
 const upView = { element: 'all', kind: 'all', sort: 'level' };       // the Upgrade tab's filters, kept between visits
 
@@ -79,9 +82,9 @@ export function openUpgrade(ui, uid, { at = 'forge' } = {}) {
                 !cost ? h('p', { class: 'up-max' }, `At its highest: +${T.upgrade.max}`) : [
                     h('div', { class: 'up-step' }, h('span', null, `+${u}`), h('span', { class: 'up-arrow', 'aria-label': 'to' }), h('strong', null, `+${cost.to}`)),
                     gains(card, cost.to),
-                    h('div', { class: 'up-chance', data: { chance: Math.round(upgradeChance(cost.to, charm, at, CARDS[card.id].rarity)) } },
-                        h('span', { class: 'up-chance-n' }, pct(upgradeChance(cost.to, charm, at, CARDS[card.id].rarity))),
-                        h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(upgradeChance(cost.to, charm, at, CARDS[card.id].rarity)) } }))),
+                    h('div', { class: 'up-chance', data: { chance: Math.round(luckyChance(s, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity))) } },
+                        h('span', { class: 'up-chance-n' }, pct(luckyChance(s, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity)))),
+                        h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(luckyChance(s, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity))) } }))),
                     h('div', { class: 'up-cost' },
                         h('span', { class: `up-pay ${s.coins >= cost.coins ? '' : 'is-short'}`.trim() }, icon('coin', 'Coins'), ` ${num(cost.coins)}`),
                         h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },
@@ -219,7 +222,7 @@ function upgradeWork(ui) {
             const card = left(s);
             const cost = upgradeCost(card);
             if (!cost) return h('p', { class: 'up-max' }, `At its highest: +${T.upgrade.max}`);
-            const chance = upgradeChance(cost.to, upSt.charm, 'forge', CARDS[card.id].rarity);
+            const chance = luckyChance(s, upgradeChance(cost.to, upSt.charm, 'forge', CARDS[card.id].rarity));
             return h('div', { class: 'up-chance forge-chance', data: { chance: Math.round(chance) } },
                 h('span', { class: 'up-chance-n' }, pct(chance)), h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(chance) } })));
         },

@@ -51,6 +51,8 @@ export const SWITCHES = [
     // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
     { id: 'swap', name: 'Gifts and swaps', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
+    // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
+    { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
 ];
 const LIVE = new Set();                  // the switches off now
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));

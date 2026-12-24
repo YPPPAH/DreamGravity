@@ -54,7 +54,7 @@ export const SOURCES = [
     // packs: every pack there is
     ...Object.keys(T.packs).map((id) => ({
         group: 'Packs', id: `pack.${id}`, name: packName(id), tries: T.packs[id].contains ? 8000 : 20000,
-        note: T.packs[id].contains ? 'Holds one other pack, each as likely.' : `Holds ${Object.entries(T.packs[id].holds).map(([k, n]) => `${n} ${k}${n > 1 ? 's' : ''}`).join(', ')}. Rarity odds: ${packOdds(id).map(([r, p]) => `${r} ${+p.toFixed(1)}%`).join(', ')}.`
+        note: T.packs[id].contains ? 'Holds one other pack, each as likely.' : `Holds ${Object.entries(T.packs[id].holds).map(([k, n]) => (k === 'any' ? `${n} cards of any kind (${Object.entries(T.packs[id].any).map(([x, w]) => `${x} ${w}`).join(', ')})` : `${n} ${k}${n > 1 ? 's' : ''}`)).join(', ')}. Rarity odds: ${packOdds(id).map(([r, p]) => `${r} ${+p.toFixed(1)}%`).join(', ')}.`
             + (T.packs[id].up ? ` In ${T.packUpPct} of 100 it turns into the ${packName(T.packs[id].up)} as it is opened.` : ''),
         per: 'pack',
         roll: ({ base, i }) => {

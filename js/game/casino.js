@@ -148,9 +148,12 @@ export const hiloPot = (pot, rank, guess, bet) => Math.min(bet * C().hilo.cap, p
  * is the house's share. `bet` matters, as wins are rounded down. The coin flip: one flip; the wheel: what
  * its prizes are worth in chips, a pack at `packChips` (its worth in coins ÷ T.casino.chipCoins).
  */
-export function returnOf(game, bet, packChips = {}) {
-    if (game === 'flip') return payOf(bet, C().flip.pays) / 2 / bet;
-    if (game === 'shell') return payOf(bet, C().shell.pays) / 3 / bet;
+export function returnOf(game, bet, packChips = {}, luck = 0) {
+    // `luck`: a Luck level's points on the win (js/game/luck.js; the casino's are at most T.luck.casino.most): the games
+    // with one chance to win take them (flip, shell, dice, the duel's dice-off); the others are as they are
+    const e = luck / 100;
+    if (game === 'flip') return (0.5 + e) * payOf(bet, C().flip.pays) / bet;
+    if (game === 'shell') return (1 / 3 + e) * payOf(bet, C().shell.pays) / bet;
     if (game === 'slots') {
         const w = C().slots.weight;
         const total = Object.values(w).reduce((a, b) => a + b, 0);
@@ -173,9 +176,9 @@ export function returnOf(game, bet, packChips = {}) {
         for (let r = 1; r <= 13; r++) for (const g of ['hi', 'lo']) if (hiloWins(r, g)) most = Math.max(most, (hiloWins(r, g) / 13) * hiloPot(bet, r, g, bet) / bet);
         return most;
     }
-    if (game === 'diceBeat') return (575 / 1296) * payOf(bet, C().dice.beat) / bet;          // (of 1,296 rolls of four dice, 575 beat the dealer)
-    if (game === 'diceDoubles') return (1 / 6) * payOf(bet, C().dice.doubles) / bet;
-    if (game === 'duel') return payOf(bet, C().duel.pays) / 2 / bet;
+    if (game === 'diceBeat') return (575 / 1296 + e) * payOf(bet, C().dice.beat) / bet;          // (of 1,296 rolls of four dice, 575 beat the dealer)
+    if (game === 'diceDoubles') return (1 / 6 + e) * payOf(bet, C().dice.doubles) / bet;
+    if (game === 'duel') return (0.5 + e / 2) * payOf(bet, C().duel.pays) / bet;          // (half the duels are the dice-off's)
     if (game === 'wheel') {
         const s = C().wheel.slices;
         return s.reduce((sum, x) => sum + (x.chips || packChips[x.pack] || 0), 0) / s.length / C().wheel.cost;

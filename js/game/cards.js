@@ -123,11 +123,12 @@ export const statKeys = (id) => Object.keys(CARDS[id].base);
 export const evenQuality = (id, quality) => Object.fromEntries(statKeys(id).map((key) => [key, quality]));
 
 /** Creates a card of design `id`. Each of its stats rolls a quality of its own. `rng` comes from js/game/rng.js. */
-export function mint(id, rng, serial, now) {
+export function mint(id, rng, serial, now, luck = 0) {
     if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
     // one card in perfectOdds is perfect: every stat at 100. On every other card each stat rolls by
     // itself, leans towards the middle and stops at 99. (A material has no stats: nothing is rolled.)
-    const perfect = statKeys(id).length > 0 && rng.int(T.roll.perfectOdds) === 0;
+    // `luck`: points (in a hundred) more for a perfect one (a Luck level's, at the grindstone: js/game/luck.js)
+    const perfect = statKeys(id).length > 0 && (luck > 0 ? rng.next() * 100 < 100 / T.roll.perfectOdds + luck : rng.int(T.roll.perfectOdds) === 0);
     const q = {};
     for (const key of statKeys(id)) q[key] = perfect ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
     return { id, n: serial, q, xp: 0, at: now };

@@ -27,6 +27,7 @@ import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
 import { earnBook } from './book.js';
+import { earnLuck, luckPts } from './luck.js';
 import { earnPets, following, isFed, mayPat, giftOf, foodState, mealsOf, bestMeal, addMeals } from './pets.js';
 import { PETS } from '../data/pets.js';
 import { rerollPrice, payState, rollSmelt } from './smithy.js';
@@ -38,7 +39,7 @@ import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostSh
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
-    cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
+    cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap } from './trade.js';
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
@@ -269,7 +270,7 @@ export function mintPlan(save, op, now = 0) {
     return countsOf(save, op, now).filter((count) => !isStack(count));
 }
 function countsOf(save, op, now) {
-    if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack });
+    if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack, luck: luckPts(save, 'pack') });
     if (op.type === 'eventBuy') {
         const id = shopCard(shopItem(eventAt(now), op.item));
         return id ? [countOf(id)] : [];
@@ -616,6 +617,8 @@ export function applyOp(save, op, ctx = {}) {
     const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
     const pets = earnPets(s);                       // (and the special pets: js/game/pets.js)
     const book = earnBook(s);                       // (the Index's rows and family pages made whole: js/game/book.js)
+    // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
+    earnLuck(save, s, op, result, ctx);
     const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(book.length ? { book } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
@@ -664,7 +667,7 @@ function run(s, op, ctx) {
             if (!T.packs[op.pack]) throw new Error('There is no such pack.');
             if (!(s.packs[op.pack] > 0)) throw new Error('You have no pack of that kind.');
             s.packs[op.pack]--;
-            const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
+            const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now, luck: luckPts(s, 'pack') });
             s.serials = opened.serials;
             if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;     // (a Pack of Packs)
             if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;   // (a pack on top: the Epic Pack's)
@@ -772,7 +775,8 @@ function run(s, op, ctx) {
             s.coins -= cost.coins;
             takeStack(s, mat.id);
             if (charm) takeStack(s, T.upgrade.charm);
-            const chance = upgradeChance(cost.to, charm, at, CARDS[card.id].rarity);
+            // (a Luck level's points on top: js/game/luck.js)
+            const chance = Math.min(100, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity) + luckPts(s, 'upgrade'));
             const rng = makeRng(hashSeed(diceSeed(s, op), 'upgrade', s.counters.upgrade));
             s.counters.upgrade += 1;
             const from = upgradeOf(card);
@@ -1754,7 +1758,7 @@ function run(s, op, ctx) {
             const rng = makeRng(hashSeed(diceSeed(s, op), 'reroll', s.counters.reroll || 0));
             s.counters.reroll = (s.counters.reroll || 0) + 1;
             const from = { ...card.q };
-            const rolled = mint(card.id, rng, card.n, card.at).q;
+            const rolled = mint(card.id, rng, card.n, card.at, luckPts(s, 'reroll')).q;      // (a Luck level: a perfect one likelier)
             card.q = charms ? Object.fromEntries(Object.entries(rolled).map(([key, q]) => [key, Math.max(q, from[key] ?? 0)])) : rolled;
             const ix = s.index[card.id];                  // (the best of its kind held, as feeding keeps it)
             if (ix) ix.best = Math.max(ix.best, valueOf(card));
@@ -2295,7 +2299,9 @@ function run(s, op, ctx) {
                 stake = op.bet;
             }
             const [x] = luckFor(op, 1);
-            const side = x < 0.5 ? 'heads' : 'tails';
+            // (a Luck level: the side called is a little likelier, at most T.luck.casino.most points: js/game/luck.js)
+            const e = luckPts(s, 'casino') / 100;
+            const side = e > 0 ? ((op.call === 'heads' ? x < 0.5 + e : x >= 0.5 - e) ? op.call : op.call === 'heads' ? 'tails' : 'heads') : x < 0.5 ? 'heads' : 'tails';
             const n = op.again ? c.flip.n + 1 : 1;
             const bet = op.again ? c.flip.bet ?? 0 : stake;          // (the round's stake: what the leaderboard counts)
             const day = (op.again && c.flip.d) || ctx.dateKey;         // (and the day it was put down: the round counts there)
@@ -2336,7 +2342,9 @@ function run(s, op, ctx) {
             if (![0, 1, 2].includes(op.cup)) throw new Error('Pick one of the three cups.');
             if (s.casino.chips < op.bet) throw new Error('You do not have that many chips.');
             const [x] = luckFor(op, 1);
-            const gem = Math.min(2, Math.floor(x * 3));
+            // (a Luck level: the cup picked holds it in a third of the numbers and the luck's points more)
+            const e = luckPts(s, 'casino') / 100;
+            const gem = e > 0 && (x - op.cup / 3 + 1) % 1 < 1 / 3 + e ? op.cup : Math.min(2, Math.floor(x * 3));
             const win = gem === op.cup ? payOf(op.bet, S.pays) : 0;
             s.casino.chips += win - op.bet;
             casinoStaked(s, ctx.dateKey, op.bet);
@@ -2485,8 +2493,16 @@ function run(s, op, ctx) {
             const D = T.casino.dice;
             if (op.on !== 'beat' && op.on !== 'doubles') throw new Error('Bet on beating the dealer, or on doubles.');
             stake(s, op.bet, D.bet);
-            const dice = luckFor(op, 4).map((x) => Math.min(6, Math.floor(x * 6) + 1));
-            const [a, b, c, d] = dice;
+            const l = luckFor(op, 4);
+            let [a, b, c, d] = l.map((x) => Math.min(6, Math.floor(x * 6) + 1));
+            // (a Luck level: a roll that lost may be turned, so a win is the luck's points likelier: the dice swapped with
+            // the dealer's (a tie stays a tie), or the second die made the first's. Its number is mixed out of the rolls')
+            const e = luckPts(s, 'casino') / 100;
+            if (e > 0) {
+                const y = casinoLuckOf(Math.floor(l[0] * 4294967296) ^ Math.floor(l[3] * 4294967296));
+                if (op.on === 'beat' && a + b < c + d && y < e / (575 / 1296)) [a, b, c, d] = [c, d, a, b];
+                else if (op.on === 'doubles' && a !== b && y < e / (5 / 6)) b = a;
+            }
             const won = op.on === 'beat' ? a + b > c + d : a === b;
             const win = won ? payOf(op.bet, op.on === 'beat' ? D.beat : D.doubles) : 0;
             s.casino.chips += win;
@@ -2513,7 +2529,7 @@ function run(s, op, ctx) {
             const pool = same.length ? same : creatures;
             const theirs = pool[Math.min(pool.length - 1, Math.floor(p * pool.length))].id;
             const by = T.beats[def.element] === element ? 'element' : T.beats[element] === def.element ? 'element' : 'dice';
-            const won = by === 'element' ? T.beats[def.element] === element : coin < 0.5;
+            const won = by === 'element' ? T.beats[def.element] === element : coin < 0.5 + luckPts(s, 'casino') / 100;      // (a Luck level: the dice-off a little likelier)
             // the dice shown: two different faces, the winner's higher (one of the 15 ways, from `face`)
             let dice = null;
             if (by === 'dice') {

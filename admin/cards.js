@@ -44,14 +44,17 @@ const voteText = ({ up, down }) => `${num(up)} like${up === 1 ? 's' : ''} it · 
 // ---------------------------------------------------------------- where it comes from
 /** In how many of a hundred such packs a design is (at least once), by the pack's own rules (js/game/packs.js rollDesigns). */
 export function packChance(packId, id) {
-    const pack = T.packs[packId], d = CARDS[id], n = pack.holds?.[d.kind] || 0;
+    const pack = T.packs[packId], d = CARDS[id];
+    // (a pack of any kind, the Lucky Pack: each of its cards is of this kind in `share` of them)
+    const n = pack.holds?.any ? pack.holds.any : pack.holds?.[d.kind] || 0;
+    const share = pack.holds?.any ? (pack.any?.[d.kind] || 0) / sum(Object.values(pack.any || {})) : 1;
     let miss = 1;
-    if (n && (pack.wild || !d.wild) && !d.run && !d.made) {
+    if (n && share && (pack.wild || !d.wild) && !d.run && !d.made) {
         const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && (pack.wild || !CARDS[x].wild) && !CARDS[x].run && !CARDS[x].made && (d.kind !== 'creature' || CARDS[x].element === d.element));
         const tiers = Object.keys(pack.odds).filter((r) => pack.odds[r] > 0 && pool.some((x) => CARDS[x].rarity === r));
         const p = ((pack.odds[d.rarity] || 0) / sum(tiers.map((r) => pack.odds[r]))) / pool.filter((x) => CARDS[x].rarity === d.rarity).length;
         // creatures: each slot another element (a pack has no more slots than there are elements); the others: every slot alike
-        miss = d.kind === 'creature' ? 1 - (n / T.elements.length) * p : (1 - p) ** n;
+        miss = d.kind === 'creature' ? 1 - (n * share / T.elements.length) * p : (1 - share * p) ** n;
     }
     if (pack.extra?.rarity === d.rarity && !d.wild && !d.run) miss *= 1 - pack.extra.pct / 100 / CARD_IDS.filter((x) => CARDS[x].rarity === d.rarity && !CARDS[x].wild && !CARDS[x].run).length;
     return (1 - miss) * 100;

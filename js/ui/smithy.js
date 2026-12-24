@@ -12,6 +12,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { SMITHY } from '../data/smithy.js';
 import { rerollPrice, payState, smeltOdds } from '../game/smithy.js';
+import { luckPts } from '../game/luck.js';
 import { uidOf, upgradeOf, upgradeCost, upgradeChance, statKeys, heldOf, qualityOf, gotCard } from '../game/cards.js';
 import { upgradeMaterial, busyUids } from '../game/ops.js';
 import { h, icon, num, pix, button } from './dom.js';
@@ -125,7 +126,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         const mat = cost ? upgradeMaterial(s, cost.element) : null;
         const charms = heldOf(s, T.upgrade.charm);
         if (!charms) charm = false;
-        const chance = cost ? Math.round(upgradeChance(cost.to, charm, 'anvil', CARDS[card.id].rarity)) : 0;
+        const chance = cost ? Math.round(Math.min(100, upgradeChance(cost.to, charm, 'anvil', CARDS[card.id].rarity) + luckPts(s, 'upgrade'))) : 0;      // (a Luck level's on top)
         const can = cost && s.coins >= cost.coins && mat && !busy;
         // out: the card at +n (after a strike: as it came out, the burst over it)
         const win = result?.ok;

@@ -94,6 +94,28 @@ def _emblem_packs(img, cx, cy, *_):
                 img.put(cx + ox + x, cy + oy + y, c)
 
 
+def _emblem_clover(img, cx, cy, *_):
+    """A four-leaf clover, each leaf a heart, on a short stem, lit from the upper left, a spark on it: the Lucky Pack."""
+    g = ["..oo.oo..oo.oo..",
+         ".oWLoLLo.oLLoLGo",
+         ".oWLLLGo.oLLLGDo",
+         ".oLLLGGo.oLLGGDo",
+         "..oLLGGooLLGGDo.",
+         "...oLGGooLGGDo..",
+         "....oooGGooo....",
+         "....oooGGooo....",
+         "...oLLGooLLGDo..",
+         "..oLLGGooLGGGDo.",
+         ".oLLGGDo.oLGGGDo",
+         ".oLGGGDo.oGGGDDo",
+         ".oLGDoDo.oGDoDDo",
+         "..oo.oo.s.oo.oo.",
+         "........s.......",
+         ".......ss......."]
+    img.blit(g, pal(o='#0a2410', W='#ffffff', L='#d8ffa0', G='#86e05a', D='#3f9a3a', s='#c8f0a0'), cx - 8, cy - 8)
+    sparkle(img, cx + 6, cy - 7, '#ffffff', '#ffd24a')
+
+
 def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     img = Img(W, H)
     body_c, dark_c, light_c, trim_c = hx(body), hx(dark), hx(light), hx(trim)
@@ -176,7 +198,7 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs']
+IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs', 'lucky']
 
 
 def build():
@@ -196,6 +218,8 @@ def build():
         'materials_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_elements),
         # the rarest pack there is: epic purple, rainbow ends, a gold ring (its own drawing)
         'pack_of_packs': pack_of_packs,
+        # the Lucky Pack (Luck levels only): clover green foil, white trim, a four-leaf clover in the ring
+        'lucky': lambda: pack('#2f9a42', '#0f3a1c', '#6fd86a', PLAIN, _emblem_clover),
         'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', PLAIN, _emblem_flame),
         'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', PLAIN, _emblem_drop),
         'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', PLAIN, _emblem_leaf),
