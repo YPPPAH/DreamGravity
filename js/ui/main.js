@@ -61,7 +61,7 @@ import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
 import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
-import { loadingStep } from './loading.js';
+import { loadingStep, loadingPause } from './loading.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn, offSwitch, offWords } from '../data/features.js';
 import { cardMenu } from './cardmenu.js';
@@ -138,6 +138,7 @@ async function boot() {
     // a newer tab took over (opening the game twice, or a sign-in link from an email)
     await claimTab(() => takenOver('tab'));
     if (!loadingStep(app, 1, 'Connecting')) fill(app, h('p', { class: 'boot' }, 'Connecting...'));
+    await loadingPause();
     const retry = button('Try again', () => location.reload(), { cls: 'btn--go' });
     let backend;
     try {
@@ -151,6 +152,7 @@ async function boot() {
     // (a copy of an earlier save version is not shown: the server may give its cards other keys)
     try { const cached = loadCache(backend.user().id); if (cached && cached.v === SAVE_VERSION) save = migrate(cached); } catch { /* an old copy: ask the server */ }
     loadingStep(app, 2, 'Fetching your game');
+    await loadingPause();
     if (!save) {
         try {
             const first = await backend.play([]);
@@ -164,6 +166,8 @@ async function boot() {
     }
     if (tabLost) return;                  // (another tab was opened while this one was starting: it has the game)
     loadingStep(app, 3, 'Ready');
+    await loadingPause(3000);
+    if (tabLost) return;
     start(save, backend);
 }
 
