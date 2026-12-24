@@ -90,3 +90,20 @@
 .ranks-tabs .seg-b { background: #5a3a22; color: #e8c8a0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3); }
 .ranks-tabs .seg-b:hover:not(.is-on) { color: #fff0d8; }
 .ranks-tabs .seg-b.is-on { background: #8a5a30; color: #ffe79a; box-shadow: inset 0 3px 0 #ffd24a, inset 0 -3px 0 rgba(0, 0, 0, .2); }
+
+/* ---- the Plaza's leaderboards window itself: a trophy board, dark walnut planks in a gold trim, the title in gold
+   (as the Deep's own window, above); the casino's board spreads as wide as the others here */
+.placepanel[data-place="ranks"] {
+    border-color: #2a1810;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #c8962a, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: #2a1a12 repeating-linear-gradient(0deg, transparent 0 22px, rgba(0, 0, 0, .22) 22px 24px, rgba(255, 220, 160, .04) 24px 26px);
+}
+.placepanel[data-place="ranks"] .placehead {
+    background: #4a2c1a repeating-linear-gradient(90deg, transparent 0 30px, rgba(0, 0, 0, .2) 30px 32px);
+    box-shadow: inset 0 2px 0 #6a4228, inset 0 -3px 0 #c8962a;
+}
+.placepanel[data-place="ranks"] .placehead-title { color: #ffe79a; text-shadow: 2px 2px 0 #1a0e08; }
+.placepanel[data-place="ranks"] .place-close { background: #1a0e08; }
+.placepanel[data-place="ranks"] .placebody { background: transparent; }
+.ranks .casinoboard { align-items: stretch; }
+.ranks .cb-board { width: 100%; }

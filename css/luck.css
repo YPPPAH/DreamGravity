@@ -28,3 +28,8 @@
 .luck-step-packs { display: flex; gap: 2px; min-height: 26px; align-items: center; }
 .luck-step-packs .pack-img--small { width: 20px; height: 26px; image-rendering: pixelated; }
 .luck-step-pts { font-size: 12px; color: var(--soft); }
+
+/* the clover's sheet: the casino's day limit, one line (the table of what gives XP is in the wiki) */
+.luck-casino { margin: 10px 0 0; padding: 8px 10px; background: var(--bg2); border: 2px solid var(--line); font-size: 15px; display: flex; align-items: center; gap: 4px; }
+.luck-casino b { font-family: var(--pixel); font-weight: 400; font-size: 16px; color: #6fdc6f; }
+.luck-casino.is-shut b { color: var(--soft); }
