@@ -210,7 +210,7 @@
     background: linear-gradient(transparent calc(100% - 18px), #8f5d36 calc(100% - 18px) calc(100% - 15px), #5a3820 calc(100% - 15px) calc(100% - 4px), #24150c calc(100% - 4px)),
         repeating-linear-gradient(90deg, transparent 0 38px, rgba(0, 0, 0, .4) 38px 40px) 0 100% / 100% 14px no-repeat; }
 .mtn-shed .smelt-arrow { border-left-color: #ffd77a; filter: drop-shadow(2px 2px 0 #24150c); }
-.smelt-fire.shed-bench { background-image: url(../assets/mine/bench-1.png); filter: none; animation: shed-flicker .6s steps(1) infinite; }
+.smelt-fire.shed-bench { width: clamp(190px, 26vw, 300px); background-image: url(../assets/mine/bench-1.png); filter: none; animation: shed-flicker .6s steps(1) infinite; }
 @keyframes shed-flicker { 0% { background-image: url(../assets/mine/bench-1.png); } 33% { background-image: url(../assets/mine/bench-2.png); } 66% { background-image: url(../assets/mine/bench-3.png); } }
 .smelt-fire.shed-bench.is-hot { animation: shed-strike .65s steps(1) both; background-image: url(../assets/mine/bench-hot.png); }
 @keyframes shed-strike { 0%, 50% { background-image: url(../assets/mine/bench-2.png); } 51%, 100% { background-image: url(../assets/mine/bench-hot.png); } }
