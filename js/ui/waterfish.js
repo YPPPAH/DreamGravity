@@ -468,7 +468,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
                 r.set.coins ? h('span', null, icon('coin', 'Coins'), ` +${num(r.set.coins)}`) : null,
             ].filter(Boolean), { ms: 6000 }), r.levelUp ? 6200 : 900);
         }
-        if (r.part && store.save.river && Object.keys(T_.parts).every((k) => store.save.river.parts[k] > 0)) {
+        if (r.part && store.save.river && store.save.fishing.rod !== 'leaping' && Object.keys(T_.parts).every((k) => store.save.river.parts[k] > 0)) {
             setTimeout(() => ui.toast('All four rod parts! The mill can build the Leaping Salmon Rod.'), 1500);
         }
         if (r.otter?.kept) setTimeout(() => ui.toast('Give your otter a rod at the mill, and it will fish for you.'), 1500);
