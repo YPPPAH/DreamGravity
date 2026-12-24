@@ -30,7 +30,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark'];
+export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
@@ -296,6 +296,8 @@ export function validate(save) {
     if (!Array.isArray(save.squad) || save.squad.length !== 3) fail('the squad is broken');
     if (!Array.isArray(save.expeditions)) fail('the expeditions are broken');
     // `seats`: which page plays (server/play.js): { now: its id, gone: the ids of pages it took over from }
+    // `giant`: the weekly Giant (js/game/giant.js giantOf; none in a save from before it)
+    if ('giant' in save && !isObj(save.giant)) delete save.giant;
     if ('seats' in save && !(isObj(save.seats) && typeof save.seats.now === 'string' && Array.isArray(save.seats.gone) && save.seats.gone.every((x) => typeof x === 'string'))) delete save.seats;
     // fish and materials: held as counts (save.stacks: { id: n }). One still a card (a save from before, one the
     // Market gave back) joins its count; a fish's weight is kept as its kind's heaviest, in the index.
@@ -644,6 +646,8 @@ export function startOver(old, fresh, also = [], firsts = []) {
     // (the Deep's weekly prizes given, and its badges: not given again)
     for (const k of ['won', 'boardWeek', 'first', 'podium']) if (old?.deep?.[k] !== undefined) s.deep[k] = structuredClone(old.deep[k]);
     s.sent = structuredClone(old?.sent || []);
+    // (the Giant: the swings of the day and the weeks paid stay as they were)
+    if (old?.giant) s.giant = structuredClone(old.giant);
     // (prizes still waiting in the mailbox to be taken stay: their keys above say they were given, so they would never
     // come again; the leaderboard badges they make, too. The device that plays stays the one: one taken over stays out)
     s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));

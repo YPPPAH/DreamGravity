@@ -44,6 +44,7 @@ import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
+import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -158,6 +159,21 @@ function farmSides(s, fury = false, dishes = []) {
 export const farmSidesAt = (save, now = null) => farmSides(save, now != null && boostOn(save, 'fury', now), now != null ? FIGHT_DISHES.filter((id) => boostOn(save, id, now)) : []);
 /** Which of Fury and the fight dishes run at `now`, as text: the board plays its fights again when it changes. */
 export const farmBoostsAt = (save, now) => ['fury', ...FIGHT_DISHES].filter((id) => boostOn(save, id, now)).join(',');
+
+// ---- the Giant (js/game/giant.js): the squad that swings at it, with Fury and the fight dishes running at `now`
+export const giantSquad = (save, now) => squadUnits(save).map((unit) => withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now))));
+/** Throws when a save may not swing at the Giant at `ctx.now` (the server asks before it plays the swing). */
+export function giantCan(s, ctx) {
+    noBattle(s);
+    if (!featureOn('giant')) throw new Error('That is not open yet.');
+    if (!isOpen(s, 'forest')) throw new Error(`The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
+    if (swingsLeft(s, ctx.dateKey) < 1) throw new Error('No swings left today. Come back tomorrow.');
+    const g = giantOf(s);
+    if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error('Last week\'s Giant is still being counted. Try again in a moment.');
+    if (!giantSquad(s, ctx.now).some(Boolean)) throw new Error('Put a creature in your squad first.');
+}
+/** The seed of a save's swing: the server's dice (`luck`) with the week, the day and the swing's number. */
+export const giantSeed = (save, op, week, day) => hashSeed(diceSeed(save, op), 'giant', week, day, giantOf(save).day === day ? giantOf(save).n : 0);
 
 /** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
 export function farmPending(save, now = null) {
@@ -1488,6 +1504,37 @@ function run(s, op, ctx) {
         case 'leaveBattle': {
             s.battle = null;
             return {};
+        }
+        // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks how much health the week's Giant
+        // has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in `hit`:
+        // { week, left (the health before), used (what was counted: no more than was left), total (the bar's damage
+        // after it), hp (the Giant's whole health), fell (this swing felled it) }. The swing counts for the day either way.
+        case 'giantHit': {
+            giantCan(s, ctx);
+            const h = op.hit;
+            const whole = (x) => Number.isSafeInteger(x) && x >= 0;
+            if (!h || typeof h !== 'object' || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole) || h.left < 1) throw new Error('Only the server can swing at the Giant.');
+            const g = giantOf(s);
+            const day = ctx.dateKey;
+            const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now), left: h.left });
+            const used = Math.min(h.used, h.left);
+            s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
+            return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt };
+        }
+        // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
+        // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
+        case 'giantPrize': {
+            const week = String(op.week || '');
+            if (!GIANT_WEEK.test(week)) throw new Error('There is no such Giant.');
+            const g = giantOf(s);
+            if (g.done.includes(week)) return { week, again: true };
+            s.giant = { ...g, done: [...g.done, week].slice(-PRIZES_KEPT) };
+            if (!op.fell) return { week, escaped: true };
+            const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
+            const loot = giantLoot(share);
+            if (!loot) return { week, share };
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'giantWon', week, share: Math.round(share * 1000) / 1000, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
+            return { week, share, ...loot };
         }
         // ---- the Forest (js/game/forest.js)
         case 'forestBuddy': {

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"858d67e65f4d9bd615b24f7631667a2bdf2d46d7d40963c5c2f5936625f8da46","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"cf4e19c98953b919ff995251d6a9aa4e78199dc9026215bab7666c86c6008fba","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -824,6 +824,36 @@ var town = {
   ]
 };
 
+// js/data/tuning/giant.js
+var giant = {
+  swings: 3,
+  rounds: 6,
+  hpPerPlayer: 2e4,
+  leastPlayers: 2,
+  // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
+  // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
+  level: 45,
+  damage: 34,
+  turns: 3,
+  rockPct: 70,
+  // the loot of a fall, by share (0..1 of its health): coins and Stardust at `base` plus `per` times the share,
+  // and the packs of the last band the share reaches (from: the share)
+  minShare: 0.02,
+  coins: { base: 300, per: 6e3 },
+  dust: { base: 20, per: 400 },
+  bands: [
+    { from: 0.02, packs: { advanced: 1 } },
+    { from: 0.08, packs: { epic: 1 } },
+    { from: 0.2, packs: { epic: 1, mutated_advanced: 1 } },
+    { from: 0.35, packs: { epic: 1, mutated_epic: 1 } }
+  ],
+  // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
+  // week is over, or the page saw it fall)
+  checkMs: 10 * 60 * 1e3,
+  weeksKept: 5
+  // the database keeps a week's hits this many weeks (a player away longer is not paid)
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1061,6 +1091,7 @@ var T = {
   },
   forest,
   book,
+  giant,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -1146,7 +1177,10 @@ function elementPct(attacker, defender) {
 }
 
 // js/data/features.js
-var FEATURES = {};
+var FEATURES = {
+  giant: false
+  // the weekly Giant in the Forest (js/game/giant.js): on once its SQL is run
+};
 var featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
 var water = (op, save) => {
   const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
@@ -1175,7 +1209,9 @@ var SWITCHES = [
   { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" },
   // (the Plaza's lot: js/game/town.js; marks reached are still paid)
   // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
-  { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" }
+  { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
+  { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" }
+  // (a fallen Giant's loot is paid: by letter)
 ];
 var LIVE = /* @__PURE__ */ new Set();
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
@@ -4863,7 +4899,7 @@ function petPct(save, key, now) {
 }
 var mayPat = (save, now) => !!following(save) && save.pets.patDay !== dayKey(now);
 function giftOf(rng, meal = "plain") {
-  const G = T.pets.gift[meal] || T.pets.gift.plain;
+  const G2 = T.pets.gift[meal] || T.pets.gift.plain;
   const pick = (weights) => {
     const all = Object.entries(weights), total = all.reduce((n, [, w]) => n + w, 0);
     let roll = rng() * total;
@@ -4873,8 +4909,8 @@ function giftOf(rng, meal = "plain") {
     }
     return all[all.length - 1][0];
   };
-  if (pick(G.odds) === "pack") return { pack: pick(G.packs) };
-  const pool = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].wild && G.material.includes(CARDS[id].rarity) && !CARDS[id].run && !CARDS[id].made);
+  if (pick(G2.odds) === "pack") return { pack: pick(G2.packs) };
+  const pool = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].wild && G2.material.includes(CARDS[id].rarity) && !CARDS[id].run && !CARDS[id].made);
   return { material: pool[Math.floor(rng() * pool.length)] };
 }
 var fishFor = (save, recipe) => Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === "fish" && CARDS[id].rarity === T.pets.food[recipe].fish[0] && heldOf(save, id) > 0).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
@@ -5676,6 +5712,7 @@ function weekKey(now) {
   const back = (d.getUTCDay() + 6) % 7;
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY3).toISOString().slice(0, 10);
 }
+var weekEnds = (now) => Date.parse(`${weekKey(now)}T00:00:00Z`) + 7 * DAY3;
 function weekFamily(week) {
   const ids = Object.keys(FAMILIES);
   const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY3));
@@ -5784,7 +5821,7 @@ var SAVE_VERSION = 24;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], first: false, today: null, autoWater: "lake" });
-var HOLDING = ["boardWon", "casinoWon", "eventEnd", "deepWon", "museumFirst", "townMark"];
+var HOLDING = ["boardWon", "casinoWon", "eventEnd", "deepWon", "museumFirst", "townMark", "giantWon"];
 function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
@@ -6061,6 +6098,7 @@ function validate(save) {
   }
   if (!Array.isArray(save.squad) || save.squad.length !== 3) fail("the squad is broken");
   if (!Array.isArray(save.expeditions)) fail("the expeditions are broken");
+  if ("giant" in save && !isObj2(save.giant)) delete save.giant;
   if ("seats" in save && !(isObj2(save.seats) && typeof save.seats.now === "string" && Array.isArray(save.seats.gone) && save.seats.gone.every((x) => typeof x === "string"))) delete save.seats;
   {
     const st = isObj2(save.stacks) ? save.stacks : {};
@@ -6384,6 +6422,7 @@ function startOver(old, fresh, also = [], firsts = []) {
   if (old?.advent) s.advent = structuredClone(old.advent);
   for (const k of ["won", "boardWeek", "first", "podium"]) if (old?.deep?.[k] !== void 0) s.deep[k] = structuredClone(old.deep[k]);
   s.sent = structuredClone(old?.sent || []);
+  if (old?.giant) s.giant = structuredClone(old.giant);
   s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
   for (const k of ["fishing", "casino"]) if (old?.[k]?.first !== void 0) s[k].first = structuredClone(old[k].first);
   if (old?.seats) s.seats = structuredClone(old.seats);
@@ -7728,6 +7767,76 @@ function marketLeft(save, now, offer) {
   return Math.max(0, offer.limit - bought);
 }
 
+// js/game/giant.js
+var G = () => T.giant;
+var DAY7 = 24 * 3600 * 1e3;
+var GIANT_ID = "moss_giant";
+var GIANT_NAME = "Moss Giant";
+var prevWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - 7 * DAY7).toISOString().slice(0, 10);
+var oldestWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - (G().weeksKept - 1) * 7 * DAY7).toISOString().slice(0, 10);
+var WEEK = /^\d{4}-\d{2}-\d{2}$/;
+var giantHp = (players) => G().hpPerPlayer * Math.max(G().leastPlayers, Number.isInteger(players) && players > 0 ? players : 0);
+var LEVEL_MULT = () => 1 + (G().level - 1) * T.level.statPct / 100;
+function giantUnit(left) {
+  const dmg = Math.round(G().damage * LEVEL_MULT());
+  return {
+    cardId: GIANT_ID,
+    name: GIANT_NAME,
+    element: "earth",
+    level: G().level,
+    dmg,
+    maxHp: Math.max(1, Math.round(left)),
+    cost: 3,
+    ability: { name: "Rockfall", cost: 3, target: "none", ai: "always", effects: [{ op: "damage", to: "allEnemies", pct: G().rockPct }] },
+    passives: [],
+    elder: true,
+    turns: G().turns
+  };
+}
+function giantFight({ seed, squad, left }) {
+  const sides = [squad, [giantUnit(left)]];
+  let { state, events } = createBattle({ seed, sides });
+  const all = [...events];
+  while (state.winner == null && state.round <= G().rounds) {
+    const r = applyAction(state, autoAction(state));
+    state = r.state;
+    all.push(...r.events);
+  }
+  const g = state.units[3];
+  const hpLeft = Math.max(0, g.hp);
+  return { seed, sides, events: all, dealt: Math.max(0, g.maxHp - hpLeft), fell: hpLeft <= 0 };
+}
+function giantOf(save) {
+  const g = save?.giant || {};
+  return {
+    week: typeof g.week === "string" ? g.week : "",
+    dealt: Number.isFinite(g.dealt) ? g.dealt : 0,
+    day: typeof g.day === "string" ? g.day : "",
+    n: Number.isInteger(g.n) ? g.n : 0,
+    done: Array.isArray(g.done) ? g.done : [],
+    lookAt: Number.isFinite(g.lookAt) ? g.lookAt : 0
+  };
+}
+var swingsLeft = (save, dateKey) => {
+  const g = giantOf(save);
+  return Math.max(0, G().swings - (g.day === dateKey ? g.n : 0));
+};
+function giantDue(save, now) {
+  const g = giantOf(save);
+  if (!g.week || g.done.includes(g.week)) return false;
+  return weekKey(now) !== g.week || now - g.lookAt >= G().checkMs || now < g.lookAt;
+}
+var shareOf = (mine, hp) => hp > 0 && mine > 0 ? Math.min(1, mine / hp) : 0;
+function giantLoot(share) {
+  if (!(share >= G().minShare)) return null;
+  const band = G().bands.filter((b) => share >= b.from).at(-1);
+  return {
+    coins: Math.round(G().coins.base + G().coins.per * share),
+    dust: Math.round(G().dust.base + G().dust.per * share),
+    packs: { ...band?.packs || {} }
+  };
+}
+
 // js/game/ops.js
 var ofPlayers = (n) => Number.isInteger(n) && n > 0 ? n : null;
 var KIND = { c: "creature", e: "equipment", b: "blessing" };
@@ -7793,6 +7902,17 @@ function farmSides(s, fury = false, dishes2 = []) {
   const squad = squadUnits(s).map((unit) => withDishes(fury ? withFury(unit) : unit, dishes2));
   return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
+var giantSquad = (save, now) => squadUnits(save).map((unit) => withDishes(boostOn(save, "fury", now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now))));
+function giantCan(s, ctx) {
+  noBattle(s);
+  if (!featureOn("giant")) throw new Error("That is not open yet.");
+  if (!isOpen(s, "forest")) throw new Error(`The Giant stands in the Forest: it opens at level ${unlockLevel("forest")}.`);
+  if (swingsLeft(s, ctx.dateKey) < 1) throw new Error("No swings left today. Come back tomorrow.");
+  const g = giantOf(s);
+  if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error("Last week's Giant is still being counted. Try again in a moment.");
+  if (!giantSquad(s, ctx.now).some(Boolean)) throw new Error("Put a creature in your squad first.");
+}
+var giantSeed = (save, op, week, day) => hashSeed(diceSeed(save, op), "giant", week, day, giantOf(save).day === day ? giantOf(save).n : 0);
 function farmRun(s, span = [0, 0]) {
   const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
   const share = (id) => boostShare(s, id, span[0], span[1]);
@@ -9046,6 +9166,37 @@ function run2(s, op, ctx) {
     case "leaveBattle": {
       s.battle = null;
       return {};
+    }
+    // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks how much health the week's Giant
+    // has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in `hit`:
+    // { week, left (the health before), used (what was counted: no more than was left), total (the bar's damage
+    // after it), hp (the Giant's whole health), fell (this swing felled it) }. The swing counts for the day either way.
+    case "giantHit": {
+      giantCan(s, ctx);
+      const h = op.hit;
+      const whole3 = (x) => Number.isSafeInteger(x) && x >= 0;
+      if (!h || typeof h !== "object" || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole3) || h.left < 1) throw new Error("Only the server can swing at the Giant.");
+      const g = giantOf(s);
+      const day = ctx.dateKey;
+      const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now), left: h.left });
+      const used = Math.min(h.used, h.left);
+      s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
+      return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt };
+    }
+    // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
+    // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
+    case "giantPrize": {
+      const week = String(op.week || "");
+      if (!WEEK.test(week)) throw new Error("There is no such Giant.");
+      const g = giantOf(s);
+      if (g.done.includes(week)) return { week, again: true };
+      s.giant = { ...g, done: [...g.done, week].slice(-PRIZES_KEPT) };
+      if (!op.fell) return { week, escaped: true };
+      const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
+      const loot = giantLoot(share);
+      if (!loot) return { week, share };
+      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "giantWon", week, share: Math.round(share * 1e3) / 1e3, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
+      return { week, share, ...loot };
     }
     // ---- the Forest (js/game/forest.js)
     case "forestBuddy": {
@@ -10474,6 +10625,7 @@ var MOVES = {
   museumGive: ["find", "uid"],
   museumWish: ["n"],
   townGive: ["items"],
+  giantHit: [],
   fishCast: ["water", "at"],
   fishReel: ["hits"],
   fishAuto: [],
@@ -10692,6 +10844,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         made2({ type: "townMarks", week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
       }
     }
+    if (giantDue(save, now) || ops.some((o) => o?.type === "giantClaim") && now - giantOf(save).lookAt >= GIANT_CLAIM_MS) await giantSettle(save, user, db, now, made2, (s) => {
+      save = s;
+    });
     let owedGiven = [];
     if (!("owed" in row)) await quiet(() => db.marketSweep(now));
     const owed = "owed" in row ? row.owed : await quiet(() => db.marketOwed(user));
@@ -10736,6 +10891,11 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           results.push({ error: refusal(e) });
           break;
         }
+        continue;
+      }
+      if (raw?.type === "giantClaim") {
+        if (numbered) markDone(raw.page, raw.seq);
+        results.push({ result: { giant: giantOf(save) } });
         continue;
       }
       if (raw?.type === "forestJoin") {
@@ -10865,6 +11025,19 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           swapped2 = true;
           await swapStep(op, { user, save, db, now, ctx, rev: row.rev });
         }
+        if (op.type === "giantHit") {
+          if (!verified) throw new Error("Add an email in Settings to fight the Giant.");
+          giantCan(save, ctx);
+          const week2 = weekKey(now);
+          const g = await giantCall(() => giantShared(db, week2, now, true));
+          if (g.fellAt != null) throw new Error("The Giant is down this week. A new one comes on Monday.");
+          op.luck = [luckOf2(seed())];
+          const left = g.hp - g.dealt;
+          const f = giantFight({ seed: giantSeed(save, op, week2, ctx.dateKey), squad: giantSquad(save, now), left });
+          const r = await giantCall(() => db.giantHit(user, week2, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week2)));
+          giantCache.delete(db);
+          op.hit = { week: week2, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
+        }
         if (MINTS.includes(op.type)) {
           const counts = mintPlan(save, op, now);
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
@@ -10888,6 +11061,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (card && CARDS[card.id]?.kind === "treasure") await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
           }
         }
+        if (op.type === "giantHit" && out.result?.fell) await giantSettle(save, user, db, now, made2, (s) => {
+          save = s;
+        });
         if ((op.type === "forestFight" || op.type === "forestGrass") && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
         if (op.type === "museumGive" && verified && await quiet(() => db.museumFirst(user, profileOf(save).name, op.find, now))) made2({ type: "museumFirst", find: op.find });
         if (numbered) markDone(raw.page, raw.seq);
@@ -10980,6 +11156,7 @@ var LOOKS = /* @__PURE__ */ new Set([
   "giftLook",
   "shakeLook",
   "townLook",
+  "giantLook",
   "pollLook",
   "pollVote",
   "pollDrop",
@@ -11075,6 +11252,10 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     }
     case "swapLook":
       return swapLook(raw, { user, verified, db, now });
+    case "giantLook": {
+      const r = await quiet(() => giantSeen(user, db, now));
+      return r ? { result: r } : { error: "The Giant cannot be seen now. Try again later." };
+    }
     case "bossLook":
       return { result: await bossLook(db, now) };
     // (anywhere: is a boss out? for the notice every player gets)
@@ -11342,6 +11523,48 @@ async function swapLook(raw, { user, verified, db, now }) {
   }
   return { result: out };
 }
+var GIANT_CACHE_MS = 15 * 1e3;
+var GIANT_CLAIM_MS = 20 * 1e3;
+var giantCache = /* @__PURE__ */ new WeakMap();
+async function giantShared(db, week, now, fresh = false) {
+  const c = giantCache.get(db);
+  if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
+  const r = await db.giantLook(week, prevWeek(week));
+  const v = { ...r, hp: r.hp ?? giantHp(r.before) };
+  giantCache.set(db, { week, at: now, v });
+  return v;
+}
+async function giantSeen(user, db, now) {
+  const week = weekKey(now);
+  const g = await giantShared(db, week, now);
+  return {
+    now,
+    week,
+    ends: weekEnds(now),
+    hp: g.hp,
+    dealt: g.dealt,
+    fell: g.fellAt != null,
+    players: g.by.length,
+    mine: g.by.find((x) => x.user === user)?.n || 0,
+    top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user }))
+  };
+}
+async function giantCall(call) {
+  try {
+    return await call();
+  } catch {
+    throw new Error("The Giant cannot be reached now. Try again later.");
+  }
+}
+async function giantSettle(save, user, db, now, made2, put) {
+  const g = giantOf(save);
+  if (!g.week || g.done.includes(g.week)) return;
+  const r = await quiet(() => db.giantLook(g.week, prevWeek(g.week)));
+  if (!r) return;
+  if (r.fellAt != null) made2({ type: "giantPrize", week: g.week, fell: true, mine: r.by.find((x) => x.user === user)?.n || 0, hp: r.hp });
+  else if (weekKey(now) !== g.week || r.hp == null) made2({ type: "giantPrize", week: g.week, fell: false });
+  else put({ ...save, giant: { ...g, lookAt: now } });
+}
 
 // server/auth.js
 var b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
@@ -11600,6 +11823,21 @@ function database(admin) {
     },
     async deepPrizes(user, week) {
       return must(await admin.rpc("deep_prizes_due", { p_user: user, p_week: week }));
+    },
+    // the weekly Giant (tools/supabase/schema.sql giant_weeks, giant_hits): one atomic add, one look
+    async giantHit(user, week, name, n, hp, now, oldest) {
+      const r = must(await admin.rpc("giant_hit", { p_user: user, p_week: week, p_name: name, p_n: n, p_hp: hp, p_now: new Date(now).toISOString(), p_oldest: oldest }));
+      return { dealt: Number(r.dealt), used: Number(r.used), fell: r.fell === true, hp: Number(r.hp) };
+    },
+    async giantLook(week, prev) {
+      const r = must(await admin.rpc("giant_look", { p_week: week, p_prev: prev })) || {};
+      return {
+        hp: r.hp == null ? null : Number(r.hp),
+        dealt: Number(r.dealt) || 0,
+        fellAt: r.fell == null ? null : Number(r.fell),
+        before: Number(r.before) || 0,
+        by: (r.by || []).map(([user, name, n]) => ({ user, name: String(name || ""), n: Number(n) || 0 }))
+      };
     },
     // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
     async museumFirst(user, name, find, at) {

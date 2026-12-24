@@ -27,6 +27,7 @@ import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
+import { giant } from './tuning/giant.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -247,6 +248,7 @@ export const T = {
 
     forest,
     book,
+    giant,
 
     // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
     // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`

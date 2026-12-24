@@ -77,8 +77,10 @@ export function cleanUnit(u) {
  * @param {() => object} o.world   the world on screen now (js/ui/world.js)
  * @param {object} o.lobby   the live channel (js/ui/lobby.js)
  * @param {(id: string) => void} [o.onBeaten]   the boss (by its id) was beaten: its notices can go
+ * @param {() => object[]} [o.more]   more creatures standing in the Forest (the Giant: js/ui/giant.js), drawn with the boss
+ * @param {(key: string) => void} [o.onMore]   one of those was tapped
  */
-export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
+export function createForest({ ui, world, lobby, onBeaten = () => {}, more = () => [], onMore = () => {} }) {
     const store = ui.store;
     let here = false;
     let looked = false;                  // the server has said where things stand since the player came in
@@ -101,7 +103,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         const t = now();
         // (no creature stands about: they jump out of the tall grass; only the boss is seen)
         const b = bossNow(t);
-        world().setCreatures(looked && b ? [b] : [], tap);
+        world().setCreatures([...(looked && b ? [b] : []), ...more()], tap);
         // the plate over the boss counts down while a party gathers
         const counting = !!b && !!openFight()?.members.length;
         if (counting && !tick) tick = setInterval(draw, 1000);
@@ -349,6 +351,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
     /** The player tapped a creature on the map: only the boss stands on it. */
     function tap(key) {
         if (key.startsWith('boss.')) joinBoss();
+        else onMore(key);
     }
 
     return {
@@ -400,6 +403,8 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         joinBoss,
         /** Night fell or day broke. */
         night: nightTag,
+        /** Draws what stands in the Forest again (the Giant changed). */
+        redraw: draw,
         /** The boss that is out now (and the fights against it), or null; and when the next comes. */
         get boss() { return out() ? boss : null; },
         get nextBoss() { return coming; },

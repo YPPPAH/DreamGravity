@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1cf2e8334256f00d609c853df4b4d1046821c95b707b3b05e351bc796c612665","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"778d8966518fa6ea8ddfb875f6355fcb850703436c2eb19da170976841f2ba32","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -824,6 +824,36 @@ var town = {
   ]
 };
 
+// js/data/tuning/giant.js
+var giant = {
+  swings: 3,
+  rounds: 6,
+  hpPerPlayer: 2e4,
+  leastPlayers: 2,
+  // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
+  // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
+  level: 45,
+  damage: 34,
+  turns: 3,
+  rockPct: 70,
+  // the loot of a fall, by share (0..1 of its health): coins and Stardust at `base` plus `per` times the share,
+  // and the packs of the last band the share reaches (from: the share)
+  minShare: 0.02,
+  coins: { base: 300, per: 6e3 },
+  dust: { base: 20, per: 400 },
+  bands: [
+    { from: 0.02, packs: { advanced: 1 } },
+    { from: 0.08, packs: { epic: 1 } },
+    { from: 0.2, packs: { epic: 1, mutated_advanced: 1 } },
+    { from: 0.35, packs: { epic: 1, mutated_epic: 1 } }
+  ],
+  // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
+  // week is over, or the page saw it fall)
+  checkMs: 10 * 60 * 1e3,
+  weeksKept: 5
+  // the database keeps a week's hits this many weeks (a player away longer is not paid)
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1061,6 +1091,7 @@ var T = {
   },
   forest,
   book,
+  giant,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -3799,7 +3830,9 @@ var SWITCHES = [
   { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" },
   // (the Plaza's lot: js/game/town.js; marks reached are still paid)
   // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
-  { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" }
+  { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
+  { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" }
+  // (a fallen Giant's loot is paid: by letter)
 ];
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 
