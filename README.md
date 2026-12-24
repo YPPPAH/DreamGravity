@@ -437,6 +437,20 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
   A thing with `pick` is a card of that kind and rarity, drawn from the night's name too (`m`: golden or
   rainbow, numbered among those). No treasure: one sells for a million coins. By day a tap says when it opens (on the player's clock).
   The move is `nightBuy` (`item`); the save keeps `night: { key, bought }` (save version 21).
+- **Night life's own** (`night.life.moonleaf`, `.moths`, `.stars`; `js/game/nightlife.js`, `js/ui/nightlife.js`). Each is a
+  player's own (not shared, as the fireflies are), so many a night, and what it gives is the server's dice (`DICE`):
+
+  ```
+   Forest          3 moonleaf a night, glowing (same spots for all)   walk in → Moonleaf 4 : Rare Petals 1
+   Plaza, Outpost  moths round the lamps, 3 and 2 out at once          walk in → 1–3 Stardust   (5 a night)
+   Lake, River     a shooting star in 60% of 3-minute turns, 4 s       tap     → XP, a random kind (5 a night)
+                   Player 1–2% · Fishing 5–10% · Luck 5–10% of the next level (a kind done or off: never)
+  ```
+
+  Moves `leafPick` (`spot`), `mothCatch` (`scene`, `lamp`), `starCatch` (`star`: its turn); the save keeps
+  `night: { key, bought, leaf, moths, stars }` (no new save version: absent is nothing done). Where: `js/data/night-spots.js`
+  (`tools/art/nightspots.py`); pictures `assets/night/` (`tools/art/nightlife.py`). A new XP kind (Mining) is one line in
+  `XP_KINDS`, its giving in `starCatch` and its numbers in `night.life.stars.xp`. Locally `?stars`: one every 20 seconds.
 
 ### Winter: the first event
 

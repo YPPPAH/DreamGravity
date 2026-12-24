@@ -124,6 +124,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let near = null;                     // the place the hero is standing at
     const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, tone, off, w, h, below, shift, y }
     let across = [0, 0];                 // the part of the world in view across, [left, width] (camera(): the notes keep inside it)
+    let seen = [0, 0, 1, 1];             // and all of it: [left, top, width, height] (camera(): a shooting star crosses it)
     let openPlace = null;
     const held = new Set();              // walking actions held down (up, down, left, right)
     let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
@@ -481,7 +482,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (moved !== a.moving) { a.moving = moved; a.frame = 0; a.frameAt = t; }
         else if (moved && t - a.frameAt >= STEP_MS / (a.run ? 1.5 : 1)) { a.frame++; a.frameAt = t; }
         draw(a);
-        if (moved && a === hero) { onHeroStep?.(a.x, a.y); if (flies.size) flyStep(a.x, a.y); }
+        if (moved && a === hero) { onHeroStep?.(a.x, a.y); if (flies.size) flyStep(a.x, a.y); if (lives.size) lifeStep(a.x, a.y); }
         if (!moved && a.onArrive && !a.path.length) {
             const done = a.onArrive;
             a.onArrive = null;
@@ -493,6 +494,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let inGrass = null, grassOver = '';  // where the tall grass grows ((x, y) -> truthy), and the picture of its strip over the feet
     let onHeroStep = null;               // told each step the hero takes: (x, y) of their feet (the Forest's tall grass)
     const flies = new Map();             // the fireflies out at night (setFireflies): key -> { el, x, y, hit }
+    const lives = new Map();             // night life's own out (setNightThings): key -> { el, x, y, reach, hit }
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
     setAura(hero, me.aura);
     setDrink(hero, me.drink);
@@ -717,6 +719,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         world.style.transform = `translate3d(${-cx * k}px, ${-cy * k}px, 0)`;
         view.style.backgroundPosition = `${-cx * k}px ${-cy * k}px`;
         across = [cx, vw];
+        seen = [cx, cy, vw, vh];
         fitNotes();
     }
     /**
@@ -1107,6 +1110,67 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
     function flyStep(x, y) {
         for (const [key, f] of flies) if (!f.hit && Math.hypot(f.x - x, f.y - y) <= FLY_REACH) f.hit = onFly(key, true) !== false;
+    }
+
+    // ------------------------------------------------------------ night life's own (js/ui/nightlife.js): moonleaf, moths, shooting stars
+    // a strip of frames each (tools/art/nightlife.py, assets/night/): its frame's size, how many, how long each shows, where
+    // its picture's top left is from the point given, and how near the hero's feet come to the thing's foot to walk into it
+    const LIFE = {
+        moonleaf: { size: [15, 16], frames: 4, ms: 320, off: [-7, -15], reach: 8, label: 'Moonleaf' },
+        moth: { size: [27, 21], frames: 4, ms: 150, off: [-13, -10], reach: 7, label: 'Moths' },
+    };
+    let onLife = () => {};
+    /**
+     * Night life's things out: [{ key, kind ('moonleaf', 'moth'), x, y (where it is drawn: a plant's foot, the light the
+     * moths go round), foot: [x, y] (the ground walked into) }]. Drawn over the night's dark (they glow, or are lit by
+     * the lamp). Walking into one calls the handler with its key and true (once, unless it answers false); a tap, false.
+     */
+    function setNightThings(list, onTap) {
+        onLife = onTap || onLife;
+        const keep = new Set();
+        for (const t of list) {
+            keep.add(t.key);
+            const L = LIFE[t.kind];
+            if (lives.has(t.key) || !L) continue;
+            const el = thing('button', `nightthing nightthing--${t.kind}`, [t.x + L.off[0], t.y + L.off[1]], L.size, 2600, { type: 'button', data: { night: t.key }, 'aria-label': L.label, tabindex: '-1' });
+            el.append(picture(`assets/night/${t.kind}.png`, L.frames, L.ms));
+            el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onLife(t.key, false); });
+            things.append(el);
+            lives.set(t.key, { el, x: t.foot[0], y: t.foot[1], reach: L.reach, hit: false });
+        }
+        for (const [key, t] of lives) if (!keep.has(key)) { t.el.remove(); lives.delete(key); }
+    }
+    function lifeStep(x, y) {
+        for (const [key, t] of lives) if (!t.hit && Math.hypot(t.x - x, t.y - y) <= t.reach) t.hit = onLife(key, true) !== false;
+    }
+    const STAR = [45, 22], STAR_HEAD = [6, 17];       // a frame of assets/night/star.png, and the middle of its head
+    /**
+     * A shooting star crossing the sky in view, over everything: `path` [x0, y0, x1, y1] in parts of the view (where its
+     * head starts and ends), for `ms`. A tap on it calls `onTap` (then it bursts); it is gone at the end by itself.
+     * @returns a function that takes it away
+     */
+    function shootStar({ path, ms }, onTap) {
+        const [cx, cy, vw, vh] = seen;
+        const [x0, y0, x1, y1] = [cx + path[0] * vw, cy + path[1] * vh, cx + path[2] * vw, cy + path[3] * vh];
+        const el = thing('button', 'shootstar', [Math.round(x0 - STAR_HEAD[0]), Math.round(y0 - STAR_HEAD[1])], STAR, 3200, { type: 'button', 'aria-label': 'Shooting star', tabindex: '-1' });
+        el.style.setProperty('--dx', Math.round(x1 - x0));
+        el.style.setProperty('--dy', Math.round(y1 - y0));
+        el.style.setProperty('--ms', `${Math.round(ms)}ms`);
+        el.append(picture('assets/night/star.png', 2, 200));
+        const gone = () => el.remove();
+        el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!active || el.classList.contains('is-caught')) return;
+            // (it stops where it was tapped, and bursts)
+            el.style.translate = getComputedStyle(el).translate;
+            el.classList.add('is-caught');
+            setTimeout(gone, 450);
+            onTap?.();
+        });
+        el.addEventListener('animationend', (e) => { if (e.animationName === 'star-fly') gone(); });
+        things.append(el);
+        setTimeout(gone, ms + 1000);
+        return gone;
     }
 
     /**
@@ -1784,9 +1848,15 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setShakes,
         /** The tag in the view's corner: its pictures and words (and `title`), or null for none. */
         setBadge(parts, title = '') { badge.hidden = !parts; badge.replaceChildren(...(parts || [])); badge.title = title; },
+        /** Whether the corner's tag shows. */
+        get badgeShown() { return !badge.hidden; },
         setFireflies,
         /** The fireflies out, as drawn: [{ key, x, y }] */
         get fireflies() { return [...flies].map(([key, f]) => ({ key, x: f.x, y: f.y })); },
+        setNightThings,
+        /** Night life's things out, as drawn: [{ key, x, y }] (x, y: the ground walked into) */
+        get nightThings() { return [...lives].map(([key, t]) => ({ key, x: t.x, y: t.y })); },
+        shootStar,
         wiggle,
         goTo,
         reach,

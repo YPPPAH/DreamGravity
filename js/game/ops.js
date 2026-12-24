@@ -43,6 +43,7 @@ import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
 import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
+import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, starsLeft, starCaught, starXp } from './nightlife.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
@@ -322,6 +323,7 @@ function countsOf(save, op, now) {
     if (op.type === 'payOwed') return owedList(save).map((id) => countOf(id));
     if (op.type === 'shake') { const r = shakeRoll(save, op); return r ? [countOf(r.id)] : []; }
     if (op.type === 'nightBuy') { const o = marketOffer(now, op.item); return o?.kind === 'card' ? [countOf(o.card, o.m)] : []; }
+    if (op.type === 'starCatch') { const g = starRoll(save, op); return g?.kind === 'fishing' ? trackIds(save, g.xp).map((id) => countOf(id)) : []; }
     if (op.type === 'merchantTrade') {
         const offer = merchantOffer(save, op, now);
         // (one for each time it is made; a number of times that cannot be is refused when the move is made)
@@ -343,6 +345,9 @@ function shakeRoll(save, op) {
     const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
     return spot && rollShake(diceSeed(save, op), shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, 'foragePct') / 100);   // (the server's dice: DICE)
 }
+
+/** What catching the shooting star `op` names gives this save ({ kind, xp }, or null): the move's dice (js/game/nightlife.js starXp). */
+const starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), 'star', op.star)));
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
 const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains' };
@@ -2360,6 +2365,65 @@ function run(s, op, ctx) {
             }
             s.coins -= offer.coins;
             s.night.bought[offer.id] = (s.night.bought[offer.id] || 0) + 1;
+            return out;
+        }
+        // ---- night life's own (js/game/nightlife.js): each a player's own, so many a night; what it gives is the move's
+        // dice (the server's: DICE in server/play.js)
+        // A moonleaf walked into in the Forest: a Moonleaf, or Rare Petals.
+        case 'leafPick': {
+            if (!nightLife(ctx.now)) throw new Error('Moonleaf glows at night only.');
+            sceneCheck(s, 'forest');
+            const key = nightKey(ctx.now);
+            if (!leavesOut(s, ctx.now).some((l) => l.spot === op.spot)) throw new Error('Nothing grows there now.');
+            const id = leafFind(makeRng(hashSeed(diceSeed(s, op), 'moonleaf', key, op.spot)));
+            const rec = nightRec(s, key);
+            rec.leaf = [...(rec.leaf || []), op.spot];
+            return { spot: op.spot, cards: addStack(s, id, 1, ctx.now) };
+        }
+        // A moth caught by a lamp of the Plaza or the outpost: a little Stardust.
+        case 'mothCatch': {
+            if (!nightLife(ctx.now)) throw new Error('The moths come out at night.');
+            sceneCheck(s, op.scene);
+            if (mothsLeft(s, ctx.now) <= 0) throw new Error('No more moths tonight.');
+            if (!mothsOut(s, ctx.now, op.scene).some((m) => m.lamp === op.lamp)) throw new Error('It flew off.');
+            const key = nightKey(ctx.now);
+            const dust = mothDust(makeRng(hashSeed(diceSeed(s, op), 'moth', key, op.scene, op.lamp)));
+            s.dust = (s.dust || 0) + dust;
+            const rec = nightRec(s, key);
+            rec.moths = [...(rec.moths || []), `${op.scene}.${op.lamp}`];
+            return { scene: op.scene, lamp: op.lamp, dust, left: mothsLeft(s, ctx.now) };
+        }
+        // A shooting star tapped while it crossed the sky over the Lake or the River (`star`: its turn): XP of a kind
+        // the dice draw. The server takes the tap a little after it is gone (T.night.life.stars.graceMs: the way there).
+        case 'starCatch': {
+            if (!nightLife(ctx.now)) throw new Error('Shooting stars come at night.');
+            const st = starAt(op.star);
+            if (!st) throw new Error('That was no shooting star.');
+            sceneCheck(s, st.scene);
+            if (ctx.now < st.from || ctx.now > st.until + T.night.life.stars.graceMs) throw new Error('It is gone.');
+            if (starCaught(s, ctx.now, op.star)) throw new Error('You caught that one.');
+            if (starsLeft(s, ctx.now) <= 0) throw new Error('No more stars tonight.');
+            const got = starRoll(s, op);
+            const rec = nightRec(s, nightKey(ctx.now));
+            rec.stars = [...(rec.stars || []), op.star];
+            if (!got) return { star: op.star, kind: null, xp: 0, cards: [] };
+            const out = { star: op.star, kind: got.kind, xp: got.xp, cards: [] };
+            if (got.kind === 'player') out.player = gainPlayerXp(s, got.xp);
+            // (Luck XP: its levels' prizes are paid by applyOp after the move, js/game/luck.js earnLuck)
+            else if (got.kind === 'luck') s.luck = { paid: 1, ...s.luck, xp: Math.max(0, Math.floor(s.luck?.xp) || 0) + got.xp };
+            else if (got.kind === 'mining') {
+                const was = miningInfo(s.mining.xp).level;
+                s.mining.xp += got.xp;
+                const lv = miningInfo(s.mining.xp).level;
+                Object.assign(out, { level: lv, levelUp: lv > was ? lv : null });
+            }
+            else if (got.kind === 'fishing') {
+                // (as the old fisher's: the fishing levels it reaches give what their track gives, its cards numbered here)
+                const ids = trackIds(s, got.xp);
+                const m = gainMastery(s, got.xp);
+                out.cards = mintIds(s, ids, op.serials || null, ['star-mint', op.star], ctx.now);
+                Object.assign(out, { level: m.level, levelUp: m.levelUp, rewards: m.rewards });
+            }
             return out;
         }
         // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is

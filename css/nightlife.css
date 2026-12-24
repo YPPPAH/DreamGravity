@@ -1,10 +1,32 @@
 /* Night life (js/game/night.js nightLife, T.night.life): fireflies over the Plaza, the Forest's corner tag, the
-   fishing tag. Pictures: tools/art/nightlife.py. */
+   fishing tag; moonleaf in the Forest, moths round the lamps, shooting stars (js/ui/nightlife.js). Pictures:
+   tools/art/nightlife.py. */
 
 /* fireflies (js/ui/world.js setFireflies): over the night's dark, a strip of 4 frames seen through a window one wide */
 .firefly { padding: 0; border: 0; background: none; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .firefly > img { display: block; height: 100%; max-width: none; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { .firefly > img { animation: none !important; } }
+
+/* moonleaf and moths (js/ui/world.js setNightThings): the same, strips seen through a window one wide */
+.nightthing { padding: 0; border: 0; background: none; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.nightthing > img { display: block; height: 100%; max-width: none; image-rendering: pixelated; }
+/* a shooting star (js/ui/world.js shootStar): it flies down to the left across the view, fading in and out; tapped, it
+   stops and bursts */
+.shootstar { padding: 0; border: 0; background: none; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent;
+    animation: star-fly var(--ms) linear forwards; }
+.shootstar > img { display: block; height: 100%; max-width: none; image-rendering: pixelated; }
+@keyframes star-fly {
+    from { translate: 0 0; opacity: 0; }
+    10% { opacity: 1; }
+    85% { opacity: 1; }
+    to { translate: calc(var(--dx) * var(--px)) calc(var(--dy) * var(--px)); opacity: 0; }
+}
+.shootstar.is-caught { pointer-events: none; animation: star-burst .45s steps(5) forwards; }
+@keyframes star-burst { to { scale: 2.2; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nightthing > img, .shootstar > img { animation: none !important; } }
+/* what one gave, in its bubble (js/ui/nightlife.js) */
+.night-got { display: inline-flex; align-items: center; gap: 3px; font: 400 16px/16px var(--pixel); }
+.night-got .dust-ico { width: 14px; height: 14px; }
 
 /* the tag in the view's top left corner (js/ui/world.js setBadge): the moon, a picture, a few words */
 .world-badge {

@@ -31,6 +31,8 @@
 //   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20, night life:
 //                                        the Forest's night creatures, the night fish, fireflies over the Plaza);
 //                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
+//   http://localhost:8124/?stars       a shooting star every 20 seconds, over the Lake or the River (night life's: with ?night
+//                                        to see them by day too); while the address has it
 //   http://localhost:8124/admin.html  the owner's stats page for the game played here; ?sample: a made-up month instead
 //   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
 //   Here a guest counts as having a confirmed email: the Market, the casino's free spin and the leaderboards
@@ -53,6 +55,11 @@ const LEVEL = `
     if (ask.has('night') || ask.has('day')) {
         const { T } = await import('./js/data/tuning.js');
         Object.assign(T.night, ask.has('night') ? { from: 0, to: 24 } : { from: 0, to: 0 });
+    }
+    // ?stars: a shooting star in every turn of 20 seconds (js/game/nightlife.js), to catch one soon
+    if (ask.has('stars')) {
+        const { T } = await import('./js/data/tuning.js');
+        Object.assign(T.night.life.stars, { everyMs: 20 * 1000, chance: 100 });
     }
     if (ask.has('merchant')) {
         const { T } = await import('./js/data/tuning.js');

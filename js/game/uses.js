@@ -283,6 +283,9 @@ function walkDrops() {
     shake('bush', G.odds, 'shake.bush', 'Bushes', 'shake');
     shake('rock', G.odds, 'shake.rock', 'Stones', 'shake');
     if (T.night.life?.fireflies) shake('bush', T.night.life.fireflies.odds, 'firefly', 'Fireflies', 'firefly', 'at night');
+    // a moonleaf picked in the Forest at night (js/game/nightlife.js): one of its finds by weight
+    const leaf = T.night.life?.moonleaf;
+    if (leaf?.finds) { const all = sum(Object.values(leaf.finds)); for (const [id, w] of Object.entries(leaf.finds)) add(id, { at: 'moonleaf', place: 'Moonleaf', pct: (100 * w) / all, per: 'pick', note: `the Forest at night, ${leaf.perNight} a night` }); }
 
     // fishing (js/game/fishing.js rollCatch): a treasure first, then the kind of catch, then which
     const cast = ({ water, level, auto = false, more = 1, otter = false, at, place, per, note = '' }) => {
