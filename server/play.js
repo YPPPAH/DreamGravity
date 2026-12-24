@@ -182,7 +182,7 @@ const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGra
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry'];
 // (moves whose dice the server throws: the save's seed is known to its page, so without this a page could tell what a
 // pack, a craft, a buy or a trade would give before making it, and wait for a good one)
-export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition'];
+export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition', 'petPat', 'shake'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
@@ -583,7 +583,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     const left = g.hp - g.dealt;
                     const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now), left });
                     const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week)));
-                    giantCache.delete(db);
+                    giantCache.delete(giantKey(db));
                     op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
                 }
                 if (MINTS.includes(op.type)) {
@@ -1212,18 +1212,21 @@ async function swapLook(raw, { user, verified, db, now }) {
 const GIANT_CACHE_MS = 15 * 1000;        // the shared bar, as read, kept this long on each server instance (every open page looks)
 const GIANT_CLAIM_MS = 20 * 1000;        // a page that saw it fall makes the server look at once, but not more often than this
 const giantCache = new WeakMap();        // db -> { week, at, v }
+// (the live server makes a new db for each request, server/edge.js `perRequest`: its bar is kept under one key for all of them)
+const LIVE = {};
+const giantKey = (db) => (db.perRequest ? LIVE : db);
 /** The week's Giant as the database has it (`fresh`: read now, not kept): giantLook with its health worked out before the
  *  week's first swing ({ hp, dealt, fellAt, before, by }). */
 async function giantShared(db, week, now, fresh = false) {
-    const c = giantCache.get(db);
+    const c = giantCache.get(giantKey(db));
     if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
     const r = await db.giantLook(week, prevWeek(week));
     const v = { ...r, hp: r.hp ?? giantHp(r.before) };
-    giantCache.set(db, { week, at: now, v });
+    giantCache.set(giantKey(db), { week, at: now, v });
     return v;
 }
 /** For the tests: the shared bar is read again at the next look. */
-export const forgetGiant = (db) => giantCache.delete(db);
+export const forgetGiant = (db) => giantCache.delete(giantKey(db));
 /** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }. */
 async function giantSeen(user, db, now) {
     const week = weekKey(now);

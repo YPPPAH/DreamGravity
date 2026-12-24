@@ -41,7 +41,10 @@ export function createPetCare({ ui, store, world, dressed, trial = () => null })
             if (fed && !fed.grown) ui.toast(`${MEAL_NAMES[fed.meal]}. ${num(mealsOf(store.save))} meals left.`);
             return;
         }
-        const g = ui.act({ type: 'petPat' });
+        // (the gift is the server's dice: server/play.js DICE, so it is asked for and shown when it is known)
+        busy = true;
+        const g = await ui.ask({ type: 'petPat' });
+        busy = false;
         if (!g) return;
         const [pic, what] = giftShown(g);
         world().brought(...pic);

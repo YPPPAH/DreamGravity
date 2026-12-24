@@ -36,6 +36,7 @@ const owedOf = (r) => ({ id: Number(r.id), coins: Number(r.coins), cards: r.card
 
 function database(admin) {
     return {
+        perRequest: true,          // (made anew for each request: what server/play.js keeps a while, it keeps under one key)
         async lock(user, now, fresh) {
             // (play_begin: the save locked and its cards read from their rows, the Market settled and what it keeps
             // for the player read, in one trip; null when another request holds the save, or there is none)

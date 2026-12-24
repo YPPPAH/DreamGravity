@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"327c3e6a402a2d528946e7aff20496394ab1da3a5daece41870a5c08306badc0","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"f645533d6923342f6bc6193f5705648b58d466c97eff51d6be7f6457ca2e3308","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -8245,7 +8245,7 @@ function merchantOffer(save, op, now) {
 }
 function shakeRoll(save, op) {
   const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
-  return spot && rollShake(save.seed, shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, "foragePct") / 100);
+  return spot && rollShake(diceSeed(save, op), shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, "foragePct") / 100);
 }
 var SCENE_LOCK = { forest: "forest", lake: "lake" };
 function sceneCheck(s, scene) {
@@ -9710,6 +9710,8 @@ function run2(s, op, ctx) {
       const week = weekKey(ctx.now), order = townOrder(week);
       const asked = givesOf(order, op.items);
       for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+      const was = townOf(s);
+      if (was.week && was.week !== week && !was.closed && was.pts >= T.town.least && was.paid < T.town.marks.length) throw new Error("Last week's town is still being counted. Try again in a moment.");
       if (op.used === void 0) return { week, asked };
       const used = {};
       let coins = 0, pieces = 0, pts = 0;
@@ -9923,7 +9925,7 @@ function run2(s, op, ctx) {
       const today = dateKeyAt(ctx.now);
       s.pets.patDay = today;
       const meal = s.pets.have[following(s)].meal || "plain";
-      const gift = giftOf(makeRng(hashSeed(s.seed, "pat", today)).next, meal);
+      const gift = giftOf(makeRng(hashSeed(diceSeed(s, op), "pat", today)).next, meal);
       if (gift.pack) s.packs[gift.pack] = (s.packs[gift.pack] || 0) + 1;
       const cards = gift.material ? addStack(s, gift.material, 1, ctx.now) : [];
       return { pet: following(s), meal, ...gift, cards };
@@ -10908,7 +10910,7 @@ var MINTS = [
   "shedTake",
   "dry"
 ];
-var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt", "craft", "eventBuy", "nightBuy", "merchantTrade", "claimExpedition"];
+var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt", "craft", "eventBuy", "nightBuy", "merchantTrade", "claimExpedition", "petPat", "shake"];
 var OTTER_SEEN_MS = 60 * 60 * 1e3;
 var MAX_MOVES = 400;
 var FIND_MS = 24 * 3600 * 1e3;
@@ -11247,7 +11249,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           const left = g.hp - g.dealt;
           const f = giantFight({ seed: giantSeed(save, op, week2, ctx.dateKey), squad: giantSquad(save, now), left });
           const r = await giantCall(() => db.giantHit(user, week2, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week2)));
-          giantCache.delete(db);
+          giantCache.delete(giantKey(db));
           op.hit = { week: week2, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
         }
         if (MINTS.includes(op.type)) {
@@ -11738,12 +11740,14 @@ async function swapLook(raw, { user, verified, db, now }) {
 var GIANT_CACHE_MS = 15 * 1e3;
 var GIANT_CLAIM_MS = 20 * 1e3;
 var giantCache = /* @__PURE__ */ new WeakMap();
+var LIVE2 = {};
+var giantKey = (db) => db.perRequest ? LIVE2 : db;
 async function giantShared(db, week, now, fresh = false) {
-  const c = giantCache.get(db);
+  const c = giantCache.get(giantKey(db));
   if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
   const r = await db.giantLook(week, prevWeek(week));
   const v = { ...r, hp: r.hp ?? giantHp(r.before) };
-  giantCache.set(db, { week, at: now, v });
+  giantCache.set(giantKey(db), { week, at: now, v });
   return v;
 }
 async function giantSeen(user, db, now) {
@@ -11874,6 +11878,8 @@ var owedOf = (r) => ({
 });
 function database(admin) {
   return {
+    perRequest: true,
+    // (made anew for each request: what server/play.js keeps a while, it keeps under one key)
     async lock(user, now, fresh) {
       const got = must(await admin.rpc("play_begin", { p_user: user, p_now: iso(now), p_until: iso(now + LOCK_MS) }));
       if (got) return saveOf(got);
