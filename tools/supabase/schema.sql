@@ -1605,3 +1605,62 @@ begin
 end $$;
 revoke all on function public.switch_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
 grant execute on function public.switch_admin(uuid, text, boolean, timestamptz) to service_role;
+
+-- ---------------------------------------------------------------- town projects
+-- The Plaza's lot (js/game/town.js): one order a week, the same for everybody, filled by everybody's gifts. town_gives: how
+-- many of a material each player gave in a week (`name`: as they were called then, for the plaque). Written and read only
+-- by the "play" function. Safe to run again.
+create table if not exists public.town_gives (
+    week    text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week's Monday: js/game/deep.js weekKey)
+    user_id uuid not null references auth.users (id) on delete cascade,
+    item    text not null check (item ~ '^[a-z0-9_]{1,40}$'),
+    name    text not null default '' check (char_length(name) <= 40),
+    n       int not null default 0 check (n >= 0),
+    at      timestamptz not null default now(),
+    primary key (week, user_id, item)
+);
+alter table public.town_gives enable row level security;
+revoke all on public.town_gives from anon, authenticated;
+grant select, insert, update, delete on public.town_gives to service_role;
+
+-- A week's gifts, every player's, as [[user, name, item, n], ...]: one short answer however many gave.
+create or replace function public.town_look(p_week text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_array(g.user_id, g.name, g.item, g.n) order by g.user_id, g.item), '[]'::jsonb)
+    from public.town_gives g where g.week = p_week and g.n > 0;
+$$;
+revoke all on function public.town_look(text) from public, anon, authenticated;
+grant execute on function public.town_look(text) to service_role;
+
+-- A player's gifts to a week's order (p_gives: { item: n }), each only as many as its row still asks (p_caps: { item: need },
+-- from the server's rules): one at a time for a week (two players giving the last pieces at once cannot both have them).
+-- Returns { used: { item: n }, rows: town_look(p_week) }.
+create or replace function public.town_give(p_user uuid, p_name text, p_week text, p_gives jsonb, p_caps jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    g record;
+    had int;
+    k int;
+    used jsonb := '{}'::jsonb;
+begin
+    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or jsonb_typeof(p_gives) <> 'object' or jsonb_typeof(p_caps) <> 'object' then
+        raise exception 'town_give: not a gift';
+    end if;
+    perform pg_advisory_xact_lock(hashtext('town_give:' || p_week));
+    for g in select key as item, value from jsonb_each(p_gives) loop
+        if jsonb_typeof(g.value) <> 'number' or (g.value)::text !~ '^[0-9]{1,6}$' or not (p_caps ? g.item) then
+            raise exception 'town_give: not a gift';
+        end if;
+        select coalesce(sum(n), 0) into had from public.town_gives where week = p_week and item = g.item;
+        k := greatest(0, least((g.value)::text::int, (p_caps ->> g.item)::int - had));
+        if k > 0 then
+            insert into public.town_gives (week, user_id, item, name, n, at) values (p_week, p_user, g.item, left(p_name, 40), k, now())
+                on conflict (week, user_id, item) do update set n = public.town_gives.n + k, name = excluded.name, at = now();
+            used := used || jsonb_build_object(g.item, k);
+        end if;
+    end loop;
+    update public.town_gives set name = left(p_name, 40) where week = p_week and user_id = p_user and name <> left(p_name, 40);
+    return jsonb_build_object('used', used, 'rows', public.town_look(p_week));
+end $$;
+revoke all on function public.town_give(uuid, text, text, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.town_give(uuid, text, text, jsonb, jsonb) to service_role;

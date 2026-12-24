@@ -23,6 +23,7 @@ from world import OPEN_MIX as WOOD_OPEN_MIX
 import winter
 import xmas
 import boardlights
+import townlot
 
 # The square as it was (400 x 360) sits in a wider picture: moved SX east, its paving grown out to both sides and DY
 # further south (empty lots for houses to come), the wall and its gate moved down to the new edge, and round it all
@@ -121,6 +122,10 @@ LAMP_FOOT = (8, 43)                     # in its picture (17 x 45: street_lamp)
 # Christmas lights under the eaves in winter (tools/art/xmas.py): x0, x1, y in each house's picture
 XMAS = {'library': [(2, 49, 14)], 'magic': [(2, 39, 43), (38, 54, 63)]}
 XMAS_CASINO = [(3, 47, 30)]
+# the town's lot (tools/art/townlot.py, js/game/town.js): on the left side lot, between its two street lamps; used from
+# in front of its give board (the board stands at the lot's front left)
+TOWN_AT = (80, 138)
+TOWN_SPOT = (TOWN_AT[0] + 12, TOWN_AT[1] + 88)
 SNOWMAN = moved((OX + 241, 136), (OX + 247, 155))              # (right of the top right street lamp)
 # What may not be stepped on, as boxes (x0, y0, x1, y1) on the ground.
 FEET = {
@@ -128,6 +133,7 @@ FEET = {
     'stall': (*spread(OX + 70, 196), *spread(OX + 110, 209)), 'board': (*spread(OX + 225, 204), *spread(OX + 249, 210)),
     'snowman': (SNOWMAN[0], SNOWMAN[1] + 12, SNOWMAN[0] + 13, SNOWMAN[1] + 19),
     'chest': (*spread(OX + 79, 299), *spread(OX + 104, 306)),
+    'town': (TOWN_AT[0] + 1, TOWN_AT[1] + 66, TOWN_AT[0] + 70, TOWN_AT[1] + 78),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
@@ -1040,6 +1046,7 @@ def scene(snow):
         c.update(open='chest-open', open_img=chest(True))
     places['chest'] = c
     places['ranks'].update(img=boardlights.gooseneck(places['ranks']['img'], 9))     # (a reading lamp over it)
+    places['town'] = town_place(snow)
     props = []
 
     def prop(sprite, img, at, frames=1, ms=0):
@@ -1099,6 +1106,16 @@ def scene(snow):
     if snow:
         props += xmas.eaves(places, XMAS)
     return places, props
+
+
+def town_place(snow):
+    """The town's lot: its plot at stage 0, and every stage of every project (the page swaps them: `stages`). Not cut to
+    its picture (fit): every stage must keep the same canvas."""
+    pics = townlot.pictures(snow)
+    first = townlot.sprite_name(None, 0, snow)
+    return {'name': 'Town project', 'sprite': first, 'img': pics[first], 'at': TOWN_AT, 'size': (townlot.W, townlot.H),
+            'base': TOWN_AT[1] + townlot.H - 1, 'spot': TOWN_SPOT, 'face': 'up', 'label': (TOWN_AT[0] + 12, TOWN_AT[1] + 44),
+            'stages': townlot.stages(snow), 'stage_imgs': pics}
 
 
 def walk_rows():
@@ -1234,6 +1251,8 @@ def _place(p):
         entry['night'] = p['night']
     if p.get('site'):
         entry['site'] = p['site']
+    if p.get('stages'):
+        entry['stages'] = p['stages']
     return entry
 
 
@@ -1288,6 +1307,8 @@ def build(root, sheets):
                 wanted[f'{p["night"]}.png'] = p['night_img']
             if p.get('site'):
                 wanted[f'{p["site"]}.png'] = p['site_img']
+            for name, img in p.get('stage_imgs', {}).items():
+                wanted[f'{name}.png'] = img
         seasons[sid] = {'ground': f'ground{tag}', 'front': f'front{tag}', 'tile': f'tile{tag}', 'places': places, 'props': props}
         compose(ground, front, places, props, hero, shade_).save(os.path.join(sheets, f'plaza-{sid}.png'), 2)
     for i, (c, ribbon) in enumerate(GIFTS):                 # the advent calendar's doors

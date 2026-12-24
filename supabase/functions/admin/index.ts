@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7ce60c8c93874f0db067aad7cfaf98a8200ae5d22750bac51296f8ad48c7d433","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"52541189e9a37630a62124f317e99f3445e2c3912f049a61c75cd978f4bba54d","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -785,6 +785,42 @@ var book = {
   families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 }
 };
 
+// js/data/tuning/town.js
+var town = {
+  // what one piece given pays its giver at once: this share (%) of its Market worth (T.market.material: junk 20,
+  // uncommon 100, rare 200, epic 1000), so 5, 25, 50, 250 coins
+  payPct: 25,
+  // a row of the order asks for this much Market worth of its material: 150 junk, 15 uncommon, 4 rare, 2 epic
+  rowWorth: { junk: 3e3, uncommon: 1500, rare: 800, epic: 2e3 },
+  // a piece is worth its Market worth / pointWorth points (junk 1, uncommon 5, rare 10, epic 50): the plaque counts
+  // points, and a player shares the marks once they gave `least` points in the week
+  pointWorth: 20,
+  least: 15,
+  // the marks, at this share (%) of the whole order filled (each row counted by its worth, up to what it asks), and what
+  // each pays everybody who gave `least` points; the lot's picture has a stage for each (tools/art/townlot.py)
+  marks: [
+    { id: "bronze", name: "Bronze", at: 25, coins: 1e3, packs: { beginner: 1 } },
+    { id: "silver", name: "Silver", at: 60, coins: 2500, packs: { advanced: 1 } },
+    { id: "gold", name: "Gold", at: 100, coins: 5e3, packs: { epic: 1 }, dust: 25 }
+  ],
+  top: 5,
+  // names on the plaque
+  most: 500,
+  // pieces of one row given in one go at most
+  checkMs: 5 * 60 * 1e3,
+  // a player who gave is looked for marks reached since by others at most this often (server/play.js)
+  // The projects, one a week in turn from the week's Monday (js/game/town.js projectOf): what is built (its pictures:
+  // tools/art/townlot.py), and its order's rows. A row is a list of materials of one rarity: one of them is asked for each
+  // week (picked by the week). Only materials nothing else uses yet (2026-12-24), none the mine (branch mountain) uses, none its smelter makes.
+  // Later, once the Mountains are merged (branch mountain): rows of what the smelter makes, such as ['brick'],
+  // ['glass'] or ['iron_ingot', 'copper_ingot'] (their rarity sizes the row like any other).
+  projects: [
+    { id: "bandstand", name: "Bandstand", rows: [["bark", "sapling"], ["plant_fiber", "grass_tuft"], ["resin", "pine_cone", "acorn"], ["silk", "bird_egg"]] },
+    { id: "clocktower", name: "Clock tower", rows: [["river_mud", "reed"], ["snail_shell", "seaweed"], ["sea_glass", "fish_bone"], ["ammonite", "coral"]] },
+    { id: "garden", name: "Flower garden", rows: [["thistle", "grass_tuft"], ["sapling", "plant_fiber"], ["dye_flowers", "vine", "cotton"], ["rare_petals", "nectar", "moonleaf"]] }
+  ]
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -956,6 +992,7 @@ var T = {
   deep,
   prizes,
   museum,
+  town,
   advent,
   stage: {
     start: 0.88,
@@ -3753,7 +3790,9 @@ var SWITCHES = [
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
   { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
-  { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" }
+  { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
+  { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" }
+  // (the Plaza's lot: js/game/town.js; marks reached are still paid)
 ];
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 

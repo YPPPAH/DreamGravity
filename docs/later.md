@@ -54,3 +54,14 @@ These only work for someone who edits the game's code in their browser. A normal
   never reaches the server.
 - **Where:** `js/ui/store.js` (another agent's file).
 - **Fix if wanted:** send what is waiting on `pagehide` with `navigator.sendBeacon` or `fetch(..., { keepalive: true })`.
+
+## Town projects: what the first step leaves out (2026-12-24)
+
+The first step of idea 9 (`docs/balance-ideas-2026-12-24.md`): a weekly shared order at the Plaza's lot, its picture
+growing with the bronze, silver and gold marks (`js/game/town.js`, `js/data/tuning/town.js`, `js/ui/town.js`).
+
+- **A finished project opens a place:** for now a project only pays and shows its picture for the week. Later a gold
+  mark could open one of the map's 'coming soon' places for good (and keep its picture on the Plaza).
+- **Smelter things in the orders:** the rows use materials nothing else uses and none of the Mountain's. Once the
+  `mountain` branch is merged, add rows such as `['brick']`, `['glass']`, `['iron_ingot', 'copper_ingot']` to the
+  projects in `js/data/tuning/town.js` (and a `rowWorth` for their rarity if it is new). Nothing else changes.

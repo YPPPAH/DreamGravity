@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"84f36dc4a3efdf0a53e97b2caffeefd7ed415767a4020c36c615e5104919bc82","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"2253cf94daadb641f8e74a0c275c05b79898cc76118446bcdff491249cd14aae","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -785,6 +785,42 @@ var book = {
   families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 }
 };
 
+// js/data/tuning/town.js
+var town = {
+  // what one piece given pays its giver at once: this share (%) of its Market worth (T.market.material: junk 20,
+  // uncommon 100, rare 200, epic 1000), so 5, 25, 50, 250 coins
+  payPct: 25,
+  // a row of the order asks for this much Market worth of its material: 150 junk, 15 uncommon, 4 rare, 2 epic
+  rowWorth: { junk: 3e3, uncommon: 1500, rare: 800, epic: 2e3 },
+  // a piece is worth its Market worth / pointWorth points (junk 1, uncommon 5, rare 10, epic 50): the plaque counts
+  // points, and a player shares the marks once they gave `least` points in the week
+  pointWorth: 20,
+  least: 15,
+  // the marks, at this share (%) of the whole order filled (each row counted by its worth, up to what it asks), and what
+  // each pays everybody who gave `least` points; the lot's picture has a stage for each (tools/art/townlot.py)
+  marks: [
+    { id: "bronze", name: "Bronze", at: 25, coins: 1e3, packs: { beginner: 1 } },
+    { id: "silver", name: "Silver", at: 60, coins: 2500, packs: { advanced: 1 } },
+    { id: "gold", name: "Gold", at: 100, coins: 5e3, packs: { epic: 1 }, dust: 25 }
+  ],
+  top: 5,
+  // names on the plaque
+  most: 500,
+  // pieces of one row given in one go at most
+  checkMs: 5 * 60 * 1e3,
+  // a player who gave is looked for marks reached since by others at most this often (server/play.js)
+  // The projects, one a week in turn from the week's Monday (js/game/town.js projectOf): what is built (its pictures:
+  // tools/art/townlot.py), and its order's rows. A row is a list of materials of one rarity: one of them is asked for each
+  // week (picked by the week). Only materials nothing else uses yet (2026-12-24), none the mine (branch mountain) uses, none its smelter makes.
+  // Later, once the Mountains are merged (branch mountain): rows of what the smelter makes, such as ['brick'],
+  // ['glass'] or ['iron_ingot', 'copper_ingot'] (their rarity sizes the row like any other).
+  projects: [
+    { id: "bandstand", name: "Bandstand", rows: [["bark", "sapling"], ["plant_fiber", "grass_tuft"], ["resin", "pine_cone", "acorn"], ["silk", "bird_egg"]] },
+    { id: "clocktower", name: "Clock tower", rows: [["river_mud", "reed"], ["snail_shell", "seaweed"], ["sea_glass", "fish_bone"], ["ammonite", "coral"]] },
+    { id: "garden", name: "Flower garden", rows: [["thistle", "grass_tuft"], ["sapling", "plant_fiber"], ["dye_flowers", "vine", "cotton"], ["rare_petals", "nectar", "moonleaf"]] }
+  ]
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -956,6 +992,7 @@ var T = {
   deep,
   prizes,
   museum,
+  town,
   advent,
   stage: {
     start: 0.88,
@@ -1129,7 +1166,9 @@ var SWITCHES = [
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
   { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
-  { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" }
+  { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
+  { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" }
+  // (the Plaza's lot: js/game/town.js; marks reached are still paid)
 ];
 var LIVE = /* @__PURE__ */ new Set();
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
@@ -5050,7 +5089,7 @@ var RIVER_SPOTS = { "runs": [[403, 124], [380, 350], [394, 538], [380, 644], [40
 // js/data/gift-spots.js
 var GIFT_SPOTS = {
   outpost: [[234, 102], [254, 90], [278, 94], [282, 114], [302, 114], [250, 126], [254, 146], [274, 150], [302, 154], [334, 150], [306, 174], [306, 190], [274, 222], [294, 218]],
-  plaza: [[114, 66], [554, 42], [606, 54], [66, 86], [98, 94], [134, 106], [150, 82], [578, 94], [122, 150], [258, 150], [302, 138], [550, 122], [558, 158], [70, 194], [450, 174], [78, 238], [142, 202], [238, 218], [562, 206], [150, 270], [374, 262], [586, 270], [74, 314], [142, 298], [226, 310], [334, 286], [394, 310], [514, 318], [82, 354], [114, 338], [150, 334], [466, 322], [490, 346], [530, 354], [542, 326], [614, 338], [106, 382], [170, 366], [234, 382], [414, 362]],
+  plaza: [[94, 50], [554, 58], [66, 86], [146, 90], [562, 94], [110, 130], [338, 126], [566, 142], [70, 194], [302, 190], [590, 198], [238, 222], [378, 222], [78, 254], [106, 246], [154, 266], [338, 274], [518, 266], [546, 258], [74, 314], [126, 282], [230, 294], [298, 286], [398, 282], [534, 302], [618, 282], [122, 342], [158, 354], [294, 330], [358, 346], [418, 338], [470, 342], [518, 330], [574, 322], [70, 374], [234, 374], [262, 370], [494, 362], [554, 362], [606, 374]],
   forest: [[242, 218], [362, 234], [530, 218], [818, 206], [962, 238], [1086, 202], [194, 242], [274, 258], [894, 266], [1030, 266], [1194, 258], [406, 282], [574, 302], [858, 314], [1194, 306], [194, 334], [502, 322], [546, 338], [598, 346], [666, 334], [970, 330], [1022, 358], [1130, 346], [1270, 342], [210, 382], [926, 366], [978, 382], [1226, 374], [402, 430], [510, 402], [950, 434], [266, 442], [318, 446], [458, 450], [538, 450], [734, 446], [862, 446], [1022, 442], [382, 490], [498, 518], [602, 506], [670, 494], [730, 506], [850, 490], [906, 498], [982, 506], [1270, 498], [358, 558], [414, 534], [774, 558], [874, 530], [1098, 538], [498, 562], [558, 598], [698, 590], [930, 586], [978, 578], [1090, 598], [1202, 574], [1310, 562], [362, 606], [502, 626], [794, 622], [838, 634], [874, 602], [958, 634], [1310, 622], [314, 654], [554, 642], [646, 650], [814, 674], [870, 678], [1206, 678], [254, 714], [366, 694], [410, 718], [558, 710], [650, 714], [966, 710], [1002, 682], [1062, 710], [1130, 702], [498, 750], [686, 746], [790, 738], [838, 722], [1186, 734], [210, 766], [270, 778], [346, 778], [726, 786], [854, 774], [978, 794], [1102, 778], [1214, 798], [174, 830], [366, 822], [446, 814], [726, 838], [1054, 838], [1314, 826], [278, 854], [574, 846], [754, 878], [802, 842], [186, 902], [354, 898], [450, 886], [494, 886], [886, 894], [962, 898], [1142, 898], [362, 946], [586, 930], [698, 938], [774, 922], [846, 922], [1114, 942], [294, 974], [338, 994], [446, 982], [622, 986], [802, 978], [918, 982], [1006, 966], [222, 1018], [618, 1034], [662, 1026], [742, 1006], [974, 1022], [1234, 1022], [506, 1050], [574, 1054], [710, 1058], [770, 1078], [826, 1050], [1214, 1062], [318, 1082], [374, 1098], [690, 1110], [830, 1114], [962, 1086], [1202, 1106], [358, 1150], [534, 1134], [638, 1142], [710, 1150], [774, 1158], [1006, 1138], [1138, 1146]],
   lake: [[194, 106], [222, 98], [458, 102], [490, 102], [502, 126], [302, 162], [378, 162], [342, 210], [202, 262], [250, 274], [342, 250], [498, 254], [178, 314], [230, 294], [274, 290], [322, 298], [350, 282], [354, 314], [478, 282], [486, 318], [206, 354], [318, 346], [458, 358], [182, 366], [230, 366], [382, 370], [410, 362], [494, 366]],
   river: [[174, 118], [226, 110], [306, 98], [542, 110], [578, 94], [634, 94], [662, 98], [190, 158], [222, 142], [338, 182], [158, 234], [170, 202], [570, 210], [550, 262], [214, 314], [550, 310], [266, 394], [310, 362], [558, 390], [166, 482], [234, 502], [266, 514], [330, 518], [174, 594], [206, 574], [262, 582], [146, 654], [230, 646], [266, 670], [314, 678], [174, 682], [202, 698], [246, 718], [290, 698], [430, 706], [250, 754]]
@@ -5554,12 +5593,191 @@ function wishesOf(dateKey) {
 var wishDone = (save, dateKey, i) => save.museum.wish.day === dateKey && save.museum.wish.done.includes(i);
 var VISITOR_CAPES = ["none", "none", "none", ...PARTS.cape.filter((c) => c !== "none")];
 
+// js/data/families.js
+var FAMILIES = {
+  hunters: { name: "Hunters", two: { mods: [{ mod: "dealPct", pct: 20, when: "firstAttack" }] }, three: { mods: [{ mod: "dealPct", pct: 40, when: "firstAttack" }] } },
+  wings: { name: "Wings", two: { mods: [{ mod: "evadeFirstHit", pct: 20 }] }, three: { mods: [{ mod: "evadeFirstHit", pct: 40 }] } },
+  sea: { name: "Sea", two: { triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 2 }] }] }, three: { triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 4 }] }] } },
+  shells: { name: "Shells", two: { triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 10 }] }] }, three: { triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 20 }] }] } },
+  bugs: { name: "Bugs", two: { triggers: [{ on: "battleStart", effects: [{ op: "charge", to: "self", n: 1 }] }] }, three: { triggers: [{ on: "battleStart", effects: [{ op: "charge", to: "self", n: 2 }] }] } },
+  scales: { name: "Scales", two: { mods: [{ mod: "dealPct", pct: 12, when: "targetBelowHalf" }] }, three: { mods: [{ mod: "dealPct", pct: 25, when: "targetBelowHalf" }] } },
+  beasts: { name: "Beasts", two: { mods: [{ mod: "takePct", pct: -6 }] }, three: { mods: [{ mod: "takePct", pct: -12 }] } }
+};
+var MEMBERS = {
+  hunters: ["ember_fox", "badger", "ember_lynx", "timber_wolf", "blaze_tiger", "smoke_panther", "sun_lion", "gale_kitsune", "cinder_kirin", "jade_qilin", "flame_chimera"],
+  wings: ["gale_hawk", "storm_owl", "dusk_bat", "cloud_swift", "breeze_sparrow", "squall_gull", "reed_duck", "mist_crane", "storm_raven", "zip_hummingbird", "drift_pelican", "hover_kestrel", "frost_penguin", "flame_falcon", "scarlet_ibis", "thunder_eagle", "tempest_condor", "zephyr_peacock", "storm_petrel", "cyclone_harrier", "gale_frigatebird", "paradise_bird", "gale_quetzal", "aurora_swan", "harpy_eagle", "flare_cassowary", "sunfire_phoenix", "thunderbird", "storm_griffin", "cloud_pegasus", "holly_robin"],
+  sea: ["river_otter", "pike", "moon_jelly", "seahorse", "tide_starfish", "ink_octopus", "manta_ray", "coral_axolotl", "surf_dolphin", "tide_orca", "abyss_shark", "storm_marlin", "kelp_seadragon", "pearl_walrus", "lantern_angler", "aurora_beluga", "prism_shrimp", "glacier_narwhal", "giant_otter", "pink_river_dolphin", "tide_leviathan", "abyss_kraken", "coral_hippocamp", "koi_dragon"],
+  shells: ["reef_crab", "snapping_turtle", "hedgehog", "lava_snail", "armadillo", "thorn_porcupine", "crystal_pangolin", "geode_tortoise", "coral_sea_turtle"],
+  bugs: ["cinder_moth", "fire_ant", "dragonfly", "stag_beetle", "coal_scorpion", "ember_firefly", "leaf_ladybug", "swallowtail", "flare_hornet", "jade_mantis", "solar_scarab"],
+  scales: ["fire_salamander", "lava_toad", "pond_frog", "ash_viper", "spark_gecko", "lava_crocodile", "magma_komodo", "bloom_chameleon", "giant_salamander", "ember_drake", "lava_wyrm", "frost_wyvern", "sky_serpent", "sand_basilisk"],
+  beasts: ["wild_boar", "burrow_mole", "cinder_hare", "rock_goat", "dust_meerkat", "sky_squirrel", "cinder_bull", "bramble_stag", "mud_hippo", "clay_beaver", "moss_bear", "mammoth", "granite_rhino", "oak_gorilla", "inferno_ram", "sequoia_moose", "opal_anteater", "geode_golem", "grove_treant", "spore_behemoth", "frost_stag", "yule_boar", "ginger_golem"]
+};
+var FAMILY_OF = Object.fromEntries(Object.entries(MEMBERS).flatMap(([f, ids]) => ids.map((id) => [id, f])));
+
+// js/game/stages.js
+var CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === "creature" && CARDS[id].rarity === "common");
+var stageMult = (n) => T.stage.start + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
+function stageInfo(n) {
+  const block = Math.floor((n - 1) / T.stage.areaSize);
+  const element = T.elements[block % T.elements.length];
+  return {
+    n,
+    element,
+    boss: n % T.stage.areaSize === 0,
+    lap: Math.floor(block / T.elements.length) + 1,
+    mult: stageMult(n),
+    level: Math.max(1, 1 + Math.round((stageMult(n) - 1) * 100 / T.level.statPct))
+  };
+}
+function stageEnemies(n) {
+  const info = stageInfo(n);
+  const rng = makeRng(hashSeed("stage", n));
+  const of = (element) => rng.pick(CREATURES.filter((id) => CARDS[id].element === element));
+  const [a, b] = rng.shuffle(T.elements.filter((el) => el !== info.element));
+  const ids = [of(a), of(info.element), of(b)];
+  if (info.boss) return [null, wildUnit(ids[1], info.mult, { elder: true }), null];
+  return ids.map((id) => wildUnit(id, info.mult));
+}
+var stagePack = (n) => T.rewards.trail[Math.min(T.rewards.trail.length - 1, Math.floor((Math.max(1, n) - 1) / T.rewards.every))];
+var stageReward = (n) => stageInfo(n).boss ? { pack: stagePack(n), count: T.rewards.boss, extra: T.rewards.bossExtra } : { pack: stagePack(n), count: T.rewards.stage };
+function dailyPack(level = 1) {
+  const row = (T.rewards.dailyByLevel || []).find(([from, pack]) => level >= from && T.packs[pack]);
+  return row ? row[1] : T.rewards.pack;
+}
+var dailyReward = (level = 1) => ({ pack: dailyPack(level), count: T.rewards.daily });
+var mutatedOf = (pack) => Object.keys(T.packs).find((id) => T.packs[id].of === pack) || null;
+function dailyBonus(seed, dateKey, level = 1) {
+  const bonus = T.rewards.dailyBonus;
+  const pack = bonus && mutatedOf(dailyPack(level));
+  if (!pack) return null;
+  return makeRng(hashSeed(seed, "daily-bonus", dateKey)).next() * 100 < bonus.pct ? { pack, count: 1 } : null;
+}
+var farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
+var feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
+var feedGain = (card, cleared) => feedXpOf(card) + feedBonus(cleared) + (T.feed.rarityXp[CARDS[card.id]?.rarity] || 0);
+function dailyEnemies(seed, dateKey, cleared) {
+  const rng = makeRng(hashSeed(seed, "daily", dateKey));
+  const mult = stageMult(cleared + 1) * T.stage.dailyPct / 100;
+  return rng.shuffle(CREATURES).slice(0, 3).map((id) => wildUnit(id, mult));
+}
+
+// js/game/deep.js
+var D = () => T.deep;
+var DAY3 = 24 * 3600 * 1e3;
+function weekKey(now) {
+  const d = new Date(now);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY3).toISOString().slice(0, 10);
+}
+function weekFamily(week) {
+  const ids = Object.keys(FAMILIES);
+  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY3));
+  return ids[(n % ids.length + ids.length) % ids.length];
+}
+function deepInfo(n) {
+  const as = D().from + D().step * (Math.max(1, n) - 1);
+  return { n, boss: n % D().bossEvery === 0, mult: stageMult(as), as };
+}
+function deepEnemies(week, n) {
+  const info = deepInfo(n);
+  const fam = weekFamily(week);
+  const rng = makeRng(hashSeed("deep", week, n));
+  const pool = Object.keys(FAMILY_OF).filter((id) => FAMILY_OF[id] === fam && D().rarities.includes(CARDS[id].rarity));
+  if (info.boss) return [null, wildUnit(rng.pick(pool), info.mult, { elder: true }), null];
+  return [0, 1, 2].map(() => wildUnit(rng.pick(pool), info.mult));
+}
+var deepDust = (n) => deepInfo(n).boss ? D().bossDust : D().dust;
+var deepNow = (save, week) => save.deep?.week === week ? { cleared: save.deep.cleared, at: save.deep.at } : { cleared: 0, at: 0 };
+var deepRow = (save, now) => {
+  const w = weekKey(now), d = deepNow(save, w);
+  const ever = save.deep.best >= d.cleared ? { stage: save.deep.best, at: save.deep.bestAt } : { stage: d.cleared, at: d.at };
+  return d.cleared ? { week: w, stage: d.cleared, at: d.at, ever } : null;
+};
+
+// js/game/town.js
+var DAY4 = 24 * 3600 * 1e3;
+var WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
+function projectOf(week) {
+  const list = T.town.projects;
+  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY4));
+  return list[(n % list.length + list.length) % list.length];
+}
+var worthOf = (id) => T.market.material[CARDS[id]?.rarity] ?? 20;
+var pointsOf = (id) => Math.max(1, Math.round(worthOf(id) / T.town.pointWorth));
+var piecePay = (id) => Math.max(1, Math.round(worthOf(id) * T.town.payPct / 100));
+function townOrder(week) {
+  const p = projectOf(week);
+  const rows = [];
+  p.rows.forEach((list, i) => {
+    const ids = list.filter((id2) => CARDS[id2] && !rows.some((r) => r.id === id2));
+    if (!ids.length) return;
+    const id = ids[hashSeed("town", week, i) % ids.length];
+    const worth = T.town.rowWorth[CARDS[id].rarity] ?? T.town.rowWorth.junk;
+    rows.push({ id, need: Math.max(1, Math.round(worth / worthOf(id))) });
+  });
+  return { week, project: p.id, name: p.name, rows };
+}
+function filledOf(order, totals) {
+  let got = 0, all = 0;
+  for (const r of order.rows) {
+    all += r.need * worthOf(r.id);
+    got += Math.min(r.need, Math.max(0, totals[r.id] || 0)) * worthOf(r.id);
+  }
+  return all ? got / all : 0;
+}
+function marksOf(order, totals) {
+  const pct = filledOf(order, totals) * 100;
+  return T.town.marks.filter((m) => pct >= m.at - 1e-9).length;
+}
+function townState(week, rows, user = null) {
+  const order = townOrder(week);
+  const asked = new Set(order.rows.map((r) => r.id));
+  const totals = {}, mineBy = {}, by = /* @__PURE__ */ new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const [who, name, item, n] = row;
+    if (!asked.has(item) || !(Number.isInteger(n) && n > 0)) continue;
+    totals[item] = (totals[item] || 0) + n;
+    if (who === user) mineBy[item] = (mineBy[item] || 0) + n;
+    const b = by.get(who) || { name: "", pts: 0, me: who === user };
+    b.pts += n * pointsOf(item);
+    if (typeof name === "string" && name) b.name = name;
+    by.set(who, b);
+  }
+  const top = [...by.values()].sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name)).slice(0, T.town.top);
+  return { week, order, totals, reached: marksOf(order, totals), pct: Math.floor(filledOf(order, totals) * 100), mine: by.get(user)?.pts || 0, mineBy, top, givers: by.size };
+}
+function givesOf(order, items) {
+  if (!items || typeof items !== "object" || Array.isArray(items)) throw new Error("Pick what to give.");
+  const out = {};
+  for (const [id, n] of Object.entries(items)) {
+    if (!order.rows.some((r) => r.id === id)) throw new Error("The town does not need that this week.");
+    if (!Number.isInteger(n) || n < 0 || n > T.town.most) throw new Error("That is not a number to give.");
+    if (n) out[id] = n;
+  }
+  if (!Object.keys(out).length) throw new Error("Pick what to give.");
+  return out;
+}
+var newTown = () => ({ week: "", pts: 0, paid: 0, at: 0, closed: false });
+var townOf = (s) => s.town || newTown();
+function cleanTown(t) {
+  if (!t || typeof t !== "object") return void 0;
+  const whole3 = (n, most) => Number.isInteger(n) && n >= 0 ? Math.min(n, most) : 0;
+  const week = typeof t.week === "string" && WEEK_RE.test(t.week) ? t.week : "";
+  if (!week) return void 0;
+  return { week, pts: whole3(t.pts, 1e9), paid: whole3(t.paid, T.town.marks.length), at: Number.isFinite(t.at) && t.at >= 0 ? t.at : 0, closed: t.closed === true };
+}
+function townDue(s, now) {
+  const t = s.town;
+  if (!t?.week || t.closed || t.paid >= T.town.marks.length || t.pts < T.town.least) return false;
+  return t.week !== weekKey(now) || !(now - t.at < T.town.checkMs && now >= t.at);
+}
+
 // js/game/save.js
 var SAVE_VERSION = 24;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], first: false, today: null, autoWater: "lake" });
-var HOLDING = ["boardWon", "casinoWon", "eventEnd", "deepWon", "museumFirst"];
+var HOLDING = ["boardWon", "casinoWon", "eventEnd", "deepWon", "museumFirst", "townMark"];
 function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
@@ -6012,6 +6230,11 @@ function validate(save) {
       wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] }
     };
   }
+  {
+    const t = cleanTown(save.town);
+    if (t) save.town = t;
+    else delete save.town;
+  }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
   for (const key of ["star", "dusted"]) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
   if ("bought" in save.counters) {
@@ -6154,6 +6377,7 @@ function startOver(old, fresh, also = [], firsts = []) {
   if (old?.seats) s.seats = structuredClone(old.seats);
   s.badges = [.../* @__PURE__ */ new Set([...old?.badges || [], ...s.badges || []])];
   s.museum.firsts = [.../* @__PURE__ */ new Set([...old?.museum?.firsts || [], ...(old?.letters || []).flatMap((l) => l?.kind === "museumFirst" && Array.isArray(l.finds) ? l.finds : []), ...firsts])];
+  if (old?.town) s.town = structuredClone(old.town);
   const dead = [...old?.trade?.dead || [], ...(old?.trade?.open || []).map((l) => l.id), ...also];
   if (dead.length) s.trade.dead = [...new Set(dead)].slice(-200);
   return s;
@@ -6451,27 +6675,6 @@ function countDown(u, ev) {
   u.statuses = u.statuses.filter((x) => x.turns > 0);
 }
 
-// js/data/families.js
-var FAMILIES = {
-  hunters: { name: "Hunters", two: { mods: [{ mod: "dealPct", pct: 20, when: "firstAttack" }] }, three: { mods: [{ mod: "dealPct", pct: 40, when: "firstAttack" }] } },
-  wings: { name: "Wings", two: { mods: [{ mod: "evadeFirstHit", pct: 20 }] }, three: { mods: [{ mod: "evadeFirstHit", pct: 40 }] } },
-  sea: { name: "Sea", two: { triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 2 }] }] }, three: { triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 4 }] }] } },
-  shells: { name: "Shells", two: { triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 10 }] }] }, three: { triggers: [{ on: "battleStart", effects: [{ op: "shield", to: "self", pctMax: 20 }] }] } },
-  bugs: { name: "Bugs", two: { triggers: [{ on: "battleStart", effects: [{ op: "charge", to: "self", n: 1 }] }] }, three: { triggers: [{ on: "battleStart", effects: [{ op: "charge", to: "self", n: 2 }] }] } },
-  scales: { name: "Scales", two: { mods: [{ mod: "dealPct", pct: 12, when: "targetBelowHalf" }] }, three: { mods: [{ mod: "dealPct", pct: 25, when: "targetBelowHalf" }] } },
-  beasts: { name: "Beasts", two: { mods: [{ mod: "takePct", pct: -6 }] }, three: { mods: [{ mod: "takePct", pct: -12 }] } }
-};
-var MEMBERS = {
-  hunters: ["ember_fox", "badger", "ember_lynx", "timber_wolf", "blaze_tiger", "smoke_panther", "sun_lion", "gale_kitsune", "cinder_kirin", "jade_qilin", "flame_chimera"],
-  wings: ["gale_hawk", "storm_owl", "dusk_bat", "cloud_swift", "breeze_sparrow", "squall_gull", "reed_duck", "mist_crane", "storm_raven", "zip_hummingbird", "drift_pelican", "hover_kestrel", "frost_penguin", "flame_falcon", "scarlet_ibis", "thunder_eagle", "tempest_condor", "zephyr_peacock", "storm_petrel", "cyclone_harrier", "gale_frigatebird", "paradise_bird", "gale_quetzal", "aurora_swan", "harpy_eagle", "flare_cassowary", "sunfire_phoenix", "thunderbird", "storm_griffin", "cloud_pegasus", "holly_robin"],
-  sea: ["river_otter", "pike", "moon_jelly", "seahorse", "tide_starfish", "ink_octopus", "manta_ray", "coral_axolotl", "surf_dolphin", "tide_orca", "abyss_shark", "storm_marlin", "kelp_seadragon", "pearl_walrus", "lantern_angler", "aurora_beluga", "prism_shrimp", "glacier_narwhal", "giant_otter", "pink_river_dolphin", "tide_leviathan", "abyss_kraken", "coral_hippocamp", "koi_dragon"],
-  shells: ["reef_crab", "snapping_turtle", "hedgehog", "lava_snail", "armadillo", "thorn_porcupine", "crystal_pangolin", "geode_tortoise", "coral_sea_turtle"],
-  bugs: ["cinder_moth", "fire_ant", "dragonfly", "stag_beetle", "coal_scorpion", "ember_firefly", "leaf_ladybug", "swallowtail", "flare_hornet", "jade_mantis", "solar_scarab"],
-  scales: ["fire_salamander", "lava_toad", "pond_frog", "ash_viper", "spark_gecko", "lava_crocodile", "magma_komodo", "bloom_chameleon", "giant_salamander", "ember_drake", "lava_wyrm", "frost_wyvern", "sky_serpent", "sand_basilisk"],
-  beasts: ["wild_boar", "burrow_mole", "cinder_hare", "rock_goat", "dust_meerkat", "sky_squirrel", "cinder_bull", "bramble_stag", "mud_hippo", "clay_beaver", "moss_bear", "mammoth", "granite_rhino", "oak_gorilla", "inferno_ram", "sequoia_moose", "opal_anteater", "geode_golem", "grove_treant", "spore_behemoth", "frost_stag", "yule_boar", "ginger_golem"]
-};
-var FAMILY_OF = Object.fromEntries(Object.entries(MEMBERS).flatMap(([f, ids]) => ids.map((id) => [id, f])));
-
 // js/game/battle.js
 function createBattle({ seed, sides, first = 0 }) {
   const units = [];
@@ -6698,86 +6901,6 @@ function autoAction(s) {
   return bestTarget(s, u, legal.filter((a) => a.type === "attack"), 100);
 }
 
-// js/game/stages.js
-var CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === "creature" && CARDS[id].rarity === "common");
-var stageMult = (n) => T.stage.start + T.stage.growA * Math.pow(Math.max(0, n - 1), T.stage.growPow);
-function stageInfo(n) {
-  const block = Math.floor((n - 1) / T.stage.areaSize);
-  const element = T.elements[block % T.elements.length];
-  return {
-    n,
-    element,
-    boss: n % T.stage.areaSize === 0,
-    lap: Math.floor(block / T.elements.length) + 1,
-    mult: stageMult(n),
-    level: Math.max(1, 1 + Math.round((stageMult(n) - 1) * 100 / T.level.statPct))
-  };
-}
-function stageEnemies(n) {
-  const info = stageInfo(n);
-  const rng = makeRng(hashSeed("stage", n));
-  const of = (element) => rng.pick(CREATURES.filter((id) => CARDS[id].element === element));
-  const [a, b] = rng.shuffle(T.elements.filter((el) => el !== info.element));
-  const ids = [of(a), of(info.element), of(b)];
-  if (info.boss) return [null, wildUnit(ids[1], info.mult, { elder: true }), null];
-  return ids.map((id) => wildUnit(id, info.mult));
-}
-var stagePack = (n) => T.rewards.trail[Math.min(T.rewards.trail.length - 1, Math.floor((Math.max(1, n) - 1) / T.rewards.every))];
-var stageReward = (n) => stageInfo(n).boss ? { pack: stagePack(n), count: T.rewards.boss, extra: T.rewards.bossExtra } : { pack: stagePack(n), count: T.rewards.stage };
-function dailyPack(level = 1) {
-  const row = (T.rewards.dailyByLevel || []).find(([from, pack]) => level >= from && T.packs[pack]);
-  return row ? row[1] : T.rewards.pack;
-}
-var dailyReward = (level = 1) => ({ pack: dailyPack(level), count: T.rewards.daily });
-var mutatedOf = (pack) => Object.keys(T.packs).find((id) => T.packs[id].of === pack) || null;
-function dailyBonus(seed, dateKey, level = 1) {
-  const bonus = T.rewards.dailyBonus;
-  const pack = bonus && mutatedOf(dailyPack(level));
-  if (!pack) return null;
-  return makeRng(hashSeed(seed, "daily-bonus", dateKey)).next() * 100 < bonus.pct ? { pack, count: 1 } : null;
-}
-var farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
-var feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
-var feedGain = (card, cleared) => feedXpOf(card) + feedBonus(cleared) + (T.feed.rarityXp[CARDS[card.id]?.rarity] || 0);
-function dailyEnemies(seed, dateKey, cleared) {
-  const rng = makeRng(hashSeed(seed, "daily", dateKey));
-  const mult = stageMult(cleared + 1) * T.stage.dailyPct / 100;
-  return rng.shuffle(CREATURES).slice(0, 3).map((id) => wildUnit(id, mult));
-}
-
-// js/game/deep.js
-var D = () => T.deep;
-var DAY3 = 24 * 3600 * 1e3;
-function weekKey(now) {
-  const d = new Date(now);
-  const back = (d.getUTCDay() + 6) % 7;
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY3).toISOString().slice(0, 10);
-}
-function weekFamily(week) {
-  const ids = Object.keys(FAMILIES);
-  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY3));
-  return ids[(n % ids.length + ids.length) % ids.length];
-}
-function deepInfo(n) {
-  const as = D().from + D().step * (Math.max(1, n) - 1);
-  return { n, boss: n % D().bossEvery === 0, mult: stageMult(as), as };
-}
-function deepEnemies(week, n) {
-  const info = deepInfo(n);
-  const fam = weekFamily(week);
-  const rng = makeRng(hashSeed("deep", week, n));
-  const pool = Object.keys(FAMILY_OF).filter((id) => FAMILY_OF[id] === fam && D().rarities.includes(CARDS[id].rarity));
-  if (info.boss) return [null, wildUnit(rng.pick(pool), info.mult, { elder: true }), null];
-  return [0, 1, 2].map(() => wildUnit(rng.pick(pool), info.mult));
-}
-var deepDust = (n) => deepInfo(n).boss ? D().bossDust : D().dust;
-var deepNow = (save, week) => save.deep?.week === week ? { cleared: save.deep.cleared, at: save.deep.at } : { cleared: 0, at: 0 };
-var deepRow = (save, now) => {
-  const w = weekKey(now), d = deepNow(save, w);
-  const ever = save.deep.best >= d.cleared ? { stage: save.deep.best, at: save.deep.bestAt } : { stage: d.cleared, at: d.at };
-  return d.cleared ? { week: w, stage: d.cleared, at: d.at, ever } : null;
-};
-
 // js/game/prizes.js
 var P = () => T.prizes;
 function packRank(id) {
@@ -6864,7 +6987,7 @@ function expeditionLoot({ seed, no, tier, elements, luck: luck2 = [], serials, g
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
 // js/game/stock.js
-var DAY4 = 864e5;
+var DAY5 = 864e5;
 var GRACE_MS = 10 * 6e4;
 var SOLD = [
   ...Object.keys(HAT_NAMES),
@@ -6878,8 +7001,8 @@ var SOLD = [
 var NOW_AND_THEN = /* @__PURE__ */ new Set([...Object.values(SEASONAL).flat(), ...WEEKLY]);
 var ALWAYS = SOLD.filter((id) => !NOW_AND_THEN.has(id));
 var seasonOf = (now) => ["winter", "spring", "summer", "autumn"][Math.floor((new Date(now).getUTCMonth() + 1) % 12 / 3)];
-var weekOf2 = (now) => Math.floor((Math.floor(now / DAY4) + 3) / 7);
-var dayOf = (now) => Math.floor(now / DAY4);
+var weekOf2 = (now) => Math.floor((Math.floor(now / DAY5) + 3) / 7);
+var dayOf = (now) => Math.floor(now / DAY5);
 var shuffled = (ids, ...seed) => [...ids].sort((a, b) => hashSeed(...seed, a) - hashSeed(...seed, b) || (a < b ? -1 : 1));
 function weeklyAt(now) {
   const week = weekOf2(now);
@@ -7509,7 +7632,7 @@ function listingOf(card, price) {
 
 // js/game/night.js
 var HOUR = 60 * 60 * 1e3;
-var DAY5 = 24 * HOUR;
+var DAY6 = 24 * HOUR;
 var fmt = null;
 function wall(now) {
   if (!fmt || fmt.resolvedOptions().timeZone !== T.night.zone) {
@@ -7518,7 +7641,7 @@ function wall(now) {
   const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
   return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (now % 1e3 + 1e3) % 1e3;
 }
-var hourOf = (now) => (wall(now) % DAY5 + DAY5) % DAY5 / HOUR;
+var hourOf = (now) => (wall(now) % DAY6 + DAY6) % DAY6 / HOUR;
 function isNight(now) {
   const h = hourOf(now);
   const { from, to } = T.night;
@@ -7528,7 +7651,7 @@ var nightLife = (now) => Number.isFinite(now) && featureOn("nightlife") && isNig
 function nightKey(now) {
   if (!isNight(now)) return null;
   const w = wall(now);
-  return new Date(hourOf(now) >= T.night.from ? w : w - DAY5).toISOString().slice(0, 10);
+  return new Date(hourOf(now) >= T.night.from ? w : w - DAY6).toISOString().slice(0, 10);
 }
 function marketOffers(key) {
   if (!key) return [];
@@ -9097,6 +9220,60 @@ function run2(s, op, ctx) {
       s.dust += T.museum.wish.dust;
       return { find: id, coins: T.museum.wish.coins, dust: T.museum.wish.dust };
     }
+    // ---- town projects at the Plaza's lot (js/game/town.js; its numbers: js/data/tuning/town.js)
+    // Materials given to the week's order (`items`: { id: n }). The counts are everybody's, the server's (server/play.js):
+    // `used` ({ id: n }) is what they took (a row full takes no more), `pts` the player's points of the week after it.
+    // Without `used` it is only checked (the server's look before it asks the counts). Each piece pays at once.
+    case "townGive": {
+      sceneCheck(s, "plaza");
+      if (!featureOn("town")) throw new Error("That is not open yet.");
+      const week = weekKey(ctx.now), order = townOrder(week);
+      const asked = givesOf(order, op.items);
+      for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+      if (op.used === void 0) return { week, asked };
+      const used = {};
+      let coins = 0, pieces = 0, pts = 0;
+      for (const [id, n] of Object.entries(op.used && typeof op.used === "object" ? op.used : {})) {
+        if (!Object.hasOwn(asked, id) || !Number.isInteger(n) || n <= 0) continue;
+        const k = Math.min(n, asked[id]);
+        takeStack(s, id, k);
+        used[id] = k;
+        coins += k * piecePay(id);
+        pieces += k;
+        pts += k * pointsOf(id);
+      }
+      if (!pieces) throw new Error("The town has all it needs of that this week.");
+      s.coins += coins;
+      const t = townOf(s), had = t.week === week ? t : { ...newTown(), week };
+      s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0) };
+      return { week, used, coins, pieces, pts: s.town.pts };
+    }
+    // (made by the server only: server/play.js) The marks a week of the player's gifts has reached (`reached`, by
+    // everybody's; `pts`: the player's points of it): each one not paid yet pays them, once they gave T.town.least
+    // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the week
+    // is over, and nothing more is looked for.
+    case "townMarks": {
+      const t = townOf(s);
+      if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
+      const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
+      const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
+      const due = pts >= T.town.least ? Math.max(reached, t.paid) : t.paid;
+      const project = townOrder(t.week).project;
+      const paid = [];
+      for (let k = t.paid; k < due; k++) {
+        const m = T.town.marks[k];
+        const prize = { coins: m.coins || 0, dust: m.dust || 0, packs: { ...m.packs || {} } };
+        if (op.letter) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "townMark", board: m.id, week: t.week, project, ...prize, read: false, held: true }]);
+        else {
+          s.coins += prize.coins;
+          s.dust += prize.dust;
+          for (const [id, n] of Object.entries(prize.packs)) if (T.packs[id]) s.packs[id] = (s.packs[id] || 0) + n;
+        }
+        paid.push({ mark: m.id, ...prize });
+      }
+      s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
+      return { week: t.week, paid, letter: !!op.letter };
+    }
     // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
     // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with
     // stars (the Stardust they cost would be lost) is kept.
@@ -10164,6 +10341,7 @@ var MOVES = {
   magicStar: ["uid", "copy"],
   museumGive: ["find", "uid"],
   museumWish: ["n"],
+  townGive: ["items"],
   fishCast: ["water", "at"],
   fishReel: ["hits"],
   fishAuto: [],
@@ -10368,6 +10546,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         deepNew = true;
       }
     }
+    if (townDue(save, now)) {
+      const tw = save.town.week;
+      const rows = await quiet(() => db.townLook(tw));
+      if (rows) {
+        const st = townState(tw, rows, user);
+        made2({ type: "townMarks", week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
+      }
+    }
     let owedGiven = [];
     if (!("owed" in row)) await quiet(() => db.marketSweep(now));
     const owed = "owed" in row ? row.owed : await quiet(() => db.marketOwed(user));
@@ -10459,6 +10645,16 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           op.party = at.members.map((m) => m.unit);
           if (Number.isFinite(boss.start)) op.start = boss.start;
         }
+        let townAfter = null;
+        if (op.type === "townGive") {
+          const { result } = applyOp(save, op, ctx);
+          const order = townOrder(result.week);
+          const r = await quiet(() => db.townGive(user, profileOf(save).name, result.week, result.asked, Object.fromEntries(order.rows.map((x) => [x.id, x.need]))));
+          if (!r) throw new Error("The town board cannot be reached now. Try again.");
+          townAfter = townState(result.week, r.rows, user);
+          op.used = r.used;
+          op.pts = townAfter.mine;
+        }
         if (TRADES.includes(op.type)) op.verified = verified;
         if (op.type === "tradeList") {
           const { result } = applyOp(save, op, ctx);
@@ -10531,6 +10727,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           op.serials = await mintAll(db, user, counts);
         }
         const out = made2(op);
+        if (townAfter) {
+          const marks2 = made2({ type: "townMarks", week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
+          out.result = { ...out.result, marks: marks2.result.paid, town: townLook(townAfter) };
+        }
         if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake") {
           for (const c of out.result?.cards || []) {
             const card = save.cards[c.uid];
@@ -10626,6 +10826,7 @@ var LOOKS = /* @__PURE__ */ new Set([
   "forestLook",
   "giftLook",
   "shakeLook",
+  "townLook",
   "pollLook",
   "pollVote",
   "pollDrop",
@@ -10666,6 +10867,11 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     case "museumLook": {
       const rows = await quiet(() => db.museumFirsts());
       return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: "The Hall of Firsts cannot be read now. Try again later." };
+    }
+    case "townLook": {
+      const week = weekKey(now);
+      const rows = await quiet(() => db.townLook(week));
+      return rows ? { result: { now, ...townLook(townState(week, rows, user)) } } : { error: "The town board cannot be read now. Try again later." };
     }
     case "findLook": {
       if (verified) await quiet(() => db.seen(user, now));
@@ -10724,6 +10930,18 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     default:
       return { result: await forestLook(user, db, now) };
   }
+}
+function townLook(st) {
+  return {
+    week: st.week,
+    project: st.order.project,
+    rows: st.order.rows.map((r) => ({ ...r, got: st.totals[r.id] || 0, mine: st.mineBy[r.id] || 0 })),
+    reached: st.reached,
+    pct: st.pct,
+    mine: st.mine,
+    top: st.top,
+    givers: st.givers
+  };
 }
 async function pollsOf(user, verified, db, now) {
   const polls = verified ? await quiet(() => db.pollsFor(user, now)) : [];
@@ -11160,6 +11378,14 @@ function database(admin) {
     async museumFirsts() {
       const rows = must(await admin.from("museum_firsts").select("find, user_id, name, at_ms").limit(500));
       return rows.map((r) => ({ find: r.find, user: r.user_id, name: r.name, at: Number(r.at_ms) }));
+    },
+    // town projects (tools/supabase/schema.sql town_gives, town_give, town_look): a week's gifts as [[user, name, item, n]]
+    async townGive(user, name, week, gives, caps) {
+      const r = must(await admin.rpc("town_give", { p_user: user, p_name: name, p_week: week, p_gives: gives, p_caps: caps }));
+      return { used: r?.used || {}, rows: r?.rows || [] };
+    },
+    async townLook(week) {
+      return must(await admin.rpc("town_look", { p_week: week })) || [];
     },
     // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
     async tradeAdd(l) {

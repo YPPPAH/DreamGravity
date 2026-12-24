@@ -25,6 +25,7 @@ import { museum } from './tuning/museum.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 import { book } from './tuning/book.js';
+import { town } from './tuning/town.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -190,6 +191,7 @@ export const T = {
     deep,
     prizes,
     museum,
+    town,
     advent,
 
     stage: {
