@@ -373,3 +373,44 @@ test('the Golden Reel: fished up at the River only, and with it held the rod by 
         }
     } finally { T.fishing.treasureIn = was; }
 });
+
+test('skewers: the Fish Skewer (+1 level) after campfire upgrade 1 for 8 basic fish and 2 twigs; the Grand Skewer (+3) after upgrade 2', async () => {
+    const { levelOf } = await import('../js/game/cards.js');
+    const { poolOf } = await import('../js/game/merchant.js');
+    assert.deepEqual(R.cook.fish_skewer, { fish: ['basic', 8], needs: { willow_twig: 2 }, up: 1 });
+    assert.deepEqual(R.cook.grand_skewer, { fish: ['uncommon', 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 });
+    assert.equal(T.items.fish_skewer.levels, 1);
+    assert.equal(T.items.grand_skewer.levels, 3);
+    assert.equal(T.items.grand_skewer.rarity, 'superior');
+    const s = fisher();
+    const basic = fishOf('river').find((id) => CARDS[id].rarity === 'basic');
+    const unc = fishOf('river').find((id) => CARDS[id].rarity === 'uncommon');
+    give(s, basic, 8); give(s, unc, 10); give(s, 'willow_twig', 6); give(s, 'bog_oak', 1);
+    assert.throws(() => at(s, { type: 'cook', dish: 'fish_skewer' }), /needs an upgrade/, 'not at the start any more');
+    s.river.panUp = 1;
+    assert.throws(() => at(s, { type: 'cook', dish: 'grand_skewer' }), /needs an upgrade/);
+    at(s, { type: 'cook', dish: 'fish_skewer' });
+    assert.equal(count(s, basic), 0);
+    assert.equal(count(s, 'willow_twig'), 4);
+    s.river.panUp = 2;
+    give(s, unc, -1);
+    assert.equal(cookState(s, 'grand_skewer').ok, false, '9 of 10 uncommon fish are not enough');
+    give(s, unc, 1);
+    at(s, { type: 'cook', dish: 'grand_skewer' });
+    assert.equal(count(s, unc), 0);
+    assert.equal(count(s, 'willow_twig'), 0);
+    assert.equal(count(s, 'bog_oak'), 0);
+    const cid = Object.keys(CARDS).find((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === 'common');
+    give(s, cid, 1);
+    const uid = Object.keys(s.cards).find((u) => s.cards[u].id === cid);
+    assert.equal(levelOf(s.cards[uid].xp), 1);
+    at(s, { type: 'useItem', item: 'grand_skewer', uid });
+    assert.equal(levelOf(s.cards[uid].xp), 4, 'three whole levels');
+    at(s, { type: 'useItem', item: 'fish_skewer', uid });
+    assert.equal(levelOf(s.cards[uid].xp), 5, 'one whole level');
+    assert.ok(!poolOf('fishmonger').some((o) => o.id === 'treat:grand_skewer'), 'the Grand Skewer is cooked only, not traded');
+    assert.ok(poolOf('fishmonger').some((o) => o.id === 'treat:fish_skewer'));
+    const old = fisher();
+    old.items.fish_skewer = 7;                                                       // (an old save's skewers, cooked when they were cheap)
+    assert.equal(validate(JSON.parse(JSON.stringify(old))).items.fish_skewer, 7, 'kept');
+});

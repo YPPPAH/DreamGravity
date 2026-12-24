@@ -65,11 +65,12 @@ export const river = {
     cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
     cook: {
         grilled_dace: { fish: ['common', 3], needs: { sticks: 1 }, up: 0 },
-        fish_skewer: { fish: ['basic', 2], needs: { willow_twig: 1 }, up: 0 },
+        fish_skewer: { fish: ['basic', 8], needs: { willow_twig: 2 }, up: 1 },
         herb_trout: { fish: ['uncommon', 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
         river_chowder: { fish: ['uncommon', 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
         smoked_fish: { fish: ['rare', 1], needs: { hardwood: 1 }, up: 1 },
         golden_pie: { fish: ['rare', 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
+        grand_skewer: { fish: ['uncommon', 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 },
         hunters_stew: { fish: ['superior', 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
         feast: { fish: ['epic', 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 },
     },
@@ -80,6 +81,7 @@ export const river = {
 export const dishes = {
     grilled_dace: { name: 'Grilled Dace', rarity: 'common', dish: true, ms: 30 * 60 * 1000, fishXpPct: 10 },       // more fishing XP
     fish_skewer: { name: 'Fish Skewer', rarity: 'basic', dish: true, levels: 1 },                                    // a creature's XP, at once
+    grand_skewer: { name: 'Grand Skewer', rarity: 'superior', dish: true, levels: 3, cookOnly: true },             // three levels at once (cooked only: no merchant trades it)
     herb_trout: { name: 'Herb Trout', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, zone: 5 },                // the needle's green wider (points of %)
     river_chowder: { name: 'River Chowder', rarity: 'uncommon', dish: true, ms: 30 * 60 * 1000, hpPct: 15 },        // more health for every creature
     smoked_fish: { name: 'Smoked Fish', rarity: 'rare', dish: true, ms: 30 * 60 * 1000, autoPct: 25 },              // the rod fishing by itself quicker
