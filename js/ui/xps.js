@@ -62,9 +62,14 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
                 h('span', { class: 'xps-n' }, info.max ? 'Max' : `${num(info.into)}/${num(info.need)}`)),
             tick);
     }
+    let drawn = '';
     function draw() {
         if (!last || box.hidden) return;
         const v = last, on = tickedXps(v.save);
+        // (drawn again only when what it shows changed: the bar refreshes often, and rows made anew under a press eat its click)
+        const key = JSON.stringify([XPS.map((k) => LOOK[k].has(v.save) && LOOK[k].xp(v.save)), on, v.at]);
+        if (key === drawn && box.childElementCount) return;
+        drawn = key;
         box.replaceChildren(...XPS.filter((k) => LOOK[k].has(v.save)).map((k) => row(LOOK[k].pic, LOOK[k].name, k === 'pxp' ? v.player : LOOK[k].info(v.save),
             k === v.at
                 ? h('input', { type: 'checkbox', class: 'pixbox', checked: true, disabled: true, title: 'Shown here', 'aria-label': `${LOOK[k].name}: shown here` })

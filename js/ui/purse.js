@@ -81,9 +81,14 @@ export function createPurse({ act, level = () => null }) {
     /** The amounts of each currency now. */
     const amounts = (v) => ({ pxp: v.save.player?.xp || 0, coins: v.save.coins, dust: v.save.dust || 0, chips: v.save.casino?.chips || 0, event: v.flakes, packs: Object.values(v.save.packs).reduce((a, b) => a + b, 0) });
     const NAMES = { coins: 'Coins', dust: 'Stardust', chips: 'Casino chips', packs: 'Packs to open' };
+    // (drawn again only when what it shows changed: the bar refreshes often, and rows made anew under a press eat its click)
+    let drawn = '';
     function draw() {
         if (!last || box.hidden) return;
         const v = last, have = amounts(v), on = ticked(v.save);
+        const key = JSON.stringify([have, on, v.chipsShown, v.event?.name || null]);
+        if (key === drawn && box.childElementCount) return;
+        drawn = key;
         const rows = ['coins', ...PURSE].filter((k) => k !== 'event' || v.event).map((k) => {
             const name = k === 'event' ? v.event.name : NAMES[k];
             // (the one in the bar's first box: ticked in grey, not clickable; the coins have no box of their own)
