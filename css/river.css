@@ -77,6 +77,82 @@
 .pan-need-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pan-need-n { font-family: var(--pixel); color: var(--soft); }
 .pan-need.is-ok .pan-need-n { color: #5fd85a; }
+/* ---- the campfire and the drying shed as work windows (js/ui/work.js, campfireScreen / shedScreen): their pans or
+   racks in a row over the work row (smaller cards), the one just filled popping in; the dish goes on a pan, so nothing
+   pops out on the right; Cook and Dry with how long it takes under the word */
+/* (what goes in and what comes out, as big as fits their side of the row: a card is 56 of its units wide) */
+.river-work .work-in, .river-work .work-out { container-type: inline-size; justify-items: center; }
+.river-work .work-in .card.card--tile, .river-work .work-out .card.card--tile {
+    --u: clamp(1.25px, calc((100cqw - (var(--n, 1) - 1) * 6px) / (var(--n, 1) * 56)), 2.5px);
+    --f-big: max(11px, calc(var(--u) * 6)); --f-name: max(9px, calc(var(--u) * 4.3)); --f-bar: max(9px, calc(var(--u) * 4)); --f-small: max(9px, calc(var(--u) * 3.8)); --f-meta: max(8px, calc(var(--u) * 3.5)); --f-tag: max(8px, calc(var(--u) * 3.3));
+}
+@supports (width: round(up, 1.5px, 1px)) { .river-work .work-in .card.card--tile, .river-work .work-out .card.card--tile { --uu: round(down, var(--u), calc(var(--px, 1px) / 4)); } }
+.river-work .shed-racks { gap: 12px; padding: 0 0 12px; margin-bottom: 6px; border-bottom: 0; }
+.river-work .shed-rack { width: 96px; gap: 4px; }
+.river-work .shed-rack .card.card--tile { --u: 1.5px; --f-big: 11px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.river-work .shed-left { font-size: 14px; }
+.river-work .shed-rack .btn { min-height: 0; padding: 4px 10px 6px; }
+.river-work .shed-rack.is-empty { min-height: 136px; border: 2px dashed rgba(255, 240, 200, .3); color: rgba(255, 240, 200, .55); text-align: center; }
+.river-work .pan-add { width: 172px; min-height: 136px; gap: 6px; padding: 6px 8px; background: rgba(10, 6, 4, .55); }
+.river-work .pan-need-pic { width: 24px; height: 18px; }
+.river-work .pan-need { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.river-work .pan-need { color: #f4e6cf; }
+.river-work .shed-rack.is-new .card { animation: work-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.river-work .work-out.is-new .card { animation: none; }
+.river-work .work-go .btn--go { display: grid; justify-items: center; gap: 3px; }
+.river-work .work-go .btn--go .cook-time { font-size: 11px; color: inherit; }
+@media (prefers-reduced-motion: reduce) { .river-work .shed-rack.is-new .card, .work-pic.cook-pic, .work-pic.shed-pic { animation: none; } }
+/* the campfire: by the fire at night, the woods dark behind it (assets/riverwork/campfire-wall.png), a split log for
+   its head, the fire with its pot in the middle (tools/art/cookfire.py), a ring of stones for the plate, Cook in embers */
+.placepanel[data-place="campfire"] {
+    border-color: #142019;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #f68a2c, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: linear-gradient(rgba(6, 10, 14, .4), rgba(6, 10, 14, .05) 55%, rgba(60, 20, 6, .3)), url(../assets/riverwork/campfire-wall.png) 0 0 / 64px 64px #0e1a18;
+    image-rendering: pixelated;
+}
+.placepanel[data-place="campfire"] .placehead {
+    background: linear-gradient(#4a2a16 0 3px, #6a4026 3px 6px, #d8b080 6px 8px, #bd8650 8px 11px, #8f5d36 11px calc(100% - 8px), #5a3820 calc(100% - 8px));
+    box-shadow: inset 0 -3px 0 #f68a2c, inset 0 -5px 0 #1a1020;
+}
+.placepanel[data-place="campfire"] .placehead-title { color: #ffe0a8; text-shadow: 2px 2px 0 #1a1020; }
+.placepanel[data-place="campfire"] .place-close { background: #3a2416; color: #ffe0a8; }
+.river-cook { --work-pick: #ffb347; --work-line: #1a1020; --work-ink: #ffe0a8; }
+.river-cook .work-row { background: linear-gradient(transparent calc(100% - 18px), #7a5a3e calc(100% - 18px) calc(100% - 15px), #574030 calc(100% - 15px) calc(100% - 4px), #2a1c14 calc(100% - 4px)); }
+.river-cook .work-arrow { border-left-color: #ffb347; }
+.work-pic.cook-pic { background-image: url(../assets/riverwork/campfire-1.png); animation: cook-flicker .45s steps(1) infinite; }
+@keyframes cook-flicker { 0% { background-image: url(../assets/riverwork/campfire-1.png); } 33% { background-image: url(../assets/riverwork/campfire-2.png); } 66% { background-image: url(../assets/riverwork/campfire-3.png); } }
+.work-pic.cook-pic.is-hot { animation: none; background-image: url(../assets/riverwork/campfire-hot.png); }
+.river-cook .work-go { padding: 0 2px; border: 12px solid transparent; border-image: url(../assets/riverwork/campfire-plate.png) 6 fill / 12px; background: none; box-shadow: none; }
+.river-cook .work-go .btn--go { background: linear-gradient(#ff9a3a, #e0402a 60%, #a8281c); color: #fff6e0; text-shadow: 1px 1px 0 #5a1008; box-shadow: inset 0 2px 0 #ffc070, inset 0 -3px 0 #6a1810; }
+.river-cook .work-go .btn--go:disabled { background: #3e3438; color: #8a7a78; text-shadow: none; box-shadow: none; }
+.river-cook .work-picks { background: linear-gradient(#bd8650, #8f5d36 3px, #5a3820) 0 0 / 100% 6px no-repeat, rgba(6, 10, 12, .5); }
+.river-cook .shed-left { color: #ffb347; }
+/* the drying shed: a woodpile behind (assets/riverwork/dryshed-wall.png), shingles for its head, the shed with its racks
+   of wood in the middle (tools/art/dryshed.py), a frame of round logs for the plate, Dry in moss green */
+.placepanel[data-place="shed"] {
+    border-color: #2a1a10;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #d8b080, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: linear-gradient(rgba(14, 8, 4, .72), rgba(14, 8, 4, .6)), url(../assets/riverwork/dryshed-wall.png) 0 0 / 64px 64px #1a100a;
+    image-rendering: pixelated;
+}
+.placepanel[data-place="shed"] .placehead {
+    background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(42, 24, 14, .7) 22px 24px), repeating-linear-gradient(#c08a58 0 2px, #9a6640 2px 7px, #86563a 7px 10px, #5e3a24 10px 12px);
+    box-shadow: inset 0 -3px 0 #d8b080, inset 0 -5px 0 #24150c;
+}
+.placepanel[data-place="shed"] .placehead-title { color: #fff0c8; text-shadow: 2px 2px 0 #24150c; }
+.placepanel[data-place="shed"] .place-close { background: #3a2416; color: #fff0c8; }
+.river-shed { --work-pick: #f0d0a0; --work-line: #1a1020; --work-ink: #fff0c8; }
+.river-shed .work-row { background: linear-gradient(transparent calc(100% - 18px), #8f5d36 calc(100% - 18px) calc(100% - 15px), #5a3820 calc(100% - 15px) calc(100% - 4px), #24150c calc(100% - 4px)); }
+.river-shed .work-arrow { border-left-color: #f0d0a0; }
+.work-pic.shed-pic { width: clamp(170px, 22vw, 260px); background-image: url(../assets/riverwork/dryshed-1.png); animation: dry-flicker .6s steps(1) infinite; }
+@keyframes dry-flicker { 0% { background-image: url(../assets/riverwork/dryshed-1.png); } 33% { background-image: url(../assets/riverwork/dryshed-2.png); } 66% { background-image: url(../assets/riverwork/dryshed-3.png); } }
+.work-pic.shed-pic.is-hot { animation: none; background-image: url(../assets/riverwork/dryshed-hot.png); }
+.river-shed .work-go { padding: 0 2px; border: 12px solid transparent; border-image: url(../assets/riverwork/dryshed-plate.png) 6 fill / 12px; background: none; box-shadow: none; }
+.river-shed .work-go .btn--go { background: linear-gradient(#8fd066, #5fb04e 60%, #3f8f42); color: #10240e; box-shadow: inset 0 2px 0 #c8f0a0, inset 0 -3px 0 #1f4f2e; }
+.river-shed .work-go .btn--go:disabled { background: #4a3a2a; color: #8a7a68; box-shadow: none; }
+.river-shed .work-picks { background: linear-gradient(#bd8650, #8f5d36 3px, #5a3820) 0 0 / 100% 6px no-repeat, rgba(12, 7, 4, .5); }
+.river-shed .shed-left { color: #f0d0a0; }
+@media (max-width: 560px) { .work-pic.shed-pic { width: 160px; } .river-work .pan-add { width: 160px; } }
 /* Settings, Controls (js/ui/screens/settings.js): each action and its two keys */
 .keys-list { display: grid; gap: 4px; margin: 8px 0; }
 .keys-row { display: grid; grid-template-columns: 1fr 92px 92px; align-items: center; gap: 6px; }
