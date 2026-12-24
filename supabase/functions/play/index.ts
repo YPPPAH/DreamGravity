@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3f0e9e6c7ecc677554107f0f573644a647c9e7b51669a6413a8e3a39c04275ed","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"f17eb8f36bb280a6309606927b8fa8ac64d08de64de3554ad47c06f7fab4cf3f","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -69,11 +69,12 @@ var river = {
   cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
   cook: {
     grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, up: 0 },
-    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, up: 0 },
+    fish_skewer: { fish: ["basic", 8], needs: { willow_twig: 2 }, up: 1 },
     herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
     river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
     smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, up: 1 },
     golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
+    grand_skewer: { fish: ["uncommon", 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 },
     hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
     feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 }
   }
@@ -83,6 +84,8 @@ var dishes = {
   // more fishing XP
   fish_skewer: { name: "Fish Skewer", rarity: "basic", dish: true, levels: 1 },
   // a creature's XP, at once
+  grand_skewer: { name: "Grand Skewer", rarity: "superior", dish: true, levels: 3, cookOnly: true },
+  // three levels at once (cooked only: no merchant trades it)
   herb_trout: { name: "Herb Trout", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, zone: 5 },
   // the needle's green wider (points of %)
   river_chowder: { name: "River Chowder", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, hpPct: 15 },
@@ -91,7 +94,7 @@ var dishes = {
   // the rod fishing by itself quicker
   golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 180 * 60 * 1e3, coinPct: 50 },
   // more coins from fights and the Farm
-  hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 20, healPct: 2 },
+  hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 15, healPct: 2 },
   feast: { name: "Riverside Feast", rarity: "epic", dish: true, ms: 60 * 60 * 1e3, kgTimes: 2, runTimes: 2 }
   // fish weigh twice as much; the run's XP doubled
 };
@@ -242,7 +245,7 @@ var fishing = {
 // js/data/tuning/market.js
 var trade = {
   top: 99999999,
-  fee: 0,
+  fee: 0.01,
   most: 0,
   days: 0,
   browse: 300,
@@ -872,6 +875,15 @@ var luckyPack = {
   odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
 };
 
+// js/data/tuning/level.js
+var playerTrack = {};
+for (let lv = 21; lv <= 50; lv++) {
+  const packs = lv % 2 ? { materials: 1 } : { advanced: 1 };
+  if (lv % 5 === 0) Object.assign(packs, { mutated_advanced: 1, pack_of_packs: 1 });
+  if (lv >= 35 && lv % 5 === 0) packs.epic = 1;
+  playerTrack[lv] = { packs };
+}
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1003,7 +1015,7 @@ var T = {
   // the nearest gift, js/ui/gifts.js).
   items: {
     cocoa: { name: "Hot Cocoa", rarity: "basic", levels: 2 },
-    fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 25 },
+    fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 20 },
     luck: { name: "Lucky Charm", rarity: "uncommon", ms: 30 * 60 * 1e3, coinPct: 100 },
     study: { name: "Study Lamp", rarity: "uncommon", ms: 30 * 60 * 1e3, xpPct: 100 },
     compass: { name: "Gift Compass", rarity: "event", relic: true },
@@ -1131,7 +1143,9 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+    // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
+    track: playerTrack
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -1584,7 +1598,7 @@ var LIST = [
     "pyre_blessing",
     "Pyre Blessing",
     "fire",
-    45,
+    28,
     0.55,
     "Pyre",
     { name: "Pyre", triggers: [{ on: "death", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 3, power: "$" }] }] },
@@ -1706,10 +1720,10 @@ var LIST = [
     "phoenix_blessing",
     "Phoenix Blessing",
     "fire",
-    20,
+    30,
     1.5,
     "Rebirth",
-    { name: "Phoenix", triggers: [{ on: "death", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
+    { name: "Phoenix", triggers: [{ on: "death", effects: [{ op: "shield", to: "allAllies", pctMax: "$" }] }] },
     "rare"
   ),
   blessing(
@@ -1984,7 +1998,7 @@ var LIST = [
     "feast_blessing",
     "Feast Blessing",
     "water",
-    16,
+    30,
     1.2,
     "Feast",
     { name: "Feast", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] }
@@ -2026,7 +2040,7 @@ var LIST = [
     "rain_blessing",
     "Rain Blessing",
     "water",
-    8,
+    16,
     3,
     "Rain",
     { name: "Rain", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
@@ -2050,7 +2064,7 @@ var LIST = [
     "bubble_blessing",
     "Bubble Blessing",
     "water",
-    8,
+    4,
     2.4,
     "Bubble",
     { name: "Bubble", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] }
@@ -2168,7 +2182,7 @@ var LIST = [
     "tsunami_blessing",
     "Tsunami Blessing",
     "water",
-    30,
+    18,
     1,
     "Tsunami",
     { name: "Tsunami", triggers: [{ on: "battleStart", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
@@ -2582,7 +2596,7 @@ var LIST = [
     "quartz_blessing",
     "Quartz Blessing",
     "earth",
-    12,
+    6,
     2.5,
     "Quartz",
     { name: "Quartz", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
@@ -2944,7 +2958,7 @@ var LIST = [
     "cloud_blessing",
     "Cloud Blessing",
     "air",
-    9,
+    4,
     2.4,
     "Cloud",
     { name: "Cloud", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
@@ -3347,9 +3361,9 @@ var LIST = [
     "Geode Golem",
     "earth",
     30,
-    170,
+    162,
     { name: "Crystal Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(210), { op: "shield", to: "self", pctMax: 25 }] },
-    { name: "Stone Body", mods: [{ mod: "takePct", pct: -20 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
+    { name: "Stone Body", mods: [{ mod: "takePct", pct: -15 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
     "epic"
   ),
   creature(
@@ -3863,6 +3877,17 @@ function gainPlayerXp(save, xp) {
   save.player.xp += xp;
   const level = playerLevel(save);
   return { xp, before: before2, level, opened: unlockList().filter((u) => u.level > before2 && u.level <= level).map((u) => u.id) };
+}
+var playerTrackBetween = (from, to) => Object.entries(T.player.track || {}).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to).sort((a, b) => a.level - b.level);
+var trackPaid = (save) => Number.isInteger(save?.player?.paid) && save.player.paid >= 1 ? save.player.paid : 1;
+function earnTrack(s) {
+  if (!s.player) return [];
+  const level = playerLevel(s), paid = trackPaid(s);
+  if (level <= paid) return [];
+  const due = playerTrackBetween(paid, level);
+  for (const r of due) for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+  s.player.paid = level;
+  return due;
 }
 function earlierXp(save) {
   const cleared = Math.max(0, save.progress?.cleared | 0);
@@ -6415,7 +6440,8 @@ function validate(save) {
   }
   if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
   if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail("the progress is broken");
-  save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0 };
+  const paid = save.player?.paid;
+  save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0, ...Number.isInteger(paid) && paid > 1 && paid <= 1e3 ? { paid } : {} };
   save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
   if (save.farm.stage < 1) save.farm.on = false;
   return save;
@@ -7126,6 +7152,7 @@ function chargeAt(save, id, now) {
 }
 
 // js/game/rewards.js
+var LEVEL_CLOTHES = { galaxy: 30 };
 var EARNED_BY = {
   captain: (s) => masteryLevel(s.fishing?.xp || 0) >= 21,
   // fishing level 21
@@ -7135,7 +7162,7 @@ var EARNED_BY = {
   // a Forest party boss fight won (and its loot taken)
   candlecrown: (s) => (s.advent?.days?.length || 0) >= T.advent.days,
   // every door of a year's advent calendar opened
-  galaxy: (s) => playerLevel(s) >= 30
+  galaxy: (s) => playerLevel(s) >= LEVEL_CLOTHES.galaxy
   // player level 30
 };
 function earnRewards(s) {
@@ -7507,7 +7534,7 @@ function poolOf2(kind) {
       }
     }
     for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
-    for (const [id, def] of Object.entries(T.items)) if (def.farmWins || def.levels) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
+    for (const [id, def] of Object.entries(T.items)) if ((def.farmWins || def.levels) && !def.cookOnly) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
   } else if (kind === "collector") {
     const c = m.collector;
     const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
@@ -7774,6 +7801,11 @@ var M2 = () => T.trade;
 var isBazaar = (id) => isStack(id);
 var priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M2().top;
 var qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M2().bazaar.most;
+var feeOf = (price) => {
+  const k = Math.round(M2().fee * 1e4);
+  return k > 0 ? Math.max(1, Math.ceil(price * k / 1e4)) : 0;
+};
+var afterFee = (price) => price - feeOf(price);
 var FOREVER_MS = 100 * 365 * 864e5;
 var hoursOk = (h) => M2().auction.hours.includes(h);
 var upFor = (auction, hours) => auction ? hours * 36e5 : M2().days ? M2().days * 864e5 : FOREVER_MS;
@@ -8396,7 +8428,8 @@ function applyOp(save, op, ctx = {}) {
   const pets2 = earnPets(s);
   const book2 = earnBook(s);
   earnLuck(save, s, op, result, ctx);
-  const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {}, ...book2.length ? { book: book2 } : {} };
+  const track = earnTrack(s);
+  const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {}, ...book2.length ? { book: book2 } : {}, ...track.length ? { track } : {} };
   return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 var BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
@@ -8717,7 +8750,7 @@ function run2(s, op, ctx) {
       if (!op.fills) return { check: true, n: qty };
       const sold = Math.min(qty, op.fills.length);
       takeStack(s, op.item, sold);
-      const coins = op.fills.reduce((a, b) => a + b, 0);
+      const coins = op.fills.reduce((a, b) => a + afterFee(b), 0);
       s.coins += coins;
       return { sold, coins };
     }
@@ -8757,7 +8790,7 @@ function run2(s, op, ctx) {
       const qty = bazaarQty(s, op.item, op.qty);
       if (!op.placed) return { check: true, n: qty };
       takeStack(s, op.item, qty);
-      const coins = op.placed.fills.reduce((a, f) => a + f.price, 0);
+      const coins = op.placed.fills.reduce((a, f) => a + afterFee(f.price), 0);
       s.coins += coins;
       return { id: op.placed.id, filled: op.placed.fills.length, left: op.placed.left, coins };
     }

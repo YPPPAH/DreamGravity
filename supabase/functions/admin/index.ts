@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"48d82dc09da626a81769d63104c8479c6e79f8fcf605a84135cbb3c42168ba14","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"d72e7a37e8f85ddc7e3c706a10673b57ef559cbb2a93baecda1dd585d3cb3f1e","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -69,11 +69,12 @@ var river = {
   cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
   cook: {
     grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, up: 0 },
-    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, up: 0 },
+    fish_skewer: { fish: ["basic", 8], needs: { willow_twig: 2 }, up: 1 },
     herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
     river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
     smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, up: 1 },
     golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
+    grand_skewer: { fish: ["uncommon", 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 },
     hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
     feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 }
   }
@@ -83,6 +84,8 @@ var dishes = {
   // more fishing XP
   fish_skewer: { name: "Fish Skewer", rarity: "basic", dish: true, levels: 1 },
   // a creature's XP, at once
+  grand_skewer: { name: "Grand Skewer", rarity: "superior", dish: true, levels: 3, cookOnly: true },
+  // three levels at once (cooked only: no merchant trades it)
   herb_trout: { name: "Herb Trout", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, zone: 5 },
   // the needle's green wider (points of %)
   river_chowder: { name: "River Chowder", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, hpPct: 15 },
@@ -91,7 +94,7 @@ var dishes = {
   // the rod fishing by itself quicker
   golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 180 * 60 * 1e3, coinPct: 50 },
   // more coins from fights and the Farm
-  hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 20, healPct: 2 },
+  hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 15, healPct: 2 },
   feast: { name: "Riverside Feast", rarity: "epic", dish: true, ms: 60 * 60 * 1e3, kgTimes: 2, runTimes: 2 }
   // fish weigh twice as much; the run's XP doubled
 };
@@ -242,7 +245,7 @@ var fishing = {
 // js/data/tuning/market.js
 var trade = {
   top: 99999999,
-  fee: 0,
+  fee: 0.01,
   most: 0,
   days: 0,
   browse: 300,
@@ -872,6 +875,15 @@ var luckyPack = {
   odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
 };
 
+// js/data/tuning/level.js
+var playerTrack = {};
+for (let lv = 21; lv <= 50; lv++) {
+  const packs = lv % 2 ? { materials: 1 } : { advanced: 1 };
+  if (lv % 5 === 0) Object.assign(packs, { mutated_advanced: 1, pack_of_packs: 1 });
+  if (lv >= 35 && lv % 5 === 0) packs.epic = 1;
+  playerTrack[lv] = { packs };
+}
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1003,7 +1015,7 @@ var T = {
   // the nearest gift, js/ui/gifts.js).
   items: {
     cocoa: { name: "Hot Cocoa", rarity: "basic", levels: 2 },
-    fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 25 },
+    fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 20 },
     luck: { name: "Lucky Charm", rarity: "uncommon", ms: 30 * 60 * 1e3, coinPct: 100 },
     study: { name: "Study Lamp", rarity: "uncommon", ms: 30 * 60 * 1e3, xpPct: 100 },
     compass: { name: "Gift Compass", rarity: "event", relic: true },
@@ -1131,7 +1143,9 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+    // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
+    track: playerTrack
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -1476,7 +1490,7 @@ var LIST = [
     "pyre_blessing",
     "Pyre Blessing",
     "fire",
-    45,
+    28,
     0.55,
     "Pyre",
     { name: "Pyre", triggers: [{ on: "death", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 3, power: "$" }] }] },
@@ -1598,10 +1612,10 @@ var LIST = [
     "phoenix_blessing",
     "Phoenix Blessing",
     "fire",
-    20,
+    30,
     1.5,
     "Rebirth",
-    { name: "Phoenix", triggers: [{ on: "death", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
+    { name: "Phoenix", triggers: [{ on: "death", effects: [{ op: "shield", to: "allAllies", pctMax: "$" }] }] },
     "rare"
   ),
   blessing(
@@ -1876,7 +1890,7 @@ var LIST = [
     "feast_blessing",
     "Feast Blessing",
     "water",
-    16,
+    30,
     1.2,
     "Feast",
     { name: "Feast", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] }
@@ -1918,7 +1932,7 @@ var LIST = [
     "rain_blessing",
     "Rain Blessing",
     "water",
-    8,
+    16,
     3,
     "Rain",
     { name: "Rain", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
@@ -1942,7 +1956,7 @@ var LIST = [
     "bubble_blessing",
     "Bubble Blessing",
     "water",
-    8,
+    4,
     2.4,
     "Bubble",
     { name: "Bubble", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] }
@@ -2060,7 +2074,7 @@ var LIST = [
     "tsunami_blessing",
     "Tsunami Blessing",
     "water",
-    30,
+    18,
     1,
     "Tsunami",
     { name: "Tsunami", triggers: [{ on: "battleStart", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
@@ -2474,7 +2488,7 @@ var LIST = [
     "quartz_blessing",
     "Quartz Blessing",
     "earth",
-    12,
+    6,
     2.5,
     "Quartz",
     { name: "Quartz", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
@@ -2836,7 +2850,7 @@ var LIST = [
     "cloud_blessing",
     "Cloud Blessing",
     "air",
-    9,
+    4,
     2.4,
     "Cloud",
     { name: "Cloud", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
@@ -3239,9 +3253,9 @@ var LIST = [
     "Geode Golem",
     "earth",
     30,
-    170,
+    162,
     { name: "Crystal Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(210), { op: "shield", to: "self", pctMax: 25 }] },
-    { name: "Stone Body", mods: [{ mod: "takePct", pct: -20 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
+    { name: "Stone Body", mods: [{ mod: "takePct", pct: -15 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
     "epic"
   ),
   creature(
