@@ -79,7 +79,10 @@
 .placepanel[data-place="orders"] .placehead-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; margin: 0 auto 0 0; padding: 2px 16px; color: #4a2a16; text-shadow: none;
     border: 8px solid transparent; border-image: url(../assets/mine/orders-sign.png) 4 fill / 8px; image-rendering: pixelated; }
 .placepanel[data-place="orders"] .place-close { background: #5a3820; color: #ecd3a0; box-shadow: inset 0 2px 0 #8f5d36, inset 0 -3px 0 #3a2416; }
-.mtn-orders .mtn-lead { color: #fff4dc; text-shadow: 2px 2px 0 #3a2416; text-align: center; }
+/* the time to new orders: on a plank of the ORDERS sign's wood, in its ink, the time in red */
+.mtn-reset { width: fit-content; margin: 0 auto 6px; padding: 2px 12px; color: #4a2a16; font-weight: 700;
+    border: 8px solid transparent; border-image: url(../assets/mine/orders-sign.png) 4 fill / 8px; image-rendering: pixelated; }
+.mtn-reset-time { font-family: var(--pixel); font-size: 18px; color: #a8202a; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 .mtn-order-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px 14px; align-items: start; padding-top: 8px; }
 .mtn-order { position: relative; display: grid; gap: 8px; padding: 14px 6px 22px; color: #4a2a16;
     border: 8px solid transparent; border-image: url(../assets/mine/orders-paper.png) 4 fill / 8px; image-rendering: pixelated; }

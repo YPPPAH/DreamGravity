@@ -5,9 +5,8 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { heldOf } from '../../game/cards.js';
-import { miningInfo } from '../../game/mine.js';
 import { smeltPrice, kitPrice, affordable, kitOf, KIT_KINDS, KIT_NAMES, boardOrders, rerollCost, scrapPrice, blastSize } from '../../game/minework.js';
-import { dateKey } from '../platform.js';
+import { dateKey, now } from '../platform.js';
 import { designEl, cardEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
@@ -138,15 +137,20 @@ export function toolshedScreen(ui) {
     };
 }
 
-/** The order board: the day's three orders, each with what it takes, what it pays, Deliver and Another. */
+/** The order board: the day's three orders, each with what it takes, what it pays, Deliver and Replace; over them the time to new ones. */
 export function ordersScreen(ui) {
     const s = ui.store.save;
     const day = dateKey();
     const list = boardOrders(s, day);
     const cost = rerollCost(s, day);
+    // the time to the day's change (UTC midnight, with the mine), counting down; at 0 the new orders
+    const resetAt = Date.parse(`${day}T00:00:00Z`) + 86400000;
+    const hms = (ms) => { const x = Math.max(0, Math.ceil(ms / 1000)); return [Math.floor(x / 3600), Math.floor(x / 60) % 60, x % 60].map((v, i) => (i ? String(v).padStart(2, '0') : String(v))).join(':'); };
+    const left = h('b', { class: 'mtn-reset-time' }, hms(resetAt - now()));
     return {
+        onTick() { if (now() >= resetAt) ui.refresh(); else left.textContent = hms(resetAt - now()); },
         el: h('section', { class: 'screen mtn-orders' },
-            h('p', { class: 'mtn-lead' }, `Three orders a day, sized by your Mining level (${miningInfo(s.mining.xp).level}). New ones at midnight (UTC), with the mine.`),
+            h('div', { class: 'mtn-reset' }, 'New orders in ', left),
             h('div', { class: 'mtn-order-list' }, list.map((o) => {
                 const ok = Object.entries(o.needs).every(([id, n]) => heldOf(s, id) >= n);
                 return h('div', { class: `mtn-order ${o.pack ? 'has-pack' : ''} ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim() },
@@ -157,7 +161,7 @@ export function ordersScreen(ui) {
                         o.pack ? h('span', { class: 'mtn-order-pack' }, packImg(o.pack, 'mtn-pack-pic'), packName(o.pack)) : null),
                     o.done ? null : h('div', { class: 'mtn-order-go' },
                         button('Deliver', () => { ui.act({ type: 'orderFill', slot: o.slot }); }, { cls: 'btn--go', disabled: !ok }),
-                        button(cost ? ['Another ', ...coins(cost)] : 'Another (free today)', () => { ui.act({ type: 'orderReroll', slot: o.slot }); },
+                        button(cost ? ['Replace ', ...coins(cost)] : 'Replace (free today)', () => { ui.act({ type: 'orderReroll', slot: o.slot }); },
                             { disabled: s.coins < cost })));
             }))),
     };
