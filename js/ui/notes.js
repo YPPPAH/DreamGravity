@@ -31,7 +31,7 @@ const NOTES = {
     casino: ['Casino', 'Games for chips'],
     nightshop: ['Night market', 'Rare packs, at night'],
     deep: ['The Deep', 'A new challenge each week'],
-    deepboard: ['Deepest', 'This week\'s leaderboard and prizes'],
+    deepboard: ['Deepest', 'Leaderboard: this week (prizes) and all time'],
     advent: ['Advent', 'A gift each day'],
     // the Magic shop's room
     altar: ['Star altar', 'A star: one level more for a creature'],

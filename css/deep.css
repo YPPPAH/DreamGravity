@@ -1,4 +1,4 @@
-/* The Deep: the Cave's weekly season (js/ui/screens/deep.js). The board itself is the fishing board's (css/lake.css). */
+/* The Deep: the Cave's weekly season (js/ui/screens/deep.js). The board itself is the fishing board's (css/lake.css, css/boards.css). */
 .deep { display: grid; gap: 10px; }
 .deep-week { display: grid; gap: 2px; }
 .deep-week p { margin: 0; }
@@ -15,7 +15,6 @@
 .deep-foe.is-boss img { width: 54px; height: 40px; }
 .deep-give { white-space: nowrap; }
 .deep-how { grid-column: 1 / -1; margin: 0; font-size: 12px; }
-.deep-h { margin: 0; font-size: 14px; }
 .deep-clock { margin: -4px 0 0; font-size: 12px; text-align: center; }
 /* the button straight out of the Cave, in the Deep (under the message button) */
 .leave-btn { position: absolute; right: 14px; top: 112px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer;

@@ -1348,7 +1348,7 @@ function run(s, op, ctx) {
                 // (a fight begun on Sunday and won after midnight counts for nothing: the Deep has started over)
                 pxp = winXp.hand(s.progress.cleared + 1);
                 if (b.week === weekKey(ctx.now) && b.stage === deepNow(s, b.week).cleared + 1) {
-                    s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now };
+                    s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now, ...(b.stage > s.deep.best ? { best: b.stage, bestAt: ctx.now } : {}) };
                     out.dust = deepDust(b.stage);
                     s.dust += out.dust;
                     out.firstClear = true;

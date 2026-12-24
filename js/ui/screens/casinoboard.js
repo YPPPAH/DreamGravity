@@ -6,7 +6,7 @@ import { casinoStats, GAME_NAMES } from '../../game/casino.js';
 import { dateKey, now } from '../platform.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg } from './packs.js';
-import { prizeClock } from './fishing.js';
+import { prizeClock, boardName } from './fishing.js';
 import { prizeFor, nextDayKey } from '../../game/prizes.js';
 
 const TABS = { win: 'Biggest win', net: 'Net won', bet: 'Total bet' };
@@ -39,7 +39,7 @@ export function casinoBoardScreen(ui) {
     if (!board.asking && Date.now() - board.at > ASK_MS) setTimeout(() => ask(ui), 0);
     const d = board.data?.[when];
     const row = (r, k) => h('div', { class: `fb-row ${k <= 3 ? `fb-${k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
-        h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), value(tab, r));
+        h('span', { class: 'fb-k' }, `${k}`), boardName(r), value(tab, r));
     const mineAt = d?.mine?.[tab];
     const mine = casinoStats(ui.store.save, dateKey())[when];
     const me = !board.data ? null : !board.data.verified

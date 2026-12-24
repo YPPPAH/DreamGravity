@@ -251,6 +251,9 @@ function boardValue(tab, r, when = 'day') {
     return h('span', { class: 'fb-val fb-num', title: when === 'ever' ? 'Fishing XP in all' : 'Fishing XP got today' }, icon('fxp', 'Fishing XP'), ` ${num(r.xp)} XP`);
 }
 
+/** A leaderboard row's name (every board's: css/boards.css), with a tag on the player's own. */
+export const boardName = (r) => h('span', { class: 'fb-name' }, h('span', { class: 'fb-nm' }, r.name), r.me ? h('b', { class: 'fb-me' }, 'You') : null);
+
 /** "new in 5 h 12 min": the time to the next prize and a new board (midnight UTC), kept up to date while it is on screen. */
 export function prizeClock() {
     const el = h('span', { class: 'fb-daily', title: 'At midnight UTC the first of the day get the prize, and everyone starts again from 0' });
@@ -273,7 +276,7 @@ export function fishBoardScreen(ui) {
     const d = when === 'ever' ? all?.ever : all;           // (`ever`: none from a server of before 0.47.9)
     // (k: the row's place; rows even share one)
     const row = (r, k) => h('div', { class: `fb-row ${k <= 3 ? `fb-${k}` : ''} ${r.me ? 'is-me' : ''}`.trim() },
-        h('span', { class: 'fb-k' }, `${k}`), h('span', { class: 'fb-name' }, r.name), boardValue(tab, r, when));
+        h('span', { class: 'fb-k' }, `${k}`), boardName(r), boardValue(tab, r, when));
     // (where the player stands: their row when on it; else why not)
     const mineAt = d?.mine?.[tab];
     const mine = when === 'ever' ? everStats(s) : dayStats(s, dateKey());
