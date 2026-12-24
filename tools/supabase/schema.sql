@@ -823,16 +823,24 @@ begin
 end $$;
 
 -- A buy whose buyer's save could not be written: the card is up again, and the seller's in the ledger.
+-- (Only while its seller has not been paid. Once they took the coins the buy stands: the card is kept for its buyer
+-- (what 'bought'), so that it is never up again for coins paid once already.)
 create or replace function public.market_unbuy(p_id bigint, p_buyer uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare
     v public.market_listings%rowtype;
+    k int;
 begin
-    update public.market_listings set state = 'open', buyer = null, sold_at = null
-        where id = p_id and state = 'sold' and buyer = p_buyer returning * into v;
+    select * into v from public.market_listings where id = p_id and state = 'sold' and buyer = p_buyer for update;
     if not found then return; end if;
-    update public.cards set owner = v.seller where card_id = v.count and n = v.n;
     delete from public.market_owed where listing = p_id and what = 'sold' and state = 'open';
+    get diagnostics k = row_count;
+    if k = 0 then
+        insert into public.market_owed (player, cards, what, item, n, at) values (p_buyer, jsonb_build_array(v.card), 'bought', v.card_id, v.n, now());
+        return;
+    end if;
+    update public.market_listings set state = 'open', buyer = null, sold_at = null where id = p_id;
+    update public.cards set owner = v.seller where card_id = v.count and n = v.n;
     delete from public.market_sales where listing = p_id;
 end $$;
 
@@ -862,16 +870,29 @@ begin
 end $$;
 
 -- A bid whose bidder's save could not be written: as if it was never made.
+-- (Outbid since: the coins owed back to that bid, never paid, are not given either. The bid before already given
+-- back to its bidder: theirs is not the top bid again, the auction has none.)
 create or replace function public.market_unbid(p_id bigint, p_user uuid, p_amount bigint) returns void
 language plpgsql security definer set search_path = public as $$
 declare
     v public.market_listings%rowtype;
+    k int := 1;
 begin
-    select * into v from public.market_listings where id = p_id and bidder = p_user and bid = p_amount and prev is not null for update;
-    if not found then return; end if;
+    select * into v from public.market_listings where id = p_id and state = 'open' and bidder = p_user and bid = p_amount and prev is not null for update;
+    if not found then
+        delete from public.market_owed where id = (select id from public.market_owed where bid_of = p_id and player = p_user and what = 'outbid'
+            and coins = p_amount and state = 'open' order by id desc limit 1);
+        return;
+    end if;
     if (v.prev->>'bidder') is not null then
         delete from public.market_owed where id = (select id from public.market_owed where bid_of = p_id and player = (v.prev->>'bidder')::uuid
             and coins = (v.prev->>'bid')::bigint and state = 'open' order by id desc limit 1);
+        get diagnostics k = row_count;
+    end if;
+    if k = 0 then
+        update public.market_listings set bid = 0, bidder = null, bidder_name = null,
+            ends_at = (v.prev->>'ends')::timestamptz, bids = v.bids - 1, prev = null where id = p_id;
+        return;
     end if;
     update public.market_listings set bid = (v.prev->>'bid')::bigint, bidder = (v.prev->>'bidder')::uuid, bidder_name = v.prev->>'bidder_name',
         ends_at = (v.prev->>'ends')::timestamptz, bids = v.bids - 1, prev = null where id = p_id;
@@ -885,6 +906,9 @@ declare
     v public.market_listings%rowtype;
     k int := 0;
 begin
+    -- (the Market switched off by the owner: its time stands, nothing is settled. switch_admin gives the listings
+    -- the time back when it is on again)
+    if exists (select 1 from public.switches where id = 'market' and off) then return 0; end if;
     for v in select * from public.market_listings where state = 'open' and ends_at <= p_now order by id limit 200 for update skip locked loop
         k := k + 1;
         if v.auction and v.bidder is not null then
@@ -1006,6 +1030,53 @@ grant execute on function public.market_buy(bigint, uuid, timestamptz), public.m
     public.market_sweep(timestamptz), public.market_prices(timestamptz),
     public.bazaar_trade(uuid, text, text, text, bigint, int, jsonb, bigint, boolean, timestamptz), public.bazaar_cancel(bigint, uuid),
     public.bazaar_book(int) to service_role;
+
+-- A game started over leaves the Market. What its listings and bids bring later (a sale's coins, a card
+-- come back, a bid outdone, an auction won) is marked given as it comes, so the new game gets none of it however
+-- many there were: market_forgotten, one row a listing (bid: the old game's bid on it; null: its own listing).
+create table if not exists public.market_forgotten (
+    player  uuid not null references auth.users (id) on delete cascade,
+    listing bigint not null,
+    bid     bigint,
+    primary key (player, listing)
+);
+alter table public.market_forgotten enable row level security;
+revoke all on public.market_forgotten from anon, authenticated;
+grant select, insert, update, delete on public.market_forgotten to service_role;
+
+-- (a row owed to a game started over, by one of its listings or its bids: given to nobody. A later bid of the new
+-- game on the same auction is its own: a bid outdone or won by another amount than the old game's.)
+create or replace function public.market_owed_forget() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+    if coalesce(new.listing, new.bid_of) is not null and exists (select 1 from public.market_forgotten f
+        where f.player = new.player and f.listing = coalesce(new.listing, new.bid_of)
+          and (f.bid is null or (new.what = 'outbid' and new.coins = f.bid)
+               or (new.what = 'won' and f.bid = (select l.bid from public.market_listings l where l.id = new.bid_of)))) then
+        new.state := 'given';
+    end if;
+    return new;
+end $$;
+drop trigger if exists market_owed_forget on public.market_owed;
+create trigger market_owed_forget before insert on public.market_owed for each row execute function public.market_owed_forget();
+
+-- Starting over: every Bazaar order of the player off the book (nothing given back, however many: no page of
+-- 1,000 rows), and their listings (they stay up for others) and the auctions they lead remembered in
+-- market_forgotten. Returns { ok: true }.
+create or replace function public.market_forget(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    update public.market_orders set state = 'cancelled' where player = p_user and state = 'open';
+    insert into public.market_forgotten (player, listing, bid)
+        select p_user, id, null from public.market_listings where seller = p_user and state = 'open'
+        on conflict (player, listing) do update set bid = null;
+    insert into public.market_forgotten (player, listing, bid)
+        select p_user, id, bid from public.market_listings where bidder = p_user and auction and state = 'open'
+        on conflict (player, listing) do update set bid = excluded.bid;
+    return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.market_forget(uuid), public.market_owed_forget() from public, anon, authenticated;
+grant execute on function public.market_forget(uuid) to service_role;
 -- ---------------------------------------------------------------- the River's fisher otters (0.34)
 -- One row a player with a fisher otter at work, kept by the "play" function: everybody at the River sees
 -- it fishing (offline players' too) until its basket is full (full_at), and a while after, by the basket.
@@ -1517,8 +1588,15 @@ grant select, insert, update, delete on public.switches to service_role;
 -- The owner's: p_id null lists them; else sets that one off (p_off true) or on. Null for anybody but an owner.
 create or replace function public.switch_admin(p_user uuid, p_id text, p_off boolean, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
+declare
+    was timestamptz;
 begin
     if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    -- (the Market on again: its listings get the time it was off, so that no auction ended while nobody could bid)
+    if p_id = 'market' and not coalesce(p_off, false) then
+        select changed_at into was from public.switches where id = 'market' and off;
+        if found then update public.market_listings set ends_at = ends_at + (p_now - was) where state = 'open' and ends_at > was; end if;
+    end if;
     if p_id is not null then
         insert into public.switches (id, off, changed_at) values (p_id, coalesce(p_off, false), p_now)
             on conflict (id) do update set off = excluded.off, changed_at = excluded.changed_at;

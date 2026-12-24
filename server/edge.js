@@ -261,6 +261,17 @@ function database(admin) {
             const rows = must(await admin.from('market_orders').select('id, side, item, price, qty, left_n, at').eq('player', user).eq('state', 'open').order('id'));
             return rows.map((r) => ({ id: Number(r.id), side: r.side, item: r.item, price: Number(r.price), qty: r.qty, left: r.left_n, at: Date.parse(r.at) }));
         },
+        // (a request whose save was not written: what it took back is put up again, as it was. Nobody can touch a cancelled one)
+        async tradeUncancel(id, seller) {
+            must(await admin.from('market_listings').update({ state: 'open' }).eq('id', id).eq('seller', seller).eq('state', 'cancelled'));
+        },
+        async bazaarUncancel(id, user) {
+            must(await admin.from('market_orders').update({ state: 'open' }).eq('id', id).eq('player', user).eq('state', 'cancelled'));
+        },
+        // (starting over: the old game's orders off the book, what its listings and bids bring marked given as it comes)
+        async marketForget(user) {
+            return must(await admin.rpc('market_forget', { p_user: user }));
+        },
         async unlock(user, now) {
             // (only the lock that request took, `now` its start: once it ran out another request may have taken it)
             let q = admin.from('saves').update({ lock_until: null }).eq('user_id', user);
