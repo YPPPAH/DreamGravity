@@ -284,6 +284,11 @@ export function validate(save) {
     if (!Number.isFinite(save.coins) || save.coins < 0) fail('the coin count is broken');
     // `dust`: Stardust, a whole number (a save from before has none)
     if (!(Number.isInteger(save.dust) && save.dust >= 0 && save.dust <= 1e12)) save.dust = 0;
+    // `book`: the Index's rows and family pages paid (js/game/book.js), text keys; none: nothing paid yet
+    if (save.book !== undefined) {
+        if (Array.isArray(save.book)) save.book = [...new Set(save.book.filter((k) => typeof k === 'string' && k.length <= 40))];
+        else delete save.book;
+    }
     for (const key of ['packs', 'cards', 'serials', 'index', 'counters', 'progress', 'farm', 'daily', 'clock', 'settings']) {
         if (!isObj(save[key])) fail(`"${key}" is missing`);
     }

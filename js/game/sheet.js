@@ -16,12 +16,17 @@ import { profileOf, isLook, PLAIN_LOOK } from './profile.js';
 import { playerLevel } from './player.js';
 import { isPerfect, statKeys } from './cards.js';
 import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS, setKey } from './fishing.js';
+import { FAMILY_IDS, hasCrest } from './book.js';
+import { FAMILIES } from '../data/families.js';
 
 export const SHEET_VERSION = 1;
 const DAY = 86400000;
 const HATS = Object.keys(HAT_NAMES);
 
 const ever = (s, m) => Object.values(s.index || {}).some((ix) => ix?.[m] > 0);
+
+// each family's crest plate
+export const CREST_PLATES = { hunters: '#e0702a', wings: '#7ab8e8', sea: '#2f7fd0', shells: '#c8905a', bugs: '#6ab84a', scales: '#3a9a6a', beasts: '#8a5a30' };
 
 /**
  * The badges, in the order they are shown: { id, name, icon, plate (its colour), has(save) }. Every one
@@ -43,9 +48,11 @@ export const BADGES = [
     { id: 'high-roller', group: 'Leaderboard', name: 'First on the casino leaderboard', icon: 'chip', plate: '#8a4fc8', has: (s) => s.casino?.first === true },
     { id: 'deepest', group: 'Leaderboard', name: 'Deepest of a week in the Deep', icon: 'cup', plate: '#3a6ae8', has: (s) => s.deep?.first === true },
     { id: 'deep-three', group: 'Leaderboard', name: 'Among the first three of a week in the Deep', icon: 'star', plate: '#7a8ac8', has: (s) => s.deep?.podium === true },
+    // a family's page of the Library's Index all found (and its Stardust paid: js/game/book.js): the family's crest
+    ...FAMILY_IDS.map((f) => ({ id: `family-${f}`, group: 'Families', name: `Every ${FAMILIES[f].name} creature`, icon: `crest-${f}`, plate: CREST_PLATES[f] || '#8a94b0', has: (s) => hasCrest(s, f) })),
 ];
 /** The badges' groups, in the order they are shown. */
-export const BADGE_GROUPS = ['Bosses', 'Fishing', 'Treasure', 'Collection', 'Event', 'Leaderboard'];
+export const BADGE_GROUPS = ['Bosses', 'Fishing', 'Treasure', 'Collection', 'Families', 'Event', 'Leaderboard'];
 const BADGE_IDS = BADGES.map((b) => b.id);
 
 /** The creatures there are, by element: what a collection is counted out of. */

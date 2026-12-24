@@ -146,3 +146,15 @@
 .xpline-up .xpline-lv { color: var(--gold); }
 /* (the upgrade chances: a column a rarity, so a little tighter to fit a phone) */
 .wiki-upgrades th, .wiki-upgrades td { padding-left: 4px; padding-right: 4px; }
+
+/* the index as the fish log: a row for each rarity, what a whole row gives (js/ui/screens/cards.js bookScreen); the
+   Families tab: a chip for each family, its page, and the crest a whole page puts on the profile */
+.bookrows .fish-cards { flex-wrap: wrap; justify-content: center; overflow: visible; }
+.screen.bookrows { overflow-x: clip; }
+.book-families > .chips { justify-content: center; }
+.book-families .chip { display: inline-flex; align-items: center; gap: 6px; }
+.book-crest { height: 14px; }
+.book-crest-plate { display: inline-grid; place-items: center; width: 26px; height: 26px; background: #3a3f58; box-shadow: 0 0 0 2px var(--line); }
+.book-crest-plate .ico { height: 14px; filter: grayscale(1) brightness(.55); opacity: .7; }
+.book-crest-plate.is-on { background: var(--plate); box-shadow: 0 0 0 2px var(--line), inset 0 -3px 0 rgba(0, 0, 0, .25), inset 0 3px 0 rgba(255, 255, 255, .35); }
+.book-crest-plate.is-on .ico { filter: none; opacity: 1; }

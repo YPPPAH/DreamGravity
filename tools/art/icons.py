@@ -408,6 +408,27 @@ def _gift(c, ribbon):
     return _outline(im)
 
 
+# ------------------- a family's crest (js/data/families.js), a badge of the player's profile: every one of the
+# family found in the Library's Index (js/game/book.js). The badge's plate is the family's colour (js/game/sheet.js).
+P_CREST = pal(o=O, W='#ffffff', l='#c8d0e0', d='#7a8296', y='#ffd24a', n='#e89a2c')
+CRESTS = {
+    # Hunters: three claw marks
+    'hunters': (["o..o..o", "Wo.Wo.W", "lWolWol", "olWolWo", ".olWolW", "..ol.ol", "...o..o"], P_CREST),
+    # Wings: a bird in flight
+    'wings': (["o.....o", "Wo...oW", "lWo.oWl", "olWoWlo", ".olWlo.", "..oWo..", "...o..."], P_CREST),
+    # Sea: a trident
+    'sea': ([".o.o.o.", "oWoWoWo", "oWoWoWo", "oWWWWlo", ".ooWoo.", "..oWo..", "..ooo.."], P_CREST),
+    # Shells: a scallop
+    'shells': (["..ooo..", ".oWdWo.", "oWdWdWo", "oWdWdWo", ".oWdWo.", ".olllo.", "..ooo.."], P_CREST),
+    # Bugs: a beetle
+    'bugs': (["o.....o", ".o.o.o.", ".oWoWo.", "oWlolWo", "oWlolWo", ".oldlo.", "..ooo.."], P_CREST),
+    # Scales: a reptile's eye, its slit
+    'scales': (["..ooo..", ".oyyyo.", "oyWoyyo", "oyyoyyo", "oyyoyno", ".onnno.", "..ooo.."], P_CREST),
+    # Beasts: a bull's head, horns up
+    'beasts': (["o.....o", "Wo...oW", "oWoooWo", ".oWWlo.", ".olWlo.", ".oddlo.", "..ooo.."], P_CREST),
+}
+
+
 def build():
     """{file name without .png: Img}"""
     out = {}
@@ -429,6 +450,8 @@ def build():
     for name, colour in ARROWS.items():
         out[name] = _icon(ARROW, pal(a=colour), 7)
     out['elder'] = _icon(ELDER[0], ELDER[1], 9)
+    for name, (grid, p) in CRESTS.items():
+        out[f'crest-{name}'] = _icon(grid, p, 7)
     out['favicon'] = _icon(FAVICON[0], FAVICON[1], 16)
     out['mark-fight'] = _fight()
     out['mark-sleep'] = _sleep()
