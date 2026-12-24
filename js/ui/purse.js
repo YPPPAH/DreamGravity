@@ -86,7 +86,9 @@ export function createPurse({ act, level = () => null }) {
         const v = last, have = amounts(v), on = ticked(v.save);
         const rows = ['coins', ...PURSE].filter((k) => k !== 'event' || v.event).map((k) => {
             const name = k === 'event' ? v.event.name : NAMES[k];
-            const tick = k === 'coins' ? h('i', { class: 'purse-always' }, 'always')
+            // (the one in the bar's first box: ticked in grey, not clickable; the coins have no box of their own)
+            const first = v.chipsShown ? 'chips' : 'coins';
+            const tick = k === first || k === 'coins' ? h('input', { type: 'checkbox', class: 'pixbox', checked: k === first, disabled: true, title: k === first ? 'Shown here' : 'Shown outside the casino', 'aria-label': `${name}: ${k === first ? 'shown here' : 'shown outside the casino'}` })
                 : h('input', { type: 'checkbox', class: 'pixbox', checked: on.includes(k), title: 'Show in the bar', 'aria-label': `Show ${name} in the bar`, onchange: (e) => {
                     const next = e.target.checked ? [...on.filter((x) => x !== k), k] : on.filter((x) => x !== k);
                     act({ type: 'setting', key: 'wallet', value: PURSE.filter((x) => next.includes(x)).join(',') });
