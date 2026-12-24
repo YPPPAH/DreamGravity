@@ -1,6 +1,6 @@
-/* The loading screen (in index.html, drawn before any script runs): night snow, and a snowman built a ball at a time
-   as the game gets ready: the bottom once the page is here, the middle once the server answers, the head with the
-   save (js/ui/loading.js). The game's screen takes its place after. */
+/* The loading screen (in index.html, drawn before any script runs): night snow and a whole snowman (the owner's ask,
+   2026-12-24: built a ball a step, a quick start never showed it whole), its line saying what is waited on
+   (js/ui/loading.js). The game's screen takes its place after. */
 .loading { position: fixed; inset: 0; overflow: hidden; background: #2a3358; display: grid; place-items: center; }
 .loading-snow { position: absolute; inset: 0; image-rendering: pixelated; opacity: .75; pointer-events: none;
     background: url(../assets/world/snowfall-1.png) 0 0 / 446px 482px, url(../assets/world/snowfall-2.png) 101px 57px / 566px 614px;
@@ -8,9 +8,7 @@
 @keyframes loading-fall { to { background-position: 0 482px, 101px 671px; } }
 .loading-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: #dde5ef; border-top: 4px solid #8fa0b8; }
 .loading-stage { position: absolute; left: 50%; bottom: calc(34% - 4px); width: 144px; height: 192px; transform: translateX(-50%); }
-.loading-man { display: block; width: 144px; height: 192px; image-rendering: pixelated; clip-path: inset(54.1667% 0 0 0); }
-.loading[data-step="2"] .loading-man { clip-path: inset(25% 0 0 0); }
-.loading[data-step="3"] .loading-man { clip-path: none; }
+.loading-man { display: block; width: 144px; height: 192px; image-rendering: pixelated; }
 .loading-title { position: absolute; left: 0; right: 0; top: 14%; margin: 0; text-align: center; font-family: var(--pixel); font-weight: 700;
     font-size: clamp(26px, 7vw, 40px); color: var(--text); text-shadow: 4px 4px 0 var(--line); }
 .loading-say { position: absolute; left: 0; right: 0; bottom: 14%; margin: 0; text-align: center; font-family: var(--pixel); font-size: 14px;
