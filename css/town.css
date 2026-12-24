@@ -78,30 +78,28 @@
 .town-you .town-bar { height: 10px; }
 .town-you.is-in b { color: #9fe07a; }
 
-/* ---- the plaque: a brass plate screwed to a plank, the names engraved; the first three with the marks' medals */
-.town-plaque { position: relative; padding: 10px; background: #6a4228 repeating-linear-gradient(0deg, transparent 0 10px, rgba(0, 0, 0, .18) 10px 12px);
-    box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #8a5a36, inset 0 -3px 0 #3a2414, 4px 4px 0 rgba(0, 0, 0, .35); }
-.town-plaque::before { content: ''; position: absolute; inset: 10px; pointer-events: none;
-    background: linear-gradient(#ffe590, #e8b840 45%, #c8901c);
-    box-shadow: 0 0 0 2px #4a3008, inset 0 2px 0 #fff4c8, inset 0 -3px 0 #9a6a14, inset 2px 0 0 #fff0b0, inset -2px 0 0 #a87a1c; }
-/* its four screws */
-.town-plaque::after { content: ''; position: absolute; inset: 15px; pointer-events: none;
-    --s: radial-gradient(circle at center, #4a3008 0 2px, #8a6418 2px 3px, transparent 3px);
-    background: var(--s) left top / 6px 6px no-repeat, var(--s) right top / 6px 6px no-repeat, var(--s) left bottom / 6px 6px no-repeat, var(--s) right bottom / 6px 6px no-repeat; }
+/* ---- the plaque: a tablet of cream stone set in a frame of grey blocks, the names carved in (as a town hall's
+   foundation stone); the first three with the marks' medals. (Brass till the owner asked for another colour, 2026-12-24.) */
+.town-plaque { position: relative; padding: 8px;
+    background: #7a7f8c repeating-linear-gradient(90deg, transparent 0 22px, #5a5f6c 22px 24px);
+    box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #a4a9b4, inset 0 -3px 0 #4a4e5a, 4px 4px 0 rgba(0, 0, 0, .35); }
+.town-plaque::before { content: ''; position: absolute; inset: 8px; pointer-events: none;
+    background: linear-gradient(#f4ecda, #e2d6bc 55%, #d2c4a4);
+    box-shadow: 0 0 0 2px #3a3428, inset 0 2px 0 #fffaf0, inset 0 -3px 0 #b8a984, inset 0 0 0 5px #e9dfc8, inset 0 0 0 6px #b8a984; }
 .town-plaque > * { position: relative; z-index: 1; }
 .town-plaque-head { display: block; margin: 8px 0 6px; font-family: var(--pixel); font-size: 14px; font-weight: 400; text-transform: uppercase; letter-spacing: 2px;
-    text-align: center; color: #4a3008; text-shadow: 0 1px 0 #fff4c8; }
+    text-align: center; color: #4a4234; text-shadow: 0 1px 0 #fffaf0; }
 .town-givers { margin: 0 8px 8px; padding: 0; list-style: none; display: grid; gap: 2px; }
 .town-giver { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 24px; padding: 2px 6px;
-    color: #3a2408; font: 600 14px/1.2 var(--read); border-top: 1px solid rgba(90, 60, 10, .35); }
+    color: #3a3428; font: 600 14px/1.2 var(--read); border-top: 1px solid rgba(90, 78, 58, .3); }
 .town-giver:first-child { border-top: 0; }
 .town-giver-medal { width: 16px; height: 20px; image-rendering: pixelated; justify-self: center; }
-.town-giver-k { justify-self: center; font-family: var(--pixel); font-size: 12px; font-weight: 400; color: #6a4810; }
+.town-giver-k { justify-self: center; font-family: var(--pixel); font-size: 12px; font-weight: 400; color: #6a604c; }
 .town-giver-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .town-giver--1 .town-giver-name { font-size: 16px; font-weight: 800; }
-.town-giver-pts { font-style: normal; font-family: var(--pixel); font-size: 13px; color: #4a3008; }
-.town-giver.is-me { background: rgba(60, 140, 40, .28); box-shadow: inset 3px 0 0 #2e6a2a; color: #1f4a12; }
-.town-none { position: relative; margin: 4px 8px 14px; text-align: center; font: 600 13px var(--read); color: #4a3008; }
+.town-giver-pts { font-style: normal; font-family: var(--pixel); font-size: 13px; color: #4a4234; text-shadow: 0 1px 0 #fffaf0; }
+.town-giver.is-me { background: rgba(60, 140, 40, .22); box-shadow: inset 3px 0 0 #2e6a2a; color: #1f4a12; }
+.town-none { position: relative; margin: 4px 8px 14px; text-align: center; font: 600 13px var(--read); color: #4a4234; }
 
 @media (max-width: 560px) {
     .town-head { grid-template-columns: 1fr; gap: 8px; }
