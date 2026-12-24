@@ -20,7 +20,7 @@ import { mysteryPack } from '../js/game/merchant.js';
 import { marketOffers } from '../js/game/night.js';
 import { dailyPack, mutatedOf } from '../js/game/stages.js';
 import { bottleOf, chestOf, damFind } from '../js/game/river.js';
-import { rollFinds, ROCK_KINDS } from '../js/game/mine.js';
+import { rollFinds, rollVein, ROCK_KINDS } from '../js/game/mine.js';
 
 const packName = (id) => T.packs[id]?.name || id;
 const cardKey = (id, m) => `card:${id}${m ? `:${m}` : ''}`;
@@ -120,6 +120,9 @@ export const SOURCES = [
     { group: 'Mining', id: 'mine.rock', name: 'A rock of the mine, broken', tries: 20000, per: 'rock broken', opts: { kind: ROCK_KINDS.map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)} (${T.mining.hp[k]} hits)`]) },
         note: `Everyone who gave it ${Math.round(T.mining.share * 100)}% of its hits, or broke it, gets this. Mining XP: ${ROCK_KINDS.map((k) => `${k} ${T.mining.xp[k]}`).join(', ')}.`,
         roll: ({ base, i, o }) => { const r = rollFinds(base, 'drops', i, o.kind); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n])]; } },
+    { group: 'Mining', id: 'mine.vein', name: 'A crystal vein, broken at night', tries: 20000, per: 'vein broken',
+        note: `${T.mining.veins.count} rocks glow in the mine each night. Only the hit that breaks one gets this, besides the rock's own finds. Mining XP: ${T.mining.veins.xp} more.`,
+        roll: ({ base, i }) => { const r = rollVein(base, 'drops', i); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n])]; } },
     // the Plaza and the outpost
     { group: 'Shops and pets', id: 'pet.pat', name: 'A pet\'s gift (a pat a day)', tries: 20000, per: 'gift', opts: { meal: Object.keys(T.pets.gift).map((m) => [m, m.replace(/_/g, ' ')]) },
         note: 'By what the pet last ate.',

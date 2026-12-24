@@ -80,8 +80,8 @@ export function minersPart(c) {
     const list = (c.b.players || []).map((p, i) => ({ name: c.p[i]?.name || p.name, xp: p.mine || 0, cells: p.mineCells || 0, w: p.mineWork || {} }))
         .filter((x) => x.xp || x.cells || x.w.filled || x.w.scrapped).sort((a, b) => b.xp - a.xp);
     if (!list.length) return empty('Nobody has mined yet.');
-    return `<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Rocks broken</th><th>Hits</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
-        `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Rocks broken</th><th>Hits</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Crystal veins</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
+        `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${num(x.w.veins || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 const LEVELS = [1, 10, 25, 50];

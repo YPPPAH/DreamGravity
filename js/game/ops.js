@@ -45,7 +45,7 @@ import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
-import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter } from './mine.js';
+import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter, veinsOf, rollVein } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 
@@ -2104,6 +2104,8 @@ function run(s, op, ctx) {
         // The mine (js/game/mine.js): the hits the server counted on the shared rock (`done`: [[cell, n]], each n what was
         // counted), and the cells that gave way that this player hit (`claims`: [[day, cell, n, broke]], from the
         // server). A cell's finds are taken once; the player gets them if they broke it or gave enough of its hits.
+        // `veins`: [[day, night, cell]], the glowing veins this player's hits broke at night (the server's word): with the
+        // cell's claim, its crystal more (rollVein), once as the claim is.
         case 'mineHit': {
             sceneCheck(s, 'mountains');
             const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0)) : cleanHits(op.hits || []);
@@ -2122,6 +2124,7 @@ function run(s, op, ctx) {
             s.mining.hits += used;
             let xp = used * T.mining.xpHit;
             const finds = [];
+            const veins = Array.isArray(op.veins) ? op.veins.filter((v) => Array.isArray(v) && v.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(v[1])) : [];
             for (const c of Array.isArray(op.claims) ? op.claims : []) {
                 const [day, cell, n, broke] = Array.isArray(c) ? c : [];
                 if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n)) continue;
@@ -2138,7 +2141,21 @@ function run(s, op, ctx) {
                 s.mining.cells++;
                 s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
                 xp += T.mining.xp[kind] || 0;
-                finds.push({ day, cell, kind, cards, coins: r.coins, packs: r.packs });
+                // (a glowing vein: only the hit that broke it, at night, and only one of that night's veins)
+                const vein = broke ? veins.find(([d, night, i]) => d === day && i === cell && veinsOf(day, night).has(cell)) : null;
+                let glow = [];
+                const packs = { ...r.packs };
+                let coins = r.coins;
+                if (vein) {
+                    const v = rollVein(s.seed, day, cell);
+                    glow = mintIds(s, v.cards, null, ['mine-vein', day, cell], ctx.now);
+                    s.coins += v.coins;
+                    coins += v.coins;
+                    for (const [pack, k] of Object.entries(v.packs)) { s.packs[pack] = (s.packs[pack] || 0) + k; packs[pack] = (packs[pack] || 0) + k; }
+                    s.mining.veins = (s.mining.veins || 0) + 1;
+                    xp += T.mining.veins.xp;
+                }
+                finds.push({ day, cell, kind, cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}) });
             }
             // (only the last mines' cells are kept: an older one's finds can no longer be claimed)
             const days = Object.keys(s.mining.got).sort().reverse();

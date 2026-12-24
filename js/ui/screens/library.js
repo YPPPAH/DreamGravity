@@ -368,10 +368,9 @@ function foragingTab() {
 const ROCK_NAMES = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems',
     geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals' };
 const DEPTHS = ['Near the way in', 'Halfway', 'Far in'];
-/** What a rock gives, in words: each thing and in how many breaks of a hundred. */
-function lootText(kind) {
-    const M = T.mining;
-    return M.loot[kind].map(([id, pct, n], i, all) => {
+/** What a rock gives, in words: each thing and in how many breaks of a hundred (`list`: another list of loot, a vein's). */
+function lootText(kind, list = T.mining.loot[kind]) {
+    return list.map(([id, pct, n], i, all) => {
         if (i && all[i - 1][0] === id) return `a second ${pct}%`;          // (the same again: one more, now and then)
         const what = id === 'coins' ? `${num(n[0])}-${num(n[1])} coins` : id.startsWith('pack:') ? packName(id.slice(5)) : id === 'gem' ? 'a gem' : CARDS[id]?.name || id;
         return pct >= 100 ? what : `${what} ${pct}%`;
@@ -389,6 +388,7 @@ function miningTab() {
                 fact('A rock broken: its finds to whoever broke it, and to everyone who gave it', big(`${Math.round(M.share * 100)}%`), 'of its hits'),
                 fact('Dig as long as you like · one swing every', big(`${M.hitMs / 1000} s`)),
                 fact('Hidden caves', big(`${M.caverns[0]}-${M.caverns[1]}`), 'a mine, with chests and crystals'),
+                fact('At night', big(`${M.veins.count} crystal veins`), `glow · the hit that breaks one: ${lootText(null, M.veins.loot)} · +${M.veins.xp} XP`),
                 // (today's mine and the keepDays - 1 before it: server/play.js mineDays)
                 M.keepDays > 1 ? fact('Finds not taken when the mine closes still come, for', big(M.keepDays === 2 ? 'a day' : `${M.keepDays - 1} days`)) : null)),
         part('Ore, by how far in',

@@ -225,3 +225,5 @@
 @supports (width: round(up, 1.5px, 1px)) { :is(.mtn-smelter, .mtn-shed, .mtn-geodes) .work-in .card.card--tile { --uu: round(down, var(--u), calc(var(--px, 1px) / 4)); } }
 @media (max-width: 560px) { :is(.mtn-smelter, .mtn-shed, .mtn-geodes) .work-out .card.card--tile { --u: 2.5px; --f-big: 15px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 9px; } }
 @media (max-width: 560px) { .smelt-fire.shed-bench { width: 150px; } }
+/* a glowing vein broken at night: its dust is violet */
+.mine-puff.is-glow.world-pin { background: radial-gradient(circle, rgba(236, 214, 255, .85) 0 25%, rgba(176, 120, 255, .45) 50%, transparent 70%); }

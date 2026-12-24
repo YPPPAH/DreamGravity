@@ -55,6 +55,12 @@ export const mining = {
         { to: 0.6, kinds: { coal: 2, copper: 3, tin: 3, iron: 5, gold: 1, quartz: 2 } },
         { to: 1.01, kinds: { iron: 3, gold: 3, quartz: 3, obsidian: 3, gem: 2 } },
     ],
+    // Crystal veins at night (js/game/mine.js veinsOf; night: T.night, with night life on): `count` plain rocks of the
+    // day's mine glow (stone or hard rock, none beside another, none nearer the way in than `from`), the same for
+    // everybody, others each night. Their glow shows through the dark. The hit that breaks one at night takes its `loot`
+    // (as `loot` above) and `xp` more Mining XP, besides the rock's own finds; by day it is a plain rock. (The owner asked
+    // for crystals to mine at night, 2026-12-24; the numbers mine.)
+    veins: { count: 24, from: 0.1, loot: [['quartz', 100, 1], ['amethyst', 10, 1]], xp: 15 },
     // who gets a cell's finds: whoever broke it, and whoever gave it at least `share` of its hits (so up to 1 / share
     // players get them: helping pays). Finds of a cell broken after the day ended are still given for `keepDays` mines.
     share: 1 / 3,

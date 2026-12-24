@@ -556,6 +556,8 @@ def pictures():
     out.update(geodecut.pictures())
     import boardui                                                 # (the Order board window's pieces)
     out.update(boardui.pictures())
+    import minevein                                                # (the crystal veins glowing in the mine at night)
+    out.update(minevein.pictures())
     return out
 
 
