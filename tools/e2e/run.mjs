@@ -2407,7 +2407,7 @@ async function walk(name) {
     check(!smithBroken.length && await page.locator('.world img[src*="/smithy/table_"]').count() === 2, `the blacksmith should have its two fine tables, every picture loaded (${smithBroken.join(', ')})`);
     await walkUp('anvil');
     await shot('smithy-anvil');
-    await page.locator('.smith-grid .card').first().click();
+    await page.locator('.smith-grid .work-pick').first().click();
     await page.locator('.smith button', { hasText: 'Strike!' }).waitFor({ timeout: 4000 }).catch(() => check(false, 'an equipment picked at the anvil should show its upgrade'));
     // the Forge Charm, a chip of its own among what it costs: tapped, it is used and the chance goes up
     const chanceOf = async () => Number((await page.locator('.smith .smith-chance').innerText()).match(/\d+/)[0]);
@@ -2422,9 +2422,8 @@ async function walk(name) {
         // (one this walk can pay for: the first in the list may want an ore it has none of)
         const offered = await page.locator('.smith-grid .card').count();
         for (let i = 0; i < offered; i++) {
-            await page.locator('.smith-grid .card').nth(i).click();
+            await page.locator('.smith-grid .work-pick').nth(i).click();          // (the equipment stays on the rack below: no Back)
             if (await page.locator('.smith button', { hasText: 'Grind' }).isEnabled()) break;
-            await page.locator('.smith button', { hasText: 'Back' }).click();
         }
         await page.locator('.smith .smith-charm').click({ timeout: 4000 }).catch(() => check(false, 'the grindstone should offer the Forge Charms'));
         check(await page.locator('.smith-guard').count() === 1, 'tapped, it should say no stat will fall');
@@ -2451,7 +2450,7 @@ async function walk(name) {
     await walkUp('furnace');
     check(await offered() === unlocked + 1, 'unlocked, it should be offered at the furnace again');
     const beforeSmelt = await dg('({ cards: Object.keys(__dg.store.save.cards).length, mats: Object.values(__dg.store.save.stacks).reduce((a, b) => a + b, 0) })');
-    await page.locator('.smith-grid .card').first().click();
+    await page.locator('.smith-grid .work-pick').first().click();
     await page.locator('.smith button', { hasText: 'Fire it up' }).click();
     await page.waitForSelector('.sg-heat', { timeout: 4000 }).catch(() => check(false, 'the furnace should start its game'));
     await page.keyboard.down('Space'); await page.waitForTimeout(600); await page.keyboard.up('Space');
