@@ -10,8 +10,7 @@ import { isPerfect, gotCard, isStack } from '../game/cards.js';
 import { CARDS } from '../data/cards.js';
 import { clothName } from '../data/looks.js';
 import { packImg } from './screens/packs.js';
-import { openCard, bookText } from './screens/cards.js';
-import { paidOf, paidInfo } from '../game/book.js';
+import { openCard } from './screens/cards.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf, cleanName } from '../game/profile.js';
 import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList, trackPaid } from '../game/player.js';
@@ -1196,7 +1195,6 @@ function start(save, backend) {
         if (current?.onSync) current.onSync();
     }
 
-    let bookSeen = new Set(paidOf(store.save));       // (the Index rewards the save was known to have been paid: js/game/book.js)
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
         if (op.type === 'switches') { shutOut(); return; }
@@ -1211,11 +1209,6 @@ function start(save, backend) {
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
         if (result?.earned?.length) ui.toast(`Earned: ${result.earned.map(clothName).join(', ')}. It is in your wardrobe.`);          // (js/game/rewards.js)
         if (result?.pets?.length) ui.toast(`A pet came to you: ${result.pets.map((id) => PETS[id].name).join(', ')}! It follows you, or call it at the pet shop.`);   // (js/game/pets.js)
-        // a whole row or family page of the Index paid (js/game/book.js), whichever move it was: the server pays one whole
-        // before at the next request's tick, which the page sees only in the save
-        const paid = paidOf(store.save);
-        paid.filter((k) => !bookSeen.has(k)).forEach((k) => ui.toast(bookText(paidInfo(k))));
-        bookSeen = new Set(paid);
         if (op.type === 'offline') return;
         const now_ = look();
         const changed = now_ !== seen;

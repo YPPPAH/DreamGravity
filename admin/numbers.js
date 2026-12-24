@@ -177,7 +177,7 @@ export function unusual(body) {
 const BOUGHT = new Set(['buyPack', 'nightBuy']);
 const SOURCE = { finishBattle: 'Cave stages', dailyHunt: 'Daily Hunt', fishReel: 'Fishing', fishAuto: 'Fishing', otterBasket: 'River', riverBottle: 'River', riverDig: 'River', hutGive: 'River',
     openAdvent: 'Advent calendar', claimLetter: 'Prizes in letters', boardPrize: 'Prizes in letters', casinoPrize: 'Prizes in letters', forestFight: 'Forest', forestClaim: 'Forest boss',
-    merchantTrade: 'Merchants', eventBuy: 'Event shop', casinoWheel: 'Casino', openPack: 'Out of other packs' };
+    merchantTrade: 'Merchants', eventBuy: 'Event shop', casinoWheel: 'Casino', bookClaim: 'Library Index', openPack: 'Out of other packs' };
 /** { list: [{ id, name, bought, won, opened }], from: [{ lab, v }] }: the span's packs, and where the won ones came from. */
 export function packs(body) {
     const list = Object.entries(T.packs).map(([id, p]) => ({ id, name: p.name.replace(/ Pack$/, ''), bought: 0, won: 0, opened: body.sums[`pack-.${id}`] || 0 }));
