@@ -10,7 +10,7 @@ import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { starsOf } from '../../game/magic.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
-import { cardEl, designEl, socket, bonusText, editionIcon, pickCard } from '../card.js';
+import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
 import { POOLS, TREASURES_OF, TIERS, tierName } from '../../game/forage.js';
@@ -35,12 +35,14 @@ const byElement = (view) => (c) => view.element === 'all' || CARDS[c.id].element
 /**
  * A grid of cards under the inventory's filters (element) and sorts, for a picker: it draws itself again
  * when a chip is pressed. `view` keeps the choice ({ element, sort }) between openings; `el` makes each
- * card; `levelName` is what the Level sort is called ('+' for equipment and blessings).
+ * card; `levelName` is what the Level sort is called ('+' for equipment and blessings). `first(card)`: those
+ * it says yes to come before the rest, each part in the sort chosen (a squad picker: those that match its creature).
  */
-export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelName = 'Level', kinds = null, empty = 'No cards match these filters.' } = {}) {
+export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelName = 'Level', kinds = null, empty = 'No cards match these filters.', first = null } = {}) {
     const box = h('div', { class: 'filtered' });
+    const ahead = (a, b) => (first ? Number(first(b)) - Number(first(a)) : 0);
     const draw = () => {
-        const list = cards.filter((c) => byElement(view)(c) && (!kinds || !view.kind || view.kind === 'all' || CARDS[c.id].kind === view.kind)).sort(SORTS[view.sort][1]);
+        const list = cards.filter((c) => byElement(view)(c) && (!kinds || !view.kind || view.kind === 'all' || CARDS[c.id].kind === view.kind)).sort((a, b) => ahead(a, b) || SORTS[view.sort][1](a, b));
         const set = (key) => (value) => { view[key] = value; draw(); };
         fill(box,
             h('div', { class: 'filters' },
@@ -296,7 +298,8 @@ function rulesOf(def, card) {
     if (def.kind !== 'creature') {
         return [
             def.kind === 'blessing' ? h('p', { class: 'plain' }, attachmentText(def, card)) : null,     // an equipment's numbers say it all
-            h('p', { class: 'plain soft' }, `x${T.attach.matchPct / 100} on `, icon(`el-${def.element}-lg`, T.elementNames[def.element]), def.element === 'any' ? ' every creature.' : ' creatures.'),
+            // (the match tag, as an equipment or blessing on a creature of its element wears it: js/ui/card.js matchTag)
+            h('p', { class: 'plain soft' }, h('span', { class: 'match-tag match-tag--inline', title: 'Counts this much more on a creature of its own element' }, `x${T.attach.matchPct / 100}`), ' on ', icon(`el-${def.element}-lg`, T.elementNames[def.element]), def.element === 'any' ? ' every creature.' : ' creatures.'),
         ];
     }
     const t = creatureText(def);
@@ -364,20 +367,22 @@ export function openCard(ui, uid) {
         // what the creature gains from the equipment it carries
         const unit = def.kind === 'creature' && mates ? unitOf(card, mates.equipment, mates.blessing) : null;
         const plus = unit ? { damage: unit.dmg - stats.damage, health: unit.maxHp - stats.health } : {};
-        // another card in the same slot: a picture, its name, and a press to look at it
-        const mate = (kind, sub) => {
+        // another card in the same slot: a picture, its name, and a press to look at it; `tag`, the match tag when the
+        // equipment or blessing is of the creature's element (as on the Squad tab: the line under it then has no x1.5)
+        const mate = (kind, sub, tag) => {
             const other = mates[kind];
             return h(other ? 'button' : 'div', { class: `carry-item ${other ? '' : 'is-empty'}`.trim(), type: other ? 'button' : null, onClick: other ? () => { close(); openCard(ui, uidOf(other)); } : null },
                 socket(other, kind),
                 h('span', { class: 'carry-text' },
-                    h('span', { class: 'carry-name' }, other ? CARDS[other.id].name : `No ${kind}`),
+                    h('span', { class: 'carry-name' }, other ? CARDS[other.id].name : `No ${kind}`, other ? tag(other) : null),
                     other ? h('span', { class: 'carry-sub' }, sub(other)) : null));
         };
         const carry = !link ? null
-            : def.kind === 'creature' ? [mate('equipment', (c) => bonusText(c, card)), mate('blessing', (c) => bonusText(c, card))]
-                : [mate('creature', (c) => `LV ${levelOf(c.xp)}, ${bonusText(card, c)}`)];
+            : def.kind === 'creature' ? ['equipment', 'blessing'].map((k) => mate(k, (c) => bonusText(c, card, { mark: false }), (c) => matchTag(c, card, { inline: true })))
+                : [mate('creature', (c) => `LV ${levelOf(c.xp)}, ${bonusText(card, c, { mark: false })}`, (c) => matchTag(card, c, { inline: true }))];
         fill(body,
-            h('div', { class: 'detail-card' }, cardEl(card, { size: 'full', links: mates })),
+            // (an equipment or blessing carried by a creature of its element wears the match tag on its card too)
+            h('div', { class: 'detail-card' }, def.kind === 'creature' || !mates ? cardEl(card, { size: 'full', links: mates }) : markMatch(cardEl(card, { size: 'full', links: mates }), card, mates.creature)),
             h('div', { class: 'detail-text' },
                 h('h2', { class: 'head' }, def.name),
                 // what it is worth: its value (its rolls and rarity) and in coins, for the market (also its level and mutation)
