@@ -85,7 +85,7 @@ import { defaultProfile } from '../js/game/profile.js';
 import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
-import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits, mineKey, dayOfKey } from '../js/game/mine.js';
+import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits, mineKey, dayOfKey, veinsOf, veinNight } from '../js/game/mine.js';
 import { hitTimes, canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
 
@@ -835,6 +835,8 @@ function mineDayOf(op, now, today) {
 }
 /** The mines whose finds may still be taken: today's and the days before it (T.mining.keepDays in all). */
 const mineDays = (now) => Array.from({ length: T.mining.keepDays }, (_, k) => dateKeyOf(now - k * DAY_MS));
+// (a vein broken in the night's last moments, its hits sent just after: still the night's, this long into the day)
+const VEIN_LATE_MS = 30 * 1000;
 /** A mineHit move's hits put on the shared rock: `op.done` (the hits counted on each) and `op.claims` set. */
 async function mineDig(save, user, op, db, now, ctx) {
     const hits = cleanHits(op.hits || []);
@@ -853,6 +855,11 @@ async function mineDig(save, user, op, db, now, ctx) {
     const things = new Map(look.things.map(([c, code]) => [c, CODE_THING[code]]));
     let left = hitsAllowed(save.mining, now);                       // (no more than a swing's pace since the last hits)
     let reached = reachedFloor(lay, state);
+    // the crystal veins glowing now (at night): one broken by this player's hit is theirs (`op.veins`, with its claim)
+    const night = veinNight(now) || veinNight(now - VEIN_LATE_MS);
+    const glowing = day && night ? veinsOf(day, night) : new Set();
+    const veins = [];
+    const glowed = (cell, r) => { if (r.broke && glowing.has(cell)) veins.push([day, night, cell]); };
     // (the dynamite's rock checked before any hit is written: a refused move must leave the shared rock as it was, or
     // its hits would stand without the save's pace being charged for them, again and again)
     if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error('Dynamite goes on rock beside the floor you can reach.');
@@ -867,6 +874,7 @@ async function mineDig(save, user, op, db, now, ctx) {
         state.set(cell, r.hits);
         if (r.hits >= hpOf(lay.kinds[cell])) reached = reachedFloor(lay, state);
         if (r.used) { const sw = Math.ceil(r.used / times); done.push([cell, r.used]); left -= sw; swings += sw; }
+        glowed(cell, r);
     }
     op.done = done;
     op.swings = swings;
@@ -881,9 +889,11 @@ async function mineDig(save, user, op, db, now, ctx) {
             const r = await db.mineHit(user, mineKey(day), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
             state.set(cell, r.hits);
             if (r.used) blasted.push([cell, r.used]);
+            glowed(cell, r);
         }
         op.blasted = blasted;
     }
+    op.veins = veins;
     // (the database keeps a day under its layout's key: back to plain days for the move)
     // (only the cells not taken yet are asked for: the rest would be sent for nothing, each time)
     const got = Object.fromEntries(days.map((d) => [mineKey(d), save.mining?.got?.[d] || []]));

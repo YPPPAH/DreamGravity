@@ -9,9 +9,11 @@
 // - The mine is dark: the light is round the hero.
 // - Supplies from the tool shed are put down from the bar at the bottom (js/game/minework.js): supports, lanterns and
 //   rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock beside the floor.
+// - At night the night's crystal veins glow (veinsOf): drawn over their rock, seen and not, each with a little light of
+//   its own in the dark. One broken is sent at once: its crystal is told when the server says it was this player's hit.
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
-import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
+import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS, veinsOf, veinNight } from '../game/mine.js';
 import { hitTimes, litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
 import { h, pix, icon, num, duration, button } from './dom.js';
 import { now, dateKey } from './platform.js';
@@ -47,6 +49,19 @@ export function createMine({ ui, store, world, lobby }) {
     const shown = new Set();               // cells whose finds were told already (at the break, before the server answers)
     const foretold = new Set();            // cells broken here and told at the break, not yet said so by the server
     let closing = false;                   // (the page is about to load again: what is waiting is sent, nothing asked after)
+    const NONE = new Set();
+    let night = null, veins = NONE;        // the night now (null by day) and its crystal veins in this mine
+    /** Whether a cell is a vein glowing now: one of the night's, not given way. */
+    const glowing = (i) => veins.has(i) && !floorAt(lay, hits, i);
+    /** The night and its veins as they are now (the mine's day, the clock): true when that changed. */
+    function nightNow() {
+        const n = lay ? veinNight(now()) : null;
+        const v = n ? veinsOf(day, n) : NONE;
+        if (n === night && v === veins) return false;
+        night = n;
+        veins = v;
+        return true;
+    }
 
 
     // ---------------------------------------------------------------- the rock, drawn
@@ -91,7 +106,11 @@ export function createMine({ ui, store, world, lobby }) {
             }
             return;
         }
-        if (!lit && kind !== 'wall') { put('fog', x, y, wx, wy, CELL, CELL); return; }      // (dark: rock, or a cavern not dug into yet)
+        if (!lit && kind !== 'wall') {                       // (dark: rock, or a cavern not dug into yet; a vein's glow shows through)
+            put('fog', x, y, wx, wy, CELL, CELL);
+            if (glowing(i)) veinDraw(i, x, y + 2);
+            return;
+        }
         if (floorAt(lay, hits, i)) {                         // a cave seen through the rock, not dug into yet: a dark hollow
             put('floor', x, y, wx, wy, CELL, CELL);
             pen.fillStyle = 'rgba(6, 4, 12, .62)';
@@ -105,13 +124,15 @@ export function createMine({ ui, store, world, lobby }) {
         if (down) put(`face-${base}`, x, y + CELL - 8, wx, 0, CELL, 8);
         if (ORE_KINDS.includes(kind)) put(`ore-${kind}-${hash(i) % 2}`, x, y + (down ? 0 : 3));
         if (FIND_KINDS.includes(kind)) put(`find-${kind}`, x, y + (down ? 0 : 2));
+        const glow = glowing(i);
+        if (glow) veinDraw(i, x, y + (down ? 0 : 2));
         const t = total(i);
         if (t > 0 && isRock(kind)) {
             const f = t / hpOf(kind);
             put(`crack-${f < 0.4 ? 0 : f < 0.75 ? 1 : 2}`, x, y);
         }
-        // the rock seen furthest off (not beside a tunnel) lies in half dark
-        if (!round8(i).some((j) => reached.has(j))) { pen.fillStyle = 'rgba(6, 4, 12, .42)'; pen.fillRect(x, y, CELL, CELL); }
+        // the rock seen furthest off (not beside a tunnel) lies in half dark (not a vein: it glows)
+        if (!glow && !round8(i).some((j) => reached.has(j))) { pen.fillStyle = 'rgba(6, 4, 12, .42)'; pen.fillRect(x, y, CELL, CELL); }
         // its edges where it meets the floor: lit along the top, a dark line on the sides
         pen.fillStyle = DD;
         if (floorUp) { pen.fillRect(x, y, CELL, 1); pen.fillStyle = L; pen.fillRect(x, y + 1, CELL, 1); pen.fillStyle = DD; }
@@ -124,6 +145,11 @@ export function createMine({ ui, store, world, lobby }) {
     const pics = {};
     const pic = (name) => pics[name] || (pics[name] = Object.assign(new Image(), { src: `assets/mine/${name}.png`, onload: () => drawSoon() }));
     const railAt = (i) => all.get(i) === 'rail';
+    /** A glowing vein's crystals over its rock (two pictures, by the cell). */
+    function veinDraw(i, x, y) {
+        const im = pic(`vein-${hash(i) % 2}`);
+        if (im.complete && im.naturalWidth) pen.drawImage(im, x, y);
+    }
     /** A rail joins the rails beside it: straight, a bend, or a crossing. */
     function railDraw(i, x, y) {
         const [cx, cy] = cellXY(i);
@@ -308,6 +334,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (me.moving || Math.hypot(me.x - d.at[0], me.y - d.at[1]) > 6) { stopDig(); return; }      // (walked off)
         if (!canHit(lay, hits, d.cell, reached)) { stopDig(); return; }
         lastSwing = performance.now();
+        const vein = glowing(d.cell);
         waiting.set(d.cell, (waiting.get(d.cell) || 0) + hitTimes(all, d.cell));
         waitSw.set(d.cell, (waitSw.get(d.cell) || 0) + 1);
         const [cx, cy] = cellXY(d.cell);
@@ -315,11 +342,12 @@ export function createMine({ ui, store, world, lobby }) {
         const gone = floorAt(lay, hits, d.cell);
         if (gone) {
             draw();
-            puff(cx * CELL + 8, cy * CELL + 8);
+            puff(cx * CELL + 8, cy * CELL + 8, vein);
             lobby.dig?.([[d.cell, total(d.cell)]]);                 // (the others see it open at once)
             foretell(d.cell);
             stopDig();
-            if (!sendTimer) sendTimer = setTimeout(send, SEND_MS);
+            // (a glowing vein: sent at once, so its crystal comes now, and the night has not ended when it gets there)
+            if (vein) { clearTimeout(sendTimer); sendTimer = setTimeout(send, 0); } else if (!sendTimer) sendTimer = setTimeout(send, SEND_MS);
             return;
         }
         redraw([d.cell]);
@@ -341,8 +369,8 @@ export function createMine({ ui, store, world, lobby }) {
             setTimeout(off, 450);
         }
     }
-    function puff(x, y) {
-        const el = h('span', { class: 'mine-puff', 'aria-hidden': 'true' });
+    function puff(x, y, glow = false) {
+        const el = h('span', { class: `mine-puff ${glow ? 'is-glow' : ''}`.trim(), 'aria-hidden': 'true' });
         const off = world().pin([x, y], el, { under: 100000 });
         setTimeout(off, 700);
     }
@@ -421,10 +449,13 @@ export function createMine({ ui, store, world, lobby }) {
             setTimeout(off, 1300 + k * 70);
         });
     }
-    /** What the server says the cells gave: only those not told at the break (a cell another player broke, say). */
+    /** What the server says the cells gave: only those not told at the break (a cell another player broke, say), and a
+     *  glowing vein's crystal (never told at the break: only the server knows whose hit broke it, and when). */
     function showFinds(res) {
-        tell((res.finds || []).filter((f) => f.day !== day || !shown.has(f.cell)));
-        for (const f of res.finds || []) if (f.day === day) shown.add(f.cell);
+        const finds = res.finds || [];
+        tell(finds.map((f) => (f.day !== day || !shown.has(f.cell) ? f : f.glow?.length ? { cards: f.glow } : null)).filter(Boolean));
+        for (const f of finds) if (f.day === day && f.glow?.length) popOut(f.cell, { cards: f.glow });
+        for (const f of finds) if (f.day === day) shown.add(f.cell);
         if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
         drawHud();
         drawKit();
@@ -478,6 +509,7 @@ export function createMine({ ui, store, world, lobby }) {
         }
         day = d;
         lay = mineLayout(d);
+        nightNow();
         told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); foretold.clear(); things.clear(); pend.clear(); syncThings(); standUp();
         stopDig();
         draw();
@@ -514,11 +546,33 @@ export function createMine({ ui, store, world, lobby }) {
         light(me.x, me.y - 10, 44, 150);
         for (const p of world().players || []) if (Math.abs(p.x - me.x) < 300 && Math.abs(p.y - me.y) < 300) light(p.x, p.y - 10, 30, 110);
         for (const [x, y] of LANTERNS) light(x, y, 12, 70);
+        // the crystal veins glowing: a little light of their own, breathing (each in its own time), and a violet haze
+        const glows = [];
+        if (veins.size) {
+            const t = performance.now() / 1000;
+            for (const i of veins) {
+                const [cx, cy] = cellXY(i);
+                const x = cx * CELL + 8, y = cy * CELL + 9;
+                if (Math.abs(x - me.x) > 420 || Math.abs(y - me.y) > 420 || !glowing(i)) continue;
+                const k = 0.5 + 0.5 * Math.sin(t * 2.2 + hash(i));
+                light(x, y, 4, 20 + 8 * k);
+                glows.push([x, y, k]);
+            }
+        }
         const lr = T.mining.kit.lantern.r * CELL;
         for (const [i, what] of all) {
             if (what !== 'lantern') continue;
             const [cx, cy] = cellXY(i);
             if (Math.abs(cx * CELL - me.x) < 400 && Math.abs(cy * CELL - me.y) < 400) light(cx * CELL + 11, cy * CELL - 2, 16, lr);
+        }
+        g.globalCompositeOperation = 'source-over';
+        for (const [x, y, k] of glows) {
+            const r = 26 + 6 * k;
+            const grad = g.createRadialGradient(x / 4, y / 4, 0, x / 4, y / 4, r / 4);
+            grad.addColorStop(0, `rgba(176, 120, 255, ${0.16 + 0.12 * k})`);
+            grad.addColorStop(1, 'rgba(176, 120, 255, 0)');
+            g.fillStyle = grad;
+            g.fillRect((x - r) / 4, (y - r) / 4, r / 2, r / 2);
         }
     }
 
@@ -526,6 +580,7 @@ export function createMine({ ui, store, world, lobby }) {
         here = true;
         const d = dateKey();
         if (d !== day) newDay(d);
+        nightNow();
         canvas = h('canvas', { class: 'mine-rock', width: COLS * CELL, height: ROWS * CELL, 'aria-hidden': 'true', style: { '--w': COLS * CELL, '--h': ROWS * CELL } });
         pen = canvas.getContext('2d');
         unpin = world().pin([0, 0], canvas, { under: 1 });
@@ -562,7 +617,7 @@ export function createMine({ ui, store, world, lobby }) {
         standing.clear();
         canvas = pen = unpin = darkEl = unDark = hud = kitEl = null;
     }
-    let hudTimer = setInterval(() => { if (here) { drawHud(); if (dateKey() !== day) look(); } }, 15000);
+    let hudTimer = setInterval(() => { if (here) { drawHud(); if (dateKey() !== day) look(); if (nightNow()) draw(); } }, 15000);
 
     return {
         /** The player is in the mine now (true) or not. */
@@ -601,7 +656,7 @@ export function createMine({ ui, store, world, lobby }) {
             } finally { closing = false; }
         },
         /** For the walk-through: the day's layout, and everybody's hits as drawn. */
-        get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool }; },
+        get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool, night, veins: [...veins].filter(glowing) }; },
         /** For the walk-through: a supply in hand (or null). */
         hold(kind) { tool = kind; drawKit(); },
     };

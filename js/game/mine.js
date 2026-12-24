@@ -8,9 +8,13 @@
 //   reach its hp. A cell can only be hit from the floor beside it that is reached from the way in (reachedFloor).
 // - A cell's finds go to whoever broke it and to whoever gave it at least T.mining.share of its hits; each rolls their
 //   own (rollFinds), and gets Mining XP for it. There is no lamp nor energy: dig as long as you like.
+// - At night a few plain rocks glow: crystal veins (veinsOf), picked from the day and the night alone. The hit that
+//   breaks one at night takes a crystal more (the server says whose hit that was: server/play.js mineDig); by day it is
+//   a plain rock. The layout itself is the same by night and by day.
 import { T } from '../data/tuning.js';
 import { MINE } from '../data/mine.js';
 import { hashSeed, makeRng } from './rng.js';
+import { nightLife, nightKey } from './night.js';
 
 const M = () => T.mining;
 export const [COLS, ROWS, CELL] = MINE.grid;
@@ -215,8 +219,9 @@ export function seenAt(lay, hits, i, reached = reachedFloor(lay, hits)) {
 // ------------------------------------------------------------------ the player's own: XP, finds
 // (`at`: when this player's last hits were counted: the server takes no more than a swing's pace since)
 // (`kit`: the supplies held, by kind; `orders`: the day's order board (js/game/minework.js boardOf); `filled`: orders
-// filled, `scrapped`: coins from the scrap cart, `smelted` and `put`: things made at the smelter, things put down in the mine)
-export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0 });
+// filled, `scrapped`: coins from the scrap cart, `smelted` and `put`: things made at the smelter, things put down in the mine;
+// `veins`: crystal veins broken at night)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0 });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
@@ -253,10 +258,11 @@ export const earns = (kind, n, broke) => broke || n >= Math.ceil(hpOf(kind) * M(
  * What one player finds in a cell: { cards: [id], coins, packs: { pack: n } }. Each player rolls their own, by their
  * save's seed, the day and the cell (so the same claim always gives the same).
  */
-export function rollFinds(seed, day, cell, kind) {
-    const rng = makeRng(hashSeed(seed, 'mine', day, cell));
+export const rollFinds = (seed, day, cell, kind) => rollLoot(makeRng(hashSeed(seed, 'mine', day, cell)), M().loot[kind]);
+/** A list of loot ([id, in how many of a hundred, how many]: T.mining.loot's) rolled: { cards: [id], coins, packs }. */
+function rollLoot(rng, list) {
     const out = { cards: [], coins: 0, packs: {} };
-    for (const [id, pct, n] of M().loot[kind] || []) {
+    for (const [id, pct, n] of list || []) {
         if (rng.next() * 100 >= pct) continue;
         if (id === 'coins') out.coins += n[0] + rng.int(n[1] - n[0] + 1);
         else if (id.startsWith('pack:')) out.packs[id.slice(5)] = (out.packs[id.slice(5)] || 0) + n;
@@ -264,6 +270,39 @@ export function rollFinds(seed, day, cell, kind) {
     }
     return out;
 }
+
+// ------------------------------------------------------------------ crystal veins at night
+/** The night whose veins glow in the mine at `now` (js/game/night.js nightKey: the day it began on), or null by day
+ *  (and when night life is switched off). */
+export const veinNight = (now) => (nightLife(now) ? nightKey(now) : null);
+const veinSets = new Map();
+/**
+ * A night's crystal veins in a day's mine (a Set of cells): T.mining.veins.count plain rocks (stone or hard rock, none
+ * beside another, none nearer the way in than `from`), the same for everyone, worked out from the day and the night
+ * alone (the layout's own rolls are not touched: by day the mine is as it always was). A day's mine has two nights in
+ * it (the one that began the evening before, after midnight UTC, and its own evening's): each its own veins.
+ */
+export function veinsOf(day, night) {
+    if (!day || !night) return new Set();
+    const key = `${day}/${night}`;
+    if (veinSets.has(key)) return veinSets.get(key);
+    const V = M().veins;
+    const { kinds } = mineLayout(day);
+    const rng = makeRng(hashSeed('mine-vein', day, night));
+    const out = new Set();
+    for (let tries = 0; out.size < V.count && tries < V.count * 60; tries++) {
+        const cx = 1 + rng.int(COLS - 2), cy = 1 + rng.int(ROWS - 2);
+        const i = at(cx, cy);
+        if ((kinds[i] !== 'stone' && kinds[i] !== 'hard') || depthOf(cx, cy) < V.from || out.has(i) || round8(i).some((j) => out.has(j))) continue;
+        out.add(i);
+    }
+    veinSets.set(key, out);
+    if (veinSets.size > 8) veinSets.delete(veinSets.keys().next().value);
+    return out;
+}
+/** What the hit that breaks a glowing vein takes besides the rock's finds: { cards: [id], coins, packs } (each player
+ *  their own, by their save's seed, the day and the cell, as rollFinds). */
+export const rollVein = (seed, day, cell) => rollLoot(makeRng(hashSeed(seed, 'mine-vein', day, cell)), M().veins.loot);
 
 /** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to 40, at most 60 of them. */
 export function cleanHits(list) {
@@ -300,6 +339,6 @@ export function cleanMining(m) {
     return {
         xp: whole(o.xp), at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
         got, cells: whole(o.cells), hits: whole(o.hits), found,
-        kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put),
+        kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put), veins: whole(o.veins),
     };
 }
