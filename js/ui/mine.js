@@ -138,7 +138,7 @@ export function createMine({ ui, store, world, lobby }) {
         for (const [i, what] of all) {
             if (what === 'rail' || standing.has(i)) continue;
             const [cx, cy] = cellXY(i);
-            const hgt = CELL;                                            // (they fit their own cell: nothing over the rock above)
+            const hgt = what === 'support' ? 26 : 22;                    // (the old, taller ones: the user liked them better, 2026-12-24)
             const el = h('span', { class: `mine-thing is-${what} ${pend.has(i) ? 'is-new' : ''}`.trim(), 'aria-hidden': 'true' }, pix(`assets/mine/put-${what}.png`, ''));
             standing.set(i, [what, world().pin([cx * CELL, (cy + 1) * CELL - hgt], el, { under: (cy + 1) * CELL - 2 })]);
         }
@@ -166,11 +166,10 @@ export function createMine({ ui, store, world, lobby }) {
         if (key === kitShown && kitEl.childElementCount) return;
         kitShown = key;
         kitEl.replaceChildren(...[
-            ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: KIT_NAMES[k], 'aria-pressed': String(tool === k),
+            ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: k === 'dynamite' ? `${KIT_NAMES[k]}: tap rock beside the floor` : `${KIT_NAMES[k]}: tap the dug floor`, 'aria-pressed': String(tool === k),
                 onClick: () => { tool = tool === k ? null : k; drawKit(); } },
             pix(`assets/mine/kit-${k}.png`, KIT_NAMES[k]), h('span', { class: 'mine-kit-n' }, num(Math.max(0, haveOf(k)))))) : [h('span', { class: 'mine-kit-none' }, 'Supplies: the tool shed outside')]),
-            tool ? h('span', { class: 'mine-kit-hint' }, tool === 'dynamite' ? 'Tap rock beside the floor to blast it' : `Tap the dug floor to put down ${tool === 'rail' ? 'rails' : `a ${KIT_NAMES[tool].toLowerCase()}`}`,
-                button('Done', () => { tool = null; drawKit(); }, { cls: 'mine-kit-done' })) : null].filter(Boolean));
+        ].filter(Boolean));       // (no words under it: the picked one is lifted and framed; a tap on it again puts it away)
     }
     function putAt(i) {
         if (haveOf(tool) <= 0) { ui.toast(`You have no more ${KIT_NAMES[tool]}. The tool shed makes them.`); return; }

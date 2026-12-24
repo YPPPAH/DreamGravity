@@ -5,8 +5,9 @@ Drawn to match the mine (mine.py, mineart.py): its timber (WOOD with sawn ends),
 gravel bed, sleepers and iron rails. The mine is seen from above at a slant, on a 16 px cell grid.
 
 - icons for the page's buttons, 24 x 24, clear round them: kit-support, kit-lantern, kit-rail, kit-dynamite;
-- put-support and put-lantern (16 x 16): stand on one cell and fit inside it (nothing over the rock above: the user,
-  2026-12-24), their feet on the picture's bottom row;
+- put-support (16 x 26) and put-lantern (16 x 22): stand on one cell, their feet on the picture's bottom row, in the
+  middle (x 8); the page draws them with their bottom row on the cell's bottom row, so they rise over the cell above
+  (a 16 x 16 try was liked less: the user, 2026-12-24);
 - track that lies flat on the floor, a 16 x 16 tile a cell, joining cell to cell: rail-h, rail-v, the four bends named by
   the two sides they leave through (rail-ne joins the top side to the right side), and rail-x where two lines cross.
   The rails run 3-4 and 11-12 px in from a side, the sleepers every 4 px, so any two tiles meet;
@@ -69,7 +70,7 @@ def brace(im, pts, c=WOOD, cl=WOOD_L):
         im.put(x, y - 1, cl)
 
 
-def support(w=16, h=16):
+def support(w=16, h=26):
     """A timber prop: two posts, a beam across them, braces in the corners; stone pads under the posts."""
     im = Img(w, h)
     top = 1
@@ -118,7 +119,7 @@ def lamp(im, cx, y0, big=False):
     return gy + gh + 1                                            # the bottom row
 
 
-def lantern_post(w=16, h=16):
+def lantern_post(w=16, h=22):
     """A short post with an arm, the lantern hanging from it; a stone at its foot."""
     im = Img(w, h)
     px_ = 5

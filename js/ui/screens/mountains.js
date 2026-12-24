@@ -220,7 +220,6 @@ export function geodesScreen(ui) {
             const card = r?.cards?.[0];
             if (card) {
                 geodeGot = { id: card.id, at: Date.now() };
-                ui.toast(r.gem ? `A gem: ${CARDS[card.id].name}!` : `It broke into ${CARDS[card.id].name}.`);
             }
             if (el.isConnected) draw(); else ui.refresh?.();         // (the window shown now is a newer one)
         };
@@ -229,7 +228,7 @@ export function geodesScreen(ui) {
             h('div', { class: 'smelt-go' },
                 h('b', { class: 'smelt-count geode-price' }, coins(price)),
                 button('Open', go, { cls: 'btn--go btn--big', disabled: !can })),
-            ...(have ? [] : [h('p', { class: 'plain geode-where' }, 'Geodes are dug up in the mine and shaken out of stones.')]));
+));
     }
     draw();
     return { el };

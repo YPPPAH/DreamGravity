@@ -52,13 +52,10 @@
 .mine-kit-btn:focus-visible { outline: 2px solid #ffd76b; outline-offset: 0; }
 .mine-kit-n { position: absolute; right: -6px; bottom: -7px; font-family: var(--pixel); font-size: 11px; color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
 .mine-kit-none { color: #b8aec8; padding: 0 4px; }
-.mine-kit-hint { display: flex; gap: 8px; align-items: center; color: #ffd76b; padding-left: 4px; }
-.mine-kit-done { padding: 4px 10px; min-height: 0; }
 @media (max-width: 640px) {
     .mine-kit { left: 64px; right: 8px; bottom: 8px; transform: none; max-width: none; padding: 0; gap: 4px; }
     .mine-kit-btn { width: 40px; height: 40px; }
     .mine-kit-btn > img { width: 28px; height: 28px; }
-    .mine-kit-hint { flex-basis: 100%; justify-content: center; font-size: 12px; padding: 0; }
 }
 
 /* the Mountains' stands (js/ui/screens/mountains.js) */
@@ -249,5 +246,4 @@
 .mtn-geodes .smelt-count { color: #eadcff; text-shadow: 2px 2px 0 #14121a; display: inline-flex; align-items: center; gap: 4px; }
 .mtn-geodes .smelt-go .btn--go { background: linear-gradient(#c89af0, #8a4fc8 60%, #6a3aa0); color: #fff; text-shadow: 1px 1px 0 #2a1450; box-shadow: inset 0 2px 0 #e6d0ff, inset 0 -3px 0 #3a1f66; }
 .mtn-geodes .smelt-go .btn--go:disabled { background: #3e3b46; color: #7a7684; text-shadow: none; box-shadow: none; }
-.geode-where { color: #d8cce8; text-align: center; margin-top: 12px; }
 @media (max-width: 560px) { .mtn-geodes .smelt-forge { grid-template-columns: auto auto minmax(0, 1fr); } }
