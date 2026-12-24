@@ -78,8 +78,8 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 /* XP got (js/ui/xpfloat.js): a "+N" with its star under what it is about, a row further down for each kept apart */
 .has-mxp { position: relative; }
 .mxp-float { left: 50%; top: calc(100% + 10px + var(--row, 0) * 34px); }
-.xps { right: auto; width: min(340px, calc(100% - 16px)); }
-.xps-row { grid-template-columns: 24px minmax(0, 1fr) 44px; }
+.purse.xps { right: auto; width: min(300px, calc(100% - 16px)); }
+.xps .xps-row { grid-template-columns: 24px minmax(0, 1fr) 30px; }
 .xps-what { all: unset; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'name lv' 'bar bar' 'n n'; gap: 3px 8px; align-items: baseline; min-width: 0; padding: 4px 0; }
 .xps-what:not(:disabled) { cursor: pointer; }
 .xps-what:not(:disabled):hover b { text-decoration: underline; }
@@ -110,6 +110,8 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
     box-shadow: inset 2px 2px 0 #0a0810, 0 2px 0 #0d0f1f; image-rendering: pixelated; }
 .pixbox:hover { border-color: #9a90c0; }
 .pixbox:checked { background: #2a2238 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0c040' d='M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat; border-color: var(--gold); }
+.pixbox:disabled { cursor: default; border-color: #4a4458; }
+.pixbox:disabled:checked { background-color: #1e1a28; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23a09ab4' d='M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z'/%3E%3C/svg%3E"); }
 .pixbox:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 /* money got: "+N" fading down under its currency (js/ui/purse.js) */
 .purse-float { position: absolute; z-index: 45; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 3px; pointer-events: none; white-space: nowrap;

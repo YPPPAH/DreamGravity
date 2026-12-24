@@ -166,7 +166,7 @@ function start(save, backend) {
     const store = createStore(save, backend);
     // the money in the top bar: the coins (in the casino the chips held instead; the coins again at its cashier), a ">"
     // before them that opens every currency, and those the player ticked there (js/ui/purse.js)
-    const purse = createPurse({ act: (op) => ui.act(op), level: () => levelBtn });
+    const purse = createPurse({ act: (op) => ui.act(op), level: () => xps.at('pxp') });
     // the boosts running, each with the time it has left (bottom right, over the world)
     const boostBox = h('div', { class: 'boosts', hidden: true, role: 'status', 'aria-label': 'Boosts running' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
@@ -962,9 +962,10 @@ function start(save, backend) {
         if (now_ > level) {
             const opened = unlockList().filter((u) => u.level > level && u.level <= now_).map((u) => unlockName(u.id));
             ui.toast(`Level ${now_}!${opened.length ? ` Now open: ${opened.join(', ')}.` : ''}`);
-            levelBtn.classList.remove('is-up');
-            void levelBtn.offsetWidth;                // (so that the flash plays again)
-            levelBtn.classList.add('is-up');
+            const box = xps.at('pxp');                // (the player's own box: the first, or its own when shown apart)
+            box.classList.remove('is-up');
+            void box.offsetWidth;                     // (so that the flash plays again)
+            box.classList.add('is-up');
         }
         level = now_;
     }

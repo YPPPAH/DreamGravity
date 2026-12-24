@@ -189,7 +189,7 @@ function clean(op) {
     if (!plain(out)) return null;
     if (out.type === 'setting' && !((out.key === 'speed' && (out.value === 1 || out.value === 2)) || (out.key === 'finds' && ['card', 'line', 'chat'].includes(out.value)) || (out.key === 'chat' && (out.value === 'one' || out.value === 'two')) || (out.key === 'aura' && (out.value === 'on' || out.value === 'off'))
         || (out.key === 'wallet' && typeof out.value === 'string' && out.value.length <= 40 && (out.value === '' || out.value.split(',').every((k) => ['dust', 'chips', 'event', 'packs'].includes(k))))
-        || (out.key === 'xps' && typeof out.value === 'string' && out.value.length <= 20 && (out.value === '' || out.value.split(',').every((k) => ['fish', 'mine'].includes(k)))))) return null;
+        || (out.key === 'xps' && typeof out.value === 'string' && out.value.length <= 20 && (out.value === '' || out.value.split(',').every((k) => ['pxp', 'fish', 'mine'].includes(k)))))) return null;
     return out;
 }
 
