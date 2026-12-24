@@ -175,7 +175,7 @@ function start(save, backend) {
     const levelBar = h('span', { class: 'lvl-fill' });
     const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl' }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
     // (a ">" before it opens every XP, as the coins' opens every currency: js/ui/xps.js; the player's own row, the sheet)
-    const xps = createXps({ act: (op) => ui.act(op), level: levelBtn, n: levelN, fill: levelBar, open: () => showLevel(ui) });
+    const xps = createXps({ act: (op) => ui.act(op), level: levelBtn, n: levelN, fill: levelBar, open: () => showLevel(ui), redraw: () => header() });
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     // in the Deep: a button straight out of the Cave (to the Outpost, at the Cave's mouth), no walk back up
@@ -568,7 +568,8 @@ function start(save, backend) {
         onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); }, onOpen: () => inbox.close() });
     /** This player found a treasure (fished up, or shaken out: js/ui/forage.js): a line in the chat. */
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
-    ui.chatFound = (cards, more) => chat.found(cards, more);
+    ui.chatFound = (cards, more, verb) => chat.found(cards, more, verb);
+    ui.xpComing = (k, n) => xps.coming(k, n);           // (XP the page knows is coming: js/ui/mine.js, a rock broken)
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save, now()).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby, looks });

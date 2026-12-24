@@ -11,10 +11,9 @@
 //   rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock beside the floor.
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
-import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, miningInfo, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
+import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS } from '../game/mine.js';
 import { hitTimes, litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
 import { h, pix, icon, num, duration, button } from './dom.js';
-import { mineXpFloat } from './xpfloat.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
 
@@ -379,6 +378,7 @@ export function createMine({ ui, store, world, lobby }) {
         const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs };
         popOut(cell, f);
         tell([f]);
+        ui.xpComing?.('mine', T.mining.xp[lay.kinds[cell]] || 0);   // (its Mining XP too: the server counts it with the next hits sent)
     }
     /** The finds jump out of the broken rock, one picture each, and fly to the character. */
     function popOut(cell, f) {
@@ -417,7 +417,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (coins) more.push(h('span', null, icon('coin', ''), ` ${num(coins)} coins`));
         for (const [pack, n] of Object.entries(packs)) more.push(h('b', null, `${n > 1 ? `${n} ` : ''}${T.packs[pack]?.name || pack}`));
         const cards = Object.entries(count).map(([id, n]) => ({ id, count: n }));
-        if (cards.length || more.length) ui.chatFound?.(cards, more);
+        if (cards.length || more.length) ui.chatFound?.(cards, more, 'dug up');
     }
     let sendNo = 0;                         // (sendings started: a look answered across one is not used)
     async function look() {
@@ -454,32 +454,11 @@ export function createMine({ ui, store, world, lobby }) {
     }
 
     // ---------------------------------------------------------------- what is round it: the light, the level
-    // (made once and kept, so the bar can fill and a "+N" stay under the level while more comes: as the top bar's level)
-    let hudLevel = null, hudBar = null, hudDay = null, hudXp = null, hudLv = null;
+    // (the Mining level and its XP are in the top bar: js/ui/xps.js; here only when the mine is made anew)
     function drawHud() {
         if (!hud) return;
-        const m = store.save.mining;
-        const info = miningInfo(m.xp);
         const next = new Date(`${day}T00:00:00Z`).getTime() + DAY_MS - now();
-        if (!hudLevel || !hud.contains(hudLevel)) {
-            hudLevel = h('span', { class: 'mine-hud-level' });
-            hudBar = h('i', { class: 'mine-xp-bar' });
-            hudDay = h('span', { class: 'mine-hud-day' });
-            hud.replaceChildren(hudLevel, h('span', { class: 'mine-hud-xp' }, hudBar), hudDay);
-        }
-        if (hudXp !== null && m.xp > hudXp) mineXpFloat(hudLevel, m.xp - hudXp);
-        if (hudLv !== null && info.level > hudLv) {                    // (a level up: the bar runs full, flashes, starts over)
-            hudBar.classList.remove('is-up');
-            void hudBar.offsetWidth;
-            hudBar.classList.add('is-up');
-        }
-        hudXp = m.xp;
-        hudLv = info.level;
-        hudLevel.firstChild?.remove();
-        hudLevel.prepend(`Mining ${info.level}`);
-        hudLevel.title = `${num(info.into)} / ${num(info.need)} XP`;
-        hudBar.style.setProperty('--f', info.max ? 1 : (info.into / info.need).toFixed(3));
-        hudDay.textContent = `New mine in ${duration(Math.max(0, next))}`;
+        hud.textContent = `New mine in ${duration(Math.max(0, next))}`;
     }
     // the dark, drawn at a quarter size (its light falls in steps of four pixels): every lamp cuts a ring of light out of it,
     // the hero's, every other player's, and the lanterns of the start cavern
@@ -551,7 +530,6 @@ export function createMine({ ui, store, world, lobby }) {
         for (const [, [, off]] of standing) off();
         standing.clear();
         canvas = pen = unpin = darkEl = unDark = hud = kitEl = null;
-        hudLevel = hudBar = hudDay = hudXp = hudLv = null;
     }
     let hudTimer = setInterval(() => { if (here) { drawHud(); if (dateKey() !== day) look(); } }, 15000);
 

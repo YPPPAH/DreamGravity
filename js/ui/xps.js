@@ -13,9 +13,9 @@ import { xpFloat } from './xpfloat.js';
 /** The XPs there are, the player's own first. */
 export const XPS = ['pxp', 'fish', 'mine'];
 const LOOK = {
-    pxp: { pic: 'pxp', name: 'Player', info: (s) => playerLevelInfo(s.player?.xp || 0), xp: (s) => s.player?.xp || 0, has: () => true },
-    fish: { pic: 'fxp', name: 'Fishing', info: (s) => masteryInfo(s.fishing?.xp || 0), xp: (s) => s.fishing?.xp || 0, has: (s) => (s.fishing?.xp || 0) > 0 || isOpen(s, 'lake') },
-    mine: { pic: 'mxp', name: 'Mining', info: (s) => miningInfo(s.mining?.xp || 0), xp: (s) => s.mining?.xp || 0,
+    pxp: { pic: 'pxp', name: 'Player', lv: playerLevelInfo, xp: (s) => s.player?.xp || 0, has: () => true },
+    fish: { pic: 'fxp', name: 'Fishing', lv: masteryInfo, xp: (s) => s.fishing?.xp || 0, has: (s) => (s.fishing?.xp || 0) > 0 || isOpen(s, 'lake') },
+    mine: { pic: 'mxp', name: 'Mining', lv: miningInfo, xp: (s) => s.mining?.xp || 0,
         has: (s) => featureOn('mountains') && ((s.mining?.xp || 0) > 0 || isOpen(s, 'mountains')) },
 };
 export const tickedXps = (save) => (typeof save.settings?.xps === 'string' ? save.settings.xps.split(',').filter((k) => XPS.includes(k)) : []);
@@ -25,7 +25,7 @@ const share = (i) => (i.max ? 100 : Math.floor((i.into * 100) / Math.max(1, i.ne
  * @param {{ act: (op: object) => any, level: HTMLElement, open: () => void }} opts  (`level`: the top bar's LV button;
  *   `open`: the player's level sheet)
  */
-export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
+export function createXps({ act, level, n: levelN, fill: levelFill, open, redraw = () => last && refresh(last) }) {
     const arrow = h('span', { class: 'purse-arrow', 'aria-hidden': 'true' });
     const star = icon('pxp', 'XP');
     level.prepend(arrow, star);
@@ -38,6 +38,12 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
     }));
     const box = h('div', { class: 'purse xps', role: 'dialog', 'aria-label': 'Your levels', hidden: true });
     let last = null, had = null;
+    // XP the page already knows is coming (a rock broken in the mine: the server counts it with the next hits sent),
+    // shown at once and not again when the save has it; given up after a while if the server never counts it
+    const ahead = Object.fromEntries(XPS.map((k) => [k, 0]));
+    const aheadOff = {};
+    const xpOf = (k, s) => LOOK[k].xp(s) + ahead[k];
+    const infoOf = (k, v) => (k === 'pxp' && v.player ? v.player : LOOK[k].lv(xpOf(k, v.save)));
     const close = () => { box.hidden = true; level.setAttribute('aria-expanded', 'false'); level.classList.remove('is-open'); };
     level.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -67,10 +73,10 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
         if (!last || box.hidden) return;
         const v = last, on = tickedXps(v.save);
         // (drawn again only when what it shows changed: the bar refreshes often, and rows made anew under a press eat its click)
-        const key = JSON.stringify([XPS.map((k) => LOOK[k].has(v.save) && LOOK[k].xp(v.save)), on, v.at]);
+        const key = JSON.stringify([XPS.map((k) => LOOK[k].has(v.save) && xpOf(k, v.save)), on, v.at]);
         if (key === drawn && box.childElementCount) return;
         drawn = key;
-        box.replaceChildren(...XPS.filter((k) => LOOK[k].has(v.save)).map((k) => row(LOOK[k].pic, LOOK[k].name, k === 'pxp' ? v.player : LOOK[k].info(v.save),
+        box.replaceChildren(...XPS.filter((k) => LOOK[k].has(v.save)).map((k) => row(LOOK[k].pic, LOOK[k].name, infoOf(k, v),
             k === v.at
                 ? h('input', { type: 'checkbox', class: 'pixbox', checked: true, disabled: true, title: 'Shown here', 'aria-label': `${LOOK[k].name}: shown here` })
                 : h('input', { type: 'checkbox', class: 'pixbox', checked: on.includes(k), title: 'Show in the bar', 'aria-label': `Show ${LOOK[k].name} in the bar`, onchange: (e) => {
@@ -86,7 +92,7 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
         // the box the ">" is on: the place's XP (its star, level, bar and colour); the player's own elsewhere
         const here = XPS.includes(v.here) && LOOK[v.here].has(v.save) ? v.here : 'pxp';
         last = { ...v, at: here };
-        const main = here === 'pxp' ? v.player : LOOK[here].info(v.save);
+        const main = infoOf(here, v);
         const name = here === 'pxp' ? 'Your level' : `${LOOK[here].name} level`;
         star.src = `assets/icon/${LOOK[here].pic}.png`;
         star.alt = here === 'pxp' ? 'XP' : `${LOOK[here].name} XP`;
@@ -94,14 +100,20 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
         levelFill.style.width = `${share(main)}%`;
         level.title = `${name}: ${main.max ? 'the highest' : `${num(main.into)} of ${num(main.need)} XP to level ${main.level + 1}`}. Every XP`;
         for (const k of XPS) if (k !== 'pxp') level.classList.toggle(`lvl--${k}`, here === k);
-        const now = Object.fromEntries(XPS.map((k) => [k, LOOK[k].xp(v.save)]));
-        const lvs = Object.fromEntries(XPS.map((k) => [k, LOOK[k].info(v.save).level]));
+        // (what the save got that was shown ahead already: taken off what is still to come, not floated again)
+        if (had && had.who === v.save.seed) for (const k of XPS) {
+            const got = LOOK[k].xp(v.save) - had.real[k];
+            if (got > 0 && ahead[k]) ahead[k] -= Math.min(got, ahead[k]);
+        }
+        const real = Object.fromEntries(XPS.map((k) => [k, LOOK[k].xp(v.save)]));
+        const now = Object.fromEntries(XPS.map((k) => [k, xpOf(k, v.save)]));
+        const lvs = Object.fromEntries(XPS.map((k) => [k, infoOf(k, v).level]));
         for (const k of XPS) {
             const x = extra[k];
             const show = on.includes(k) && LOOK[k].has(v.save) && k !== here;         // (the place's: in the first box)
             x.el.hidden = !show;
             if (show) {
-                const info = k === 'pxp' ? v.player : LOOK[k].info(v.save);
+                const info = infoOf(k, v);
                 x.n.textContent = String(info.level);
                 x.fill.style.width = `${share(info)}%`;
                 x.el.title = `${LOOK[k].name} level ${info.level}: ${num(info.into)} of ${num(info.need)} XP to level ${info.level + 1}`;
@@ -114,10 +126,18 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
             }
         }
         if (had && had.here !== here) flash(level);                    // (a new place: its XP comes in with a flash)
-        had = { ...now, lv: lvs, who: v.save.seed, here };
+        had = { ...now, real, lv: lvs, who: v.save.seed, here };
         draw();
     }
     /** Where an XP is in the bar: its own box when shown, else the first. */
     const at = (k) => (extra[k] && !extra[k].el.hidden ? extra[k].el : level);
-    return { box, extras: XPS.map((k) => extra[k].el), refresh, at };
+    /** XP the page knows is coming (`k`: 'mine'): shown now, the save's own count later taken as it. */
+    function coming(k, n) {
+        if (!(n > 0) || !XPS.includes(k) || !last) return;
+        ahead[k] += n;
+        clearTimeout(aheadOff[k]);
+        aheadOff[k] = setTimeout(() => { ahead[k] = 0; redraw(); }, 45000);
+        redraw();
+    }
+    return { box, extras: XPS.map((k) => extra[k].el), refresh, at, coming };
 }
