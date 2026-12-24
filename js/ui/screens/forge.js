@@ -1,18 +1,20 @@
 // The Forge, two tabs, in the work window's layout (js/ui/work.js: the smelter's). Craft: what goes in (the recipe's
 // materials, held/needed), the forge's fire and anvil (assets/forge, tools/art/forgework.py), the card it makes (a
-// press shows it full size), Craft; the recipes as small cards under it. Upgrade: the player's equipment (blessings are
+// press shows it full size), Craft; the recipes as small cards under it, only those whose materials have all been found
+// (and an event's while it is on: js/game/ops.js recipeListed). Upgrade: the player's equipment (blessings are
 // upgraded at the Magic shop: js/ui/magic.js, in openUpgrade's sheet); a press on one puts it in the window: the card,
 // its material and a Forge Charm to tap go in, the card at its next + comes out, its chance under the button.
-// (The rules: js/data/tuning.js.)
+// (The rules: js/data/tuning/forge.js, js/data/tuning.js.)
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { recipeState, upgradeMaterial } from '../../game/ops.js';
+import { recipeState, recipeListed, upgradeMaterial } from '../../game/ops.js';
 import { luckPts } from '../../game/luck.js';
 import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf, exactStatsOf, statKeys, gotCard, heldOf } from '../../game/cards.js';
 import { filteredGrid } from './cards.js';
 import { h, button, pix, num, icon, fill } from '../dom.js';
 import { workScreen, workSlot, workThing } from '../work.js';
 import { cardEl, designEl, pickCard } from '../card.js';
+import { now } from '../platform.js';
 
 function showMade(ui, cards) {
     const save = ui.store.save;
@@ -132,13 +134,16 @@ const craftSt = { pick: null, n: 1, just: null };
 const upSt = { pick: null, n: 1, just: null, uid: null, charm: false, fx: null };
 let upRedraw = null;                       // (the Upgrade window's, for the charm's tap)
 const drawn = { craft: '', up: '' };      // what each window showed of the save when it was last drawn (see onSync)
+/** The recipes the Craft tab lists for a save, in the tuning file's order. */
+const listed = (s) => Object.keys(T.recipes).filter((id) => recipeListed(s, id, now()));
 
 function craftWork(ui, tabs) {
     const makes = (id) => CARDS[T.recipes[id].makes];
     return workScreen(ui, {
         st: craftSt,
         cls: 'forge-work forge-craft',
-        ids: () => Object.keys(T.recipes),
+        ids: listed,
+        none: 'Find materials to see recipes.',
         ins: (s, id) => recipeState(s, id).needs.map((n) => {
             const slot = workSlot(n.have >= n.need, workThing(s, n.id, `${num(n.have)}/${num(n.need)}`));
             slot.dataset.card = n.id;
@@ -231,7 +236,7 @@ function upgradeWork(ui) {
 
 // what a window shows of the save, to draw it again only when that changed (a server answer comes often: cards swapped
 // for new ones each time blink)
-const craftLook = (s) => Object.keys(T.recipes).map((id) => recipeState(s, id).needs.map((n) => n.have).join()).join('|') + `|${s.coins}`;
+const craftLook = (s) => listed(s).map((id) => `${id}:${recipeState(s, id).needs.map((n) => n.have).join()}`).join('|') + `|${s.coins}`;
 function upLook(s) {
     const card = s.cards[upSt.uid];
     const cost = card && upgradeCost(card);

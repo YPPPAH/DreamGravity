@@ -5,7 +5,7 @@ import { lockPlate } from './locks.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { stageInfo, stageEnemies } from '../game/stages.js';
 import { T } from '../data/tuning.js';
-import { squadUnits, recipeState } from '../game/ops.js';
+import { squadUnits, recipeState, recipeListed } from '../game/ops.js';
 import { returnsAt } from '../game/expeditions.js';
 import { adventDay, adventWaiting } from '../game/advent.js';
 import { bookDue } from '../game/book.js';
@@ -129,7 +129,7 @@ const shut = (id) => ({ status: `Opens at level ${unlockLevel(id)}`, plate: lock
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const ITEMS = CARD_IDS.filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source);        // equipment, blessings and materials: the Library's second index (fish and treasures: the Fish log; materials found in the world: the Index)
 /** Whether the Forge can make something now. */
-const canCraft = (save) => isOpen(save, 'forge') && Object.keys(T.recipes).some((id) => recipeState(save, id).ok);
+const canCraft = (save) => isOpen(save, 'forge') && Object.keys(T.recipes).some((id) => recipeListed(save, id, now()) && recipeState(save, id).ok);
 const packsHeld = (save) => Object.values(save.packs).reduce((a, b) => a + b, 0);
 const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids.length}`;
 export const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;

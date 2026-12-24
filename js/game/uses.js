@@ -125,7 +125,7 @@ function walkUses() {
 
     // the Forge's recipes
     for (const r of Object.values(T.recipes)) for (const [id, n] of Object.entries(r.needs)) {
-        add(id, { at: 'forge', place: 'Forge', n, with: [...others(r.needs, id), ...(r.coins ? [{ coins: r.coins }] : [])], gives: [{ card: r.makes, n: 1 }] });
+        add(id, { at: 'forge', place: 'Forge', n, with: [...others(r.needs, id), ...(r.coins ? [{ coins: r.coins }] : [])], gives: [{ card: r.makes, n: 1 }], note: r.event ? `${T.event[r.event]?.name || r.event} only` : '' });
     }
     // an upgrade try takes a material of the item's element (any of them for one of every element: js/game/ops.js
     // upgradeMaterial): at the Forge and the anvil for equipment, at the Magic shop for blessings; a Forge Charm on top is a better chance
@@ -228,7 +228,7 @@ function walkDrops() {
     const F = T.fishing, G = T.forage, RV = F.river;
 
     // made: at the Forge, the jeweler, the drying shed
-    for (const r of Object.values(T.recipes)) add(r.makes, { at: 'forge', place: 'Forge', from: [...others(r.needs), ...(r.coins ? [{ coins: r.coins }] : [])] });
+    for (const r of Object.values(T.recipes)) add(r.makes, { at: 'forge', place: 'Forge', from: [...others(r.needs), ...(r.coins ? [{ coins: r.coins }] : [])], note: r.event ? `${T.event[r.event]?.name || r.event} only` : '' });
     for (const [cut, p] of Object.entries(T.jeweler.polish)) add(cut, { at: 'jeweler', place: 'Jeweler', from: [{ card: p.from, n: 1 }, { coins: p.coins }] });
     for (const [jewel, j] of Object.entries(T.jeweler.jewels)) add(jewel, { at: 'jeweler', place: 'Jeweler', from: [...others(j.needs), { coins: j.coins }] });
     for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.to, { at: 'shed', place: 'Drying shed', from: [{ card: wood, n: d.n }] });
@@ -358,7 +358,7 @@ function walkPacks() {
 
     // a new game; the Outpost's shop
     packsIn(T.start.packs, { at: 'start', place: 'A new game' });
-    for (const id of T.shop.packs) add(id, { at: 'shop', place: 'Outpost shop', from: [{ coins: T.packs[id].price }], note: T.shop.most?.[id] ? `${T.shop.most[id]} at most` : '' });
+    for (const id of T.shop.packs) add(id, { at: 'shop', place: 'Outpost shop', from: [{ coins: T.packs[id].price }], note: [T.shop.week?.[id] ? `${T.shop.week[id]} a week` : '', T.shop.from?.[id] ? `level ${T.shop.from[id]}+` : ''].filter(Boolean).join(', ') });
     // the Cave: a stage beaten the first time (a boss: more, and one more pack), the day's Daily Hunt
     tr.trail.forEach((p, i) => add(p, { at: 'cave', place: 'Cave stages', note: i === tr.trail.length - 1 ? `${i * tr.every + 1} on` : `${i * tr.every + 1} to ${(i + 1) * tr.every}` }));
     add(tr.bossExtra, { at: 'cave', place: 'Cave bosses', note: `every ${T.stage.areaSize}th stage` });
