@@ -29,6 +29,7 @@ import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
 import { giant } from './tuning/giant.js';
 import { luck, luckyPack } from './tuning/luck.js';
+import { playerTrack } from './tuning/level.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -273,6 +274,8 @@ export const T = {
         bossTimes: 2,
         daily: 1500,
         unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+        // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
+        track: playerTrack,
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

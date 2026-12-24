@@ -606,7 +606,9 @@ export function validate(save) {
     }
     if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');
     if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail('the progress is broken');
-    save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0 };
+    // (`paid`: the highest level whose track reward was given (T.player.track); none: not one yet, paid at the next move)
+    const paid = save.player?.paid;
+    save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0, ...(Number.isInteger(paid) && paid > 1 && paid <= 1000 ? { paid } : {}) };
     save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
     if (save.farm.stage < 1) save.farm.on = false;
     return save;

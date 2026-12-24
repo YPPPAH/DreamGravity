@@ -14,7 +14,7 @@ import { openCard, bookText } from './screens/cards.js';
 import { paidOf, paidInfo } from '../game/book.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf, cleanName } from '../game/profile.js';
-import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
+import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList, trackPaid } from '../game/player.js';
 import { createStore } from './store.js';
 import { createLobby, publicKey, seatTag } from './lobby.js';
 import { now, dateKey, loadCache, keepStorage, claimTab, shiftClock, syncClock, clockSynced, randomSeed, TEST } from './platform.js';
@@ -60,7 +60,7 @@ import { collectBack } from './screens/expeditions.js';
 import { WORLDMAP } from '../data/worldmap.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
-import { showLevel, unlockName } from './screens/level.js';
+import { showLevel, unlockName, trackUpText } from './screens/level.js';
 import { showLuck, luckUpText } from './screens/luck.js';
 import { luckLevelInfo, luckXp, luckPrize, luckOff } from '../game/luck.js';
 import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
@@ -1099,6 +1099,15 @@ function start(save, backend) {
         luckSeed = store.save.seed;
     }
     let luckSeed = store.save.seed;           // (a game started over is another: its level is not "reached")
+    // the rewards of player levels reached (T.player.track), said once when the save shows them paid: a level reached,
+    // or a save already past them when they came (paid all at once at its next move)
+    let trackWas = trackPaid(store.save), trackSeed = store.save.seed;
+    function tracked() {
+        const now_ = trackPaid(store.save);
+        if (now_ > trackWas && store.save.seed === trackSeed) { const t = trackUpText(trackWas, now_); if (t) ui.toast(t); }
+        trackWas = now_;
+        trackSeed = store.save.seed;
+    }
     function levelled() {
         const now_ = playerLevel(barSave());
         if (now_ > level) {
@@ -1196,6 +1205,7 @@ function start(save, backend) {
         dressed();
         levelled();
         luckLevelled();
+        tracked();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
         if (result?.earned?.length) ui.toast(`Earned: ${result.earned.map(clothName).join(', ')}. It is in your wardrobe.`);          // (js/game/rewards.js)
         if (result?.pets?.length) ui.toast(`A pet came to you: ${result.pets.map((id) => PETS[id].name).join(', ')}! It follows you, or call it at the pet shop.`);   // (js/game/pets.js)

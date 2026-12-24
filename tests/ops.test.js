@@ -316,6 +316,7 @@ test('the Daily Hunt gives the best pack the player\'s level allows, and on a bo
     const base = started();
     for (const uid of squadUids(base)) base.cards[uid].xp = totalXpFor(10);
     base.player.xp = playerXpFor(22);
+    base.player.paid = 22;                         // (the level track's packs paid already: T.player.track)
     const hunt = (day) => {
         const c = { now: NOW, dateKey: day };
         let save = op(base, { type: 'startBattle', mode: 'daily' }, c).save;

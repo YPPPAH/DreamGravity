@@ -340,6 +340,10 @@ button.unit { cursor: default; }
 .level-table tr.is-shut td { color: var(--soft); }
 .level-table tr.is-shut td.level-at { color: var(--soft); }
 .level-tick { color: #7fd85a; font-weight: 700; }
+.level-table[data-table="gives"] th:last-child { text-align: left; }
+.level-gifts { line-height: 26px; }
+.level-gift { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; white-space: nowrap; }
+.level-gift .level-pack { height: 24px; width: auto; image-rendering: pixelated; }
 .level-sheet .row { margin-top: 14px; }
 
 /* ---------------------------------------------------------------- a player's menu and profile (js/ui/profile.js) */

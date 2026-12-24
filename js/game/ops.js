@@ -33,7 +33,7 @@ import { PETS } from '../data/pets.js';
 import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { starPrice, starsOf, dustOf } from './magic.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
-import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
+import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel, earnTrack } from './player.js';
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
@@ -619,7 +619,8 @@ export function applyOp(save, op, ctx = {}) {
     const book = earnBook(s);                       // (the Index's rows and family pages made whole: js/game/book.js)
     // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
     earnLuck(save, s, op, result, ctx);
-    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(book.length ? { book } : {}) };
+    const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
+    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(book.length ? { book } : {}), ...(track.length ? { track } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 
