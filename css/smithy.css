@@ -116,3 +116,118 @@
 @media (max-width: 640px) { .jewel-wear .jewel-art { width: 40px; height: 30px; } .jewel-wear i { font-size: 12px; } }
 /* (a try that went up two: a longer word, in green) */
 .smith-card.is-win .smith-burst.is-two { font-size: 16px; color: #9dffb0; }
+
+/* ---- the blacksmith's three panels in the work layout (css/work.css; js/ui/smithy.js room): the room's own red-brown
+   brick behind (assets/smithy/work/wall.png, tools/art/smithwork.py), its name on a plank like the SMITHY sign, the
+   thing up close standing on the room's grey flagstones, the price and the button on the anvil's blue-grey iron with
+   gold rivets, the button in the shield's crimson and gold; the equipment on a rack below, the picked one in gold */
+.tailor.smith.smith-work { --work-pick: #ffd24a; --work-line: #14141c; --work-ink: #ffe6b0;
+    display: block; width: min(100% - 28px, 880px); max-height: calc(100% - 28px); padding: 0 12px 12px; box-sizing: border-box;
+    background: linear-gradient(rgba(14, 8, 8, .35), rgba(14, 8, 8, 0) 45%), url(../assets/smithy/work/wall.png) 0 0 / 44px 40px #4c302c;
+    image-rendering: pixelated; box-shadow: 0 0 0 2px #14141c, 0 0 0 5px #5f6070, 0 0 0 7px #14141c, 0 10px 0 7px rgba(0, 0, 0, .4); }
+/* (the pictures of the moments, fetched before they are first shown) */
+.smith-work::after { content: url(../assets/smithy/work/anvil-up.png) url(../assets/smithy/work/anvil-hit.png) url(../assets/smithy/work/grind-1.png)
+    url(../assets/smithy/work/grind-2.png) url(../assets/smithy/work/grind-3.png) url(../assets/smithy/work/grind-4.png)
+    url(../assets/smithy/work/forge-blow-1.png) url(../assets/smithy/work/forge-blow-2.png) url(../assets/smithy/work/forge-blow-3.png);
+    position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.smith-work .panel-x { position: relative; top: 6px; margin: 0 -4px 0 8px; background: #3a2416; color: #ffe6b0; box-shadow: 0 0 0 2px #14141c; }
+.smith-bar { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 -12px 10px; padding: 4px 12px;
+    background: repeating-linear-gradient(#d8b07a 0 2px, #b08050 2px 15px, #8a5f38 15px 18px); box-shadow: inset 0 -3px 0 #5a3820, inset 0 -5px 0 #14141c; }
+.smith-bar .tailor-face { height: 34px; box-shadow: 0 0 0 2px #3a2416; }
+.smith-bar .tailor-face .heropic { --s: 2; margin-top: -6px; }
+.smith-title { font: 700 18px var(--pixel); letter-spacing: .08em; color: #3a2416; text-shadow: 1px 1px 0 #ecca94; text-transform: uppercase; }
+.smith-work .work-row { margin-bottom: 12px;
+    background: linear-gradient(transparent calc(100% - 18px), #97949f calc(100% - 18px) calc(100% - 16px), #7c7a86 calc(100% - 16px) calc(100% - 5px), #4e4c58 calc(100% - 5px)),
+        repeating-linear-gradient(90deg, transparent 0 42px, #4e4c58 42px 44px) 0 100% / 100% 14px no-repeat; }
+.smith-work .work-row--none { padding-bottom: 22px; }
+.smith-work .work-arrow { border-left-color: #ffd24a; }
+.smith-work .card.card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.smith-work .work-in, .smith-work .work-out { grid-template-columns: repeat(var(--n, 1), max-content); justify-content: center; }
+.smith-work .work-need { position: relative; }
+/* the thing up close: its frames swapped (steps: hard cuts, no blur) */
+.smith-pic { width: clamp(170px, 22vw, 240px); }
+.smith-pic--anvil { background-image: url(../assets/smithy/work/anvil-1.png); animation: smith-anvil 1.6s steps(1) infinite; }
+@keyframes smith-anvil { 0% { background-image: url(../assets/smithy/work/anvil-1.png); } 50% { background-image: url(../assets/smithy/work/anvil-2.png); } }
+.smith-pic--anvil.is-hot { animation: smith-strike .42s steps(1) infinite; }
+@keyframes smith-strike { 0% { background-image: url(../assets/smithy/work/anvil-up.png); } 50% { background-image: url(../assets/smithy/work/anvil-hit.png); } }
+.smith-pic--grind { background-image: url(../assets/smithy/work/grind-0.png); }
+.smith-pic--grind.is-hot { animation: smith-spin .24s steps(1) infinite; }
+@keyframes smith-spin { 0% { background-image: url(../assets/smithy/work/grind-1.png); } 25% { background-image: url(../assets/smithy/work/grind-2.png); }
+    50% { background-image: url(../assets/smithy/work/grind-3.png); } 75% { background-image: url(../assets/smithy/work/grind-4.png); } }
+.smith-pic--furnace { background-image: url(../assets/smithy/work/forge-1.png); animation: smith-fire .45s steps(1) infinite; }
+@keyframes smith-fire { 0% { background-image: url(../assets/smithy/work/forge-1.png); } 33% { background-image: url(../assets/smithy/work/forge-2.png); } 66% { background-image: url(../assets/smithy/work/forge-3.png); } }
+.smith-pic--furnace.is-hot { animation: smith-roar .3s steps(1) infinite; }
+@keyframes smith-roar { 0% { background-image: url(../assets/smithy/work/forge-blow-1.png); } 33% { background-image: url(../assets/smithy/work/forge-blow-2.png); } 66% { background-image: url(../assets/smithy/work/forge-blow-3.png); } }
+/* a material wanted and none held: a card's place, empty, saying which */
+.smith-want { display: grid; place-items: center; width: 112px; aspect-ratio: 5 / 7; padding: 8px; box-sizing: border-box; text-align: center;
+    font: 700 13px/1.3 var(--read); color: #ff8a7a; background: rgba(14, 8, 8, .5); box-shadow: inset 0 0 0 2px #5a3a34, 0 0 0 2px #14141c; }
+/* the Forge Charm: a card among what goes in, grey until tapped, then lifted in gold */
+.smith-work .smith-charm { all: unset; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; opacity: .55; box-shadow: none; }
+.smith-work .smith-charm.is-on { opacity: 1; filter: drop-shadow(2px 0 0 #ffd24a) drop-shadow(-2px 0 0 #ffd24a) drop-shadow(0 2px 0 #ffd24a) drop-shadow(0 -2px 0 #ffd24a); }
+.smith-work .smith-charm:disabled { cursor: default; opacity: .35; }
+.smith-work .smith-charm:focus-visible { outline: 2px solid #ffd24a; }
+.smith-work .smith-charm i { margin-top: 4px; font: 700 12px var(--pixel); font-style: normal; color: #ffe6b0; text-shadow: 1px 1px 0 #14141c; }
+.smith-work .smith-charm.is-on i { color: #ffd24a; }
+.smith-work .smith-charm .card { pointer-events: none; }
+/* out: the burst over the card, a miss shaken and dimmed */
+.smith-work .smith-burst { top: 38%; font-family: var(--pixel); text-shadow: 2px 2px 0 #14141c; }
+.smith-work .work-out.is-missed .card { opacity: .6; }
+/* the stats under the ground card */
+.smith-work .smith-stats { margin: 6px 0 0; font: 700 13px/1.4 var(--read); color: #ffe6b0; text-shadow: 1px 1px 0 #14141c; }
+.smith-work .smith-stats li { gap: 6px; justify-content: space-between; }
+.smith-work .smith-stats li > span:first-child { min-width: 0; }
+.smith-work .smith-was { color: #c8b8a8; }
+/* the plate: blue-grey iron, gold rivets; the price, the chance, the button */
+.smith-work .work-go { padding: 0 4px; border: 12px solid transparent; border-image: url(../assets/smithy/work/plate.png) 6 fill / 12px; background: none; box-shadow: none; }
+.smith-work .smith-coins { font: 700 18px var(--pixel); color: #ffe6b0; text-shadow: 2px 2px 0 #14141c; }
+.smith-work .smith-coins.is-short { color: #ff8a7a; }
+.smith-work .smith-coins img { width: 18px; height: 18px; }
+.smith-work .smith-chance, .smith-work .smith-guard { margin: 0 !important; font: 700 16px var(--read); color: #b4ff8a; text-shadow: 2px 2px 0 #14141c; }
+.smith-work .smith-guard { color: #ffe6b0; font-size: 14px; }
+.smith-work .work-go .btn--go { background: linear-gradient(#c84a3a, #a8322a 60%, #7a1e1a); color: #ffe07a; text-shadow: 1px 1px 0 #3a0c0a;
+    box-shadow: inset 0 2px 0 #e87a5a, inset 0 -3px 0 #4a1010, 0 0 0 2px #14141c; }
+.smith-work .work-go .btn--go:disabled { background: #4e4c58; color: #8a8694; text-shadow: none; box-shadow: inset 0 -3px 0 #33343f, 0 0 0 2px #14141c; }
+.smith-work .smith-heat .btn--go { background: linear-gradient(#c84a3a, #a8322a 60%, #7a1e1a); color: #ffe07a; text-shadow: 1px 1px 0 #3a0c0a;
+    box-shadow: inset 0 2px 0 #e87a5a, inset 0 -3px 0 #4a1010, 0 0 0 2px #14141c; }
+.smith-ground { display: grid; justify-items: center; }
+.smith-gone { margin: -4px 0 0 !important; text-align: center; font: 600 13px var(--read); color: #c8b8a8; }
+.smelt-work { display: inline-flex; align-items: center; gap: 8px; font: 700 14px var(--pixel); color: #ffe6b0; text-shadow: 2px 2px 0 #14141c; }
+/* the rack: one row of the equipment, sliding sideways */
+.smith-work .work-picks { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; margin-top: 12px; padding: 12px 8px 8px;
+    background: linear-gradient(#9aa0b4, #5f6070 3px, #33343f) 0 0 / 100% 6px no-repeat, rgba(14, 8, 8, .5); scrollbar-color: #9aa0b4 #24252e; }
+.smith-work .work-pick:first-child { margin-left: auto; }
+.smith-work .work-pick:last-child { margin-right: auto; }
+.smith-work .work-pick { flex: none; }
+.smith-work .work-pick .card.card--tile { --u: 1.5px; --f-big: 11px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.smith-work .work-pick:disabled { cursor: default; }
+/* what smelting may give, beside the forge: how many, then a tier a line in its colour */
+.smelt-may { display: grid; gap: 6px; justify-items: center; }
+.smith-work .smelt-odds { margin: 0; }
+.smith-work .smelt-odds li { grid-template-columns: 40px auto; gap: 6px; font: 700 14px var(--read); }
+.smith-work .smelt-odds li[data-tier="junk"] b { color: #ffe6b0; }
+.smith-work .smelt-odds li[data-tier="uncommon"] b { color: #7ad0ff; }
+.smith-work .smelt-odds li[data-tier="rare"] b { color: #c89aff; }
+.smith-work .smelt-odds li[data-tier="epic"] b { color: #ffb45a; }
+.smith-work .smelt-ids { padding: 0; }
+.smith-work .smelt-ids img { width: 28px; height: 28px; }
+.smelt-gone .card { opacity: .4; filter: grayscale(.6); }
+/* the heat game, under the forge */
+.smith-heat { display: grid; gap: 6px; width: min(100%, 520px); margin: 0 auto; }
+.smith-game { font: 700 16px var(--pixel); color: #ffd24a; text-align: center; text-shadow: 2px 2px 0 #14141c; }
+.smith-heat .smith-step { margin: 0 !important; text-align: center; color: #ffe6b0; }
+.smith-work .smith-none { color: #ffe6b0; text-align: center; }
+@media (max-width: 640px) {
+    .tailor.smith.smith-work { bottom: 122px; max-height: calc(100% - 292px); min-height: 0; padding: 0 8px 8px; }   /* (under the buttons at the right) */
+    .smith-bar { margin: 0 -8px 8px; min-height: 38px; }
+    .smith-title { font-size: 15px; }
+    .smith-work .card.card--tile { --u: 1.5px; --f-big: 10px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; }
+    .smith-work .work-pick .card.card--tile { --u: 1px; }
+    .smith-work .work-row { row-gap: 10px; }
+    .smith-pic { width: 140px; }
+    .smith-want { width: 84px; font-size: 11px; }
+    .smith-work .smelt-odds li { grid-template-columns: 34px auto; padding-left: 0; }
+    .smith-work .smelt-ids { grid-column: auto; padding-left: 0; }
+    .smith-work .smelt-ids img { width: 22px; height: 22px; }
+    .smith-work .work-go { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .smith-pic, .smith-pic.is-hot { animation: none !important; } }
