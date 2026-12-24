@@ -38,7 +38,7 @@ export function adventScreen(ui) {
         const face = [pix(`assets/plaza/gift-${paper}${isOpen ? '-open' : ''}.png`, '', 'door-gift'), pack ? packImg(pack) : null, h('b', null, String(day))];
         const label = { open: `Day ${day}: opened, ${pack ? packName(pack) : ''}`, ready: `Day ${day}: open it`, shut: `Day ${day}: not yet` }[state];
         doors.push(state === 'ready'
-            ? h('button', { type: 'button', class: `door door--ready ${day === today.day ? 'door--today' : ''}`.trim(), data: { day }, 'aria-label': label, onClick: () => open(day) }, face)
+            ? h('button', { type: 'button', class: `door door--ready ${day === today.day && !today.after ? 'door--today' : ''}`.trim(), data: { day }, 'aria-label': label, onClick: () => open(day) }, face)
             : h('span', { class: `door door--${state}`, data: { day }, role: 'img', 'aria-label': label }, face));
     }
     return { el: h('section', { class: 'screen advent' }, h('div', { class: 'doors' }, doors)) };

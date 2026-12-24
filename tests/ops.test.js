@@ -745,8 +745,11 @@ test('the advent calendar: a door for each day up to today, a pack behind it by 
     assert.equal(Object.values(T.advent.packs).reduce((a, b) => a + b, 0), 100, 'the chances are parts of a hundred');
     assert.deepEqual(adventOdds(), Object.entries(T.advent.packs));
     assert.deepEqual(adventDay('2026-12-04'), { year: 2026, day: 4 });
-    assert.deepEqual([adventDay('2026-12-25'), adventDay('2026-11-30'), adventDay(undefined)], [null, null, null]);
+    // after the last door, missed doors stay open while the season lasts, into the new year (the year before's calendar)
+    assert.deepEqual([adventDay('2026-12-25'), adventDay('2027-01-18')], [{ year: 2026, day: 24, after: true }, { year: 2026, day: 24, after: true }]);
+    assert.deepEqual([adventDay('2027-01-19'), adventDay('2026-11-30'), adventDay(undefined)], [null, null, null]);
     const base = started();
+    base.player.xp = playerXpFor(10);                                             // (the calendar opens at level 10)
     const on = (day) => ({ now: NOW, dateKey: day });
     assert.deepEqual(adventWaiting(base, '2026-12-04'), [1, 2, 3, 4], 'the days before today can be opened too');
     const a = op(base, { type: 'openAdvent' }, on('2026-12-04'));                 // no day named: today's
@@ -765,7 +768,12 @@ test('the advent calendar: a door for each day up to today, a pack behind it by 
     let all = b.save;
     for (const day of adventWaiting(b.save, '2026-12-24')) all = op(all, { type: 'openAdvent', day }, on('2026-12-24')).save;
     assert.deepEqual([all.advent.days.length, adventWaiting(all, '2026-12-24')], [24, []]);
-    assert.throws(() => op(b.save, { type: 'openAdvent' }, on('2026-12-25')), /not open/);
+    const late = op(b.save, { type: 'openAdvent', day: 3 }, on('2027-01-10'));      // (a missed door in January: its own pack)
+    assert.deepEqual(late.result, { pack: adventPack(base.seed, '2026-12-03'), day: 3 });
+    assert.deepEqual(late.save.advent.days, [2, 3, 4]);
+    assert.throws(() => op(b.save, { type: 'openAdvent' }, on('2027-01-19')), /not open/);
+    const young = structuredClone(b.save); young.player.xp = 0;
+    assert.throws(() => op(young, { type: 'openAdvent', day: 1 }, on('2026-12-06')), /level 10/);
     const next = op(b.save, { type: 'openAdvent' }, on('2027-12-01'));
     assert.deepEqual(next.save.advent, { year: 2027, days: [1], got: { 1: next.result.pack } }, 'a new year, a new calendar');
     // each pack as often as the calendar says

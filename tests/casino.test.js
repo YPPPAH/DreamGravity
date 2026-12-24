@@ -248,7 +248,7 @@ test('roulette as it is played: 37 pockets, every bet pays 36 over how many numb
 test('Twenty-One: the dealer\'s second card is drawn when they play, never kept where the page sees it', () => {
     // 10 and 7 against the dealer's 9: on the table, the dealer's other card nowhere
     let r = run(player({ chips: 100 }), { type: 'casinoDeal', bet: 20 }, [card(R(10)), card(R(7)), card(R(9)), card(R(1))]);
-    assert.deepEqual(r.save.casino.bj, { bet: 20, me: [R(10), R(7)], up: R(9) });
+    assert.deepEqual(r.save.casino.bj, { bet: 20, me: [R(10), R(7)], up: R(9), d: '2027-01-15' }, 'the day it was dealt: what it pays counts on that day');
     assert.equal(r.save.casino.chips, 80);
     assert.throws(() => run(r.save, { type: 'casinoDeal', bet: 5 }, [0.1, 0.1, 0.1, 0.1]), /Finish the hand/);
     // stand on 17: the dealer turns a 10 (19) and stands: lost
@@ -276,7 +276,7 @@ test('Twenty-One: the dealer\'s second card is drawn when they play, never kept 
 
 test('high or low: each right guess pays its chance less the house\'s share; the same rank loses; take after a right guess', () => {
     let r = run(player({ chips: 100 }), { type: 'casinoHiLo', bet: 20 }, [card(R(3))]);
-    assert.deepEqual(r.save.casino.hl, { bet: 20, card: R(3), pot: 20, n: 0 });
+    assert.deepEqual(r.save.casino.hl, { bet: 20, card: R(3), pot: 20, n: 0, d: '2027-01-15' });
     assert.throws(() => run(r.save, { type: 'casinoHiLo', take: true }, []), /nothing to take/);
     // higher than a 3: 10 ranks of 13 win, the pot x 0.95 x 13/10 = 24
     let g = run(r.save, { type: 'casinoHiLo', guess: 'hi' }, [card(R(9))]);

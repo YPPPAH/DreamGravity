@@ -518,14 +518,14 @@ function stake(s, bet, range) {
 /** The end of a hand of Twenty-One: the dealer plays it out with `luck`, and the player is paid. */
 function twentyOneEnd(s, ctx, luck) {
     const c = s.casino;
-    const { bet, me, up } = c.bj;
+    const { bet, me, up, d } = c.bj;
     const dealer = dealerHand(up, luck);
     const mine = handTotal(me);
     const theirs = handTotal(dealer);
     const win = theirs > 21 || mine > theirs ? payOf(bet, T.casino.twentyOne.win) : mine === theirs ? bet : 0;
     c.chips += win;
     c.bj = null;
-    casinoPaid(s, ctx.dateKey, 'twentyone', bet, win);
+    casinoPaid(s, ctx.dateKey, 'twentyone', bet, win, d || ctx.dateKey);       // (on the day it was dealt: its bet is there)
     return { me, dealer, win, done: true };
 }
 
@@ -618,13 +618,14 @@ function run(s, op, ctx) {
         case 'openAdvent': {
             const today = adventDay(ctx.dateKey);
             if (!today) throw new Error('The advent calendar is not open today.');
+            if (!isOpen(s, 'advent')) throw new Error(`The advent calendar opens at level ${unlockLevel('advent')}.`);
             // (a door that was missed can still be opened on a later day; one of a day to come cannot)
             const day = op.day ?? today.day;
             if (!Number.isInteger(day) || day < 1 || day > T.advent.days) throw new Error('The calendar has no such door.');
             if (day > today.day) throw new Error('That door cannot be opened yet.');
             const opened = adventOpened(s, today.year);
             if (opened.includes(day)) throw new Error('You have opened that door.');
-            const pack = adventPack(s.seed, adventDate(ctx.dateKey, day));
+            const pack = adventPack(s.seed, adventDate(today.year, day));
             const got = s.advent.year === today.year ? s.advent.got : {};
             s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
             s.packs[pack] = (s.packs[pack] || 0) + 1;
@@ -1535,13 +1536,14 @@ function run(s, op, ctx) {
             for (const id of items) {
                 if (kindOf(id) === 'hat') { s.hat = id; continue; }
                 const { name, look } = profileOf(s);
-                s.profile = { name, look: writeLook({ ...readLook(look), [kindOf(id)]: id }) };
+                s.profile = { name, look: writeLook({ ...readLook(look), [kindOf(id)]: id }), ...(s.profile?.fixed ? { fixed: true } : {}) };   // (a chosen name stays chosen)
             }
             return { items, price };
         }
         // A look kept at the clothes shop's mirror (js/ui/screens/wardrobe.js), to put on at once: in one of the player's
         // places for outfits (T.clothes.outfits: `free` of them, the others bought), of what is theirs to wear.
         case 'outfitSave': {
+            if (!isOpen(s, 'clothes')) throw new Error(`The clothes shop opens at level ${unlockLevel('clothes')}.`);
             const slots = s.outfitSlots;
             if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= slots) throw new Error('There is no such outfit.');
             if (!isLook(op.look)) throw new Error('There is no such look.');
@@ -1556,6 +1558,7 @@ function run(s, op, ctx) {
             return { slot: op.slot };
         }
         case 'outfitBuy': {
+            if (!isOpen(s, 'clothes')) throw new Error(`The clothes shop opens at level ${unlockLevel('clothes')}.`);
             const { most, price } = T.clothes.outfits;
             if (s.outfitSlots >= most) throw new Error(`${most} outfits are the most there can be.`);
             if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
@@ -2175,7 +2178,7 @@ function run(s, op, ctx) {
                 casinoPaid(s, ctx.dateKey, 'twentyone', op.bet, win);
                 return { me, dealer, win, natural: true, done: true };
             }
-            c.bj = { bet: op.bet, me, up: u };
+            c.bj = { bet: op.bet, me, up: u, d: ctx.dateKey };
             return { me, up: u, done: false };
         }
         case 'casinoHit': {
@@ -2187,7 +2190,7 @@ function run(s, op, ctx) {
             const total = handTotal(c.bj.me);
             if (total > 21) {
                 const out = { me: c.bj.me, bust: true, win: 0, done: true };
-                casinoPaid(s, ctx.dateKey, 'twentyone', c.bj.bet, 0);
+                casinoPaid(s, ctx.dateKey, 'twentyone', c.bj.bet, 0, c.bj.d || ctx.dateKey);
                 c.bj = null;
                 return out;
             }
@@ -2210,7 +2213,7 @@ function run(s, op, ctx) {
                 if (!c.hl || c.hl.n < 1) throw new Error('There is nothing to take yet.');
                 const pot = c.hl.pot;
                 c.chips += pot;
-                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, pot);
+                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, pot, c.hl.d || ctx.dateKey);
                 c.hl = null;
                 return { took: pot };
             }
@@ -2219,7 +2222,7 @@ function run(s, op, ctx) {
                 stake(s, op.bet, H.bet);
                 casinoStaked(s, ctx.dateKey, op.bet);
                 const [x] = luckFor(op, 1);
-                c.hl = { bet: op.bet, card: cardOf(x), pot: op.bet, n: 0 };
+                c.hl = { bet: op.bet, card: cardOf(x), pot: op.bet, n: 0, d: ctx.dateKey };
                 return { card: c.hl.card };
             }
             if (!c.hl) throw new Error('Turn a card up first.');
@@ -2231,7 +2234,7 @@ function run(s, op, ctx) {
             const right = op.guess === 'hi' ? rankOf(next) > rank : rankOf(next) < rank;
             if (!right) {
                 const lost = c.hl.pot;
-                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, 0);
+                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, 0, c.hl.d || ctx.dateKey);
                 c.hl = null;
                 return { card: next, right: false, lost };
             }
@@ -2239,7 +2242,7 @@ function run(s, op, ctx) {
             const n = c.hl.n + 1;
             if (n >= H.most) {
                 c.chips += pot;
-                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, pot);
+                casinoPaid(s, ctx.dateKey, 'hilo', c.hl.bet, pot, c.hl.d || ctx.dateKey);
                 c.hl = null;
                 return { card: next, right: true, pot, took: pot };
             }
