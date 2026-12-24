@@ -918,6 +918,14 @@ test('the Forge: one of each material makes an Elemental Totem, which fits every
     assert.deepEqual(junk.slice(0, 3).map((id) => s.stacks[id]), [1, 1, 1], 'a refused recipe uses nothing up');
     s = give(s, 'feather', 2, {});
     s = give(s, 'feather', 7, {});                       // a second feather, found later
+    // it costs coins too (T.recipes.totem.coins): without them it is refused, and nothing is used up
+    const price = T.recipes.totem.coins;
+    assert.ok(price > 0);
+    s.coins = price - 1;
+    assert.deepEqual([recipeState(s, 'totem').ok, recipeState(s, 'totem').coins], [false, price]);
+    assert.throws(() => op(s, { type: 'craft', recipe: 'totem' }), new RegExp(`You need 1 more coins`));
+    assert.deepEqual(junk.map((id) => s.stacks[id]), [1, 1, 1, 2], 'a recipe refused for coins uses nothing up');
+    s.coins = price + 10;
     assert.equal(recipeState(s, 'totem').ok, true);
     assert.deepEqual(mintPlan(s, { type: 'craft', recipe: 'totem' }), ['elemental_totem']);
     const out = op(s, { type: 'craft', recipe: 'totem', serials: [41] });
@@ -925,7 +933,7 @@ test('the Forge: one of each material makes an Elemental Totem, which fits every
     assert.ok(made && out.result.cards[0].uid === 'elemental_totem#41' && out.result.cards[0].isNew);
     assert.deepEqual(out.save.stacks, { feather: 1 }, 'one of each is used up; a spare stays');
     assert.deepEqual(out.result.used.map((u) => `${u.id}x${u.n}`).sort(), ['charcoalx1', 'driftwoodx1', 'featherx1', 'pebblex1']);
-    assert.deepEqual([out.save.counters.craft, out.save.index.elemental_totem.n], [1, 1]);
+    assert.deepEqual([out.save.counters.craft, out.save.index.elemental_totem.n, out.save.coins], [1, 1, 10], 'and its coins are paid');
     assert.deepEqual(Object.keys(made.q).sort(), ['damage', 'health'], 'it rolls like any equipment');
     assert.deepEqual(op(s, { type: 'craft', recipe: 'totem', serials: [41] }).save, out.save, 'the same save makes the same card');
     assert.throws(() => op(out.save, { type: 'craft', recipe: 'totem' }), /You need a Charcoal/);

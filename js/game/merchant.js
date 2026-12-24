@@ -213,12 +213,12 @@ export function cardsToGive(save, offer, chosen = null, times = 1) {
     return out;
 }
 
-/** The card id an offer gives (its `card`, or for `mat` one of that tier from the save's seed and how many it traded), or null. `k`: the k-th of several trades made at once (0 the first). */
-export function cardGot(save, offer, k = 0) {
+/** The card id an offer gives (its `card`, or for `mat` one of that tier from `seed` (the move's dice: diceSeed in ops.js) and how many it traded), or null. `k`: the k-th of several trades made at once (0 the first). */
+export function cardGot(save, offer, k = 0, seed = save.seed) {
     if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
     if (offer.get.mat) {
         const pool = MATS_OF[offer.get.mat];
-        return pool.length ? pool[makeRng(hashSeed(save.seed, 'merchant-mat', (save.counters.merchant || 0) + k)).int(pool.length)] : null;
+        return pool.length ? pool[makeRng(hashSeed(seed, 'merchant-mat', (save.counters.merchant || 0) + k)).int(pool.length)] : null;
     }
     return null;
 }

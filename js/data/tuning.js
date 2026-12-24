@@ -65,9 +65,12 @@ export const T = {
     market,
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
     // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
-    // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
+    // comes of it (its stats roll like any card's), `coins` what it costs on top (none: nothing). The cards used up
+    // are the oldest the player has.
     recipes: {
-        totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
+        // (500 coins: a rare equipment that the furnace turns into 1-4 materials worth about 193 each at the Market,
+        // from four junk materials worth 80: about break-even at 2 hits of the heat game, a gain at 3)
+        totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 }, coins: 500 },
         // the winter event's: Candy Canes come from its shop
         stag: { makes: 'frost_stag', needs: { candy_cane: 16 } },
         golem: { makes: 'ginger_golem', needs: { candy_cane: 8 } },

@@ -145,7 +145,11 @@ function craftWork(ui, tabs) {
         card: (s, id) => designEl(makes(id), { onClick: () => showDesign(ui, makes(id)) }),
         pickCard: (s, id) => { const el = designEl(makes(id)); el.dataset.recipe = id; return el; },
         work: (s, id, hot) => forgePic(hot),
-        verb: () => 'Craft',
+        // (a recipe that costs coins: its price on the button, as the Upgrade tab's)
+        verb: (s, id) => {
+            const coins = recipeState(s, id).coins;
+            return coins ? [h('span', { class: `forge-price${s.coins >= coins ? '' : ' is-short'}` }, icon('coin', 'Coins'), ` ${num(coins)}`), ' Craft'] : 'Craft';
+        },
         go: async (id) => {
             const out = await ui.ask({ type: 'craft', recipe: id });
             if (out) { await wait(650); showMade(ui, out.cards); }
@@ -224,7 +228,7 @@ function upgradeWork(ui) {
 
 // what a window shows of the save, to draw it again only when that changed (a server answer comes often: cards swapped
 // for new ones each time blink)
-const craftLook = (s) => Object.keys(T.recipes).map((id) => recipeState(s, id).needs.map((n) => n.have).join()).join('|');
+const craftLook = (s) => Object.keys(T.recipes).map((id) => recipeState(s, id).needs.map((n) => n.have).join()).join('|') + `|${s.coins}`;
 function upLook(s) {
     const card = s.cards[upSt.uid];
     const cost = card && upgradeCost(card);

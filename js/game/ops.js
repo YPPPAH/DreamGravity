@@ -231,12 +231,13 @@ function farmRun(s, span = [0, 0]) {
     return out;
 }
 
-/** How a recipe of the Forge stands: what it needs, how many of each the player holds, and whether it can be made. */
+/** How a recipe of the Forge stands: what it needs, how many of each the player holds, its coins (0: none), and whether it can be made. */
 export function recipeState(save, recipeId) {
     const recipe = T.recipes[recipeId];
     const held = Object.values(save.cards).filter((c) => !c.lock);           // (a locked card is kept)
     const needs = Object.entries(recipe.needs).map(([id, need]) => ({ id, need, have: isStack(id) ? heldOf(save, id) : held.filter((c) => c.id === id).length }));
-    return { makes: recipe.makes, needs, ok: needs.every((n) => n.have >= n.need) };
+    const coins = recipe.coins || 0;
+    return { makes: recipe.makes, needs, coins, ok: needs.every((n) => n.have >= n.need) && (save.coins || 0) >= coins };
 }
 
 /**
@@ -260,7 +261,7 @@ function countsOf(save, op, now) {
         const e = save.expeditions.find((x) => x.no === op.no);
         if (!e) return [];
         const held = e.cards.filter((uid) => save.cards[uid]).map((uid) => save.cards[uid]);
-        return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
+        return lootCounts({ seed: diceSeed(save, op), no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
     }
     if (op.type === 'forestFight') {
         const wild = wildAt(op.spot, op.gen);
@@ -295,7 +296,7 @@ function countsOf(save, op, now) {
         const offer = merchantOffer(save, op, now);
         // (one for each time it is made; a number of times that cannot be is refused when the move is made)
         const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
-        return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k)).filter(Boolean).map((id) => countOf(id)) : [];
+        return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k, diceSeed(save, op))).filter(Boolean).map((id) => countOf(id)) : [];
     }
     if (op.type === 'openGeode') return heldOf(save, 'geode') ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
     return [];
@@ -599,7 +600,7 @@ const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['
  */
 /**
  * The seed a move's dice are thrown with: the server's (`luck`, a number in [0, 1) it draws for packs, upgrades, the
- * grindstone and the furnace: server/play.js) when it gave one, so a page cannot work out beforehand which try
+ * grindstone, the furnace, crafts, shop buys, merchant trades and expedition loot: DICE in server/play.js) when it gave one, so a page cannot work out beforehand which try
  * fails or which pack is the good one; otherwise the save's own (the tests, a save played without a server).
  */
 const diceSeed = (s, op) => {
@@ -697,13 +698,16 @@ function run(s, op, ctx) {
                 const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id && !c.lock).length;
                 if (have < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name}${isStack(id) ? '' : ' (not locked)'} for that.`);
             }
+            const coins = recipe.coins || 0;
+            if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
+            s.coins -= coins;
             for (const [id, n] of Object.entries(recipe.needs)) {
                 if (isStack(id)) { takeStack(s, id, n); used.push({ id, n }); continue; }
                 const cards = Object.values(s.cards).filter((c) => c.id === id && !c.lock).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
                 for (const card of cards) delete s.cards[uidOf(card)];
                 used.push({ id, n, uids: cards.map(uidOf) });
             }
-            const rng = makeRng(hashSeed(s.seed, 'craft', s.counters.craft || 0));
+            const rng = makeRng(hashSeed(diceSeed(s, op), 'craft', s.counters.craft || 0));
             s.counters.craft = (s.counters.craft || 0) + 1;
             const giver = serialGiver(s.serials, op.serials || null);
             const made = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
@@ -1509,7 +1513,7 @@ function run(s, op, ctx) {
             s.expeditions.splice(i, 1);
             // (each creature's luck as it is now, back: its rarity and level)
             const held = e.cards.filter((uid) => s.cards[uid]).map((uid) => s.cards[uid]);
-            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
+            const loot = expeditionLoot({ seed: diceSeed(s, op), no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = loot.serials;
             return { cards: addCards(s, loot.cards, ctx.now) };
         }
@@ -1944,7 +1948,7 @@ function run(s, op, ctx) {
             } else {
                 const id = shopCard(item);
                 if (!id) throw new Error('That cannot be bought.');
-                const rng = makeRng(hashSeed(s.seed, 'event-buy', s.counters.buy || 0));
+                const rng = makeRng(hashSeed(diceSeed(s, op), 'event-buy', s.counters.buy || 0));
                 s.counters.buy = (s.counters.buy || 0) + 1;
                 const giver = serialGiver(s.serials, op.serials || null);
                 const made = mint(id, rng, giver.next(countOf(id)), ctx.now);
@@ -1972,7 +1976,7 @@ function run(s, op, ctx) {
             } else if (offer.kind === 'item') {
                 s.items[offer.item] = (s.items[offer.item] || 0) + 1;
             } else {
-                const rng = makeRng(hashSeed(s.seed, 'night-buy', s.counters.buy || 0));
+                const rng = makeRng(hashSeed(diceSeed(s, op), 'night-buy', s.counters.buy || 0));
                 s.counters.buy = (s.counters.buy || 0) + 1;
                 const giver = serialGiver(s.serials, op.serials || null);
                 const made = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
@@ -2016,16 +2020,16 @@ function run(s, op, ctx) {
             const no = s.counters.merchant || 0;
             const each = Array.from({ length: times }, (_, k) => k);
             const out = { offer: offer.id, times, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
-            const packs = each.map((k) => (get.mystery ? mysteryPack(s.seed, no + k) : get.pack)).filter(Boolean);
+            const packs = each.map((k) => (get.mystery ? mysteryPack(diceSeed(s, op), no + k) : get.pack)).filter(Boolean);
             for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
             if (packs.length) { out.pack = packs[0]; out.packs = packs; }
             if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1] * times; out.bait = get.bait; }
             if (get.item) { s.items[get.item] = (s.items[get.item] || 0) + times; out.item = get.item; }
             if (get.coins) { s.coins += get.coins * times; out.coins = get.coins * times; }
-            const ids = each.map((k) => cardGot(s, offer, k)).filter(Boolean);
+            const ids = each.map((k) => cardGot(s, offer, k, diceSeed(s, op))).filter(Boolean);
             if (ids.length) {
                 const giver = serialGiver(s.serials, op.serials || null);
-                const made = ids.map((id, k) => mint(id, makeRng(hashSeed(s.seed, 'merchant-mint', no + k)), giver.next(countOf(id)), ctx.now));
+                const made = ids.map((id, k) => mint(id, makeRng(hashSeed(diceSeed(s, op), 'merchant-mint', no + k)), giver.next(countOf(id)), ctx.now));
                 s.serials = giver.counters;
                 out.cards = addCards(s, made, ctx.now);
             }
