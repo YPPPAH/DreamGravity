@@ -195,7 +195,7 @@ function start(save, backend) {
     // the Luck level beside it (js/game/luck.js): a clover and the level over a thin green bar; a press opens its sheet
     const luckN = h('span', { class: 'wallet-n' });
     const luckBar = h('span', { class: 'lvl-fill' });
-    const luckBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl luckp', 'aria-label': 'Luck level', onClick: () => showLuck(ui, dateKey()) },
+    const luckBtn = h('button', { type: 'button', class: 'wallet wallet--btn luckp', 'aria-label': 'Luck level', onClick: () => showLuck(ui, dateKey()) },
         icon('luck', ''), luckN, h('span', { class: 'lvl-bar' }, luckBar));
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });

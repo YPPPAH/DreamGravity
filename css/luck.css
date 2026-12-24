@@ -1,5 +1,6 @@
 /* The Luck level (js/ui/screens/luck.js): the clover plate beside LV in the top bar, its sheet, and the wiki's part */
-.luckp { gap: 4px; padding: 0 6px 3px; color: #b8f0a0; }
+/* (not .lvl: that is the player level's alone; the same thin bar under it) */
+.luckp { position: relative; gap: 4px; padding: 0 6px 3px; color: #b8f0a0; }
 .luckp .ico { height: 14px; }
 .luckp .lvl-fill { background: #4ac05a; }
 .luckp[hidden] { display: none; }

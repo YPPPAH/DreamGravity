@@ -38,7 +38,7 @@ export function createPurse({ act, level = () => null, luck = () => null }) {
         const lv = k === 'pxp' ? level() : k === 'lxp' ? (luck()?.hidden ? null : luck()) : null;
         if (k === 'lxp' && !lv) return;
         const at = lv || (k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : !extra[k]?.el.hidden ? extra[k].el : main);
-        const under = lv ? k : at === main ? 'main' : k;       // (each place under the bar has its own rows)
+        const under = lv ? (k === 'lxp' ? 'luck' : 'level') : at === main ? 'main' : k;       // (each place under the bar has its own rows)
         const bar = main.parentElement;
         if (!bar || !at.isConnected) return;
         const box_ = at.getBoundingClientRect(), barBox = bar.getBoundingClientRect();
