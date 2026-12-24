@@ -30,6 +30,9 @@ export const town = {
     // week (picked by the week). Only materials nothing else uses yet (2026-12-24), none the mine (branch mountain) uses, none its smelter makes.
     // Later, once the Mountains are merged (branch mountain): rows of what the smelter makes, such as ['brick'],
     // ['glass'] or ['iron_ingot', 'copper_ingot'] (their rarity sizes the row like any other).
+    // A project or a material added later says from which week (a Monday) it is in: `{ id: 'brick', from: '2027-01-04' }`
+    // in a row, `from: '2027-01-04'` on a project. Never without one: the week running would be picked anew, and what
+    // was given to it would stop counting (the second hunt, 2026-12-25).
     projects: [
         { id: 'townhall', name: 'Town hall', rows: [['bark', 'sapling'], ['plant_fiber', 'grass_tuft'], ['resin', 'pine_cone', 'acorn'], ['silk', 'bird_egg']] },
         { id: 'clocktower', name: 'Clock tower', rows: [['river_mud', 'reed'], ['snail_shell', 'seaweed'], ['sea_glass', 'fish_bone'], ['ammonite', 'coral']] },

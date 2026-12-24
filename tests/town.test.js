@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { townOrder, projectOf, townState, marksOf, piecePay, pointsOf, weekKey, townDue } from '../js/game/town.js';
+import { townOrder, projectOf, townState, marksOf, piecePay, pointsOf, weekKey, townDue, rowId } from '../js/game/town.js';
 import { newSave, migrate, startOver } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { play } from '../server/play.js';
@@ -47,7 +47,7 @@ test('the week\'s order: the same for everybody, one project in turn, rows sized
     assert.equal(new Set(ids.slice(0, 3)).size, 3);
     assert.equal(ids[3], ids[0]);
     // every material a project may ask for is a card, and none is asked twice in one order
-    for (const p of T.town.projects) for (const list of p.rows) for (const id of list) assert.ok(CARDS[id], id);
+    for (const p of T.town.projects) for (const list of p.rows) for (const x of list) assert.ok(CARDS[rowId(x)], rowId(x));
     assert.equal(new Set(ORDER.rows.map((r) => r.id)).size, ORDER.rows.length);
 });
 

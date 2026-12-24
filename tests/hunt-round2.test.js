@@ -52,3 +52,16 @@ test('the Giant\'s bar is kept under one key for a db made anew for each request
     assert.equal(calls, 2, 'read again after');
     forgetGiant({ perRequest: true });
 });
+
+test('a project or a row material added later with its `from` week leaves the running week as it was', async () => {
+    const { townOrder } = await import('../js/game/town.js');
+    const week = '2026-12-21', later = '2027-01-04';
+    const before = JSON.stringify(townOrder(week)), beforeNext = JSON.stringify(townOrder(later));
+    const was = structuredClone(T.town.projects);
+    try {
+        T.town.projects.push({ id: 'well', name: 'Well', from: later, rows: [['bark']] });
+        for (const p of T.town.projects) for (const row of p.rows) row.push({ id: 'cobblestone', from: later });
+        assert.equal(JSON.stringify(townOrder(week)), before, 'this week unchanged');
+        assert.notEqual(JSON.stringify(townOrder(later)), beforeNext, 'from its week on, the new ones count');
+    } finally { T.town.projects.length = 0; T.town.projects.push(...was); }
+});

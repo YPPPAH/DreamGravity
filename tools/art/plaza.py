@@ -143,6 +143,9 @@ FEET = {
     'library': (LOW_L[0] - 24, LOW_L[1] - 9, LOW_L[0] + 22, LOW_L[1] + 1),
     'magic': (LOW_R[0] - 29, LOW_R[1] - 9, LOW_R[0] + 29, LOW_R[1] + 1),
     'postbox': (*spread(OX + 222, 300), *spread(OX + 234, 306)),
+    # the town's lot: nobody walks behind it nor on its plot, where the building would be drawn over them (the second
+    # hunt, 2026-12-25)
+    'town': (TOWN_AT[0] + 2, TOWN_AT[1] + 34, TOWN_AT[0] + townlot.W - 3, TOWN_AT[1] + townlot.H - 1),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)

@@ -13,9 +13,15 @@ export { weekKey, weekEnds };
 const DAY = 24 * 3600 * 1000;
 const WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Whether a project, or a row's material, is in the order of `week`: one added later says `from`, its first week
+ *  (a Monday), so that a week already running, and those before, keep their order. */
+const inWeek = (x, week) => !x?.from || x.from <= week;
+/** A row's material: 'bark', or { id: 'brick', from: '2027-01-04' } for one added later. */
+export const rowId = (x) => (typeof x === 'string' ? x : x?.id);
+
 /** The project of a week (its Monday, 'YYYY-MM-DD'): the next of T.town.projects after the week before's. */
 export function projectOf(week) {
-    const list = T.town.projects;
+    const list = T.town.projects.filter((p) => inWeek(p, week));
     const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY));
     return list[((n % list.length) + list.length) % list.length];
 }
@@ -35,7 +41,7 @@ export function townOrder(week) {
     const p = projectOf(week);
     const rows = [];
     p.rows.forEach((list, i) => {
-        const ids = list.filter((id) => CARDS[id] && !rows.some((r) => r.id === id));
+        const ids = list.filter((x) => inWeek(x, week)).map(rowId).filter((id) => CARDS[id] && !rows.some((r) => r.id === id));
         if (!ids.length) return;
         const id = ids[hashSeed('town', week, i) % ids.length];
         const worth = T.town.rowWorth[CARDS[id].rarity] ?? T.town.rowWorth.junk;
