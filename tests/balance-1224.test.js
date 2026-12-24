@@ -81,3 +81,12 @@ test('B11 the level sheet lists the track, the Daily Hunt steps and the Galaxy c
     assert.equal(trackUpText(21, 22), 'Level 22 reward: +1 Advanced Pack');
     assert.equal(trackUpText(5, 20), null);
 });
+
+test('B12 Geode Golem, nerfed a little: health 170 -> 162, Stone Body takes 15% less (was 20%)', async () => {
+    const { passiveFace } = await import('../js/game/describe.js');
+    const g = CARDS.geode_golem;
+    assert.deepEqual(g.base, { damage: 30, health: 162 });
+    assert.deepEqual(g.passive.mods, [{ mod: 'takePct', pct: -15 }]);
+    assert.equal(g.passive.triggers[0].effects[0].turns, 2, 'the taunt stays');
+    assert.match(passiveFace(g.passive), /15/);
+});
