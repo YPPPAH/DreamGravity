@@ -33,9 +33,10 @@ export function openMenu(x, y, items, label = 'Player') {
     menuOff = off;
     menuEl = h('div', { class: 'pmenu', role: 'menu', 'aria-label': label },
         h('p', { class: 'pmenu-head' }, label),
-        items.map((it) => h('button', { type: 'button', class: `pmenu-item ${it.pic || it.note != null ? 'has-pic' : ''} ${it.go ? 'is-go' : ''}`.trim(), role: 'menuitem', disabled: !!it.off || !it.run, onClick: () => { closeMenu(); it.run(); } },
+        // (an item may be a small heading, { head }, and have a `kind` that styles it: 'unlock' or 'cost')
+        items.map((it) => it.head ? h('p', { class: `pmenu-sub ${it.kind ? `pmenu-sub--${it.kind}` : ''}`.trim(), role: 'presentation' }, it.head) : h('button', { type: 'button', class: `pmenu-item ${it.pic || it.note != null ? 'has-pic' : ''} ${it.go ? 'is-go' : ''} ${it.kind ? `pmenu-item--${it.kind}` : ''}`.trim(), role: 'menuitem', disabled: !!it.off || !it.run, onClick: () => { closeMenu(); it.run(); } },
             it.pic ? pix(it.pic, '', 'pmenu-pic') : null, h('span', { class: 'pmenu-label' }, it.label),
-            it.note != null ? h('span', { class: `pmenu-note ${it.ok ? 'is-ok' : ''}`.trim() }, it.note) : null)));
+            it.note != null ? h('span', { class: `pmenu-note ${it.ok ? 'is-ok' : ''} ${it.kind === 'cost' && !it.ok ? 'is-short' : ''}`.trim() }, it.note) : null)));
     document.body.append(menuEl);
     const box = menuEl.getBoundingClientRect();
     menuEl.style.left = `${Math.max(4, Math.min(x, innerWidth - box.width - 4))}px`;

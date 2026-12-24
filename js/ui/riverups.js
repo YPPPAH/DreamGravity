@@ -1,6 +1,6 @@
 // Where the River's campfire and drying shed are upgraded: the cook's crate beside the campfire and the sawhorse
 // beside the shed (tools/art/riverups.py). A tap there opens a small menu (js/ui/profile.js openMenu): what the next
-// upgrade unlocks, each card it takes (held/needed), and Upgrade. The rules: js/game/river.js panNext / rackNext.
+// upgrade unlocks (under Unlocks, on green), each card it takes (under Costs, held/needed), and Upgrade. The rules: js/game/river.js panNext / rackNext.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { panNext, rackNext } from '../game/river.js';
@@ -32,8 +32,10 @@ export function riverUpMenu(ui, id) {
     if (!nx) { openMenu(x, y, [{ label: 'Upgraded all the way' }], p.name); return; }
     const pic = (cid) => (s.index[cid] ? `assets/art/${cid}.png` : `assets/sil/${cid}.png`);
     openMenu(x, y, [
-        ...nx.opens.map((oid) => ({ label: p.opens(oid), pic: p.pic(oid), note: 'New', ok: true })),
-        ...nx.needs.map((n) => ({ label: CARDS[n.id].name, pic: pic(n.id), note: `${num(n.have)}/${num(n.need)}`, ok: n.have >= n.need })),
+        { head: 'Unlocks', kind: 'unlock' },
+        ...nx.opens.map((oid) => ({ label: p.opens(oid), pic: p.pic(oid), note: 'New', ok: true, kind: 'unlock' })),
+        { head: 'Costs', kind: 'cost' },
+        ...nx.needs.map((n) => ({ label: CARDS[n.id].name, pic: pic(n.id), note: `${num(n.have)}/${num(n.need)}`, ok: n.have >= n.need, kind: 'cost' })),
         { label: 'Upgrade', go: true, off: !nx.ok, run: () => ui.act({ type: p.op }) },
     ], `${p.name} upgrade ${p.done(s) + 1}/${p.ups()}`);
 }
