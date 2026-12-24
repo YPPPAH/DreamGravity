@@ -334,7 +334,7 @@ EVENT_ICONS = {
     # Fury: a red fist of flame, more damage
     'fury': (["..o.o..", ".oro.o.", ".orroro", "orynrro", "orynnro", ".oyyno.", "..ooo.."], pal(o=O, r='#e0402a', n='#f68a2c', y='#ffd24a')),
     # Lucky Charm: a four-leaf clover, more coins
-    # a heart: the first gift of a day between two friends gives both one (the post box, js/ui/screens/swap.js)
+    # a heart: the first gift of a day between two players gives both one (a trade: js/ui/livetrade.js)
     'heart': ([".oo.oo.", "oWRoRro", "oRRRRro", "oRRRRro", ".oRRro.", "..oro..", "...o..."], pal(o=O, R='#e0384a', r='#a81e30', W='#ffb0b8')),
     'luck': ([".oo.oo.", "oggogGo", "ogggggo", ".ogWgo.", "oGgggGo", "oGGoGgo", ".oo.oo."], pal(o=O, g='#4ac05a', G='#2f8a3a', W='#c8ffb0')),
     # Study Lamp: a lamp lit, more XP
@@ -343,6 +343,9 @@ EVENT_ICONS = {
     'charm': (["..ooo..", ".o...o.", "..ooo..", ".oyWyo.", "oyWyyno", ".onnno.", "..ooo.."], pal(o=O, y='#ffb43a', W='#fff4c0', n='#c8621e')),
     # an anvil, its horn to the left: things made at the Forge (a profile's "crafted")
     'anvil': (["ooooooooo", "oLLLLLLLo", ".ooSSSSDo", "...ooSDo.", "....oSo..", "...oSSDo.", "..ooooooo"], pal(o=O, L='#e4e8f2', S='#9aa3bc', D='#5e667e')),
+    # two arrows going by each other: a trade with another player (the player menu, js/ui/main.js)
+    'trade': (["....Y...", "YYYYYY..", "yyyyyy..", "....y...", "...B....", "..BBBBBB", "..bbbbbb", "...b...."],
+              pal(Y='#ffe07a', y='#e0a830', B='#9fd8ff', b='#3f8cff')),
     # two people: who is online (js/ui/online.js)
     'people': (["..ooo...ooo..", ".oWWWo.oBBBo.", ".oWWWo.oBBBo.", "..ooo...ooo..", ".ooooo.ooooo.", "oWWWWWoBBBBBo", "oWWWWWoBBBBBo", "ooooooooooooo"], pal(o=O, W='#f2e7c9', B='#7fb4ff')),
     # a bell: the notices still running (js/ui/inbox.js)

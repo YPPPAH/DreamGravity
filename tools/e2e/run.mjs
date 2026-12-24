@@ -403,7 +403,7 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | swap:is-shut:LV 10 Post box | advent:is-shut:LV 10 Advent calendar | museum:is-shut:LV 10 Museum | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | swap:is-shut:LV 10 Trading | advent:is-shut:LV 10 Advent calendar | museum:is-shut:LV 10 Museum | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the Shop: the Starter Pack, five a week, the day's deal for a new player (the only pack they may buy); the better
@@ -429,7 +429,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Post box, Advent calendar, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Trading, Advent calendar, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, found once but none held now (the other recipes
@@ -1223,7 +1223,7 @@ async function walk(name) {
     const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
     const SITES = ['museum', 'casino', 'petshop', 'smithy', 'jeweler', 'clothes'];
-    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'magic', 'nightshop', 'town', 'swap', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'magic', 'nightshop', 'town', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
     const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
@@ -2949,6 +2949,14 @@ async function lobbyWalk() {
         await ana.page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6, { button: 'right' });
         await ana.page.waitForSelector('.pmenu', { timeout: 3000 }).catch(() => check(false, 'a right click on a player should open their menu'));
         check((await ana.page.locator('.pmenu-head').innerText()) === other.name, 'the menu should say whose it is');
+        // (Trade with them: shut, with the level it opens at, till trading opens: js/ui/livetrade.js)
+        const tradeItem = await ana.page.evaluate(() => {
+            const b = [...document.querySelectorAll('.pmenu-item')].find((x) => x.querySelector('.pmenu-label')?.textContent === 'Trade');
+            return b ? { off: b.disabled, note: b.querySelector('.pmenu-note')?.textContent ?? null } : null;
+        });
+        const tradeAt = await ana.page.evaluate(async () => (await import('./js/game/player.js')).unlockLevel('swap'));
+        const anaLevel = await ana.page.evaluate(async () => (await import('./js/game/player.js')).playerLevel(window.__dg.store.save));
+        check(tradeItem && (anaLevel >= tradeAt || (tradeItem.off && tradeItem.note === `LV ${tradeAt}`)), `the menu should have Trade, shut till level ${tradeAt} (${JSON.stringify(tradeItem)}, level ${anaLevel})`);
         await ana.page.locator('.pmenu-item', { hasText: 'Profile' }).click();
         await ana.page.waitForSelector('.prof-name', { timeout: 6000 }).catch(() => check(false, 'Profile should open the other player\'s profile'));
         const prof = await ana.page.evaluate(() => ({

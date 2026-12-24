@@ -126,7 +126,7 @@ export const PLACES = {
     bar: { title: 'Bar', screen: barScreen },
     casinoboard: { title: 'Casino leaderboard', screen: casinoBoardScreen },
     market: { title: 'Market', screen: marketScreen },          // (the Plaza's stall)
-    swap: { title: 'Post box', screen: swapScreen },            // (the Plaza's post box: gifts and swaps with a friend)
+    swap: { title: 'Trade', screen: swapScreen },               // (a live trade's window: js/ui/livetrade.js; no place in the world opens it)
     ranks: { title: 'Leaderboards', screen: ranksScreen },      // (the Plaza's board: every leaderboard in one place)
     town: { title: 'Town project', screen: townScreen },         // (the Plaza's lot: the week's shared order, js/ui/town.js)
 };
@@ -178,7 +178,7 @@ export function worldInfo(save, { verified = true } = {}) {
         deep: { status: 'Down to the Deep' },          // (its way down: the level padlock over it till the level opens it)
         // the Plaza
         // (a whole row or family page of the Index to claim: the alert mark over the Library, and over the lectern inside)
-        library: claims ? { status: 'A reward to claim in the Index', plate: { mark: 'alert' } } : { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), swap: { status: 'Gifts and swaps' }, ranks: { status: 'Every leaderboard' },
+        library: claims ? { status: 'A reward to claim in the Index', plate: { mark: 'alert' } } : { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
         ...townInfo(save),               // (the town's lot: the week's project)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
