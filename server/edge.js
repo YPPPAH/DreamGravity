@@ -272,6 +272,42 @@ function database(admin) {
         async marketForget(user) {
             return must(await admin.rpc('market_forget', { p_user: user }));
         },
+        // the post box (tools/supabase/schema.sql swap_offers): gifts and swaps between friends
+        async swapPlayers(since, n) {
+            return (must(await admin.rpc('swap_players', { p_since: iso(since), p_n: n })) || []).map((r) => ({ user: r.user, name: r.name ?? null, seed: Number(r.seed), xp: Number(r.xp) || 0 }));
+        },
+        async swapHeld(user) {
+            const r = must(await admin.rpc('swap_held', { p_user: user }));
+            return r ? saveOf({ data: r.data, rev: 0, cards: r.cards }).data : null;
+        },
+        async swapAdd({ from, fromName, to, toName, kind, give, ask, rev, now, ends, dayStart, perDay, open }) {
+            const r = must(await admin.rpc('swap_add', { p_sender: from, p_sender_name: fromName, p_taker: to, p_taker_name: toName, p_kind: kind, p_give: give, p_ask: ask,
+                p_rev: rev, p_now: iso(now), p_ends: iso(ends), p_day_start: iso(dayStart), p_per_day: perDay, p_open: open }));
+            return r?.why ? { why: r.why } : { id: Number(r.id) };
+        },
+        async swapGet(id) {
+            const r = must(await admin.rpc('swap_get', { p_id: id }));
+            return r ? { ...r, id: Number(r.id) } : null;
+        },
+        async swapAccept(id, user, rev, now, day, took) {
+            const r = must(await admin.rpc('swap_accept', { p_id: id, p_user: user, p_rev: rev, p_now: iso(now), p_day: day, p_took: took }));
+            return r?.why ? { why: r.why } : { heart: r?.heart === true };
+        },
+        async swapEnd(id, user, how, now) {
+            const r = must(await admin.rpc('swap_end', { p_id: id, p_user: user, p_how: how, p_now: iso(now) }));
+            return r?.ok ? { ok: true } : { why: r?.why || 'That offer was answered already.' };
+        },
+        async swapSettle(user, now) {
+            return must(await admin.rpc('swap_settle', { p_user: user, p_now: iso(now) }));
+        },
+        async swapList(user, now, dayStart) {
+            const r = must(await admin.rpc('swap_list', { p_user: user, p_now: iso(now), p_day_start: iso(dayStart) }));
+            const at = (o) => ({ ...o, id: Number(o.id), at: Number(o.at), ends: Number(o.ends) });
+            return { in: (r?.in || []).map(at), out: (r?.out || []).map(at), today: Number(r?.today) || 0 };
+        },
+        async swapForget(user) {
+            return must(await admin.rpc('swap_forget', { p_user: user }));
+        },
         async unlock(user, now) {
             // (only the lock that request took, `now` its start: once it ran out another request may have taken it)
             let q = admin.from('saves').update({ lock_until: null }).eq('user_id', user);

@@ -46,6 +46,8 @@ export const SWITCHES = [
     { id: 'forge', name: 'The Forge', covers: ['forge'], ops: (op) => op.type === 'craft' || (op.type === 'upgrade' && upgradeAt(op) === 'forge') },
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
+    // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
+    { id: 'swap', name: 'Gifts and swaps', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
 ];
 const LIVE = new Set();                  // the switches off now
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));

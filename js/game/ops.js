@@ -37,7 +37,7 @@ import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
-import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
+import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap } from './trade.js';
 import { nightKey, marketOffer, marketLeft } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
@@ -564,6 +564,20 @@ function tradeOpen(s, op) {
     if (op.verified !== true) throw new Error('The Market is for players who have confirmed their email.');
 }
 
+/** What the Market keeps for a player from the post box (market_owed.what): a swap's things, a gift taken (nothing
+ *  to give: only told), a heart, and what comes back of an offer taken back, declined or not answered in time. */
+const SWAP_ROWS = new Set(['swap', 'gift', 'heart', 'swapBack', 'declined', 'expired']);
+/** The post box's moves (gifts and swaps): at the Market's level, for players who confirmed their email. */
+function swapOpen(s, op) {
+    if (!isOpen(s, 'market')) throw new Error(`Gifts and swaps open at level ${unlockLevel('market')}.`);
+    if (op.verified !== true) throw new Error('Gifts and swaps are for players who have confirmed their email.');
+}
+/** An offer's id, as a move names it. */
+const swapId = (id) => {
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('There is no such offer.');
+    return id;
+};
+
 function casinoOpen(s) {
     if (!isOpen(s, 'casino')) throw new Error(`The casino opens at level ${unlockLevel('casino')}.`);
 }
@@ -977,6 +991,63 @@ function run(s, op, ctx) {
             if (n) s.stacks[item] = heldOf(s, item) + n;
             return { coins: op.back.coins || 0, cards: n };
         }
+        // ---- the post box (js/game/trade.js): gifts and swaps with a friend. Each move is first only checked; the
+        // server then does its part (server/play.js), and the move is made with what it says.
+        //
+        // An offer to a friend (`to`: their handle; the server finds them): `give`, what the player lays down (it leaves
+        // the save at once, held by the server), and `ask`, what of the friend's they would like (nothing: a gift).
+        // The server gives the offer it keeps (`placed` { id }).
+        case 'swapOffer': {
+            swapOpen(s, op);
+            const give = swapSide(op.give);
+            const ask = swapSide(op.ask);
+            if (swapEmpty(give)) throw new Error('Lay down something to give.');
+            if (typeof op.to !== 'string' || !op.to) throw new Error('Pick a friend first.');
+            const why = cantSwap(s, give, new Set(teamUids(s)));
+            if (why) throw new Error(why);
+            const cards = give.cards.map((uid) => s.cards[uid]);
+            if (!op.placed) return { check: true, give: { cards, stacks: give.stacks }, ask, gift: swapEmpty(ask) };
+            const id = swapId(op.placed.id);
+            for (const uid of give.cards) delete s.cards[uid];
+            for (const [item, n] of Object.entries(give.stacks)) takeStack(s, item, n);
+            const w = swapIn(s);
+            w.sent = [...w.sent.filter((x) => x !== id), id].slice(-T.swap.keep);
+            return { id, gift: swapEmpty(ask), n: swapCount(give) };
+        }
+        // Accepting an offer a friend sent (`id`). The server gives it (`offer` { id, give: { cards: [card], stacks },
+        // ask: { cards: [card], stacks } }) and, once it took it for this player, `settled` { heart }: the friend's
+        // things come in, and what they asked for goes (to them, by the server). A heart: the first gift of the day
+        // between the two.
+        case 'swapAccept': {
+            swapOpen(s, op);
+            const o = op.offer;
+            if (!o || typeof o !== 'object' || swapId(o.id) !== op.id) throw new Error('There is no such offer.');
+            const w = swapIn(s);
+            if (w.took.includes(o.id)) throw new Error('You took that offer already.');
+            const asked = (Array.isArray(o.ask?.cards) ? o.ask.cards : []).filter((c) => c && CARDS[c.id]);
+            const ask = swapSide({ cards: asked.map(uidOf), stacks: o.ask?.stacks || {} });
+            const why = cantSwap(s, ask, new Set(teamUids(s)));
+            if (why) throw new Error(why === 'You do not have that card.' ? 'You no longer have a card it asks for.' : why);
+            const gave = (Array.isArray(o.give?.cards) ? o.give.cards : []).filter((c) => c && CARDS[c.id] && !isStack(c.id) && Number.isSafeInteger(c.n));
+            const stacks = swapSide({ stacks: o.give?.stacks || {} }).stacks;
+            if (gave.some((c) => s.cards[uidOf(c)])) throw new Error('That card number is already in your collection.');
+            // (checked: what would go, as it is now: the server keeps it with the offer, for the friend)
+            if (!op.settled) return { check: true, ask: { cards: ask.cards.map((uid) => s.cards[uid]), stacks: ask.stacks } };
+            for (const uid of ask.cards) delete s.cards[uid];
+            for (const [item, n] of Object.entries(ask.stacks)) takeStack(s, item, n);
+            const got = addCards(s, gave.map((c) => structuredClone(c)), ctx.now);
+            for (const [item, n] of Object.entries(stacks)) addStack(s, item, n, ctx.now);
+            w.took = [...w.took.filter((x) => x !== o.id), o.id].slice(-T.swap.keep);
+            if (op.settled.heart) w.hearts++;
+            return { id: o.id, cards: got.map((c) => c.uid), stacks, gave: swapCount(ask), heart: !!op.settled.heart };
+        }
+        // Taking back an offer sent (`id`), or declining one that came: the server marks it (`done`), and what it held
+        // goes back to its sender (the Market's way: marketGot).
+        case 'swapCancel':
+        case 'swapDecline': {
+            swapId(op.id);
+            return op.done ? { id: op.id } : { check: true };
+        }
         // What the Market kept for this player while they were away (never a move of the page's): `rows`
         // [{ id, coins, cards, what, item, n, count, listing, back }]: coins for what sold, cards bought or won or
         // come back, coins of a bid outdone. All of it at once, each row once (its id kept), with one letter.
@@ -991,14 +1062,27 @@ function run(s, op, ctx) {
             const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !deadRow(r));
             if (!rows.length) return { again: true };
             const lines = [];
+            const swaps = [];                    // (the post box's: a letter of their own)
             let coins = 0;
             for (const r of rows) {
                 if (r.listing) s.trade.open = s.trade.open.filter((x) => x.id !== r.listing);
                 coins += r.coins || 0;
-                // (fish and materials onto their counts: an old row's cards counted by design, a new one's `count` of `item`)
-                const all = (r.cards || []).filter((c) => CARDS[c.id]);
+                // (fish and materials onto their counts: an old row's cards counted by design, a new one's `count` of `item`;
+                // the post box's give a count with each: { id, count })
+                const all = (r.cards || []).filter((c) => c && CARDS[c.id]);
                 const cards = all.filter((c) => !isStack(c.id) && !s.cards[uidOf(c)]);
-                const stacked = all.filter((c) => isStack(c.id)).map((c) => c.id);
+                const stacked = all.filter((c) => isStack(c.id)).flatMap((c) => Array(Number.isSafeInteger(c.count) && c.count > 1 ? Math.min(c.count, T.swap.stackMost) : 1).fill(c.id));
+                if (r.what === 'heart') swapIn(s).hearts++;
+                if (SWAP_ROWS.has(r.what)) {
+                    if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
+                    else addCards(s, cards, ctx.now);
+                    if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
+                    else addCards(s, stacked.map((id) => ({ id })), ctx.now);
+                    const got = {};
+                    for (const c of all) got[c.id] = (got[c.id] || 0) + (isStack(c.id) ? Math.min(Math.max(1, c.count | 0), T.swap.stackMost) : 1);
+                    if (r.what !== 'swapBack') swaps.push({ what: r.what, got: Object.entries(got).slice(0, 20) });     // (one taken back: it came back at once, no news)
+                    continue;
+                }
                 if (!all.length && r.what === 'bzBought' && isStack(r.item)) stacked.push(...Array(Math.min(countIn(r), 1e6)).fill(r.item));
                 if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
                 else addCards(s, cards, ctx.now);
@@ -1011,7 +1095,8 @@ function run(s, op, ctx) {
             }
             s.coins += coins;
             s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'market', lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+            if (lines.length) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'market', lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+            if (swaps.length) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'swap', lines: swaps.slice(0, 20), more: Math.max(0, swaps.length - 20), read: false }]);
             return { rows: rows.length, coins };
         }
         // ---- the River (js/game/river.js)

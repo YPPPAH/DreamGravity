@@ -53,3 +53,15 @@ These only work for someone who edits the game's code in their browser. A normal
   never reaches the server.
 - **Where:** `js/ui/store.js` (another agent's file).
 - **Fix if wanted:** send what is waiting on `pagehide` with `navigator.sendBeacon` or `fetch(..., { keepalive: true })`.
+
+## 6. The post box: hearts, and what was left out (2026-12-24)
+
+- **Hearts do nothing yet.** The first gift of a day between two players gives both a heart (`save.swap.hearts`,
+  shown on the post box and the profile). No reward is tied to them: the owner may add some later (a title, a frame, a
+  pack at 10, 25, 50...). Numbers in `js/data/tuning/swap.js`.
+- **Friends are everybody seen lately.** The post box lists verified players at the Market's level seen in the last
+  30 days (at most 60), not a list of chosen friends. If the game grows, a real friends list (ask, accept) would be
+  needed, and a search by name.
+- **No coins in offers.** Only cards, fish and materials. Coins would make it a way round the Market's fee.
+- **An offer's cards are gone from the sender's grid while it waits** (escrow, as Market listings). Taken back,
+  declined or not answered in 7 days, they come back by the mailbox (the Market's owed path, `market_owed`).

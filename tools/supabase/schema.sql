@@ -1605,3 +1605,266 @@ begin
 end $$;
 revoke all on function public.switch_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
 grant execute on function public.switch_admin(uuid, text, boolean, timestamptz) to service_role;
+
+-- ================================================================ the post box: gifts and swaps between friends (0.48)
+-- (a block of its own, safe to run again: it adds tables and functions and changes nothing above.)
+-- A player lays down cards, fish and materials for a friend (js/game/trade.js swap*, server/play.js swapStep): they leave
+-- the sender's save with the move that sends them and are held here (give) until the friend accepts (they go to the
+-- friend's save with the move that accepts), declines, the sender takes them back, or days pass: then they are owed back
+-- to the sender through market_owed (what: swapBack, declined, expired). What was asked (ask: copies, to show) leaves the
+-- taker's save with the move that accepts; as it was then (took), it is owed to the sender (what: swap or gift, and heart).
+--
+-- Nothing is given twice or lost when a request fails: an offer counts as sent only once its sender's save, written after
+-- it (rev > sent_rev), names it in swap.sent (live; otherwise void: the save kept its things), and as taken only once the
+-- taker's save, written after the accept (rev > took_rev), names it in swap.took (done; otherwise open again). swap_settle
+-- decides both; the "play" function calls it after a request with a post box move, and before each look at the post box.
+-- state: open; accepted (its taker's save not known to be written yet); done; void (never sent); cancelled; declined;
+-- expired; gone (its sender started over: nothing given back).
+create table if not exists public.swap_offers (
+    id          bigserial primary key,
+    sender      uuid not null references auth.users (id) on delete cascade,
+    sender_name text not null check (char_length(sender_name) <= 40),
+    taker       uuid not null references auth.users (id) on delete cascade,
+    taker_name  text not null check (char_length(taker_name) <= 40),
+    kind        text not null check (kind in ('gift', 'swap')),
+    give        jsonb not null,
+    ask         jsonb not null,
+    took        jsonb,
+    state       text not null default 'open' check (state in ('open', 'accepted', 'done', 'void', 'cancelled', 'declined', 'expired', 'gone')),
+    live        boolean not null default false,
+    sent_rev    bigint not null,
+    took_rev    bigint,
+    heart       boolean not null default false,
+    at          timestamptz not null,
+    ends_at     timestamptz not null,
+    check (sender <> taker)
+);
+create index if not exists swap_offers_sender on public.swap_offers (sender, state);
+create index if not exists swap_offers_taker on public.swap_offers (taker, state);
+-- The first gift of a day between two players gives both a heart: one row a pair a day (a < b), naming the offer.
+create table if not exists public.swap_hearts (
+    a     uuid not null references auth.users (id) on delete cascade,
+    b     uuid not null references auth.users (id) on delete cascade,
+    day   text not null check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+    offer bigint not null,
+    primary key (a, b, day)
+);
+alter table public.swap_offers enable row level security;
+alter table public.swap_hearts enable row level security;
+revoke all on public.swap_offers, public.swap_hearts from anon, authenticated;
+grant select, insert, update, delete on public.swap_offers, public.swap_hearts to service_role;
+grant usage, select on sequence public.swap_offers_id_seq to service_role;
+
+-- One side of an offer ({ cards: [card], stacks: { id: n } }) as market_owed's cards: its cards, then { id, count } a stack;
+-- its first thing's id; how many things.
+create or replace function public.swap_things(p_side jsonb) returns jsonb language sql immutable as $$
+    select coalesce(p_side->'cards', '[]'::jsonb) || coalesce((select jsonb_agg(jsonb_build_object('id', e.key, 'count', (e.value)::int))
+        from jsonb_each(coalesce(p_side->'stacks', '{}'::jsonb)) e), '[]'::jsonb);
+$$;
+create or replace function public.swap_first(p_side jsonb) returns text language sql immutable as $$
+    select coalesce(p_side->'cards'->0->>'id', (select e.key from jsonb_each(coalesce(p_side->'stacks', '{}'::jsonb)) e limit 1), 'gift');
+$$;
+create or replace function public.swap_count(p_side jsonb) returns int language sql immutable as $$
+    select coalesce(jsonb_array_length(p_side->'cards'), 0) + coalesce((select sum((e.value)::int) from jsonb_each(coalesce(p_side->'stacks', '{}'::jsonb)) e), 0)::int;
+$$;
+
+-- Whether an offer is on its way to its taker: 'live', 'void' (its sender's save was written without it: marked so) or
+-- 'wait' (not known yet). The offer's row is to be locked by the caller.
+create or replace function public.swap_live(p_id bigint) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.swap_offers%rowtype;
+    s_rev bigint;
+    s_data jsonb;
+begin
+    select * into v from public.swap_offers where id = p_id;
+    if not found then return 'void'; end if;
+    if v.live then return 'live'; end if;
+    select rev, data into s_rev, s_data from public.saves where user_id = v.sender;
+    if s_rev is null or s_rev <= v.sent_rev then return 'wait'; end if;
+    if coalesce(s_data->'swap'->'sent', '[]'::jsonb) @> to_jsonb(v.id) then
+        update public.swap_offers set live = true where id = p_id;
+        return 'live';
+    end if;
+    update public.swap_offers set state = 'void' where id = p_id and state = 'open';
+    return 'void';
+end $$;
+
+-- What an offer held, owed back to its sender (p_what: swapBack, declined, expired).
+create or replace function public.swap_back(p_id bigint, p_what text, p_now timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.swap_offers%rowtype;
+begin
+    select * into v from public.swap_offers where id = p_id;
+    insert into public.market_owed (player, cards, what, item, count, back, at)
+        values (v.sender, public.swap_things(v.give), p_what, public.swap_first(v.give), greatest(1, public.swap_count(v.give)), true, p_now);
+end $$;
+
+-- The friends to pick from: players with a confirmed email (only they are seen) seen since p_since, the latest first:
+-- [{ user, name, seed, xp }] (name: the one they chose, or null).
+create or replace function public.swap_players(p_since timestamptz, p_n int) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_object('user', p.user_id, 'name', s.data->'profile'->>'name', 'seed', s.data->'seed', 'xp', s.data->'player'->'xp') order by p.seen_at desc), '[]'::jsonb)
+    from (select user_id, seen_at from public.players_seen where seen_at >= p_since order by seen_at desc limit p_n) p
+    join public.saves s on s.user_id = p.user_id;
+$$;
+
+-- A player's save as it is, its cards from their rows (not locked: only looked at, for what a friend could ask for):
+-- { data, cards } (cards null: the save holds them itself), or null.
+create or replace function public.swap_held(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object('data', s.data, 'cards', case when s.data ? 'cards' then null
+        else (select coalesce(jsonb_object_agg(c.uid, c.card), '{}'::jsonb) from public.save_cards c where c.user_id = p_user) end)
+    from public.saves s where s.user_id = p_user;
+$$;
+
+-- An offer sent (its sender's request holds their save, read at rev p_rev): { id }, or { why } when they sent p_per_day
+-- today already (taken back and never sent ones do not count) or have p_open waiting.
+create or replace function public.swap_add(p_sender uuid, p_sender_name text, p_taker uuid, p_taker_name text, p_kind text, p_give jsonb, p_ask jsonb,
+    p_rev bigint, p_now timestamptz, p_ends timestamptz, p_day_start timestamptz, p_per_day int, p_open int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    new_id bigint;
+begin
+    if p_sender = p_taker then return jsonb_build_object('why', 'That is you.'); end if;
+    perform pg_advisory_xact_lock(hashtext('swap:' || p_sender::text));
+    if (select count(*) from public.swap_offers where sender = p_sender and at >= p_day_start and state not in ('void', 'cancelled')) >= p_per_day then
+        return jsonb_build_object('why', 'You have sent ' || p_per_day || ' today. More tomorrow.');
+    end if;
+    if (select count(*) from public.swap_offers where sender = p_sender and state in ('open', 'accepted')) >= p_open then
+        return jsonb_build_object('why', 'You have ' || p_open || ' offers waiting already.');
+    end if;
+    insert into public.swap_offers (sender, sender_name, taker, taker_name, kind, give, ask, sent_rev, at, ends_at)
+        values (p_sender, left(p_sender_name, 40), p_taker, left(p_taker_name, 40), p_kind, p_give, p_ask, p_rev, p_now, p_ends)
+        returning id into new_id;
+    return jsonb_build_object('id', new_id);
+end $$;
+
+-- An offer by its id: { id, from, to, fromName, toName, kind, give, ask, state, live }, or null.
+create or replace function public.swap_get(p_id bigint) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object('id', id, 'from', sender, 'to', taker, 'fromName', sender_name, 'toName', taker_name, 'kind', kind, 'give', give, 'ask', ask, 'state', state, 'live', live)
+    from public.swap_offers where id = p_id;
+$$;
+
+-- Accepting (its taker's request holds their save, read at rev p_rev; p_took: what they give, as it is now): the offer is
+-- theirs till their save is written (accepted). A gift, the first of the day p_day between the two: a heart.
+-- { heart }, or { why }.
+create or replace function public.swap_accept(p_id bigint, p_user uuid, p_rev bigint, p_now timestamptz, p_day text, p_took jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.swap_offers%rowtype;
+    on_ text;
+    hearted boolean := false;
+begin
+    select * into v from public.swap_offers where id = p_id for update;
+    if not found or v.taker <> p_user or v.state <> 'open' or v.ends_at <= p_now then return jsonb_build_object('why', 'That offer is gone.'); end if;
+    on_ := public.swap_live(p_id);
+    if on_ = 'void' then return jsonb_build_object('why', 'That offer is gone.'); end if;
+    if on_ = 'wait' then return jsonb_build_object('why', 'That offer is still on its way. Try again in a moment.'); end if;
+    if v.kind = 'gift' then
+        insert into public.swap_hearts (a, b, day, offer) values (least(v.sender, v.taker), greatest(v.sender, v.taker), p_day, v.id) on conflict do nothing;
+        hearted := found;
+    end if;
+    update public.swap_offers set state = 'accepted', took_rev = p_rev, took = coalesce(p_took, '{}'::jsonb), heart = hearted where id = p_id;
+    return jsonb_build_object('heart', hearted);
+end $$;
+
+-- Taken back by its sender (p_how 'cancel') or declined by its taker ('decline'), while it waits: what it held is owed
+-- back to its sender. { ok } or { why }.
+create or replace function public.swap_end(p_id bigint, p_user uuid, p_how text, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.swap_offers%rowtype;
+    on_ text;
+begin
+    select * into v from public.swap_offers where id = p_id for update;
+    if not found or v.state <> 'open' then return jsonb_build_object('why', 'That offer was answered already.'); end if;
+    if (case when p_how = 'cancel' then v.sender else v.taker end) <> p_user then return jsonb_build_object('why', 'That offer is not yours.'); end if;
+    on_ := public.swap_live(p_id);
+    if on_ = 'void' then return jsonb_build_object('why', 'That offer is gone.'); end if;
+    if on_ = 'wait' then return jsonb_build_object('why', 'That offer is still on its way. Try again in a moment.'); end if;
+    update public.swap_offers set state = case when p_how = 'cancel' then 'cancelled' else 'declined' end where id = p_id;
+    perform public.swap_back(p_id, case when p_how = 'cancel' then 'swapBack' else 'declined' end, p_now);
+    return jsonb_build_object('ok', true);
+end $$;
+
+-- Settles the offers of a player, sent or come, by what the saves say once written (see above): sent ones on their way
+-- (or never sent), those not answered in time back to their senders, accepted ones done (the taker's cards to the
+-- sender, with a heart when there was one; the ledger follows both ways) or waiting again. Returns how many changed.
+create or replace function public.swap_settle(p_user uuid, p_now timestamptz) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+    v public.swap_offers%rowtype;
+    t_rev bigint;
+    t_data jsonb;
+    k int := 0;
+begin
+    for v in select * from public.swap_offers where (sender = p_user or taker = p_user)
+        and (state = 'accepted' or (state = 'open' and (not live or ends_at <= p_now))) order by id for update skip locked loop
+        if v.state = 'open' then
+            if public.swap_live(v.id) <> 'live' then continue; end if;
+            if v.ends_at <= p_now then
+                update public.swap_offers set state = 'expired' where id = v.id;
+                perform public.swap_back(v.id, 'expired', p_now);
+            end if;
+            k := k + 1;
+            continue;
+        end if;
+        select rev, data into t_rev, t_data from public.saves where user_id = v.taker;
+        if t_rev is null or t_rev <= v.took_rev then continue; end if;
+        k := k + 1;
+        if coalesce(t_data->'swap'->'took', '[]'::jsonb) @> to_jsonb(v.id) then
+            update public.swap_offers set state = 'done' where id = v.id;
+            update public.cards c set owner = v.taker from jsonb_array_elements(coalesce(v.give->'cards', '[]'::jsonb)) e
+                where c.card_id = public.market_count(e.value) and c.n = (e.value->>'n')::bigint;
+            update public.cards c set owner = v.sender from jsonb_array_elements(coalesce(v.took->'cards', '[]'::jsonb)) e
+                where c.card_id = public.market_count(e.value) and c.n = (e.value->>'n')::bigint;
+            insert into public.market_owed (player, cards, what, item, count, at)
+                values (v.sender, public.swap_things(v.took), v.kind, public.swap_first(v.took), greatest(1, public.swap_count(v.took)), p_now);
+            if v.heart then
+                insert into public.market_owed (player, what, item, count, at) values (v.sender, 'heart', 'heart', 1, p_now);
+            end if;
+        else
+            update public.swap_offers set state = 'open', took_rev = null, took = null, heart = false where id = v.id;
+            delete from public.swap_hearts where offer = v.id;
+        end if;
+    end loop;
+    return k;
+end $$;
+
+-- The post box as a player sees it: { in: offers come to them and waiting, out: theirs waiting (open or accepted),
+-- today: how many they sent today (from p_day_start) that count }. Times in ms.
+create or replace function public.swap_list(p_user uuid, p_now timestamptz, p_day_start timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object(
+        'in', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'from', o.sender_name, 'kind', o.kind, 'give', o.give, 'ask', o.ask,
+                'at', floor(extract(epoch from o.at) * 1000)::bigint, 'ends', floor(extract(epoch from o.ends_at) * 1000)::bigint) order by o.id desc)
+            from (select * from public.swap_offers where taker = p_user and state = 'open' and live and ends_at > p_now order by id desc limit 50) o), '[]'::jsonb),
+        'out', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'to', o.taker_name, 'kind', o.kind, 'give', o.give, 'ask', o.ask, 'state', o.state, 'live', o.live,
+                'at', floor(extract(epoch from o.at) * 1000)::bigint, 'ends', floor(extract(epoch from o.ends_at) * 1000)::bigint) order by o.id desc)
+            from (select * from public.swap_offers where sender = p_user and state in ('open', 'accepted') order by id desc limit 50) o), '[]'::jsonb),
+        'today', (select count(*) from public.swap_offers where sender = p_user and at >= p_day_start and state not in ('void', 'cancelled')));
+$$;
+
+-- Starting over: the player's offers still open are gone with the old game (nothing given back). Returns how many.
+create or replace function public.swap_forget(p_user uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+    k int;
+begin
+    update public.swap_offers set state = 'gone' where sender = p_user and state = 'open';
+    get diagnostics k = row_count;
+    return k;
+end $$;
+
+revoke all on function public.swap_things(jsonb), public.swap_first(jsonb), public.swap_count(jsonb), public.swap_live(bigint), public.swap_back(bigint, text, timestamptz),
+    public.swap_players(timestamptz, int), public.swap_held(uuid),
+    public.swap_add(uuid, text, uuid, text, text, jsonb, jsonb, bigint, timestamptz, timestamptz, timestamptz, int, int), public.swap_get(bigint),
+    public.swap_accept(bigint, uuid, bigint, timestamptz, text, jsonb), public.swap_end(bigint, uuid, text, timestamptz), public.swap_settle(uuid, timestamptz),
+    public.swap_list(uuid, timestamptz, timestamptz), public.swap_forget(uuid) from public, anon, authenticated;
+grant execute on function public.swap_players(timestamptz, int), public.swap_held(uuid),
+    public.swap_add(uuid, text, uuid, text, text, jsonb, jsonb, bigint, timestamptz, timestamptz, timestamptz, int, int), public.swap_get(bigint),
+    public.swap_accept(bigint, uuid, bigint, timestamptz, text, jsonb), public.swap_end(bigint, uuid, text, timestamptz), public.swap_settle(uuid, timestamptz),
+    public.swap_list(uuid, timestamptz, timestamptz), public.swap_forget(uuid) to service_role;

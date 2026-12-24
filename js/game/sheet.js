@@ -6,7 +6,8 @@
 //   { v, name, look, hat?, lv, st, since,      the outfit, the player level, the Cave stage beaten, the day they started
 //     b: [badge ids],                           the badges they have (BADGES)
 //     col: { element: creatures found },        the monster collection, by element
-//     s: { fights, packs, fish, mastery, trips, crafts, best? },   their numbers (best: the dearest fish of the rarest rarity caught)
+//     s: { fights, packs, fish, mastery, trips, crafts, hearts, best? },   their numbers (best: the dearest fish of the rarest rarity caught;
+//                                               hearts: from gifts between friends, the post box)
 //     sq: [[creature, equipment, blessing]],    the squad they fight with: cards, or null for an empty slot
 //     tr: [{ id, n, by? }] }                    the treasures they hold
 import { HAT_NAMES } from '../data/looks.js';
@@ -15,6 +16,7 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { profileOf, isLook, PLAIN_LOOK } from './profile.js';
 import { playerLevel } from './player.js';
 import { isPerfect, statKeys } from './cards.js';
+import { heartsOf } from './trade.js';
 import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS, setKey } from './fishing.js';
 
 export const SHEET_VERSION = 1;
@@ -76,7 +78,7 @@ export function sheetOf(save) {
         s: {
             fights: (s.counters.farm || 0) + (s.counters.battle || 0) + (s.counters.forest || 0),
             packs: s.counters.pack || 0, fish: board.fish, mastery: masteryLevel(s.fishing?.xp || 0),
-            trips: s.counters.expedition || 0, crafts: s.counters.craft || 0,
+            trips: s.counters.expedition || 0, crafts: s.counters.craft || 0, ...(heartsOf(s) ? { hearts: heartsOf(s) } : {}),
             ...(board.bestFish ? { best: board.bestFish } : {}),
         },
         sq: s.squad.map((slot) => [slot.c, slot.e, slot.b].map((uid) => slim(uid ? s.cards[uid] : null))),
@@ -127,6 +129,7 @@ export function cleanSheet(raw) {
         s: {
             fights: count(stats.fights), packs: count(stats.packs), fish: count(stats.fish),
             mastery: int(stats.mastery, 1, 10000) ?? 1, trips: count(stats.trips), crafts: count(stats.crafts),
+            ...(count(stats.hearts) ? { hearts: count(stats.hearts) } : {}),
             ...(FISH_IDS.includes(stats.best) ? { best: stats.best } : {}),
         },
         sq: (Array.isArray(raw.sq) ? raw.sq.slice(0, 3) : []).map((slot) => KINDS.map((kind, i) => cleanCard(Array.isArray(slot) ? slot[i] : null, kind))),

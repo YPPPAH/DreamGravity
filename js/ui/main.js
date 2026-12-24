@@ -44,6 +44,7 @@ import { createForage } from './forage.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
+import { createSwaps } from './swaps.js';
 import { createFeedback } from './feedback.js';
 import { createOnline } from './online.js';
 import { eventAt, BOOSTS, boostOn } from '../game/event.js';
@@ -591,6 +592,8 @@ function start(save, backend) {
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     // ---- the owner's polls, in the mailbox (js/ui/polls.js)
     ui.polls = createPolls({ store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); } });
+    // ---- the post box's offers: those that came lie in the mailbox (js/ui/swaps.js)
+    ui.swaps = createSwaps({ ui, store, pic: MAIL_PIC, onNote: inbox.add, onGone: inbox.drop, onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail' || shown === 'swap') ui.refresh(); } });
     // ---- messages to the owner, from the button under the bell; the answers in the mailbox (js/ui/feedback.js)
     ui.feedback = createFeedback({ ui, store, pic: MAIL_PIC, place: () => [sceneId, ui.route[0]].filter(Boolean).join(' / '), onNote: inbox.add, onGone: inbox.drop,
         onRead: () => outpost(), onChange: () => { outpost(); if (shown === 'mail') ui.refresh(); }, onOpen: () => inbox.close() });
@@ -733,6 +736,7 @@ function start(save, backend) {
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
         else if (info.mail && ui.feedback?.fresh) info.mail = { status: 'An answer for you', plate: { mark: 'alert' } };
+        else if (info.mail && ui.swaps?.fresh) info.mail = { status: 'An offer for you', plate: { mark: 'alert' } };
         return info;
     }
 
@@ -741,7 +745,7 @@ function start(save, backend) {
     function outpost() {
         // the mailbox: stuffed with envelopes while letters wait, shut once they are read (js/ui/screens/mail.js)
         const mail = SCENES[sceneId].places.mail;
-        if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
+        if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || ui.swaps?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.update(placesNow());
         world.setNotes(notesFor(store.save, SCENES[sceneId].places, sceneId));      // what a place is for, pinned over it (js/ui/notes.js)
         cave.refresh();
@@ -1215,6 +1219,7 @@ function start(save, backend) {
             looks.stop();
             bossNote.stop();
             ui.polls.stop();
+            ui.swaps.stop();
             ui.feedback.stop();
             merchants.stop();
             ui.autoFish.stop();
