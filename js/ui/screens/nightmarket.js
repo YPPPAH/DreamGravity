@@ -9,6 +9,8 @@ import { itemName, itemPic } from './event.js';
 import { clockAt } from '../night.js';
 import { gotCard } from '../../game/cards.js';
 
+let buying = false;                      // (one purchase at a time: a press while one is on its way to the server does nothing)
+
 export function nightMarketScreen(ui) {
     const s = ui.store.save;
     const t = now();
@@ -18,7 +20,10 @@ export function nightMarketScreen(ui) {
             h('p', { class: 'plain' }, `The night market is shut. It opens at night, at ${clockAt(nightTurn(t))} (in ${duration(nightTurn(t) - t)}).`)) };
     }
     async function buy(offer) {
-        const r = await ui.ask({ type: 'nightBuy', item: offer.id });
+        if (buying) return;
+        buying = true;
+        let r = null;
+        try { r = await ui.ask({ type: 'nightBuy', item: offer.id }); } finally { buying = false; }
         if (!r) return;
         // (only a card drawn by chance is told: which one it was)
         const got = r.cards?.length ? CARDS[gotCard(ui.store.save, r.cards[0])?.id]?.name : null;

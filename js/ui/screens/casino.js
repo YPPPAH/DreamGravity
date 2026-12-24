@@ -101,6 +101,7 @@ export function chipRack(ui, onPick, held = () => 0) {
     let on = true;
     let first = true;
     let shownN = 0;
+    let hold;                                       // (the top bar's chips held by this rack: holdWallet's)
     function refresh() {
         // (while a game is played the rack stays as it was: the server's answer, come before the cups are lifted, shows nothing)
         if (!on && !first) { btns.forEach((b) => { b.disabled = true; }); return; }
@@ -146,8 +147,8 @@ export function chipRack(ui, onPick, held = () => 0) {
         els: [at(pix(`${ART}/rack.png`, '', 'prack-img'), 80, 213, 160, 26), ...chips, tray, total, ...btns], btns,
         // (a game is played: the rack, and the top bar's chips, stay as they were until it is over)
         enable: (yes) => {
-            if (!yes && on) ui.holdWallet(shownN);
-            if (yes && !on) ui.releaseWallet();
+            if (!yes && on) hold = ui.holdWallet(shownN);
+            if (yes && !on) ui.releaseWallet(hold);
             on = yes;
             refresh();
         },
@@ -358,7 +359,7 @@ export function slotsScreen(ui) {
     async function go() {
         if (spinning || noChips(ui, bets.slots)) return;
         spinning = true;
-        ui.holdWallet(ui.store.save.casino.chips - bets.slots);
+        const hold = ui.holdWallet(ui.store.save.casino.chips - bets.slots);
         lever.classList.add('is-down');
         said.textContent = '';
         said.classList.remove('is-win');
@@ -383,7 +384,7 @@ export function slotsScreen(ui) {
         }
         await stack.set(bets.slots);
         spinning = false;
-        ui.releaseWallet();
+        ui.releaseWallet(hold);
     }
 
     return {
@@ -552,7 +553,7 @@ export function wheelScreen(ui) {
         }
         if (!free && noChips(ui, W.cost * bets.wheel)) return;
         spinning = true;
-        ui.holdWallet(ui.store.save.casino.chips - (free ? 0 : W.cost * bets.wheel));
+        const hold = ui.holdWallet(ui.store.save.casino.chips - (free ? 0 : W.cost * bets.wheel));
         won = -1;
         draw();
         said.textContent = '…';
@@ -569,7 +570,7 @@ export function wheelScreen(ui) {
             if (out.prize.chips) await payout.win(out.prize.chips * n);
         } else said.textContent = 'SPIN THE WHEEL';
         spinning = false;
-        ui.releaseWallet();
+        ui.releaseWallet(hold);
         draw();
     }
 

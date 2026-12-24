@@ -93,6 +93,9 @@ const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[
 // the letters this box marked read in the last little while: still shown as new while it stays open
 let justRead = { at: 0, keys: new Set() };
 const keyOf = (l) => `${l.at}/${l.kind}`;
+// (the same for the owner's answers: the screen is taken down at every redraw, which marks them read)
+let justAnswered = { at: 0, keys: new Set() };
+const answerOf = (m) => `${m.id}.${m.replied}`;
 
 // (a prize letter's day is the one it was given on: the board it was won on is the day before)
 const dayName = (d) => new Date(Date.parse(d) - 86400000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -103,6 +106,7 @@ export function mailScreen(ui) {
     const unread = letters.some((l) => !l.read);
     if (Date.now() - justRead.at > 120000) justRead = { at: 0, keys: new Set() };
     const isNew = (l) => !l.read || justRead.keys.has(keyOf(l));
+    if (Date.now() - justAnswered.at > 120000) justAnswered = { at: 0, keys: new Set() };
     let done = false;
     // a letter's prize (or every one's, or those of `list`, one by one) to the player: what came, in a toast
     const claim = (l, list = null) => {
@@ -149,7 +153,7 @@ export function mailScreen(ui) {
             heldShown.length > 1 ? h('div', { class: 'row mail-all' }, button(`Claim all (${heldShown.length})`, () => (heldShown.length === held.length ? claim(null) : claim(null, heldShown)), { cls: 'btn--go' })) : null,
             shown.length || asked.length || told.length
                 // (each: Sender, Subject, Reward on the left; the day, and Claim, on the right)
-                ? [...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...told.map((m) => [m.replied || m.at, () => feedbackLetter(ui, m)]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
+                ? [...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...told.map((m) => [m.replied || m.at, () => feedbackLetter(ui, m, ui.feedback.isNew(m) || justAnswered.keys.has(answerOf(m)))]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
                     letterBody(l),
                     h('div', { class: 'mail-side' },
                         h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
@@ -160,7 +164,11 @@ export function mailScreen(ui) {
         // (marked once, after the screen is gone: marking redraws the screen, which would take this one down again)
         unmount() {
             if (polls.length) queueMicrotask(() => ui.polls.read());
-            if (messages.length) queueMicrotask(() => ui.feedback.read());
+            if (messages.length) {
+                const fresh = messages.filter((m) => ui.feedback.isNew(m));
+                if (fresh.length) justAnswered = { at: Date.now(), keys: new Set([...justAnswered.keys, ...fresh.map(answerOf)]) };
+                queueMicrotask(() => ui.feedback.read());
+            }
             // (the box shut, not drawn again: the letters claimed go)
             if (ui.route[0] !== 'mail' && (ui.store.save.letters || []).some((l) => l.claimed)) queueMicrotask(() => ui.store.dispatch({ type: 'dropClaimed' }));
             if (!unread || done) return;

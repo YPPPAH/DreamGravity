@@ -130,8 +130,9 @@ export function createGifts({ ui, world, lobby, looks }) {
 
     /** Takes a slot's gift off the map until it is due back (it was taken at `gen`). */
     function gone(slot, gen) {
-        if ((recs[slot]?.gen ?? 0) > gen) return;
-        recs[slot] = { gen: gen + 1, back: now() + eventAt(now()).gifts.respawnMs };
+        const ev = eventAt(now());
+        if (!ev || (recs[slot]?.gen ?? 0) > gen) return;       // (the event over meanwhile: no gifts are drawn anyway)
+        recs[slot] = { gen: gen + 1, back: now() + ev.gifts.respawnMs };
     }
 
     /** The player tapped a gift: walk up to it and take it (asked for on the way, a little before getting there: see walkask.js). */
@@ -149,13 +150,11 @@ export function createGifts({ ui, world, lobby, looks }) {
             if (out.failed) { ui.toast('The server could not be reached.'); return; }
             if (here !== scene) return;
             const r = out.r;
+            // (why not, first: it is said whatever comes after)
+            if (r.error) world().bubble([at[0], at[1] - 14], [h('span', null, r.error)], { lost: true });
             gone(slot, gen);
             draw();
-            if (r.error) {
-                world().bubble([at[0], at[1] - 14], [h('span', null, r.error)], { lost: true });
-                look();
-                return;
-            }
+            if (r.error) { look(); return; }
             lobby.gift(`${here}.${slot}.${gen}`);
             // (what it gave shows under the top bar's money: js/ui/purse.js)
         } finally {

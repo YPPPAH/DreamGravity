@@ -24,10 +24,12 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
     let open = false;
     const unread = { people: 0, drops: 0 };                  // lines not seen yet: talk, and finds (each its own number, in its own colour)
     let tab = 'people';                                      // (two tabs: the one shown)
-    const lines = [];                                        // { drop: true (a find), false (talk) or 'all' (a treasure: under both tabs), el }, oldest first
+    const lines = [];                                        // { drop: true (a find), false (talk) or 'all' (a treasure: under both tabs), el, unseen }, oldest first
     const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite' });
     const tabN = { people: h('i', { class: 'chat-tab-n', hidden: true }), drops: h('i', { class: 'chat-tab-n is-drops', hidden: true }) };
     const tabBtn = (id, label) => h('button', { type: 'button', class: 'chat-tab', data: { tab: id }, onClick: () => { tab = id; draw(); } }, label, tabN[id]);
+    // (the lines not seen yet, counted: talk under People, finds and treasures under Drops; a treasure seen under either tab is seen)
+    const count = () => { unread.people = lines.filter((l) => l.unseen && !l.drop).length; unread.drops = lines.filter((l) => l.unseen && l.drop).length; };
     const tabs = h('div', { class: 'chat-tabs', role: 'tablist' }, tabBtn('people', 'People'), tabBtn('drops', 'Drops'));
     const input = h('input', {
         class: 'chat-input', type: 'text', maxlength: CHAT_MAX, placeholder: 'Say something', autocomplete: 'off',
@@ -68,28 +70,31 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         note.hidden = on;
         el.classList.toggle('is-off', !on);
     }
-    /** The lines of the tab shown (or all, in one tab), the newest at the bottom. */
-    function draw() {
+    /** The lines of the tab shown (or all, in one tab), the newest at the bottom (`keep`: a line came in; a player who
+     *  scrolled up to read stays where they were, only one at the bottom follows the new line). */
+    function draw(keep = false) {
         const two = twoTabs();
         tabs.hidden = !two;
         for (const b of tabs.children) b.classList.toggle('is-on', b.dataset.tab === tab);
-        const shown = lines.filter((l) => !two || l.drop === 'all' || l.drop === (tab === 'drops')).map((l) => l.el);
-        list.replaceChildren(...shown);                   // (nothing yet: the list stays empty)
+        const shown = lines.filter((l) => !two || l.drop === 'all' || l.drop === (tab === 'drops'));
+        const top = list.scrollTop, end = list.scrollHeight - top - list.clientHeight < 24;
+        list.replaceChildren(...shown.map((l) => l.el));                   // (nothing yet: the list stays empty)
         form.hidden = two && tab === 'drops';
-        list.scrollTop = list.scrollHeight;
+        list.scrollTop = keep && !end ? top : list.scrollHeight;
         // (what is shown has been seen: in two tabs only the lines of the tab open)
-        if (open) { for (const id of two ? [tab] : ['people', 'drops']) unread[id] = 0; badgeShow(); }
+        if (open) { for (const l of shown) l.unseen = false; count(); badgeShow(); }
     }
-    /** A line put in (`drop`: a find, else talk; 'all': both), its time first; `count`: it counts as unread while the chat is shut. */
-    function put(el, drop, count) {
+    /** A line put in (`drop`: a find, else talk; 'all': both), its time first; `counts`: it counts as unread while the chat is shut. */
+    function put(el, drop, counts) {
         el.prepend(stamp(), ' ');
-        lines.push({ drop, el });
+        // (a treasure counts with the drops; it stands under People too, and is seen there)
+        const unseen = !!counts && (!open || (twoTabs() && drop !== 'all' && drop !== (tab === 'drops')));
+        lines.push({ drop, el, unseen });
         // (each kind keeps its last KEEP lines)
         if (lines.filter((l) => l.drop === drop).length > KEEP) lines.splice(lines.findIndex((l) => l.drop === drop), 1);
-        // (a treasure counts with the drops; it stands under People too, and is seen there)
-        const unseen = !open || (twoTabs() && drop !== 'all' && drop !== (tab === 'drops'));
-        if (count && unseen) { unread[drop ? 'drops' : 'people']++; badgeShow(); }
-        if (open) draw();
+        count();
+        badgeShow();
+        if (open) draw(counts);              // (the player's own line: to the bottom, where it is)
     }
     function add(name, text, mine = false) {
         put(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim() }, h('b', null, name), ' ', text), false, !mine);

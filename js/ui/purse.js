@@ -73,8 +73,10 @@ export function createPurse({ act, level = () => null }) {
         main.classList.add('is-open');
         draw();
     });
-    document.addEventListener('click', (e) => { if (!box.hidden && !box.contains(e.target) && !main.contains(e.target)) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
+    // (on the way down, before anything else hears it: the world's places, gifts and creatures keep their clicks to themselves)
+    document.addEventListener('click', (e) => { if (!box.hidden && !box.contains(e.target) && !main.contains(e.target)) close(); }, true);
+    // (Escape shuts the list only: the menu behind it stays open)
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); close(); } }, true);
 
     /** The amounts of each currency now. */
     const amounts = (v) => ({ pxp: v.save.player?.xp || 0, coins: v.save.coins, dust: v.save.dust || 0, chips: v.save.casino?.chips || 0, event: v.flakes, packs: Object.values(v.save.packs).reduce((a, b) => a + b, 0) });

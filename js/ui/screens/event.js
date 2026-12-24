@@ -54,6 +54,8 @@ export function itemLines(def) {
     return [''];
 }
 
+let buying = false;                      // (one purchase at a time: a press while one is on its way to the server does nothing)
+
 export function eventScreen(ui) {
     const s = ui.store.save;
     const ev = eventAt(now());
@@ -64,11 +66,16 @@ export function eventScreen(ui) {
     const cur = (n) => [icon('flake', ev.currency), ` ${num(n)}`];
 
     async function buy(item) {
-        await ui.ask({ type: 'eventBuy', item: item.id });
+        if (buying) return;
+        buying = true;
+        try { await ui.ask({ type: 'eventBuy', item: item.id }); } finally { buying = false; }
     }
     /** `n` of a thing bought in one go (Candy Canes for the Forge's recipes, packs). */
     async function buyMany(item, n) {
-        const rs = await ui.askMany(Array.from({ length: n }, () => ({ type: 'eventBuy', item: item.id })));
+        if (buying) return;
+        buying = true;
+        let rs = null;
+        try { rs = await ui.askMany(Array.from({ length: n }, () => ({ type: 'eventBuy', item: item.id }))); } finally { buying = false; }
         const got = (rs || []).filter(Boolean).length;
         if (got) ui.toast(`Bought ${got} × ${itemName(item, ev)}`);
     }

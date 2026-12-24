@@ -24,6 +24,7 @@ import { awayUids } from '../../game/expeditions.js';
 import { cardEl } from '../card.js';
 import { rulesText, statChips, qualityBars } from './cards.js';
 import { h, button, icon, num, duration } from '../dom.js';
+import { now } from '../platform.js';
 
 const TABS = { buy: 'Buy', sell: 'Sell', mine: 'Yours' };
 const PAGE = 24;
@@ -68,7 +69,7 @@ async function askAll(ui, ops) {
 
 const coins = (n, cls = '') => h('span', { class: `mk-coins ${cls}`.trim() }, icon('coin', 'Coins'), ` ${num(n)}`);
 const value = (n) => h('span', { class: 'mk-value' }, h('span', { class: 'mk-value-k' }, 'Value'), coins(n, 'mk-coins--small'));
-const left = (ends) => (endless(ends) ? '' : ends > Date.now() ? duration(ends - Date.now()) : 'its time is up');      // (a price to buy it now: up for good, no time shown)
+const left = (ends, t = now()) => (endless(ends, t) ? '' : ends > t ? duration(ends - t) : 'its time is up');      // (a price to buy it now: up for good, no time shown)
 /** A paper price tag under a card. */
 const tag = (mine, ...kids) => h('div', { class: `mk-tag ${mine ? 'mk-tag--mine' : ''}`.trim() }, ...kids);
 /** A part of a card's sheet, marked: 'card' (what the card is) or 'market' (its prices and trading). */
@@ -299,18 +300,27 @@ function orderTable(ui, orders, named = true) {
             named ? h('strong', null, CARDS[o.item]?.name || o.item) : null),
         h('td', { class: 'mk-td-price' }, h('span', { class: 'mk-nowrap' }, coins(o.price), h('span', { class: 'mk-stat-sub' }, ' each')),
             h('span', { class: 'mk-td-left' }, `${num(o.qty - o.left)}/${num(o.qty)} filled`)),
-        h('td', { class: 'mk-td-buy' }, button('Cancel', async (ev) => {
+        h('td', { class: 'mk-td-buy' }, button('Cancel', (ev) => {
             ev.stopPropagation();
-            await ui.ask({ type: 'bazaarCancel', id: o.id });
-            fresh(ui);
+            once(async () => { await ui.ask({ type: 'bazaarCancel', id: o.id }); fresh(ui); });
         }, { cls: 'mk-btn' })))))));
 }
 
-async function buy(ui, l) {
+// (one of these at a time: a second press while one is on its way to the server does nothing)
+let asking = false;
+async function once(fn) {
+    if (asking) return null;
+    asking = true;
+    try { return await fn(); } finally { asking = false; }
+}
+
+function buy(ui, l) {
     const def = CARDS[l.card.id];
-    if (!(await ui.confirm(`Buy ${def.name} #${l.card.n} for ${num(l.price)} coins?`, `Buy for ${num(l.price)}`))) return;
-    await ui.ask({ type: 'tradeBuy', id: l.id });
-    fresh(ui);
+    return once(async () => {
+        if (!(await ui.confirm(`Buy ${def.name} #${l.card.n} for ${num(l.price)} coins?`, `Buy for ${num(l.price)}`))) return;
+        await ui.ask({ type: 'tradeBuy', id: l.id });
+        fresh(ui);
+    });
 }
 
 /** A bid in an auction: the least next bid, and quick picks above it. */
@@ -330,7 +340,8 @@ function bidSheet(ui, l) {
         h('div', { class: 'row mk-quicks' }, pick(least), pick(Math.ceil(least * 1.25)), pick(Math.ceil(least * 1.5)), pick(least * 2)),
         h('div', { class: 'row' }, button('Cancel', () => close()), button('Bid', async () => {
             if (amount < least) { ui.toast(`The least bid is ${num(least)}.`); return; }
-            const r = await ui.ask({ type: 'tradeBid', id: l.id, amount });
+            if (asking) return;
+            const r = await once(() => ui.ask({ type: 'tradeBid', id: l.id, amount }));
             if (!r) return;
             close();
             fresh(ui);
@@ -389,9 +400,8 @@ function openListing(ui, first) {
     draw();
 }
 
-async function takeBack(ui, l) {
-    await ui.ask({ type: 'tradeCancel', id: l.id });
-    fresh(ui);
+function takeBack(ui, l) {
+    return once(async () => { await ui.ask({ type: 'tradeCancel', id: l.id }); fresh(ui); });
 }
 
 /** The price sheet for a numbered card (or several alike: `uids`, how many to put up picked here): to buy now

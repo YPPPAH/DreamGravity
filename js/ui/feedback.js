@@ -102,12 +102,13 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
         if (!res) return;
         list = res.messages || [];
         const k = kept();
-        const answers = new Set(list.filter((m) => m.reply).map(answerKey));
+        const answered = new Set(list.filter((m) => m.reply).map((m) => String(m.id)));
         for (const m of list) if (m.reply && !k.told.has(answerKey(m)) && !k.seen.has(answerKey(m))) {
             k.told.add(answerKey(m));
             onNote({ key: `reply:${m.id}`, pic, frames: 4, title: 'An answer for you', lasting: true, text: 'Your message was answered. Read it in the mailbox, in the Outpost', until: m.replied + 30 * 86400000, go: 'outpost' });
         }
-        for (const key of k.told) if (!answers.has(key)) onGone(`reply:${key.split('.')[0]}`);      // (taken back by the owner)
+        // (taken back by the owner; an answer changed has a new key, but its message is still answered: its notice stays)
+        for (const key of k.told) if (!answered.has(key.split('.')[0])) onGone(`reply:${key.split('.')[0]}`);
         keep(k);
         const is = JSON.stringify(list);
         if (is !== was) { was = is; onChange(); }
@@ -158,9 +159,9 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
     };
 }
 
-/** An answered message as a letter of the mailbox: what the player wrote, so they know what it answers, and the answer. */
-export function feedbackLetter(ui, m) {
-    const fresh = ui.feedback.isNew(m);
+/** An answered message as a letter of the mailbox: what the player wrote, so they know what it answers, and the answer
+ *  (`fresh`: it shows as new; the mailbox keeps those it marked read new while it stays open). */
+export function feedbackLetter(ui, m, fresh = ui.feedback.isNew(m)) {
     const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
     return h('div', { class: `panel mail-letter msg-letter ${fresh ? 'is-new' : ''}`.trim(), data: { kind: 'feedback', message: m.id } },
         h('div', { class: 'msg-letter-body' },
