@@ -80,7 +80,10 @@ export function createTown({ ui, store, world, looks }) {
 export function townInfo(save) {
     const d = townNow();
     const order = townOrder(weekKey(now()));
-    const can = order.rows.some((r) => heldOf(save, r.id) > 0 && (d?.rows.find((x) => x.id === r.id)?.got ?? 0) < r.need);
+    // (a mark while the player holds a wanted piece of a row still open and has not given their share yet; before the
+    // board is read, by the save's own points)
+    const mine = d ? d.mine : (save.town?.week === order.week ? save.town.pts : 0);
+    const can = mine < T.town.least && order.rows.some((r) => heldOf(save, r.id) > 0 && (d?.rows.find((x) => x.id === r.id)?.got ?? 0) < r.need);
     return { town: { status: d ? `${d.pct}% built` : 'Town project', plate: can ? { mark: 'alert' } : null } };
 }
 
@@ -95,7 +98,9 @@ export function townScreen(ui) {
     const s = ui.store.save;
     const week = weekKey(now());
     const d = townNow();
-    if (!state.asking && (Date.now() - state.at > ASK_MS / 3 || !d)) setTimeout(() => ask(ui.store), 0);
+    // (asked again after a pause, a refusal too: each answer draws the window anew, so asking on every drawing would loop)
+    const pause = d ? ASK_MS / 3 : state.failed ? 5000 : 0;
+    if (!state.asking && Date.now() - state.at > pause) setTimeout(() => ask(ui.store), 0);
     const order = townOrder(week);
     const rows = order.rows.map((r) => ({ ...r, got: 0, mine: 0, ...(d?.rows.find((x) => x.id === r.id) || {}) }));
     const reached = d?.reached || 0;
