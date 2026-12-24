@@ -41,6 +41,7 @@ import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
 import { awake, createLooks, onWake, setAway as setLooksAway } from './looks.js';
 import { createForage } from './forage.js';
+import { createTown } from './town.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
@@ -468,6 +469,7 @@ function start(save, backend) {
             riverThings.setHere(id === 'river');
             gifts.setScene(id);
             forage.setScene(id);
+            town.setHere(id === 'plaza');
             merchants.setScene(id);
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
@@ -585,6 +587,8 @@ function start(save, backend) {
     // ---- the shared checks of a map (sparkles, gifts, otters): one call a minute, while the game is looked at (js/ui/looks.js)
     const looks = createLooks(store);
     const riverThings = createRiverThings({ ui, store, world: () => world, lobby, looks });
+    // ---- the town's lot on the Plaza: the week's shared project, as far as it got (js/ui/town.js)
+    const town = createTown({ ui, store, world: () => world, looks });
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
@@ -749,6 +753,7 @@ function start(save, backend) {
         petShop.refresh();
         jeweler.refresh();
         museum.refresh();
+        town.refresh();
         lakeFish.refresh();
         riverFish.refresh();
         riverThings.refresh();
@@ -1232,6 +1237,7 @@ function start(save, backend) {
     render();
     gifts.setScene(sceneId);
     forage.setScene(sceneId);
+    town.setHere(sceneId === 'plaza');
     merchants.start();
     if (goOn) {
         // (as travel() does for a place, but the world is already the one they were in)

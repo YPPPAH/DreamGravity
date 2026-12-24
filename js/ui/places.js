@@ -48,6 +48,7 @@ import { petShopInfo } from './petshop.js';
 import { smithInfo } from './smithy.js';
 import { jewelInfo } from './jeweler.js';
 import { museumInfo } from './museum.js';
+import { townScreen, townInfo } from './town.js';
 import { featureOn } from '../data/features.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
@@ -112,6 +113,7 @@ export const PLACES = {
     casinoboard: { title: 'Casino leaderboard', screen: casinoBoardScreen },
     market: { title: 'Market', screen: marketScreen },          // (the Plaza's stall)
     ranks: { title: 'Leaderboards', screen: ranksScreen },      // (the Plaza's board: every leaderboard in one place)
+    town: { title: 'Town project', screen: townScreen },         // (the Plaza's lot: the week's shared order, js/ui/town.js)
 };
 
 /** A place that opens nothing yet: no plate over it (the Plaza shows its buildings as they are, none "coming soon"). */
@@ -160,6 +162,7 @@ export function worldInfo(save, { verified = true } = {}) {
         // the Plaza
         library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
+        ...townInfo(save),               // (the town's lot: the week's project)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)

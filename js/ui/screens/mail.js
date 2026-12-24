@@ -50,6 +50,13 @@ function letterParts(l) {
             return { from: 'The Museum', subject: `First to give ${names.join(', ')}${more > 0 ? ` and ${num(more)} more` : ''}: your name is in the Hall of Firsts`,
                 reward: [coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         }
+        case 'townMark': {
+            // a mark of a week's town project reached while the player was away (server/play.js): they had given their share
+            const m = T.town.marks.find((x) => x.id === l.board);
+            const p = T.town.projects.find((x) => x.id === l.project);
+            return { from: 'The town', subject: `${m?.name || 'A'} mark${p ? ` for the ${p.name}` : ''}`,
+                reward: [...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+        }
         case 'market':
             // what the Market kept for the player while they were away (server/play.js marketGot), one line each
             return { from: 'The Market', subject: 'While you were away', reward: [coinsOf(l.coins)],
@@ -86,7 +93,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 

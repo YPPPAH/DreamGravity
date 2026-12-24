@@ -439,6 +439,8 @@ def main():
     print(f'{len(arts)} pictures 48x36, {len(fr)} frames 72x94, card back 72x94, {len(ic)} icons, {len(pk)} packs 40x52')
     import plaza
     square = plaza.build(ROOT, SHEETS)                 # the Plaza: its pictures and js/data/plaza.js
+    import townlot
+    square += '; ' + townlot.build(ROOT)               # the town's lot: its marks' medals (its pictures are the Plaza's)
     import library
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
     import magicroom
