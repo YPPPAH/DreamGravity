@@ -46,7 +46,7 @@ export const mining = {
     // clusters of `size` cells, `count` tries at it, each kept in `keep` + (1 - keep) x depth of a hundred (so few near
     // the way in), none nearer than `from`; `ores`: which ore a pocket is of at its depth, by weight. `finds`: hidden
     // alone in the rock, no nearer than `findsFrom`.
-    bands: [{ to: 0.12, dirt: 0.75 }, { to: 0.5, dirt: 0.12, hard: 0.15 }, { to: 1.01, dirt: 0, hard: 0.6 }],
+    bands: [{ to: 0.3, dirt: 0.75 }, { to: 0.5, dirt: 0.12, hard: 0.15 }, { to: 1.01, dirt: 0, hard: 0.6 }],   // (the dirt out to 0.3, not 0.12: the user, 2026-12-24, for sand, clay and gravel)
     caverns: [14, 20],
     pockets: { count: 150, size: [3, 9], keep: 0.15, from: 0.07 },
     finds: { geode: 10, fossil: 10 }, findsFrom: 0.2,
@@ -82,7 +82,7 @@ export const mining = {
     // rock within `r` cells (a round blast) of the rock it is put on gives way at once, its finds the thrower's.
     // `most`: things put down in a day's mine, by everybody (rails, supports and lanterns: a blast leaves nothing).
     kit: {
-        support: { rarity: 'uncommon', needs: { wood_log: 3, cobblestone: 8, copper_ingot: 1 }, makes: 1, r: 4, times: 2 },
+        support: { rarity: 'uncommon', needs: { wood_log: 3, cobblestone: 8, iron_ingot: 1 }, makes: 1, r: 4, times: 2 },
         lantern: { rarity: 'uncommon', needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
         rail: { rarity: 'common', needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
         dynamite: { rarity: 'rare', needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
@@ -109,11 +109,11 @@ export const mining = {
             { id: 'coppersmith', name: 'Coppersmith', from: 4, needs: { copper_ingot: 3, tin_ingot: 1 } },
             { id: 'glazier', name: 'Glazier', from: 5, needs: { glass: 4, sand: 10 } },
             { id: 'builder', name: 'Builder', from: 5, needs: { brick: 4, cobblestone: 30 } },
-            { id: 'bellmaker', name: 'Bell maker', from: 10, needs: { bronze_ingot: 2, iron_ingot: 2 } },
+            { id: 'bellmaker', name: 'Bell maker', from: 10, needs: { bronze_ingot: 1, iron_ingot: 3 } },
             { id: 'collector', name: 'Collector', from: 12, needs: { fossil: 1, geode: 1, flint: 10 } },
             { id: 'alchemist', name: 'Alchemist', from: 15, needs: { quartz: 3, salt_crystals: 6, lichen: 4 } },
             { id: 'jeweler', name: 'Jeweler', from: 20, needs: { gold_ingot: 2, quartz: 3 } },
-            { id: 'armourer', name: 'Armourer', from: 25, needs: { obsidian_shard: 5, iron_ingot: 4, bronze_ingot: 2 } },
+            { id: 'armourer', name: 'Armourer', from: 25, needs: { obsidian_shard: 5, iron_ingot: 4, bronze_ingot: 1 } },
         ],
         packFrom: 10, pack: { materials: 25, materials_advanced: 8 },
     },

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature } from '../js/data/features.js';
-import { mineLayout, hpOf, canHit, reachedFloor, cellXY, cleanMining, COLS } from '../js/game/mine.js';
+import { mineLayout, hpOf, canHit, reachedFloor, cellXY, cleanMining, COLS, MINE_V } from '../js/game/mine.js';
 import { smeltPrice, boardOrders, orderAt, ordersFor, scrapPrice, blastCells, hitTimes, readThings } from '../js/game/minework.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -148,14 +148,14 @@ test('supplies in the shared mine: put on dug floor once a cell; a support doubl
     store.set(v);
     const stats = await db.statsRead('ana', 7, NOW + 90e3, []);
     const [day, broken, hits, players, n] = stats.mine[0];
-    assert.equal(day, `${DAY}v2`);
+    assert.equal(day, `${DAY}v${MINE_V}`);
     assert.ok(broken.split(',').length >= cells.length);
     assert.ok(hits > 0 && players === 2 && n === 1, JSON.stringify(stats.mine[0]));
     // the next day's first hits keep the day before the last in short
     await send('ben', [{ type: 'mineHit', hits: [[cell, 1]] }], NOW + 2 * 86400e3);
     await send('ben', [{ type: 'mineHit', hits: [[mineLayout('2027-03-12').kinds.findIndex((_, i) => canHit(mineLayout('2027-03-12'), new Map(), i)), 1]] }], NOW + 2 * 86400e3 + 1000);
     const later = await db.statsRead('ana', 7, NOW + 2 * 86400e3 + 2000, []);
-    assert.ok(later.mine.some((r) => r[0] === `${DAY}v2` && r[3] === 2), JSON.stringify(later.mine.map((r) => [r[0], r[3]])));
+    assert.ok(later.mine.some((r) => r[0] === `${DAY}v${MINE_V}` && r[3] === 2), JSON.stringify(later.mine.map((r) => [r[0], r[3]])));
 });
 
 test('a save\'s mining: what is not sound is dropped', () => {

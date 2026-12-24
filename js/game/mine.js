@@ -226,7 +226,7 @@ export function hitsAllowed(m, now) {
 }
 /** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
  *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey. */
-export const MINE_V = 2;
+export const MINE_V = 3;
 export const mineKey = (day) => `${day}v${MINE_V}`;
 /** A database key back to its day, or null when it is another layout's. */
 export const dayOfKey = (key) => (typeof key === 'string' && key === mineKey(key.slice(0, 10)) ? key.slice(0, 10) : null);
