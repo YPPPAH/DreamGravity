@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b4cebd539aca538ed823e21653727afabc6720bb8510f188a3521e74bc1f8a19","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ae076ef46aaf753ef50df9f3ddbe76c4c6a296465662b6a3e59277bf9ff839f9","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1043,14 +1043,15 @@ var water = (op, save) => {
   const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
   return w === "river" ? "river" : "lake";
 };
+var SHOP = ["buyRod", "buyBait"];
 var upgradeAt = (op) => op.at === "anvil" || op.at === "magic" ? op.at : "forge";
 var SWITCHES = [
   { id: "casino", name: "The Casino", covers: ["casino", "casinoup"], ops: (op) => /^casino/.test(op.type) && op.type !== "casinoPrize" },
   { id: "market", name: "The Market", covers: ["market"], ops: (op) => /^(trade|bazaar)/.test(op.type) },
   { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" && op.type !== "forestClaim" },
   // (loot already won is paid: the server pays it before any move)
-  { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "lake" || ["buyRod", "buyBait"].includes(op.type) },
-  { id: "river", name: "The River", covers: ["river"], ops: (op, save) => /^fish/.test(op.type) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+  { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === "lake" },
+  { id: "river", name: "The River", covers: ["river"], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
   { id: "deep", name: "The Deep", covers: ["deep"], ops: (op) => op.type === "startBattle" && op.mode === "deep" },
   { id: "museum", name: "The Museum", covers: ["museum"], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
   { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) || op.type === "upgrade" && upgradeAt(op) === "magic" },
@@ -5209,7 +5210,7 @@ function fishGrams(seed, no, rarity, big = 1) {
   for (let i = 0; i < Math.max(1, big); i++) u = Math.max(u, rng.next());
   return Math.round((lo + (hi - lo) * u ** F2().kgSkew) * 1e3);
 }
-function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water: water2 = "lake", run: run3 = false, otter = false } = {}) {
+function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water: water2 = "lake", run: run3 = false, otter = false, rod = null, parts = null } = {}) {
   const luck2 = makeRng(hashSeed(seed, "treasure", no));
   const treasures = otter ? [] : TREASURES_OF2[water2];
   if (treasures.length && luck2.next() * F2().treasureIn < 1) return { kind: "card", id: luck2.pick(treasures), rarity: "treasure" };
@@ -5218,7 +5219,10 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water
     const r = makeRng(hashSeed(seed, "run", no));
     if (RUN_CREATURES.length && r.next() * R3.creatureIn < 1) return { kind: "card", id: r.pick(RUN_CREATURES), rarity: "superior", run: true };
     if (r.next() * R3.otterIn < 1) return { kind: "otter", ...rollOtter(r), run: true };
-    if (r.next() * R3.partIn < 1) return { kind: "part", part: r.pick(Object.keys(F2().river.parts)), rarity: "rare", run: true };
+    if (r.next() * R3.partIn < 1) {
+      const part = r.pick(Object.keys(F2().river.parts));
+      if (rod !== "leaping" && !(parts?.[part] > 0)) return { kind: "part", part, rarity: "rare", run: true };
+    }
     if (r.next() * R3.roeIn < 1) return { kind: "roe", n: R3.roeN, rarity: "rare", run: true };
   }
   const rng = makeRng(hashSeed(seed, "fish", no));
@@ -5433,7 +5437,7 @@ var WING_THINGS = Object.fromEntries(WINGS.map((w) => {
 var THINGS = WINGS.flatMap((w) => WING_THINGS[w]);
 var WING_OF = Object.fromEntries(WINGS.flatMap((w) => WING_THINGS[w].map((id) => [id, w])));
 var wingOf = (id) => WING_OF[id] || null;
-var newMuseum = () => ({ given: [], wish: { day: "", done: [] } });
+var newMuseum = () => ({ given: [], firsts: [], wish: { day: "", done: [] } });
 var given = (save, id) => save.museum.given.includes(id);
 function giftPay(n) {
   const g = T.museum.gift;
@@ -5513,7 +5517,7 @@ function newSave(seed, now) {
     // the advent calendar's doors opened in that year (days of the month), and the pack each gave
     sent: [],
     // the moves already done, by page: [page id, last move's number] (server/play.js)
-    forest: { buddy: null, claimed: [], joined: null, grassAt: 0 },
+    forest: { buddy: null, claimed: [], joined: null, grassAt: 0, fought: null },
     // the creature brought to the Forest (a uid; null: the squad's first), the boss fights whose loot was taken ('<boss>.<attempt>'), the boss last joined ('b<n>': the server pays its won fight if the player is away), and when a creature last jumped out of the tall grass
     merchant: null,
     // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
@@ -5526,6 +5530,8 @@ function newSave(seed, now) {
     // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
     night: null,
     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
+    badges: [],
+    // badges kept for good once earned (js/game/sheet.js BADGES: 'first-winter', 'advent')
     event: null,
     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
     items: {},
@@ -5782,12 +5788,21 @@ function validate(save) {
     year: Number.isInteger(adv.year) ? adv.year : null,
     days: Number.isInteger(adv.year) && Array.isArray(adv.days) ? [...new Set(adv.days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 31))] : []
   };
+  {
+    const kept2 = Array.isArray(save.badges) ? save.badges.filter((b) => typeof b === "string" && b.length <= 32) : [];
+    if (save.event?.id === "winter-2026") kept2.push("first-winter");
+    if (save.advent.days.length >= T.advent.days) kept2.push("advent");
+    save.badges = [...new Set(kept2)].slice(0, 64);
+  }
   const fo = isObj2(save.forest) ? save.forest : {};
   save.forest = {
     buddy: typeof fo.buddy === "string" && save.cards[fo.buddy] && CARDS[save.cards[fo.buddy].id].kind === "creature" ? fo.buddy : null,
     claimed: Array.isArray(fo.claimed) ? fo.claimed.filter((k) => typeof k === "string" && /^b?\d{1,9}\.\d{1,4}$/.test(k)).slice(-CLAIMS_KEPT) : [],
     joined: typeof fo.joined === "string" && /^b\d{1,9}$/.test(fo.joined) ? fo.joined : null,
-    grassAt: Number.isFinite(fo.grassAt) && fo.grassAt >= 0 ? fo.grassAt : 0
+    grassAt: Number.isFinite(fo.grassAt) && fo.grassAt >= 0 ? fo.grassAt : 0,
+    // (the creature, with what it carried, that last joined a boss: its claim's XP goes to it; uids kept as they are,
+    // a card no longer held takes nothing)
+    fought: isObj2(fo.fought) && typeof fo.fought.c === "string" && fo.fought.c.length <= 64 ? { c: fo.fought.c, e: typeof fo.fought.e === "string" && fo.fought.e.length <= 64 ? fo.fought.e : null, b: typeof fo.fought.b === "string" && fo.fought.b.length <= 64 ? fo.fought.b : null } : null
   };
   if (!Number.isInteger(save.counters.forest) || save.counters.forest < 0) save.counters.forest = 0;
   save.sent = (Array.isArray(save.sent) ? save.sent : []).filter((x) => Array.isArray(x) && x.length === 2 && typeof x[0] === "string" && x[0].length <= 24 && Number.isSafeInteger(x[1]) && x[1] >= 0).slice(-SENT_KEPT);
@@ -5893,6 +5908,12 @@ function validate(save) {
     const day = typeof w.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : "";
     save.museum = {
       given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
+      // (the finds whose Hall of Firsts prize was paid, kept over a start-over: not paid again; a letter still held
+      // names some of them too)
+      firsts: [.../* @__PURE__ */ new Set([
+        ...Array.isArray(m.firsts) ? m.firsts : [],
+        ...(Array.isArray(save.letters) ? save.letters : []).flatMap((l) => l?.kind === "museumFirst" && Array.isArray(l.finds) ? l.finds : [])
+      ])].filter((id) => THINGS.includes(id)),
       wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] }
     };
   }
@@ -6022,7 +6043,7 @@ function migrate(raw, extra = {}) {
   }
   return validate(save);
 }
-function startOver(old, fresh, also = []) {
+function startOver(old, fresh, also = [], firsts = []) {
   const s = structuredClone(fresh);
   if (old?.profile) s.profile = old.profile;
   s.fishing.won = [...old?.fishing?.won || []];
@@ -6036,6 +6057,8 @@ function startOver(old, fresh, also = []) {
   s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
   for (const k of ["fishing", "casino"]) if (old?.[k]?.first !== void 0) s[k].first = structuredClone(old[k].first);
   if (old?.seats) s.seats = structuredClone(old.seats);
+  s.badges = [.../* @__PURE__ */ new Set([...old?.badges || [], ...s.badges || []])];
+  s.museum.firsts = [.../* @__PURE__ */ new Set([...old?.museum?.firsts || [], ...(old?.letters || []).flatMap((l) => l?.kind === "museumFirst" && Array.isArray(l.finds) ? l.finds : []), ...firsts])];
   const dead = [...old?.trade?.dead || [], ...(old?.trade?.open || []).map((l) => l.id), ...also];
   if (dead.length) s.trade.dead = [...new Set(dead)].slice(-200);
   return s;
@@ -6700,11 +6723,11 @@ function prizeFor(kind, board, key, place, of = null, base = {}) {
 
 // js/game/idle.js
 var coinsPerHour = (stage) => T.farm.coinBase + T.farm.coinMul * Math.pow(stage, T.farm.coinPow);
-function advanceClock(clock, wall2, visible, exact = false) {
-  if (!visible) return { clock, openMs: 0, awayMs: 0 };
-  const gap = wall2 - clock.lastSeen;
-  if (!(gap > 0)) return { clock, openMs: 0, awayMs: 0 };
-  const next = { ...clock, lastSeen: wall2 };
+function advanceClock(clock2, wall2, visible, exact = false) {
+  if (!visible) return { clock: clock2, openMs: 0, awayMs: 0 };
+  const gap = wall2 - clock2.lastSeen;
+  if (!(gap > 0)) return { clock: clock2, openMs: 0, awayMs: 0 };
+  const next = { ...clock2, lastSeen: wall2 };
   if (exact) return { clock: next, openMs: 0, awayMs: gap };
   if (gap >= T.clock.minGapMs) return { clock: next, openMs: 0, awayMs: gap };
   return { clock: next, openMs: Math.min(gap, T.clock.maxTickMs), awayMs: 0 };
@@ -7588,6 +7611,7 @@ function shakeRoll(save, op) {
 }
 var SCENE_LOCK = { forest: "forest", lake: "lake" };
 function sceneCheck(s, scene) {
+  if (typeof scene !== "string") throw new Error("That is not open yet.");
   if (!featureOn(scene)) throw new Error("That is not open yet.");
   if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
   if (scene === "river" && !riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
@@ -7703,12 +7727,12 @@ function forestPaid(s, wild2, unit, op, ctx) {
   out.xp = forestXp(s, f.stage, T.forest.xpWins, ctx.now);
   return out;
 }
-function forestXp(s, stage, wins, now) {
-  const b = buddyOf(s, awayUids(s));
-  if (!b) return 0;
+function forestXp(s, stage, wins, now, who = null) {
+  const b = who || buddyOf(s, awayUids(s));
+  if (!b || !s.cards[b.c] || CARDS[s.cards[b.c].id].kind !== "creature") return 0;
   const xp = boosted(farmXp(stage) * wins, "study", boostOn(s, "study", now) ? 1 : 0, treasurePct(s, "xpPct"));
   let got = 0;
-  for (const uid of [b.c, b.e, b.b]) if (uid) {
+  for (const uid of [b.c, b.e, b.b]) if (uid && s.cards[uid]) {
     const took = gainFarmXp(s.cards[uid], xp);
     if (uid === b.c) got = took;
   }
@@ -7730,9 +7754,14 @@ function settleEvent(s, now) {
   if (out.flakes > 0) s.letters = keepLetters([...s.letters || [], { at: now, kind: "eventEnd", ...out, read: false, held: true }]);
   return out;
 }
+var keepBadge = (s, id) => {
+  if (!(s.badges || []).includes(id)) s.badges = [...s.badges || [], id];
+};
+var EVENT_BADGES = { "winter-2026": "first-winter" };
 function eventRec(s, ev, now) {
   settleEvent(s, now);
   if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+  if (EVENT_BADGES[s.event.id]) keepBadge(s, EVENT_BADGES[s.event.id]);
   if (s.event.week !== weekOf(now)) {
     s.event.week = weekOf(now);
     s.event.bought = {};
@@ -7793,6 +7822,7 @@ function applyOp(save, op, ctx = {}) {
   } finally {
     setMoveNow(null);
   }
+  if (Array.isArray(s.loadouts)) s.loadouts = s.loadouts.map((l) => Array.isArray(l) ? l.filter((uid) => s.cards[uid]) : l);
   if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error("That move went wrong.");
   const earned = earnRewards(s);
   const pets2 = earnPets(s);
@@ -7805,11 +7835,13 @@ var diceSeed = (s, op) => {
   const x = Array.isArray(op.luck) ? op.luck[0] : null;
   return typeof x === "number" && x >= 0 && x < 1 ? hashSeed(s.seed, "dice", Math.floor(x * 2 ** 32)) : s.seed;
 };
+var TEXT_KEYS = /* @__PURE__ */ new Set(["scene", "pack", "recipe", "item", "pet", "hat", "tag", "meal", "bait", "rod", "dish", "gem", "drink", "wood", "find", "card", "water", "kind"]);
 function checkOp(op) {
   if (!op || typeof op !== "object") throw new Error("That move is not allowed.");
   for (const [key, v] of Object.entries(op)) {
     if (typeof v === "string" && BUILT_IN.has(v)) throw new Error("That move is not allowed.");
-    if ((key === "uid" || key === "target") && v != null && typeof v !== "string") throw new Error("You do not have that card.");
+    if ((key === "uid" || key === "target" || key === "copy") && v != null && typeof v !== "string") throw new Error("You do not have that card.");
+    if (TEXT_KEYS.has(key) && v != null && typeof v !== "string") throw new Error("That move is not allowed.");
   }
   for (const key of UID_LISTS[op.type] || []) {
     const list = op[key];
@@ -7840,6 +7872,7 @@ function run2(s, op, ctx) {
       const pack = adventPack(s.seed, adventDate(today.year, day));
       const got = s.advent.year === today.year ? s.advent.got : {};
       s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
+      if (s.advent.days.length >= T.advent.days) keepBadge(s, "advent");
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
     }
@@ -7954,7 +7987,7 @@ function run2(s, op, ctx) {
       }
       const no = s.fishing.casts;
       const run3 = water2 === "river" && inRun(s, op.at, ctx.now);
-      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s), bait && F3.bait[bait].big || 1, { water: water2, run: run3 });
+      const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F3.bait[bait].rare : 1) * pearl(s), bait && F3.bait[bait].big || 1, { water: water2, run: run3, rod: s.fishing.rod, parts: s.river?.parts });
       s.fishing.casts = no + 1;
       s.fishing.lastCast = ctx.now;
       s.fishing.lastAuto = ctx.now;
@@ -7992,6 +8025,7 @@ function run2(s, op, ctx) {
     // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
     // bait (`n` of a kind), and which bait the next casts use (null: none).
     case "buyRod": {
+      if (op.water != null) waterCheck(s, op.water);
       const rod = T.fishing.rods[op.rod];
       if (!rod || !isOpen(s, "lake")) throw new Error("There is no such rod.");
       if (rod.built) throw new Error(`The ${rod.name} is not sold: it is built at the River's mill.`);
@@ -8003,6 +8037,7 @@ function run2(s, op, ctx) {
       return { rod: op.rod, coins: rod.price };
     }
     case "buyBait": {
+      if (op.water != null) waterCheck(s, op.water);
       const bait = Object.hasOwn(T.fishing.bait, op.bait) ? T.fishing.bait[op.bait] : null;
       const n = op.n ?? 1;
       if (!bait || !isOpen(s, "lake") || bait.sold === false) throw new Error("There is no such bait.");
@@ -8658,7 +8693,7 @@ function run2(s, op, ctx) {
         coins,
         cards: addCards(s, loot.cards, ctx.now),
         player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)),
-        xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now),
+        xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now, s.forest.fought),
         flakes: ev && eventAt(ctx.now)?.id === ev.id ? addFlakes(s, ev, ev.boss, ctx.now) : 0
       };
     }
@@ -8884,6 +8919,9 @@ function run2(s, op, ctx) {
     case "museumFirst": {
       const id = op.find;
       if (typeof id !== "string" || !wingOf(id) || !given(s, id)) throw new Error("The museum does not have that from you.");
+      const firsts = s.museum.firsts || [];
+      if (firsts.includes(id)) return { find: id, coins: 0, dust: 0, again: true };
+      s.museum.firsts = [...firsts, id];
       const r = giftPay(s.museum.given.indexOf(id) + 1), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;
       const open = (s.letters || []).findIndex((l) => l.kind === "museumFirst" && l.held);
       if (open < 0) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "museumFirst", finds: [id], n: 1, coins, dust, read: false, held: true }]);
@@ -9979,8 +10017,8 @@ var MOVES = {
   fishAuto: [],
   fishAutoOn: ["water"],
   sellFish: ["id"],
-  buyRod: ["rod"],
-  buyBait: ["bait", "n"],
+  buyRod: ["rod", "water"],
+  buyBait: ["bait", "n", "water"],
   setBait: ["bait"],
   shake: ["scene", "kind", "slot", "gen"],
   openGeode: ["uid"],
@@ -10093,6 +10131,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
   let listedNow = [];
   let boughtNow = [];
   let bidNow = [];
+  let placedNow = [];
+  let cancelledNow = [];
+  const begun = clock();
   if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
   const mail = { n: 0 };
   if (ops.length && ops.every((o) => LOOKS.has(o?.type))) {
@@ -10197,10 +10238,16 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         results.push({ result: {}, again: true });
         continue;
       }
+      if (results.length && clock() - begun > MOVES_MS) {
+        results.push({ error: TOO_LONG });
+        break;
+      }
       if (raw?.type === "restart") {
         const leads = await quiet(() => db.tradeLeading(user));
-        for (const o of await quiet(() => db.bazaarMine(user)) || []) await quiet(() => db.bazaarCancel(o.id, user));
-        save = startOver(save, newSave(seed(), now), leads || []);
+        const forgot = await quiet(() => db.marketForget(user));
+        if (!forgot) for (const o of await quiet(() => db.bazaarMine(user)) || []) await quiet(() => db.bazaarCancel(o.id, user));
+        const firsts = (await quiet(() => db.museumFirsts()) || []).filter((r) => r.user === user).map((r) => r.find);
+        save = startOver(save, newSave(seed(), now), leads || [], firsts);
         if (numbered) markDone(raw.page, raw.seq);
         results.push({ result: {} });
         continue;
@@ -10229,7 +10276,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         results.push({ error: "That move is not allowed." });
         break;
       }
-      const marks = [listedNow.length, boughtNow.length, bidNow.length];
+      const marks = [listedNow.length, boughtNow.length, bidNow.length, placedNow.length, cancelledNow.length];
       if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf2(seed()));
       if (DICE.includes(op.type)) op.luck = [luckOf2(seed())];
       if (op.type === "casinoWheel") op.verified = verified;
@@ -10249,7 +10296,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         if (op.type === "shake") {
           if (typeof op.scene !== "string" || typeof op.kind !== "string" || !Number.isInteger(op.slot) || !Number.isInteger(op.gen)) throw new Error("There is nothing to shake there.");
           applyOp(save, { ...op, taken: true, serials: mintPlan(save, op, now).map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
-          await quiet(() => db.seen(user, now));
+          if (verified) await quiet(() => db.seen(user, now));
           if (!await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now))) throw new Error("Someone got to it first.");
           op.taken = true;
         }
@@ -10271,6 +10318,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         if (op.type === "tradeCancel") {
           applyOp(save, op, ctx);
           if (!await market2(() => db.tradeCancel(op.id, user))) throw new Error("That card was just bought, or its time is up: it comes back by itself.");
+          cancelledNow.push({ id: op.id });
           op.back = true;
         }
         if (op.type === "tradeBuy") {
@@ -10315,12 +10363,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             rest: true,
             now
           }));
+          if (r.id != null) placedNow.push(r.id);
           op.placed = { id: r.id, fills: r.fills, left: r.left };
         }
         if (op.type === "bazaarCancel") {
           applyOp(save, op, ctx);
           const back = await market2(() => db.bazaarCancel(op.id, user));
           if (!back) throw new Error("That order was filled, or is gone.");
+          cancelledNow.push({ id: op.id, bazaar: true });
           op.back = back;
         }
         if (MINTS.includes(op.type)) {
@@ -10343,6 +10393,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         for (const id of listedNow.splice(marks[0])) await quiet(() => db.tradeCancel(id, user));
         for (const id of boughtNow.splice(marks[1])) await quiet(() => db.tradeUnbuy(id, user));
         for (const b of bidNow.splice(marks[2])) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
+        await undoMore(db, user, placedNow.splice(marks[3]), cancelledNow.splice(marks[4]));
         results.push({ error: refusal(e) });
         break;
       }
@@ -10352,6 +10403,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     listedNow = [];
     boughtNow = [];
     bidNow = [];
+    placedNow = [];
+    cancelledNow = [];
     const stats = dayStats(save, ctx.dateKey), ever = everStats(save);
     const casino2 = casinoStats(save, ctx.dateKey);
     const otter = otterRow(save, now);
@@ -10379,6 +10432,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     for (const id of listedNow) await quiet(() => db.tradeCancel(id, user));
     for (const id of boughtNow) await quiet(() => db.tradeUnbuy(id, user));
     for (const b of bidNow) await quiet(() => db.tradeUnbid(b.id, user, b.amount));
+    await undoMore(db, user, placedNow, cancelledNow);
     await db.unlock(user, now);
     await quiet(() => db.statsAdd(user, dateKeyOf(now), { all: { error: 1 }, me: {}, cards: {}, stages: [] }));
     throw e;
@@ -10429,6 +10483,8 @@ var LOOKS = /* @__PURE__ */ new Set([
 ]);
 async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) {
   if (MAIL_OPS.has(raw.type) && mailTooMany(user, raw.type, now, mail)) return { error: TOO_MANY };
+  mail.looks = (mail.looks || 0) + 1;
+  if (mail.looks > LOOK_MOST || raw.type === "feedbackSend" && (mail.sent = (mail.sent || 0) + 1) > 1) return { error: TOO_MANY };
   switch (raw.type) {
     case "boardLook": {
       const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
@@ -10460,7 +10516,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
       return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: "The Hall of Firsts cannot be read now. Try again later." };
     }
     case "findLook": {
-      await quiet(() => db.seen(user, now));
+      if (verified) await quiet(() => db.seen(user, now));
       const finds = await quiet(() => db.findsSince(now - FIND_MS));
       return { result: { now, finds: (finds || []).map(({ user: u, ...f }) => ({ ...f, me: u === user })) } };
     }
@@ -10512,7 +10568,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     case "giftLook":
       return { result: await giftLook(db, now) };
     case "shakeLook":
-      return { result: await shakeLook(user, db, now, raw.scene) };
+      return { result: await shakeLook(user, db, now, raw.scene, verified) };
     default:
       return { result: await forestLook(user, db, now) };
   }
@@ -10593,6 +10649,7 @@ async function forestJoin(save, user, bossId, db, now) {
     }
     if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) {
       save.forest.joined = boss.id;
+      save.forest.fought = buddyOf(save, awayUids(save));
       return;
     }
   }
@@ -10643,8 +10700,8 @@ async function giftLook(db, now) {
 async function shakeRespawn(db, now) {
   return respawnFor(await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
 }
-async function shakeLook(user, db, now, scene = null) {
-  await quiet(() => db.seen(user, now));
+async function shakeLook(user, db, now, scene = null, verified = false) {
+  if (verified) await quiet(() => db.seen(user, now));
   const online = Math.max(1, await quiet(() => db.onlineSince(now - T.forage.onlineMs)) || 1);
   const respawnMs = respawnFor(online);
   const taken = await db.shakeSpots();
@@ -10674,6 +10731,14 @@ async function quiet(call) {
   }
 }
 var LOCK_MS = 15e3;
+var MOVES_MS = LOCK_MS / 2;
+var TOO_LONG = "That took too long: the rest of your moves were not made. Try again.";
+var clock = () => performance.now();
+var LOOK_MOST = 12;
+async function undoMore(db, user, placed, cancelled) {
+  for (const id of placed) await quiet(() => db.bazaarCancel(id, user));
+  for (const c of cancelled) await quiet(() => c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user));
+}
 
 // server/auth.js
 var b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
@@ -11042,6 +11107,17 @@ function database(admin) {
     async bazaarMine(user) {
       const rows = must(await admin.from("market_orders").select("id, side, item, price, qty, left_n, at").eq("player", user).eq("state", "open").order("id"));
       return rows.map((r) => ({ id: Number(r.id), side: r.side, item: r.item, price: Number(r.price), qty: r.qty, left: r.left_n, at: Date.parse(r.at) }));
+    },
+    // (a request whose save was not written: what it took back is put up again, as it was. Nobody can touch a cancelled one)
+    async tradeUncancel(id, seller) {
+      must(await admin.from("market_listings").update({ state: "open" }).eq("id", id).eq("seller", seller).eq("state", "cancelled"));
+    },
+    async bazaarUncancel(id, user) {
+      must(await admin.from("market_orders").update({ state: "open" }).eq("id", id).eq("player", user).eq("state", "cancelled"));
+    },
+    // (starting over: the old game's orders off the book, what its listings and bids bring marked given as it comes)
+    async marketForget(user) {
+      return must(await admin.rpc("market_forget", { p_user: user }));
     },
     async unlock(user, now) {
       let q = admin.from("saves").update({ lock_until: null }).eq("user_id", user);

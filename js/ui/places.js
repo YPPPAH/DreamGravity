@@ -135,9 +135,9 @@ const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && 
  * stage (in the black of its mouth), the Farm shows swords while it runs and z's while it is stopped,
  * the signpost shows the time until an expedition is back and then an exclamation mark, and a place
  * that is not open yet says so. The others are known by their pictures; what waits in them is told
- * by the hint.
+ * by the hint. `verified`: the player's email is confirmed (the casino's free spin is only for them).
  */
-export function worldInfo(save) {
+export function worldInfo(save, { verified = true } = {}) {
     const packs = packsHeld(save);
     const next = stageInfo(save.progress.cleared + 1);
     const back = backNow(save);
@@ -200,7 +200,7 @@ export function worldInfo(save) {
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
     };
-    Object.assign(info, casinoInfo(save), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
+    Object.assign(info, casinoInfo(save, verified), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);
     // a feature switched off while it is built (js/data/features.js): its place says so, and nothing more
     for (const id of Object.keys(info)) if (!featureOn(id)) info[id] = SOON;

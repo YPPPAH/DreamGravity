@@ -113,7 +113,10 @@ export function mailScreen(ui) {
         const one = (x) => ui.act({ type: 'claimLetter', at: x.at, kind: x.kind, ...(x.board ? { board: x.board } : {}) });
         let got = null;
         if (list) {
+            // (a letter already claimed with one before it, its twin of the same moment, is passed over)
+            const stillHeld = (x) => (ui.store.save.letters || []).some((y) => y.held && y.at === x.at && y.kind === x.kind && (!x.board || y.board === x.board));
             for (const x of list) {
+                if (!stillHeld(x)) continue;
                 const r = one(x);
                 if (!r) break;
                 got = got || { coins: 0, chips: 0, dust: 0, packs: {} };

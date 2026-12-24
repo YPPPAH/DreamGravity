@@ -78,7 +78,7 @@ export function cardMenu(ui) {
     document.addEventListener('pointerup', cancel, true);
     document.addEventListener('pointercancel', cancel, true);
     document.addEventListener('click', (e) => { if (swallow) { swallow = false; if (!menu?.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } } }, true);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu) { e.stopPropagation(); close(); } }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu) { e.stopImmediatePropagation(); close(); } }, true);      // (only the menu shuts)
     addEventListener('scroll', close, true);
     addEventListener('resize', close);
 }
