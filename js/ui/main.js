@@ -418,6 +418,8 @@ function start(save, backend) {
         if (on === nightWas) return;
         nightWas = on;
         document.body.classList.toggle('is-night', on);
+        forage.redraw();                     // (the fireflies over the Plaza: js/ui/forage.js)
+        forest.night?.();
         ui.toast(on ? 'Night falls. The night market is open in the Plaza.' : 'Day breaks. The night market has closed.');
         outpost();
     }, TEST ? 1000 : 15 * 1000);

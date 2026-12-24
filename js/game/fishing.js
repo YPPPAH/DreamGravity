@@ -275,9 +275,10 @@ export const kgText = (g) => `${(g / 1000).toFixed(g < 10000 ? 2 : 1)} kg`;
  * own: a run creature (a card, `run`), { kind: 'otter', rarity, skin }, { kind: 'part', part } or { kind: 'roe', n }.
  * `rarity` sets the needle game ('junk' for what is not a fish, creature or treasure).
  * opts: `water` ('lake', 'river'), `run` (a cast by hand into the fish run), `otter` (an otter's catch: no treasure),
- * `rod` and `parts` (the save's rod and rod parts held: no part it does not need).
+ * `rod` and `parts` (the save's rod and rod parts held: no part it does not need), `night` (js/game/night.js nightLife:
+ * rarer fish, and the night's fish of the water likelier among those of their rarity: T.night.life.fish).
  */
-export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water = 'lake', run = false, otter = false, rod = null, parts = null } = {}) {
+export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water = 'lake', run = false, otter = false, rod = null, parts = null, night = false } = {}) {
     // a treasure: its own draw (the same chance for every cast, nothing changes it)
     const luck = makeRng(hashSeed(seed, 'treasure', no));
     const treasures = otter ? [] : TREASURES_OF[water];
@@ -300,9 +301,11 @@ export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, 
     const kind = pool[rng.weighted(pool.map(([, n]) => n))][0];
     const tag = run ? { run: true } : {};
     if (kind === 'fish') {
-        const odds = fishOdds(level, auto, more, water);
+        const odds = fishOdds(level, auto, more * (night ? nightRare() : 1), water);
         const rarity = odds[rng.weighted(odds.map(([, n]) => n))][0];
-        return { kind: 'card', id: rng.pick(FISH_OF[water][rarity]), rarity, g: fishGrams(seed, no, rarity, big), ...tag };
+        const ids = FISH_OF[water][rarity];
+        const id = night ? ids[rng.weighted(ids.map((x) => nightWeight(water, x)))] : rng.pick(ids);
+        return { kind: 'card', id, rarity, g: fishGrams(seed, no, rarity, big), ...tag };
     }
     if (kind === 'creature') {
         const tiers = Object.entries(F().creature).filter(([r]) => WATER_CREATURES[r]?.length);
@@ -317,6 +320,13 @@ export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, 
     const mutated = MUTATED_OF[pack] && rng.next() * 100 < (F().packMutatedPct || 0) ? MUTATED_OF[pack] : null;
     return { kind: 'pack', pack: mutated || pack, rarity: 'junk', ...(mutated ? { mutated: true } : {}), ...tag };
 }
+
+/** At night: how much likelier the rarer fish are (as a rod's x rare). */
+export const nightRare = () => T.night.life.fish.rarePct / 100;
+/** The fish of the night of a water (T.night.life.fish), those that are its fish. */
+export const nightFish = (water = 'lake') => (T.night.life.fish[water] || []).filter((id) => waterOf(id) === water && CARDS[id]?.kind === 'fish');
+/** How much a fish weighs among those of its rarity at night: the night's fish of its water more. */
+const nightWeight = (water, id) => (nightFish(water).includes(id) ? T.night.life.fish.weight : 1);
 
 /** The needle game for a rarity at a mastery level, with a rod's `zone` more: { zonePct, sweepMs, hits }. */
 export function needleOf(rarity, level = 1, zone = 0) {

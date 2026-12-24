@@ -105,8 +105,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         pix(art(S.ground || 'ground'), '', 'world-ground'), ringEl, things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
+    // a small tag in the view's top corner, of what is on in this place now (night life: js/ui/forest.js)
+    const badge = h('p', { class: 'world-badge', hidden: true });
     const snowEl = snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }, ...SNOW.map((_, i) => h('i', { class: `snow-${i + 1}` }))) : null;
-    const view = h('div', { class: 'worldview' }, world, crowd, snowEl);
+    const view = h('div', { class: 'worldview' }, world, crowd, badge, snowEl);
     if (S.tile) view.style.backgroundImage = `url('${art(S.tile)}')`;
     const box = h('div', { class: 'worldbox' }, view);
 
@@ -472,7 +474,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (moved !== a.moving) { a.moving = moved; a.frame = 0; a.frameAt = t; }
         else if (moved && t - a.frameAt >= STEP_MS / (a.run ? 1.5 : 1)) { a.frame++; a.frameAt = t; }
         draw(a);
-        if (moved && a === hero) onHeroStep?.(a.x, a.y);
+        if (moved && a === hero) { onHeroStep?.(a.x, a.y); if (flies.size) flyStep(a.x, a.y); }
         if (!moved && a.onArrive && !a.path.length) {
             const done = a.onArrive;
             a.onArrive = null;
@@ -483,6 +485,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     let inGrass = null, grassOver = '';  // where the tall grass grows ((x, y) -> truthy), and the picture of its strip over the feet
     let onHeroStep = null;               // told each step the hero takes: (x, y) of their feet (the Forest's tall grass)
+    const flies = new Map();             // the fireflies out at night (setFireflies): key -> { el, x, y, hit }
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
     setAura(hero, me.aura);
     setDrink(hero, me.drink);
@@ -1073,6 +1076,32 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         for (const [key, g] of gifts) if (!keep.has(key)) { g.el.remove(); gifts.delete(key); }
     }
+    // ------------------------------------------------------------ fireflies at night (js/ui/forage.js): walked into, or tapped
+    let onFly = () => {};
+    const FLY = [23, 19], FLY_FRAMES = 4, FLY_MS = 240;      // a frame of assets/plaza/firefly.png (tools/art/nightlife.py)
+    const FLY_REACH = 8;                 // the hero's feet this near a firefly's ground point walk into it (art pixels)
+    /**
+     * The fireflies out: [{ key, x, y }] (x, y: the ground under them). Drawn over the night's dark (they light
+     * themselves). Walking into one calls the handler with its key and true (once, unless it answers false); a tap on one, with false.
+     */
+    function setFireflies(list, onTap) {
+        onFly = onTap || onFly;
+        const keep = new Set();
+        for (const f of list) {
+            keep.add(f.key);
+            if (flies.has(f.key)) continue;
+            const el = thing('button', 'firefly', [f.x - 11, f.y - 20], FLY, 2600, { type: 'button', data: { firefly: f.key }, 'aria-label': 'Fireflies', tabindex: '-1' });
+            el.append(picture('assets/plaza/firefly.png', FLY_FRAMES, FLY_MS));
+            el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onFly(f.key, false); });
+            things.append(el);
+            flies.set(f.key, { el, x: f.x, y: f.y, hit: false });
+        }
+        for (const [key, f] of flies) if (!keep.has(key)) { f.el.remove(); flies.delete(key); }
+    }
+    function flyStep(x, y) {
+        for (const [key, f] of flies) if (!f.hit && Math.hypot(f.x - x, f.y - y) <= FLY_REACH) f.hit = onFly(key, true) !== false;
+    }
+
     /**
      * Walks the hero up to a thing (a tree, a bush, a rock: `box` x0, y0, x1, y1, its foot at the bottom) from
      * whichever side is nearest (`stand`: where to stand below it), faces it, and calls `then` there.
@@ -1743,6 +1772,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setMerchant,
         get merchant() { return merchant && { key: merchant.key, x: merchant.x, y: merchant.y }; },
         setShakes,
+        /** The tag in the view's corner: its pictures and words (and `title`), or null for none. */
+        setBadge(parts, title = '') { badge.hidden = !parts; badge.replaceChildren(...(parts || [])); badge.title = title; },
+        setFireflies,
+        /** The fireflies out, as drawn: [{ key, x, y }] */
+        get fireflies() { return [...flies].map(([key, f]) => ({ key, x: f.x, y: f.y })); },
         wiggle,
         goTo,
         reach,

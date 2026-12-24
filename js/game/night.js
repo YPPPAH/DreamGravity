@@ -9,6 +9,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
+import { featureOn } from '../data/features.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -31,6 +32,12 @@ export function isNight(now) {
     const { from, to } = T.night;
     return from > to ? h >= from || h < to : h >= from && h < to;
 }
+
+/**
+ * Whether night life is on at `now` (T.night.life): the night creatures in the Forest's grass, the night fish, the
+ * fireflies over the Plaza. Night, and not switched off (js/data/features.js, 'nightlife').
+ */
+export const nightLife = (now) => Number.isFinite(now) && featureOn('nightlife') && isNight(now);
 
 /** The night `now` is in: the day it began on, 'YYYY-MM-DD'; null by day. */
 export function nightKey(now) {
