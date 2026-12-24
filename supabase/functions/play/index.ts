@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2253cf94daadb641f8e74a0c275c05b79898cc76118446bcdff491249cd14aae","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"858d67e65f4d9bd615b24f7631667a2bdf2d46d7d40963c5c2f5936625f8da46","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -251,6 +251,9 @@ var trade = {
   bazaar: { most: 500, depth: 8 }
 };
 var market = { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, epic: 35, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1e3 } };
+
+// js/data/tuning/swap.js
+var swap = { perDay: 3, open: 5, days: 7, cards: 12, stacks: 8, stackMost: 500, keep: 60, seenDays: 30, friends: 60 };
 
 // js/data/tuning/night.js
 var night = {
@@ -861,6 +864,8 @@ var T = {
   // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
   trade,
   market,
+  swap,
+  // the post box: gifts and swaps between friends (js/data/tuning/swap.js)
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
@@ -1064,7 +1069,7 @@ var T = {
   // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
   // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-  // opened.
+  // opened. (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
   player: {
     xpBase: 2500,
     xpStep: 50,
@@ -1074,7 +1079,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -1167,8 +1172,10 @@ var SWITCHES = [
   { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
-  { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" }
+  { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" },
   // (the Plaza's lot: js/game/town.js; marks reached are still paid)
+  // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
+  { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" }
 ];
 var LIVE = /* @__PURE__ */ new Set();
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
@@ -5089,7 +5096,7 @@ var RIVER_SPOTS = { "runs": [[403, 124], [380, 350], [394, 538], [380, 644], [40
 // js/data/gift-spots.js
 var GIFT_SPOTS = {
   outpost: [[234, 102], [254, 90], [278, 94], [282, 114], [302, 114], [250, 126], [254, 146], [274, 150], [302, 154], [334, 150], [306, 174], [306, 190], [274, 222], [294, 218]],
-  plaza: [[94, 50], [554, 58], [66, 86], [146, 90], [562, 94], [110, 130], [338, 126], [566, 142], [70, 194], [302, 190], [590, 198], [238, 222], [378, 222], [78, 254], [106, 246], [154, 266], [338, 274], [518, 266], [546, 258], [74, 314], [126, 282], [230, 294], [298, 286], [398, 282], [534, 302], [618, 282], [122, 342], [158, 354], [294, 330], [358, 346], [418, 338], [470, 342], [518, 330], [574, 322], [70, 374], [234, 374], [262, 370], [494, 362], [554, 362], [606, 374]],
+  plaza: [[94, 50], [526, 62], [582, 62], [66, 86], [146, 90], [554, 98], [110, 130], [338, 126], [562, 134], [70, 194], [302, 190], [454, 194], [566, 182], [238, 222], [378, 222], [590, 238], [614, 202], [78, 254], [106, 246], [154, 266], [338, 274], [74, 314], [126, 282], [230, 294], [486, 318], [518, 306], [546, 298], [122, 342], [158, 354], [294, 330], [358, 346], [534, 342], [618, 322], [70, 374], [234, 374], [262, 370], [418, 378], [478, 378], [518, 370], [574, 362]],
   forest: [[242, 218], [362, 234], [530, 218], [818, 206], [962, 238], [1086, 202], [194, 242], [274, 258], [894, 266], [1030, 266], [1194, 258], [406, 282], [574, 302], [858, 314], [1194, 306], [194, 334], [502, 322], [546, 338], [598, 346], [666, 334], [970, 330], [1022, 358], [1130, 346], [1270, 342], [210, 382], [926, 366], [978, 382], [1226, 374], [402, 430], [510, 402], [950, 434], [266, 442], [318, 446], [458, 450], [538, 450], [734, 446], [862, 446], [1022, 442], [382, 490], [498, 518], [602, 506], [670, 494], [730, 506], [850, 490], [906, 498], [982, 506], [1270, 498], [358, 558], [414, 534], [774, 558], [874, 530], [1098, 538], [498, 562], [558, 598], [698, 590], [930, 586], [978, 578], [1090, 598], [1202, 574], [1310, 562], [362, 606], [502, 626], [794, 622], [838, 634], [874, 602], [958, 634], [1310, 622], [314, 654], [554, 642], [646, 650], [814, 674], [870, 678], [1206, 678], [254, 714], [366, 694], [410, 718], [558, 710], [650, 714], [966, 710], [1002, 682], [1062, 710], [1130, 702], [498, 750], [686, 746], [790, 738], [838, 722], [1186, 734], [210, 766], [270, 778], [346, 778], [726, 786], [854, 774], [978, 794], [1102, 778], [1214, 798], [174, 830], [366, 822], [446, 814], [726, 838], [1054, 838], [1314, 826], [278, 854], [574, 846], [754, 878], [802, 842], [186, 902], [354, 898], [450, 886], [494, 886], [886, 894], [962, 898], [1142, 898], [362, 946], [586, 930], [698, 938], [774, 922], [846, 922], [1114, 942], [294, 974], [338, 994], [446, 982], [622, 986], [802, 978], [918, 982], [1006, 966], [222, 1018], [618, 1034], [662, 1026], [742, 1006], [974, 1022], [1234, 1022], [506, 1050], [574, 1054], [710, 1058], [770, 1078], [826, 1050], [1214, 1062], [318, 1082], [374, 1098], [690, 1110], [830, 1114], [962, 1086], [1202, 1106], [358, 1150], [534, 1134], [638, 1142], [710, 1150], [774, 1158], [1006, 1138], [1138, 1146]],
   lake: [[194, 106], [222, 98], [458, 102], [490, 102], [502, 126], [302, 162], [378, 162], [342, 210], [202, 262], [250, 274], [342, 250], [498, 254], [178, 314], [230, 294], [274, 290], [322, 298], [350, 282], [354, 314], [478, 282], [486, 318], [206, 354], [318, 346], [458, 358], [182, 366], [230, 366], [382, 370], [410, 362], [494, 366]],
   river: [[174, 118], [226, 110], [306, 98], [542, 110], [578, 94], [634, 94], [662, 98], [190, 158], [222, 142], [338, 182], [158, 234], [170, 202], [570, 210], [550, 262], [214, 314], [550, 310], [266, 394], [310, 362], [558, 390], [166, 482], [234, 502], [266, 514], [330, 518], [174, 594], [206, 574], [262, 582], [146, 654], [230, 646], [266, 670], [314, 678], [174, 682], [202, 698], [246, 718], [290, 698], [430, 706], [250, 754]]
@@ -6159,6 +6166,11 @@ function validate(save) {
       ...Array.isArray(t.dead) && t.dead.length ? { dead: t.dead.filter((id) => Number.isSafeInteger(id) && id > 0).slice(-200) } : {}
     };
   }
+  if ("swap" in save) {
+    const w = isObj2(save.swap) ? save.swap : {};
+    const ids = (a) => (Array.isArray(a) ? a : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.swap.keep);
+    save.swap = { sent: ids(w.sent), took: ids(w.took), hearts: Number.isSafeInteger(w.hearts) && w.hearts > 0 ? w.hearts : 0 };
+  }
   {
     const c = isObj2(save.casino) ? save.casino : {};
     const whole3 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
@@ -6375,6 +6387,7 @@ function startOver(old, fresh, also = [], firsts = []) {
   s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
   for (const k of ["fishing", "casino"]) if (old?.[k]?.first !== void 0) s[k].first = structuredClone(old[k].first);
   if (old?.seats) s.seats = structuredClone(old.seats);
+  if (old?.swap) s.swap = structuredClone(old.swap);
   s.badges = [.../* @__PURE__ */ new Set([...old?.badges || [], ...s.badges || []])];
   s.museum.firsts = [.../* @__PURE__ */ new Set([...old?.museum?.firsts || [], ...(old?.letters || []).flatMap((l) => l?.kind === "museumFirst" && Array.isArray(l.finds) ? l.finds : []), ...firsts])];
   if (old?.town) s.town = structuredClone(old.town);
@@ -7629,6 +7642,47 @@ function listingOf(card, price) {
   const def = CARDS[card.id];
   return { uid: uidOf(card), id: card.id, kind: def.kind, rarity: def.rarity, price, card };
 }
+var SW = () => T.swap;
+function swapIn(save) {
+  const w = save.swap && typeof save.swap === "object" ? save.swap : {};
+  save.swap = { sent: Array.isArray(w.sent) ? w.sent : [], took: Array.isArray(w.took) ? w.took : [], hearts: Number.isSafeInteger(w.hearts) ? w.hearts : 0 };
+  return save.swap;
+}
+function swapSide(raw) {
+  if (raw == null) return { cards: [], stacks: {} };
+  if (typeof raw !== "object" || Array.isArray(raw)) throw new Error("That is not an offer.");
+  const cards = raw.cards ?? [];
+  if (!Array.isArray(cards) || !cards.every((u) => typeof u === "string" && u.length > 0 && u.length <= 80)) throw new Error("You do not have that card.");
+  if (new Set(cards).size !== cards.length) throw new Error("A card is in the offer twice.");
+  if (cards.length > SW().cards) throw new Error(`${SW().cards} cards at most on each side.`);
+  const st = raw.stacks ?? {};
+  if (!st || typeof st !== "object" || Array.isArray(st)) throw new Error("That is not an offer.");
+  const entries = Object.entries(st);
+  if (entries.length > SW().stacks) throw new Error(`${SW().stacks} kinds of fish and materials at most on each side.`);
+  for (const [id, n] of entries) {
+    if (!Object.hasOwn(CARDS, id) || !isStack(id)) throw new Error("That is not a fish or material.");
+    if (!Number.isSafeInteger(n) || n < 1 || n > SW().stackMost) throw new Error(`From 1 to ${SW().stackMost} of one kind.`);
+  }
+  return { cards: [...cards], stacks: Object.fromEntries(entries) };
+}
+var swapEmpty = (side) => !side?.cards?.length && !Object.keys(side?.stacks || {}).length;
+var swapCount = (side) => (side?.cards?.length || 0) + Object.values(side?.stacks || {}).reduce((a, n) => a + n, 0);
+function cantSwap(save, side, teams) {
+  for (const uid of side.cards) {
+    const why = cantSell(save, uid, teams);
+    if (why) return why;
+    if (isStack(save.cards[uid].id)) return "You do not have that card.";
+  }
+  for (const [id, n] of Object.entries(side.stacks)) if (heldOf(save, id) < n) return `You have ${heldOf(save, id)} ${CARDS[id].name}.`;
+  return null;
+}
+function swapShelf(save, teams) {
+  const away = new Set(awayUids(save));
+  const cards = Object.values(save.cards || {}).filter((c) => CARDS[c.id] && !isStack(c.id) && !c.lock && !teams.has(uidOf(c)) && !away.has(uidOf(c)));
+  const stacks = Object.fromEntries(Object.entries(save.stacks || {}).filter(([id, n]) => Object.hasOwn(CARDS, id) && isStack(id) && n > 0));
+  return { cards, stacks };
+}
+var friendHandle = (user) => `${hashSeed("swap", user).toString(36)}${hashSeed(user, "post").toString(36)}`;
 
 // js/game/night.js
 var HOUR = 60 * 60 * 1e3;
@@ -8077,6 +8131,15 @@ function tradeOpen(s, op) {
   if (!isOpen(s, "market")) throw new Error(`The Market opens at level ${unlockLevel("market")}.`);
   if (op.verified !== true) throw new Error("The Market is for players who have confirmed their email.");
 }
+var SWAP_ROWS = /* @__PURE__ */ new Set(["swap", "gift", "heart", "swapBack", "declined", "expired"]);
+function swapOpen(s, op) {
+  if (!isOpen(s, "market")) throw new Error(`Gifts and swaps open at level ${unlockLevel("market")}.`);
+  if (op.verified !== true) throw new Error("Gifts and swaps are for players who have confirmed their email.");
+}
+var swapId = (id) => {
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("There is no such offer.");
+  return id;
+};
 function casinoOpen(s) {
   if (!isOpen(s, "casino")) throw new Error(`The casino opens at level ${unlockLevel("casino")}.`);
 }
@@ -8473,6 +8536,62 @@ function run2(s, op, ctx) {
       if (n) s.stacks[item] = heldOf(s, item) + n;
       return { coins: op.back.coins || 0, cards: n };
     }
+    // ---- the post box (js/game/trade.js): gifts and swaps with a friend. Each move is first only checked; the
+    // server then does its part (server/play.js), and the move is made with what it says.
+    //
+    // An offer to a friend (`to`: their handle; the server finds them): `give`, what the player lays down (it leaves
+    // the save at once, held by the server), and `ask`, what of the friend's they would like (nothing: a gift).
+    // The server gives the offer it keeps (`placed` { id }).
+    case "swapOffer": {
+      swapOpen(s, op);
+      const give = swapSide(op.give);
+      const ask = swapSide(op.ask);
+      if (swapEmpty(give)) throw new Error("Lay down something to give.");
+      if (typeof op.to !== "string" || !op.to) throw new Error("Pick a friend first.");
+      const why = cantSwap(s, give, new Set(teamUids(s)));
+      if (why) throw new Error(why);
+      const cards = give.cards.map((uid) => s.cards[uid]);
+      if (!op.placed) return { check: true, give: { cards, stacks: give.stacks }, ask, gift: swapEmpty(ask) };
+      const id = swapId(op.placed.id);
+      for (const uid of give.cards) delete s.cards[uid];
+      for (const [item, n] of Object.entries(give.stacks)) takeStack(s, item, n);
+      const w = swapIn(s);
+      w.sent = [...w.sent.filter((x) => x !== id), id].slice(-T.swap.keep);
+      return { id, gift: swapEmpty(ask), n: swapCount(give) };
+    }
+    // Accepting an offer a friend sent (`id`). The server gives it (`offer` { id, give: { cards: [card], stacks },
+    // ask: { cards: [card], stacks } }) and, once it took it for this player, `settled` { heart }: the friend's
+    // things come in, and what they asked for goes (to them, by the server). A heart: the first gift of the day
+    // between the two.
+    case "swapAccept": {
+      swapOpen(s, op);
+      const o = op.offer;
+      if (!o || typeof o !== "object" || swapId(o.id) !== op.id) throw new Error("There is no such offer.");
+      const w = swapIn(s);
+      if (w.took.includes(o.id)) throw new Error("You took that offer already.");
+      const asked = (Array.isArray(o.ask?.cards) ? o.ask.cards : []).filter((c) => c && CARDS[c.id]);
+      const ask = swapSide({ cards: asked.map(uidOf), stacks: o.ask?.stacks || {} });
+      const why = cantSwap(s, ask, new Set(teamUids(s)));
+      if (why) throw new Error(why === "You do not have that card." ? "You no longer have a card it asks for." : why);
+      const gave = (Array.isArray(o.give?.cards) ? o.give.cards : []).filter((c) => c && CARDS[c.id] && !isStack(c.id) && Number.isSafeInteger(c.n));
+      const stacks = swapSide({ stacks: o.give?.stacks || {} }).stacks;
+      if (gave.some((c) => s.cards[uidOf(c)])) throw new Error("That card number is already in your collection.");
+      if (!op.settled) return { check: true, ask: { cards: ask.cards.map((uid) => s.cards[uid]), stacks: ask.stacks } };
+      for (const uid of ask.cards) delete s.cards[uid];
+      for (const [item, n] of Object.entries(ask.stacks)) takeStack(s, item, n);
+      const got = addCards(s, gave.map((c) => structuredClone(c)), ctx.now);
+      for (const [item, n] of Object.entries(stacks)) addStack(s, item, n, ctx.now);
+      w.took = [...w.took.filter((x) => x !== o.id), o.id].slice(-T.swap.keep);
+      if (op.settled.heart) w.hearts++;
+      return { id: o.id, cards: got.map((c) => c.uid), stacks, gave: swapCount(ask), heart: !!op.settled.heart };
+    }
+    // Taking back an offer sent (`id`), or declining one that came: the server marks it (`done`), and what it held
+    // goes back to its sender (the Market's way: marketGot).
+    case "swapCancel":
+    case "swapDecline": {
+      swapId(op.id);
+      return op.done ? { id: op.id } : { check: true };
+    }
     // What the Market kept for this player while they were away (never a move of the page's): `rows`
     // [{ id, coins, cards, what, item, n, count, listing, back }]: coins for what sold, cards bought or won or
     // come back, coins of a bid outdone. All of it at once, each row once (its id kept), with one letter.
@@ -8488,13 +8607,25 @@ function run2(s, op, ctx) {
       const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !deadRow(r));
       if (!rows.length) return { again: true };
       const lines = [];
+      const swaps = [];
       let coins = 0;
       for (const r of rows) {
         if (r.listing) s.trade.open = s.trade.open.filter((x) => x.id !== r.listing);
         coins += r.coins || 0;
-        const all = (r.cards || []).filter((c) => CARDS[c.id]);
+        const all = (r.cards || []).filter((c) => c && CARDS[c.id]);
         const cards = all.filter((c) => !isStack(c.id) && !s.cards[uidOf(c)]);
-        const stacked = all.filter((c) => isStack(c.id)).map((c) => c.id);
+        const stacked = all.filter((c) => isStack(c.id)).flatMap((c) => Array(Number.isSafeInteger(c.count) && c.count > 1 ? Math.min(c.count, T.swap.stackMost) : 1).fill(c.id));
+        if (r.what === "heart") swapIn(s).hearts++;
+        if (SWAP_ROWS.has(r.what)) {
+          if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
+          else addCards(s, cards, ctx.now);
+          if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
+          else addCards(s, stacked.map((id) => ({ id })), ctx.now);
+          const got = {};
+          for (const c of all) got[c.id] = (got[c.id] || 0) + (isStack(c.id) ? Math.min(Math.max(1, c.count | 0), T.swap.stackMost) : 1);
+          if (r.what !== "swapBack") swaps.push({ what: r.what, got: Object.entries(got).slice(0, 20) });
+          continue;
+        }
         if (!all.length && r.what === "bzBought" && isStack(r.item)) stacked.push(...Array(Math.min(countIn(r), 1e6)).fill(r.item));
         if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
         else addCards(s, cards, ctx.now);
@@ -8509,7 +8640,8 @@ function run2(s, op, ctx) {
       }
       s.coins += coins;
       s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
-      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "market", lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+      if (lines.length) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "market", lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+      if (swaps.length) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "swap", lines: swaps.slice(0, 20), more: Math.max(0, swaps.length - 20), read: false }]);
       return { rows: rows.length, coins };
     }
     // ---- the River (js/game/river.js)
@@ -10383,7 +10515,12 @@ var MOVES = {
   damTap: [],
   cook: ["dish", "n"],
   cookTake: ["pan"],
-  panAdd: []
+  panAdd: [],
+  // the post box (gifts and swaps with a friend: js/game/trade.js)
+  swapOffer: ["to", "give", "ask"],
+  swapAccept: ["id"],
+  swapCancel: ["id"],
+  swapDecline: ["id"]
 };
 var MINTS = [
   "openPack",
@@ -10463,6 +10600,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
   let bidNow = [];
   let placedNow = [];
   let cancelledNow = [];
+  let swapped2 = false;
   const begun = clock();
   if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
   const mail = { n: 0 };
@@ -10585,6 +10723,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         const forgot = await quiet(() => db.marketForget(user));
         if (!forgot) for (const o of await quiet(() => db.bazaarMine(user)) || []) await quiet(() => db.bazaarCancel(o.id, user));
         const firsts = (await quiet(() => db.museumFirsts()) || []).filter((r) => r.user === user).map((r) => r.find);
+        await quiet(() => db.swapForget?.(user));
         save = startOver(save, newSave(seed(), now), leads || [], firsts);
         if (numbered) markDone(raw.page, raw.seq);
         results.push({ result: {} });
@@ -10721,6 +10860,11 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           cancelledNow.push({ id: op.id, bazaar: true });
           op.back = back;
         }
+        if (SWAPS.includes(op.type)) {
+          op.verified = verified;
+          swapped2 = true;
+          await swapStep(op, { user, save, db, now, ctx, rev: row.rev });
+        }
         if (MINTS.includes(op.type)) {
           const counts = mintPlan(save, op, now);
           applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
@@ -10730,6 +10874,13 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         if (townAfter) {
           const marks2 = made2({ type: "townMarks", week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
           out.result = { ...out.result, marks: marks2.result.paid, town: townLook(townAfter) };
+        }
+        if (op.type === "swapCancel") {
+          const back = (await quiet(() => db.marketOwed(user)) || []).filter((r) => !owedGiven.includes(r.id));
+          if (back.length) {
+            made2({ type: "marketGot", rows: back });
+            owedGiven.push(...back.map((r) => r.id));
+          }
         }
         if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake") {
           for (const c of out.result?.cards || []) {
@@ -10776,6 +10927,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         await quiet(() => db.deepSet(user, { name, ...deep2 }));
       }
       if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+      if (swapped2) await quiet(() => db.swapSettle(user, now));
       await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
     });
     if (!row.inline && Number.isInteger(base) && base === row.rev) return { status: 200, body: { save: withoutCards(save), cards: changes, rev, results, now } };
@@ -10815,6 +10967,7 @@ function mailTooMany(user, type, now, mail) {
   return false;
 }
 var LOOKS = /* @__PURE__ */ new Set([
+  "swapLook",
   "boardLook",
   "tradeLook",
   "casinoBoardLook",
@@ -10920,6 +11073,8 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
       const gone = await quiet(() => db.feedbackDrop(user, raw.id));
       return gone == null ? { error: "The letter could not be deleted. Try again." } : feedbackOf(user, verified, db, now);
     }
+    case "swapLook":
+      return swapLook(raw, { user, verified, db, now });
     case "bossLook":
       return { result: await bossLook(db, now) };
     // (anywhere: is a boss out? for the notice every player gets)
@@ -11108,6 +11263,84 @@ var LOOK_MOST = 12;
 async function undoMore(db, user, placed, cancelled) {
   for (const id of placed) await quiet(() => db.bazaarCancel(id, user));
   for (const c of cancelled) await quiet(() => c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user));
+}
+var SWAPS = ["swapOffer", "swapAccept", "swapCancel", "swapDecline"];
+var DAY_MS = 864e5;
+var dayStartOf = (now) => Math.floor(now / DAY_MS) * DAY_MS;
+var nameOf = (r) => (typeof r.name === "string" && r.name ? r.name : defaultProfile(r.seed).name).slice(0, 40);
+async function swapFriends(db, user, now) {
+  const rows = await market2(() => db.swapPlayers(now - T.swap.seenDays * DAY_MS, T.swap.friends));
+  return (rows || []).filter((r) => r.user !== user).map((r) => ({ user: r.user, to: friendHandle(r.user), name: nameOf(r), lv: playerLevelInfo(Number(r.xp) || 0).level })).filter((f) => f.lv >= unlockLevel("market"));
+}
+async function swapStep(op, { user, save, db, now, ctx, rev }) {
+  if (op.type === "swapOffer") {
+    const { result } = applyOp(save, op, ctx);
+    const friend = (await swapFriends(db, user, now)).find((f) => f.to === op.to);
+    if (!friend) throw new Error("That friend cannot get offers now.");
+    const ask = swapSide(op.ask);
+    let asked = { cards: [], stacks: {} };
+    if (!swapEmpty(ask)) {
+      const theirs = await market2(() => db.swapHeld(friend.user));
+      if (!theirs) throw new Error("That friend cannot get offers now.");
+      const shelf = swapShelf(theirs, new Set(teamUids(theirs)));
+      const byUid = new Map(shelf.cards.map((c) => [uidOf(c), c]));
+      const cards = ask.cards.map((uid) => byUid.get(uid));
+      if (cards.some((c) => !c)) throw new Error(`${friend.name} cannot give one of those now.`);
+      for (const [id, n] of Object.entries(ask.stacks)) if ((shelf.stacks[id] || 0) < n) throw new Error(`${friend.name} has fewer than that.`);
+      asked = { cards, stacks: ask.stacks };
+    }
+    const r2 = await market2(() => db.swapAdd({
+      from: user,
+      fromName: profileOf(save).name,
+      to: friend.user,
+      toName: friend.name,
+      kind: swapEmpty(ask) ? "gift" : "swap",
+      give: result.give,
+      ask: asked,
+      rev,
+      now,
+      ends: now + T.swap.days * DAY_MS,
+      dayStart: dayStartOf(now),
+      perDay: T.swap.perDay,
+      open: T.swap.open
+    }));
+    if (r2?.why) throw new Error(r2.why);
+    op.placed = { id: r2.id };
+    return;
+  }
+  if (op.type === "swapAccept") {
+    const o = await market2(() => db.swapGet(op.id));
+    if (!o || o.to !== user || o.state !== "open") throw new Error("That offer is gone.");
+    const offer = { id: o.id, give: o.give, ask: o.ask };
+    const { result } = applyOp(save, { ...op, offer }, ctx);
+    const r2 = await market2(() => db.swapAccept(op.id, user, rev, now, ctx.dateKey, result.ask));
+    if (r2?.why) throw new Error(r2.why);
+    op.offer = offer;
+    op.settled = { heart: !!r2.heart };
+    return;
+  }
+  applyOp(save, op, ctx);
+  const r = await market2(() => db.swapEnd(op.id, user, op.type === "swapCancel" ? "cancel" : "decline", now));
+  if (!r?.ok) throw new Error(r?.why || "That offer was answered already.");
+  op.done = true;
+}
+async function swapLook(raw, { user, verified, db, now }) {
+  if (!verified) return { result: { now, verified, in: [], out: [], today: 0, friends: [] } };
+  await quiet(() => db.swapSettle(user, now));
+  const list = await quiet(() => db.swapList(user, now, dayStartOf(now)));
+  if (!list) return { error: "The post box cannot be reached now. Try again later." };
+  const out = { now, verified, in: list.in, out: list.out, today: list.today };
+  if (raw.friends === true || typeof raw.to === "string") {
+    const friends = await quiet(() => swapFriends(db, user, now));
+    if (!friends) return { error: "The post box cannot be reached now. Try again later." };
+    out.friends = friends.map(({ user: _, ...f }) => f);
+    const friend = typeof raw.to === "string" ? friends.find((f) => f.to === raw.to) : null;
+    if (friend) {
+      const theirs = await quiet(() => db.swapHeld(friend.user));
+      if (theirs) out.theirs = { to: friend.to, ...swapShelf(theirs, new Set(teamUids(theirs))) };
+    }
+  }
+  return { result: out };
 }
 
 // server/auth.js
@@ -11496,6 +11729,55 @@ function database(admin) {
     // (starting over: the old game's orders off the book, what its listings and bids bring marked given as it comes)
     async marketForget(user) {
       return must(await admin.rpc("market_forget", { p_user: user }));
+    },
+    // the post box (tools/supabase/schema.sql swap_offers): gifts and swaps between friends
+    async swapPlayers(since, n) {
+      return (must(await admin.rpc("swap_players", { p_since: iso(since), p_n: n })) || []).map((r) => ({ user: r.user, name: r.name ?? null, seed: Number(r.seed), xp: Number(r.xp) || 0 }));
+    },
+    async swapHeld(user) {
+      const r = must(await admin.rpc("swap_held", { p_user: user }));
+      return r ? saveOf({ data: r.data, rev: 0, cards: r.cards }).data : null;
+    },
+    async swapAdd({ from, fromName, to, toName, kind, give, ask, rev, now, ends, dayStart, perDay, open }) {
+      const r = must(await admin.rpc("swap_add", {
+        p_sender: from,
+        p_sender_name: fromName,
+        p_taker: to,
+        p_taker_name: toName,
+        p_kind: kind,
+        p_give: give,
+        p_ask: ask,
+        p_rev: rev,
+        p_now: iso(now),
+        p_ends: iso(ends),
+        p_day_start: iso(dayStart),
+        p_per_day: perDay,
+        p_open: open
+      }));
+      return r?.why ? { why: r.why } : { id: Number(r.id) };
+    },
+    async swapGet(id) {
+      const r = must(await admin.rpc("swap_get", { p_id: id }));
+      return r ? { ...r, id: Number(r.id) } : null;
+    },
+    async swapAccept(id, user, rev, now, day, took) {
+      const r = must(await admin.rpc("swap_accept", { p_id: id, p_user: user, p_rev: rev, p_now: iso(now), p_day: day, p_took: took }));
+      return r?.why ? { why: r.why } : { heart: r?.heart === true };
+    },
+    async swapEnd(id, user, how, now) {
+      const r = must(await admin.rpc("swap_end", { p_id: id, p_user: user, p_how: how, p_now: iso(now) }));
+      return r?.ok ? { ok: true } : { why: r?.why || "That offer was answered already." };
+    },
+    async swapSettle(user, now) {
+      return must(await admin.rpc("swap_settle", { p_user: user, p_now: iso(now) }));
+    },
+    async swapList(user, now, dayStart) {
+      const r = must(await admin.rpc("swap_list", { p_user: user, p_now: iso(now), p_day_start: iso(dayStart) }));
+      const at = (o) => ({ ...o, id: Number(o.id), at: Number(o.at), ends: Number(o.ends) });
+      return { in: (r?.in || []).map(at), out: (r?.out || []).map(at), today: Number(r?.today) || 0 };
+    },
+    async swapForget(user) {
+      return must(await admin.rpc("swap_forget", { p_user: user }));
     },
     async unlock(user, now) {
       let q = admin.from("saves").update({ lock_until: null }).eq("user_id", user);

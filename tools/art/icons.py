@@ -151,8 +151,6 @@ ELDER = (["o...o...o", "yo.oyo.oy", "yyoyyyoyy", "yyyyyyyyy", "yryybyyry", "nnnn
 # pets' heart (js/ui/pets.js MARKS) with a clear row under it, as tall as the 7x7 icons
 WAVE = (["...o.o.o.", "..oWososo", "..osososo", "o.osososo", "osossssSo", ".osssssSo", "..ooooooo"],
         pal(o=O, s='#f4c896', S='#c88a5a', W='#fff0d8'))
-HEART = ([".oo.oo.", "orwrrro", "orrrrro", ".orrro.", "..oro..", "...o...", "......."],
-         pal(o=O, r='#ff5c7a', w='#ffd0da'))
 FAVICON = (["..oooooooooooo..", ".oyyyyyyyyyyyyo.", "oyppppppppppppyo", "oypqqqqqqqqqqpyo", "oypqqqqrrqqqqpyo",
             "oypqqqrnnrqqqpyo", "oypqqrnyynrqqpyo", "oypqbqnyynqgqpyo", "oypbBbqnnqgGgpyo", "oypqbqqwwqqgqpyo",
             "oypqqqwWWwqqqpyo", "oypqqqqwwqqqqpyo", "oypqqqqqqqqqqpyo", "oyppppppppppppyo", ".oyyyyyyyyyyyyo.",
@@ -333,6 +331,8 @@ EVENT_ICONS = {
     # Fury: a red fist of flame, more damage
     'fury': (["..o.o..", ".oro.o.", ".orroro", "orynrro", "orynnro", ".oyyno.", "..ooo.."], pal(o=O, r='#e0402a', n='#f68a2c', y='#ffd24a')),
     # Lucky Charm: a four-leaf clover, more coins
+    # a heart: the first gift of a day between two friends gives both one (the post box, js/ui/screens/swap.js)
+    'heart': ([".oo.oo.", "oWRoRro", "oRRRRro", "oRRRRro", ".oRRro.", "..oro..", "...o..."], pal(o=O, R='#e0384a', r='#a81e30', W='#ffb0b8')),
     'luck': ([".oo.oo.", "oggogGo", "ogggggo", ".ogWgo.", "oGgggGo", "oGGoGgo", ".oo.oo."], pal(o=O, g='#4ac05a', G='#2f8a3a', W='#c8ffb0')),
     # Study Lamp: a lamp lit, more XP
     'study': (["..ooo..", ".oyyyo.", "oyWWyyo", ".oyyyo.", "..ogo..", "..ogo..", ".ooooo."], pal(o=O, y='#ffd24a', W='#fff6c8', g='#8a94b0')),
@@ -459,7 +459,6 @@ def build():
     for name, (grid, p) in CRESTS.items():
         out[f'crest-{name}'] = _icon(grid, p, 7)
     out['wave'] = _icon(WAVE[0], WAVE[1], 9)
-    out['heart'] = _icon(HEART[0], HEART[1], 7)
     out['favicon'] = _icon(FAVICON[0], FAVICON[1], 16)
     out['mark-fight'] = _fight()
     out['mark-sleep'] = _sleep()

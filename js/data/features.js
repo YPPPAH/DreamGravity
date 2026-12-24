@@ -47,6 +47,8 @@ export const SWITCHES = [
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
     { id: 'town', name: 'Town projects', covers: ['town'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot: js/game/town.js; marks reached are still paid)
+    // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
+    { id: 'swap', name: 'Gifts and swaps', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
 ];
 const LIVE = new Set();                  // the switches off now
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));

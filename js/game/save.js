@@ -419,6 +419,13 @@ export function validate(save) {
             // the listings of a game started over (its own, and those it bid on): what they bring pays nobody
             ...(Array.isArray(t.dead) && t.dead.length ? { dead: t.dead.filter((id) => Number.isSafeInteger(id) && id > 0).slice(-200) } : {}) };
     }
+    // the post box (js/game/trade.js swapIn): the ids of the offers sent and taken, and the hearts. A save from before it
+    // has none (made at its first offer).
+    if ('swap' in save) {
+        const w = isObj(save.swap) ? save.swap : {};
+        const ids = (a) => (Array.isArray(a) ? a : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.swap.keep);
+        save.swap = { sent: ids(w.sent), took: ids(w.took), hearts: Number.isSafeInteger(w.hearts) && w.hearts > 0 ? w.hearts : 0 };
+    }
     // the casino: whole numbers of chips; a coin flip's pot is whole, and flipped at most the most times
     {
         const c = isObj(save.casino) ? save.casino : {};
@@ -642,6 +649,9 @@ export function startOver(old, fresh, also = [], firsts = []) {
     s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
     for (const k of ['fishing', 'casino']) if (old?.[k]?.first !== undefined) s[k].first = structuredClone(old[k].first);
     if (old?.seats) s.seats = structuredClone(old.seats);
+    // (the post box: the offers sent and taken stay known, so that the server settles them right; the hearts stay. What
+    // the old game had laid down in offers still open is gone with it: server/play.js swapForget)
+    if (old?.swap) s.swap = structuredClone(old.swap);
     // (badges earned for good; the Hall of Firsts prizes paid: the old game's, and `firsts`, the finds the server
     // has this player first for)
     s.badges = [...new Set([...(old?.badges || []), ...(s.badges || [])])];

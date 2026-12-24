@@ -10,6 +10,7 @@
 import { fishing } from './tuning/fishing.js';
 import { dishes } from './tuning/river.js';
 import { trade, market } from './tuning/market.js';
+import { swap } from './tuning/swap.js';
 import { night } from './tuning/night.js';
 import { event, advent } from './tuning/event.js';
 import { forage } from './tuning/forage.js';
@@ -65,6 +66,7 @@ export const T = {
     seenMax: 300,                      // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
     trade,
     market,
+    swap,                              // the post box: gifts and swaps between friends (js/data/tuning/swap.js)
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
     // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
     // comes of it (its stats roll like any card's), `coins` what it costs on top (none: nothing). The cards used up
@@ -254,7 +256,7 @@ export const T = {
     // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
     // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
     // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-    // opened.
+    // opened. (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
     player: {
         xpBase: 2500,
         xpStep: 50,
@@ -264,7 +266,7 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+        unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

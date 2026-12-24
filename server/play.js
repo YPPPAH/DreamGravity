@@ -43,6 +43,17 @@
 //                              written, put up again (undoMore)
 //   marketForget(user)      -> starting over: the player's orders off the book, and what their listings and bids bring
 //                              later marked given as it comes (market_forget); null when that failed
+//   the post box (gifts and swaps between friends: js/game/trade.js, tools/supabase/schema.sql swap_offers):
+//   swapPlayers(since, n)   -> [{ user, name, seed, xp }]: players with a confirmed email seen since then, the latest first
+//   swapHeld(user)          -> that player's save, its cards read from their rows (not locked: only looked at), or null
+//   swapAdd({ from, fromName, to, toName, kind, give, ask, rev, now, ends, dayStart, perDay, open }) -> { id } or { why }
+//   swapGet(id)             -> { id, from, to, fromName, toName, kind, give, ask, state, live } or null
+//   swapAccept(id, user, rev, now, day, took) -> { heart } (it is this player's now, till their save is written) or { why }
+//   swapEnd(id, user, how, now) -> { ok } or { why }: taken back by its sender (how 'cancel') or declined ('decline'):
+//                              what it held is owed back to its sender
+//   swapSettle(user, now)   -> settles the offers of that player, sent or come: swap_settle
+//   swapList(user, now, dayStart) -> { in: [offers to them], out: [theirs waiting], today: sent today }
+//   swapForget(user)        -> starting over: the player's offers still open are gone, nothing given back
 import { T } from '../js/data/tuning.js';
 import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
@@ -55,14 +66,17 @@ import { CARDS } from '../js/data/cards.js';
 import { cleanNote } from '../js/game/polls.js';
 import { cleanFeedback } from '../js/game/feedback.js';
 import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION, startOver } from '../js/game/save.js';
-import { countOf, gotCard } from '../js/game/cards.js';
+import { countOf, gotCard, uidOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats, everStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
 import { weekKey, deepRow } from '../js/game/deep.js';
 import { ALL_SLOTS, SHAKE_SCENES, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
-import { listingOf, upFor } from '../js/game/trade.js';
+import { listingOf, upFor, swapSide, swapEmpty, swapShelf, friendHandle } from '../js/game/trade.js';
+import { teamUids } from '../js/game/ops.js';
+import { defaultProfile } from '../js/game/profile.js';
+import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
@@ -149,6 +163,8 @@ const MOVES = {
     cook: ['dish', 'n'],
     cookTake: ['pan'],
     panAdd: [],
+    // the post box (gifts and swaps with a friend: js/game/trade.js)
+    swapOffer: ['to', 'give', 'ask'], swapAccept: ['id'], swapCancel: ['id'], swapDecline: ['id'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry'];
@@ -237,6 +253,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     let bidNow = [];                     // (and the bids made: undone if it never is)
     let placedNow = [];                  // (the Bazaar orders put on the book: taken off again if it never is)
     let cancelledNow = [];               // (and the listings and orders taken back: put up again if it never is: undoMore)
+    let swapped = false;                 // (a move of the post box was made: its offers are settled once the save is written)
     const begun = clock();               // (when the request began: it makes no moves past MOVES_MS, well inside its lock)
     // (A Bazaar trade is not undone so: the save is locked for this request, and is only not written when the
     // database fails right after the trade. Then the player keeps what they paid with, and gets what they bought.
@@ -382,6 +399,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (!forgot) for (const o of (await quiet(() => db.bazaarMine(user))) || []) await quiet(() => db.bazaarCancel(o.id, user));
                 // (the finds this player is first for in the Hall of Firsts: their prize is not paid to the new game again)
                 const firsts = ((await quiet(() => db.museumFirsts())) || []).filter((r) => r.user === user).map((r) => r.find);
+                // (the post box: what the old game laid down in offers still open is gone with it)
+                await quiet(() => db.swapForget?.(user));
                 save = startOver(save, newSave(seed(), now), leads || [], firsts);
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: {} });
@@ -519,6 +538,12 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     cancelledNow.push({ id: op.id, bazaar: true });
                     op.back = back;
                 }
+                // the post box: checked by the rules first, then the shared step, then the move with what the server says
+                if (SWAPS.includes(op.type)) {
+                    op.verified = verified;
+                    swapped = true;              // (settled after the write even when refused: one may be found never sent)
+                    await swapStep(op, { user, save, db, now, ctx, rev: row.rev });
+                }
                 if (MINTS.includes(op.type)) {
                     const counts = mintPlan(save, op, now);
                     // make sure the move is allowed before any card number is used up
@@ -529,6 +554,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (townAfter) {
                     const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
                     out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
+                }
+                // (an offer taken back: what it held is given at once, the Market's way)
+                if (op.type === 'swapCancel') {
+                    const back = ((await quiet(() => db.marketOwed(user))) || []).filter((r) => !owedGiven.includes(r.id));
+                    if (back.length) {
+                        made({ type: 'marketGot', rows: back });
+                        owedGiven.push(...back.map((r) => r.id));
+                    }
                 }
                 // a treasure fished up or shaken out: told to everybody, with who and its number
                 if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
@@ -588,6 +621,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             }
             // the fisher otter at work, for everybody to see at the River (when it changed)
             if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+            // the post box: the offers sent are on their way now, those taken paid to their senders (swap_settle)
+            if (swapped) await quiet(() => db.swapSettle(user, now));
             await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
         });
         // the page holds the save as it was (it says which, `base`: the rev it was last sent): it is sent the save
@@ -638,7 +673,7 @@ function mailTooMany(user, type, now, mail) {
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook',
+const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -721,6 +756,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             const gone = await quiet(() => db.feedbackDrop(user, raw.id));
             return gone == null ? { error: 'The letter could not be deleted. Try again.' } : feedbackOf(user, verified, db, now);
         }
+        case 'swapLook': return swapLook(raw, { user, verified, db, now });
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
         case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene, verified) };
@@ -935,5 +971,88 @@ const LOOK_MOST = 12;                    // (looks answered in one request: the 
 async function undoMore(db, user, placed, cancelled) {
     for (const id of placed) await quiet(() => db.bazaarCancel(id, user));
     for (const c of cancelled) await quiet(() => (c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user)));
+}
+// ---- the post box: gifts and swaps between friends (js/game/trade.js; the database's side: tools/supabase/schema.sql
+// swap_offers). What is laid down leaves its sender's save with the move that sends it, and is held in the offer; what is
+// asked leaves the taker's with the move that accepts it. The database settles an offer only by what the saves say once
+// they were written (swap.sent, swap.took: swap_settle), so a request whose save is never written undoes nothing by hand.
+const SWAPS = ['swapOffer', 'swapAccept', 'swapCancel', 'swapDecline'];
+const DAY_MS = 86400000;
+const dayStartOf = (now) => Math.floor(now / DAY_MS) * DAY_MS;      // (the day changes at midnight UTC, as dateKeyOf)
+const nameOf = (r) => (typeof r.name === 'string' && r.name ? r.name : defaultProfile(r.seed).name).slice(0, 40);
+
+/** The friends a player can send to: players with a confirmed email seen lately, at the Market's level, not themselves:
+ *  [{ user, to: their handle, name, lv }] (`user` never leaves the server). */
+async function swapFriends(db, user, now) {
+    const rows = await market(() => db.swapPlayers(now - T.swap.seenDays * DAY_MS, T.swap.friends));
+    return (rows || []).filter((r) => r.user !== user).map((r) => ({ user: r.user, to: friendHandle(r.user), name: nameOf(r), lv: playerLevelInfo(Number(r.xp) || 0).level }))
+        .filter((f) => f.lv >= unlockLevel('market'));
+}
+
+/** The server's part of a post box move, before the move itself is made with what it says (op.placed, op.offer and
+ *  op.settled, op.done). Throws a message when it cannot be done. */
+async function swapStep(op, { user, save, db, now, ctx, rev }) {
+    if (op.type === 'swapOffer') {
+        const { result } = applyOp(save, op, ctx);              // (the giver's side checked first)
+        const friend = (await swapFriends(db, user, now)).find((f) => f.to === op.to);
+        if (!friend) throw new Error('That friend cannot get offers now.');
+        // what is asked: of the friend's cards and stacks that could go now, copied as they are (only shown: what goes on
+        // accepting is what they hold then)
+        const ask = swapSide(op.ask);
+        let asked = { cards: [], stacks: {} };
+        if (!swapEmpty(ask)) {
+            const theirs = await market(() => db.swapHeld(friend.user));
+            if (!theirs) throw new Error('That friend cannot get offers now.');
+            const shelf = swapShelf(theirs, new Set(teamUids(theirs)));
+            const byUid = new Map(shelf.cards.map((c) => [uidOf(c), c]));
+            const cards = ask.cards.map((uid) => byUid.get(uid));
+            if (cards.some((c) => !c)) throw new Error(`${friend.name} cannot give one of those now.`);
+            for (const [id, n] of Object.entries(ask.stacks)) if ((shelf.stacks[id] || 0) < n) throw new Error(`${friend.name} has fewer than that.`);
+            asked = { cards, stacks: ask.stacks };
+        }
+        const r = await market(() => db.swapAdd({ from: user, fromName: profileOf(save).name, to: friend.user, toName: friend.name, kind: swapEmpty(ask) ? 'gift' : 'swap',
+            give: result.give, ask: asked, rev, now, ends: now + T.swap.days * DAY_MS, dayStart: dayStartOf(now), perDay: T.swap.perDay, open: T.swap.open }));
+        if (r?.why) throw new Error(r.why);
+        op.placed = { id: r.id };
+        return;
+    }
+    if (op.type === 'swapAccept') {
+        const o = await market(() => db.swapGet(op.id));
+        if (!o || o.to !== user || o.state !== 'open') throw new Error('That offer is gone.');
+        const offer = { id: o.id, give: o.give, ask: o.ask };
+        const { result } = applyOp(save, { ...op, offer }, ctx);  // (the taker's side checked: what goes is what they hold now)
+        const r = await market(() => db.swapAccept(op.id, user, rev, now, ctx.dateKey, result.ask));
+        if (r?.why) throw new Error(r.why);
+        op.offer = offer;
+        op.settled = { heart: !!r.heart };
+        return;
+    }
+    // taken back, or declined
+    applyOp(save, op, ctx);
+    const r = await market(() => db.swapEnd(op.id, user, op.type === 'swapCancel' ? 'cancel' : 'decline', now));
+    if (!r?.ok) throw new Error(r?.why || 'That offer was answered already.');
+    op.done = true;
+}
+
+/** The post box as a player sees it (a look: no save needed): their offers settled first, then { now, verified, in: the
+ *  offers that came, out: theirs waiting, today: sent today }; `friends: true` adds who they can send to; `to` (a friend's
+ *  handle) adds what of that friend's could be asked for ({ cards, stacks }). */
+async function swapLook(raw, { user, verified, db, now }) {
+    if (!verified) return { result: { now, verified, in: [], out: [], today: 0, friends: [] } };
+    await quiet(() => db.swapSettle(user, now));
+    const list = await quiet(() => db.swapList(user, now, dayStartOf(now)));
+    if (!list) return { error: 'The post box cannot be reached now. Try again later.' };
+    const out = { now, verified, in: list.in, out: list.out, today: list.today };
+    if (raw.friends === true || typeof raw.to === 'string') {
+        const friends = await quiet(() => swapFriends(db, user, now));
+        if (!friends) return { error: 'The post box cannot be reached now. Try again later.' };
+        out.friends = friends.map(({ user: _, ...f }) => f);
+        const friend = typeof raw.to === 'string' ? friends.find((f) => f.to === raw.to) : null;
+        if (friend) {
+            const theirs = await quiet(() => db.swapHeld(friend.user));
+            if (theirs) out.theirs = { to: friend.to, ...swapShelf(theirs, new Set(teamUids(theirs))) };
+        }
+    }
+    return { result: out };
 }
 export { T };

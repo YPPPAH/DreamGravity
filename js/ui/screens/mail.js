@@ -9,6 +9,7 @@ import { packImg, packName } from './packs.js';
 import { dustIcon } from './magic.js';
 import { pollLetter } from '../polls.js';
 import { feedbackLetter } from '../feedback.js';
+import { swapLetter } from '../swaps.js';
 import { pollWaits } from '../../game/polls.js';
 import { thingName } from '../../game/museum.js';
 import { now } from '../platform.js';
@@ -62,6 +63,15 @@ function letterParts(l) {
             return { from: 'The Market', subject: 'While you were away', reward: [coinsOf(l.coins)],
                 more: h('ul', { class: 'letter-list' }, (l.lines || []).map((x) => h('li', null, marketLine(x), x.coins ? h('span', { class: 'letter-coins' }, ' ', icon('coin', 'Coins'), ` +${num(x.coins)}`) : null)),
                     l.more ? h('li', { class: 'soft' }, `and ${num(l.more)} more`) : null) };
+        case 'swap': {
+            // the post box (js/ui/swaps.js): what came of the player's offers (a swap done, a gift taken, a heart, one
+            // declined or not answered: back in their cards)
+            const said = { swap: 'Swap done', gift: 'Your gift was taken', heart: '+1 heart', declined: 'Declined: back in your cards', expired: 'Not answered: back in your cards' };
+            const lines = l.lines || [];
+            return { from: 'Post box', subject: [...new Set(lines.map((x) => said[x.what]).filter(Boolean))].join(' · ') || 'Post',
+                reward: [...lines.filter((x) => x.what === 'heart').map(() => thing(icon('heart', ''), '1 heart')),
+                    ...lines.filter((x) => x.what !== 'heart').flatMap((x) => (x.got || []).filter(([id]) => CARDS[id]).map(([id, n]) => thing(pix(`assets/art/${id}.png`, '', 'mail-art'), `${n > 1 ? `${num(n)} x ` : ''}${CARDS[id].name}`)))] };
+        }
         default:
             return null;
     }
@@ -93,7 +103,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+const SENDERS = { swap: ['Post box', ['swap']], fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 
@@ -145,12 +155,15 @@ export function mailScreen(ui) {
     ui.polls?.opened();
     const messages = (ui.feedback?.list || []).filter((m) => m.reply);   // (the owner's answers to the player's messages: only answered ones)
     ui.feedback?.opened();
-    const tabs = [['all', 'All'], ...(polls.length && letters.length ? [['polls', 'Polls']] : []), ...(messages.length && (letters.length || polls.length) ? [['messages', 'Messages']] : []), ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
+    const offers = ui.swaps?.list || [];         // (the post box's offers that came: on top, to accept or decline)
+    ui.swaps?.opened();
+    const tabs = [['all', 'All'], ...(offers.length && (letters.length || polls.length) && !letters.some((l) => l.kind === 'swap') ? [['swap', 'Post box']] : []), ...(polls.length && letters.length ? [['polls', 'Polls']] : []), ...(messages.length && (letters.length || polls.length) ? [['messages', 'Messages']] : []), ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
         ...Object.entries(SENDERS).filter(([, [, kinds]]) => letters.some((l) => kinds.includes(l.kind))).map(([id, [name]]) => [id, name])];
     if (!tabs.some(([id]) => id === filter)) filter = 'all';
     const shown = filter === 'polls' || filter === 'messages' ? [] : letters.filter((l) => shows(filter, l));
     const asked = filter === 'all' || filter === 'polls' ? polls : [];
     const told = filter === 'all' || filter === 'messages' ? messages : [];
+    const offered = filter === 'all' || filter === 'swap' ? offers : [];
     const heldShown = shown.filter((l) => l.held);
     // Delete all: of what the filter shows, the letters (but those still holding a prize: they stay) and the owner's answers
     const goes = shown.filter((l) => !l.held);
@@ -176,9 +189,9 @@ export function mailScreen(ui) {
             heldShown.length > 1 || goes.length || told.length ? h('div', { class: 'row mail-all' },
                 goes.length || told.length ? button('Delete all', dropAll, { cls: 'mail-del-all' }) : null,
                 heldShown.length > 1 ? button(`Claim all (${heldShown.length})`, () => (heldShown.length === held.length ? claim(null) : claim(null, heldShown)), { cls: 'btn--go' }) : null) : null,
-            shown.length || asked.length || told.length
+            shown.length || asked.length || told.length || offered.length
                 // (each: Sender, Subject, Reward on the left; the day, and Claim, on the right)
-                ? [...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...told.map((m) => [m.replied || m.at, () => feedbackLetter(ui, m, ui.feedback.isNew(m) || justAnswered.keys.has(answerOf(m)))]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
+                ? [...offered.map((o) => [Infinity, () => swapLetter(ui, o, { isNew: !ui.swaps.seen(o) })]), ...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...told.map((m) => [m.replied || m.at, () => feedbackLetter(ui, m, ui.feedback.isNew(m) || justAnswered.keys.has(answerOf(m)))]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
                     letterBody(l),
                     h('div', { class: 'mail-side' },
                         h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
@@ -189,6 +202,7 @@ export function mailScreen(ui) {
         // (marked once, after the screen is gone: marking redraws the screen, which would take this one down again)
         unmount() {
             if (polls.length) queueMicrotask(() => ui.polls.read());
+            if (offers.length) queueMicrotask(() => ui.swaps.read());
             if (messages.length) {
                 const fresh = messages.filter((m) => ui.feedback.isNew(m));
                 if (fresh.length) justAnswered = { at: Date.now(), keys: new Set([...justAnswered.keys, ...fresh.map(answerOf)]) };

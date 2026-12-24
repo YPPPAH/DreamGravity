@@ -91,7 +91,7 @@ export function sheetView(p, where = null) {
         section('Numbers',
             h('div', { class: 'prof-stats' },
                 stat('dmg', num(p.s.fights), 'Fights'), stat('pack', num(p.s.packs), 'Packs opened'), stat('fish', num(p.s.fish), 'Fish caught'),
-                stat('fxp', num(p.s.mastery), 'Fishing level'), stat('compass-arrow', num(p.s.trips), 'Expeditions'), stat('anvil', num(p.s.crafts), 'Crafted')),
+                stat('fxp', num(p.s.mastery), 'Fishing level'), stat('compass-arrow', num(p.s.trips), 'Expeditions'), stat('anvil', num(p.s.crafts), 'Crafted'), stat('heart', num(p.s.hearts || 0), 'Hearts')),
             best ? h('p', { class: 'prof-soft prof-best' }, 'Best catch: ', h('b', { style: { color: RARITY[best.rarity].colors.tag } }, best.name)) : null),
         section('Squad',
             // (the creature, and its equipment and blessing small under it; a right click or long press on any: its sheet)

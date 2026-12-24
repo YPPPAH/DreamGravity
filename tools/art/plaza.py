@@ -81,6 +81,8 @@ ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], MID[1
 EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'up', False)
 # The chest, as in the outpost, in both seasons: on the square by the bottom left lamp.
 CHEST = ('chest', 'Chest', 'chest', moved((OX + 78, 282), (OX + 92, 305)), moved((OX + 92, 314), (OX + 92, 305)), 'up', False)
+# The post box (gifts and swaps with a friend: js/ui/screens/swap.js), the chest's twin by the bottom right lamp.
+POSTBOX = ('swap', 'Post box', 'postbox', moved((OX + 221, 281), (OX + 228, 305)), moved((OX + 228, 314), (OX + 228, 305)), 'up', False)
 # The houses: canvas at, mirrored. Two at the ends of the top row, then a row down each side, at the paving's edge.
 HOUSES = ((OX + 50, 42, False), (OX + 224, 42, True),
           *((*moved((x, y), (x + 23, y + 55)), m) for x, y, m in ((SX + 33, 104, False), (SX + 27, 168, True), (SX + 33, 232, False),
@@ -134,6 +136,7 @@ FEET = {
     'snowman': (SNOWMAN[0], SNOWMAN[1] + 12, SNOWMAN[0] + 13, SNOWMAN[1] + 19),
     'chest': (*spread(OX + 79, 299), *spread(OX + 104, 306)),
     'town': (TOWN_AT[0] + 1, TOWN_AT[1] + 66, TOWN_AT[0] + 70, TOWN_AT[1] + 78),
+    'postbox': (*spread(OX + 222, 300), *spread(OX + 234, 306)),
 }
 for _i, (_x, _y) in enumerate(BENCHES):
     FEET[f'bench-{_i}'] = (_x + 1, _y + 4, _x + 16, _y + 9)
@@ -594,6 +597,38 @@ def sellshop(snow=False):
     return outline(im)
 
 
+def postbox(snow=False):
+    """The post box: a red pillar box on a stone foot, its slot under a domed cap, a cream plate with a heart on its
+    front (gifts go in it), a door below."""
+    red, red_l, red_d, red_dd = '#c8382a', '#e8644a', '#902420', '#5e1614'
+    im = Img(14, 25)
+    body = rect(2, 7, 11, 21)
+    paint(im, body, red)
+    paint(im, rect(2, 7, 3, 21), red_l)                                       # round: lit on the left, dark on the right
+    paint(im, rect(10, 7, 11, 21), red_d)
+    paint(im, rect(4, 7, 4, 21), '#d84c36')
+    cap = rect(1, 4, 12, 6) | rect(3, 2, 10, 3) | rect(5, 1, 8, 1)            # the cap, wider, domed
+    paint(im, cap, red)
+    paint(im, rect(3, 2, 6, 2) | rect(1, 4, 4, 4) | {(5, 1), (6, 1)}, red_l)
+    paint(im, rect(1, 6, 12, 6), red_d)
+    paint(im, rect(10, 3, 10, 5) | rect(11, 4, 12, 5), red_d)
+    paint(im, rect(4, 8, 9, 8), '#1a1012')                                    # the slot, a lip under it
+    paint(im, rect(4, 9, 9, 9), red_l)
+    paint(im, rect(3, 11, 10, 17), '#f4e6c4')                                 # the plate, a heart on it
+    paint(im, rect(3, 17, 10, 17), '#d4c09a')
+    heart = {(5, 12), (8, 12)} | rect(4, 13, 9, 14) | rect(5, 15, 8, 15) | rect(6, 16, 7, 16)
+    paint(im, heart, '#d8263a')
+    paint(im, {(9, 14), (8, 15), (7, 16)}, '#a01828')
+    paint(im, {(4, 13), (5, 12)}, '#ff7a8a')
+    paint(im, rect(4, 19, 9, 19) | rect(4, 20, 4, 21) | rect(9, 20, 9, 21), red_dd)   # the door's edge, its lock
+    im.put(8, 20, col(GOLD))
+    paint(im, rect(1, 22, 12, 24), STONE)                                     # the foot
+    paint(im, rect(1, 22, 12, 22), STONE_L)
+    paint(im, rect(1, 24, 12, 24), STONE_D)
+    im = outline(im)
+    return winter.snowy(im, 2) if snow else im
+
+
 def stall(snow=False):
     """The market: a counter under a red and white awning, with crates of goods."""
     im = Img(44, 40)
@@ -1045,6 +1080,7 @@ def scene(snow):
         c = placed(CHEST, chest(), 'chest')
         c.update(open='chest-open', open_img=chest(True))
     places['chest'] = c
+    places['swap'] = placed(POSTBOX, postbox(snow), 'postbox' + tag)
     places['ranks'].update(img=boardlights.gooseneck(places['ranks']['img'], 9))     # (a reading lamp over it)
     places['town'] = town_place(snow)
     props = []
@@ -1317,7 +1353,7 @@ def build(root, sheets):
     for name, img in wanted.items():
         img.save(os.path.join(out_dir, name))
     for name in os.listdir(out_dir):                        # a picture nothing uses any more
-        if name.endswith('.png') and name not in wanted:
+        if name.endswith('.png') and name not in wanted and name != 'firefly.png':   # (firefly.png: tools/art/nightlife.py)
             os.remove(os.path.join(out_dir, name))
 
     lines = [f'    "dir": "plaza"', f'    "size": {_flat([W, H])}', f'    "core": {_flat(list(CORE))}', f'    "view": {_flat(list(VIEW))}',
