@@ -175,7 +175,9 @@ function eventsTab(save) {
 }
 
 /** The player's own level: what a win gives, and what the levels open. */
-const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save)), ...(luckOff() ? [] : [part('Luck', luckLine(save), luckFacts(save, dateKey()))])];
+const levelTab = (save) => [part('Your level', levelLine(save), levelFacts(save))];
+// (a tab of its own, the owner's ask 2026-12-24; shown while the Luck level is on)
+const luckTab = (save) => [part('Luck', luckLine(save), luckFacts(save, dateKey()))];
 
 // ---------------------------------------------------------------- fishing
 function fishingTab() {
@@ -436,11 +438,11 @@ function nightPart() {
             fact(h('span', { class: 'wiki-odds' }, ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(L.fireflies.odds[t])}`)), h('span', { class: 'odds-tag' }, `Nothing ${+flyOdds.toFixed(2)}%`)))));
 }
 
-const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['mining', 'Mining', miningTab, 'mountains'], ['events', 'Events', eventsTab]];
+const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['luck', 'Luck', luckTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['mining', 'Mining', miningTab, 'mountains'], ['events', 'Events', eventsTab]];
 
 /** The wiki: its tab is the second part of the address (#/wiki/fishing). */
 export function wikiScreen(ui) {
-    const tabs = TABS.filter(([, , , feature]) => !feature || featureOn(feature));      // (a part not open yet: not in the wiki either)
+    const tabs = TABS.filter(([id, , , feature]) => (!feature || featureOn(feature)) && (id !== 'luck' || !luckOff()));      // (a part not open yet: not in the wiki either)
     const tab = tabs.find(([id]) => id === ui.route[1]) || tabs[0];
     return { el: h('section', { class: 'screen wiki', data: { tab: tab[0] } },
         h('div', { class: 'chips wiki-tabs' }, tabs.map(([id, name]) => h('button', {

@@ -195,8 +195,8 @@ function start(save, backend) {
     const levelN = h('span', { class: 'wallet-n' });
     const levelBar = h('span', { class: 'lvl-fill' });
     const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl' }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
-    // (a ">" before it opens every XP, as the coins' opens every currency: js/ui/xps.js; the player's own row, the sheet)
-    const xps = createXps({ act: (op) => ui.act(op), level: levelBtn, n: levelN, fill: levelBar, open: () => showLevel(ui), redraw: () => header() });
+    // (the place's XP in it, js/ui/xps.js; tapped: the player's level sheet)
+    const xps = createXps({ level: levelBtn, n: levelN, fill: levelBar, open: () => showLevel(ui), redraw: () => header() });
     // the Luck level beside it (js/game/luck.js): a clover and the level over a thin green bar; a press opens its sheet
     const luckN = h('span', { class: 'wallet-n' });
     const luckBar = h('span', { class: 'lvl-fill' });
@@ -1083,11 +1083,10 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
-            ...xps.extras,
             luckBtn,
             purse.main,
             ...purse.extras,
-            gear, purse.box, xps.box),
+            gear, purse.box),
         h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
 
