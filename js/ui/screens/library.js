@@ -12,6 +12,7 @@ import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
 import { luckLine, luckFacts } from './luck.js';
 import { luckOff } from '../../game/luck.js';
+import { dustIcon } from './magic.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
 import { oddsOf } from '../../game/expeditions.js';
@@ -367,6 +368,9 @@ function foragingTab() {
 function nightPart() {
     const L = T.night.life;
     const art = (id) => pix(`assets/art/${id}.png`, CARDS[id].name, 'wiki-night-art');
+    // (the first frame of one of night life's own strips: tools/art/nightlife.py, assets/night/)
+    const strip = (name, [w, ht], k = 2) => Object.assign(pix(`assets/night/${name}.png`, '', 'wiki-night-fly'), { style: `width: ${w * k}px; height: ${ht * k}px` });
+    const dust = Object.keys(L.moths.dust).map(Number);
     const owls = [...new Set(Object.keys(L.forest.pool).flatMap((t) => nightPool(t)))];
     const flyOdds = 100 - Object.values(L.fireflies.odds).reduce((a, b) => a + b, 0);
     return part('At night',
@@ -375,7 +379,11 @@ function nightPart() {
             fact(big('Forest'), ...owls.slice(0, 4).map(art), `+${owls.length - 4} · packs`, big(times(L.forest.packPct))),
             fact(big('Fishing'), ...[...nightFish('lake'), ...nightFish('river')].slice(0, 4).map(art), '· rare fish', big(times(L.fish.rarePct)), '· night fish', big(`x${L.fish.weight}`)),
             fact(big('Plaza'), pix('assets/plaza/firefly.png', '', 'wiki-night-fly'), `${L.fireflies.slots.plaza} fireflies · walk into them`),
-            fact(h('span', { class: 'wiki-odds' }, ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(L.fireflies.odds[t])}`)), h('span', { class: 'odds-tag' }, `Nothing ${+flyOdds.toFixed(2)}%`)))));
+            fact(h('span', { class: 'wiki-odds' }, ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(L.fireflies.odds[t])}`)), h('span', { class: 'odds-tag' }, `Nothing ${+flyOdds.toFixed(2)}%`))),
+            // night life's own (js/game/nightlife.js): each a player's own, so many a night
+            fact(big('Forest'), strip('moonleaf', [15, 16]), `${L.moonleaf.perNight} a night ·`, ...Object.keys(L.moonleaf.finds).map(art)),
+            fact(big('Plaza · Outpost'), strip('moth', [27, 21]), `moths · ${L.moths.perNight} a night ·`, dustIcon(), ` ${Math.min(...dust)}–${Math.max(...dust)}`),
+            fact(big('Lake · River'), strip('star', [45, 22], 1.5), `tap · ${L.stars.perNight} a night ·`, icon('pxp', 'XP'), icon('fxp', 'Fishing XP'), ...(luckOff() ? [] : [icon('luck', 'Luck XP')]))));
 }
 
 const TABS = [['packs', 'Packs', packsTab], ['elements', 'Elements', elementsTab], ['cards', 'Cards', cardsTab], ['idle', 'Farm and expeditions', idleTab], ['level', 'Level', levelTab], ['luck', 'Luck', luckTab], ['fishing', 'Fishing', fishingTab], ['river', 'River', riverTab], ['foraging', 'Foraging', foragingTab], ['events', 'Events', eventsTab]];

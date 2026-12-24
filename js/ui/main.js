@@ -42,6 +42,7 @@ import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
 import { awake, createLooks, onWake, setAway as setLooksAway } from './looks.js';
 import { createForage } from './forage.js';
+import { createNightLife } from './nightlife.js';
 import { createTown } from './town.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
@@ -435,6 +436,7 @@ function start(save, backend) {
         nightWas = on;
         document.body.classList.toggle('is-night', on);
         forage.redraw();                     // (the fireflies over the Plaza: js/ui/forage.js)
+        nightThings.refresh();               // (moonleaf, moths, shooting stars: js/ui/nightlife.js)
         forest.night?.();
         ui.toast(on ? 'Night falls. The night market is open in the Plaza.' : 'Day breaks. The night market has closed.');
         outpost();
@@ -487,6 +489,7 @@ function start(save, backend) {
             riverThings.setHere(id === 'river');
             gifts.setScene(id);
             forage.setScene(id);
+            nightThings.setScene(id);
             town.setHere(id === 'plaza');
             merchants.setScene(id);
             world.setPlayers(lobby.players);
@@ -631,6 +634,8 @@ function start(save, backend) {
     const gifts = createGifts({ ui, world: () => world, lobby, looks });
     // ---- trees, bushes and stones to shake (js/ui/forage.js)
     const forage = createForage({ ui, world: () => world, lobby, looks });
+    // ---- night life's own: moonleaf in the Forest, moths round the lamps, shooting stars (js/ui/nightlife.js)
+    const nightThings = createNightLife({ ui, world: () => world });
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
     const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add, onGone: inbox.drop });
     ui.merchant = () => merchants.now;
@@ -1206,6 +1211,8 @@ function start(save, backend) {
         levelled();
         luckLevelled();
         tracked();
+        nightThings.refresh();               // (what this player took tonight is gone: js/ui/nightlife.js)
+        forest.night?.();                    // (and the Forest's corner tag counts the moonleaf left)
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
         if (result?.earned?.length) ui.toast(`Earned: ${result.earned.map(clothName).join(', ')}. It is in your wardrobe.`);          // (js/game/rewards.js)
         if (result?.pets?.length) ui.toast(`A pet came to you: ${result.pets.map((id) => PETS[id].name).join(', ')}! It follows you, or call it at the pet shop.`);   // (js/game/pets.js)
@@ -1307,11 +1314,12 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, askName: () => askName(true), get world() { return world; }, lobby, forest, giant, gifts, forage, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, askName: () => askName(true), get world() { return world; }, lobby, forest, giant, gifts, forage, nightThings, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);
     forage.setScene(sceneId);
+    nightThings.setScene(sceneId);
     town.setHere(sceneId === 'plaza');
     merchants.start();
     if (goOn) {

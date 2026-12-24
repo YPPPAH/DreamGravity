@@ -477,6 +477,8 @@ def main():
     gifts = giftspots.build(ROOT)                      # where the event's gifts may lie: js/data/gift-spots.js
     import shakespots
     shakes = shakespots.build(ROOT)                    # what can be shaken (foraging): js/data/shake-spots.js
+    import nightspots
+    nights = nightspots.build(ROOT)                    # night life's moonleaf and moth lamps: js/data/night-spots.js
 
     print(outpost)
     print(land)
@@ -489,6 +491,7 @@ def main():
     print(stream)
     print(gifts)
     print(shakes)
+    print(nights)
     print('sheets in', SHEETS)
 
 

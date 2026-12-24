@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"fae7853cd095d8f8dc9addeb232964339379c1b56da5815b4f04a9d963b72f6b","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"adfb3996bf1e2bbf09df7910270443da18c2aa8653a739c43a238119abca2f1e","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -312,6 +312,40 @@ var night = {
     fireflies: {
       slots: { plaza: 4 },
       odds: { junk: 80, uncommon: 15, rare: 2, epic: 0.2 }
+    },
+    // The owner's three more (2026-12-24), each a player's own (not shared, as the fireflies are), counted a night
+    // (js/game/nightlife.js; what each gives is the server's dice: DICE in server/play.js):
+    // - moonleaf: `perNight` glowing plants in the Forest, on spots of js/data/night-spots.js picked by the night
+    //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, or Rare Petals.
+    moonleaf: {
+      perNight: 3,
+      finds: { moonleaf: 4, rare_petals: 1 }
+    },
+    // - moths: round the street lamps of the Plaza and the outpost's lanterns, `slots` of them out at once on each
+    //   (a lamp caught at has no more that night), `perNight` caught at most (the maps together); each one gives
+    //   that much Stardust by `dust` (amount: weight).
+    moths: {
+      slots: { plaza: 3, outpost: 2 },
+      perNight: 5,
+      dust: { 1: 6, 2: 3, 3: 1 }
+    },
+    // - stars: the clock is cut into turns of `everyMs`; in `chance`% of them a shooting star crosses the sky over one
+    //   of `scenes`, seen for `showMs` (the server takes a tap `graceMs` longer: the way there). Tapped, it gives XP
+    //   of one of `xp`'s kinds (by `weight`): a share of what its next level takes (`share`, % from and to), at least
+    //   `least`. `perNight` a night. A kind named here and not in js/game/nightlife.js XP_KINDS is never given (Mining
+    //   XP, on the mountain branch: a line there and one here).
+    stars: {
+      everyMs: 3 * 60 * 1e3,
+      chance: 60,
+      showMs: 4e3,
+      graceMs: 3e3,
+      scenes: ["lake", "river"],
+      perNight: 5,
+      xp: {
+        player: { weight: 2, share: [1, 2], least: 50 },
+        fishing: { weight: 2, share: [5, 10], least: 10 },
+        luck: { weight: 1, share: [5, 10], least: 5 }
+      }
     }
   }
 };

@@ -23,6 +23,7 @@ import { SEASON } from './scenes.js';
 import { awake, onWake } from './looks.js';
 import { gotCard } from '../game/cards.js';
 import { nightLife } from '../game/night.js';
+import { leavesOut } from '../game/nightlife.js';
 
 // In winter the boss is the Frost Elder: the same fight, drawn icy (css/world.css, .wild--frozen)
 const FROZEN = SEASON === 'winter';
@@ -340,12 +341,18 @@ export function createForest({ ui, world, lobby, onBeaten = () => {}, more = () 
         }
     }
 
-    /** At night (night life): a tag in the corner, the moon, an owl and the better pack chance. */
+    /** At night (night life): a tag in the corner, the moon, an owl and the better pack chance; and the moonleaf still to find
+     *  tonight (js/game/nightlife.js), when there is any. Drawn again only when it changed (it is asked after every move). */
+    let tagWas = '';
     function nightTag() {
         const on = here && nightLife(now());
         const k = T.night.life.forest.packPct / 100;
-        world().setBadge?.(on ? [icon('moon', ''), pix('assets/art/storm_owl.png', '', 'world-badge-art'), h('span', null, `Packs x${k}`)] : null,
-            on ? `Night: creatures of the night in the tall grass, packs x${k}` : '');
+        const leaves = on ? leavesOut(store.save, now()).length : 0;
+        if (`${on}|${leaves}` === tagWas && world().badgeShown === on) return;
+        tagWas = `${on}|${leaves}`;
+        world().setBadge?.(on ? [icon('moon', ''), pix('assets/art/storm_owl.png', '', 'world-badge-art'), h('span', null, `Packs x${k}`),
+            ...(leaves ? [pix('assets/art/moonleaf.png', '', 'world-badge-art'), h('span', null, `${leaves}`)] : [])] : null,
+        on ? `Night: creatures of the night in the tall grass, packs x${k}${leaves ? `; ${leaves} moonleaf glowing somewhere` : ''}` : '');
     }
 
     /** The player tapped a creature on the map: only the boss stands on it. */

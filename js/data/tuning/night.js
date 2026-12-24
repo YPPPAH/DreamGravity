@@ -59,5 +59,39 @@ export const night = {
             slots: { plaza: 4 },
             odds: { junk: 80, uncommon: 15, rare: 2, epic: 0.2 },
         },
+        // The owner's three more (2026-12-24), each a player's own (not shared, as the fireflies are), counted a night
+        // (js/game/nightlife.js; what each gives is the server's dice: DICE in server/play.js):
+        // - moonleaf: `perNight` glowing plants in the Forest, on spots of js/data/night-spots.js picked by the night
+        //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, or Rare Petals.
+        moonleaf: {
+            perNight: 3,
+            finds: { moonleaf: 4, rare_petals: 1 },
+        },
+        // - moths: round the street lamps of the Plaza and the outpost's lanterns, `slots` of them out at once on each
+        //   (a lamp caught at has no more that night), `perNight` caught at most (the maps together); each one gives
+        //   that much Stardust by `dust` (amount: weight).
+        moths: {
+            slots: { plaza: 3, outpost: 2 },
+            perNight: 5,
+            dust: { 1: 6, 2: 3, 3: 1 },
+        },
+        // - stars: the clock is cut into turns of `everyMs`; in `chance`% of them a shooting star crosses the sky over one
+        //   of `scenes`, seen for `showMs` (the server takes a tap `graceMs` longer: the way there). Tapped, it gives XP
+        //   of one of `xp`'s kinds (by `weight`): a share of what its next level takes (`share`, % from and to), at least
+        //   `least`. `perNight` a night. A kind named here and not in js/game/nightlife.js XP_KINDS is never given (Mining
+        //   XP, on the mountain branch: a line there and one here).
+        stars: {
+            everyMs: 3 * 60 * 1000,
+            chance: 60,
+            showMs: 4000,
+            graceMs: 3000,
+            scenes: ['lake', 'river'],
+            perNight: 5,
+            xp: {
+                player: { weight: 2, share: [1, 2], least: 50 },
+                fishing: { weight: 2, share: [5, 10], least: 10 },
+                luck: { weight: 1, share: [5, 10], least: 5 },
+            },
+        },
     },
 };

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3276eba111bbb04f57b201504c3ed25e702bc591d1064e1283adf80de3b3e990","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"bf6c8121d185a2ad5dd11c398af5e394baf9705393fd9c259c7f4a046fe1cc9f","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -312,6 +312,40 @@ var night = {
     fireflies: {
       slots: { plaza: 4 },
       odds: { junk: 80, uncommon: 15, rare: 2, epic: 0.2 }
+    },
+    // The owner's three more (2026-12-24), each a player's own (not shared, as the fireflies are), counted a night
+    // (js/game/nightlife.js; what each gives is the server's dice: DICE in server/play.js):
+    // - moonleaf: `perNight` glowing plants in the Forest, on spots of js/data/night-spots.js picked by the night
+    //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, or Rare Petals.
+    moonleaf: {
+      perNight: 3,
+      finds: { moonleaf: 4, rare_petals: 1 }
+    },
+    // - moths: round the street lamps of the Plaza and the outpost's lanterns, `slots` of them out at once on each
+    //   (a lamp caught at has no more that night), `perNight` caught at most (the maps together); each one gives
+    //   that much Stardust by `dust` (amount: weight).
+    moths: {
+      slots: { plaza: 3, outpost: 2 },
+      perNight: 5,
+      dust: { 1: 6, 2: 3, 3: 1 }
+    },
+    // - stars: the clock is cut into turns of `everyMs`; in `chance`% of them a shooting star crosses the sky over one
+    //   of `scenes`, seen for `showMs` (the server takes a tap `graceMs` longer: the way there). Tapped, it gives XP
+    //   of one of `xp`'s kinds (by `weight`): a share of what its next level takes (`share`, % from and to), at least
+    //   `least`. `perNight` a night. A kind named here and not in js/game/nightlife.js XP_KINDS is never given (Mining
+    //   XP, on the mountain branch: a line there and one here).
+    stars: {
+      everyMs: 3 * 60 * 1e3,
+      chance: 60,
+      showMs: 4e3,
+      graceMs: 3e3,
+      scenes: ["lake", "river"],
+      perNight: 5,
+      xp: {
+        player: { weight: 2, share: [1, 2], least: 50 },
+        fishing: { weight: 2, share: [5, 10], least: 10 },
+        luck: { weight: 1, share: [5, 10], least: 5 }
+      }
     }
   }
 };
@@ -3705,9 +3739,9 @@ var countOf = (id, m = null) => m ? `${id}__${m}` : id;
 var fits = (attachDef, creatureDef) => attachDef.element === creatureDef.element || attachDef.element === "any";
 var uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 var need = [0];
-function xpForNext(L2) {
-  for (let i = need.length; i <= L2; i++) need[i] = T.level.xpStep * Math.round(T.level.xpBase / T.level.xpStep * Math.pow(i, T.level.xpPow));
-  return need[L2];
+function xpForNext(L3) {
+  for (let i = need.length; i <= L3; i++) need[i] = T.level.xpStep * Math.round(T.level.xpBase / T.level.xpStep * Math.pow(i, T.level.xpPow));
+  return need[L3];
 }
 function levelInfo(xp) {
   let level = 1;
@@ -3728,9 +3762,9 @@ function gainXp(card, xp) {
   card.xp = Math.min(xpCapOf(card), card.xp + Math.max(0, xp));
   return card.xp - before2;
 }
-function totalXpFor(L2) {
+function totalXpFor(L3) {
   let sum = 0;
-  for (let i = 1; i < L2; i++) sum += xpForNext(i);
+  for (let i = 1; i < L3; i++) sum += xpForNext(i);
   return sum;
 }
 var gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp)));
@@ -3876,10 +3910,10 @@ function wildUnit(id, mult = 1, { elder = false } = {}) {
 
 // js/game/player.js
 var need2 = [0];
-function playerXpForNext(L2) {
+function playerXpForNext(L3) {
   const P2 = T.player;
-  for (let i = need2.length; i <= L2; i++) need2[i] = P2.xpStep * Math.round(P2.xpBase / P2.xpStep * Math.pow(i, P2.xpPow));
-  return need2[L2];
+  for (let i = need2.length; i <= L3; i++) need2[i] = P2.xpStep * Math.round(P2.xpBase / P2.xpStep * Math.pow(i, P2.xpPow));
+  return need2[L3];
 }
 function playerLevelInfo(xp) {
   let level = 1;
@@ -5323,7 +5357,7 @@ var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARD
 var TREASURES_OF2 = { lake: TREASURE_IDS, river: CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "river") };
 var setKey = (water2, rarity) => water2 === "lake" ? rarity : `${water2}:${rarity}`;
 var setOf = (water2, rarity) => (water2 === "river" ? F2().river.sets : F2().sets)[rarity];
-var masteryXpFor = (L2) => F2().xpBase + F2().xpStep * (L2 - 1);
+var masteryXpFor = (L3) => F2().xpBase + F2().xpStep * (L3 - 1);
 function masteryInfo(xp) {
   let level = 1;
   let left = Math.max(0, Math.floor(xp || 0));
@@ -5987,6 +6021,7 @@ function newSave(seed, now) {
     // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
     night: null,
     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
+    // (and night life's own that night: leaf, moths, stars: js/game/nightlife.js)
     badges: [],
     // badges kept for good once earned (js/game/sheet.js BADGES: 'first-winter', 'advent')
     event: null,
@@ -6283,9 +6318,13 @@ function validate(save) {
     ...typeof ev.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ev.week) ? { week: ev.week } : {}
   } : null;
   const nt = isObj2(save.night) ? save.night : null;
+  const ints = (list, most2) => [...new Set((Array.isArray(list) ? list : []).filter((x) => Number.isInteger(x) && x >= 0))].slice(0, most2);
+  const lamps = (list) => [...new Set((Array.isArray(list) ? list : []).filter((x) => typeof x === "string" && /^[a-z]{1,20}\.\d{1,3}$/.test(x)))].slice(0, 50);
+  const life = nt ? { leaf: ints(nt.leaf, 50), moths: lamps(nt.moths), stars: ints(nt.stars, 50) } : {};
   save.night = nt && typeof nt.key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(nt.key) ? {
     key: nt.key,
-    bought: Object.fromEntries(Object.entries(isObj2(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n)))
+    bought: Object.fromEntries(Object.entries(isObj2(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n))),
+    ...Object.fromEntries(Object.entries(life).filter(([, list]) => list.length))
   } : null;
   save.items = Object.fromEntries(Object.entries(isObj2(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
   save.boosts = Object.fromEntries(Object.entries(isObj2(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj2(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
@@ -7396,10 +7435,10 @@ for (const id of CARD_IDS) {
   const def = CARDS[id];
   if (def.kind === "creature" && !def.run) (byTier[def.rarity] ||= []).push(id);
 }
-var levelMult = (L2) => 1 + (L2 - 1) * T.level.statPct / 100;
-function stageOfLevel(L2) {
+var levelMult = (L3) => 1 + (L3 - 1) * T.level.statPct / 100;
+function stageOfLevel(L3) {
   let n = 1;
-  while (n < 500 && stageInfo(n).level < L2) n++;
+  while (n < 500 && stageInfo(n).level < L3) n++;
   return n;
 }
 function pickTier(rng, tiers) {
@@ -7966,6 +8005,85 @@ function marketLeft(save, now, offer) {
   return Math.max(0, offer.limit - bought);
 }
 
+// js/data/night-spots.js
+var MOONLEAF_SPOTS = {
+  forest: [[226, 206], [830, 198], [534, 314], [1266, 318], [206, 338], [878, 322], [258, 438], [374, 422], [1038, 470], [762, 506], [826, 598], [942, 638], [1206, 618], [510, 698], [666, 710], [866, 762], [1130, 798], [706, 814], [1002, 806], [338, 914], [498, 894], [886, 890], [1150, 898], [466, 1022], [738, 1022], [938, 998], [590, 1058], [878, 1098], [1006, 1058], [670, 1146]]
+};
+var MOTH_LAMPS = {
+  plaza: [[62, 128, 62, 162], [272, 128, 274, 162], [408, 128, 410, 162], [618, 128, 618, 162], [62, 240, 62, 274], [272, 240, 274, 274], [408, 240, 410, 274], [618, 240, 618, 274], [296, 351, 298, 386], [384, 351, 386, 386]],
+  outpost: [[293, 76, 290, 94], [251, 98, 250, 118], [321, 110, 318, 130], [313, 152, 310, 170]]
+};
+
+// js/game/nightlife.js
+var L2 = () => T.night.life;
+var recOf = (save, key) => key && save?.night?.key === key ? save.night : null;
+function nightRec(s, key) {
+  if (s.night?.key !== key) s.night = { key, bought: {} };
+  return s.night;
+}
+function leafSpots(key) {
+  if (!key) return [];
+  const all = MOONLEAF_SPOTS.forest || [];
+  const n = Math.min(L2().moonleaf.perNight, all.length);
+  return Array.from({ length: n }, (_, spot) => {
+    const mine = all.filter((_2, i) => i % n === spot);
+    return { spot, at: mine[makeRng(hashSeed("moonleaf", key, spot)).int(mine.length)].slice(0, 2) };
+  });
+}
+function leavesOut(save, now) {
+  if (!nightLife(now)) return [];
+  const key = nightKey(now);
+  const picked = recOf(save, key)?.leaf || [];
+  return leafSpots(key).filter((l) => !picked.includes(l.spot));
+}
+function leafFind(rng) {
+  const F3 = L2().moonleaf.finds;
+  const ids = Object.keys(F3);
+  return ids[rng.weighted(ids.map((id) => F3[id]))];
+}
+var mothsLeft = (save, now) => nightLife(now) ? Math.max(0, L2().moths.perNight - (recOf(save, nightKey(now))?.moths || []).length) : 0;
+function mothsOut(save, now, scene) {
+  const lamps = Object.hasOwn(MOTH_LAMPS, scene) ? MOTH_LAMPS[scene] : null;
+  const left = lamps ? mothsLeft(save, now) : 0;
+  if (!left) return [];
+  const key = nightKey(now);
+  const caught = recOf(save, key)?.moths || [];
+  const order = makeRng(hashSeed("moths", key, scene)).shuffle(lamps.map((_, i) => i));
+  return order.filter((i) => !caught.includes(`${scene}.${i}`)).slice(0, Math.min(L2().moths.slots[scene] || 0, left)).map((lamp) => ({ lamp, at: lamps[lamp].slice(0, 2), stand: lamps[lamp].slice(2, 4) }));
+}
+function mothDust(rng) {
+  const D2 = L2().moths.dust;
+  const amounts = Object.keys(D2);
+  return Number(amounts[rng.weighted(amounts.map((a) => D2[a]))]);
+}
+function starAt(turn) {
+  const S = L2().stars;
+  if (!Number.isSafeInteger(turn) || turn < 0) return null;
+  const rng = makeRng(hashSeed("star", turn));
+  if (rng.next() * 100 >= S.chance) return null;
+  const from = turn * S.everyMs + Math.floor(rng.next() * Math.max(1, S.everyMs - S.showMs));
+  if (!nightLife(from) || !nightLife(from + S.showMs)) return null;
+  const scene = S.scenes[rng.int(S.scenes.length)];
+  const x0 = 0.55 + rng.next() * 0.4, y0 = 0.16 + rng.next() * 0.18;
+  const path = [x0, y0, x0 - 0.45 - rng.next() * 0.2, y0 + 0.12 + rng.next() * 0.12].map((v) => Math.round(v * 1e3) / 1e3);
+  return { turn, scene, from, until: from + S.showMs, path };
+}
+var starsLeft = (save, now) => nightLife(now) ? Math.max(0, L2().stars.perNight - (recOf(save, nightKey(now))?.stars || []).length) : 0;
+var starCaught = (save, now, turn) => (recOf(save, nightKey(now))?.stars || []).includes(turn);
+var XP_KINDS = {
+  player: { need: (s) => playerXpForNext(playerLevel(s)) },
+  fishing: { need: (s) => s.fishing ? masteryInfo(s.fishing.xp).need : 0 },
+  luck: { need: (s) => luckOff() ? 0 : luckXpForNext(luckLevel(s)) }
+};
+function starXp(save, rng) {
+  const X = L2().stars.xp;
+  const kinds = Object.keys(X).filter((k) => Object.hasOwn(XP_KINDS, k) && XP_KINDS[k].need(save) > 0);
+  if (!kinds.length) return null;
+  const kind = kinds[rng.weighted(kinds.map((k) => X[k].weight))];
+  const [lo, hi] = X[kind].share;
+  return { kind, xp: Math.max(X[kind].least, Math.round(XP_KINDS[kind].need(save) * (lo + rng.next() * (hi - lo)) / 100)) };
+}
+
 // js/game/giant.js
 var G = () => T.giant;
 var DAY7 = 24 * 3600 * 1e3;
@@ -8236,6 +8354,10 @@ function countsOf(save, op, now) {
     const o = marketOffer(now, op.item);
     return o?.kind === "card" ? [countOf(o.card, o.m)] : [];
   }
+  if (op.type === "starCatch") {
+    const g = starRoll(save, op);
+    return g?.kind === "fishing" ? trackIds(save, g.xp).map((id) => countOf(id)) : [];
+  }
   if (op.type === "merchantTrade") {
     const offer = merchantOffer(save, op, now);
     const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
@@ -8252,6 +8374,7 @@ function shakeRoll(save, op) {
   const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
   return spot && rollShake(diceSeed(save, op), shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, "foragePct") / 100);
 }
+var starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), "star", op.star)));
 var SCENE_LOCK = { forest: "forest", lake: "lake" };
 function sceneCheck(s, scene) {
   if (typeof scene !== "string") throw new Error("That is not open yet.");
@@ -10043,6 +10166,57 @@ function run2(s, op, ctx) {
       s.night.bought[offer.id] = (s.night.bought[offer.id] || 0) + 1;
       return out;
     }
+    // ---- night life's own (js/game/nightlife.js): each a player's own, so many a night; what it gives is the move's
+    // dice (the server's: DICE in server/play.js)
+    // A moonleaf walked into in the Forest: a Moonleaf, or Rare Petals.
+    case "leafPick": {
+      if (!nightLife(ctx.now)) throw new Error("Moonleaf glows at night only.");
+      sceneCheck(s, "forest");
+      const key = nightKey(ctx.now);
+      if (!leavesOut(s, ctx.now).some((l) => l.spot === op.spot)) throw new Error("Nothing grows there now.");
+      const id = leafFind(makeRng(hashSeed(diceSeed(s, op), "moonleaf", key, op.spot)));
+      const rec = nightRec(s, key);
+      rec.leaf = [...rec.leaf || [], op.spot];
+      return { spot: op.spot, cards: addStack(s, id, 1, ctx.now) };
+    }
+    // A moth caught by a lamp of the Plaza or the outpost: a little Stardust.
+    case "mothCatch": {
+      if (!nightLife(ctx.now)) throw new Error("The moths come out at night.");
+      sceneCheck(s, op.scene);
+      if (mothsLeft(s, ctx.now) <= 0) throw new Error("No more moths tonight.");
+      if (!mothsOut(s, ctx.now, op.scene).some((m) => m.lamp === op.lamp)) throw new Error("It flew off.");
+      const key = nightKey(ctx.now);
+      const dust = mothDust(makeRng(hashSeed(diceSeed(s, op), "moth", key, op.scene, op.lamp)));
+      s.dust = (s.dust || 0) + dust;
+      const rec = nightRec(s, key);
+      rec.moths = [...rec.moths || [], `${op.scene}.${op.lamp}`];
+      return { scene: op.scene, lamp: op.lamp, dust, left: mothsLeft(s, ctx.now) };
+    }
+    // A shooting star tapped while it crossed the sky over the Lake or the River (`star`: its turn): XP of a kind
+    // the dice draw. The server takes the tap a little after it is gone (T.night.life.stars.graceMs: the way there).
+    case "starCatch": {
+      if (!nightLife(ctx.now)) throw new Error("Shooting stars come at night.");
+      const st = starAt(op.star);
+      if (!st) throw new Error("That was no shooting star.");
+      sceneCheck(s, st.scene);
+      if (ctx.now < st.from || ctx.now > st.until + T.night.life.stars.graceMs) throw new Error("It is gone.");
+      if (starCaught(s, ctx.now, op.star)) throw new Error("You caught that one.");
+      if (starsLeft(s, ctx.now) <= 0) throw new Error("No more stars tonight.");
+      const got = starRoll(s, op);
+      const rec = nightRec(s, nightKey(ctx.now));
+      rec.stars = [...rec.stars || [], op.star];
+      if (!got) return { star: op.star, kind: null, xp: 0, cards: [] };
+      const out = { star: op.star, kind: got.kind, xp: got.xp, cards: [] };
+      if (got.kind === "player") out.player = gainPlayerXp(s, got.xp);
+      else if (got.kind === "luck") s.luck = { paid: 1, ...s.luck, xp: Math.max(0, Math.floor(s.luck?.xp) || 0) + got.xp };
+      else if (got.kind === "fishing") {
+        const ids = trackIds(s, got.xp);
+        const m = gainMastery(s, got.xp);
+        out.cards = mintIds(s, ids, op.serials || null, ["star-mint", op.star], ctx.now);
+        Object.assign(out, { level: m.level, levelUp: m.levelUp, rewards: m.rewards });
+      }
+      return out;
+    }
     // A trade with the travelling merchant here now (js/game/merchant.js): what the offer asks is
     // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
     // `times`: the trade made so many times over at once (none said: once), all of them or none.
@@ -10608,6 +10782,9 @@ var PLACE = {
   craft: "forge",
   upgrade: "forge",
   nightBuy: "night",
+  leafPick: "night",
+  mothCatch: "night",
+  starCatch: "night",
   merchantTrade: "merchant",
   shake: "forage",
   pickGift: "forage",
@@ -10854,6 +11031,10 @@ var MOVES = {
   buyBait: ["bait", "n", "water"],
   setBait: ["bait"],
   shake: ["scene", "kind", "slot", "gen"],
+  // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
+  leafPick: ["spot"],
+  mothCatch: ["scene", "lamp"],
+  starCatch: ["star"],
   openGeode: ["uid"],
   merchantTrade: ["visit", "offer", "cards", "times"],
   casinoBuy: ["n"],
@@ -10913,9 +11094,10 @@ var MINTS = [
   "hutGive",
   "damTap",
   "shedTake",
-  "dry"
+  "dry",
+  "starCatch"
 ];
-var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt", "craft", "eventBuy", "nightBuy", "merchantTrade", "claimExpedition", "petPat", "shake"];
+var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt", "craft", "eventBuy", "nightBuy", "merchantTrade", "claimExpedition", "petPat", "shake", "leafPick", "mothCatch", "starCatch"];
 var OTTER_SEEN_MS = 60 * 60 * 1e3;
 var MAX_MOVES = 400;
 var FIND_MS = 24 * 3600 * 1e3;
