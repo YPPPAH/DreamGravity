@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"7d1942c04e081d85ae92c3ca1927e313a257a719c75e7a0b615f0323c33fef1e","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"f5c122d5cd24a096f2fb24d5e73a2fe29f94c0600136ff98be5ddd57ccdfe0d2","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3621,7 +3621,7 @@ function unpackCard(uid, row) {
 }
 
 // js/game/polls.js
-var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };
+var POLL = { q: 160, answer: 60, min: 2, max: 10, days: [1, 3, 7, 14, 0], note: 200 };
 var POLL_SHOWN_MS = 7 * 864e5;
 var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
 function cleanPoll({ q, options, days, write } = {}) {

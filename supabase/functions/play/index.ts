@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b68b011339b15d275fcea7a40edbc88a8f188a2fa77b27fec9c029b649127b77","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"e050e59b0b042b75178e103cf4e0bcf8847802fe02f31df8a55fc94780be22b6","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4892,7 +4892,7 @@ var SHAKE_SPOTS = {
     bush: [[329, 100, 330, 106], [232, 147, 230, 150], [321, 174, 322, 178], [231, 224, 230, 230]]
   },
   plaza: {
-    tree: [[474, 79, 474, 86], [459, 93, 458, 98], [496, 85, 494, 90], [508, 96, 510, 102], [216, 178, 218, 182], [464, 178, 462, 182], [216, 318, 214, 322], [464, 318, 462, 322], [170, 416, 170, 422], [198, 425, 198, 430], [226, 425, 226, 430], [454, 425, 446, 426], [482, 425, 482, 430], [510, 416, 514, 422]]
+    tree: [[474, 79, 474, 86], [459, 93, 458, 98], [496, 85, 494, 90], [508, 96, 510, 102], [237, 162, 238, 166], [443, 162, 442, 166], [237, 274, 238, 278], [443, 274, 442, 278], [170, 416, 170, 422], [198, 425, 198, 430], [226, 425, 226, 430], [454, 425, 446, 426], [482, 425, 482, 430], [510, 416, 514, 422]]
   }
 };
 
@@ -4963,7 +4963,7 @@ var RIVER_SPOTS = { "runs": [[403, 124], [380, 350], [394, 538], [380, 644], [40
 // js/data/gift-spots.js
 var GIFT_SPOTS = {
   outpost: [[234, 102], [254, 90], [278, 94], [282, 114], [302, 114], [250, 126], [254, 146], [274, 150], [302, 154], [334, 150], [306, 174], [306, 190], [274, 222], [294, 218]],
-  plaza: [[118, 58], [146, 54], [538, 58], [98, 86], [126, 114], [538, 90], [222, 130], [346, 126], [402, 142], [70, 170], [122, 190], [238, 178], [262, 190], [302, 174], [398, 186], [558, 186], [78, 214], [470, 230], [558, 238], [230, 254], [278, 274], [554, 266], [610, 254], [74, 290], [358, 306], [562, 302], [82, 330], [122, 334], [234, 338], [294, 330], [418, 354], [446, 334], [478, 338], [566, 350], [78, 362], [114, 378], [142, 362], [186, 366], [366, 378], [474, 370]],
+  plaza: [[114, 66], [554, 42], [606, 54], [66, 86], [98, 94], [134, 106], [150, 82], [578, 94], [122, 150], [258, 150], [302, 138], [550, 122], [558, 158], [70, 194], [450, 174], [78, 238], [142, 202], [238, 218], [562, 206], [150, 270], [374, 262], [586, 270], [74, 314], [142, 298], [226, 310], [334, 286], [394, 310], [514, 318], [82, 354], [114, 338], [150, 334], [466, 322], [490, 346], [530, 354], [542, 326], [614, 338], [106, 382], [170, 366], [234, 382], [414, 362]],
   forest: [[242, 218], [362, 234], [530, 218], [818, 206], [962, 238], [1086, 202], [194, 242], [274, 258], [894, 266], [1030, 266], [1194, 258], [406, 282], [574, 302], [858, 314], [1194, 306], [194, 334], [502, 322], [546, 338], [598, 346], [666, 334], [970, 330], [1022, 358], [1130, 346], [1270, 342], [210, 382], [926, 366], [978, 382], [1226, 374], [402, 430], [510, 402], [950, 434], [266, 442], [318, 446], [458, 450], [538, 450], [734, 446], [862, 446], [1022, 442], [382, 490], [498, 518], [602, 506], [670, 494], [730, 506], [850, 490], [906, 498], [982, 506], [1270, 498], [358, 558], [414, 534], [774, 558], [874, 530], [1098, 538], [498, 562], [558, 598], [698, 590], [930, 586], [978, 578], [1090, 598], [1202, 574], [1310, 562], [362, 606], [502, 626], [794, 622], [838, 634], [874, 602], [958, 634], [1310, 622], [314, 654], [554, 642], [646, 650], [814, 674], [870, 678], [1206, 678], [254, 714], [366, 694], [410, 718], [558, 710], [650, 714], [966, 710], [1002, 682], [1062, 710], [1130, 702], [498, 750], [686, 746], [790, 738], [838, 722], [1186, 734], [210, 766], [270, 778], [346, 778], [726, 786], [854, 774], [978, 794], [1102, 778], [1214, 798], [174, 830], [366, 822], [446, 814], [726, 838], [1054, 838], [1314, 826], [278, 854], [574, 846], [754, 878], [802, 842], [186, 902], [354, 898], [450, 886], [494, 886], [886, 894], [962, 898], [1142, 898], [362, 946], [586, 930], [698, 938], [774, 922], [846, 922], [1114, 942], [294, 974], [338, 994], [446, 982], [622, 986], [802, 978], [918, 982], [1006, 966], [222, 1018], [618, 1034], [662, 1026], [742, 1006], [974, 1022], [1234, 1022], [506, 1050], [574, 1054], [710, 1058], [770, 1078], [826, 1050], [1214, 1062], [318, 1082], [374, 1098], [690, 1110], [830, 1114], [962, 1086], [1202, 1106], [358, 1150], [534, 1134], [638, 1142], [710, 1150], [774, 1158], [1006, 1138], [1138, 1146]],
   lake: [[194, 106], [222, 98], [458, 102], [490, 102], [502, 126], [302, 162], [378, 162], [342, 210], [202, 262], [250, 274], [342, 250], [498, 254], [178, 314], [230, 294], [274, 290], [322, 298], [350, 282], [354, 314], [478, 282], [486, 318], [206, 354], [318, 346], [458, 358], [182, 366], [230, 366], [382, 370], [410, 362], [494, 366]],
   river: [[174, 118], [226, 110], [306, 98], [190, 158], [222, 142], [338, 182], [158, 234], [170, 202], [554, 230], [538, 270], [214, 314], [550, 294], [542, 338], [266, 394], [310, 362], [590, 366], [166, 482], [234, 502], [266, 514], [330, 518], [502, 522], [174, 594], [206, 574], [262, 582], [514, 578], [146, 654], [230, 646], [266, 670], [314, 678], [174, 682], [202, 698], [246, 718], [290, 698], [430, 706], [250, 754], [258, 790]]
@@ -9588,6 +9588,17 @@ function run2(s, op, ctx) {
       s.letters = s.letters.filter((l) => !l.claimed);
       return { n: n - s.letters.length };
     }
+    // the mailbox's Delete all: every letter but those still holding a prize (never lost so), or only those of
+    // `kinds` (the senders the mailbox's filter shows), and none written after `upTo` (come while it asked: unseen).
+    // @returns { n } letters gone
+    case "dropLetters": {
+      const kinds = op.kinds ?? null, upTo = op.upTo ?? Infinity;
+      if (kinds !== null && !(Array.isArray(kinds) && kinds.length <= 20 && kinds.every((k) => typeof k === "string"))) throw new Error("No such letters.");
+      if (typeof upTo !== "number" || Number.isNaN(upTo)) throw new Error("No such letters.");
+      const n = s.letters.length;
+      s.letters = s.letters.filter((l) => l.held || l.at > upTo || kinds && !kinds.includes(l.kind));
+      return { n: n - s.letters.length };
+    }
     // the prize a letter holds (the one written at `at`, of `kind`), or of every letter holding one
     // when none is named: its packs and coins go to the player. @returns { n letters, coins, packs }
     case "claimLetter": {
@@ -9621,7 +9632,7 @@ function run2(s, op, ctx) {
 }
 
 // js/game/polls.js
-var POLL = { q: 160, answer: 60, min: 2, max: 6, days: [1, 3, 7, 14, 0], note: 200 };
+var POLL = { q: 160, answer: 60, min: 2, max: 10, days: [1, 3, 7, 14, 0], note: 200 };
 var POLL_SHOWN_MS = 7 * 864e5;
 var line = (x) => String(x ?? "").replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
 var cleanNote = (x) => line(x).slice(0, POLL.note);
@@ -9944,6 +9955,7 @@ var MOVES = {
   useItem: ["item", "uid"],
   readLetters: [],
   dropClaimed: [],
+  dropLetters: ["kinds", "upTo"],
   claimLetter: ["at", "kind", "board"],
   seePlace: ["place"],
   upgrade: ["uid", "charm", "at"],
