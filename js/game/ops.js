@@ -253,6 +253,14 @@ function farmRun(s, span = [0, 0]) {
     return out;
 }
 
+/** Whether a recipe of the Forge is listed for a save at `now`: every card it takes found once (the smelter's rule: the
+ *  rest show up as they are found), and an event's only while that event is on. */
+export function recipeListed(save, recipeId, now) {
+    const recipe = T.recipes[recipeId];
+    if (!recipe || (recipe.event && eventAt(now)?.season !== recipe.event)) return false;
+    return Object.keys(recipe.needs).every((id) => knowsCard(save, id));
+}
+
 /** How a recipe of the Forge stands: what it needs, how many of each the player holds, its coins (0: none), and whether it can be made. */
 export function recipeState(save, recipeId) {
     const recipe = T.recipes[recipeId];
@@ -731,6 +739,8 @@ function run(s, op, ctx) {
             const recipe = T.recipes[op.recipe];
             if (!recipe) throw new Error('There is no such recipe.');
             if (!isOpen(s, 'forge')) throw new Error(`The Forge opens at level ${unlockLevel('forge')}.`);
+            // (an event's recipe, hidden once its event is over, cannot be made then either)
+            if (recipe.event && eventAt(ctx.now)?.season !== recipe.event) throw new Error('That recipe is for the event only.');
             const used = [];
             // (a locked card is kept: only the others are used)
             for (const [id, n] of Object.entries(recipe.needs)) {

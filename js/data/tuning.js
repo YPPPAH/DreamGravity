@@ -26,6 +26,7 @@ import { museum } from './tuning/museum.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 import { mining } from './tuning/mining.js';
+import { recipes } from './tuning/forge.js';
 import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
 import { shop } from './tuning/shop.js';
@@ -73,21 +74,7 @@ export const T = {
     market,
     swap,                              // the post box: gifts and swaps between friends (js/data/tuning/swap.js)
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
-    // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
-    // comes of it (its stats roll like any card's), `coins` what it costs on top (none: nothing). The cards used up
-    // are the oldest the player has.
-    recipes: {
-        // (500 coins: a rare equipment that the furnace turns into 1-4 materials worth about 193 each at the Market,
-        // from four junk materials worth 80: about break-even at 2 hits of the heat game, a gain at 3)
-        totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 }, coins: 500 },
-        // the winter event's: Candy Canes come from its shop
-        stag: { makes: 'frost_stag', needs: { candy_cane: 16 } },
-        golem: { makes: 'ginger_golem', needs: { candy_cane: 8 } },
-        boar: { makes: 'yule_boar', needs: { candy_cane: 12 } },
-        robin: { makes: 'holly_robin', needs: { candy_cane: 10 } },
-        peppermint: { makes: 'peppermint_blade', needs: { candy_cane: 6 } },
-        yule: { makes: 'yule_blessing', needs: { candy_cane: 6 } },
-    },
+    recipes,                           // what the Forge makes (js/data/tuning/forge.js)
     // Teams: squads that are kept, so there can be one for each kind of enemy. One of them is in use
     // (it is the squad); a card may be in several.
     teams: { count: 5 },

@@ -580,7 +580,7 @@ const LIST = [
         { name: 'Vortex', triggers: [{ on: 'damaged', effects: [{ op: 'status', to: 'attacker', id: 'weaken', turns: 2, power: '$' }] }] }, 'rare'),
     { ...material('feather', 'Feather', 'air', 'junk', 'tree'), type: 'animal' },
 
-    // ---------------------------------------------------------------- made at the Forge (`recipes` in the tuning file)
+    // ---------------------------------------------------------------- made at the Forge (js/data/tuning/forge.js)
     // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
     equipment('elemental_totem', 'Elemental Totem', 'any', { damage: 5, health: 12 }, 'rare'),
 

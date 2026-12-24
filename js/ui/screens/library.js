@@ -63,7 +63,9 @@ function elementsTab() {
         part('Equipment and blessings',
             h('ul', { class: 'facts' },
                 fact(big(times(T.attach.matchPct)), 'on a creature of their own element'),
-                fact(el('any'), 'what the Forge makes fits every creature'))),
+                fact(el('any'), 'fits every creature'),
+                // (js/data/tuning/forge.js; an event's recipe only while the event is on)
+                fact('A Forge recipe shows once all it takes is found'))),
     ];
 }
 
