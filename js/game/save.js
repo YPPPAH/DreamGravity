@@ -11,6 +11,7 @@ import { newRiver, cleanRiver } from './river.js';
 import { newPets, cleanPets } from './pets.js';
 import { newMuseum, THINGS } from './museum.js';
 import { cleanTown } from './town.js';
+import { cleanShop } from './shop.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -501,12 +502,14 @@ export function validate(save) {
         if (t) save.town = t; else delete save.town;
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
-    // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust; and the packs bought at the
-    // Shop, by pack (T.shop.most): kept only when whole numbers
+    // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust: kept only when whole numbers
     for (const key of ['star', 'dusted']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
-    if ('bought' in save.counters) {
-        const b = isObj(save.counters.bought) ? save.counters.bought : {};
-        save.counters.bought = Object.fromEntries(Object.entries(b).filter(([id, n]) => T.packs[id] && Number.isInteger(n) && n > 0));
+    // the Shop (js/game/shop.js): the week of what was bought there, and how many of each pack; none before its weekly
+    // stock. (The Starter Packs a save bought before, ten at most in all, count for nothing now: that count is gone.)
+    delete save.counters.bought;
+    {
+        const sh = cleanShop(save.shop);
+        if (sh) save.shop = sh; else delete save.shop;
     }
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
     {

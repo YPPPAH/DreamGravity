@@ -27,6 +27,7 @@ import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
+import { shop } from './tuning/shop.js';
 import { giant } from './tuning/giant.js';
 import { luck, luckyPack } from './tuning/luck.js';
 import { playerTrack } from './tuning/level.js';
@@ -124,10 +125,8 @@ export const T = {
     },
     // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
     packUpPct: 1,
-    // The Shop at the outpost sells only these packs, each up to `most` in all for a player (so coins cannot be
-    // turned into packs, and their cards into Stardust, at will: js/data/tuning/magic.js). The others come from
-    // playing. (A pack's `price` stays what it is worth: the merchants trade by it.)
-    shop: { packs: ['starter'], most: { starter: 10 } },
+    // The Shop at the outpost: its packs, each up to so many a week, and the day's deal (js/data/tuning/shop.js)
+    shop,
     // A variation of a card: the same design with stronger stats and a look of its own. `statPct` is
     // what its stats count, in percent of a plain card's. Only a Mutated Pack holds them.
     mutations: {
@@ -262,8 +261,8 @@ export const T = {
     // stage is worth a few hours of it, and an hour of fighting by hand about a day of it.
     // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
     // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
-    // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-    // opened. (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
+    // before. (No pack waits for a level here: any pack won or given opens. The Shop sells its better packs from
+    // levels of its own: T.shop.from.) (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
     player: {
         xpBase: 2500,
         xpStep: 50,

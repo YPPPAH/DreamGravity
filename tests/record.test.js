@@ -13,6 +13,7 @@ import { stageEnemies } from '../js/game/stages.js';
 import { makeRng } from '../js/game/rng.js';
 import { fightTally, swapped, alikeOf, evenChance } from '../js/game/fightstats.js';
 import { squadUnits, squadUids } from '../js/game/ops.js';
+import { shopPrice } from '../js/game/shop.js';
 
 const NOW = 1_800_000_000_000;
 const DAY = dateKeyOf(NOW);
@@ -46,7 +47,7 @@ test('packs bought, won and opened, coins spent and players here are counted by 
     const all = w.all();
     assert.equal(all['pack+.starter.buyPack'], 1);
     assert.equal(all['pack-.starter'], 2);
-    assert.equal(all['coin-.buyPack'], T.packs.starter.price);
+    assert.equal(all['coin-.buyPack'], shopPrice(w.data().saves.ana.data, 'starter', DAY), 'what it cost (the day\'s deal, maybe)');
     assert.equal(all['move.n'], 3);
     assert.deepEqual([w.me('ana').here, w.me('ana').opened, w.me('ana').shop, w.me('ben').here], [2, 2, 1, 1]);
     await w.send('ana', [{ type: 'buyPack', pack: 'advanced' }]);

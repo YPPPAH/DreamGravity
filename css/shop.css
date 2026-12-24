@@ -1,0 +1,5 @@
+/* The Shop at the outpost (js/ui/screens/shop.js): the Event Shop's cells (css/event.css: the price with the old one
+   struck out on the day's deal, what is left this week, the corner tag), two to a row on a phone, the four in a row on
+   a wide screen; the clock to the new stock over them, on the right. */
+.shop .event-top { justify-content: flex-end; }
+.shop .offers { grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr)); grid-auto-rows: 1fr; gap: 12px 10px; padding-top: 6px; width: 100%; max-width: 880px; margin: 0 auto; }

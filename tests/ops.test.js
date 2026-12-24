@@ -15,6 +15,7 @@ import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { farmXp, feedBonus, dailyBonus, dailyReward, dailyPack } from '../js/game/stages.js';
 import { playerXpFor, playerXpForNext, playerLevel, playerLevelInfo, winXp, unlockLevel, isOpen, gainPlayerXp, earlierXp } from '../js/game/player.js';
+import { shopPrice } from '../js/game/shop.js';
 import { adventDay, adventPack, adventWaiting, adventOdds, adventGot, adventPackBefore } from '../js/game/advent.js';
 import { cleanName, defaultProfile, isLook, profileOf, readLook } from '../js/game/profile.js';
 
@@ -95,7 +96,7 @@ test('opening a pack adds the cards, counts serials and fills the index', () => 
 });
 
 test('buying packs costs coins', () => {
-    const price = T.packs.starter.price;
+    const price = shopPrice(newSave(1, NOW), 'starter', ctx.dateKey);           // (its price, or half of it on the day's deal)
     let save = newSave(1, NOW);
     save.coins = price + 10;
     save = op(save, { type: 'buyPack', pack: 'starter' }).save;
@@ -105,18 +106,18 @@ test('buying packs costs coins', () => {
     assert.throws(() => op(save, { type: 'buyPack', pack: 'gold' }), /not for sale/);
 });
 
-test('the Shop sells only the Starter Pack, ten to a player; a Beginner Pack: three creatures never Common, now and then a material on top', () => {
+test('the Shop sells each pack up to its limit a week (more: tests/shop.test.js); a Beginner Pack: three creatures never Common, now and then a material on top', () => {
     let save = newSave(1, NOW);
     save.player.xp = playerXpFor(30);
-    for (const pack of ['beginner', 'advanced', 'epic']) assert.throws(() => op({ ...save, coins: 5000 }, { type: 'buyPack', pack }), /not for sale/, 'the others come from playing');
-    save.coins = T.packs.starter.price * (T.shop.most.starter + 1);
-    for (let i = 0; i < T.shop.most.starter; i++) {
+    const price = shopPrice(save, 'starter', ctx.dateKey);           // (half of it on the day's deal)
+    save.coins = price * (T.shop.week.starter + 1);
+    for (let i = 0; i < T.shop.week.starter; i++) {
         const r = op(save, { type: 'buyPack', pack: 'starter' });
-        assert.equal(r.result.left, T.shop.most.starter - i - 1);
+        assert.equal(r.result.left, T.shop.week.starter - i - 1);
         save = r.save;
     }
-    assert.throws(() => op(save, { type: 'buyPack', pack: 'starter' }), /sells 10 Starter Packs to a player/);
-    assert.equal(save.coins, T.packs.starter.price, 'the eleventh is not paid for');
+    assert.throws(() => op(save, { type: 'buyPack', pack: 'starter' }), /bought all you may of that this week/);
+    assert.equal(save.coins, price, 'the one over the limit is not paid for');
     assert.throws(() => op(save, { type: 'openPack', pack: 'beginner' }), /no pack of that kind/);
     save.packs = { beginner: 2 };
     const opened = op(save, { type: 'openPack', pack: 'beginner' });
