@@ -16,6 +16,7 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, d
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, wishesOf, wishDone } from './museum.js';
+import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -1701,6 +1702,61 @@ function run(s, op, ctx) {
             s.coins += T.museum.wish.coins;
             s.dust += T.museum.wish.dust;
             return { find: id, coins: T.museum.wish.coins, dust: T.museum.wish.dust };
+        }
+        // ---- town projects at the Plaza's lot (js/game/town.js; its numbers: js/data/tuning/town.js)
+        // Materials given to the week's order (`items`: { id: n }). The counts are everybody's, the server's (server/play.js):
+        // `used` ({ id: n }) is what they took (a row full takes no more), `pts` the player's points of the week after it.
+        // Without `used` it is only checked (the server's look before it asks the counts). Each piece pays at once.
+        case 'townGive': {
+            sceneCheck(s, 'plaza');
+            if (!featureOn('town')) throw new Error('That is not open yet.');
+            const week = weekKey(ctx.now), order = townOrder(week);
+            const asked = givesOf(order, op.items);
+            for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+            if (op.used === undefined) return { week, asked };
+            const used = {};
+            let coins = 0, pieces = 0, pts = 0;
+            for (const [id, n] of Object.entries(op.used && typeof op.used === 'object' ? op.used : {})) {
+                if (!Object.hasOwn(asked, id) || !Number.isInteger(n) || n <= 0) continue;
+                const k = Math.min(n, asked[id]);
+                takeStack(s, id, k);
+                used[id] = k;
+                coins += k * piecePay(id);
+                pieces += k;
+                pts += k * pointsOf(id);
+            }
+            if (!pieces) throw new Error('The town has all it needs of that this week.');
+            s.coins += coins;
+            const t = townOf(s), had = t.week === week ? t : { ...newTown(), week };
+            s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0) };
+            return { week, used, coins, pieces, pts: s.town.pts };
+        }
+        // (made by the server only: server/play.js) The marks a week of the player's gifts has reached (`reached`, by
+        // everybody's; `pts`: the player's points of it): each one not paid yet pays them, once they gave T.town.least
+        // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the week
+        // is over, and nothing more is looked for.
+        case 'townMarks': {
+            const t = townOf(s);
+            if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
+            const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
+            const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
+            const due = pts >= T.town.least ? Math.max(reached, t.paid) : t.paid;
+            const project = townOrder(t.week).project;
+            const paid = [];
+            for (let k = t.paid; k < due; k++) {
+                const m = T.town.marks[k];
+                const prize = { coins: m.coins || 0, dust: m.dust || 0, packs: { ...(m.packs || {}) } };
+                // (`board`: which mark, so each letter of the same moment is claimed on its own: claimLetter)
+                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'townMark', board: m.id, week: t.week, project, ...prize, read: false, held: true }]);
+                else {
+                    s.coins += prize.coins;
+                    s.dust += prize.dust;
+                    for (const [id, n] of Object.entries(prize.packs)) if (T.packs[id]) s.packs[id] = (s.packs[id] || 0) + n;
+                }
+                paid.push({ mark: m.id, ...prize });
+            }
+            s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
+            return { week: t.week, paid, letter: !!op.letter };
         }
         // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
         // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with

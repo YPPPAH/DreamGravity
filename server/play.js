@@ -65,6 +65,7 @@ import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor } from '../js/game/trade.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
+import { townOrder, townState, townDue } from '../js/game/town.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -111,6 +112,7 @@ const MOVES = {
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
     museumGive: ['find', 'uid'], museumWish: ['n'],
+    townGive: ['items'],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -326,6 +328,16 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 deepNew = true;
             }
         }
+        // town projects: the marks reached by everybody's gifts since, of the week the player last gave in (by letter): looked
+        // for at most every T.town.checkMs while that week runs, and once more after it (js/game/town.js townDue)
+        if (townDue(save, now)) {
+            const tw = save.town.week;
+            const rows = await quiet(() => db.townLook(tw));
+            if (rows) {
+                const st = townState(tw, rows, user);
+                made({ type: 'townMarks', week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
+            }
+        }
         // the Market: auctions and listings whose time is up are settled (anybody's, by whoever comes first), then
         // what it kept for this player is given, all at once (coins for what sold, cards bought, won or come back)
         // (the database may have done both with the lock, in the same trip: `owed` came with the save, null when
@@ -433,6 +445,18 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     op.party = at.members.map((m) => m.unit);
                     if (Number.isFinite(boss.start)) op.start = boss.start;
                 }
+                // town projects: checked by the rules first, then given into everybody's counts (each row up to what it asks),
+                // then the move with what they took; a mark it reached pays the giver at once
+                let townAfter = null;
+                if (op.type === 'townGive') {
+                    const { result } = applyOp(save, op, ctx);
+                    const order = townOrder(result.week);
+                    const r = await quiet(() => db.townGive(user, profileOf(save).name, result.week, result.asked, Object.fromEntries(order.rows.map((x) => [x.id, x.need]))));
+                    if (!r) throw new Error('The town board cannot be reached now. Try again.');
+                    townAfter = townState(result.week, r.rows, user);
+                    op.used = r.used;
+                    op.pts = townAfter.mine;
+                }
                 // the Market: checked by the rules first, then the shared step, then the move with what the server says
                 if (TRADES.includes(op.type)) op.verified = verified;
                 if (op.type === 'tradeList') {
@@ -500,6 +524,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     op.serials = await mintAll(db, user, counts);
                 }
                 const out = made(op);
+                if (townAfter) {
+                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
+                    out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
+                }
                 // a treasure fished up or shaken out: told to everybody, with who and its number
                 if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
                     for (const c of out.result?.cards || []) {
@@ -608,7 +636,7 @@ function mailTooMany(user, type, now, mail) {
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
+const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -646,6 +674,11 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
         case 'museumLook': {                // (the museum's Hall of Firsts: who gave each find first, of everybody)
             const rows = await quiet(() => db.museumFirsts());
             return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: 'The Hall of Firsts cannot be read now. Try again later.' };
+        }
+        case 'townLook': {                  // (the Plaza's lot: the week's order, how far everybody got, the plaque)
+            const week = weekKey(now);
+            const rows = await quiet(() => db.townLook(week));
+            return rows ? { result: { now, ...townLook(townState(week, rows, user)) } } : { error: 'The town board cannot be read now. Try again later.' };
         }
         case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)
             if (verified) await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online. A guest, made by anybody as often as they like, is not counted)
@@ -691,6 +724,12 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
         case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene, verified) };
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
+}
+
+/** How a town week stands, as the page is told (js/ui/town.js): no player's id, only names and whether it is theirs. */
+function townLook(st) {
+    return { week: st.week, project: st.order.project, rows: st.order.rows.map((r) => ({ ...r, got: st.totals[r.id] || 0, mine: st.mineBy[r.id] || 0 })),
+        reached: st.reached, pct: st.pct, mine: st.mine, top: st.top, givers: st.givers };
 }
 
 /** The polls in a player's mailbox. Only those with a confirmed email are asked: a guest account is made by anybody, as often as they like. */

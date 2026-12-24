@@ -193,6 +193,14 @@ function database(admin) {
             const rows = must(await admin.from('museum_firsts').select('find, user_id, name, at_ms').limit(500));
             return rows.map((r) => ({ find: r.find, user: r.user_id, name: r.name, at: Number(r.at_ms) }));
         },
+        // town projects (tools/supabase/schema.sql town_gives, town_give, town_look): a week's gifts as [[user, name, item, n]]
+        async townGive(user, name, week, gives, caps) {
+            const r = must(await admin.rpc('town_give', { p_user: user, p_name: name, p_week: week, p_gives: gives, p_caps: caps }));
+            return { used: r?.used || {}, rows: r?.rows || [] };
+        },
+        async townLook(week) {
+            return must(await admin.rpc('town_look', { p_week: week })) || [];
+        },
         // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
         async tradeAdd(l) {
             const rows = must(await admin.from('market_listings').insert({ seller: l.seller, name: l.name, count: l.count, n: l.card.n, card: l.card, card_id: l.id, kind: l.kind, rarity: l.rarity,

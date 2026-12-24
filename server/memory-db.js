@@ -361,6 +361,29 @@ export function memoryDb(store) {
         async museumFirsts() {
             return Object.entries(read().firsts).map(([find, r]) => ({ find, ...r }));
         },
+        // town projects (js/game/town.js; as tools/supabase/schema.sql town_gives, town_give, town_look): { week: { 'user|item':
+        // { name, n } } }. townGive adds a player's gifts of a week, each up to what its row still asks (`caps`: { item: need }),
+        // and says what it took and how the week stands: { used: { item: n }, rows: [[user, name, item, n]] }
+        async townGive(user, name, week, gives, caps) {
+            const db = read();
+            db.town ||= {};
+            const w = db.town[week] || (db.town[week] = {});
+            const used = {};
+            for (const [item, n] of Object.entries(gives)) {
+                const had = Object.entries(w).filter(([k]) => k.endsWith(`|${item}`)).reduce((a, [, r]) => a + r.n, 0);
+                const k = Math.max(0, Math.min(n, (caps[item] || 0) - had));
+                if (!k) continue;
+                const key = `${user}|${item}`;
+                w[key] = { name, n: (w[key]?.n || 0) + k };
+                used[item] = k;
+            }
+            for (const [key, r] of Object.entries(w)) if (key.startsWith(`${user}|`)) r.name = name;
+            store.set(db);
+            return { used, rows: townRows(w) };
+        },
+        async townLook(week) {
+            return townRows(read().town?.[week] || {});
+        },
         // ---- the owner's switches (as tools/supabase/schema.sql switches, switch_admin): { id: { off, at } }
         async switchesOff() {
             return Object.entries(read().switches || {}).filter(([, w]) => w.off).map(([id]) => id);
@@ -659,4 +682,12 @@ export function heldCards(value, user) {
     const data = value?.saves?.[user]?.data;
     if (data && 'cards' in data) return data.cards;
     return Object.fromEntries(Object.entries(value?.saveCards?.[user] || {}).map(([uid, r]) => [uid, unpackCard(uid, r)]));
+}
+
+/** A week's town gifts as the database sends them: [[user, name, item, n]]. */
+function townRows(w) {
+    return Object.entries(w).map(([key, r]) => {
+        const [user, item] = key.split('|');
+        return [user, r.name, item, r.n];
+    });
 }
