@@ -82,9 +82,8 @@ growing with the bronze, silver and gold marks (`js/game/town.js`, `js/data/tuni
 The Luck level (`js/game/luck.js`, numbers in `js/data/tuning/luck.js`): Luck XP from every gamble, +0.01 a level on
 the good side of every chance (at most +1 at the casino), a Lucky Pack each level and a Pack of Packs each 10th.
 
-- **The Mountain's gambles:** smelting and cutting at the mine (branch `mountain`, not merged yet) should give
-  **+2 Luck XP** each, as a regrind does. When it merges: add them to `luckXpOf` in `js/game/luck.js` (and a row to
-  the Luck sheet, `js/ui/screens/luck.js`).
+- **The Mountain and Luck XP:** the geode cutter on `mountain` is the same `openGeode` move, so it gives its +1
+  Luck XP once merged. Smelting is not a gamble (ore always makes its ingot) and gives none.
 - **Casino games without one plain chance to win** (slots, roulette, Twenty-One, high or low, the wheel) take no
   luck: a flat point on a 1-in-37 or 1-in-13 bet would pay more than is bet. They still give Luck XP.
 - **Other chances left as they were:** expedition loot, fishing, shaking, the Forest's drops, a merchant's mystery

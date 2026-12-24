@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"778d8966518fa6ea8ddfb875f6355fcb850703436c2eb19da170976841f2ba32","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"48d82dc09da626a81769d63104c8479c6e79f8fcf605a84135cbb3c42168ba14","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -854,6 +854,24 @@ var giant = {
   // the database keeps a week's hits this many weeks (a player away longer is not paid)
 };
 
+// js/data/tuning/luck.js
+var luck = {
+  xpBase: 100,
+  xpStep: 10,
+  pts: 0.01,
+  xp: { pack: 1, upgrade: 3, reroll: 2, mystery: 2, geode: 1 },
+  casino: { chipsPerXp: 10, dayMost: 500, most: 1 },
+  prize: { pack: "lucky", every: 10, big: "pack_of_packs" }
+};
+var luckyPack = {
+  name: "Lucky Pack",
+  price: null,
+  given: "luck",
+  holds: { any: 3 },
+  any: { creature: 2, equipment: 1, blessing: 1 },
+  odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -944,7 +962,9 @@ var T = {
     // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
     materials_advanced: { name: "Advanced Materials Pack", price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
     // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
-    pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} }
+    pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} },
+    // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
+    lucky: luckyPack
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
@@ -1092,6 +1112,7 @@ var T = {
   forest,
   book,
   giant,
+  luck,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -3831,8 +3852,10 @@ var SWITCHES = [
   // (the Plaza's lot: js/game/town.js; marks reached are still paid)
   // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
   { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
-  { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" }
+  { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
   // (a fallen Giant's loot is paid: by letter)
+  // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
+  { id: "luck", name: "Luck levels", covers: [], ops: () => false }
 ];
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 

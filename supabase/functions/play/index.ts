@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"cf4e19c98953b919ff995251d6a9aa4e78199dc9026215bab7666c86c6008fba","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"3f0e9e6c7ecc677554107f0f573644a647c9e7b51669a6413a8e3a39c04275ed","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -854,6 +854,24 @@ var giant = {
   // the database keeps a week's hits this many weeks (a player away longer is not paid)
 };
 
+// js/data/tuning/luck.js
+var luck = {
+  xpBase: 100,
+  xpStep: 10,
+  pts: 0.01,
+  xp: { pack: 1, upgrade: 3, reroll: 2, mystery: 2, geode: 1 },
+  casino: { chipsPerXp: 10, dayMost: 500, most: 1 },
+  prize: { pack: "lucky", every: 10, big: "pack_of_packs" }
+};
+var luckyPack = {
+  name: "Lucky Pack",
+  price: null,
+  given: "luck",
+  holds: { any: 3 },
+  any: { creature: 2, equipment: 1, blessing: 1 },
+  odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -944,7 +962,9 @@ var T = {
     // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
     materials_advanced: { name: "Advanced Materials Pack", price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
     // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
-    pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} }
+    pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} },
+    // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
+    lucky: luckyPack
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
@@ -1092,6 +1112,7 @@ var T = {
   forest,
   book,
   giant,
+  luck,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -1210,8 +1231,10 @@ var SWITCHES = [
   // (the Plaza's lot: js/game/town.js; marks reached are still paid)
   // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
   { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
-  { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" }
+  { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
   // (a fallen Giant's loot is paid: by letter)
+  // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
+  { id: "luck", name: "Luck levels", covers: [], ops: () => false }
 ];
 var LIVE = /* @__PURE__ */ new Set();
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
@@ -3641,9 +3664,9 @@ var countOf = (id, m = null) => m ? `${id}__${m}` : id;
 var fits = (attachDef, creatureDef) => attachDef.element === creatureDef.element || attachDef.element === "any";
 var uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
 var need = [0];
-function xpForNext(L) {
-  for (let i = need.length; i <= L; i++) need[i] = T.level.xpStep * Math.round(T.level.xpBase / T.level.xpStep * Math.pow(i, T.level.xpPow));
-  return need[L];
+function xpForNext(L2) {
+  for (let i = need.length; i <= L2; i++) need[i] = T.level.xpStep * Math.round(T.level.xpBase / T.level.xpStep * Math.pow(i, T.level.xpPow));
+  return need[L2];
 }
 function levelInfo(xp) {
   let level = 1;
@@ -3664,9 +3687,9 @@ function gainXp(card, xp) {
   card.xp = Math.min(xpCapOf(card), card.xp + Math.max(0, xp));
   return card.xp - before2;
 }
-function totalXpFor(L) {
+function totalXpFor(L2) {
   let sum = 0;
-  for (let i = 1; i < L; i++) sum += xpForNext(i);
+  for (let i = 1; i < L2; i++) sum += xpForNext(i);
   return sum;
 }
 var gainFarmXp = (card, xp) => gainXp(card, Math.max(0, Math.floor(xp)));
@@ -3699,9 +3722,9 @@ function serialGiver(counters, given2 = null) {
 }
 var statKeys = (id) => Object.keys(CARDS[id].base);
 var evenQuality = (id, quality) => Object.fromEntries(statKeys(id).map((key) => [key, quality]));
-function mint(id, rng, serial, now) {
+function mint(id, rng, serial, now, luck3 = 0) {
   if (!CARDS[id]) throw new Error(`unknown card: ${id}`);
-  const perfect = statKeys(id).length > 0 && rng.int(T.roll.perfectOdds) === 0;
+  const perfect = statKeys(id).length > 0 && (luck3 > 0 ? rng.next() * 100 < 100 / T.roll.perfectOdds + luck3 : rng.int(T.roll.perfectOdds) === 0);
   const q = {};
   for (const key of statKeys(id)) q[key] = perfect ? 100 : Math.min(99, Math.floor(rng.triangular() * 100));
   return { id, n: serial, q, xp: 0, at: now };
@@ -3812,10 +3835,10 @@ function wildUnit(id, mult = 1, { elder = false } = {}) {
 
 // js/game/player.js
 var need2 = [0];
-function playerXpForNext(L) {
+function playerXpForNext(L2) {
   const P2 = T.player;
-  for (let i = need2.length; i <= L; i++) need2[i] = P2.xpStep * Math.round(P2.xpBase / P2.xpStep * Math.pow(i, P2.xpPow));
-  return need2[L];
+  for (let i = need2.length; i <= L2; i++) need2[i] = P2.xpStep * Math.round(P2.xpBase / P2.xpStep * Math.pow(i, P2.xpPow));
+  return need2[L2];
 }
 function playerLevelInfo(xp) {
   let level = 1;
@@ -5106,8 +5129,8 @@ function rollTier(rng, odds, more = 1) {
 }
 function rollShake(seed, key, gen, kind, more = 1) {
   const source = poolOf(kind);
-  const luck2 = makeRng(hashSeed(seed, "shake-treasure", key, gen));
-  if (TREASURES_OF[source].length && luck2.next() * F().treasureIn < 1) return { id: luck2.pick(TREASURES_OF[source]), tier: "treasure" };
+  const luck3 = makeRng(hashSeed(seed, "shake-treasure", key, gen));
+  if (TREASURES_OF[source].length && luck3.next() * F().treasureIn < 1) return { id: luck3.pick(TREASURES_OF[source]), tier: "treasure" };
   const rng = makeRng(hashSeed(seed, "shake", key, gen));
   const tier = rollTier(rng, kind === "firefly" ? T.night.life.fireflies.odds : F().odds, more);
   if (!tier || !POOLS[source][tier].length) return null;
@@ -5248,7 +5271,7 @@ var TREASURE_IDS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARD
 var TREASURES_OF2 = { lake: TREASURE_IDS, river: CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "river") };
 var setKey = (water2, rarity) => water2 === "lake" ? rarity : `${water2}:${rarity}`;
 var setOf = (water2, rarity) => (water2 === "river" ? F2().river.sets : F2().sets)[rarity];
-var masteryXpFor = (L) => F2().xpBase + F2().xpStep * (L - 1);
+var masteryXpFor = (L2) => F2().xpBase + F2().xpStep * (L2 - 1);
 function masteryInfo(xp) {
   let level = 1;
   let left = Math.max(0, Math.floor(xp || 0));
@@ -5379,9 +5402,9 @@ function fishGrams(seed, no, rarity, big = 1) {
   return Math.round((lo + (hi - lo) * u ** F2().kgSkew) * 1e3);
 }
 function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water: water2 = "lake", run: run3 = false, otter = false, rod = null, parts = null, night: night2 = false } = {}) {
-  const luck2 = makeRng(hashSeed(seed, "treasure", no));
+  const luck3 = makeRng(hashSeed(seed, "treasure", no));
   const treasures = otter ? [] : TREASURES_OF2[water2];
-  if (treasures.length && luck2.next() * F2().treasureIn < 1) return { kind: "card", id: luck2.pick(treasures), rarity: "treasure" };
+  if (treasures.length && luck3.next() * F2().treasureIn < 1) return { kind: "card", id: luck3.pick(treasures), rarity: "treasure" };
   if (run3) {
     const R3 = F2().river.run;
     const r = makeRng(hashSeed(seed, "run", no));
@@ -6093,6 +6116,11 @@ function validate(save) {
     if (Array.isArray(save.book)) save.book = [...new Set(save.book.filter((k) => typeof k === "string" && k.length <= 40))];
     else delete save.book;
   }
+  if (save.luck !== void 0) {
+    const l = save.luck;
+    if (isObj2(l) && Number.isFinite(l.xp) && l.xp >= 0) save.luck = { xp: Math.floor(Math.min(l.xp, 1e12)), paid: Number.isInteger(l.paid) && l.paid >= 1 ? l.paid : 1 };
+    else delete save.luck;
+  }
   for (const key of ["packs", "cards", "serials", "index", "counters", "progress", "farm", "daily", "clock", "settings"]) {
     if (!isObj2(save[key])) fail(`"${key}" is missing`);
   }
@@ -6444,38 +6472,50 @@ function packOf(packId) {
 }
 var PACKS_IN_PACK = () => Object.keys(T.packs).filter((id) => !T.packs[id].contains);
 var PACK_OF_PACKS_POOL = () => PACKS_IN_PACK().filter((id) => T.packs[id].holds.creature);
-function rollDesign(rng, pool, odds) {
-  const rarities = Object.keys(odds).filter((r) => odds[r] > 0 && pool.some((id) => CARDS[id].rarity === r));
+function lean(weights, pts) {
+  if (!(pts > 0) || weights.length < 2) return weights;
+  const total = weights.reduce((a, b) => a + b, 0);
+  const move = Math.min(weights[0], total * pts / 100);
+  const out = weights.slice();
+  out[0] -= move;
+  out[out.length - 1] += move;
+  return out;
+}
+var byRarity2 = (list) => list.slice().sort((a, b) => (RARITY[a]?.order ?? 0) - (RARITY[b]?.order ?? 0));
+function rollDesign(rng, pool, odds, luck3 = 0) {
+  const rarities = byRarity2(Object.keys(odds).filter((r) => odds[r] > 0 && pool.some((id) => CARDS[id].rarity === r)));
   if (!rarities.length) throw new Error("That pack has nothing to give.");
-  const rarity = rarities[rng.weighted(rarities.map((r) => odds[r]))];
+  const rarity = rarities[rng.weighted(lean(rarities.map((r) => odds[r]), luck3))];
   return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
-function rollDesigns(pack, rng) {
+function rollDesigns(pack, rng, luck3 = 0) {
   const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made && (!element || CARDS[id].element === element));
   const elements = rng.shuffle(T.elements);
   const out = [];
+  const kinds = pack.holds.any ? Array.from({ length: pack.holds.any }, () => Object.keys(pack.any)[rng.weighted(Object.values(pack.any))]) : [];
   for (const kind of KINDS) {
-    for (let i = 0; i < (pack.holds[kind] || 0); i++) {
-      out.push(rollDesign(rng, of(kind, kind === "creature" ? elements[i % elements.length] : null), pack.odds));
+    const n = pack.holds.any ? kinds.filter((k) => k === kind).length : pack.holds[kind] || 0;
+    for (let i = 0; i < n; i++) {
+      out.push(rollDesign(rng, of(kind, kind === "creature" ? elements[i % elements.length] : null), pack.odds, luck3));
     }
   }
-  if (pack.extra && rng.next() * 100 < pack.extra.pct) {
+  if (pack.extra && rng.next() * 100 < pack.extra.pct + luck3) {
     const pool = CARD_IDS.filter((id) => CARDS[id].rarity === pack.extra.rarity && !CARDS[id].wild && !CARDS[id].run);
     if (pool.length) out.push(rng.pick(pool));
   }
   return out;
 }
-function openPack(packId, { seed, packNo, serials, given: given2 = null, now }) {
+function openPack(packId, { seed, packNo, serials, given: given2 = null, now, luck: luck3 = 0 }) {
   const rng = makeRng(hashSeed(seed, "pack", packNo));
   const next = T.packs[packId]?.up;
-  const up = next && T.packs[next] && makeRng(hashSeed(seed, "pack-up", packNo)).next() * 100 < T.packUpPct ? next : null;
+  const up = next && T.packs[next] && makeRng(hashSeed(seed, "pack-up", packNo)).next() * 100 < T.packUpPct + luck3 ? next : null;
   const pack = packOf(up || packId);
   if (pack.contains === "pack") return { cards: [], serials: { ...serials }, pack: rng.pick(PACK_OF_PACKS_POOL()) };
   const giver = serialGiver(serials, given2);
-  const cards = rollDesigns(pack, rng).map((id) => mint(id, rng, 0, now));
+  const cards = rollDesigns(pack, rng, luck3).map((id) => mint(id, rng, 0, now));
   if (pack.mutation) {
     const kinds = Object.keys(pack.mutation);
-    for (const card of cards) if (statKeys(card.id).length) card.m = kinds[rng.weighted(kinds.map((kind) => pack.mutation[kind]))];
+    for (const card of cards) if (statKeys(card.id).length) card.m = kinds[rng.weighted(lean(kinds.map((kind) => pack.mutation[kind]), luck3))];
   }
   for (const card of cards) card.n = giver.next(countOf(card.id, card.m));
   return { cards, serials: giver.counters, ...bonusOf(pack, rng), ...up ? { up } : {} };
@@ -6489,7 +6529,7 @@ function bonusOf(pack, rng) {
   }
   return {};
 }
-var packCounts = (packId, { seed, packNo }) => openPack(packId, { seed, packNo, serials: {}, now: 0 }).cards.map((c) => countOf(c.id, c.m));
+var packCounts = (packId, { seed, packNo, luck: luck3 = 0 }) => openPack(packId, { seed, packNo, serials: {}, now: 0, luck: luck3 }).cards.map((c) => countOf(c.id, c.m));
 
 // js/data/statuses.js
 var STATUSES = {
@@ -6959,7 +6999,7 @@ function packRank(id) {
   const p = T.packs[id];
   if (!p) return 0;
   if (p.contains === "pack") {
-    const others = Object.keys(T.packs).filter((k) => T.packs[k].contains !== "pack");
+    const others = Object.keys(T.packs).filter((k) => T.packs[k].contains !== "pack" && !T.packs[k].given);
     return others.reduce((a, k) => a + packRank(k), 0) / others.length;
   }
   const odds = Object.entries(p.odds || {});
@@ -6968,7 +7008,7 @@ function packRank(id) {
 }
 var inBand = (from, to) => Object.keys(T.packs).filter((id) => {
   const r = packRank(id);
-  return r >= from && r <= to && r <= P().most;
+  return !T.packs[id].given && r >= from && r <= to && r <= P().most;
 });
 function prizeFor(kind, board, key, place, of = null, base = {}) {
   const bands = P()[kind];
@@ -6979,7 +7019,7 @@ function prizeFor(kind, board, key, place, of = null, base = {}) {
   let pool = rng.next() * 100 < P().upPct && up.length ? up : inBand(band.from, band.to);
   if (!pool.length) {
     const mid = (band.from + band.to) / 2;
-    pool = [Object.keys(T.packs).filter((id) => packRank(id) <= P().most).sort((a, b) => Math.abs(packRank(a) - mid) - Math.abs(packRank(b) - mid))[0]];
+    pool = [Object.keys(T.packs).filter((id) => !T.packs[id].given && packRank(id) <= P().most).sort((a, b) => Math.abs(packRank(a) - mid) - Math.abs(packRank(b) - mid))[0]];
   }
   const pack = rng.pick(pool);
   const half = (n) => quiet2 ? Math.ceil(n / 2) : n;
@@ -7008,12 +7048,12 @@ var tierOf = (id) => T.expedition.tiers.find((t) => t.id === id) || null;
 var returnsAt = (exp) => exp.start + tierOf(exp.tier).ms;
 var awayUids = (save) => save.expeditions.flatMap((e) => e.cards);
 var luckOf = (card) => (T.expedition.luck.rarity[CARDS[card.id].rarity] ?? 0) + cardLevel(card);
-function oddsOf(tier, luck2 = 0, element = "fire") {
+function oddsOf(tier, luck3 = 0, element = "fire") {
   const t = tierOf(tier);
   const common = RARITY.common.order;
   const pool = CARD_IDS.filter((id) => (CARDS[id].kind === "equipment" || CARDS[id].kind === "blessing") && CARDS[id].element === element);
   const rarities = [...new Set(pool.map((id) => CARDS[id].rarity))].filter((r) => RARITY[r].weight > 0).sort((a, b) => RARITY[a].order - RARITY[b].order);
-  const boost = 1 + Math.max(0, luck2) / T.expedition.luck.per;
+  const boost = 1 + Math.max(0, luck3) / T.expedition.luck.per;
   const weights = rarities.map((r) => {
     const steps = rarities.filter((x) => RARITY[x].order > common && RARITY[x].order <= RARITY[r].order).length;
     return RARITY[r].weight * (RARITY[r].order > common ? t.rarePct / 100 : 1) * boost ** steps;
@@ -7021,7 +7061,7 @@ function oddsOf(tier, luck2 = 0, element = "fire") {
   const all = weights.reduce((a, b) => a + b, 0);
   return rarities.map((r, i) => [r, weights[i] / all]);
 }
-function expeditionLoot({ seed, no, tier, elements, luck: luck2 = [], serials, given: given2 = null, now }) {
+function expeditionLoot({ seed, no, tier, elements, luck: luck3 = [], serials, given: given2 = null, now }) {
   const t = tierOf(tier);
   if (!t) throw new Error(`unknown expedition: ${tier}`);
   const rng = makeRng(hashSeed(seed, "expedition", no));
@@ -7029,7 +7069,7 @@ function expeditionLoot({ seed, no, tier, elements, luck: luck2 = [], serials, g
   const cards = elements.map((element, i) => {
     const kind = rng.next() < 0.5 ? "equipment" : "blessing";
     const pool = CARD_IDS.filter((id2) => CARDS[id2].kind === kind && CARDS[id2].element === element);
-    const odds = oddsOf(tier, luck2[i] || 0, element).filter(([r]) => pool.some((id2) => CARDS[id2].rarity === r));
+    const odds = oddsOf(tier, luck3[i] || 0, element).filter(([r]) => pool.some((id2) => CARDS[id2].rarity === r));
     const rarity = odds[rng.weighted(odds.map(([, p]) => p))][0];
     const id = rng.pick(pool.filter((x) => CARDS[x].rarity === rarity));
     return mint(id, rng, giver.next(id), now);
@@ -7150,6 +7190,81 @@ function earnBook(s) {
   return due;
 }
 
+// js/game/luck.js
+var L = () => T.luck;
+var luckXpForNext = (lv) => L().xpBase + L().xpStep * (Math.max(1, lv) - 1);
+var luckXpFor = (lv) => {
+  const n = Math.max(0, lv - 1);
+  return n * L().xpBase + L().xpStep * n * (n - 1) / 2;
+};
+function luckLevelInfo(xp) {
+  const x = Math.max(0, Math.floor(xp) || 0);
+  const a = L().xpStep / 2, b = L().xpBase - L().xpStep / 2;
+  let n = a > 0 ? Math.floor((-b + Math.sqrt(b * b + 4 * a * x)) / (2 * a)) : Math.floor(x / L().xpBase);
+  while (n > 0 && luckXpFor(n + 1) > x) n--;
+  while (luckXpFor(n + 2) <= x) n++;
+  const level = n + 1;
+  return { level, into: x - luckXpFor(level), need: luckXpForNext(level) };
+}
+var luckOff = () => liveOff("luck");
+var luckXp = (save) => Math.max(0, Math.floor(save?.luck?.xp) || 0);
+var luckLevel = (save) => luckLevelInfo(luckXp(save)).level;
+var levelPts = (lv) => Math.round(Math.max(0, lv - 1) * L().pts * 1e6) / 1e6;
+function luckPts(save, where = "pack") {
+  if (luckOff()) return 0;
+  const pts = levelPts(luckLevel(save));
+  return where === "casino" ? Math.min(L().casino.most, pts) : pts;
+}
+function luckPrize(lv) {
+  const P2 = L().prize;
+  return { packs: { [P2.pack]: 1, ...lv % P2.every === 0 ? { [P2.big]: 1 } : {} } };
+}
+var casinoLuckXp = (bet) => Math.min(L().casino.dayMost, Math.floor(Math.max(0, bet || 0) / L().casino.chipsPerXp));
+var betOn = (save, dateKey) => save?.casino?.today?.d === dateKey ? save.casino.today.bet || 0 : 0;
+function luckXpOf(before2, s, op, result, dateKey) {
+  const X = L().xp;
+  let xp = 0;
+  switch (op.type) {
+    case "openPack":
+      xp = X.pack;
+      break;
+    case "upgrade":
+      xp = X.upgrade;
+      break;
+    case "smithReroll":
+      xp = X.reroll;
+      break;
+    case "openGeode":
+      xp = X.geode;
+      break;
+    case "merchantTrade":
+      if (result?.offer === "mystery") xp = X.mystery * (result.times || 1);
+      break;
+    default:
+      break;
+  }
+  if (/^casino/.test(op.type) && dateKey) xp += Math.max(0, casinoLuckXp(betOn(s, dateKey)) - casinoLuckXp(betOn(before2, dateKey)));
+  return xp;
+}
+function luckDue(s) {
+  const lv = luckLevel(s);
+  const paid = Math.max(1, Math.floor(s.luck?.paid) || 1);
+  const due = [];
+  for (let l = paid + 1; l <= lv; l++) due.push({ level: l, ...luckPrize(l) });
+  return due;
+}
+function earnLuck(before2, s, op, result, ctx = {}) {
+  if (luckOff()) return null;
+  const xp = luckXpOf(before2, s, op, result, ctx.dateKey);
+  if (xp > 0) s.luck = { paid: 1, ...s.luck, xp: luckXp(s) + xp };
+  if (!s.luck) return null;
+  const due = luckDue(s);
+  for (const d of due) for (const [pack, n] of Object.entries(d.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
+  if (due.length) s.luck.paid = due.at(-1).level;
+  if (!xp && !due.length) return null;
+  return { ...xp ? { xp } : {}, level: luckLevel(s), ...due.length ? { paid: due } : {} };
+}
+
 // js/game/smithy.js
 function rerollPrice(card) {
   const def = CARDS[card?.id];
@@ -7202,10 +7317,10 @@ for (const id of CARD_IDS) {
   const def = CARDS[id];
   if (def.kind === "creature" && !def.run) (byTier[def.rarity] ||= []).push(id);
 }
-var levelMult = (L) => 1 + (L - 1) * T.level.statPct / 100;
-function stageOfLevel(L) {
+var levelMult = (L2) => 1 + (L2 - 1) * T.level.statPct / 100;
+function stageOfLevel(L2) {
   let n = 1;
-  while (n < 500 && stageInfo(n).level < L) n++;
+  while (n < 500 && stageInfo(n).level < L2) n++;
   return n;
 }
 function pickTier(rng, tiers) {
@@ -7606,10 +7721,10 @@ function handTotal(cards) {
   return elder && t + 10 <= 21 ? t + 10 : t;
 }
 var isNatural = (cards) => cards.length === 2 && handTotal(cards) === 21;
-function dealerHand(up, luck2) {
+function dealerHand(up, luck3) {
   const hand = [up];
   for (let i = 0; handTotal(hand) < C().twentyOne.stands; i++) {
-    const x = i < luck2.length ? luck2[i] : luckOf2(Math.floor(luck2[i % luck2.length] * 4294967296) + i);
+    const x = i < luck3.length ? luck3[i] : luckOf2(Math.floor(luck3[i % luck3.length] * 4294967296) + i);
     hand.push(cardOf(x));
   }
   return hand;
@@ -7978,7 +8093,7 @@ function mintPlan(save, op, now = 0) {
   return countsOf(save, op, now).filter((count) => !isStack(count));
 }
 function countsOf(save, op, now) {
-  if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack });
+  if (op.type === "openPack" && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack, luck: luckPts(save, "pack") });
   if (op.type === "eventBuy") {
     const id = shopCard(shopItem(eventAt(now), op.item));
     return id ? [countOf(id)] : [];
@@ -8159,7 +8274,7 @@ function forestPaid(s, wild2, unit, op, ctx) {
   const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
   if (!f.won) return out;
   s.serials = f.serials;
-  out.coins = luck(s, f.coins, ctx.now);
+  out.coins = luck2(s, f.coins, ctx.now);
   s.coins += out.coins;
   if (f.pack) {
     s.packs[f.pack] = (s.packs[f.pack] || 0) + 1;
@@ -8217,17 +8332,17 @@ function addFlakes(s, ev, n, now) {
   eventRec(s, ev, now).flakes += n;
   return n;
 }
-var luck = (s, n, now) => boosted(n, "luck", boostOn(s, "luck", now) ? 1 : 0, treasurePct(s, "coinPct") + (boostOn(s, "golden_pie", now) ? T.items.golden_pie.coinPct : 0));
+var luck2 = (s, n, now) => boosted(n, "luck", boostOn(s, "luck", now) ? 1 : 0, treasurePct(s, "coinPct") + (boostOn(s, "golden_pie", now) ? T.items.golden_pie.coinPct : 0));
 var study = (s, n, now) => boosted(n, "study", boostOn(s, "study", now) ? 1 : 0, treasurePct(s, "xpPct"));
 function stake(s, bet, range) {
   if (!betOk(bet, range)) throw new Error(`A bet is ${range[0]} to ${range[1]} chips.`);
   if (s.casino.chips < bet) throw new Error("You do not have that many chips.");
   s.casino.chips -= bet;
 }
-function twentyOneEnd(s, ctx, luck2) {
+function twentyOneEnd(s, ctx, luck3) {
   const c = s.casino;
   const { bet, me, up, d } = c.bj;
-  const dealer = dealerHand(up, luck2);
+  const dealer = dealerHand(up, luck3);
   const mine = handTotal(me);
   const theirs = handTotal(dealer);
   const win = theirs > 21 || mine > theirs ? payOf(bet, T.casino.twentyOne.win) : mine === theirs ? bet : 0;
@@ -8280,6 +8395,7 @@ function applyOp(save, op, ctx = {}) {
   const earned = earnRewards(s);
   const pets2 = earnPets(s);
   const book2 = earnBook(s);
+  earnLuck(save, s, op, result, ctx);
   const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {}, ...book2.length ? { book: book2 } : {} };
   return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
@@ -8308,7 +8424,7 @@ function run2(s, op, ctx) {
       if (!T.packs[op.pack]) throw new Error("There is no such pack.");
       if (!(s.packs[op.pack] > 0)) throw new Error("You have no pack of that kind.");
       s.packs[op.pack]--;
-      const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
+      const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now, luck: luckPts(s, "pack") });
       s.serials = opened.serials;
       if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;
       if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;
@@ -8415,7 +8531,7 @@ function run2(s, op, ctx) {
       s.coins -= cost.coins;
       takeStack(s, mat.id);
       if (charm) takeStack(s, T.upgrade.charm);
-      const chance = upgradeChance(cost.to, charm, at, CARDS[card.id].rarity);
+      const chance = Math.min(100, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity) + luckPts(s, "upgrade"));
       const rng = makeRng(hashSeed(diceSeed(s, op), "upgrade", s.counters.upgrade));
       s.counters.upgrade += 1;
       const from = upgradeOf(card);
@@ -9241,7 +9357,7 @@ function run2(s, op, ctx) {
       s.forest.claimed = [...s.forest.claimed, key].slice(-CLAIMS_KEPT);
       const loot = bossLoot({ save: s, boss, attempt: op.attempt, serials: s.serials, given: op.serials || null, now: ctx.now });
       s.serials = loot.serials;
-      const coins = luck(s, loot.coins, ctx.now);
+      const coins = luck2(s, loot.coins, ctx.now);
       s.coins += coins;
       s.packs[loot.pack] = (s.packs[loot.pack] || 0) + 1;
       const ev = eventAt(Number.isFinite(op.start) ? op.start : ctx.now);
@@ -9418,7 +9534,7 @@ function run2(s, op, ctx) {
       const rng = makeRng(hashSeed(diceSeed(s, op), "reroll", s.counters.reroll || 0));
       s.counters.reroll = (s.counters.reroll || 0) + 1;
       const from = { ...card.q };
-      const rolled = mint(card.id, rng, card.n, card.at).q;
+      const rolled = mint(card.id, rng, card.n, card.at, luckPts(s, "reroll")).q;
       card.q = charms ? Object.fromEntries(Object.entries(rolled).map(([key, q]) => [key, Math.max(q, from[key] ?? 0)])) : rolled;
       const ix = s.index[card.id];
       if (ix) ix.best = Math.max(ix.best, valueOf(card));
@@ -9965,7 +10081,8 @@ function run2(s, op, ctx) {
         stake2 = op.bet;
       }
       const [x] = luckFor(op, 1);
-      const side = x < 0.5 ? "heads" : "tails";
+      const e = luckPts(s, "casino") / 100;
+      const side = e > 0 ? (op.call === "heads" ? x < 0.5 + e : x >= 0.5 - e) ? op.call : op.call === "heads" ? "tails" : "heads" : x < 0.5 ? "heads" : "tails";
       const n = op.again ? c.flip.n + 1 : 1;
       const bet = op.again ? c.flip.bet ?? 0 : stake2;
       const day = op.again && c.flip.d || ctx.dateKey;
@@ -10009,7 +10126,8 @@ function run2(s, op, ctx) {
       if (![0, 1, 2].includes(op.cup)) throw new Error("Pick one of the three cups.");
       if (s.casino.chips < op.bet) throw new Error("You do not have that many chips.");
       const [x] = luckFor(op, 1);
-      const gem = Math.min(2, Math.floor(x * 3));
+      const e = luckPts(s, "casino") / 100;
+      const gem = e > 0 && (x - op.cup / 3 + 1) % 1 < 1 / 3 + e ? op.cup : Math.min(2, Math.floor(x * 3));
       const win = gem === op.cup ? payOf(op.bet, S.pays) : 0;
       s.casino.chips += win - op.bet;
       casinoStaked(s, ctx.dateKey, op.bet);
@@ -10157,8 +10275,14 @@ function run2(s, op, ctx) {
       const D2 = T.casino.dice;
       if (op.on !== "beat" && op.on !== "doubles") throw new Error("Bet on beating the dealer, or on doubles.");
       stake(s, op.bet, D2.bet);
-      const dice = luckFor(op, 4).map((x) => Math.min(6, Math.floor(x * 6) + 1));
-      const [a, b, c, d] = dice;
+      const l = luckFor(op, 4);
+      let [a, b, c, d] = l.map((x) => Math.min(6, Math.floor(x * 6) + 1));
+      const e = luckPts(s, "casino") / 100;
+      if (e > 0) {
+        const y = luckOf2(Math.floor(l[0] * 4294967296) ^ Math.floor(l[3] * 4294967296));
+        if (op.on === "beat" && a + b < c + d && y < e / (575 / 1296)) [a, b, c, d] = [c, d, a, b];
+        else if (op.on === "doubles" && a !== b && y < e / (5 / 6)) b = a;
+      }
       const won = op.on === "beat" ? a + b > c + d : a === b;
       const win = won ? payOf(op.bet, op.on === "beat" ? D2.beat : D2.doubles) : 0;
       s.casino.chips += win;
@@ -10184,7 +10308,7 @@ function run2(s, op, ctx) {
       const pool = same.length ? same : creatures;
       const theirs = pool[Math.min(pool.length - 1, Math.floor(p * pool.length))].id;
       const by = T.beats[def.element] === element ? "element" : T.beats[element] === def.element ? "element" : "dice";
-      const won = by === "element" ? T.beats[def.element] === element : coin < 0.5;
+      const won = by === "element" ? T.beats[def.element] === element : coin < 0.5 + luckPts(s, "casino") / 100;
       let dice = null;
       if (by === "dice") {
         const k = Math.min(14, Math.floor(face * 15));
