@@ -48,7 +48,7 @@ const WING_OF = Object.fromEntries(WINGS.flatMap((w) => WING_THINGS[w].map((id) 
 export const wingOf = (id) => WING_OF[id] || null;
 
 /** A save's museum with nothing given. `wish`: the day ('YYYY-MM-DD') and which visitors (0, 1, 2) were given their find that day. */
-export const newMuseum = () => ({ given: [], wish: { day: '', done: [] } });
+export const newMuseum = () => ({ given: [], firsts: [], wish: { day: '', done: [] } });
 /** Whether this thing is in the player's museum. */
 export const given = (save, id) => save.museum.given.includes(id);
 /** What the nth gift pays (n: 1 for the first), whatever it is: { coins, dust }. */

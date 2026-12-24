@@ -44,7 +44,7 @@ import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN } from '../js/game/ops.js';
 import { awayUids } from '../js/game/expeditions.js';
-import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit } from '../js/game/forest.js';
+import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit, buddyOf } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
 import { profileOf } from '../js/game/profile.js';
 import { CARDS } from '../js/data/cards.js';
@@ -112,8 +112,8 @@ const MOVES = {
     fishAuto: [],
     fishAutoOn: ['water'],
     sellFish: ['id'],
-    buyRod: ['rod'],
-    buyBait: ['bait', 'n'],
+    buyRod: ['rod', 'water'],
+    buyBait: ['bait', 'n', 'water'],
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
     openGeode: ['uid'],
@@ -351,7 +351,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 // (all the auctions it leads, however many are up: not only the newest the Market shows)
                 const leads = await quiet(() => db.tradeLeading(user));
                 for (const o of (await quiet(() => db.bazaarMine(user))) || []) await quiet(() => db.bazaarCancel(o.id, user));
-                save = startOver(save, newSave(seed(), now), leads || []);
+                // (the finds this player is first for in the Hall of Firsts: their prize is not paid to the new game again)
+                const firsts = ((await quiet(() => db.museumFirsts())) || []).filter((r) => r.user === user).map((r) => r.find);
+                save = startOver(save, newSave(seed(), now), leads || [], firsts);
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: {} });
                 continue;
@@ -745,7 +747,11 @@ async function forestJoin(save, user, bossId, db, now) {
         if (st.beaten) throw new Error('The boss was beaten already.');
         // (the save keeps which boss was joined: if the player is away when the fight is won, payBoss pays them)
         if (st.attempts.some((a) => !a.started && a.members.some((m) => m.user === user))) { save.forest.joined = boss.id; return; }
-        if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) { save.forest.joined = boss.id; return; }
+        if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B.party, waitMs: B.waitMs })) {
+            save.forest.joined = boss.id;
+            save.forest.fought = buddyOf(save, awayUids(save));        // (the creature that fights takes the boss's XP: forestClaim)
+            return;
+        }
     }
     throw new Error('The fight is starting without you. Try the next one.');
 }

@@ -152,9 +152,14 @@ function farmSides(s, fury = false, dishes = []) {
     return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
 
+/** The Farm's two sides as the server fights them at `now` (with Fury and the dishes running then; null: none). */
+export const farmSidesAt = (save, now = null) => farmSides(save, now != null && boostOn(save, 'fury', now), now != null ? FIGHT_DISHES.filter((id) => boostOn(save, id, now)) : []);
+/** Which of Fury and the fight dishes run at `now`, as text: the board plays its fights again when it changes. */
+export const farmBoostsAt = (save, now) => ['fury', ...FIGHT_DISHES].filter((id) => boostOn(save, id, now)).join(',');
+
 /** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
 export function farmPending(save, now = null) {
-    const sides = save.farm.on ? farmSides(save, now != null && boostOn(save, 'fury', now), now != null ? FIGHT_DISHES.filter((id) => boostOn(save, id, now)) : []) : null;
+    const sides = save.farm.on ? farmSidesAt(save, now) : null;
     if (!sides) return null;
     const seed = hashSeed(save.seed, 'farm', save.counters.farm);
     return { ms: fightMs(playOut({ seed, sides, policies: [autoAction, autoAction] }).events), doneMs: save.farm.creditMs };
@@ -312,6 +317,7 @@ function shakeRoll(save, op) {
 const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 function sceneCheck(s, scene) {
+    if (typeof scene !== 'string') throw new Error('That is not open yet.');
     if (!featureOn(scene)) throw new Error('That is not open yet.');            // (switched off while it is built: js/data/features.js)
     if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
     if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
@@ -447,12 +453,13 @@ function forestPaid(s, wild, unit, op, ctx) {
     return out;
 }
 
-function forestXp(s, stage, wins, now) {
-    const b = buddyOf(s, awayUids(s));
-    if (!b) return 0;
+/** `who`: the creature ({ c, e, b }) that fought (a boss fight's: forest.fought); else the one brought to the Forest now. */
+function forestXp(s, stage, wins, now, who = null) {
+    const b = who || buddyOf(s, awayUids(s));
+    if (!b || !s.cards[b.c] || CARDS[s.cards[b.c].id].kind !== 'creature') return 0;
     const xp = boosted(farmXp(stage) * wins, 'study', boostOn(s, 'study', now) ? 1 : 0, treasurePct(s, 'xpPct'));
     let got = 0;
-    for (const uid of [b.c, b.e, b.b]) if (uid) { const took = gainFarmXp(s.cards[uid], xp); if (uid === b.c) got = took; }
+    for (const uid of [b.c, b.e, b.b]) if (uid && s.cards[uid]) { const took = gainFarmXp(s.cards[uid], xp); if (uid === b.c) got = took; }
     return got;
 }
 
@@ -489,9 +496,15 @@ function settleEvent(s, now) {
 }
 
 /** The save's record of the event that is on (a new one when the last was another event). */
+/** A badge kept for good (js/game/sheet.js BADGES). */
+const keepBadge = (s, id) => { if (!(s.badges || []).includes(id)) s.badges = [...(s.badges || []), id]; };
+/** The badge an event gives the players who take part in it. */
+const EVENT_BADGES = { 'winter-2026': 'first-winter' };
+
 function eventRec(s, ev, now) {
     settleEvent(s, now);
     if (!s.event) s.event = { id: ev.id, flakes: 0, bought: {}, week: weekOf(now) };
+    if (EVENT_BADGES[s.event.id]) keepBadge(s, EVENT_BADGES[s.event.id]);
     // (what was bought counts for one week: a new week, the shop's limits are whole again)
     if (s.event.week !== weekOf(now)) { s.event.week = weekOf(now); s.event.bought = {}; }
     return s.event;
@@ -563,6 +576,8 @@ export function applyOp(save, op, ctx = {}) {
     setMoveNow(ctx.now);                            // (the pet's bonus counts if it is fed at the move's time: js/game/event.js)
     let result;
     try { result = run(s, op, ctx) || {}; } finally { setMoveNow(null); }
+    // (a card the move took out of the save (fed, sold, dusted, given) leaves the loadouts it was in, too)
+    if (Array.isArray(s.loadouts)) s.loadouts = s.loadouts.map((l) => (Array.isArray(l) ? l.filter((uid) => s.cards[uid]) : l));
     // (a move that left the coins not a number (NaN), endless or below none went wrong: nothing of it stands)
     if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error('That move went wrong.');
     const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
@@ -592,11 +607,16 @@ const diceSeed = (s, op) => {
     return typeof x === 'number' && x >= 0 && x < 1 ? hashSeed(s.seed, 'dice', Math.floor(x * 2 ** 32)) : s.seed;
 };
 
+/** The fields that, when a move has them, name one thing by its id: text or nothing, never a list (['river'] finds
+ * GIFT_SPOTS.river as a key, but not `scene === 'river'` nor a Set's has). */
+const TEXT_KEYS = new Set(['scene', 'pack', 'recipe', 'item', 'pet', 'hat', 'tag', 'meal', 'bait', 'rod', 'dish', 'gem', 'drink', 'wood', 'find', 'card', 'water', 'kind']);
+
 function checkOp(op) {
     if (!op || typeof op !== 'object') throw new Error('That move is not allowed.');
     for (const [key, v] of Object.entries(op)) {
         if (typeof v === 'string' && BUILT_IN.has(v)) throw new Error('That move is not allowed.');
-        if ((key === 'uid' || key === 'target') && v != null && typeof v !== 'string') throw new Error('You do not have that card.');
+        if ((key === 'uid' || key === 'target' || key === 'copy') && v != null && typeof v !== 'string') throw new Error('You do not have that card.');
+        if (TEXT_KEYS.has(key) && v != null && typeof v !== 'string') throw new Error('That move is not allowed.');
     }
     for (const key of UID_LISTS[op.type] || []) {
         const list = op[key];
@@ -629,6 +649,7 @@ function run(s, op, ctx) {
             const pack = adventPack(s.seed, adventDate(today.year, day));
             const got = s.advent.year === today.year ? s.advent.got : {};
             s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
+            if (s.advent.days.length >= T.advent.days) keepBadge(s, 'advent');      // (kept: next December's doors start again)
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
         }
@@ -781,6 +802,7 @@ function run(s, op, ctx) {
         // The fishing shop: a better rod (the mastery it needs, its price; never a worse one than owned),
         // bait (`n` of a kind), and which bait the next casts use (null: none).
         case 'buyRod': {
+            if (op.water != null) waterCheck(s, op.water);             // (at the River's mill: only once the River is open)
             const rod = T.fishing.rods[op.rod];
             if (!rod || !isOpen(s, 'lake')) throw new Error('There is no such rod.');
             if (rod.built) throw new Error(`The ${rod.name} is not sold: it is built at the River's mill.`);
@@ -792,6 +814,7 @@ function run(s, op, ctx) {
             return { rod: op.rod, coins: rod.price };
         }
         case 'buyBait': {
+            if (op.water != null) waterCheck(s, op.water);
             const bait = Object.hasOwn(T.fishing.bait, op.bait) ? T.fishing.bait[op.bait] : null;
             const n = op.n ?? 1;
             if (!bait || !isOpen(s, 'lake') || bait.sold === false) throw new Error('There is no such bait.');
@@ -1426,7 +1449,7 @@ function run(s, op, ctx) {
             const ev = eventAt(Number.isFinite(op.start) ? op.start : ctx.now);
             return {
                 pack: loot.pack, coins, cards: addCards(s, loot.cards, ctx.now),
-                player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now),
+                player: gainPlayerXp(s, study(s, winXp.daily(loot.stage), ctx.now)), xp: forestXp(s, loot.stage, T.forest.xpWins * 10, ctx.now, s.forest.fought),
                 flakes: ev && eventAt(ctx.now)?.id === ev.id ? addFlakes(s, ev, ev.boss, ctx.now) : 0,
             };
         }
@@ -1651,6 +1674,10 @@ function run(s, op, ctx) {
         case 'museumFirst': {
             const id = op.find;
             if (typeof id !== 'string' || !wingOf(id) || !museumHas(s, id)) throw new Error('The museum does not have that from you.');
+            // (paid once a player: a find given again after starting over is not the first again)
+            const firsts = s.museum.firsts || [];
+            if (firsts.includes(id)) return { find: id, coins: 0, dust: 0, again: true };
+            s.museum.firsts = [...firsts, id];
             const r = giftPay(s.museum.given.indexOf(id) + 1), coins = r.coins * T.museum.first, dust = r.dust * T.museum.first;     // (what that gift paid)
             const open = (s.letters || []).findIndex((l) => l.kind === 'museumFirst' && l.held);
             if (open < 0) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'museumFirst', finds: [id], n: 1, coins, dust, read: false, held: true }]);

@@ -25,14 +25,16 @@ const water = (op, save) => {
     const w = op.water ?? (op.type === 'fishAuto' ? save?.fishing?.autoWater : op.type === 'fishReel' ? save?.fishing?.pending?.water : undefined);
     return w === 'river' ? 'river' : 'lake';
 };
+// (the fishing shop's moves: at the Lake's shop, or at the River's mill with `water` 'river')
+const SHOP = ['buyRod', 'buyBait'];
 /** Where an upgrade is made (as js/game/ops.js reads it): the Forge, the blacksmith's anvil or the Magic shop. */
 const upgradeAt = (op) => (op.at === 'anvil' || op.at === 'magic' ? op.at : 'forge');
 export const SWITCHES = [
     { id: 'casino', name: 'The Casino', covers: ['casino', 'casinoup'], ops: (op) => /^casino/.test(op.type) && op.type !== 'casinoPrize' },
     { id: 'market', name: 'The Market', covers: ['market'], ops: (op) => /^(trade|bazaar)/.test(op.type) },
     { id: 'forest', name: 'The Forest', covers: ['forest'], ops: (op) => /^forest/.test(op.type) && op.type !== 'forestBuddy' && op.type !== 'forestClaim' },   // (loot already won is paid: the server pays it before any move)
-    { id: 'lake', name: 'Fishing at the Lake', covers: ['lake'], ops: (op, save) => (/^fish/.test(op.type) && water(op, save) === 'lake') || ['buyRod', 'buyBait'].includes(op.type) },
-    { id: 'river', name: 'The River', covers: ['river'], ops: (op, save) => (/^fish/.test(op.type) && water(op, save) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+    { id: 'lake', name: 'Fishing at the Lake', covers: ['lake'], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'lake' },
+    { id: 'river', name: 'The River', covers: ['river'], ops: (op, save) => ((/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
     { id: 'deep', name: 'The Deep', covers: ['deep'], ops: (op) => op.type === 'startBattle' && op.mode === 'deep' },
     { id: 'museum', name: 'The Museum', covers: ['museum'], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
     { id: 'magic', name: 'The Magic tower', covers: ['magic', 'magicroom'], ops: (op) => /^magic/.test(op.type) || (op.type === 'upgrade' && upgradeAt(op) === 'magic') },
