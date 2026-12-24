@@ -12,6 +12,8 @@ const BOARDS = {
     deep: { name: 'Deepest', place: 'deepboard', screen: (ui) => deepScreen(ui, { boardOnly: true }) },
 };
 const boardOf = (route) => (BOARDS[route[1]] ? route[1] : 'fish');
+/** The place of the board a #/ranks address shows (seen there: its own place's pinned note goes, js/ui/main.js). */
+export const ranksPlace = (route) => BOARDS[boardOf(route)].place;
 
 export function ranksScreen(ui) {
     const id = boardOf(ui.route), b = BOARDS[id];
