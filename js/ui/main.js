@@ -34,6 +34,7 @@ import { createMuseum, isMuseumThing, MUSEUM_ROOMS } from './museum.js';
 import { createPurse } from './purse.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
+import { isRiverUp, riverUpMenu } from './riverups.js';
 import { rodOf } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
@@ -365,6 +366,7 @@ function start(save, backend) {
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at, true); }      // (fishing is done on the pier, not in a menu; at the spot walked to, the float out at once)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
+            else if (isRiverUp(id) && sceneId === 'river') { firstVisit(id); riverUpMenu(ui, id); }     // (the campfire's and the shed's upgrades: a small menu)
             else if (CLOTHES_ROOMS.includes(sceneId) && clothes.visit(id)) { if (!isStand(id) || hasNote(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
             else if (PETSHOP_ROOMS.includes(sceneId) && petShop.visit(id)) { if (!isPetThing(id) || hasNote(id)) firstVisit(id); }    // (the pet shop: the same)
             else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id) || hasNote(id)) firstVisit(id); }    // (the blacksmith: the same)

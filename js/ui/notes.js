@@ -56,6 +56,8 @@ const NOTES = {
     basket: ['Otter basket', 'What your otters caught'],
     campfire: ['Campfire', 'Cook River fish into dishes'],
     dam: ['Beaver dam', 'Help the beavers for a find'],
+    fireup: ['Campfire upgrade', 'Unlock more dishes'],
+    shedup: ['Shed upgrade', 'Unlock better wood'],
     shed: ['Drying shed', 'Dry wood into better wood'],
     // the Library
     wiki: ['Wiki', 'How things work'],

@@ -36,6 +36,7 @@ import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } fro
 import { mailScreen } from './screens/mail.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
 import { basketOf, damNext } from '../game/river.js';
+import { riverUpStatus } from './riverups.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
@@ -187,6 +188,8 @@ export function worldInfo(save) {
         // (something left on a pan or a rack from when they took time: the alert mark)
         campfire: save.river?.pans?.length ? { status: 'A dish is ready', plate: { mark: 'alert' } } : { status: 'Cook River fish' },
         shed: save.river?.shed?.length ? { status: 'Wood is dry', plate: { mark: 'alert' } } : { status: 'Dry wood into better wood' },
+        fireup: save.river ? riverUpStatus(save, 'fireup') : null,
+        shedup: save.river ? riverUpStatus(save, 'shedup') : null,
         // (a timer on it as on the Trips: when the beavers will have something again)
         dam: !save.river || damNext(save) <= now() ? { status: 'The beavers have something', plate: { mark: 'alert' } }
             : { status: `Busy: ${timeLeft(damNext(save) - now())}`, plate: { text: timeLeft(damNext(save) - now()) } },

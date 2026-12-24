@@ -354,6 +354,16 @@ button.unit { cursor: default; }
     font: 700 14px/1 var(--pixel); text-transform: uppercase; text-align: left; cursor: pointer;
 }
 .pmenu-item:hover, .pmenu-item:focus-visible { background: var(--panel-hi); outline: none; }
+.pmenu-item.has-pic { display: flex; align-items: center; gap: 8px; }
+.pmenu-pic { width: 24px; height: 24px; image-rendering: pixelated; }
+.pmenu-label { flex: 1; }
+.pmenu-note { font: 700 13px/1 var(--pixel); color: var(--soft); }
+.pmenu-note.is-ok { color: #6fdc6f; }
+.pmenu-note { margin-left: 8px; }
+.pmenu-item:disabled { cursor: default; background: transparent; color: var(--text); }
+.pmenu-item.is-go { margin-top: 4px; text-align: center; background: var(--gold, #e8b830); color: #2a1606; }
+.pmenu-item.is-go:disabled { background: var(--bg2); color: var(--soft); }
+.pmenu-item:not(:disabled):hover.is-go { filter: brightness(1.1); }
 
 .sheet--profile { width: min(100%, 560px); }
 .prof-wait { margin: 18px 4px; font-family: var(--read); color: var(--plain); }

@@ -34,6 +34,7 @@ from world import wood_pic
 import lamps
 import xmas
 import river_props as rp
+import riverups as ru
 import fisherhut
 import rodbench
 
@@ -70,6 +71,8 @@ CAMPFIRE_AT = (518, 334)                # (the first clearing)
 HUT_AT = (542, 660)                     # (the second)
 HERON = (272, 380)                      # where the heron's feet are, in the shallows by the west bank
 SHED_AT = (474, 70)                     # the woodcutter's corner, where the north path ends (the third clearing): the drying shed
+FIREUP_AT = (490, 342)                  # the campfire's upgrades: a cook's crate on its west side (js/ui/riverups.js)
+SHEDUP_AT = (442, 96)                   # the drying shed's: a sawhorse on its west side, where the clearing opens
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
 RIVERLOG_AT = (204, 386)                # by the road to the stepping stones, on its north side
 FISHBOARD_AT = (124, 388)               # the fishing leaderboard (the Lake's own board): across the path from the fish log
@@ -157,6 +160,9 @@ PLACES = (
     ('campfire', 'Campfire', 'campfire', CAMPFIRE_AT, (CAMPFIRE_AT[0] + 12, CAMPFIRE_AT[1] + 32), 'up'),
     ('dam', 'Beaver dam', 'dam', DAM_AT, (DAM_AT[0] + 32, DAM_AT[1] + 38), 'up'),
     ('shed', 'Drying shed', 'shed', SHED_AT, (SHED_AT[0] + 24, SHED_AT[1] + 52), 'up'),
+    # beside each, where it is upgraded (a small menu, no window)
+    ('fireup', 'Campfire upgrade', 'fireup', FIREUP_AT, (FIREUP_AT[0] + 11, FIREUP_AT[1] + 26), 'up'),
+    ('shedup', 'Shed upgrade', 'shedup', SHEDUP_AT, (SHEDUP_AT[0] + 13, SHEDUP_AT[1] + 26), 'up'),
 )
 
 
@@ -174,7 +180,7 @@ def stone_spots():
 
 
 # what stands in the woods, room kept round it (top left, size): no tree's foot below it hides it, none behind it
-WOODS_THINGS = ((SHED_AT, (58 + 26, 44)), (CAMPFIRE_AT, (24, 24)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
+WOODS_THINGS = ((SHED_AT, (58 + 26, 44)), (CAMPFIRE_AT, (24, 24)), (FIREUP_AT, (22, 20)), (SHEDUP_AT, (26, 20)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
 
 
 def clearings():
@@ -762,7 +768,8 @@ def scene(snow, ground, way=frozenset()):
     cold = (lambda im: winter.snowy(im, 2)) if snow else (lambda im: im)
     draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
             'riverlog': lambda: fishlog(snow), 'fishboard': lambda: fishboard(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'workshop': lambda: rp.workshop(snow), 'hut': lambda: rp.hut(snow),
-            'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow), 'shed': lambda: rp.shed(snow)}
+            'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow), 'shed': lambda: rp.shed(snow),
+            'fireup': lambda: ru.cook_crate(snow), 'shedup': lambda: ru.sawhorse(snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
