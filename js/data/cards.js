@@ -183,7 +183,7 @@ const LIST = [
         { name: 'Ashfall', triggers: [{ on: 'death', effects: [{ op: 'status', to: 'allAllies', id: 'boost', turns: 3, power: '$' }] }] }, 'uncommon'),
     blessing('scald_blessing', 'Scald Blessing', 'fire', 30, 0.83, 'Scald',
         { name: 'Scald', triggers: [{ on: 'damaged', effects: [{ op: 'damage', to: 'attacker', pct: '$' }] }] }, 'uncommon'),
-    blessing('phoenix_blessing', 'Phoenix Blessing', 'fire', 30, 1.5, 'Rebirth',
+    blessing('phoenix_blessing', 'Phoenix Blessing', 'fire', 20, 1.5, 'Rebirth',
         { name: 'Phoenix', triggers: [{ on: 'death', effects: [{ op: 'shield', to: 'allAllies', pctMax: '$' }] }] }, 'rare'),
     blessing('sunfire_blessing', 'Sunfire Blessing', 'fire', 22, 1.36, 'Sunfire',
         { name: 'Sunfire', triggers: [{ on: 'attack', effects: [{ op: 'status', to: 'target', id: 'burn', turns: 3, power: '$' }] }] }, 'rare'),

@@ -1994,14 +1994,14 @@ grant execute on function public.giant_look(text, text) to service_role;
 
 -- ---------------------------------------------------------------- market fee 1% (0.47.x)
 -- The Market keeps a fee of every sale (T.trade.fee, js/data/tuning/market.js: 1%): its seller is owed the price less
--- ceil(price x 1%), at least 1 coin (js/game/trade.js feeOf), of each card sold at the Auction House (bought now, or won
+-- floor(price x 1%), so none under 100 coins (js/game/trade.js feeOf), of each card sold at the Auction House (bought now, or won
 -- in an auction) and of each piece sold at the Bazaar to a waiting sell offer. (A seller who sells at once at the
 -- Bazaar is paid by the move itself, which takes the same fee: js/game/ops.js bazaarSell, bazaarOrder.) The three
 -- functions that owe a seller coins are made again below, as above but for the fee. Safe to run again.
 -- (Keep the 1 here the same as T.trade.fee: tests/balance-1224.test.js reads it.)
 create or replace function public.market_fee(p_price bigint) returns bigint
 language sql immutable set search_path = public as $$
-    select case when p_price is null or p_price <= 0 then 0 else greatest(1, ceil(p_price::numeric * 1 / 100))::bigint end;
+    select case when p_price is null or p_price <= 0 then 0 else floor(p_price::numeric * 1 / 100)::bigint end;
 $$;
 revoke all on function public.market_fee(bigint) from public, anon, authenticated;
 grant execute on function public.market_fee(bigint) to service_role;

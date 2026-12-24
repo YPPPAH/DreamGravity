@@ -5,7 +5,7 @@ import { CARDS } from '../js/data/cards.js';
 import { blessingFace, attachmentText } from '../js/game/describe.js';
 
 test('B10 blessings: the shield-on-hit ones and the start/death blasts lower, Phoenix a team shield, kill heals higher', () => {
-    const want = { bubble_blessing: 4, cloud_blessing: 4, quartz_blessing: 6, tsunami_blessing: 18, pyre_blessing: 28, phoenix_blessing: 30, feast_blessing: 30, rain_blessing: 16 };
+    const want = { bubble_blessing: 4, cloud_blessing: 4, quartz_blessing: 6, tsunami_blessing: 18, pyre_blessing: 28, phoenix_blessing: 20, feast_blessing: 30, rain_blessing: 16 };
     for (const [id, p] of Object.entries(want)) assert.equal(CARDS[id].base.power, p, id);
     const fx = CARDS.phoenix_blessing.grant.triggers[0];
     assert.equal(fx.on, 'death');
@@ -13,7 +13,7 @@ test('B10 blessings: the shield-on-hit ones and the start/death blasts lower, Ph
     // the card texts are written from the numbers: they say the new ones by themselves
     const lo = CARDS.phoenix_blessing.stats.power[0];
     assert.equal(blessingFace(CARDS.phoenix_blessing), `On death: ${lo}% team shield`);
-    assert.match(attachmentText(CARDS.phoenix_blessing), /shields all allies for 30 to/);
+    assert.match(attachmentText(CARDS.phoenix_blessing), /shields all allies for 20 to/);
     assert.ok(blessingFace(CARDS.bubble_blessing).includes(`${CARDS.bubble_blessing.stats.power[0]}% shield`));
 });
 
@@ -102,13 +102,13 @@ test('B13 Fury and Hunter\'s Stew, 5 points less each: Fury +20% damage, the Ste
     assert.equal(withDishes(withFury(u), ['hunters_stew']).dmg, 138);
 });
 
-test('B14 the Market fee: 1% of a sale, rounded up, in whole numbers as the database reckons it', async () => {
+test('B14 the Market fee: 1% of a sale, rounded down, in whole numbers as the database reckons it', async () => {
     const { T } = await import('../js/data/tuning.js');
     const { feeOf, afterFee } = await import('../js/game/trade.js');
     assert.equal(T.trade.fee, 0.01);
-    for (const [price, fee] of [[1, 1], [99, 1], [100, 1], [101, 2], [250, 3], [700, 7], [5700, 57], [50_000, 500], [99_999_999, 1_000_000]]) {
+    for (const [price, fee] of [[1, 0], [99, 0], [100, 1], [199, 1], [250, 2], [700, 7], [5700, 57], [50_000, 500], [99_999_999, 999_999]]) {
         assert.equal(feeOf(price), fee, `fee of ${price}`);
-        assert.equal(afterFee(price), price - Math.ceil(price / 100), `${price}: price - ceil(price x 1%)`);
+        assert.equal(afterFee(price), price - Math.floor(price / 100), `${price}: price - floor(price x 1%)`);
     }
     // the SQL keeps the same 1 % (tools/supabase/schema.sql market_fee), and its last word on the three functions that
     // owe a seller coins takes it off
@@ -116,7 +116,7 @@ test('B14 the Market fee: 1% of a sale, rounded up, in whole numbers as the data
     const sql = readFileSync(new URL('../tools/supabase/schema.sql', import.meta.url), 'utf8');
     const block = sql.slice(sql.indexOf('-- ---------------------------------------------------------------- market fee 1%'));
     assert.ok(block.length < sql.length, 'the fee block is there');
-    const pct = Number(/ceil\(p_price::numeric \* (\d+) \/ 100\)/.exec(block)?.[1]);
+    const pct = Number(/floor\(p_price::numeric \* (\d+) \/ 100\)/.exec(block)?.[1]);
     assert.equal(pct / 100, T.trade.fee, 'market_fee takes T.trade.fee');
     const lastDef = (name) => sql.slice(sql.lastIndexOf(`create or replace function public.${name}(`)).split(/\nend \$\$;/)[0];
     assert.match(lastDef('market_buy'), /v\.price - public\.market_fee\(v\.price\)/);
@@ -159,17 +159,17 @@ test('B14 the fee is taken on every path that pays a seller: bought now, an auct
     const [buyNow, auction] = r.body.results.map((x) => x.result.id);
     await send('ben', [{ type: 'tradeBuy', id: buyNow }, { type: 'tradeBid', id: auction, amount: 700 }, { type: 'bazaarBuy', item: 'pebble', qty: 2, most: 250 }]);
     r = await send('ana', [], NOW + 1000);
-    assert.equal(r.body.save.coins, (5700 - 57) + 2 * (250 - 3), 'bought now: 5,700 - 57; two pebbles at 250: 2 x (250 - 3)');
+    assert.equal(r.body.save.coins, (5700 - 57) + 2 * (250 - 2), 'bought now: 5,700 - 57; two pebbles at 250: 2 x (250 - 2)');
     const at = r.body.save.coins;
     // the auction over at 700: 7 kept
     r = await send('ana', [], NOW + 2 * H);
     assert.equal(r.body.save.coins - at, 700 - 7, 'an auction won');
-    // sold at once to a buy order at 101 (2 kept each), and a sell order meeting a buy order at once at 99 (1 kept)
+    // sold at once to a buy order at 101 (1 kept each), and a sell order meeting a buy order at once at 99 (none kept: under 100)
     await send('ben', [{ type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 101, qty: 2 }, { type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 99, qty: 1 }], NOW + 2 * H);
     r = await send('cat', [{ type: 'bazaarSell', item: 'pebble', qty: 2, least: 101 }], NOW + 2 * H);
-    assert.equal(r.body.results[0].result.coins, 2 * 99, 'sold at once: 2 x (101 - 2)');
-    assert.equal(r.body.save.coins, 198);
+    assert.equal(r.body.results[0].result.coins, 2 * 100, 'sold at once: 2 x (101 - 1)');
+    assert.equal(r.body.save.coins, 200);
     r = await send('cat', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 99, qty: 1 }], NOW + 2 * H);
-    assert.equal(r.body.results[0].result.coins, 98, 'a sell order filled at once: 99 - 1');
-    assert.equal(r.body.save.coins, 198 + 98);
+    assert.equal(r.body.results[0].result.coins, 99, 'a sell order filled at once: 99, no fee');
+    assert.equal(r.body.save.coins, 200 + 99);
 });

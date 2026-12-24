@@ -28,11 +28,11 @@ export const isBazaar = (id) => isStack(id);           // (the fish and material
 export const priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M().top;
 /** How many may be bought or sold in one go at the Bazaar. */
 export const qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M().bazaar.most;
-/** What the Market keeps of a sale of `price` (a card, or one piece at the Bazaar): the fee, rounded up (at least 1
- *  coin when there is a fee). Reckoned in whole numbers (fee in ten-thousandths), as the database does (market_fee). */
+/** What the Market keeps of a sale of `price` (a card, or one piece at the Bazaar): the fee, rounded down (none under
+ *  100 coins at 1%: the user, 2026-12-24). Reckoned in whole numbers (fee in ten-thousandths), as the database does (market_fee). */
 export const feeOf = (price) => {
     const k = Math.round(M().fee * 10000);
-    return k > 0 ? Math.max(1, Math.ceil((price * k) / 10000)) : 0;
+    return k > 0 ? Math.floor((price * k) / 10000) : 0;
 };
 /** What reaches the seller of a sale of `price`: the price less the fee. */
 export const afterFee = (price) => price - feeOf(price);
