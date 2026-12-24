@@ -162,12 +162,12 @@ export function ordersScreen(ui) {
                         o.pack ? h('span', { class: 'mtn-order-pack' }, packImg(o.pack, 'mtn-pack-pic'), packName(o.pack)) : null),
                     o.done ? null : h('div', { class: 'mtn-order-go' },
                         button('Deliver', async () => {
-                            const res = await ui.act({ type: 'orderFill', slot: o.slot });
+                            const res = await ui.act({ type: 'orderFill', slot: o.slot, id: o.id });
                             if (!res || res.error) return;
                             // (the Mining XP it paid floats up from its paper's pay, as the player's XP does under the level)
                             requestAnimationFrame(() => mineXpFloat(document.querySelector(`.mtn-order[data-slot="${o.slot}"]`), o.xp));
                         }, { cls: 'btn--go', disabled: !ok }),
-                        button(cost ? ['Replace ', ...coins(cost)] : 'Replace (free today)', () => { ui.act({ type: 'orderReroll', slot: o.slot }); },
+                        button(cost ? ['Replace ', ...coins(cost)] : 'Replace (free today)', () => { ui.act({ type: 'orderReroll', slot: o.slot, id: o.id }); },
                             { disabled: s.coins < cost })));
             }))),
     };

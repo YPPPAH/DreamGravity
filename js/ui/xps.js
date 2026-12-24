@@ -55,7 +55,8 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open, redraw
         level.classList.add('is-open');
         draw();
     });
-    document.addEventListener('click', (e) => { if (!box.hidden && !box.contains(e.target) && !level.contains(e.target)) close(); });
+    // (in the capture: the world's places, gifts and creatures stop their clicks before they reach the page)
+    document.addEventListener('click', (e) => { if (!box.hidden && !box.contains(e.target) && !level.contains(e.target)) close(); }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
     document.addEventListener('dg:menu', (e) => { if (e.detail !== box && !box.hidden) close(); });
 

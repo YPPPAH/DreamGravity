@@ -1906,6 +1906,9 @@ function run(s, op, ctx) {
             // (only the last mines' cells are kept: an older one's finds can no longer be claimed)
             const days = Object.keys(s.mining.got).sort().reverse();
             for (const d of days.slice(T.mining.keepDays)) delete s.mining.got[d];
+            // (the day's orders kept as drawn before this XP: they were drawn at the level the player saw them at, and must
+            // not change when it goes up)
+            if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
             s.mining.xp += xp;
             const now = miningInfo(s.mining.xp);
             return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}), xp, finds, level: now.level, levelUp: now.level > was };
@@ -1915,6 +1918,7 @@ function run(s, op, ctx) {
         case 'smelt': {
             sceneCheck(s, 'mountains');
             const n = op.n ?? 1;
+            if (typeof op.item !== 'string') throw new Error('The smelter makes no such thing.');
             if (!Number.isInteger(n) || n < 1 || n > T.mining.smeltMost) throw new Error('That is not a number to smelt.');
             const price = smeltPrice(op.item, n);
             if (!price) throw new Error('The smelter makes no such thing.');
@@ -1957,6 +1961,7 @@ function run(s, op, ctx) {
             const b = boardOf(s, ctx.dateKey);
             const o = boardOrders(s, ctx.dateKey)[op.slot];
             if (!Number.isInteger(op.slot) || !o) throw new Error('There is no such order.');
+            if (op.id !== undefined && op.id !== o.id) throw new Error('The orders have changed. Look at the board again.');   // (a new day's board)
             if (o.done) throw new Error('That order is filled already.');
             const st = payState(s, { coins: 0, needs: o.needs });
             if (!st.ok) throw new Error(`It takes ${st.needs.filter((x) => x.have < x.need).map((x) => `${x.need - x.have} more ${CARDS[x.id].name}`).join(' and ')}.`);
@@ -1975,6 +1980,7 @@ function run(s, op, ctx) {
             sceneCheck(s, 'mountains');
             const b = boardOf(s, ctx.dateKey);
             if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= b.ids.length) throw new Error('There is no such order.');
+            if (op.id !== undefined && op.id !== b.ids[op.slot]) throw new Error('The orders have changed. Look at the board again.');
             if (b.done[op.slot]) throw new Error('That order is filled already.');
             const cost = rerollCost(s, ctx.dateKey);
             if (s.coins < cost) throw new Error(`You need ${cost - s.coins} more coins.`);
@@ -1985,6 +1991,7 @@ function run(s, op, ctx) {
         // Materials sold to the scrap cart: a quarter of their Market worth each.
         case 'scrapSell': {
             sceneCheck(s, 'mountains');
+            if (typeof op.id !== 'string') throw new Error('The cart takes only materials.');
             const n = op.n ?? 1;
             const each = scrapPrice(op.id);
             if (!each) throw new Error('The cart takes only materials.');

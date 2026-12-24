@@ -118,7 +118,7 @@ const MOVES = {
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
     mineHit: ['hits', 'blast'],
-    minePut: ['kind', 'cells'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot'], orderReroll: ['slot'], scrapSell: ['id', 'n'],
+    minePut: ['kind', 'cells'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot', 'id'], orderReroll: ['slot', 'id'], scrapSell: ['id', 'n'],
     openGeode: ['uid'],
     merchantTrade: ['visit', 'offer', 'cards', 'times'],
     casinoBuy: ['n'],
@@ -663,6 +663,9 @@ async function mineDig(save, user, op, db, now, ctx) {
     const things = new Map(look.things.map(([c, code]) => [c, CODE_THING[code]]));
     let left = hitsAllowed(save.mining, now);                       // (no more than a swing's pace since the last hits)
     let reached = reachedFloor(lay, state);
+    // (the dynamite's rock checked before any hit is written: a refused move must leave the shared rock as it was, or
+    // its hits would stand without the save's pace being charged for them, again and again)
+    if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error('Dynamite goes on rock beside the floor you can reach.');
     const done = [];
     let swings = 0;
     for (const [cell, n] of hits) {
@@ -678,8 +681,10 @@ async function mineDig(save, user, op, db, now, ctx) {
     op.done = done;
     op.swings = swings;
     // dynamite: put on rock that can be hit, it breaks the rock round it at once (outside the swings' pace): all theirs
-    if (blast !== null) {
-        if (!canHit(lay, state, blast, reached)) throw new Error('Dynamite goes on rock beside the floor you can reach.');
+    if (blast !== null && !canHit(lay, state, blast, reached)) {
+        op.blast = null;                                            // (the hits sent with it broke that rock already: no stick used)
+        op.blasted = null;
+    } else if (blast !== null) {
         const blasted = [];
         for (const cell of blastCells(lay, state, blast)) {
             const hp = hpOf(lay.kinds[cell]);

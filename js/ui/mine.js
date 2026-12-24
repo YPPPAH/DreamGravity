@@ -155,10 +155,16 @@ export function createMine({ ui, store, world, lobby }) {
     const putting = { kind: null, cells: [], timer: 0 };      // rails tapped one after another go in one sending
     const pendOf = (kind) => [...pend.values()].filter((w) => w === kind).length;
     const haveOf = (kind) => kitOf(store.save)[kind] - (kind === 'dynamite' ? (blasting ? 1 : 0) : pendOf(kind));
+    // (drawn again only when what it shows changed: it is asked after every answer, and buttons made anew under a press
+    // eat its click)
+    let kitShown = '';
     function drawKit() {
         if (!kitEl) return;
         const have = KIT_KINDS.filter((k) => kitOf(store.save)[k] > 0 || tool === k);
         if (tool && haveOf(tool) <= 0 && !pendOf(tool)) tool = null;
+        const key = JSON.stringify([have.map((k) => [k, haveOf(k)]), tool]);
+        if (key === kitShown && kitEl.childElementCount) return;
+        kitShown = key;
         kitEl.replaceChildren(...[
             ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: KIT_NAMES[k], 'aria-pressed': String(tool === k),
                 onClick: () => { tool = tool === k ? null : k; drawKit(); } },

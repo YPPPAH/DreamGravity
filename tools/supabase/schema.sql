@@ -1594,9 +1594,10 @@ begin
             (select count(*) from public.mine_things t where t.day = c.day)::int
         from public.mine_cells c where c.day < p_oldest group by c.day
         on conflict (day) do nothing;
-        delete from public.mine_things where day < p_oldest;
         delete from public.mine_cells where day < p_oldest;
     end if;
+    -- (a day's supplies go with it, also a day nothing was hit in: as memory-db's)
+    delete from public.mine_things where day < p_oldest;
     insert into public.mine_cells (day, cell, hp) values (p_day, p_cell, p_hp) on conflict (day, cell) do nothing;
     select c.hits, c.hp into h, hp from public.mine_cells c where c.day = p_day and c.cell = p_cell for update;
     u := greatest(0, least(p_n, hp - h));
