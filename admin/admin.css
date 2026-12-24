@@ -25,6 +25,13 @@ h1{font:700 clamp(24px,4vw,34px)/1.05 var(--pixel);color:var(--gold);margin-righ
 .tabs a{flex:none;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 14px;color:var(--soft);font-weight:500;text-decoration:none;border-bottom:4px solid transparent}
 .tabs a:hover{color:var(--plain);background:var(--panel)}
 .tabs a[aria-current]{color:var(--gold);border-color:var(--gold);background:var(--panel)}
+/* the second row: the headings of the open category (admin.js draws them) */
+.subs{background:var(--bg);border-top:2px solid var(--line)}
+.tabs .subs .wrap{gap:6px;padding-block:6px}
+.tabs .subs a{min-height:40px;padding:0 12px;gap:6px;font-size:15px;border:2px solid var(--hi);background:var(--bg2)}
+.tabs .subs a:hover{background:var(--panel)}
+.tabs .subs a[aria-current]{color:var(--line);background:var(--gold);border-color:var(--gold)}
+.tabs .subs a .ic{height:18px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-block:18px 14px}
 .bar p{color:var(--soft);font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
@@ -74,7 +81,6 @@ th[aria-sort=ascending] button::after{rotate:180deg}
 .cols.from .track i{background:var(--c3)}
 @media(max-width:640px){.packs td:first-child{white-space:normal}}
 [hidden]{display:none!important}
-@media(min-width:960px){.tabs a{padding-inline:11px}}
 .dots{position:relative;height:340px;margin:6px 10px 0 52px;border-left:2px solid var(--hi)}
 .dots .zero{border-color:var(--soft)}
 .dots em{position:absolute;top:100%;margin-top:6px;translate:-50% 0;font-style:normal;font-size:13px;color:var(--soft)}
@@ -188,7 +194,6 @@ dialog h4{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--gold)}dialo
 .apoll .lab{overflow-wrap:anywhere}.apoll .row{grid-template-columns:var(--l) minmax(0,1fr) 76px}.apoll .top1 .track i{background:var(--gold)}.apoll .track{background:rgba(13,15,31,.45)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btn.danger{background:#b73a34;border-color:#e2665f;color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
-@media(min-width:960px){.tabs .wrap{gap:0}.tabs a{padding-inline:8px;gap:6px;font-size:15px}.tabs a .ic{height:18px}}
 /* the clothes (admin/clothes.js): each on a player, drawn in by the game's own drawing */
 .cpic{display:block;width:66px;height:96px}.cpic canvas{width:100%;height:100%;image-rendering:pixelated}.cpic.big{width:88px;height:128px}
 .ccard .cpic{margin-bottom:2px}.ccard.nobody .cpic{filter:grayscale(1) opacity(.45)}.pip.worn::before{background:var(--a)}
