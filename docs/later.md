@@ -89,3 +89,12 @@ the good side of every chance (at most +1 at the casino), a Lucky Pack each leve
 - **Other chances left as they were:** expedition loot, fishing, shaking, the Forest's drops, a merchant's mystery
   pack (it gives XP, its pack is drawn as before), the Epic Pack's bonus pack, the blacksmith's furnace.
 - **Luck shown on a pack's odds:** the wiki and the Shop show a pack's written odds, not the player's own shifted ones.
+
+## Ideas the owner put off (2026-12-24, from docs/balance-ideas-2026-12-24.md)
+
+- **Friend duels (idea 8): later.** First the Plaza needs its PvP building: the duels and their weekly board go in
+  there when it is built.
+- **Spring, summer and autumn events (idea 12): built when each season comes**, as the Winter Event was (pick-ups, a
+  currency, a shop and edition cards each).
+- **Limited Exotic creatures (idea 13): not yet.** The game has not got far enough for hard-play-only numbered
+  creatures (#7/25); come back to it when players reach the end of what is there.
