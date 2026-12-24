@@ -37,7 +37,7 @@ const NOTES = {
     altar: ['Star altar', 'A star: one level more for a creature'],
     cauldron: ['Cauldron', 'Spare creatures into Stardust'],
     font: ['Blessing font', 'Upgrade blessings'],
-    event: ['Event Shop', 'Spend the event\'s Candy Canes'],
+    event: ['Event Shop', 'Spend the event\'s Snowflakes'],
     // the Cave and the Forest
     tent: ['Camp', 'Choose your squad'],
     camp: ['Camp', 'Pick the creature that fights with you'],

@@ -195,9 +195,9 @@ function lay(el, [x0, y0], [x1, y1]) {
     }
     el.replaceChildren(...dots);
 }
-/** Whether the player is typing, or a menu or a window is open: the keys are theirs then. */
+/** Whether the player is typing, or a menu, a window or a list over the page is open: the keys are theirs then. */
 const busy = (e) => !!e.target?.closest?.('input, textarea, select, [contenteditable="true"]')
-    || !!document.querySelector('.overlay, .battle-panel') || [...document.querySelectorAll('.placewrap')].some((w) => w.getClientRects().length);
+    || !!document.querySelector('.overlay, .battle-panel, .card-menu, .pmenu, .purse:not([hidden])') || [...document.querySelectorAll('.placewrap')].some((w) => w.getClientRects().length);
 
 /**
  * @param {{ ui, store, world: () => object, water: 'lake'|'river', onFish?: () => void }} o   onFish: fishing started or stopped (the others are told)

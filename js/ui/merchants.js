@@ -48,7 +48,7 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
                 h('b', null, v.name),
                 h('span', null, here ? `is here in ${SCENE_NAMES[v.scene]}!` : `was seen in ${SCENE_NAMES[v.scene]}.`),
                 h('span', { class: 'notice-time' }, reachable(v) ? `${minsLeft(v)} min left` : v.scene === 'river' ? `the River opens at fishing level ${T.fishing.river.mastery}` : `${SCENE_NAMES[v.scene]} opens at level ${unlockLevel(LOCK[v.scene])}`)),
-            !here && reachable(v) ? button('Go', () => { gone(); travel(v.scene); }, { cls: 'btn--go btn--big notice-go' }) : null,
+            !here && reachable(v) ? button('Go', () => { if (travel(v.scene) !== false) gone(); }, { cls: 'btn--go btn--big notice-go' }) : null,
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);
         setTimeout(gone, SHOW_MS);
