@@ -21,8 +21,8 @@ export function packRank(id) {
 }
 
 /** The packs a band can draw (none above the best allowed yet). */
-// (a pack `given` by one thing only, the Lucky Pack by Luck levels, is never a prize)
-const inBand = (from, to) => Object.keys(T.packs).filter((id) => { const r = packRank(id); return !T.packs[id].given && r >= from && r <= to && r <= P().most; });
+// (a pack `given` by one thing only, the Lucky Pack by Luck levels, is never a prize) (js/game/uses.js reads the bands too)
+export const inBand = (from, to) => Object.keys(T.packs).filter((id) => { const r = packRank(id); return !T.packs[id].given && r >= from && r <= to && r <= P().most; });
 
 /**
  * A place's prize: { packs: { id: 1 }, ...its chips or Stardust }.

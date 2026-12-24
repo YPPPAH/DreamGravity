@@ -1,7 +1,8 @@
 // The stats page's gallery of every card (admin/cards.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gallery, infoBox, packChance, sources, tally, SORTS } from '../admin/cards.js';
+import { gallery, infoBox, packChance, tally, SORTS } from '../admin/cards.js';
+import { dropsOf } from '../js/game/uses.js';
 import { pollForm, pollList, pollState } from '../admin/polls.js';
 import { adminLook } from '../server/admin.js';
 import { memoryDb } from '../server/memory-db.js';
@@ -57,8 +58,9 @@ test('a pack\'s chance of a card is what opening packs gives', () => {
 });
 
 test('every card comes from somewhere, or is known not to', () => {
-    const none = CARD_IDS.filter((id) => !sources(id).length);
-    assert.deepEqual(none, [], 'cards with no way to get them');
+    const none = CARD_IDS.filter((id) => !dropsOf(id).length);
+    // (the Jewelled Crown is decoration for now, the user's word: not made, not worn: js/data/tuning/jeweler.js)
+    assert.deepEqual(none, ['jewel_crown'], 'cards with no way to get them');
 });
 
 test('the polls\' parts: what is written and what is read stay text', () => {
