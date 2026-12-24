@@ -34,6 +34,8 @@ from world import wood_pic
 import lamps
 import xmas
 import river_props as rp
+import fisherhut
+import rodbench
 
 W, H = 640, 800
 VIEW = (124, 200)                       # what a screen shows of it at least: the Plaza's scale
@@ -1143,6 +1145,8 @@ def extras():
     face = Img(14, 10)
     face.paste(b, 0, 0)
     out['beaver-face.png'] = face
+    out.update(rodbench.pictures())                    # (the Rod workshop's and the Old fisher's hut's windows)
+    out.update(fisherhut.pictures())
     return out
 
 
