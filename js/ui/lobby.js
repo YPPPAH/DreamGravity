@@ -50,7 +50,7 @@ import { BUILD } from '../data/build.js';
 import { cleanSheet } from '../game/sheet.js';
 import { readPetWord } from '../game/pets.js';
 
-export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight'];      // what can be shown over a head
+export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight', 'wave', 'heart', 'gem'];      // what can be shown over a head (wave, heart: the player menu; gem: a find in the mine)
 export const MAX_PLAYERS = 40;          // more than this are not drawn
 const MAX_N = 1e9;
 const TRACKS = 4;                       // presence records written per TRACK_WINDOW at most (the server closes the channel at more than 5)
@@ -473,11 +473,12 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             onChange();
         },
         get room() { return room; },
-        /** Shows something over this player's head on everybody else's screen. */
+        /** Shows something over this player's head on everybody else's screen. @returns whether it was told (not too soon after the last) */
         say(what) {
-            if (!live() || !MOMENTS.includes(what) || (what !== 'treasure' && now() - saidAt < SAY_GAP)) return;    // (a treasure is always told: it may come right after the shake that found it)
+            if (!live() || !MOMENTS.includes(what) || (what !== 'treasure' && now() - saidAt < SAY_GAP)) return false;    // (a treasure is always told: it may come right after the shake that found it)
             saidAt = now();
             link.send('did', { k: key, w: what });
+            return true;
         },
         /** Tells everybody here of a fight this player has: what to play again (js/ui/forest.js). */
         fight(f) {

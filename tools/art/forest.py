@@ -207,7 +207,7 @@ def tree(kind, snow=False):
 PLACES = (
     #   id     name         sprite    picture's top left            stands at                        faces
     ('camp', 'Camp', 'tent', CAMP, (CAMP[0] + 20, CAMP[1] + 36), 'up'),
-    ('map', 'Campfire', 'campfire', FIRE, (FIRE[0] + 8, FIRE[1] + 26), 'up'),
+    ('map', 'World map', 'campfire', FIRE, (FIRE[0] + 8, FIRE[1] + 26), 'up'),
     ('chest', 'Chest', 'chest', CHEST, (CHEST[0] + 14, CHEST[1] + 35), 'up'),
 )
 STRIPS = {'campfire': (4, 140)}

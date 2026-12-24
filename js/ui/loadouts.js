@@ -42,6 +42,24 @@ const outText = (trip, left) => (returnsAt(trip) - now() > 0 ? `Out · ${left(re
 export const loadoutOfTrip = (s, e) => s.loadouts.findIndex((l) => e.cards.length && e.cards.every((uid) => l.includes(uid)));
 
 /**
+ * 'Send again' after trips came back (the loot sheet): each trip's creatures that are still held, on the same length,
+ * when none of them is in the squad or out again, as many trips as there are free slots. @returns the startExpedition ops
+ */
+export function againOps(s, trips) {
+    const squad = new Set(squadUids(s));
+    const out = new Set(s.expeditions.flatMap((e) => e.cards));
+    let free = T.expedition.slots - s.expeditions.length;
+    const ops = [];
+    for (const e of trips) {
+        const cards = e.cards.filter((uid) => s.cards[uid]);
+        if (free <= 0 || !cards.length || cards.some((uid) => squad.has(uid) || out.has(uid))) continue;
+        ops.push({ type: 'startExpedition', tier: e.tier, cards });
+        free--;
+    }
+    return ops;
+}
+
+/**
  * The loadouts as rows, each with its creatures and its marker.
  * `chosen`: the creatures picked to send (the signpost; null on the Squad tab). `onChoose(can)`: a press on a loadout
  * that can go (the signpost); a loadout is changed only with its own Edit (Fill) button. `left(ms)`: time left as text.
