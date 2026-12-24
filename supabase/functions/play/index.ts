@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b6cd75e434ae5b1684f56e4dfddd44885810395ad9e35baa7d32e630c143e1c1","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"80c5ad896a0a0320a435222748432649ebe93264d2bd4e2062d18b5d726cadd3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -7225,32 +7225,26 @@ var familyDust = (f) => T.book.families[f] || 0;
 var foundOn = (s, id, tab) => (tab ? s.index?.[id]?.[tab] : s.index?.[id]?.n) || 0;
 var whole2 = (s, ids, tab) => ids.length > 0 && ids.every((id) => foundOn(s, id, tab) > 0);
 var paidOf = (s) => Array.isArray(s.book) ? s.book : [];
-function bookDue(s) {
-  const paid = new Set(paidOf(s));
-  const due = [];
-  for (const tab of BOOK_TABS) {
-    for (const rarity of tabRarities(tab)) {
-      const reward = rowReward(tab, rarity);
-      const key = rowKey(tab, rarity);
-      if (reward && !paid.has(key) && whole2(s, rowIds(tab, rarity), tab)) due.push({ key, tab, rarity, packs: { ...reward.packs } });
-    }
-  }
-  for (const f of FAMILY_IDS) {
-    const key = familyKey(f);
-    if (familyDust(f) > 0 && !paid.has(key) && whole2(s, familyIds(f), "")) due.push({ key, family: f, dust: familyDust(f) });
-  }
-  return due;
-}
-function earnBook(s) {
-  if (!s.index || typeof s.index !== "object") return [];
-  const due = bookDue(s);
-  if (!due.length) return due;
-  for (const d of due) {
-    for (const [pack, n] of Object.entries(d.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
-    if (d.dust) s.dust = (s.dust || 0) + d.dust;
-  }
-  s.book = [...paidOf(s), ...due.map((d) => d.key)];
-  return due;
+function claimBook(s, kind, id) {
+  const none = () => new Error("The Index has no such row.");
+  if (typeof id !== "string") throw none();
+  let d, ids;
+  if (kind === "family") {
+    if (!FAMILY_IDS.includes(id) || !(familyDust(id) > 0)) throw none();
+    d = { key: familyKey(id), family: id, dust: familyDust(id) };
+    ids = familyIds(id);
+  } else if (kind === "row") {
+    const [tab, rarity] = id.includes(":") ? id.split(":") : ["", id];
+    if (!BOOK_TABS.includes(tab) || !tabRarities(tab).includes(rarity) || !rowReward(tab, rarity) || rowKey(tab, rarity) !== id) throw none();
+    d = { key: id, tab, rarity, packs: { ...rowReward(tab, rarity).packs } };
+    ids = rowIds(tab, rarity);
+  } else throw none();
+  if (paidOf(s).includes(d.key)) throw new Error("That was claimed already.");
+  if (!whole2(s, ids, d.tab || "")) throw new Error(`Find every creature of the ${d.family ? "family" : "row"} first.`);
+  for (const [pack, n] of Object.entries(d.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+  if (d.dust) s.dust = (s.dust || 0) + d.dust;
+  s.book = [...paidOf(s), d.key];
+  return d;
 }
 
 // js/game/luck.js
@@ -8462,10 +8456,9 @@ function applyOp(save, op, ctx = {}) {
   if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error("That move went wrong.");
   const earned = earnRewards(s);
   const pets2 = earnPets(s);
-  const book2 = earnBook(s);
   earnLuck(save, s, op, result, ctx);
   const track = earnTrack(s);
-  const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {}, ...book2.length ? { book: book2 } : {}, ...track.length ? { track } : {} };
+  const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {}, ...track.length ? { track } : {} };
   return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 var BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
@@ -10422,6 +10415,11 @@ function run2(s, op, ctx) {
       if (--s.items[op.item] <= 0) delete s.items[op.item];
       return out;
     }
+    // a whole row (`kind` 'row', `id` 'common', 'gold:rare') or family page ('family', 'wings') of the Library's
+    // Index, claimed there: its packs or Stardust, once (js/game/book.js; it never pays by itself)
+    case "bookClaim": {
+      return { book: claimBook(s, op.kind, op.id) };
+    }
     // a place opened for the first time: its sparkle goes (js/ui/main.js)
     case "seePlace": {
       if (typeof op.place !== "string" || !PLACE_ID.test(op.place)) throw new Error("No such place.");
@@ -10808,6 +10806,8 @@ var MOVES = {
   dropClaimed: [],
   dropLetters: ["kinds", "upTo"],
   claimLetter: ["at", "kind", "board"],
+  bookClaim: ["kind", "id"],
+  // (a whole row or family page of the Library's Index: js/game/book.js)
   seePlace: ["place"],
   upgrade: ["uid", "charm", "at"],
   smithReroll: ["uid", "charm"],

@@ -29,12 +29,15 @@ const placeIn = (scene, not = []) => Object.keys(SCENES[scene].places).find((id)
 test('waiting marks: each alert counts for the world-map place it is in, a room for the place its door is in', () => {
     const s = grown();
     assert.deepEqual(alertsByScene(s, {}), {}, 'nothing waits');
-    const river = placeIn('river'), museum = placeIn('museum'), cave = placeIn('cave'), outpost = placeIn('outpost');
+    const river = placeIn('river'), museum = placeIn('museum'), cave = placeIn('cave'), outpost = placeIn('outpost', ['cave']);      // (the Cave's door: below)
     const got = alertsByScene(s, { [river]: alert, [museum]: alert, [cave]: alert, [outpost]: alert, [placeIn('lake')]: { plate: { mark: 'fight' } } });
     assert.deepEqual(got.river, [river]);
     assert.deepEqual(got.plaza, [museum], 'the museum is in the Plaza');
     assert.deepEqual(got.outpost.sort(), [cave, outpost].sort(), 'the Cave is in the Outpost');
     assert.equal(got.lake, undefined, 'only the alert mark counts');
+    // a door wearing the mark of what waits in its room (the Library's, for its Index) is one thing waiting, counted inside
+    assert.deepEqual(alertsByScene(s, { library: alert, book: alert }).plaza, ['book']);
+    assert.deepEqual(alertsByScene(s, { cave: alert }).outpost, ['cave'], 'a door with a mark of its own counts');
     // a place the player cannot go to yet counts for nothing
     const young = newSave(5, NOW);
     assert.equal(alertsByScene(young, { [river]: alert }).river, undefined, 'the River opens by fishing level');

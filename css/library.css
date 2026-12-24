@@ -158,3 +158,9 @@
 .book-crest-plate .ico { height: 14px; filter: grayscale(1) brightness(.55); opacity: .7; }
 .book-crest-plate.is-on { background: var(--plate); box-shadow: 0 0 0 2px var(--line), inset 0 -3px 0 rgba(0, 0, 0, .25), inset 0 3px 0 rgba(255, 255, 255, .35); }
 .book-crest-plate.is-on .ico { filter: none; opacity: 1; }
+/* a whole row or family page not claimed yet: its Claim at the row's end, and the alert mark (small, as the places
+   wear it) on its tab and its family's chip */
+.bookrows .fish-row-head .book-claim { margin-left: auto; min-height: 36px; padding: 4px 12px 8px; }
+.book-wait { display: inline-block; flex: none; overflow: hidden; width: 9px; height: 16px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
+.book-wait img { display: block; width: 400%; height: 100%; max-width: none; image-rendering: pixelated; animation: strip-run 600ms steps(4) infinite; }
+@media (prefers-reduced-motion: reduce) { .book-wait img { animation: none; } }

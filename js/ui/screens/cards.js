@@ -14,10 +14,10 @@ import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, m
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
 import { POOLS, TREASURES_OF, TIERS, tierName } from '../../game/forage.js';
-import { BOOK_TABS, tabIds, tabRarities, rowIds, rowKey, rowReward, familyIds, familyKey, familyDust, FAMILY_IDS, foundOn, paidOf } from '../../game/book.js';
+import { BOOK_TABS, tabIds, tabRarities, rowIds, rowKey, rowReward, familyIds, familyKey, familyDust, FAMILY_IDS, foundOn, paidOf, bookDue } from '../../game/book.js';
 import { FAMILIES, FAMILY_OF } from '../../data/families.js';
 import { CREST_PLATES } from '../../game/sheet.js';
-import { packImg, packsText } from './packs.js';
+import { packImg } from './packs.js';
 import { dustIcon } from './magic.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
@@ -76,26 +76,42 @@ const bookView = { m: '', src: 'rock', fam: FAMILY_IDS[0] };     // which cards 
 /**
  * The Library's index: every creature there is, found or not, a row for each rarity, as the fish log has. The tabs
  * show the same creatures as golden and as rainbow cards: found ones in their colours, the others as outlines. A
- * whole row pays once (js/game/book.js), and so does a whole family page (the Families tab).
+ * whole row pays once (js/game/book.js), and so does a whole family page (the Families tab): claimed here, by its
+ * Claim button; a tab or family with one to claim wears the alert mark, as the Library and its lectern do outside.
  */
 export function bookScreen(ui) {
     const s = ui.store.save;
     if (bookView.m !== 'family' && !BOOK_TABS.includes(bookView.m)) bookView.m = '';
     const got = (tab) => tabIds(tab).filter((id) => foundOn(s, id, tab)).length;
     const tabs = [['', 'Normal'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])];
-    const chipN = (id) => (id === 'family' ? `${FAMILY_IDS.filter((f) => paidOf(s).includes(familyKey(f))).length}/${FAMILY_IDS.length}` : `${got(id)}/${tabIds(id).length}`);
+    const whole = FAMILY_IDS.filter((f) => familyIds(f).every((id) => foundOn(s, id, '')));
+    const chipN = (id) => (id === 'family' ? `${whole.length}/${FAMILY_IDS.length}` : `${got(id)}/${tabIds(id).length}`);
+    const due = bookDue(s);
+    const waits = (id) => due.some((d) => (id === 'family' ? d.family : !d.family && d.tab === id));
     return { el: h('section', { class: 'screen cards bookrows' },
         h('div', { class: 'chips index-kinds' }, [...tabs, ['family', 'Families']].map(([id, name]) => h('button', {
             type: 'button', class: `chip chip--kind ${id === bookView.m ? 'is-on' : ''}`.trim(), 'aria-pressed': String(id === bookView.m), data: { mutation: id || 'none' },
             onClick: () => { bookView.m = id; ui.refresh(); },
-        }, name, h('span', { class: 'chip-n' }, chipN(id))))),
-        bookView.m === 'family' ? familyPage(ui) : tabRarities(bookView.m).map((r) => bookRow(ui, bookView.m, r))) };
+        }, waits(id) ? waitMark() : null, name, h('span', { class: 'chip-n' }, chipN(id))))),
+        bookView.m === 'family' ? familyPage(ui, due) : tabRarities(bookView.m).map((r) => bookRow(ui, bookView.m, r, due))) };
 }
 
-/** What a whole row or family page just gave (js/game/book.js earnBook), in a few words. */
-export const bookText = (d) => (d.family
-    ? `${FAMILIES[d.family]?.name || 'Family'} page done: +${num(d.dust)} Stardust`
-    : `Index row done: ${d.tab ? `${T.mutations[d.tab]?.name} ` : ''}${RARITY[d.rarity]?.name}, ${Object.entries(d.packs || {}).map(([p, n]) => packsText(p, n)).join(', ')}`);
+/** The alert mark, small, on a tab or a family's chip with something to claim (as over the places: js/ui/places.js). */
+const waitMark = () => h('span', { class: 'book-wait strip', title: 'To claim' }, pix('assets/icon/mark-alert.png', ''));
+
+/** A whole row or family page claimed (the move bookClaim, js/game/book.js): its packs to the chest, its Stardust
+ * under the top bar's money (js/ui/purse.js). */
+function claimReward(ui, kind, id) {
+    const r = ui.act({ type: 'bookClaim', kind, id });
+    if (!r?.book) return;
+    const packs = Object.values(r.book.packs || {}).reduce((a, n) => a + n, 0);
+    if (packs) ui.toast(`+${packs} pack${packs > 1 ? 's' : ''} (in the chest)`);
+    if (r.book.family) ui.toast(`The ${FAMILIES[r.book.family].name} crest is on your profile`);
+    ui.refresh();
+}
+
+/** A row's or a page's Claim, while it is whole and not claimed yet. */
+const claimButton = (ui, kind, id) => button('Claim', () => claimReward(ui, kind, id), { cls: 'btn--go book-claim' });
 
 /** What a whole row or page gives, as the fish log's sets show it: ticked once given. */
 const bookSet = (packs, dust, done) => h('span', { class: `fish-set ${done ? 'is-done' : ''}`.trim(), title: done ? 'Given: every one was found' : 'For finding every one' },
@@ -112,34 +128,38 @@ function bookCard(ui, id, tab) {
     return el;
 }
 
-/** A tab's row of a rarity: its creatures, and what finding every one gives (js/game/book.js). */
-function bookRow(ui, tab, r) {
+/** A tab's row of a rarity: its creatures, and what finding every one gives (js/game/book.js), with its Claim once whole. */
+function bookRow(ui, tab, r, due) {
     const s = ui.store.save;
     const ids = rowIds(tab, r);
     const set = rowReward(tab, r);
+    const key = rowKey(tab, r);
     return h('div', { class: 'fish-row', data: { rarity: r } },
         h('div', { class: 'fish-row-head' },
             h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[r].colors.tag } }, RARITY[r].name, ` ${ids.filter((id) => foundOn(s, id, tab)).length}/${ids.length}`),
-            set ? bookSet(set.packs, 0, paidOf(s).includes(rowKey(tab, r))) : null),
+            set ? bookSet(set.packs, 0, paidOf(s).includes(key)) : null,
+            due.some((d) => d.key === key) ? claimButton(ui, 'row', key) : null),
         h('div', { class: 'fish-cards' }, ids.map((id) => bookCard(ui, id, tab))));
 }
 
 /** The Families tab: a chip for each family, and its page: its creatures, the commonest first, and its Stardust. */
-function familyPage(ui) {
+function familyPage(ui, due) {
     const s = ui.store.save;
     if (!FAMILY_IDS.includes(bookView.fam)) bookView.fam = FAMILY_IDS[0];
     const f = bookView.fam;
     const ids = familyIds(f).slice().sort((a, b) => RARITY[CARDS[a].rarity].order - RARITY[CARDS[b].rarity].order);
     const have = (x) => familyIds(x).filter((id) => foundOn(s, id, '')).length;
     const done = paidOf(s).includes(familyKey(f));
+    const waits = (x) => due.some((d) => d.family === x);
     const fam = familyText(Object.keys(FAMILY_OF).find((id) => FAMILY_OF[id] === f));
     return h('div', { class: 'book-families' },
-        chips(FAMILY_IDS.map((x) => [x, [icon(`crest-${x}`, '', 'book-crest'), FAMILIES[x].name, h('span', { class: 'chip-n' }, `${have(x)}/${familyIds(x).length}`)]]), f, (x) => { bookView.fam = x; ui.refresh(); }),
+        chips(FAMILY_IDS.map((x) => [x, [waits(x) ? waitMark() : null, icon(`crest-${x}`, '', 'book-crest'), FAMILIES[x].name, h('span', { class: 'chip-n' }, `${have(x)}/${familyIds(x).length}`)]]), f, (x) => { bookView.fam = x; ui.refresh(); }),
         h('div', { class: 'fish-row', data: { family: f } },
             h('div', { class: 'fish-row-head' },
                 h('span', { class: `book-crest-plate ${done ? 'is-on' : ''}`.trim(), style: { '--plate': CREST_PLATES[f] }, title: done ? 'On your profile' : 'Your profile gets it' }, icon(`crest-${f}`, '')),
                 h('span', { class: 'odds-tag fish-row-tag', title: fam ? `Two: ${fam.two} Three: ${fam.three}` : '' }, FAMILIES[f].name, ` ${have(f)}/${ids.length}`),
-                bookSet(null, familyDust(f), done)),
+                bookSet(null, familyDust(f), done),
+                waits(f) ? claimButton(ui, 'family', f) : null),
             h('div', { class: 'fish-cards' }, ids.map((id) => bookCard(ui, id, '')))));
 }
 

@@ -129,6 +129,7 @@ const MOVES = {
     dropClaimed: [],
     dropLetters: ['kinds', 'upTo'],
     claimLetter: ['at', 'kind', 'board'],
+    bookClaim: ['kind', 'id'],          // (a whole row or family page of the Library's Index: js/game/book.js)
     seePlace: ['place'],
     upgrade: ['uid', 'charm', 'at'],
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
