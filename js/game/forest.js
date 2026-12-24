@@ -112,8 +112,9 @@ export function buddyUnit(save, away = []) {
 /** A chance in % ({ pct, perLevel, min }) for a creature `over` levels above the wild one it beat (below it: as even). */
 export const fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.perLevel * Math.max(0, over));
 
-const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && !CARDS[id].wild && CARDS[id].element === element);
-const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild);      // (an event's material comes from its shop only)
+// (the material a win over a creature of an element may give, and those a boss win gives: js/game/uses.js reads them too)
+export const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 'material' && !CARDS[id].wild && CARDS[id].element === element);
+export const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild);      // (an event's material comes from its shop only)
 
 /** The pack chance of a win over a creature of the night: the day's times T.night.life.forest.packPct %. */
 const nightPack = () => { const k = T.night.life.forest.packPct / 100, P = T.forest.pack; return { pct: P.pct * k, perLevel: P.perLevel * k, min: P.min * k }; };

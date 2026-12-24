@@ -26,8 +26,8 @@ const fishBy = (water) => {
 };
 const FISH_OF = Object.fromEntries(WATERS.map((w) => [w, fishBy(w)]));
 const FISH = FISH_OF.lake;
-// (the fish run's own creatures, `run`, are hooked only there)
-const WATER_CREATURES = (() => { const out = {}; for (const id of CARD_IDS) if (CARDS[id].kind === 'creature' && CARDS[id].element === 'water' && !CARDS[id].run) (out[CARDS[id].rarity] ||= []).push(id); return out; })();
+// The water creatures a cast may hook, by rarity (the fish run's own creatures, `run`, are hooked only there; js/game/uses.js reads it too)
+export const WATER_CREATURES = (() => { const out = {}; for (const id of CARD_IDS) if (CARDS[id].kind === 'creature' && CARDS[id].element === 'water' && !CARDS[id].run) (out[CARDS[id].rarity] ||= []).push(id); return out; })();
 /** The fish run's own creatures. */
 export const RUN_CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature' && CARDS[id].run);
 /** The water's own material (Driftwood). */
