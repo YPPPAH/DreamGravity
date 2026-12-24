@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e050e59b0b042b75178e103cf4e0bcf8847802fe02f31df8a55fc94780be22b6","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"b4cebd539aca538ed823e21653727afabc6720bb8510f188a3521e74bc1f8a19","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -5469,7 +5469,7 @@ function keepLetters(list) {
   let drop = Math.max(0, list.length - T.letters.keep);
   return list.filter((l) => drop > 0 && !l.held ? (drop--, false) : true);
 }
-var newDeep = () => ({ week: "", cleared: 0, at: 0, boardWeek: "", won: [], first: false, podium: false });
+var newDeep = () => ({ week: "", cleared: 0, at: 0, best: 0, bestAt: 0, boardWeek: "", won: [], first: false, podium: false });
 var PRIZES_KEPT = 200;
 var CLAIMS_KEPT = 200;
 var SENT_KEPT = 5;
@@ -5873,12 +5873,18 @@ function validate(save) {
       at: Number.isFinite(d.at) && d.at >= 0 ? d.at : 0,
       boardWeek: day(d.boardWeek),
       won: (Array.isArray(d.won) ? d.won : []).filter((k) => day(k)).slice(-PRIZES_KEPT),
+      best: Number.isInteger(d.best) && d.best >= 0 && d.best <= 1e6 ? d.best : 0,
+      bestAt: Number.isFinite(d.bestAt) && d.bestAt >= 0 ? d.bestAt : 0,
       first: d.first === true,
       podium: d.podium === true || d.first === true
     };
     if (!save.deep.week) {
       save.deep.cleared = 0;
       save.deep.at = 0;
+    }
+    if (save.deep.cleared > save.deep.best) {
+      save.deep.best = save.deep.cleared;
+      save.deep.bestAt = save.deep.at;
     }
   }
   {
@@ -6650,7 +6656,8 @@ var deepDust = (n) => deepInfo(n).boss ? D().bossDust : D().dust;
 var deepNow = (save, week) => save.deep?.week === week ? { cleared: save.deep.cleared, at: save.deep.at } : { cleared: 0, at: 0 };
 var deepRow = (save, now) => {
   const w = weekKey(now), d = deepNow(save, w);
-  return d.cleared ? { week: w, stage: d.cleared, at: d.at } : null;
+  const ever = save.deep.best >= d.cleared ? { stage: save.deep.best, at: save.deep.bestAt } : { stage: d.cleared, at: d.at };
+  return d.cleared ? { week: w, stage: d.cleared, at: d.at, ever } : null;
 };
 
 // js/game/prizes.js
@@ -8572,7 +8579,7 @@ function run2(s, op, ctx) {
       } else if (won && b.mode === "deep") {
         pxp = winXp.hand(s.progress.cleared + 1);
         if (b.week === weekKey(ctx.now) && b.stage === deepNow(s, b.week).cleared + 1) {
-          s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now };
+          s.deep = { ...s.deep, week: b.week, cleared: b.stage, at: ctx.now, ...b.stage > s.deep.best ? { best: b.stage, bestAt: ctx.now } : {} };
           out.dust = deepDust(b.stage);
           s.dust += out.dust;
           out.firstClear = true;
@@ -10918,7 +10925,7 @@ function database(admin) {
     },
     // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
     async deepSet(user, e) {
-      must(await admin.from("deep_board").upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+      must(await admin.from("deep_board").upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), ...e.ever?.stage ? { e_stage: e.ever.stage, e_ms: Math.round(e.ever.at) } : {}, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
     },
     async deepTop(user, n, week) {
       return must(await admin.rpc("deep_board_top", { p_user: user, p_n: n, p_week: week }));
