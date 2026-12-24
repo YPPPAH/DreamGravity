@@ -17,7 +17,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf, heldOf } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
-import { feeOf, valueOf, isBazaar, nextBid, endless } from '../../game/trade.js';
+import { feeOf, afterFee, valueOf, isBazaar, nextBid, endless } from '../../game/trade.js';
 import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, QUALITY_NAMES, qualityOn, bookWithout } from '../../game/marketsearch.js';
 import { teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
@@ -278,7 +278,7 @@ function yours(ui, match = () => true, cmp = null) {
         return h('div', { class: 'mk-item' },
             h('div', { class: 'mk-cardwrap' }, cardEl(l.card, { size: 'tile', onClick: now ? () => openListing(ui, now) : null })),
             tag(true, l.auction ? h('span', { class: 'mk-bz-k' }, now?.bid ? `Auction · ${num(now.bids)} bid${now.bids > 1 ? 's' : ''}` : 'Auction · no bid yet') : null,
-                coins(now?.bid || l.price), feeOf(l.price) ? h('span', { class: 'mk-by' }, `you get ${num(l.price - feeOf(l.price))}`) : null,
+                coins(now?.bid || l.price), feeOf(now?.bid || l.price) ? h('span', { class: 'mk-by' }, `you get ${num(afterFee(now?.bid || l.price))}`) : null,
                 qualityBars(l.card),
                 h('span', { class: 'mk-left' }, left(now?.ends || l.ends)),
                 now?.bid ? h('span', { class: 'mk-by' }, 'bid on: it stays up') : button('Take back', () => takeBack(ui, l), { cls: 'mk-btn' })));
@@ -455,7 +455,7 @@ function sell(ui, uids) {
         priceK.textContent = auction ? 'Starting bid' : count > 1 ? 'Price each' : 'Price';
         priceHelp.replaceChildren(cheapest != null && cheapest > 1 ? button('Cheapest -1', () => set(cheapest - 1), { cls: 'mk-quick' }) : button('Value', () => set(worth), { cls: 'mk-quick' }));
         totalK.textContent = auction ? 'At least' : 'You get';
-        const total = (price - feeOf(price)) * count;
+        const total = afterFee(price) * count;
         totalN.value = num(total);
         totalN.textContent = num(total);
         note.textContent = auction ? `The highest bid when its ${hours} hour${hours > 1 ? 's are' : ' is'} up wins it; no bid, it comes back.` : '';
@@ -526,15 +526,16 @@ function openBazaar(ui, item, start = 'buy') {
     const prices = {};                                 // (a price each typed, kept per way while the sheet is open)
     const close = ui.modal(body, { cls: 'sheet--wide', onClose: () => { sheetRedraw = null; } });
     if (!look.data || Date.now() - look.at > ASK_MS) ask(ui);
-    // how much `n` comes to over the book's prices on one side: what it costs (or brings), how many there are, the last price
+    // how much `n` comes to over the book's prices on one side: what it costs (or brings), how many there are, the last
+    // price, and what selling them brings after the Market's fee on each piece (`net`: T.trade.fee)
     const walk = (levels, n) => {
-        let total = 0, got = 0, last = null;
+        let total = 0, got = 0, last = null, net = 0;
         for (const [p, q] of levels) {
             const k = Math.min(q, n - got);
             if (k <= 0) break;
-            total += k * p; got += k; last = p;
+            total += k * p; got += k; last = p; net += k * afterFee(p);
         }
-        return { total, got, last };
+        return { total, got, last, net };
     };
     const draw = () => {
         const s = ui.store.save;
@@ -551,6 +552,8 @@ function openBazaar(ui, item, start = 'buy') {
         const most = Math.min(T.trade.bazaar.most, { buynow: others.sellN, sellnow: Math.min(have.length, others.buyN), buyorder: T.trade.bazaar.most, selloffer: have.length }[mode]);
         qty = Math.max(1, Math.min(qty, Math.max(1, most)));
         const priceOf = () => prices[mode] ?? dflt[mode];
+        const selling = mode === 'sellnow' || mode === 'selloffer';
+        const totalK = h('span', { class: 'mk-field-k' }, 'Total');
         const summary = h('p', { class: 'mk-sum' });           // (only what needs saying: not enough coins, nobody buying, ...)
         const totalN = h('output', { class: 'mk-in mk-total', 'aria-label': 'Total' });
         const goB = button('', () => go(), { cls: 'btn--go' });
@@ -567,7 +570,7 @@ function openBazaar(ui, item, start = 'buy') {
                 label = `Buy ${num(w.got || qty)}`;
             } else if (mode === 'sellnow') {
                 const w = walk(others.buy, qty);
-                total = w.total;
+                total = w.net;
                 can = can && w.got > 0;
                 text = !have.length ? 'You have none of these to sell.' : !others.buyN ? 'Nobody is buying now: put up a sell offer.' : w.got < qty ? `Only ${num(w.got)} wanted at these prices.` : '';
                 label = `Sell ${num(w.got || qty)}`;
@@ -577,12 +580,13 @@ function openBazaar(ui, item, start = 'buy') {
                 text = `${ask0 != null && p >= ask0 ? 'It meets sell offers at once, at their price. ' : ''}${p * qty > s.coins ? 'You have not enough coins.' : ''}`;
                 label = 'Place buy order';
             } else {
-                total = p * qty;
+                total = afterFee(p) * qty;
                 text = !have.length ? 'You have none of these to sell.' : bid0 != null && p <= bid0 ? 'It meets buy orders at once, at their price.' : '';
                 label = 'Place sell offer';
             }
             totalN.value = num(total);
             totalN.textContent = num(total);
+            totalK.textContent = selling ? 'You get' : 'Total';
             summary.textContent = text.trim();
             summary.hidden = !summary.textContent;
             goB.textContent = label;
@@ -640,7 +644,7 @@ function openBazaar(ui, item, start = 'buy') {
                             h('span', null, mode === 'buyorder' && bid0 != null ? button('Top order +1', () => setPrice(bid0 + 1), { cls: 'mk-quick' })
                                 : mode === 'selloffer' && ask0 != null ? button('Cheapest -1', () => setPrice(Math.max(1, ask0 - 1)), { cls: 'mk-quick' }) : null)] : null,
                         // (what it all comes to: costs, holds, or brings)
-                        h('span', { class: 'mk-field-k' }, 'Total'), h('span', { class: 'mk-field is-out' }, icon('coin', 'Coins'), totalN), h('span')),
+                        totalK, h('span', { class: 'mk-field is-out' }, icon('coin', 'Coins'), totalN), h('span')),
                     summary,
                     h('div', { class: 'row' }, goB)),
                 mine.length ? h('div', { class: 'mk-section' }, h('h3', { class: 'mk-h' }, 'Your orders on it'), orderTable(ui, mine, false)) : null),

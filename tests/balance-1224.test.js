@@ -101,3 +101,75 @@ test('B13 Fury and Hunter\'s Stew, 5 points less each: Fury +20% damage, the Ste
     assert.equal(withFury(u).dmg, 120);
     assert.equal(withDishes(withFury(u), ['hunters_stew']).dmg, 138);
 });
+
+test('B14 the Market fee: 1% of a sale, rounded up, in whole numbers as the database reckons it', async () => {
+    const { T } = await import('../js/data/tuning.js');
+    const { feeOf, afterFee } = await import('../js/game/trade.js');
+    assert.equal(T.trade.fee, 0.01);
+    for (const [price, fee] of [[1, 1], [99, 1], [100, 1], [101, 2], [250, 3], [700, 7], [5700, 57], [50_000, 500], [99_999_999, 1_000_000]]) {
+        assert.equal(feeOf(price), fee, `fee of ${price}`);
+        assert.equal(afterFee(price), price - Math.ceil(price / 100), `${price}: price - ceil(price x 1%)`);
+    }
+    // the SQL keeps the same 1 % (tools/supabase/schema.sql market_fee), and its last word on the three functions that
+    // owe a seller coins takes it off
+    const { readFileSync } = await import('node:fs');
+    const sql = readFileSync(new URL('../tools/supabase/schema.sql', import.meta.url), 'utf8');
+    const block = sql.slice(sql.indexOf('-- ---------------------------------------------------------------- market fee 1%'));
+    assert.ok(block.length < sql.length, 'the fee block is there');
+    const pct = Number(/ceil\(p_price::numeric \* (\d+) \/ 100\)/.exec(block)?.[1]);
+    assert.equal(pct / 100, T.trade.fee, 'market_fee takes T.trade.fee');
+    const lastDef = (name) => sql.slice(sql.lastIndexOf(`create or replace function public.${name}(`)).split(/\nend \$\$;/)[0];
+    assert.match(lastDef('market_buy'), /v\.price - public\.market_fee\(v\.price\)/);
+    assert.match(lastDef('market_sweep'), /v\.bid - public\.market_fee\(v\.bid\)/);
+    assert.match(lastDef('market_sweep'), /switches where id = 'market' and off/, 'the switch stays');
+    assert.match(lastDef('bazaar_trade'), /got \* \(o\.price - public\.market_fee\(o\.price\)\)/);
+});
+
+test('B14 the fee is taken on every path that pays a seller: bought now, an auction won, a sell offer filled, sold at once, a sell order filled at once', async () => {
+    const { playerXpFor, unlockLevel } = await import('../js/game/player.js');
+    const { uidOf, isStack, heldOf } = await import('../js/game/cards.js');
+    const { play } = await import('../server/play.js');
+    const { memoryDb, heldCards } = await import('../server/memory-db.js');
+    const NOW = 1_800_000_000_000, H = 3600000;
+    let value = null;
+    const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
+    const send = (user, ops, now = NOW) => play({ user, verified: true, ops, db, now, seed: () => 7 });
+    const give = (user, cards, coins = 0) => {
+        const v = structuredClone(value);
+        const sv = v.saves[user].data;
+        sv.cards ??= heldCards(v, user);
+        sv.player.xp = playerXpFor(unlockLevel('market'));
+        sv.player.paid = unlockLevel('market');
+        sv.coins = coins;
+        for (const [id, n] of cards) {
+            if (isStack(id)) { sv.stacks[id] = heldOf(sv, id) + 1; continue; }
+            const card = { id, n, q: { damage: 50, health: 50 }, xp: 0, at: NOW };
+            sv.cards[uidOf(card)] = card;
+            v.cards.push({ card: id, n, owner: user });
+        }
+        value = v;
+    };
+    for (const u of ['ana', 'ben', 'cat']) await send(u, []);
+    give('ana', [['ember_fox', 9001], ['cinder_moth', 9002], ...Array.from({ length: 6 }, (_, i) => ['pebble', 9500 + i])]);
+    give('ben', [], 100_000);
+    give('cat', Array.from({ length: 4 }, (_, i) => ['pebble', 9600 + i]));
+    // bought now at 5,700: ana gets 5,643
+    let r = await send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price: 5700 }, { type: 'tradeList', uid: 'cinder_moth#9002', price: 300, auction: true, hours: 1 },
+        { type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 250, qty: 2 }]);
+    const [buyNow, auction] = r.body.results.map((x) => x.result.id);
+    await send('ben', [{ type: 'tradeBuy', id: buyNow }, { type: 'tradeBid', id: auction, amount: 700 }, { type: 'bazaarBuy', item: 'pebble', qty: 2, most: 250 }]);
+    r = await send('ana', [], NOW + 1000);
+    assert.equal(r.body.save.coins, (5700 - 57) + 2 * (250 - 3), 'bought now: 5,700 - 57; two pebbles at 250: 2 x (250 - 3)');
+    const at = r.body.save.coins;
+    // the auction over at 700: 7 kept
+    r = await send('ana', [], NOW + 2 * H);
+    assert.equal(r.body.save.coins - at, 700 - 7, 'an auction won');
+    // sold at once to a buy order at 101 (2 kept each), and a sell order meeting a buy order at once at 99 (1 kept)
+    await send('ben', [{ type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 101, qty: 2 }, { type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 99, qty: 1 }], NOW + 2 * H);
+    r = await send('cat', [{ type: 'bazaarSell', item: 'pebble', qty: 2, least: 101 }], NOW + 2 * H);
+    assert.equal(r.body.results[0].result.coins, 2 * 99, 'sold at once: 2 x (101 - 2)');
+    assert.equal(r.body.save.coins, 198);
+    r = await send('cat', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 99, qty: 1 }], NOW + 2 * H);
+    assert.equal(r.body.results[0].result.coins, 98, 'a sell order filled at once: 99 - 1');
+    assert.equal(r.body.save.coins, 198 + 98);
+});

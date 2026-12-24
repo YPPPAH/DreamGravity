@@ -40,7 +40,7 @@ import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
-import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap } from './trade.js';
+import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
@@ -964,7 +964,7 @@ function run(s, op, ctx) {
             if (!op.fills) return { check: true, n: qty };
             const sold = Math.min(qty, op.fills.length);
             takeStack(s, op.item, sold);
-            const coins = op.fills.reduce((a, b) => a + b, 0);
+            const coins = op.fills.reduce((a, b) => a + afterFee(b), 0);     // (the Market's fee off each piece: T.trade.fee)
             s.coins += coins;
             return { sold, coins };
         }
@@ -1004,7 +1004,7 @@ function run(s, op, ctx) {
             const qty = bazaarQty(s, op.item, op.qty);
             if (!op.placed) return { check: true, n: qty };
             takeStack(s, op.item, qty);
-            const coins = op.placed.fills.reduce((a, f) => a + f.price, 0);
+            const coins = op.placed.fills.reduce((a, f) => a + afterFee(f.price), 0);   // (the Market's fee off each piece)
             s.coins += coins;
             return { id: op.placed.id, filled: op.placed.fills.length, left: op.placed.left, coins };
         }

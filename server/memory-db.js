@@ -8,7 +8,7 @@ import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
 import { deepRanks } from '../js/game/deep.js';
 import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
-import { nextBid } from '../js/game/trade.js';
+import { nextBid, afterFee } from '../js/game/trade.js';
 import { packCard, unpackCard } from '../js/game/cardrows.js';
 import { statsOf } from './memory-stats.js';
 import { POLL_SHOWN_MS, pollOpen } from '../js/game/polls.js';
@@ -448,7 +448,7 @@ export function memoryDb(store) {
             if (!l) return null;
             Object.assign(l, { state: 'sold', buyer, soldAt: now });
             own(db, l.card, buyer);
-            owe(db, l.seller, { coins: l.price, what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
+            owe(db, l.seller, { coins: afterFee(l.price), what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });      // (the Market's fee kept: market_fee)
             db.sales.push({ item: l.card.id, price: l.price, at: now, listing: l.id });
             store.set(db);
             return { id: l.id, card: l.card, price: l.price, seller: l.seller };
@@ -526,7 +526,7 @@ export function memoryDb(store) {
                     Object.assign(l, { state: 'won', buyer: l.bidder, soldAt: now });
                     own(db, l.card, l.bidder);
                     owe(db, l.bidder, { cards: [l.card], what: 'won', item: l.card.id, n: l.card.n, coins: 0, paid: l.bid, bidOf: l.id });
-                    owe(db, l.seller, { coins: l.bid, what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
+                    owe(db, l.seller, { coins: afterFee(l.bid), what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
                     db.sales.push({ item: l.card.id, price: l.bid, at: now, listing: l.id });
                 } else {
                     l.state = 'back';
@@ -586,7 +586,7 @@ export function memoryDb(store) {
                     db.sales.push({ item, price: o.price, at: now });
                     o.left--; want--; got++;
                 }
-                if (got) owe(db, o.user, side === 'buy' ? { coins: got * o.price, what: 'bzSold', item, count: got } : { cards: [], what: 'bzBought', item, count: got, coins: 0 });
+                if (got) owe(db, o.user, side === 'buy' ? { coins: got * afterFee(o.price), what: 'bzSold', item, count: got } : { cards: [], what: 'bzBought', item, count: got, coins: 0 });
                 if (!o.left) o.state = 'done';
                 if (!want || (side === 'buy' && left < o.price)) break;
             }
