@@ -404,11 +404,12 @@ async function walk(name) {
     check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | swap:is-shut:LV 10 Post box | advent:is-shut:LV 10 Advent calendar | museum:is-shut:LV 10 Museum | smithy:is-shut:LV 12 Blacksmith | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
-    // the Shop sells the Starter Pack only, ten to a player (the better packs come from playing)
+    // the Shop: the Starter Pack, five a week, the day's deal for a new player (the only pack they may buy); the better
+    // packs shut, each with its level
     await visit('shop');
-    const shut = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => `${el.dataset.pack}:${el.querySelector('.offer-left')?.innerText.trim()}:${el.querySelector('.offer-buy').innerText.trim().toUpperCase()}:${el.querySelector('.offer-buy').disabled}`));
-    check(shut.join(' | ') === 'starter:10/10:150:false', `the Shop should sell the Starter Pack only, ten of them (${shut.join(' | ')})`);
-    check(/not for sale/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "beginner" })')).error || ''), 'and the rules should refuse to sell a better one');
+    const shut = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => `${el.dataset.pack}:${el.querySelector('.offer-buy').innerText.replace(/\s+/g, ' ').trim().toUpperCase()}:${el.querySelector('.offer-buy').disabled}:${el.classList.contains('event-offer--deal')}`));
+    check(shut.join(' | ') === 'starter:150 75 5 LEFT:false:true | beginner:LV 10:true:false | advanced:LV 20:true:false | epic:LV 30:true:false', `the Shop should sell a new player the Starter Pack, at half price, five this week, and show the better ones shut (${shut.join(' | ')})`);
+    check(/from level 10/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "beginner" })')).error || ''), 'and the rules should refuse to sell a better one');
     await shot('shop-shut');
     await leave();
     // the Forge's own address opens nothing either
@@ -849,14 +850,28 @@ async function walk(name) {
     check(await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)') > xpAway0, 'and XP');
     note(`away: coins ${coins0} -> ${coins1}`);
 
-    // ---- the shop: nothing but each pack's picture, its name, and its price on the button
+    // ---- the shop: nothing but each pack's picture, its name, and on the button its price and what is left this week;
+    // the day's deal first, marked, at half price; the packs the level has not opened last, with their levels
     await visit('shop');
     await shot('shop');
-    check(await page.locator('.offer').count() === 1, 'the shop should sell one kind of pack, the Starter Pack');
-    const offers = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => ({ pack: el.dataset.pack, text: el.innerText.replace(/\s+/g, ' ').trim(), off: el.querySelector('.offer-buy').disabled })));
-    // (what is read off the screen is in capitals where the page draws it so)
-    check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase()])) === JSON.stringify([['starter', '10/10 STARTER PACK 150']]), `an offer should be how many are left, a name and a price and nothing else (${JSON.stringify(offers)})`);
-    check((await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase() === '10/10 STARTER PACK 150', `and the shop should say nothing else (${JSON.stringify(await page.locator('.screen.shop').innerText())})`);
+    const offers = await page.evaluate(() => [...document.querySelectorAll('.offer')].map((el) => ({ pack: el.dataset.pack, text: el.innerText.replace(/\s+/g, ' ').trim(), deal: el.classList.contains('event-offer--deal') })));
+    const sold = await page.evaluate(async () => {
+        const { openPacks, shopDeal } = await import('./js/game/shop.js');
+        const { dateKey } = await import('./js/ui/platform.js');
+        return { open: openPacks(window.__dg.store.save), deal: shopDeal(window.__dg.store.save, dateKey()) };
+    });
+    check(sold.open.join() === 'starter,beginner' && sold.open.includes(sold.deal), `level 15 should open the Starter and Beginner Packs at the Shop, one of them the day's deal (${JSON.stringify(sold)})`);
+    {
+        const name = { starter: 'STARTER PACK', beginner: 'BEGINNER PACK', advanced: 'ADVANCED PACK', epic: 'EPIC PACK' };
+        const cell = (p) => (p === 'advanced' ? `${name[p]} LV 20` : p === 'epic' ? `${name[p]} LV 30`
+            : p === 'starter' ? (p === sold.deal ? 'DAILY DEAL −50% STARTER PACK 150 75 5 LEFT' : 'STARTER PACK 150 5 LEFT')
+                : (p === sold.deal ? 'DAILY DEAL −50% BEGINNER PACK 200 100 3 LEFT' : 'BEGINNER PACK 200 3 LEFT'));
+        const order = [sold.deal, ...sold.open.filter((p) => p !== sold.deal), 'advanced', 'epic'];
+        // (what is read off the screen is in capitals where the page draws it so)
+        check(JSON.stringify(offers.map((o) => [o.pack, o.text.toUpperCase(), o.deal])) === JSON.stringify(order.map((p) => [p, cell(p), p === sold.deal])), `an offer should be a name, a price and what is left this week and nothing else, the deal first (${JSON.stringify(offers)})`);
+        const all = (await page.locator('.screen.shop').innerText()).replace(/\s+/g, ' ').trim().toUpperCase();
+        check(/^NEW STOCK IN (\d DAYS|\d+ H|\d+ MIN|LESS)/.test(all) && all.endsWith(order.map(cell).join(' ')), `and the shop should say nothing else but when the new stock comes (${all})`);
+    }
     // a press on the pack's picture shows what is in it
     await page.locator('.offer[data-pack="starter"] .offer-pack').click();
     await page.waitForSelector('.odds');
@@ -869,15 +884,16 @@ async function walk(name) {
     check(await buy.isEnabled(), 'five hours of coins should be enough for a Starter Pack');
     if (await buy.isEnabled()) {
         const packs0 = await dg('__dg.store.save.packs.starter');
+        const price = sold.deal === 'starter' ? 75 : 150;
         await buy.click();
         await shot('shop-bought');
-        { const c2 = await dg('__dg.store.save.coins'); check(c2 === coins1 - 150, `buying a pack should cost its price (${coins1} -> ${c2})`); }
+        { const c2 = await dg('__dg.store.save.coins'); check(c2 === coins1 - price, `buying a pack should cost its price, the day's deal taken off (${coins1} -> ${c2})`); }
         check(await dg('__dg.store.save.packs.starter') === packs0 + 1, 'and add a Starter Pack');
         check(await page.locator('.shop .held-pack').count() === 0 && await page.locator('.shop').getByRole('button', { name: 'Open' }).count() === 0, 'a pack bought should not lie in the shop: it goes to the chest');
-        check((await page.locator('.offer[data-pack="starter"] .offer-left').innerText()).trim() === '9/10', 'and one fewer should be left');
+        check((await page.locator('.offer[data-pack="starter"] .event-left').innerText()).trim() === '4 left', 'and one fewer should be left this week');
         await leave();
     }
-    // ---- the Beginner Pack: not sold; won (given here, as the Cave would), it holds nothing Common
+    // ---- the Beginner Pack: won (given here, as the Cave would), it holds nothing Common
     await visit('shop');
     await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(8 * 3600 * 1000); await __dg.store.sync(); })()');
     await page.waitForSelector('.away');
@@ -1457,7 +1473,7 @@ async function walk(name) {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Farm and expeditions,Level,Luck,Fishing,River,Foraging,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 12 && /Lucky Pack\s*3 cards of any kind ·\s*each Luck level/i.test(packsText) && /Epic Pack[\s\S]*not sold[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Starter Pack[\s\S]*150 · 10 for each player/i.test(packsText) && /Advanced Pack[\s\S]*not sold/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
+    check(await page.locator('.wiki-pack').count() === 12 && /Lucky Pack\s*3 cards of any kind ·\s*each Luck level/i.test(packsText) && /Epic Pack[\s\S]*800 · 1 a week · from level 30[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Starter Pack[\s\S]*150 · 5 a week/i.test(packsText) && /Advanced Pack[\s\S]*400 · 2 a week · from level 20/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
     await shot('wiki-packs');
     for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and expeditions', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 7\s+Forge/i, 'what gives the player XP and what the levels open'], ['Luck', /Pack opened[\s\S]*Casino/i, 'what gives Luck XP'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();

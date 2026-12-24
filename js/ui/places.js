@@ -12,6 +12,7 @@ import { num } from './dom.js';
 import { heldOf } from '../game/cards.js';
 import { now, dateKey } from './platform.js';
 import { shopScreen } from './screens/shop.js';
+import { shopDeal } from '../game/shop.js';
 import { chestScreen } from './screens/chest.js';
 import { bookScreen, forgeBookScreen, materialBookScreen, MATERIAL_IDS } from './screens/cards.js';
 import { forgeScreen } from './screens/forge.js';
@@ -161,6 +162,7 @@ export function worldInfo(save, { verified = true } = {}) {
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
     const info = {
         chest: { status: packs ? (packs === 1 ? '1 pack to open' : `${num(packs)} packs to open`) : `${num(Object.keys(save.cards).length)} cards` },
+        shop: { status: shopDeal(save, dateKey()) ? `Today's deal: ${T.packs[shopDeal(save, dateKey())].name}` : 'Packs' },
         cave: { status: `Stage ${num(next.n)}${next.boss ? ', boss' : ''}${huntOpen(save) ? '. The Daily Hunt is open' : ''}`, plate: { head: 'Stage', text: num(next.n), inside: true } },
         // the signpost: the time until the first expedition is back, then an exclamation mark; nothing while nobody is out
         trips: { status: back ? 'Back!' : soonest ? timeLeft(soonest - now()) : 'Nobody out', plate: back ? { mark: 'alert' } : soonest ? { text: timeLeft(soonest - now()) } : null },

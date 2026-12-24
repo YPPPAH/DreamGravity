@@ -11,6 +11,7 @@ import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
 import { totalXpFor } from '../js/game/cards.js';
 import { SAVE_VERSION } from '../js/game/save.js';
+import { shopPrice } from '../js/game/shop.js';
 
 const H = 3600 * 1000;
 const NOW = 1_800_000_000_000;
@@ -43,9 +44,9 @@ test('a first request makes a new game, and packs get their numbers from the sha
 
 test('a Beginner Pack is opened on the server; its creatures get numbers, its extra material goes onto a count with none', async () => {
     const w = world();
-    for (const pack of ['beginner', 'advanced']) {
+    for (const [pack, level] of [['beginner', 10], ['advanced', 20]]) {
         const shut = await w.send('ana', [{ type: 'buyPack', pack }]);
-        assert.equal(shut.body.results[0].error, 'That pack is not for sale.', 'it comes from playing');
+        assert.equal(shut.body.results[0].error, `The Shop sells the ${T.packs[pack].name} from level ${level}.`, 'a new player wins it by playing');
     }
     let extras = 0;
     let made = 0;
@@ -172,17 +173,19 @@ test('what the browser sends cannot give a player anything', async () => {
     await w.send('ana', [{ type: 'openPack', pack: 'starter' }]);
     const before = w.data().saves.ana.data;
     // numbers, time and extra fields in a move are dropped
-    const packs = Math.floor(before.coins / T.packs.starter.price);
-    const buy = { type: 'buyPack', pack: 'starter', coins: 99999, serials: [1, 1, 1] };
+    const price = shopPrice(before, 'starter', dateKeyOf(NOW));          // (the day's deal: a new player's only pack)
+    const packs = Math.floor(before.coins / price);
+    assert.ok(packs < T.shop.week.starter, 'the coins run out before the week\'s limit');
+    const buy = { type: 'buyPack', pack: 'starter', coins: 99999, serials: [1, 1, 1], now: NOW + 9 * 86400000 };
     const again = await w.send('ana', [...new Array(packs).fill(buy), buy]);
     assert.match(again.body.results.at(-1).error, /more coins/, 'only as many packs as the coins on the server pay for');
-    assert.equal(again.body.save.coins, before.coins - packs * T.packs.starter.price);
+    assert.equal(again.body.save.coins, before.coins - packs * price);
     // moves that only the server makes for itself are refused
     for (const op of [{ type: 'tick', wall: NOW + 99 * H, visible: true }, { type: 'replace', save: {} }, { type: 'setting', key: 'coins', value: 5 }, null, 'buyPack']) {
         const r = await w.send('ana', [op]);
         assert.match(r.body.results[0].error, /not allowed/);
     }
-    assert.equal(w.data().saves.ana.data.coins, before.coins - packs * T.packs.starter.price);
+    assert.equal(w.data().saves.ana.data.coins, before.coins - packs * price);
     // a pack that is not there uses up no card numbers
     const serials = structuredClone(w.data().serials);
     const none = await w.send('ana', [...new Array(packs + 1).fill({ type: 'openPack', pack: 'starter' })]);
