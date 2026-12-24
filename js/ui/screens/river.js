@@ -13,12 +13,10 @@ import { workingOtter, basketOf, hutWant, hutReward, cookState, dryAt, shedUse, 
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num } from '../dom.js';
-import { workScreen, workSlot } from '../work.js';
 import { heldOf } from '../../game/cards.js';
 import { packImg, packName } from './packs.js';
 import { itemLines } from './event.js';
 import { workScreen, workSlot, workThing } from '../work.js';
-import { heldOf } from '../../game/cards.js';
 
 const R = () => T.fishing.river;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
