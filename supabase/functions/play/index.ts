@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"5abc78f15a8c22dad67a494f771159816b0c4a50d5076d6f329d6767cbb2eda3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ca7558de19691c1c5a1b1818cc5416bf24f007278d63ddc061ada277009d5335","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -765,9 +765,12 @@ var T = {
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
-  // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
+  // comes of it (its stats roll like any card's), `coins` what it costs on top (none: nothing). The cards used up
+  // are the oldest the player has.
   recipes: {
-    totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
+    // (500 coins: a rare equipment that the furnace turns into 1-4 materials worth about 193 each at the Market,
+    // from four junk materials worth 80: about break-even at 2 hits of the heat game, a gain at 3)
+    totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 }, coins: 500 },
     // the winter event's: Candy Canes come from its shop
     stag: { makes: "frost_stag", needs: { candy_cane: 16 } },
     golem: { makes: "ginger_golem", needs: { candy_cane: 8 } },
@@ -7176,11 +7179,11 @@ function cardsToGive(save, offer, chosen = null, times = 1) {
   if (chosen && Object.keys(chosen).some((id) => !(id in out))) return false;
   return out;
 }
-function cardGot(save, offer, k = 0) {
+function cardGot(save, offer, k = 0, seed = save.seed) {
   if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
   if (offer.get.mat) {
     const pool = MATS_OF[offer.get.mat];
-    return pool.length ? pool[makeRng(hashSeed(save.seed, "merchant-mat", (save.counters.merchant || 0) + k)).int(pool.length)] : null;
+    return pool.length ? pool[makeRng(hashSeed(seed, "merchant-mat", (save.counters.merchant || 0) + k)).int(pool.length)] : null;
   }
   return null;
 }
@@ -7544,7 +7547,7 @@ function countsOf(save, op, now) {
     const e = save.expeditions.find((x) => x.no === op.no);
     if (!e) return [];
     const held = e.cards.filter((uid) => save.cards[uid]).map((uid) => save.cards[uid]);
-    return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
+    return lootCounts({ seed: diceSeed(save, op), no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
   }
   if (op.type === "forestFight") {
     const wild2 = wildAt(op.spot, op.gen);
@@ -7596,7 +7599,7 @@ function countsOf(save, op, now) {
   if (op.type === "merchantTrade") {
     const offer = merchantOffer(save, op, now);
     const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
-    return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k)).filter(Boolean).map((id) => countOf(id)) : [];
+    return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k, diceSeed(save, op))).filter(Boolean).map((id) => countOf(id)) : [];
   }
   if (op.type === "openGeode") return heldOf(save, "geode") ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
   return [];
@@ -7918,6 +7921,9 @@ function run2(s, op, ctx) {
         const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id && !c.lock).length;
         if (have < n) throw new Error(`You need ${n === 1 ? "a" : n} ${CARDS[id].name}${isStack(id) ? "" : " (not locked)"} for that.`);
       }
+      const coins = recipe.coins || 0;
+      if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
+      s.coins -= coins;
       for (const [id, n] of Object.entries(recipe.needs)) {
         if (isStack(id)) {
           takeStack(s, id, n);
@@ -7928,7 +7934,7 @@ function run2(s, op, ctx) {
         for (const card of cards) delete s.cards[uidOf(card)];
         used.push({ id, n, uids: cards.map(uidOf) });
       }
-      const rng = makeRng(hashSeed(s.seed, "craft", s.counters.craft || 0));
+      const rng = makeRng(hashSeed(diceSeed(s, op), "craft", s.counters.craft || 0));
       s.counters.craft = (s.counters.craft || 0) + 1;
       const giver = serialGiver(s.serials, op.serials || null);
       const made2 = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
@@ -8754,7 +8760,7 @@ function run2(s, op, ctx) {
       if (ctx.now < returnsAt(e)) throw new Error("That expedition is not back yet.");
       s.expeditions.splice(i, 1);
       const held = e.cards.filter((uid) => s.cards[uid]).map((uid) => s.cards[uid]);
-      const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
+      const loot = expeditionLoot({ seed: diceSeed(s, op), no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
       s.serials = loot.serials;
       return { cards: addCards(s, loot.cards, ctx.now) };
     }
@@ -9187,7 +9193,7 @@ function run2(s, op, ctx) {
       } else {
         const id = shopCard(item);
         if (!id) throw new Error("That cannot be bought.");
-        const rng = makeRng(hashSeed(s.seed, "event-buy", s.counters.buy || 0));
+        const rng = makeRng(hashSeed(diceSeed(s, op), "event-buy", s.counters.buy || 0));
         s.counters.buy = (s.counters.buy || 0) + 1;
         const giver = serialGiver(s.serials, op.serials || null);
         const made2 = mint(id, rng, giver.next(countOf(id)), ctx.now);
@@ -9215,7 +9221,7 @@ function run2(s, op, ctx) {
       } else if (offer.kind === "item") {
         s.items[offer.item] = (s.items[offer.item] || 0) + 1;
       } else {
-        const rng = makeRng(hashSeed(s.seed, "night-buy", s.counters.buy || 0));
+        const rng = makeRng(hashSeed(diceSeed(s, op), "night-buy", s.counters.buy || 0));
         s.counters.buy = (s.counters.buy || 0) + 1;
         const giver = serialGiver(s.serials, op.serials || null);
         const made2 = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
@@ -9259,7 +9265,7 @@ function run2(s, op, ctx) {
       const no = s.counters.merchant || 0;
       const each = Array.from({ length: times }, (_, k) => k);
       const out = { offer: offer.id, times, given: Object.values(given2).reduce((a, n) => a + n, 0), cards: [] };
-      const packs = each.map((k) => get.mystery ? mysteryPack(s.seed, no + k) : get.pack).filter(Boolean);
+      const packs = each.map((k) => get.mystery ? mysteryPack(diceSeed(s, op), no + k) : get.pack).filter(Boolean);
       for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
       if (packs.length) {
         out.pack = packs[0];
@@ -9277,10 +9283,10 @@ function run2(s, op, ctx) {
         s.coins += get.coins * times;
         out.coins = get.coins * times;
       }
-      const ids = each.map((k) => cardGot(s, offer, k)).filter(Boolean);
+      const ids = each.map((k) => cardGot(s, offer, k, diceSeed(s, op))).filter(Boolean);
       if (ids.length) {
         const giver = serialGiver(s.serials, op.serials || null);
-        const made2 = ids.map((id, k) => mint(id, makeRng(hashSeed(s.seed, "merchant-mint", no + k)), giver.next(countOf(id)), ctx.now));
+        const made2 = ids.map((id, k) => mint(id, makeRng(hashSeed(diceSeed(s, op), "merchant-mint", no + k)), giver.next(countOf(id)), ctx.now));
         s.serials = giver.counters;
         out.cards = addCards(s, made2, ctx.now);
       }
@@ -10077,7 +10083,7 @@ var MINTS = [
   "shedTake",
   "dry"
 ];
-var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt"];
+var DICE = ["openPack", "upgrade", "smithReroll", "smithSmelt", "craft", "eventBuy", "nightBuy", "merchantTrade", "claimExpedition"];
 var OTTER_SEEN_MS = 60 * 60 * 1e3;
 var MAX_MOVES = 400;
 var FIND_MS = 24 * 3600 * 1e3;
