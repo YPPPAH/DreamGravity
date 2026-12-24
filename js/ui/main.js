@@ -31,6 +31,7 @@ import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
 import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
 import { createMuseum, isMuseumThing, MUSEUM_ROOMS } from './museum.js';
 import { createPurse } from './purse.js';
+import { createXps } from './xps.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
 import { rodOf } from '../game/fishing.js';
@@ -172,7 +173,9 @@ function start(save, backend) {
     // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
     const levelN = h('span', { class: 'wallet-n' });
     const levelBar = h('span', { class: 'lvl-fill' });
-    const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', onClick: () => showLevel(ui) }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
+    const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl' }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
+    // (a ">" before it opens every XP, as the coins' opens every currency: js/ui/xps.js; the player's own row, the sheet)
+    const xps = createXps({ act: (op) => ui.act(op), level: levelBtn, open: () => showLevel(ui) });
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     // in the Deep: a button straight out of the Cave (to the Outpost, at the Cave's mouth), no walk back up
@@ -629,6 +632,7 @@ function start(save, backend) {
         levelN.textContent = `LV ${lv.level}`;
         levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
         levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
+        xps.refresh({ save: bar, player: lv });
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
@@ -942,9 +946,10 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
+            ...xps.extras,
             purse.main,
             ...purse.extras,
-            gear, purse.box),
+            gear, purse.box, xps.box),
         h('main', { class: 'stage' }, world.el, placeWrap, banners, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
 

@@ -41,9 +41,6 @@
 /* a level up: full, a flash, then from nothing again */
 .mine-xp-bar.is-up::after { animation: mxp-up .9s steps(6, end); }
 @keyframes mxp-up { 0% { width: 100%; background: #fff0d0; } 60% { width: 100%; background: #ffc07a; } 61% { width: 0; } }
-/* Mining XP got: as the player's XP under the top bar's level (js/ui/xpfloat.js) */
-.has-mxp { position: relative; }
-.mxp-float { left: 50%; top: calc(100% + 10px); }
 .mine-hud .mxp-float { top: calc(100% + 14px); }
 .mine-hud-day { color: #b8aec8; }
 

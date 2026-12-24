@@ -62,6 +62,34 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .lvl.is-up { animation: lvl-up .9s steps(6) 1; }
 @keyframes lvl-up { 0%, 60% { background: #5fb4ff; color: var(--line); } }
 @media (prefers-reduced-motion: reduce) { .lvl.is-up { animation: none; } }
+/* every XP: the LV's ">" opens them (js/ui/xps.js), a ticked one shows in the bar with its own star and colour */
+.lvl { display: inline-flex; align-items: center; gap: 4px; }
+.lvl.is-open .purse-arrow { transform: rotate(90deg); }
+.lvl .ico { height: 16px; width: auto; image-rendering: pixelated; }
+.lvl-fill { transition: width .6s steps(12, end); }
+.lvl--fish { color: #c8f5bf; }
+.lvl--fish .lvl-fill { background: #6ad85a; }
+.lvl--fish.is-up { animation-name: lvl-up-fish; }
+@keyframes lvl-up-fish { 0%, 60% { background: #6ad85a; color: var(--line); } }
+.lvl--mine { color: #ffd9b0; }
+.lvl--mine .lvl-fill { background: #f09a4a; }
+.lvl--mine.is-up { animation-name: lvl-up-mine; }
+@keyframes lvl-up-mine { 0%, 60% { background: #f09a4a; color: var(--line); } }
+/* XP got (js/ui/xpfloat.js): a "+N" with its star under what it is about, a row further down for each kept apart */
+.has-mxp { position: relative; }
+.mxp-float { left: 50%; top: calc(100% + 10px + var(--row, 0) * 34px); }
+.xps { right: auto; width: min(340px, calc(100% - 16px)); }
+.xps-row { grid-template-columns: 24px minmax(0, 1fr) 44px; }
+.xps-what { all: unset; display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: 'name lv n' 'bar bar bar'; gap: 2px 8px; align-items: baseline; min-width: 0; padding: 4px 0; }
+.xps-what:not(:disabled) { cursor: pointer; }
+.xps-what:not(:disabled):hover b { text-decoration: underline; }
+.xps-what b { grid-area: name; white-space: nowrap; }
+.xps-lv { grid-area: lv; font-family: var(--pixel); color: var(--gold); }
+.xps-n { grid-area: n; justify-self: end; font-size: 12px; color: #8a84a0; }
+.xps-bar { grid-area: bar; height: 6px; background: #14101e; border: 2px solid #3a3346; }
+.xps-fill { display: block; height: 100%; background: #5fb4ff; }
+.xps-row--fxp .xps-fill { background: #6ad85a; }
+.xps-row--mxp .xps-fill { background: #f09a4a; }
 .wallet, .net { flex: none; }
 /* the money: a ">" before the coins opens every currency (js/ui/purse.js); the ones ticked there show in the bar too */
 .top { position: relative; }
