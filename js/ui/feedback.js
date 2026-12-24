@@ -9,7 +9,8 @@ import { TEST } from './platform.js';
 
 const LOOK_MS = 5 * 60000;
 const FIRST_MS = TEST ? 700 : 6000;          // (the game's own first requests go before it)
-const AGAIN_MS = 15000;                      // the mailbox opened again this soon does not ask again
+const AGAIN_MS = 60000;                      // the mailbox opened again this soon (or this soon after a vote, a delete) does not ask
+                                             // again: the server takes only a few of these a minute (server/play.js mailTooMany)
 
 // the answers this device has told of (a notice under the bell, once) and those seen in the mailbox: '<id>.<replied>'
 const KEY = 'dreamgravity.feedback';
@@ -100,6 +101,7 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
     // ---- the player's messages and the answers
     function take(res) {
         if (!res) return;
+        at = performance.now();               // (any answer brings the whole list: no need to ask again just after)
         list = res.messages || [];
         const k = kept();
         const answered = new Set(list.filter((m) => m.reply).map((m) => String(m.id)));

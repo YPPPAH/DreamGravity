@@ -234,13 +234,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     // (A Bazaar trade is not undone so: the save is locked for this request, and is only not written when the
     // database fails right after the trade. Then the player keeps what they paid with, and gets what they bought.)
     if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: 'Too many moves at once.' } };
+    const mail = { n: 0 };               // (the mailbox's moves in this request: mailTooMany)
     // Only looking at what all players share (the page asks so every half minute or minute, on every map): answered
     // without the save. No lock, no write, no save sent back: { v, results, now }, v the save version this server
     // plays by. (Writing the whole save back for each of these was most of the database's writes, and made it slow.)
     if (ops.length && ops.every((o) => LOOKS.has(o?.type))) {
         const results = [];
         for (const raw of ops) {
-            try { results.push(await look(raw, { user, verified, db, now, dateKey: dateKeyOf(now) })); }
+            try { results.push(await look(raw, { user, verified, db, now, dateKey: dateKeyOf(now), mail })); }
             catch (e) {
                 if (e.constructor !== Error) throw e;
                 results.push({ error: e.message });
@@ -361,7 +362,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             }
             // the shared things (leaderboards, the Market, treasures found, otters, the Forest, gifts): no save changes
             if (LOOKS.has(raw?.type)) {
-                try { results.push(await look(raw, { user, verified, db, now, dateKey: ctx.dateKey })); }
+                try { results.push(await look(raw, { user, verified, db, now, dateKey: ctx.dateKey, mail })); }
                 catch (e) {
                     results.push({ error: refusal(e) });
                     break;
@@ -564,6 +565,33 @@ const SEAT = /^[a-z0-9]{6,24}$/;
 const SEATS_KEPT = 12;                   // (pages taken over from, remembered: more devices than anybody has)
 const ELSEWHERE = 'Your game goes on on another device.';
 
+// ---- the mailbox's moves (polls and messages: read, vote, delete): each costs the database a call and needs no lock, so
+// a page in a loop could send hundreds a minute. A player may make MAIL_MOST reads and MAIL_MOST votes or deletes in any
+// MAIL_MS (the page itself makes about two reads in a minute at most: js/ui/polls.js, js/ui/feedback.js), and
+// MAIL_PER_REQUEST in one request. Counted in this server instance's memory only (no table): each edge instance keeps
+// its own count and forgets it when it stops, which is enough to stop a loop. (Sending a message has its own limit, in SQL.)
+const MAIL_OPS = new Map([['pollLook', 'read'], ['feedbackLook', 'read'], ['pollVote', 'write'], ['pollDrop', 'write'], ['feedbackDrop', 'write']]);
+const MAIL_MOST = 5;
+const MAIL_MS = 60000;
+const MAIL_PER_REQUEST = 3;
+const MAIL_USERS = 5000;                 // (players counted at once at most: the oldest counts are dropped first)
+const TOO_MANY = 'Too many at once. Try again in a minute.';
+const mailTimes = new Map();             // `${user}|read` or `${user}|write` -> the times of that player's last ones
+/** For the tests: every count starts again. */
+export const forgetMail = () => mailTimes.clear();
+/** Whether one more mailbox move of this player is too many now (if not, it is counted). */
+function mailTooMany(user, type, now, mail) {
+    if (++mail.n > MAIL_PER_REQUEST) return true;
+    const k = `${user}|${MAIL_OPS.get(type)}`;
+    const times = (mailTimes.get(k) || []).filter((t) => now - t < MAIL_MS && t <= now);
+    if (times.length >= MAIL_MOST) { mailTimes.set(k, times); return true; }
+    times.push(now);
+    mailTimes.delete(k);                 // (kept newest last, so the oldest is the first to go)
+    mailTimes.set(k, times);
+    if (mailTimes.size > MAIL_USERS) mailTimes.delete(mailTimes.keys().next().value);
+    return false;
+}
+
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'mineLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
@@ -572,7 +600,8 @@ const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
  * to stop there (the Forest, gifts, shaking).
  */
-async function look(raw, { user, verified, db, now, dateKey }) {
+async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) {
+    if (MAIL_OPS.has(raw.type) && mailTooMany(user, raw.type, now, mail)) return { error: TOO_MANY };
     switch (raw.type) {
         case 'boardLook': {                 // (the fishing leaderboard)
             const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));

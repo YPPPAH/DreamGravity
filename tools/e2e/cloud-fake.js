@@ -22,7 +22,9 @@ export function fakeBackend() {
     const verifiedNow = (u) => !!u.email || !!globalThis.DG_LOCAL_VERIFIED;
     const user = () => { const u = read().user; return u ? { id: u.id, email: u.email, guest: !u.email, verified: verifiedNow(u) } : null; };
     const tell = () => { for (const f of listeners) f(user()); };
-    const guest = (state) => ({ ...state, guests: state.guests + 1, user: { id: `guest-${state.guests + 1}`, email: null } });
+    // (each browser's guests have ids of their own, as real accounts do: two players of the walk-through are two accounts,
+    // not two openings of one, which the lobby tells apart, js/ui/lobby.js `o`)
+    const guest = (state) => ({ ...state, guests: state.guests + 1, user: { id: `guest-${state.guests + 1}-${Math.random().toString(36).slice(2, 8)}`, email: null } });
     let seeds = 7000;
     return {
         async start() { if (!read().user) write(guest(read())); },

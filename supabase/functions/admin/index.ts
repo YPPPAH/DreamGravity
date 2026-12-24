@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"00a334aed108d543b8971917ff295946a0b1aee8277f67ceef0e144b2de8d23d","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"96effe88c0dbdb8a5ff798cee6290fb28dab4c2a67a333ab6178a25f5c5e8874","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -822,8 +822,11 @@ var T = {
   // A new stage's pack gets better every `every` stages: the first of `trail` for stages 1 to `every`, the next for
   // the `every` after them, and so on; the last one from there on: five stages of a pack, then five of its mutated one.
   // A boss stage gives one `bossExtra` on top.
-  // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
-  rewards: { pack: "starter", trail: ["starter", "mutated", "beginner", "mutated_beginner", "advanced", "mutated_advanced", "epic", "mutated_epic"], every: 5, stage: 1, boss: 2, bossExtra: "pack_of_packs", daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
+  // `dailyByLevel`: the pack the day's first Daily Hunt win gives (`daily` of them), by the player's level at the win:
+  // [level from, pack], highest first, the first one reached counts. (The levels 10, 20, 30 were Claude's choice,
+  // 2026-12-24; the user asked for "the best pack the player level allows".)
+  // `dailyBonus`: in `pct` wins of a hundred it is that pack's mutated one in its place (the pack whose `of` is it).
+  rewards: { pack: "starter", trail: ["starter", "mutated", "beginner", "mutated_beginner", "advanced", "mutated_advanced", "epic", "mutated_epic"], every: 5, stage: 1, boss: 2, bossExtra: "pack_of_packs", daily: 1, dailyByLevel: [[30, "epic"], [20, "advanced"], [10, "beginner"], [0, "starter"]], dailyBonus: { pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
   // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to
   // `to` ([month, day], both days in), every year. Out of them the season is 'normal'. In winter the

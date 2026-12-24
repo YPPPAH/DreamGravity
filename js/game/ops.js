@@ -1355,9 +1355,12 @@ function run(s, op, ctx) {
             } else if (won && b.mode === 'daily' && !(s.daily.date === b.date && s.daily.done)) {
                 pxp = winXp.daily(s.progress.cleared + 1);
                 s.daily = { date: b.date, done: true };
-                reward = dailyBonus(s.seed, b.date) || dailyReward();     // some days the hunt gives the rarer pack instead
+                reward = 'daily';
             }
             out.player = gainPlayerXp(s, study(s, pxp, ctx.now));
+            // the hunt's pack goes by the player's level once this win's XP is in (the best one it allows);
+            // some days it is that pack's mutated one instead
+            if (reward === 'daily') reward = dailyBonus(s.seed, b.date, playerLevel(s)) || dailyReward(playerLevel(s));
             if (reward && reward.count > 0) {
                 out.pack = reward.pack;
                 out.count = reward.count;

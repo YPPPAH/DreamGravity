@@ -18,6 +18,7 @@ import { expeditionLoot } from '../js/game/expeditions.js';
 import { adventOdds } from '../js/game/advent.js';
 import { mysteryPack } from '../js/game/merchant.js';
 import { marketOffers } from '../js/game/night.js';
+import { dailyPack, mutatedOf } from '../js/game/stages.js';
 import { bottleOf, chestOf, damFind } from '../js/game/river.js';
 import { rollFinds, ROCK_KINDS } from '../js/game/mine.js';
 
@@ -137,7 +138,11 @@ export const SOURCES = [
         roll: ({ base, i, o }) => expeditionLoot({ seed: base, no: i, tier: o.tier, elements: ['fire'], luck: [Number(o.luck)], serials: {}, now: 0 }).cards.map((c) => [cardKey(c.id), 1]) },
     // the Trail, the Daily Hunt, the casino's wheel
     { group: 'Fights and casino', id: 'daily', name: 'The Daily Hunt (the day\'s first win)', per: 'day',
-        exact: () => { const b = T.rewards.dailyBonus; return [{ key: `pack:${b.pack}`, pct: b.pct }, { key: `pack:${T.rewards.pack}`, pct: 100 - b.pct, avg: T.rewards.daily }]; } },
+        opts: { level: T.rewards.dailyByLevel.map(([from]) => [Math.max(1, from), `Player level ${Math.max(1, from)}+`]) },
+        exact: (o = {}) => {
+            const plain = dailyPack(Number(o.level) || 1), b = T.rewards.dailyBonus, mut = b && mutatedOf(plain);
+            return mut ? [{ key: `pack:${mut}`, pct: b.pct }, { key: `pack:${plain}`, pct: 100 - b.pct, avg: T.rewards.daily }] : [{ key: `pack:${plain}`, pct: 100, avg: T.rewards.daily }];
+        } },
     { group: 'Fights and casino', id: 'wheel', name: 'The casino\'s Wheel of Fortune', per: 'spin (times 1)',
         exact: () => {
             const s = T.casino.wheel.slices, rows = {};

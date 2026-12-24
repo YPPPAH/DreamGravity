@@ -27,6 +27,12 @@
 //                 asks the server how it stands now, instead of in a while. With `w` (1): k's party beat it:
 //                 everybody, wherever they are, asks, and its notice goes.
 //
+// The record also says which opening of the game it is, when it has room for it (o: '<account tag>.<when it was opened, base 36>'; the tag is
+// made from the account's id, never the id itself). An older opening of the same account that is away (a phone in a
+// pocket, its page out of sight, never told that the game went on elsewhere) is a ghost: the others leave it out, and
+// that page itself leaves the channel when it sees the newer one. (Only one that is away: a record anyone could copy
+// can hide no more than an AFK character.)
+//
 // In the Forest the presence record also says which creature walks with the player (b: its design).
 // It also says which build of the page the player is on (v): a game that sees a newer one asks its host
 // for it at once (onBuild, js/ui/update.js).
@@ -47,6 +53,7 @@ export const MAX_PLAYERS = 40;          // more than this are not drawn
 const MAX_N = 1e9;
 const TRACKS = 4;                       // presence records written per TRACK_WINDOW at most (the server closes the channel at more than 5)
 const TRACK_WINDOW = 30000;
+const RECORD_KEYS = 10;                 // keys in a presence record at most (the real channel's limit, tools/e2e/serve.mjs counts it)
 const GO_GAP = 250;                     // at least this long between two 'go' messages
 const SAY_GAP = 1500;
 const SNOW_GAP = 1000;                  // a snowball a second at most
@@ -67,6 +74,8 @@ const ANSWER_STEP = 250;                // the next ones this much later each, i
  * is two characters, not two devices pulling at one.)
  */
 export const publicKey = (...parts) => hashSeed('outpost', ...parts).toString(16).padStart(8, '0');
+/** What the openings of one account have in common in their presence records (`o`): made from its id, not the id. */
+export const seatTag = (userId) => publicKey('seat', userId);
 
 const timer = (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };
 
@@ -92,8 +101,10 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(from: string, to: string) => void} [o.onSnow]   another player here threw a snowball (to: a key, or 'me')
  * @param {(build: number) => void} [o.onBuild]   the newest build another player in the channel is on
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
+ * @param {?string} [o.seat]   this account's tag (seatTag): with it, an older opening of the same account that is away is left out
+ * @param {() => number} [o.seatClock]   the clock this opening's time is read from (the server's, as far as the page knows it)
  */
-export function createLobby({ key, me, at, size, open, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onShake = () => {}, onDig = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
+export function createLobby({ key, me, at, size, open, seat = null, seatClock = Date.now, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onShake = () => {}, onDig = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -118,6 +129,14 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
     const asked = new Map();            // profiles asked for: key -> { done(sheet or null), at }
     const sentTo = new Map();           // (when this player's profile was last sent to each who asked)
     const live = () => state === 'on' && link !== null;
+    let seatAt = 0;                     // when this opening of the game first said it was here (seatClock)
+    let ousted = false;                 // a newer opening of this account is here and this one is away: this one stays out
+
+    /** The 'o' of a presence record: { tag, at }, or null. */
+    function seatOf(o) {
+        const m = typeof o === 'string' ? /^([0-9a-f]{8})\.([0-9a-z]{1,11})$/.exec(o) : null;
+        return m ? { tag: m[1], at: parseInt(m[2], 36) } : null;
+    }
 
     // ---- reading what others send: nothing is taken as it comes
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -173,7 +192,11 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         }
         tracks.push(t);
         const { name, look, pet, hat, rod, aura, drink, animal } = me();
-        link.track({ name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), ...(animal ? { p: animal } : {}), v: BUILD });
+        if (seat && !seatAt) seatAt = Math.max(1, Math.floor(seatClock()));
+        const record = { name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), ...(animal ? { p: animal } : {}), v: BUILD };
+        // which opening this is, while the record has room for it (the channel takes RECORD_KEYS keys at most)
+        if (seat && Object.keys(record).length < RECORD_KEYS) record.o = `${seat}.${seatAt.toString(36)}`;
+        link.track(record);
     }
 
     function sendGo() {
@@ -232,6 +255,23 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         if (!records || typeof records !== 'object') return;
         const here = new Set();
         let newest = 0;
+        // each account's newest opening, by its tag (this page's own included)
+        const latest = new Map();
+        const seats = new Map();            // key -> { tag, at }
+        for (const k of Object.keys(records).filter(isKey)) {
+            for (const meta of Array.isArray(records[k]) ? records[k] : []) {
+                const o = meta && typeof meta === 'object' ? seatOf(meta.o) : null;
+                if (!o) continue;
+                seats.set(k, o);
+                if (!(latest.get(o.tag) >= o.at)) latest.set(o.tag, o.at);
+            }
+        }
+        // this opening is away and a newer one of the same account is here: it is the ghost, and goes
+        if (seat && seatAt && away && latest.get(seat) > seatAt) {
+            api.leave();
+            ousted = true;              // (until somebody is at this page again: then it may say so, see setAway)
+            return;
+        }
         for (const k of Object.keys(records).filter((k) => k !== key && isKey(k)).sort().slice(0, MAX_PLAYERS)) {
             // one record per connection; should a key ever have two, the newest counts
             let best = null;
@@ -246,6 +286,10 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             const look = isLook(best.meta.look) ? best.meta.look : PLAIN_LOOK;
             // away since the move this record was written at (0: not away)
             const awayAt = best.meta.z === 1 ? best.pos.n : 0;
+            // an older opening of an account that is open again somewhere else, and away: left out (its page goes too)
+            const o = seats.get(k);
+            const known = players.get(k);
+            if (o && latest.get(o.tag) > o.at && awayAt && !(known && known.n > awayAt)) continue;
             // the place they are in (a game from before there were two says nothing: the outpost)
             const where = typeof best.meta.s === 'string' && /^[a-z]{1,16}$/.test(best.meta.s) ? best.meta.s : HOME;
             // the creature walking with them (only a name of a design: what it is, js/ui/world.js checks)
@@ -349,11 +393,13 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         }
     }
 
-    return {
+    const api = {
         key,
-        /** Enters the outpost's channel. Does nothing when already in it (or on the way), or when there is none. */
+        /** Enters the outpost's channel. Does nothing when already in it (or on the way), or when there is none, or when
+         *  a newer opening of this account took this one's place while nobody is at this one. */
         join() {
-            if (link || opening) return;
+            if (link || opening || (ousted && away)) return;
+            ousted = false;
             state = 'joining';
             why = '';
             gone = false;
@@ -369,6 +415,7 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         },
         /** Leaves it: for the others, this player is gone. */
         leave() {
+            ousted = false;
             stopTimers();
             const was = link;
             link = null;
@@ -401,6 +448,9 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
             on = !!on;
             if (on === away) return;
             away = on;
+            // somebody is at this page again after it left for a newer opening: it is no ghost, it comes back (if the game
+            // did go on elsewhere, the server says so at its next request and the page stops: js/ui/main.js takenOver)
+            if (!on && ousted) { ousted = false; api.join(); return; }
             if (!live()) return;
             if (on) track(); else if (!cancelTrack) cancelTrack = later(track, 1000);
         },
@@ -485,4 +535,5 @@ export function createLobby({ key, me, at, size, open, now = Date.now, onChange 
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */
         get status() { return { state, why, others: [...players.values()].filter((p) => p.room === room).length }; },
     };
+    return api;
 }

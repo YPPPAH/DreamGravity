@@ -41,17 +41,28 @@ export const stagePack = (n) => T.rewards.trail[Math.min(T.rewards.trail.length 
 /** What beating stage n for the first time gives: so many packs, more for a boss, and one other pack (`extra`) on top. */
 export const stageReward = (n) => (stageInfo(n).boss ? { pack: stagePack(n), count: T.rewards.boss, extra: T.rewards.bossExtra } : { pack: stagePack(n), count: T.rewards.stage });
 
-/** What the first Daily Hunt win of a day gives. */
-export const dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
+/** The plain pack the Daily Hunt gives at player level `level`: the best one that level has reached. */
+export function dailyPack(level = 1) {
+    const row = (T.rewards.dailyByLevel || []).find(([from, pack]) => level >= from && T.packs[pack]);
+    return row ? row[1] : T.rewards.pack;
+}
+
+/** What the first Daily Hunt win of a day gives at player level `level`. */
+export const dailyReward = (level = 1) => ({ pack: dailyPack(level), count: T.rewards.daily });
+
+/** The mutated pack of a plain one (the pack whose `of` is it), or null. */
+export const mutatedOf = (pack) => Object.keys(T.packs).find((id) => T.packs[id].of === pack) || null;
 
 /**
- * The pack the day's first Daily Hunt win gives in place of its usual one, or null: some wins only. Which
- * days it comes is fixed by the save's seed and the date, so asking twice gives the same answer.
+ * The pack the day's first Daily Hunt win gives in place of its usual one, or null: some wins only, the
+ * mutated one of the level's pack. Which days it comes is fixed by the save's seed and the date, so asking
+ * twice gives the same answer.
  */
-export function dailyBonus(seed, dateKey) {
+export function dailyBonus(seed, dateKey, level = 1) {
     const bonus = T.rewards.dailyBonus;
-    if (!bonus || !T.packs[bonus.pack]) return null;
-    return makeRng(hashSeed(seed, 'daily-bonus', dateKey)).next() * 100 < bonus.pct ? { pack: bonus.pack, count: 1 } : null;
+    const pack = bonus && mutatedOf(dailyPack(level));
+    if (!pack) return null;
+    return makeRng(hashSeed(seed, 'daily-bonus', dateKey)).next() * 100 < bonus.pct ? { pack, count: 1 } : null;
 }
 
 export const farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);

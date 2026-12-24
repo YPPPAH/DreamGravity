@@ -15,7 +15,7 @@ import { stageInfo } from '../game/stages.js';
 import { profileOf, cleanName } from '../game/profile.js';
 import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
 import { createStore } from './store.js';
-import { createLobby, publicKey } from './lobby.js';
+import { createLobby, publicKey, seatTag } from './lobby.js';
 import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, clockSynced, randomSeed, TEST } from './platform.js';
 import { seasonAt } from '../game/season.js';
 import { OUTPOST } from '../data/outpost.js';
@@ -501,6 +501,8 @@ function start(save, backend) {
     let online = null;                        // (made with the chat, below)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
+        seat: seatTag(backend.user().id),          // (an older opening of this account, left away somewhere, is no second character)
+        seatClock: now,
         me: () => ({ ...profileOf(store.save, now()), pet: forest?.pet || null, rod: lakeFish.on || riverFish.on ? rodOf(store.save).id : null }),
         sheet: () => sheetOf(store.save),          // (what this player's profile shows another who asks)
         at: [world.hero.x, world.hero.y],
