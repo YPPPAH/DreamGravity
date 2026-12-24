@@ -33,9 +33,11 @@ W, H = OW + 2 * SX, 360 + DY + 32      # 680 x 464
 OX = SX + 40                           # the old square's left wall: its houses and things are set from here
 VIEW = (124, 200)                      # what a screen shows of it at least: the scale is the outpost's
 SPAWN = (OX + 160, 300 + DY)
-# The square's things below the top row, spread out over the grown paving: wider by KX round its middle, and
-# taller by KY under the top row's foot (so the old square's foot is the gate, where one comes in).
-KX, KY = 1.2, 1.25
+# The square's things below the top row could be spread out over the grown paving: wider by KX round its middle,
+# and taller by KY under the top row's foot. 0.47.44 spread them (1.2, 1.25) and they filled the whole paving; the
+# owner asked for them back where they stood (2026-12-24), so the lots on both sides and toward the gate stay free
+# for the buildings still to come.
+KX, KY = 1, 1
 
 
 def spread(x, y):
@@ -112,9 +114,9 @@ BENCHES = tuple(moved((OX + x, y), (OX + x + 9, y + 9)) for x, y in ((98, 150), 
 # four street lamps, where their posts meet the ground: beside each bench, on its outer side (two at the top,
 # two at the bottom)
 LAMPS = tuple(spread(OX + x, y + 9) for x in (92, 228) for y in (150, 262))
-# and on the grown paving, the same light all over at night: in the side lots on the same two lines, and a pair
-# at the gate, either side of the way in
-LAMPS += tuple((x, y) for x in (100, W - 100) for y in (LAMPS[0][1], LAMPS[1][1])) + ((MID[0] - 44, PAVE[3] - 8), (MID[0] + 44, PAVE[3] - 8))
+# and on the grown paving, light all over at night: in the side lots on the same two lines, at the paving's outer
+# edge (the lots themselves left free for buildings to come), and a pair at the gate, either side of the way in
+LAMPS += tuple((x, y) for x in (PAVE[0] + 10, PAVE[2] - 10) for y in (LAMPS[0][1], LAMPS[1][1])) + ((MID[0] - 44, PAVE[3] - 8), (MID[0] + 44, PAVE[3] - 8))
 LAMP_FOOT = (8, 43)                     # in its picture (17 x 45: street_lamp)
 # Christmas lights under the eaves in winter (tools/art/xmas.py): x0, x1, y in each house's picture
 XMAS = {'library': [(2, 49, 14)], 'magic': [(2, 39, 43), (38, 54, 63)]}
