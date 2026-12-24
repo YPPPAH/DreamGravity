@@ -3,7 +3,7 @@
 import { FILES } from '../js/data/build.js';
 import { openLink } from './link.js';
 import { people } from './numbers.js';
-import { CATS, playerBox, cardBox } from './parts.js';
+import { CATS, GROUPS, playerBox, cardBox } from './parts.js';
 import { infoBox } from './cards.js';
 import { clothBox, fillPics } from './clothes.js';
 import { pollButtons } from './polls.js';
@@ -51,7 +51,12 @@ function playFair() {
 // ---- drawing
 const PARTS = CATS.flatMap((c) => c[4]);
 const NUMBER = new Map([...PARTS.filter((p) => !p[4]).map((p, i) => [p[0], i + 1]), ...PARTS.filter((p) => p[4]).map((p) => [p[0], p[4]])]);
-const open = () => CATS.find((c) => c[0] === location.hash.slice(1)) || CATS[0];
+const open = () => {
+    const h = location.hash.slice(1), g = !CATS.some((c) => c[0] === h) && GROUPS.find((x) => x[0] === h);
+    return CATS.find((c) => c[0] === (g ? g[3][0] : h)) || CATS[0];
+};
+const groupOf = (id) => GROUPS.find((g) => g[3].includes(id));
+const last = Object.fromEntries(GROUPS.map((g) => [g[0], g[3][0]]));   // a category's link: the heading last opened in it
 const ctx = () => { const { body } = got[ui.days] || Object.values(got)[0]; return { b: body, p: people(body), ui, fair }; };
 const since = (what, b) => (!what ? '' : b.live ? `${what === 1 ? 'Counted' : `${what} counted`} since ${shortDay(b.live)}` : 'Starts when the new game server is live');
 function partBody(part, c) {
@@ -64,10 +69,15 @@ function drawPart(title) {
 function draw() {
     const c = ctx(), [id, , , line, parts, spans] = open();
     const seg = (key, list) => `<div class="seg" role="group">${list.map(([v, n]) => `<button type="button" class="btn" data-set="${key}" data-to="${v}" ${pressed(String(ui[key]) === String(v))}>${n}</button>`).join('')}</div>`;
+    const group = groupOf(id), mid = (w, a) => { const r = a.getBoundingClientRect(), o = w.getBoundingClientRect(); w.scrollLeft += r.left + r.width / 2 - (o.left + o.width / 2); };
+    last[group[0]] = id;
     $$('#tabs a').forEach((a) => {
-        const on = a.hash === `#${id}`;
-        if (on) { a.setAttribute('aria-current', 'page'); const w = $('#tabs'); w.scrollLeft = a.offsetLeft - (w.clientWidth - a.offsetWidth) / 2; } else a.removeAttribute('aria-current');
+        a.hash = `#${last[a.dataset.group]}`;
+        if (a.dataset.group === group[0]) { a.setAttribute('aria-current', 'true'); mid($('#tabs'), a); } else a.removeAttribute('aria-current');
     });
+    const subs = $('#subs');
+    subs.innerHTML = group[3].map((s) => CATS.find((x) => x[0] === s)).map(([s, pic, name]) => `<a href="#${s}"${s === id ? ' aria-current="page"' : ''}>${icon(pic)}${name}</a>`).join('');
+    mid(subs, $('[aria-current]', subs));
     hint(null);
     $('#main').innerHTML = `<p class="for">${line}</p>
     ${spans ? `<div class="bar">${seg('days', [[1, '24 hours'], [7, '7 days'], [30, '30 days'], [0, 'All time']])}</div>` : ''}
@@ -114,7 +124,7 @@ const polls = pollButtons({
 });
 function frame() {
     page.innerHTML = `<header class="top"><div class="wrap"><h1>Game stats</h1><span class="fresh" id="fresh" role="status"></span><button type="button" class="btn" id="refresh">Refresh</button></div></header>
-    <nav class="tabs" aria-label="Headings"><div class="wrap" id="tabs">${CATS.map(([id, pic, name]) => `<a href="#${id}">${icon(pic)}${name}</a>`).join('')}</div></nav><main class="wrap" id="main"></main>`;
+    <div class="tabs"><nav class="cats" aria-label="Categories"><div class="wrap" id="tabs">${GROUPS.map(([g, pic, name, ids]) => `<a href="#${ids[0]}" data-group="${g}">${icon(pic)}${name}</a>`).join('')}</div></nav><nav class="subs" aria-label="Headings"><div class="wrap" id="subs"></div></nav></div><main class="wrap" id="main"></main>`;
 }
 const told = () => { const at = got[ui.days]?.at; if (at) $('#fresh').textContent = `Updated at ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; };
 function sorry(e) {
