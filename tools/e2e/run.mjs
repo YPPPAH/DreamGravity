@@ -84,6 +84,8 @@ async function walk(name) {
     /** Opens a menu by its address, for one whose place is somewhere else than where the player stands. */
     const menu = async (place) => { await leave(); await page.evaluate((id) => window.__dg.ui.go(id), place); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
     const note = (text) => console.log(`  [${name}] ${text}`);
+    /** Picks a Forge recipe under its window (with one recipe listed there is no row to pick from: it is the one shown). */
+    const pickRecipe = async (id) => { const pick = page.locator(`.work-pick:has(.card[data-recipe="${id}"])`); if (await pick.count()) await pick.click(); };
     const toastGone = () => page.waitForSelector('.toast', { state: 'detached', timeout: 8000 });
     // The move a careful player would make now, or null while it is not the player's turn. The walk-through
     // makes it with real clicks; asking the rules for it only keeps a weak first squad from losing stage 1.
@@ -420,18 +422,23 @@ async function walk(name) {
         const { playerXpFor, unlockLevel } = await import('./js/game/player.js');
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
         cloud.db.saves[cloud.user.id].data.player = { xp: playerXpFor(Math.max(15, unlockLevel('forge'))) };
+        // (the totem's four materials found once, none held: a Forge recipe is listed once all it takes has been found)
+        const index = cloud.db.saves[cloud.user.id].data.index;
+        for (const id of ['charcoal', 'driftwood', 'pebble', 'feather']) index[id] = index[id] || { n: 1, first: Date.now(), best: 0 };
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
     await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Post box, Advent calendar, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
-    // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
+    // the Forge makes things: the totem needs a material of each element, found once but none held now (the other recipes
+    // stay hidden until all they take has been found, the winter's until Candy Canes are)
     await visit('forge');
-    await page.locator('.work-pick:has(.card[data-recipe="totem"])').click();
+    await pickRecipe('totem');
     const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.forge-craft .work-in .work-need')].map((el) => `${el.dataset.card}:${el.querySelector('.card-value--note').textContent}:${el.classList.contains('is-ok')}`), off: document.querySelector('.forge-craft .work-go .btn--go').disabled, makes: document.querySelector('.forge-craft .work-out .card-name-text').textContent, fits: document.querySelector('.forge-craft .work-row').scrollWidth <= document.querySelector('.placebody').clientWidth }));
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
-    check(await page.locator('.forge-craft .work-pick').count() === 7 && await page.locator('.forge-craft .forge-pic').count() === 1, 'the Forge should have seven recipes to pick, the totem and the winter\'s six, and its fire in the middle');
+    const listedNow = await page.evaluate(async () => { const { T } = await import('./js/data/tuning.js'); const { recipeListed } = await import('./js/game/ops.js'); return Object.keys(T.recipes).filter((id) => recipeListed(window.__dg.store.save, id, Date.now())); });
+    check(listedNow.includes('totem') && !listedNow.some((id) => ['stag', 'dragon_fang', 'aurora_blessing'].includes(id)) && await page.locator('.forge-craft .work-pick').count() === (listedNow.length > 1 ? listedNow.length : 0) && await page.locator('.forge-craft .forge-pic').count() === 1, `the Forge should list only the recipes whose materials were all found, the totem among them, and its fire in the middle (${listedNow.join()})`);
     const inCards = await page.locator('.forge-craft .work-in .card').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
     check(inCards.length === 4 && inCards.every(([, right], i) => i === inCards.length - 1 || right <= inCards[i + 1][0] + 1), `the four materials should stand side by side, none over another (${JSON.stringify(inCards)})`);
     await shot('forge');
@@ -674,7 +681,8 @@ async function walk(name) {
             const { CARDS } = await import('./js/data/cards.js');
             const defs = Object.values(CARDS);
             return {
-                want: Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind !== 'creature').length,
+                // (what the Forge index holds: no creatures, fish or treasures, and no material found in the world: js/ui/places.js ITEMS)
+                want: Object.keys(window.__dg.store.save.index).filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source).length,
                 cards: [...document.querySelectorAll('.index .card:not(.card--hidden)')].map((el) => {
                     const def = defs.find((d) => d.name === el.querySelector('.card-name-text').textContent);
                     return { name: def.name, kind: def.kind, stats: Object.keys(def.base).length, lines: el.querySelectorAll('.card-body .card-stat').length, text: el.querySelector('.card-body').innerText.replace(/\n/g, ' / ') };
@@ -1015,7 +1023,7 @@ async function walk(name) {
         }, junk);
         await dg('__dg.store.sync()');
         await visit('forge');
-        await page.locator('.work-pick:has(.card[data-recipe="totem"])').click();
+        await pickRecipe('totem');
         check(await page.locator('.forge-craft .work-in .work-need.is-ok').count() === 3 && await page.locator('.forge-craft .work-go .btn--go').isDisabled(), 'with three of the four materials the recipe should still be closed');
         await leave();
         await page.evaluate(() => {
@@ -1028,7 +1036,7 @@ async function walk(name) {
         });
         await dg('__dg.store.sync()');
         await visit('forge');
-        await page.locator('.work-pick:has(.card[data-recipe="totem"])').click();
+        await pickRecipe('totem');
         check(await page.locator('.forge-craft .work-in .work-need.is-ok').count() === 4 && await page.locator('.forge-craft .work-go .btn--go').isEnabled(), 'with all four materials the recipe should be open');
         await shot('forge-ready');
         await page.locator('.forge-craft .work-go .btn--go').click();

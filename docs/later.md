@@ -89,3 +89,16 @@ the good side of every chance (at most +1 at the casino), a Lucky Pack each leve
 - **Other chances left as they were:** expedition loot, fishing, shaking, the Forest's drops, a merchant's mystery
   pack (it gives XP, its pack is drawn as before), the Epic Pack's bonus pack, the blacksmith's furnace.
 - **Luck shown on a pack's odds:** the wiki and the Shop show a pack's written odds, not the player's own shifted ones.
+
+## Forge recipes: what the first step leaves out (2026-12-24)
+
+Balance idea 3 (`docs/balance-ideas-2026-12-24.md`): twelve recipes for Rare equipment and blessings of every element
+from the materials nothing else takes (`js/data/tuning/forge.js`), each listed once all it takes has been found, the
+winter's only while the event is on.
+
+- **Ingots:** none on `bugs` yet. Once `mountain` is merged, a recipe or two could take an ingot (an iron one for a
+  blade, a bronze one for a crown) in place of some of the coins.
+- **Heartwood and Ancient Seed** are still taken by nothing: twelve recipes was the most asked for. They could make
+  Superior items, once there are any, or the next recipes.
+- **Recipes opened by a Forge level** (the owner's idea: an upgrade that opens recipes rather than slots): not built.
+  Recipes open by the materials found only.
