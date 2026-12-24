@@ -10,6 +10,7 @@ import { dateKey, now } from '../platform.js';
 import { designEl, cardEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
+import { mineXpFloat } from '../xpfloat.js';
 
 const M = () => T.mining;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
@@ -153,14 +154,19 @@ export function ordersScreen(ui) {
             h('div', { class: 'mtn-reset' }, 'New orders in ', left),
             h('div', { class: 'mtn-order-list' }, list.map((o) => {
                 const ok = Object.entries(o.needs).every(([id, n]) => heldOf(s, id) >= n);
-                return h('div', { class: `mtn-order ${o.pack ? 'has-pack' : ''} ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim() },
+                return h('div', { class: `mtn-order ${o.pack ? 'has-pack' : ''} ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim(), data: { slot: String(o.slot) } },
                     h('div', { class: 'mtn-order-head' }, h('b', null, o.name), o.done ? h('span', { class: 'mtn-order-done' }, 'Delivered') : null),
                     needsEl(s, o.needs),
                     h('div', { class: 'mtn-order-pay' },
-                        h('span', null, coins(o.coins)), h('span', null, `+${num(o.xp)} Mining XP`),
+                        h('span', null, coins(o.coins)), h('span', null, icon('mxp', 'Mining XP'), ` +${num(o.xp)}`),
                         o.pack ? h('span', { class: 'mtn-order-pack' }, packImg(o.pack, 'mtn-pack-pic'), packName(o.pack)) : null),
                     o.done ? null : h('div', { class: 'mtn-order-go' },
-                        button('Deliver', () => { ui.act({ type: 'orderFill', slot: o.slot }); }, { cls: 'btn--go', disabled: !ok }),
+                        button('Deliver', async () => {
+                            const res = await ui.act({ type: 'orderFill', slot: o.slot });
+                            if (!res || res.error) return;
+                            // (the Mining XP it paid floats up from its paper's pay, as the player's XP does under the level)
+                            requestAnimationFrame(() => mineXpFloat(document.querySelector(`.mtn-order[data-slot="${o.slot}"]`), o.xp));
+                        }, { cls: 'btn--go', disabled: !ok }),
                         button(cost ? ['Replace ', ...coins(cost)] : 'Replace (free today)', () => { ui.act({ type: 'orderReroll', slot: o.slot }); },
                             { disabled: s.coins < cost })));
             }))),

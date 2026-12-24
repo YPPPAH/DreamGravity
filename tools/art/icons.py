@@ -112,6 +112,9 @@ SEVEN = {
     # fishing mastery XP: the XP star in green
     'fxp': (["...o...", "..ogo..", "oogggoo", "ogWggdo", ".oggdo.", "oggoddo", "ooo.ooo"],
             pal(o=O, g='#6ad85a', d='#2f9a3a', W='#e8ffd8')),
+    # Mining XP: the XP star in copper (the ore's colour)
+    'mxp': (["...o...", "..oco..", "ooccc" "oo", "ocWccdo", ".occdo.", "occoddo", "ooo.ooo"],
+            pal(o=O, c='#f09a4a', d='#b85a26', W='#fff0d0')),
     # a perfect card, as shown over a player's head in the outpost: the XP star, but white-hot
     'star': (["...o...", "..oWo..", "ooWWWoo", "oWWWWyo", ".oWWyo.", "oWWoyyo", "ooo.ooo"],
              pal(o=O, W='#ffffff', y='#ffd24a')),
