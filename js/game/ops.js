@@ -34,6 +34,7 @@ import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { starPrice, starsOf, dustOf } from './magic.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel, earnTrack } from './player.js';
+import { SHOP_PACKS, shopOpen, shopLevel, shopLeft, shopPrice, shopAdd } from './shop.js';
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
@@ -691,18 +692,18 @@ function run(s, op, ctx) {
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
         }
+        // A pack bought at the Shop (js/game/shop.js): from its level, up to its limit this week, the day's deal for less.
         case 'buyPack': {
             const pack = T.packs[op.pack];
-            if (!pack || pack.price == null || !T.shop.packs.includes(op.pack)) throw new Error('That pack is not for sale.');
-            if (!isOpen(s, op.pack)) throw new Error(`The ${pack.name} opens at level ${unlockLevel(op.pack)}.`);
-            // (each up to its most, in all: T.shop)
-            const bought = s.counters.bought || {}, most = T.shop.most[op.pack] ?? Infinity;
-            if ((bought[op.pack] || 0) >= most) throw new Error(`The Shop sells ${most} ${pack.name}s to a player, and you have had them all.`);
-            if (s.coins < pack.price) throw new Error(`You need ${pack.price - s.coins} more coins.`);
-            s.coins -= pack.price;
+            if (!pack || !SHOP_PACKS.includes(op.pack)) throw new Error('That pack is not for sale.');
+            if (!shopOpen(s, op.pack)) throw new Error(`The Shop sells the ${pack.name} from level ${shopLevel(op.pack)}.`);
+            if (shopLeft(s, op.pack, ctx.now) <= 0) throw new Error('You have bought all you may of that this week.');
+            const price = shopPrice(s, op.pack, ctx.dateKey);
+            if (s.coins < price) throw new Error(`You need ${price - s.coins} more coins.`);
+            s.coins -= price;
             s.packs[op.pack] = (s.packs[op.pack] || 0) + 1;
-            s.counters.bought = { ...bought, [op.pack]: (bought[op.pack] || 0) + 1 };
-            return { pack: op.pack, left: most - s.counters.bought[op.pack] };
+            s.shop = shopAdd(s, op.pack, ctx.now);
+            return { pack: op.pack, price, left: shopLeft(s, op.pack, ctx.now) };
         }
         case 'setSquad': {
             noBattle(s);

@@ -370,12 +370,12 @@ test('attachments add to their creature, half as much again when the element mat
     assert.equal(unitOf(null), null);
 });
 
-test('packs: the Shop sells the Starter Pack only, the rest are won; their size, serial numbers and repeatability', () => {
+test('packs: the Shop sells the four plain ones, so many a week, the rest are won; their size, serial numbers and repeatability', () => {
     assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs', 'lucky']);
-    // (a pack's price is what it is worth to the merchants; the Shop sells only T.shop's, so many to a player)
-    assert.deepEqual([T.shop.packs, T.shop.most], [['starter'], { starter: 10 }]);
+    // (a pack's price is what it is worth to the merchants; the Shop sells only T.shop's, so many a week to a player, from a level of its own)
+    assert.deepEqual([T.shop.packs, T.shop.week, T.shop.from], [['starter', 'beginner', 'advanced', 'epic'], { starter: 5, beginner: 3, advanced: 2, epic: 1 }, { beginner: 10, advanced: 20, epic: 30 }]);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
-    assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner, T.player.unlocks.advanced], [undefined, undefined, undefined], 'no pack waits for a level');
+    assert.deepEqual([T.player.unlocks.starter, T.player.unlocks.beginner, T.player.unlocks.advanced], [undefined, undefined, undefined], 'no pack waits for a level to be opened');
     assert.deepEqual([T.packs.mutated.price, T.packs.mutated_beginner.price, T.packs.mutated_advanced.price], [null, null, null], 'a mutated pack cannot be bought');
     assert.deepEqual([T.packs.starter.name, T.packs.beginner.name, T.packs.beginner.price], ['Starter Pack', 'Beginner Pack', 200]);
     assert.ok(T.packs.starter.price > 0 && T.packs.starter.price < T.packs.beginner.price, 'the better one is worth more');

@@ -14,7 +14,7 @@ const NOTES = {
     cave: ['Cave', 'Fight for packs'],
     farm: ['Farm', 'Trains your squad, even while away'],
     trips: ['Expeditions', 'Send cards out for loot'],
-    shop: ['Shop', 'Starter Packs'],
+    shop: ['Shop', 'Packs, new stock each week'],
     map: ['World map', 'Other places'],
     mail: ['Mailbox', 'Gifts and news'],
     forge: ['Forge', 'Craft and upgrade equipment'],
