@@ -6,7 +6,7 @@
 //   blast: the rock in it gives way at once). What is put down is the server's, like the hits (server/play.js mineDig),
 //   and goes with the day's mine;
 // - the order board asks each player for three loads a day, paying better than the scrap cart;
-// - the scrap cart buys any material, for a quarter of its Market worth.
+// - the scrap cart buys any material found or smelted (not the jeweler's), for a quarter of its Market worth.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
@@ -148,5 +148,7 @@ export function rerolled(save, day, slot) {
 }
 
 // ------------------------------------------------------------------ the scrap cart
-/** What the scrap cart pays for one of a card design (0: it takes only materials). */
-export const scrapPrice = (id) => (CARDS[id]?.kind === 'material' ? Math.floor((coinsOf({ id, n: 0, q: {}, xp: 0 }) * M().scrapPct) / 100) : 0);
+/** What the scrap cart pays for one of a card design (0: it does not take it). It takes materials found or smelted, never
+ *  the jeweler's (cut gems and jewellery cost far more coins than a quarter of their Market worth). */
+export const scrapPrice = (id) => (CARDS[id]?.kind === 'material' && CARDS[id].source !== 'jeweler'
+    ? Math.floor((coinsOf({ id, n: 0, q: {}, xp: 0 }) * M().scrapPct) / 100) : 0);

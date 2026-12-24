@@ -45,6 +45,8 @@ export function createMine({ ui, store, world, lobby }) {
     let dig = null;                        // { cell, at: [x, y], timer }
     let sendTimer = 0, lookTimer = 0, sending = null;
     const shown = new Set();               // cells whose finds were told already (at the break, before the server answers)
+    const foretold = new Set();            // cells broken here and told at the break, not yet said so by the server
+    let closing = false;                   // (the page is about to load again: what is waiting is sent, nothing asked after)
 
 
     // ---------------------------------------------------------------- the rock, drawn
@@ -189,7 +191,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (!kind || !cells.length) return;
         const d = day;
         let r = null;
-        try { [r] = await store.request([{ type: 'minePut', kind, cells }]); } catch { r = { error: 'The server could not be reached.' }; }
+        try { [r] = await store.request([{ type: 'minePut', kind, cells, day: d }]); } catch { r = { error: 'The server could not be reached.' }; }
         for (const c of cells) pend.delete(c);
         if (d !== day) return;
         if (r?.result) for (const c of r.result.put || []) things.set(c, kind);
@@ -206,7 +208,7 @@ export function createMine({ ui, store, world, lobby }) {
         const d = day;
         sendNo++;
         let r = null;
-        try { [r] = await store.request([{ type: 'mineHit', hits: [], blast: i }]); } catch { r = { error: 'The server could not be reached.' }; }
+        try { [r] = await store.request([{ type: 'mineHit', hits: [], blast: i, day: d }]); } catch { r = { error: 'The server could not be reached.' }; }
         blasting = false;
         if (d === day && r?.result) {
             for (const [c, n] of r.result.done || []) told.set(c, (told.get(c) || 0) + n);
@@ -353,24 +355,26 @@ export function createMine({ ui, store, world, lobby }) {
         if (!waitSw.size && sending !== null) return null;
         const list = [...waitSw].slice(0, 60);
         const moved = list.map(([i]) => [i, waiting.get(i) || 0]);
+        const check = list.map(([i]) => i).filter((i) => foretold.has(i));     // (told at the break: the answer says if it was so)
         for (const [i, n] of moved) { flying.set(i, (flying.get(i) || 0) + n); waiting.delete(i); waitSw.delete(i); }
         const sentDay = day;
         sendNo++;
         sending = (async () => {
             let r = null;
-            try { [r] = await store.request([{ type: 'mineHit', hits: list }]); } catch { r = { error: 'The server could not be reached.' } }
+            try { [r] = await store.request([{ type: 'mineHit', hits: list, day: sentDay }]); } catch { r = { error: 'The server could not be reached.' } }
             for (const [i, n] of moved) { const left = (flying.get(i) || 0) - n; if (left > 0) flying.set(i, left); else flying.delete(i); }
             if (sentDay !== day) return;
             if (r?.result) {
                 for (const [i, n] of r.result.done || []) told.set(i, (told.get(i) || 0) + n);
                 lobby.dig?.(list.map(([i]) => [i, told.get(i) || 0]));
+                untell(check, r.result);
                 showFinds(r.result);
             } else if (r?.error) ui.toast(r.error);
         })();
         try { await sending; } finally { sending = null; }
         // (everybody's hits asked for once this sending is answered: a look asked while it was on its way is not used)
-        if (waitSw.size && here) sendTimer = setTimeout(send, 500);
-        else if (sentDay === day) await look();
+        if (waitSw.size && here && !closing) sendTimer = setTimeout(send, 500);
+        else if (sentDay === day && !closing) await look();
         return null;
     }
     /** A cell this player broke: its finds are the save's own (rollFinds with its seed, as the server will give them), so
@@ -379,11 +383,28 @@ export function createMine({ ui, store, world, lobby }) {
         const save = store.save;
         if (!save || shown.has(cell) || save.mining?.got?.[day]?.includes(cell)) return;
         shown.add(cell);
+        foretold.add(cell);
         const r = rollFinds(save.seed, day, cell, lay.kinds[cell]);
         const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs };
         popOut(cell, f);
         tell([f]);
         ui.xpComing?.('mine', T.mining.xp[lay.kinds[cell]] || 0);   // (its Mining XP too: the server counts it with the next hits sent)
+    }
+    /** The cells told at the break that the server says gave this player nothing (another player's hits got there
+     *  first, or the swings were too fast): their XP shown ahead is taken back, and the player is told. */
+    function untell(cells, res) {
+        const got = new Set((res.finds || []).filter((f) => f.day === day).map((f) => f.cell));
+        let xp = 0, n = 0;
+        for (const i of cells) {
+            foretold.delete(i);
+            if (got.has(i)) continue;
+            shown.delete(i);
+            xp += T.mining.xp[lay.kinds[i]] || 0;
+            n++;
+        }
+        if (!n) return;
+        ui.xpBack?.('mine', xp);
+        ui.toast(n > 1 ? 'Somebody broke those rocks first.' : 'Somebody broke that rock first.');
     }
     /** The finds jump out of the broken rock, one picture each, and fly to the character. */
     function popOut(cell, f) {
@@ -449,10 +470,15 @@ export function createMine({ ui, store, world, lobby }) {
         for (const i of shown) if (!floorAt(lay, hits, i)) shown.delete(i);
     }
     function newDay(d) {
-        if (day && d !== day) ui.toast('A new mine has opened: everything is different down here today.');
+        if (day && d !== day) {
+            ui.toast('A new mine has opened: everything is different down here today.');
+            // (what was dug in the old one and not sent yet goes to the old one: the server takes it for a little while)
+            if (waitSw.size) store.request([{ type: 'mineHit', hits: [...waitSw].slice(0, 60), day }]).catch(() => {});
+            if (putting.cells.length) flushPut();
+        }
         day = d;
         lay = mineLayout(d);
-        told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); things.clear(); pend.clear(); syncThings(); standUp();
+        told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); foretold.clear(); things.clear(); pend.clear(); syncThings(); standUp();
         stopDig();
         draw();
         if (here) world().put?.('out');
@@ -563,6 +589,17 @@ export function createMine({ ui, store, world, lobby }) {
             if (changed) drawSoon();
         },
         stop() { leave(); clearInterval(hudTimer); hudTimer = 0; },
+        /** Sends what is waiting, before the page is loaded again (a new build, a new season): the hits whose finds were
+         *  told already, and the supplies put down. Nothing is asked after. */
+        async flush() {
+            closing = true;
+            stopDig();
+            try {
+                for (let k = 0; k < 4 && (waitSw.size || sending || putting.cells.length); k++) {
+                    await Promise.all([waitSw.size || sending ? send() : null, putting.cells.length ? flushPut() : null]);
+                }
+            } finally { closing = false; }
+        },
         /** For the walk-through: the day's layout, and everybody's hits as drawn. */
         get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool }; },
         /** For the walk-through: a supply in hand (or null). */

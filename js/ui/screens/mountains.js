@@ -174,5 +174,7 @@ export function geodesScreen(ui) {
                 button('Open', go, { cls: 'btn--go btn--big', disabled: !can })));
     }
     draw();
-    return { el };
+    // (it keeps itself up to date: a redraw made while the server answers would copy the find from before it, and be put
+    // over this one once its pictures are in)
+    return { el, inPlace: true, onSync() { if (!busy) draw(); } };
 }

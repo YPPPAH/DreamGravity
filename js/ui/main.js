@@ -13,7 +13,7 @@ import { packImg } from './screens/packs.js';
 import { openCard } from './screens/cards.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf, cleanName } from '../game/profile.js';
-import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
+import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlocksOn } from '../game/player.js';
 import { createStore } from './store.js';
 import { createLobby, publicKey, seatTag } from './lobby.js';
 import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, clockSynced, randomSeed, TEST } from './platform.js';
@@ -427,7 +427,8 @@ function start(save, backend) {
         if (TEST || reseason || stopped || tabLost || !clockSynced() || season === SEASON || shown || cave.fighting || reloadBusy()) return;
         reseason = true;
         try { if (sessionStorage.getItem(RESEASON_KEY) === season) return; sessionStorage.setItem(RESEASON_KEY, season); } catch { return; }
-        store.sync().catch(() => {}).finally(() => location.reload());       // (where the player stood is kept on the way out: pagehide)
+        // (the mine's hits waiting go first: their finds were told already)
+        mine.flush().catch(() => {}).then(() => store.sync()).catch(() => {}).finally(() => location.reload());       // (where the player stood is kept on the way out: pagehide)
     }, 15 * 1000);
     /** Goes to another place: the world is drawn anew, and the others are told where this player now is. */
     function travel(id) {
@@ -591,6 +592,7 @@ function start(save, backend) {
     /** This player's shake finds, when the settings send them to the chat (js/ui/forage.js). */
     ui.chatFound = (cards, more, verb) => chat.found(cards, more, verb);
     ui.xpComing = (k, n) => xps.coming(k, n);           // (XP the page knows is coming: js/ui/mine.js, a rock broken)
+    ui.xpBack = (k, n) => xps.back(k, n);               // (and that will not come after all: somebody broke it first)
     ui.foundTreasure = (card) => chat.news({ name: profileOf(store.save, now()).name, id: card.id, n: card.n, water: CARDS[card.id].source === 'water', mine: true });
     // ---- the event's gifts lying about (js/ui/gifts.js)
     const gifts = createGifts({ ui, world: () => world, lobby, looks });
@@ -976,7 +978,7 @@ function start(save, backend) {
     build = watchBuild({
         busy: reloadBusy,
         behind: () => store.stale,
-        sync: () => store.sync(),
+        sync: async () => { await mine.flush().catch(() => {}); return store.sync(); },     // (the mine's hits waiting go first)
         toast: (text) => ui.toast(text),
         cover: (text) => document.body.append(h('div', { class: 'update-cover', role: 'status' }, h('p', { class: 'boot' }, text))),
         keep: () => keepNow(),
@@ -1019,7 +1021,7 @@ function start(save, backend) {
     function levelled() {
         const now_ = playerLevel(barSave());
         if (now_ > level) {
-            const opened = unlockList().filter((u) => u.level > level && u.level <= now_).map((u) => unlockName(u.id));
+            const opened = unlocksOn().filter((u) => u.level > level && u.level <= now_).map((u) => unlockName(u.id));
             ui.toast(`Level ${now_}!${opened.length ? ` Now open: ${opened.join(', ')}.` : ''}`);
             const box = xps.at('pxp');                // (the player's own box: the first, or its own when shown apart)
             box.classList.remove('is-up');

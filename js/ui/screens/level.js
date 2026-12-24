@@ -1,7 +1,7 @@
 // The player's own level: the sheet the top bar's "LV" opens, and the same facts for the wiki. Every
 // number is read from the rules (js/game/player.js, T.player), for the stage this player is at.
 import { T } from '../../data/tuning.js';
-import { playerLevelInfo, playerLevel, winXp, unlockList } from '../../game/player.js';
+import { playerLevelInfo, playerLevel, winXp, unlocksOn } from '../../game/player.js';
 import { h, icon, num, button } from '../dom.js';
 import { SCENES } from '../scenes.js';
 
@@ -41,7 +41,7 @@ export function levelFacts(save) {
                 row('Daily Hunt', 'once a day', winXp.daily(cleared + 1), 'is-mine'))),
         h('table', { class: 'wiki-table level-table', data: { table: 'opens' } },
             h('thead', null, h('tr', null, h('th', null, 'Level'), h('th', null, 'Opens'))),
-            h('tbody', null, unlockList().map((u) => h('tr', { class: level >= u.level ? 'is-open' : 'is-shut', data: { unlock: u.id } },
+            h('tbody', null, unlocksOn().map((u) => h('tr', { class: level >= u.level ? 'is-open' : 'is-shut', data: { unlock: u.id } },
                 h('td', { class: 'level-at' }, `LV ${u.level}`), h('td', null, unlockName(u.id), level >= u.level ? h('span', { class: 'level-tick', 'aria-label': 'open' }, ' ✓') : null))))),
     ];
 }

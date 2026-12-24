@@ -21,7 +21,7 @@ import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSp
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 import { advanceClock, coinsPerHour } from './idle.js';
 import { expeditionLoot, lootCounts, tierOf, returnsAt, awayUids, luckOf } from './expeditions.js';
-import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
+import { SOLD_PARTS, cleanName, isLook, jewelOf, mayWear, needs, needsSay, profileOf, readLook, writeLook } from './profile.js';
 import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
@@ -2003,6 +2003,7 @@ function run(s, op, ctx) {
             if (!each) throw new Error('The cart takes only materials.');
             if (!Number.isInteger(n) || n < 1 || n > T.mining.scrapMost) throw new Error('That is not a number to sell.');
             if (heldOf(s, op.id) < n) throw new Error(`You have ${heldOf(s, op.id)} ${CARDS[op.id].name}.`);
+            if (jewelOf(s) === op.id) throw new Error('You are wearing that.');
             takeStack(s, op.id, n);
             s.coins += each * n;
             s.mining.scrapped += each * n;

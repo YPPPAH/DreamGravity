@@ -3,7 +3,7 @@
 // prices, the smelter's and the tool shed's recipes (js/game/minework.js, T.mining). It only shows things.
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
-import { COLS, ROWS, SIZE, mineLayout, isRock, cellXY, depthOf, ORE_KINDS, FIND_KINDS } from '../js/game/mine.js';
+import { COLS, ROWS, SIZE, mineLayout, isRock, cellXY, depthOf, ORE_KINDS, FIND_KINDS, dayOfKey } from '../js/game/mine.js';
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo } from '../js/game/mine.js';
 import { art, empty, esc, few, num, packPic, shortDay } from './view.js';
@@ -12,9 +12,11 @@ const pctOf = (n) => `${few(n * 100)}%`;
 const name = (id) => esc(CARDS[id]?.name || id);
 const needsText = (needs) => Object.entries(needs).map(([id, n]) => `<span class="lab">${art(id)}${num(n)} ${name(id)}</span>`).join(' ');
 
+/** The days of the mine dug under this layout (a key of an older MINE_V has other cells: left out, never drawn on this one). */
+export const mineRows = (c) => (c.b.mine || []).filter((row) => dayOfKey(row?.[0]));
 /** A day of the mine (stats_read `mine`: [key, broken 'cell,cell', hits, players, things]) worked out against its layout. */
-function dayOf([key, brokenText, hits, players, things]) {
-    const day = key.slice(0, 10);
+export function dayOf([key, brokenText, hits, players, things]) {
+    const day = dayOfKey(key);
     const lay = mineLayout(day);
     const broken = String(brokenText || '').split(',').filter(Boolean).map(Number).filter((c) => Number.isInteger(c) && c >= 0 && c < SIZE);
     const rock = lay.kinds.filter((k) => isRock(k)).length;
@@ -59,7 +61,7 @@ function sizeSay(days) {
 }
 
 export function mineDaysPart(c) {
-    const days = (c.b.mine || []).map(dayOf);
+    const days = mineRows(c).map(dayOf);
     if (!days.length) return empty('Nobody has dug in the mine yet (or the database keeps no days: run the mine SQL).');
     return `<p>${sizeSay(days)}</p>
     <div class="scroll"><table><thead><tr><th>Day</th><th>Players</th><th>Rocks broken</th><th>Of its rock</th><th>Deepest</th><th>Highest row</th><th>Ore</th><th>Finds</th><th>Hits</th><th>Things put down</th></tr></thead><tbody>${days.map((d) =>
@@ -68,7 +70,7 @@ export function mineDaysPart(c) {
 }
 
 export function mineMapPart(c) {
-    const days = (c.b.mine || []).slice(0, 3).map(dayOf);
+    const days = mineRows(c).slice(0, 3).map(dayOf);
     if (!days.length) return empty('Nothing dug yet.');
     return `<div class="minemaps" style="display:flex;gap:16px;flex-wrap:wrap">${days.map((d) => `<figure style="margin:0">${mapPic(d)}<figcaption>${shortDay(d.day)}: ${num(d.broken.length)} rocks by ${num(d.players)} ${d.players === 1 ? 'player' : 'players'}</figcaption></figure>`).join('')}</div>
     <p class="quiet">Gold: dug. Pale: open from the start (the start cavern at the bottom, the hidden caverns). Coloured: ore and finds. Dark: rock.</p>`;
@@ -95,7 +97,7 @@ export function scrapPart() {
     const ids = Object.keys(CARDS).filter((id) => scrapPrice(id) > 0);
     const by = {};
     for (const id of ids) (by[CARDS[id].rarity] ||= []).push(id);
-    return `<p>The cart buys any material for ${T.mining.scrapPct}% of its Market worth, as many as a player likes.</p>
+    return `<p>The cart buys any material but the jeweler's for ${T.mining.scrapPct}% of its Market worth, as many as a player likes.</p>
     <table><thead><tr><th>Rarity</th><th>Market worth</th><th>The cart pays</th><th>Materials</th></tr></thead><tbody>${Object.entries(by).sort((a, b) => scrapPrice(a[1][0]) - scrapPrice(b[1][0])).map(([r, list]) =>
         `<tr><td>${esc(r[0].toUpperCase() + r.slice(1))}</td><td>${num(T.market.material[r] ?? T.market.material.junk)}</td><td>${num(scrapPrice(list[0]))}</td><td>${num(list.length)}</td></tr>`).join('')}</tbody></table>`;
 }

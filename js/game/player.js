@@ -3,6 +3,7 @@
 // T.player.unlocks says what, and at which level. Like a card's level it is never stored: it is worked
 // out from the XP each time, so the curve can be retuned without touching anybody's save.
 import { T } from '../data/tuning.js';
+import { featureOn } from '../data/features.js';
 
 const need = [0];
 /** Player XP needed to go from level L to L + 1. */
@@ -43,6 +44,8 @@ export const isOpen = (save, what) => playerLevel(save) >= unlockLevel(what);
 
 /** Everything a level opens, the lowest level first: [{ id, level }]. */
 export const unlockList = () => Object.entries(T.player.unlocks).map(([id, level]) => ({ id, level })).sort((a, b) => a.level - b.level);
+/** What a level opens that is open to players now (not switched off while it is built, nor by the owner for a while). */
+export const unlocksOn = () => unlockList().filter((u) => featureOn(u.id));
 
 /**
  * Gives the player XP.

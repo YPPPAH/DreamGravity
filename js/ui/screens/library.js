@@ -375,7 +375,8 @@ function miningTab() {
                 fact('A rock broken: its finds to whoever broke it, and to everyone who gave it', big(`${Math.round(M.share * 100)}%`), 'of its hits'),
                 fact('Dig as long as you like · one swing every', big(`${M.hitMs / 1000} s`)),
                 fact('Hidden caves', big(`${M.caverns[0]}-${M.caverns[1]}`), 'a mine, with chests and crystals'),
-                fact('Finds not taken when the mine closes still come, for', big(`${M.keepDays} days`)))),
+                // (today's mine and the keepDays - 1 before it: server/play.js mineDays)
+                M.keepDays > 1 ? fact('Finds not taken when the mine closes still come, for', big(M.keepDays === 2 ? 'a day' : `${M.keepDays - 1} days`)) : null)),
         part('Ore, by how far in',
             h('ul', { class: 'facts' },
                 ...M.ores.map((band, i) => fact(big(DEPTHS[i] || ''), ores(band))),

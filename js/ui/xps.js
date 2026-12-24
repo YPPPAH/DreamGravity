@@ -140,5 +140,11 @@ export function createXps({ act, level, n: levelN, fill: levelFill, open, redraw
         aheadOff[k] = setTimeout(() => { ahead[k] = 0; redraw(); }, 45000);
         redraw();
     }
-    return { box, extras: XPS.map((k) => extra[k].el), refresh, at, coming };
+    /** XP shown as coming that will not come after all (a rock somebody else broke first): taken off again. */
+    function back(k, n) {
+        if (!(n > 0) || !XPS.includes(k) || !ahead[k]) return;
+        ahead[k] = Math.max(0, ahead[k] - n);
+        redraw();
+    }
+    return { box, extras: XPS.map((k) => extra[k].el), refresh, at, coming, back };
 }
