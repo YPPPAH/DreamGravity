@@ -349,6 +349,29 @@ export function memoryDb(store) {
             return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
                 .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place, of]) => ({ week: d.won, place, of: of ?? null })));
         },
+        // the weekly Giant (js/game/giant.js; as tools/supabase/schema.sql giant_hit, giant_look): { week: { hp, dealt,
+        // fellAt, by: { user: { name, n, swings } } } }. A hit takes no more than the Giant has left, none once it fell.
+        async giantHit(user, week, name, n, hp, now, oldest) {
+            if (!Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(hp) || hp < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('giant_hit: not a hit');
+            const db = read();
+            db.giant ||= {};
+            for (const w of Object.keys(db.giant)) if (w < oldest) delete db.giant[w];
+            const g = db.giant[week] || (db.giant[week] = { hp, dealt: 0, fellAt: null, by: {} });
+            const used = g.fellAt == null ? Math.max(0, Math.min(n, g.hp - g.dealt)) : 0;
+            g.dealt += used;
+            const fell = g.fellAt == null && g.dealt >= g.hp;
+            if (fell) g.fellAt = now;
+            const me = g.by[user] || (g.by[user] = { name, n: 0, swings: 0 });
+            Object.assign(me, { name: String(name || '').slice(0, 40), n: me.n + used, swings: me.swings + 1 });
+            store.set(db);
+            return { dealt: g.dealt, used, fell, hp: g.hp };
+        },
+        async giantLook(week, prev) {
+            const all = read().giant || {};
+            const g = all[week];
+            return { hp: g?.hp ?? null, dealt: g?.dealt || 0, fellAt: g?.fellAt ?? null, before: Object.keys(all[prev]?.by || {}).length,
+                by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n })).sort((a, b) => b.n - a.n) };
+        },
         // the museum's Hall of Firsts (js/game/museum.js): who gave each find first ({ find: { user, name, at } });
         // museumFirst says whether this player is now named (they were the first)
         async museumFirst(user, name, find, at) {

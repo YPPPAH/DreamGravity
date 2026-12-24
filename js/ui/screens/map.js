@@ -49,6 +49,8 @@ export function mapScreen(ui) {
                 style: { '--x': p.at[0] + p.size[0] / 2, '--y': p.at[1] - 1 },
             }, h('b', null, p.name), h('i', null, shut && !here && !off ? lockTag(...lock) : state)));
     }
+    // the weekly Giant's mark by the Forest, with its bar (js/ui/giant.js)
+    if (ui.giant && M.places.forest) land.append(ui.giant.mapMark(M.places.forest));
     // at night (js/ui/main.js: the body's is-night) the land dark blue, and lit round the places open to the player
     if (document.body.classList.contains('is-night')) { land.classList.add('has-lights'); land.append(mapNight([W, H], lit)); }
     // the window onto the land: the whole window

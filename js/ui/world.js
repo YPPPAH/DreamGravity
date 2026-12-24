@@ -21,6 +21,7 @@ import { every } from './clock.js';
 import { PETS, PET_FRAME, PET_FEET, PET_POSES, PET_VIEWS } from '../data/pets.js';
 import { readPetWord } from '../game/pets.js';
 import { petSheet, petFrame, petMark } from './pets.js';
+import { GIANT_ID, GIANT_SIZE } from '../game/giant.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -1172,7 +1173,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     // ------------------------------------------------------------ the Forest: wild creatures, the one brought, fights
-    const mini = (id) => O.minis[id] || [20, 16];
+    // (the Giant is no card: its picture is drawn at its own size, js/game/giant.js)
+    const mini = (id) => O.minis[id] || (id === GIANT_ID ? GIANT_SIZE : [20, 16]);
     const wilds = new Map();             // key -> { el, id, x, y }
     let onWild = () => {};
     /**
@@ -1197,6 +1199,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             el.style.setProperty('--y', w.at[1]);
             el.children[0].textContent = w.head || '';
             el.children[1].textContent = w.text || '';
+            // (`pct`: how full a bar under the words is, 0..100: the Giant's health, css/giant.css)
+            if (w.pct != null) el.style.setProperty('--pct', Math.max(0, Math.min(100, w.pct))); else el.style.removeProperty('--pct');
         }
         for (const [key, el] of written) if (!keep.has(key)) { el.remove(); written.delete(key); }
     }
@@ -1265,7 +1269,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             old?.el.remove();
             const [w, ht] = mini(c.cardId).map((v) => v * (c.big ? 2 : 1));
             const el = thing('button', `wild ${c.big ? 'wild--big' : ''} ${c.frozen ? 'wild--frozen' : ''}`.replace(/\s+/g, ' ').trim(), [c.x - w / 2, c.y - ht], [w, ht], c.y,
-                { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
+                { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || c.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
             const plate = h('span', { class: 'wild-plate' });
             fillPlate(plate);
             el.append(pix(`assets/mini/${c.cardId}.png`, ''), plate);

@@ -22,6 +22,7 @@ import { OUTPOST } from '../data/outpost.js';
 import { short, h, fill, icon, pix, num, duration, button, onHoldWithin } from './dom.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
+import { createGiant } from './giant.js';
 import { bossNotice } from './bossnote.js';
 import { autoFishing } from './autofish.js';
 import { createFishing } from './waterfish.js';
@@ -454,6 +455,7 @@ function start(save, backend) {
             lobby.setRoom(id, world.hero.x, world.hero.y);
             online.draw();
             forest.setHere(id === 'forest');
+            giant.setHere();
             cave.setHere(id);
             leaveBtn.hidden = id !== 'deep';
             clothes.setHere(CLOTHES_ROOMS.includes(id));
@@ -510,6 +512,7 @@ function start(save, backend) {
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
     let online = null;                        // (made with the chat, below)
+    let giant = null;                         // (the weekly Giant, js/ui/giant.js: made with the notices, below)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         seat: seatTag(backend.user().id),          // (an older opening of this account, left away somewhere, is no second character)
@@ -522,6 +525,7 @@ function start(save, backend) {
         onMoment: (key, what) => world.showMoment(key, what),
         onFight: (key, f) => forest?.onFight(key, f),
         onBoss: (beaten) => { forest?.onBoss(); if (beaten) bossNote?.look(); },
+        onGiant: (fell) => giant?.onLobby(fell),
         onGift: (k, g) => gifts?.onGift(k, g),
         onShake: (k, g) => forage?.onShake(k, g),
         onSnow: (from, to) => world.throwBall(from, to),
@@ -565,7 +569,7 @@ function start(save, backend) {
     }
 
     // ---- the Forest: its wild creatures and fights (js/ui/forest.js), and the creature walking behind the player
-    const forest = createForest({ ui, world: () => world, lobby, onBeaten: (id) => bossNote.beaten(id) });
+    const forest = createForest({ ui, world: () => world, lobby, onBeaten: (id) => bossNote.beaten(id), more: () => giant?.creatures() || [], onMore: (key) => giant?.onTap(key) });
     // ---- the Cave's inside: the monsters waiting, and every battle of the Cave played on its arena (js/ui/cave.js)
     const cave = createCave({ store, ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), lobby });
     ui.fight = (op) => cave.start(op);
@@ -587,6 +591,9 @@ function start(save, backend) {
     const riverThings = createRiverThings({ ui, store, world: () => world, lobby, looks });
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
+    // ---- the weekly Giant in the Forest (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
+    giant = createGiant({ ui, world: () => world, lobby, here: () => sceneId === 'forest', redraw: () => forest.redraw(), inbox });
+    ui.giant = giant;
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
     // ---- the owner's polls, in the mailbox (js/ui/polls.js)
@@ -1227,7 +1234,7 @@ function start(save, backend) {
     };
 
     // (the walk-through cannot wait two minutes: `idle` makes the game think nobody has touched it for that long)
-    if (TEST) window.__dg = { store, ui, build, askName: () => askName(true), get world() { return world; }, lobby, forest, gifts, forage, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
+    if (TEST) window.__dg = { store, ui, build, askName: () => askName(true), get world() { return world; }, lobby, forest, giant, gifts, forage, merchants, bossNote, inbox, online, shiftClock, now, tick, idle: (ms) => { touchedAt = performance.now() - ms; checkAway(); } };
 
     render();
     gifts.setScene(sceneId);
@@ -1237,6 +1244,7 @@ function start(save, backend) {
         // (as travel() does for a place, but the world is already the one they were in)
         lobby.setRoom(sceneId, world.hero.x, world.hero.y);
         forest.setHere(sceneId === 'forest');
+        giant.setHere();
         cave.setHere(sceneId);
         leaveBtn.hidden = sceneId !== 'deep';
         lakeFish.setHere(sceneId === 'lake');

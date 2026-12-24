@@ -1605,3 +1605,69 @@ begin
 end $$;
 revoke all on function public.switch_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
 grant execute on function public.switch_admin(uuid, text, boolean, timestamptz) to service_role;
+
+-- ---------------------------------------------------------------- the Giant: a weekly boss everybody wears down
+-- (js/game/giant.js; safe to run again.) One Giant a week ('YYYY-MM-DD', its Monday, UTC): giant_weeks keeps its whole
+-- health (set by the server at the week's first swing), the health taken by everybody, and when it fell. giant_hits:
+-- each player's health taken that week, their name then, and how many swings. Written and read only by the "play"
+-- function; weeks older than it keeps are deleted as hits come.
+create table if not exists public.giant_weeks (
+    week    text primary key check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+    hp      bigint not null check (hp > 0),
+    dealt   bigint not null default 0 check (dealt >= 0),
+    fell_at timestamptz
+);
+alter table public.giant_weeks enable row level security;
+revoke all on public.giant_weeks from anon, authenticated;
+grant select, insert, update, delete on public.giant_weeks to service_role;
+
+create table if not exists public.giant_hits (
+    week    text not null references public.giant_weeks (week) on delete cascade,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    name    text not null default '',
+    n       bigint not null default 0 check (n >= 0),
+    swings  int not null default 0,
+    primary key (week, user_id)
+);
+alter table public.giant_hits enable row level security;
+revoke all on public.giant_hits from anon, authenticated;
+grant select, insert, update, delete on public.giant_hits to service_role;
+
+-- p_n health off the week's Giant by a player (the week made with p_hp health if it is its first swing): only as much
+-- as it still has, none once it fell. Returns { dealt (all taken now), used (this hit's), fell (this hit felled it), hp }.
+create or replace function public.giant_hit(p_user uuid, p_week text, p_name text, p_n bigint, p_hp bigint, p_now timestamptz, p_oldest text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    d bigint;
+    hp bigint;
+    f timestamptz;
+    u bigint;
+begin
+    if p_n < 0 or p_hp < 1 or p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+        raise exception 'giant_hit: not a hit';
+    end if;
+    delete from public.giant_weeks where week < p_oldest;
+    insert into public.giant_weeks (week, hp) values (p_week, p_hp) on conflict (week) do nothing;
+    select w.dealt, w.hp, w.fell_at into d, hp, f from public.giant_weeks w where w.week = p_week for update;
+    u := case when f is null then greatest(0, least(p_n, hp - d)) else 0 end;
+    update public.giant_weeks set dealt = d + u, fell_at = case when f is null and d + u >= hp then p_now else f end where week = p_week;
+    insert into public.giant_hits (week, user_id, name, n, swings) values (p_week, p_user, left(coalesce(p_name, ''), 40), u, 1)
+        on conflict (week, user_id) do update set n = public.giant_hits.n + u, swings = public.giant_hits.swings + 1, name = excluded.name;
+    return jsonb_build_object('dealt', d + u, 'used', u, 'fell', f is null and d + u >= hp, 'hp', hp);
+end $$;
+revoke all on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) from public, anon, authenticated;
+grant execute on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) to service_role;
+
+-- A week's Giant in one answer: { hp (null before its first swing), dealt, fell (ms, or null), before (players who swung at
+-- the week p_prev's), by: [[user, name, n], ...] the most first }.
+create or replace function public.giant_look(p_week text, p_prev text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object(
+        'hp', (select w.hp from public.giant_weeks w where w.week = p_week),
+        'dealt', coalesce((select w.dealt from public.giant_weeks w where w.week = p_week), 0),
+        'fell', (select floor(extract(epoch from w.fell_at) * 1000)::bigint from public.giant_weeks w where w.week = p_week),
+        'before', (select count(*) from public.giant_hits h where h.week = p_prev),
+        'by', coalesce((select jsonb_agg(jsonb_build_array(h.user_id, h.name, h.n) order by h.n desc) from public.giant_hits h where h.week = p_week), '[]'::jsonb));
+$$;
+revoke all on function public.giant_look(text, text) from public, anon, authenticated;
+grant execute on function public.giant_look(text, text) to service_role;

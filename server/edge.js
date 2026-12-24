@@ -180,6 +180,16 @@ function database(admin) {
         async deepPrizes(user, week) {
             return must(await admin.rpc('deep_prizes_due', { p_user: user, p_week: week }));
         },
+        // the weekly Giant (tools/supabase/schema.sql giant_weeks, giant_hits): one atomic add, one look
+        async giantHit(user, week, name, n, hp, now, oldest) {
+            const r = must(await admin.rpc('giant_hit', { p_user: user, p_week: week, p_name: name, p_n: n, p_hp: hp, p_now: new Date(now).toISOString(), p_oldest: oldest }));
+            return { dealt: Number(r.dealt), used: Number(r.used), fell: r.fell === true, hp: Number(r.hp) };
+        },
+        async giantLook(week, prev) {
+            const r = must(await admin.rpc('giant_look', { p_week: week, p_prev: prev })) || {};
+            return { hp: r.hp == null ? null : Number(r.hp), dealt: Number(r.dealt) || 0, fellAt: r.fell == null ? null : Number(r.fell), before: Number(r.before) || 0,
+                by: (r.by || []).map(([user, name, n]) => ({ user, name: String(name || ''), n: Number(n) || 0 })) };
+        },
         // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
         async museumFirst(user, name, find, at) {
             // (rows come back only for what was put in: none when somebody had given it first)

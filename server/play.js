@@ -41,12 +41,18 @@
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 //   tradeUncancel(id, seller), bazaarUncancel(id, user) -> a listing or order taken back in a request whose save was not
 //                              written, put up again (undoMore)
+//   giantHit(user, week, name, n, hp, now, oldest) -> { dealt, used, fell, hp }: n health off the week's Giant (made with
+//                              `hp` health at the week's first swing), only as much as it still has: `used`; `fell` when
+//                              this hit felled it. Weeks before `oldest` are deleted.
+//   giantLook(week, prev)   -> { hp (null: no swing yet), dealt, fellAt (ms or null), before (players who swung at the
+//                              week `prev`'s), by: [{ user, name, n }] (each player's health taken, the most first) }
 //   marketForget(user)      -> starting over: the player's orders off the book, and what their listings and bids bring
 //                              later marked given as it comes (market_forget); null when that failed
 import { T } from '../js/data/tuning.js';
 import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
-import { applyOp, mintPlan, BUILT_IN } from '../js/game/ops.js';
+import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
+import { giantFight, giantOf, giantDue, giantHp, prevWeek, oldestWeek, weekEnds } from '../js/game/giant.js';
 import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit, buddyOf } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
@@ -111,6 +117,7 @@ const MOVES = {
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
     museumGive: ['find', 'uid'], museumWish: ['n'],
+    giantHit: [],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -326,6 +333,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 deepNew = true;
             }
         }
+        // the Giant (js/game/giant.js): a week this player swung at, looked at now and then (and at once when it is over, or
+        // the page saw it fall: 'giantClaim'): fallen, its loot by their share, by letter; escaped, nothing
+        if (giantDue(save, now) || (ops.some((o) => o?.type === 'giantClaim') && now - giantOf(save).lookAt >= GIANT_CLAIM_MS)) await giantSettle(save, user, db, now, made, (s) => { save = s; });
         // the Market: auctions and listings whose time is up are settled (anybody's, by whoever comes first), then
         // what it kept for this player is given, all at once (coins for what sold, cards bought, won or come back)
         // (the database may have done both with the lock, in the same trip: `owed` came with the save, null when
@@ -380,6 +390,11 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     results.push({ error: refusal(e) });
                     break;
                 }
+                continue;
+            }
+            if (raw?.type === 'giantClaim') {          // (the page saw the Giant fall: settled above, before any move)
+                if (numbered) markDone(raw.page, raw.seq);
+                results.push({ result: { giant: giantOf(save) } });
                 continue;
             }
             if (raw?.type === 'forestJoin') {
@@ -493,6 +508,21 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     cancelledNow.push({ id: op.id, bazaar: true });
                     op.back = back;
                 }
+                // a swing at the Giant: the server looks how much health it has left, plays the swing, and adds what it took
+                // to the shared bar (only as much as was left)
+                if (op.type === 'giantHit') {
+                    if (!verified) throw new Error('Add an email in Settings to fight the Giant.');
+                    giantCan(save, ctx);
+                    const week = weekKey(now);
+                    const g = await giantCall(() => giantShared(db, week, now, true));
+                    if (g.fellAt != null) throw new Error('The Giant is down this week. A new one comes on Monday.');
+                    op.luck = [luckOf(seed())];
+                    const left = g.hp - g.dealt;
+                    const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now), left });
+                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week)));
+                    giantCache.delete(db);
+                    op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
+                }
                 if (MINTS.includes(op.type)) {
                     const counts = mintPlan(save, op, now);
                     // make sure the move is allowed before any card number is used up
@@ -507,6 +537,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                         if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
                     }
                 }
+                // the swing that felled the Giant: this player is paid at once (the others as they come: giantSettle)
+                if (op.type === 'giantHit' && out.result?.fell) await giantSettle(save, user, db, now, made, (s) => { save = s; });
                 // every Forest win brings the next boss closer, for everybody
                 if ((op.type === 'forestFight' || op.type === 'forestGrass') && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
                 // the first of everybody to give a thing is named in the Hall of Firsts, and paid for it by letter
@@ -608,7 +640,7 @@ function mailTooMany(user, type, now, mail) {
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook',
+const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'giantLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -685,6 +717,10 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             if (!Number.isSafeInteger(raw.id) || raw.id < 1) return { error: 'There is no such letter.' };
             const gone = await quiet(() => db.feedbackDrop(user, raw.id));
             return gone == null ? { error: 'The letter could not be deleted. Try again.' } : feedbackOf(user, verified, db, now);
+        }
+        case 'giantLook': {                 // (the Giant's shared health bar, and who took the most of it)
+            const r = await quiet(() => giantSeen(user, db, now));
+            return r ? { result: r } : { error: 'The Giant cannot be seen now. Try again later.' };
         }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
@@ -894,5 +930,46 @@ const LOOK_MOST = 12;                    // (looks answered in one request: the 
 async function undoMore(db, user, placed, cancelled) {
     for (const id of placed) await quiet(() => db.bazaarCancel(id, user));
     for (const c of cancelled) await quiet(() => (c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user)));
+}
+// ---- the Giant (js/game/giant.js)
+const GIANT_CACHE_MS = 15 * 1000;        // the shared bar, as read, kept this long on each server instance (every open page looks)
+const GIANT_CLAIM_MS = 20 * 1000;        // a page that saw it fall makes the server look at once, but not more often than this
+const giantCache = new WeakMap();        // db -> { week, at, v }
+/** The week's Giant as the database has it (`fresh`: read now, not kept): giantLook with its health worked out before the
+ *  week's first swing ({ hp, dealt, fellAt, before, by }). */
+async function giantShared(db, week, now, fresh = false) {
+    const c = giantCache.get(db);
+    if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
+    const r = await db.giantLook(week, prevWeek(week));
+    const v = { ...r, hp: r.hp ?? giantHp(r.before) };
+    giantCache.set(db, { week, at: now, v });
+    return v;
+}
+/** For the tests: the shared bar is read again at the next look. */
+export const forgetGiant = (db) => giantCache.delete(db);
+/** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }. */
+async function giantSeen(user, db, now) {
+    const week = weekKey(now);
+    const g = await giantShared(db, week, now);
+    return { now, week, ends: weekEnds(now), hp: g.hp, dealt: g.dealt, fell: g.fellAt != null, players: g.by.length,
+        mine: g.by.find((x) => x.user === user)?.n || 0, top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })) };
+}
+/** A call for the Giant: what fails there is told as the Giant out of reach. */
+async function giantCall(call) {
+    try { return await call(); } catch { throw new Error('The Giant cannot be reached now. Try again later.'); }
+}
+/**
+ * Settles the week a save swung at the Giant in, when it can: fallen, the 'giantPrize' move pays this player's share by
+ * letter; over and still standing (or no longer kept), it escaped. Otherwise only when it was looked at is noted.
+ * `made` makes a move on the request's save; `put` puts a changed save back in its place.
+ */
+async function giantSettle(save, user, db, now, made, put) {
+    const g = giantOf(save);
+    if (!g.week || g.done.includes(g.week)) return;
+    const r = await quiet(() => db.giantLook(g.week, prevWeek(g.week)));
+    if (!r) return;                       // (not reached: looked at again at the next request)
+    if (r.fellAt != null) made({ type: 'giantPrize', week: g.week, fell: true, mine: r.by.find((x) => x.user === user)?.n || 0, hp: r.hp });
+    else if (weekKey(now) !== g.week || r.hp == null) made({ type: 'giantPrize', week: g.week, fell: false });
+    else put({ ...save, giant: { ...g, lookAt: now } });
 }
 export { T };

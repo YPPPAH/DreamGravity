@@ -44,6 +44,10 @@ function letterParts(l) {
             // among the first three of the Deep's week before, when a new one started (server/play.js)
             return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${new Date(Date.parse(l.week)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`,
                 reward: [...packsOf(l.packs), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+        case 'giantWon':
+            // the week's Giant fell, and this player took `share` of its health (server/play.js giantSettle)
+            return { from: 'The Giant', subject: `Felled! Your share: ${Math.max(1, Math.round((l.share || 0) * 100))}%`,
+                reward: [...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         case 'museumFirst': {
             // the first of everybody to give these to the museum (server/play.js): named in its Hall of Firsts
             const names = (l.finds || []).map(thingName), more = (l.n || names.length) - names.length;
@@ -86,7 +90,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], forest: ['Forest', ['bossWon', 'giantWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 

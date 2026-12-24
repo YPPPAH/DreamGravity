@@ -17,6 +17,8 @@ import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fis
 import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
 import { now } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
+import { featureOn } from '../../data/features.js';
+import { GIANT_ID } from '../../game/giant.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -131,7 +133,14 @@ function idleTab(save) {
             h('ul', { class: 'facts' },
                 fact('From round', big(num(T.battle.fatigueFrom)), 'all damage rises', big(`+${T.battle.fatiguePct}%`), 'a round'),
                 fact(icon('elder', ''), 'A boss, every', big(num(T.stage.areaSize)), 'stages, acts', big(`${T.stage.bossTurns} times`), 'a round'))),
-    ];
+        // the weekly Giant (js/game/giant.js), once it is out
+        featureOn('giant') ? part('The Giant',
+            h('ul', { class: 'facts' },
+                fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), 'One a week, at the Forest, for everybody'),
+                fact(big(num(T.giant.swings)), 'swings a day, of', big(num(T.giant.rounds)), 'rounds'),
+                fact('Felled: loot by your share, from', big(`${Math.round(T.giant.minShare * 100)}%`)),
+                fact('Standing on Monday: it escapes'))) : null,
+    ].filter(Boolean);
 }
 
 // ----------------------------------------------------------------- events
