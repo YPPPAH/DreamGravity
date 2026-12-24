@@ -143,6 +143,8 @@ const MOVES = {
     buyBait: ['bait', 'n', 'water'],
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
+    // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
+    leafPick: ['spot'], mothCatch: ['scene', 'lamp'], starCatch: ['star'],
     openGeode: ['uid'],
     merchantTrade: ['visit', 'offer', 'cards', 'times'],
     casinoBuy: ['n'],
@@ -174,10 +176,10 @@ const MOVES = {
     swapOffer: ['to', 'give', 'ask'], swapAccept: ['id'], swapCancel: ['id'], swapDecline: ['id'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
-    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry'];
+    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry', 'starCatch'];
 // (moves whose dice the server throws: the save's seed is known to its page, so without this a page could tell what a
-// pack, a craft, a buy or a trade would give before making it, and wait for a good one)
-export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition'];
+// pack, a craft, a buy, a trade or a night life find would give before making it, and wait for a good one)
+export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition', 'leafPick', 'mothCatch', 'starCatch'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day

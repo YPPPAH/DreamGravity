@@ -78,6 +78,9 @@ export function sources(id) {
         if (pool.includes(id)) out.push([water ? `Fished at ${PLACES[d.source]}` : `Shaken from ${PLACES[d.source]}`, water ? `${pctText(of(poolOdds(), 'junk') * G.water[d.rarity] / 100 / pool.length)} of casts` : `${pctText(G.odds[d.rarity] / pool.length)} of shakes`]);
         if (G.gems.includes(id)) out.push(['Inside a Geode', pctText(G.geode.gem / G.gems.length)]);
     }
+    // night life's own (js/game/nightlife.js): moonleaf picked in the Forest at night
+    const leaf = T.night.life.moonleaf.finds;
+    if (leaf[id]) out.push(['A moonleaf picked (the Forest, at night)', `${pctText(leaf[id] / sum(Object.values(leaf)) * 100)} of picks, ${T.night.life.moonleaf.perNight} a night`]);
     if (d.kind === 'treasure') {
         const water = d.source === 'water' || d.source === 'river', n = (water ? F : G).treasureIn * TREASURES_OF[d.source].length;
         out.push([water ? `Fished at ${PLACES[d.source]}` : `Shaken from ${PLACES[d.source]}`, `1 in ${num(n)} ${water ? 'casts' : 'shakes'}`]);

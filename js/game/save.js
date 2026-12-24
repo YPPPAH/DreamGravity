@@ -87,6 +87,7 @@ export function newSave(seed, now) {
         museum: newMuseum(),             // the museum on the Plaza: what was given (js/game/museum.js)
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
+                                         // (and night life's own that night: leaf, moths, stars: js/game/nightlife.js)
         badges: [],                      // badges kept for good once earned (js/game/sheet.js BADGES: 'first-winter', 'advent')
         event: null,                     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
         items: {},                       // things to use up (T.items): id -> how many
@@ -391,9 +392,15 @@ export function validate(save) {
     } : null;
     // the night market: the night (its day) and what of its pool was bought then
     const nt = isObj(save.night) ? save.night : null;
+    // (and night life's own, that night: the moonleaf spots picked, the lamps a moth was caught at ('plaza.3'), the
+    // shooting stars caught (their turns): js/game/nightlife.js; none: nothing yet)
+    const ints = (list, most) => [...new Set((Array.isArray(list) ? list : []).filter((x) => Number.isInteger(x) && x >= 0))].slice(0, most);
+    const lamps = (list) => [...new Set((Array.isArray(list) ? list : []).filter((x) => typeof x === 'string' && /^[a-z]{1,20}\.\d{1,3}$/.test(x)))].slice(0, 50);
+    const life = nt ? { leaf: ints(nt.leaf, 50), moths: lamps(nt.moths), stars: ints(nt.stars, 50) } : {};
     save.night = nt && typeof nt.key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(nt.key) ? {
         key: nt.key,
         bought: Object.fromEntries(Object.entries(isObj(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n))),
+        ...Object.fromEntries(Object.entries(life).filter(([, list]) => list.length)),
     } : null;
     save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
     save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {})

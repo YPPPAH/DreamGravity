@@ -46,7 +46,7 @@ const TRADE = new Set(['tradeList', 'tradeCancel', 'tradeBuy', 'tradeBid', 'baza
 export const PLACE = {
     startBattle: 'cave', farm: 'cave', forestFight: 'forest', forestClaim: 'forest', startExpedition: 'expeditions',
     fishCast: 'water', fishAutoOn: 'water', riverBottle: 'water', riverDig: 'water', otterWork: 'water', otterBasket: 'water', cook: 'water', damTap: 'water', hutGive: 'water',
-    buyPack: 'shop', craft: 'forge', upgrade: 'forge', nightBuy: 'night', merchantTrade: 'merchant', shake: 'forage', pickGift: 'forage',
+    buyPack: 'shop', craft: 'forge', upgrade: 'forge', nightBuy: 'night', leafPick: 'night', mothCatch: 'night', starCatch: 'night', merchantTrade: 'merchant', shake: 'forage', pickGift: 'forage',
     ...Object.fromEntries([...TRADE].filter((t) => t !== 'marketGot').map((t) => [t, 'market'])),
     ...Object.fromEntries(['Flip', 'Slots', 'Shell', 'Wheel', 'Roulette', 'Deal', 'HiLo', 'Dice', 'Duel'].map((g) => [`casino${g}`, 'casino'])),
 };

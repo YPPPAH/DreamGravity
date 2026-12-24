@@ -20,6 +20,10 @@ import { mysteryPack } from '../js/game/merchant.js';
 import { marketOffers } from '../js/game/night.js';
 import { dailyPack, mutatedOf } from '../js/game/stages.js';
 import { bottleOf, chestOf, damFind } from '../js/game/river.js';
+import { leafFind, mothDust, starXp } from '../js/game/nightlife.js';
+import { playerXpFor } from '../js/game/player.js';
+import { masteryXpFor } from '../js/game/fishing.js';
+import { luckXpFor } from '../js/game/luck.js';
 
 const packName = (id) => T.packs[id]?.name || id;
 const cardKey = (id, m) => `card:${id}${m ? `:${m}` : ''}`;
@@ -35,7 +39,8 @@ export function labelOf(key) {
     if (kind === 'item') return { label: T.items[id]?.name || id };
     if (kind === 'otter') return { label: `An otter (${id})`, rarity: id };
     if (kind === 'bait') return { label: `Bait: ${T.fishing.bait?.[id]?.name || id}` };
-    const words = { coins: 'Coins', chips: 'Casino chips', part: 'A rod part', roe: 'Golden Roe', piece: 'A map piece', nothing: 'Nothing', level: 'Level' };
+    if (kind === 'xp') return { label: { player: 'Player XP', fishing: 'Fishing XP', luck: 'Luck XP' }[id] || `${id} XP` };
+    const words = { coins: 'Coins', chips: 'Casino chips', part: 'A rod part', roe: 'Golden Roe', piece: 'A map piece', nothing: 'Nothing', level: 'Level', dust: 'Stardust' };
     return { label: words[kind] || key };
 }
 
@@ -132,6 +137,20 @@ export const SOURCES = [
         note: 'Half equipment, half blessings, of the creature\'s element (Fire here; the others alike).',
         roll: ({ base, i, o }) => expeditionLoot({ seed: base, no: i, tier: o.tier, elements: ['fire'], luck: [Number(o.luck)], serials: {}, now: 0 }).cards.map((c) => [cardKey(c.id), 1]) },
     // the Trail, the Daily Hunt, the casino's wheel
+    // night life's own (js/game/nightlife.js): a player's own, so many a night, each with the server's dice
+    { group: 'Night', id: 'night.moonleaf', name: 'A moonleaf picked (the Forest, at night)', tries: 20000, per: 'moonleaf',
+        note: `${T.night.life.moonleaf.perNight} a night for each player.`, roll: ({ base, i }) => [[cardKey(leafFind(makeRng(hashSeed(base, 'moonleaf', i)))), 1]] },
+    { group: 'Night', id: 'night.moth', name: 'A moth caught (the Plaza, the outpost, at night)', tries: 20000, per: 'moth',
+        note: `${T.night.life.moths.perNight} a night for each player, ${Object.values(T.night.life.moths.slots).join(' and ')} out at once.`, roll: ({ base, i }) => [['dust', mothDust(makeRng(hashSeed(base, 'moth', i)))]] },
+    { group: 'Night', id: 'night.star', name: 'A shooting star caught (the Lake, the River, at night)', tries: 20000, per: 'star',
+        opts: { level: [[20, 'Level 20, fishing 30, Luck 5'], [10, 'Level 10, fishing 10, Luck 1'], [40, 'Level 40, fishing 45, Luck 20']] },
+        note: `${T.night.life.stars.perNight} a night for each player. The XP is a share of what the next level of its kind takes.`,
+        roll: ({ base, i, o }) => {
+            const [lv, fish, luck] = { 10: [10, 10, 1], 20: [20, 30, 5], 40: [40, 45, 20] }[o.level];
+            const save = { player: { xp: playerXpFor(lv) }, fishing: { xp: Array.from({ length: fish - 1 }, (_, k) => masteryXpFor(k + 1)).reduce((a, b) => a + b, 0) }, luck: { xp: luckXpFor(luck), paid: luck } };
+            const g = starXp(save, makeRng(hashSeed(base, 'star', i)));
+            return g ? [[`xp:${g.kind}`, g.xp]] : [['nothing', 1]];
+        } },
     { group: 'Fights and casino', id: 'daily', name: 'The Daily Hunt (the day\'s first win)', per: 'day',
         opts: { level: T.rewards.dailyByLevel.map(([from]) => [Math.max(1, from), `Player level ${Math.max(1, from)}+`]) },
         exact: (o = {}) => {
