@@ -766,7 +766,7 @@ const LIST = [
     smelted('metal', 'uncommon')('tin_ingot', 'Tin Ingot'),
     smelted('metal', 'uncommon')('iron_ingot', 'Iron Ingot'),
     smelted('metal', 'rare')('bronze_ingot', 'Bronze Ingot'),
-    smelted('metal', 'rare')('gold_ingot', 'Gold Ingot'),
+    smelted('metal', 'epic')('gold_ingot', 'Gold Ingot'),
     smelted('stone', 'uncommon')('glass', 'Glass'),
     smelted('stone', 'uncommon')('brick', 'Brick'),
     made('gem', 'epic')('jewel_crown', 'Jewelled Crown'),

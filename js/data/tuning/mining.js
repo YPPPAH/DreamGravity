@@ -71,7 +71,7 @@ export const mining = {
         tin_ingot: { tin_ore: 5, coal: 1 },
         iron_ingot: { iron_ore: 5, coal: 1 },
         bronze_ingot: { copper_ingot: 2, tin_ingot: 2, coal: 1 },
-        gold_ingot: { gold_nugget: 5, coal: 1 },
+        gold_ingot: { gold_nugget: 10, coal: 3 },              // (epic: the user's numbers, 2026-12-24)
         glass: { sand: 5, coal: 1 },
         brick: { clay: 5, coal: 1 },
     },

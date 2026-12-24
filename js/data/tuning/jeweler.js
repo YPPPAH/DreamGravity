@@ -13,12 +13,12 @@ export const jeweler = {
     // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
     // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
     jewels: {
-        quartz_bracelet: { coins: 30000, needs: { cut_quartz: 2, gold_nugget: 3 } },
-        amber_amulet: { coins: 30000, needs: { cut_amber: 2, gold_nugget: 3 } },
-        ruby_ring: { coins: 80000, needs: { cut_ruby: 1, gold_nugget: 5 } },
-        sapphire_pendant: { coins: 80000, needs: { cut_sapphire: 1, gold_nugget: 5 } },
-        emerald_brooch: { coins: 80000, needs: { cut_emerald: 1, gold_nugget: 5 } },
-        amethyst_studs: { coins: 80000, needs: { cut_amethyst: 1, gold_nugget: 5 } },
+        quartz_bracelet: { coins: 30000, needs: { cut_quartz: 2, gold_ingot: 1 } },
+        amber_amulet: { coins: 30000, needs: { cut_amber: 2, gold_ingot: 1 } },
+        ruby_ring: { coins: 80000, needs: { cut_ruby: 1, gold_ingot: 1 } },
+        sapphire_pendant: { coins: 80000, needs: { cut_sapphire: 1, gold_ingot: 1 } },
+        emerald_brooch: { coins: 80000, needs: { cut_emerald: 1, gold_ingot: 1 } },
+        amethyst_studs: { coins: 80000, needs: { cut_amethyst: 1, gold_ingot: 1 } },
     },
     // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
     // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is

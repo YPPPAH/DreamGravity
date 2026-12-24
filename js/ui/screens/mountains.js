@@ -23,62 +23,47 @@ function needsEl(s, needs) {
         return h('div', { class: `cook-need ${have >= n ? 'is-ok' : ''}`.trim() }, thing(s, id, `${num(have)}/${num(n)}`));
     }));
 }
-/** One recipe row: what it takes, a button for one and one for as many as can be paid, and what it makes. */
-function recipeRow(s, needs, can, one, all, made) {
-    return h('div', { class: `cook-row ${can ? 'is-ok' : ''}`.trim() },
-        h('div', { class: 'cook-main' }, needsEl(s, needs),
-            h('div', { class: 'cook-go-box mtn-go' },
-                button(one[0], one[1], { cls: 'btn--go cook-go', disabled: !can }),
-                can > 1 ? button(all[0], all[1], { cls: 'cook-go' }) : null)),
-        h('div', { class: 'cook-dish' }, made));
-}
-
-/** The smelter: the furnace in the middle, what goes in on its left and what comes out on its right; how many and
- *  Smelt under it; the things it makes as small cards below (one picked), only those whose every input is known. Smelting: the cards go into the fire, it blazes, out
- *  comes the stack. */
-let smeltPick = null;          // (the thing picked, kept while the game is open)
-let smeltN = 1;
-let smeltJust = null;          // { id, n, at }: just made (the card out of the fire pops once)
-export function smelterScreen(ui) {
+/** A stand's window (the smelter, the tool shed): its work place in the middle (`work`: the furnace, the bench), what goes
+ *  in on its left and what comes out on its right; how many and the button under it; the things it makes as small
+ *  cards below (one picked). Making: the cards go in, the work place blazes, out comes the stack. */
+function workScreen(ui, w) {
     const s = ui.store.save;
-    // (only what the player knows how to make: every thing that goes in found once. The rest shows up as it is found)
-    const known = (id) => !!s.index[id] || heldOf(s, id) > 0;
-    const ids = Object.keys(M().smelt).filter((id) => Object.keys(M().smelt[id]).every(known));
-    const most = (id) => affordable(s, (n) => smeltPrice(id, n), M().smeltMost);
-    if (!ids.includes(smeltPick)) smeltPick = ids.find((id) => most(id) > 0) || ids[0];
-    const el = h('section', { class: 'screen mtn-smelter' });
+    const ids = w.ids(s);
+    const most = (id) => affordable(s, (n) => w.price(id, n), w.most);
+    if (!ids.includes(w.st.pick)) w.st.pick = ids.find((id) => most(id) > 0) || ids[0];
+    const el = h('section', { class: `screen ${w.cls}` });
     let busy = false;
     function draw() {
         if (!ids.length) {
-            el.replaceChildren(h('div', { class: 'smelt-forge smelt-forge--none' }, h('div', { class: 'smelt-fire is-cold', role: 'img', 'aria-label': 'The furnace, cold' }),
-                h('p', { class: 'plain' }, 'Bring ore and coal from the mine.')));
+            el.replaceChildren(h('div', { class: 'smelt-forge smelt-forge--none' }, w.work(s, false),
+                h('p', { class: 'plain' }, w.none)));
             return;
         }
-        const id = smeltPick;
+        const st = w.st;
+        const id = st.pick;
         const can = most(id);
-        const n = Math.max(1, Math.min(smeltN, Math.max(can, 1)));
-        const needs = smeltPrice(id, n).needs;
-        const coal = heldOf(s, 'coal') > 0;
-        const fire = h('div', { class: `smelt-fire ${coal ? '' : 'is-cold'}`.trim(), role: 'img', 'aria-label': coal ? 'The furnace, burning' : 'The furnace, cold' });
+        const n = Math.max(1, Math.min(st.n, Math.max(can, 1)));
+        const needs = w.price(id, n).needs;
+        const fire = w.work(s, true);
         const ins = h('div', { class: 'cook-needs smelt-in', style: { '--n': Object.keys(needs).length } }, Object.entries(needs).map(([nid, k]) => {
             const have = heldOf(s, nid);
             return h('div', { class: `cook-need ${have >= k ? 'is-ok' : ''}`.trim() }, thing(s, nid, `${num(have)}/${num(k)}`));
         }));
-        const just = smeltJust && smeltJust.id === id && Date.now() - smeltJust.at < 2500 ? smeltJust : null;
-        smeltJust = null;
-        const out = h('div', { class: `cook-needs smelt-out ${just ? 'is-new' : ''}`.trim(), style: { '--n': 1 } }, h('div', { class: 'cook-need is-ok' }, thing(s, id, heldOf(s, id) ? `x${num(heldOf(s, id))}` : '')));
-        const step = (d) => { smeltN = Math.max(1, Math.min(M().smeltMost, n + d)); draw(); };
+        const just = st.just && st.just.id === id && Date.now() - st.just.at < 2500 ? st.just : null;
+        st.just = null;
+        const out = h('div', { class: `cook-needs smelt-out ${just ? 'is-new' : ''}`.trim(), style: { '--n': 1 } }, h('div', { class: 'cook-need is-ok' }, w.card(s, id)));
+        const step = (d) => { st.n = Math.max(1, Math.min(w.most, n + d)); draw(); };
         const go = async () => {
             if (busy || !can) return;
             busy = true;
             el.classList.add('is-smelting');
             fire.classList.add('is-hot');
             await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650));
-            smeltJust = { id, n, at: Date.now() };
-            const res = await ui.act({ type: 'smelt', item: id, n });
+            st.just = { id, n, at: Date.now() };
+            const res = await ui.act(w.op(id, n));
             busy = false;
             el.classList.remove('is-smelting');
-            if (!res || res.error) { smeltJust = null; draw(); }
+            if (!res || res.error) { st.just = null; draw(); }
         };
         el.replaceChildren(
             h('div', { class: 'smelt-forge' }, ins, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), fire, h('i', { class: 'smelt-arrow', 'aria-hidden': 'true' }), out),
@@ -87,16 +72,33 @@ export function smelterScreen(ui) {
                     button('-', () => step(-1), { cls: 'smelt-step', disabled: n <= 1 }),
                     h('b', { class: 'smelt-count' }, `x${n}`),
                     button('+', () => step(1), { cls: 'smelt-step', disabled: n >= Math.max(can, 1) }),
-                    button(`Most (${num(can)})`, () => { smeltN = Math.max(can, 1); draw(); }, { disabled: can <= 1 || n === can })),
-                button('Smelt', go, { cls: 'btn--go btn--big', disabled: !can })),
+                    button(`Most (${num(can)})`, () => { st.n = Math.max(can, 1); draw(); }, { disabled: can <= 1 || n === can })),
+                button(w.verb, go, { cls: 'btn--go btn--big', disabled: !can })),
             ids.length > 1 ? h('div', { class: 'smelt-picks' }, ids.map((pid) => {
-                const card = thing(s, pid, heldOf(s, pid) ? `x${num(heldOf(s, pid))}` : '');
                 return h('button', { class: `smelt-pick ${pid === id ? 'is-on' : ''} ${most(pid) > 0 ? 'is-ok' : ''}`.trim(), type: 'button', 'aria-pressed': String(pid === id),
-                    onclick: () => { if (smeltPick !== pid) { smeltPick = pid; smeltN = 1; draw(); } } }, card);
+                    onclick: () => { if (st.pick !== pid) { st.pick = pid; st.n = 1; draw(); } } }, w.card(s, pid));
             })) : null);
     }
     draw();
     return { el };
+}
+
+const smeltSt = { pick: null, n: 1, just: null };      // (the thing picked and how many, kept while the game is open)
+/** The smelter: only what the player knows how to make (every thing that goes in found once; the rest shows up as it
+ *  is found). The furnace burns while there is coal. */
+export function smelterScreen(ui) {
+    const known = (s, id) => !!s.index[id] || heldOf(s, id) > 0;
+    return workScreen(ui, {
+        st: smeltSt, cls: 'mtn-smelter', verb: 'Smelt', most: M().smeltMost, none: 'Bring ore and coal from the mine.',
+        ids: (s) => Object.keys(M().smelt).filter((id) => Object.keys(M().smelt[id]).every((k) => known(s, k))),
+        price: smeltPrice,
+        op: (item, n) => ({ type: 'smelt', item, n }),
+        card: (s, id) => thing(s, id, heldOf(s, id) ? `x${num(heldOf(s, id))}` : ''),
+        work: (s) => {
+            const coal = heldOf(s, 'coal') > 0;
+            return h('div', { class: `smelt-fire ${coal ? '' : 'is-cold'}`.trim(), role: 'img', 'aria-label': coal ? 'The furnace, burning' : 'The furnace, cold' });
+        },
+    });
 }
 
 /** A supply as a card (as the fishing shop's bait): its picture, its rarity, what it does in two short lines. */
@@ -121,21 +123,18 @@ export function kitSays(kind) {
 }
 export const kitCard = (s, kind, count) => gearEl({ id: kind, name: KIT_NAMES[kind], rarity: M().kit[kind].rarity, lines: kitLines(kind), count });
 
-/** The tool shed: each supply a row, as the River's campfire. They are put down in the mine (its bar at the bottom),
- *  gone when the mine is new. */
+const shedSt = { pick: null, n: 1, just: null };
+/** The tool shed: the smelter's window in the shed's wood (the bench in the middle, a lantern lighting it). Its supplies
+ *  are put down in the mine (its bar at the bottom), gone when the mine is new. */
 export function toolshedScreen(ui) {
-    const s = ui.store.save;
-    return {
-        el: h('section', { class: 'screen mtn-shed' },
-            h('div', { class: 'cook-list' }, KIT_KINDS.map((kind) => {
-                const can = affordable(s, (n) => kitPrice(kind, n), M().kitMost);
-                const held = kitOf(s)[kind];
-                return recipeRow(s, kitPrice(kind).needs, can,
-                    ['Make', () => { ui.act({ type: 'kitMake', kind, n: 1 }); }],
-                    [`All (${can})`, () => { ui.act({ type: 'kitMake', kind, n: can }); }],
-                    kitCard(s, kind, held ? `x${num(held)}` : ''));
-            }))),
-    };
+    return workScreen(ui, {
+        st: shedSt, cls: 'mtn-shed', verb: 'Make', most: M().kitMost, none: '',
+        ids: () => KIT_KINDS,
+        price: kitPrice,
+        op: (kind, n) => ({ type: 'kitMake', kind, n }),
+        card: (s, kind) => { const held = kitOf(s)[kind]; return kitCard(s, kind, held ? `x${num(held)}` : ''); },
+        work: () => h('div', { class: 'smelt-fire shed-bench', role: 'img', 'aria-label': 'The workbench' }),
+    });
 }
 
 /** The order board: the day's three orders, each with what it takes, what it pays, Deliver and Replace; over them the time to new ones. */

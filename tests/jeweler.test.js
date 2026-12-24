@@ -13,7 +13,7 @@ import { treasurePct } from '../js/game/event.js';
 const NOW = Date.parse('2026-12-13T12:00:00Z');
 const at = (t) => ({ now: t, dateKey: new Date(t).toISOString().slice(0, 10) });
 const op = (save, o) => applyOp(save, o, at(NOW));
-const rough = { quartz: 5, amber: 5, ruby: 3, sapphire: 3, emerald: 3, amethyst: 3, gold_nugget: 10 };
+const rough = { quartz: 5, amber: 5, ruby: 3, sapphire: 3, emerald: 3, amethyst: 3, gold_ingot: 3 };
 const rich = (level = unlockLevel('jeweler'), coins = 1000000) => { const s = newSave(7, NOW); return { ...s, coins, stacks: { ...s.stacks, ...rough }, player: { xp: playerXpFor(level) } }; };
 
 test('the jeweler\'s things: made there only, never in a pack, a merchant or the world', () => {
@@ -45,7 +45,7 @@ test('a jewel: polished gems, gold and coins make one', () => {
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby_ring' }), /It takes 1 Cut Ruby/);
     s = op(s, { type: 'jewelPolish', gem: 'cut_ruby', n: 1 }).save;
     const r = op(s, { type: 'jewelMake', item: 'ruby_ring' });
-    assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.cut_ruby || 0, r.save.stacks.gold_nugget, r.save.coins, r.result.isNew], [1, 0, 5, s.coins - T.jeweler.jewels.ruby_ring.coins, true]);
+    assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.cut_ruby || 0, r.save.stacks.gold_ingot, r.save.coins, r.result.isNew], [1, 0, 2, s.coins - T.jeweler.jewels.ruby_ring.coins, true]);
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby' }), /no such thing/);
 });
 

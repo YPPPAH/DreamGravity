@@ -107,7 +107,7 @@ export function createJeweler({ ui, store, world, onChange }) {
             h('div', { class: 'row' },
                 button(['Make it ', icon('coin', 'coins'), ` ${num(total)}`], () => make(), { cls: st.ok && !busy ? 'btn--go' : '', disabled: !st.ok || busy }),
                 button('Put back', () => { taken = []; dress(); bench(); })),
-            st.ok ? null : h('p', { class: 'smith-none' }, 'Polished gems come from the wheel; gold nuggets from stones.'),
+            st.ok ? null : h('p', { class: 'smith-none' }, 'Polished gems come from the wheel; gold ingots from the smelter in the Mountains.'),
         ] : [];
         panel(h('div', { class: 'tailor smith', role: 'dialog', 'aria-label': 'The jeweler' },
             h('div', { class: 'smith-top' }, h('span', { class: 'tailor-face' }, heroPicture(FACE)), h('div', { class: 'tailor-says' },

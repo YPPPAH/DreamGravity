@@ -114,7 +114,7 @@
 }
 
 /* the stands' recipe rows: the River's campfire rows, as they are */
-.mtn-go { display: grid; gap: 6px; justify-items: center; }
+
 .mtn-lead { margin: 0 0 12px; color: var(--muted, #b8aec8); }
 /* ---- the smelter: its window is the inside of the smelter: soot-dark brick (assets/mine/smelter-wall.png) lit from
    the fire below, an iron plate for its head, a stone hearth the furnace stands on; then how many and Smelt, molten;
@@ -187,3 +187,40 @@
     .smelt-pick .card.card--tile { --u: 1.25px; }
 }
 @media (prefers-reduced-motion: reduce) { .smelt-fire, .smelt-fire.is-hot, .mtn-smelter.is-smelting .smelt-in .card, .smelt-out.is-new .card { animation: none; } }
+
+/* ---- the tool shed: the smelter's window in the shed's own wood: its back wall of dark planks (assets/mine/shed-wall.png)
+   warm from the lantern, a plank board for its head, a floor of boards the workbench stands on; then how many and
+   Make, on a board; the supplies as small cards on a shelf. (The layout is the smelter's: .smelt-*) */
+.placepanel[data-place="toolshed"] {
+    border-color: #3a2416;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #d9a24a, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: radial-gradient(ellipse 60% 50% at 62% 40%, rgba(255, 200, 110, .16), transparent 70%),
+        linear-gradient(rgba(12, 7, 4, .3), rgba(12, 7, 4, 0) 40%),
+        url(../assets/mine/shed-wall.png) 0 0 / 64px 64px #2e1c10;
+    image-rendering: pixelated;
+}
+.placepanel[data-place="toolshed"] .placehead {
+    background: repeating-linear-gradient(#bd8650 0 3px, #8f5d36 3px 15px, #5a3820 15px 18px);
+    box-shadow: inset 0 -3px 0 #d9a24a, inset 0 -5px 0 #24150c;
+}
+.placepanel[data-place="toolshed"] .placehead-title { color: #fff0c8; text-shadow: 2px 2px 0 #24150c; }
+.placepanel[data-place="toolshed"] .place-close { background: #3a2416; color: #fff0c8; }
+.mtn-shed .smelt-forge {
+    /* the floor: boards along the foot, the bench standing on them */
+    background: linear-gradient(transparent calc(100% - 18px), #8f5d36 calc(100% - 18px) calc(100% - 15px), #5a3820 calc(100% - 15px) calc(100% - 4px), #24150c calc(100% - 4px)),
+        repeating-linear-gradient(90deg, transparent 0 38px, rgba(0, 0, 0, .4) 38px 40px) 0 100% / 100% 14px no-repeat; }
+.mtn-shed .smelt-arrow { border-left-color: #ffd77a; filter: drop-shadow(2px 2px 0 #24150c); }
+.smelt-fire.shed-bench { background-image: url(../assets/mine/bench-1.png); filter: none; animation: shed-flicker .6s steps(1) infinite; }
+@keyframes shed-flicker { 0% { background-image: url(../assets/mine/bench-1.png); } 33% { background-image: url(../assets/mine/bench-2.png); } 66% { background-image: url(../assets/mine/bench-3.png); } }
+.smelt-fire.shed-bench.is-hot { animation: shed-strike .65s steps(1) both; background-image: url(../assets/mine/bench-hot.png); }
+@keyframes shed-strike { 0%, 50% { background-image: url(../assets/mine/bench-2.png); } 51%, 100% { background-image: url(../assets/mine/bench-hot.png); } }
+.mtn-shed .smelt-go { border-image-source: url(../assets/mine/shed-plate.png); }
+.mtn-shed .smelt-count { color: #fff0c8; text-shadow: 2px 2px 0 #24150c; }
+.mtn-shed .smelt-go .btn--go { background: linear-gradient(#ffd77a, #d9a52c 60%, #a8761a); color: #2a1606; box-shadow: inset 0 2px 0 #fff0b0, inset 0 -3px 0 #6a4410; }
+.mtn-shed .smelt-go .btn:not(.btn--go) { background: #5a3820; color: #fff0c8; box-shadow: inset 0 2px 0 #8f5d36, inset 0 -3px 0 #24150c; }
+.mtn-shed .smelt-go .btn:not(.btn--go):disabled { background: #3e2716; color: #7a6250; box-shadow: inset 0 -3px 0 #24150c; }
+.mtn-shed .smelt-go .btn--go:disabled { background: #4a3a2a; color: #8a7a68; box-shadow: none; }
+.mtn-shed .smelt-picks { background: linear-gradient(#bd8650, #8f5d36 3px, #5a3820) 0 0 / 100% 6px no-repeat, rgba(12, 7, 4, .45); }
+.mtn-shed .smelt-pick.is-on { filter: drop-shadow(2px 0 0 #ffd77a) drop-shadow(-2px 0 0 #ffd77a) drop-shadow(0 2px 0 #ffd77a) drop-shadow(0 -2px 0 #ffd77a) drop-shadow(2px 0 0 #24150c) drop-shadow(-2px 0 0 #24150c) drop-shadow(0 2px 0 #24150c) drop-shadow(0 -2px 0 #24150c); }
+.mtn-shed .smelt-pick:focus-visible { outline-color: #fff0c8; }
+@media (prefers-reduced-motion: reduce) { .smelt-fire.shed-bench, .smelt-fire.shed-bench.is-hot { animation: none; } }

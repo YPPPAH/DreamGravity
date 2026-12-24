@@ -499,6 +499,8 @@ def pictures():
         out[f'blast-{f}.png'] = blast(f)
     import furnace                                                 # (the Smelter window's furnace: a file of its own)
     out.update(furnace.pictures())
+    import workbench                                               # (the Tool shed window's bench, wall and board)
+    out.update(workbench.pictures())
     import boardui                                                 # (the Order board window's pieces)
     out.update(boardui.pictures())
     return out
