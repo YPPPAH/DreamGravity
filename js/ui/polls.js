@@ -88,6 +88,7 @@ export function createPolls({ store, pic, onNote, onGone, onChange, onRead }) {
 
 const left = (ms) => (ms >= 48 * 3600000 ? `${Math.floor(ms / 86400000)} days` : duration(ms));
 const changing = new Set();                  // the polls whose answers are shown again, to vote anew (while the page is open)
+const typed = new Map();                     // the words written in a poll's box and not sent yet, by its id (the mailbox drawn anew keeps them)
 
 /** A poll as a letter of the mailbox: its answers to press, or, once voted or closed, how the votes stand. */
 export function pollLetter(ui, p) {
@@ -98,12 +99,15 @@ export function pollLetter(ui, p) {
     const share = pollShares(p.counts || []);
     // (a poll that lets players write: a few words of their own go with the vote)
     const box = p.write && ask ? h('textarea', { class: 'poll-note', rows: 2, maxlength: POLL.note, placeholder: 'Write something too (if you like)', 'aria-label': 'Your own words' }) : null;
-    if (box) box.value = p.note || '';
+    if (box) {
+        box.value = typed.has(p.id) ? typed.get(p.id) : p.note || '';
+        box.addEventListener('input', () => typed.set(p.id, box.value));
+    }
     const vote = async (i, e) => {
         for (const b of e.currentTarget.closest('.poll-answers').querySelectorAll('button')) b.disabled = true;
         const note = box ? box.value.trim() : null;
         const why = i === p.pick && (!box || note === (p.note || '')) ? '' : await ui.polls.vote(p.id, i, note);
-        if (!why) changing.delete(p.id);
+        if (!why) { changing.delete(p.id); typed.delete(p.id); }      // (not taken: what was written stays in the box)
         if (why) ui.toast(why);
         if (ui.route[0] === 'mail') ui.refresh();
     };

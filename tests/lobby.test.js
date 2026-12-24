@@ -441,6 +441,27 @@ test('the chat: a line goes to everybody with the name presence gives, cleaned, 
     assert.deepEqual(heard.filter(([to]) => to === 'Ana').map(([, from, , m]) => [from, m]), [['Ben', 'from ben']]);
     assert.equal(cleanChat(42), '');
     assert.equal(cleanChat('a b'), 'a b');
+    // (no right-to-left override nor zero-width letters: a line of them alone is no line)
+    assert.equal(cleanChat('\u202egnirts\u200b'), 'gnirts');
+    assert.equal(cleanChat('\u200b\u200d\u2060 '), '');
+    assert.equal(cleanChat('a\u0085b\u2029c'), 'a b c');
+});
+
+test('a chat line not sent (the link is down, not told yet) is not said', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    let down = false;
+    const ana = createLobby({
+        key: publicKey('user-Ana', 'tab-1'), me: () => ({ name: 'Ana', look: 'teal' }), at: [126, 158], size: SIZE,
+        open: (h) => { const link = net.open(h); return { ...link, send: (e, p) => (down ? false : link.send(e, p)) }; },
+        now: clock.now, later: clock.later,
+    });
+    ana.join();
+    clock.pass(3000);
+    down = true;
+    assert.equal(ana.chat('hello'), '', 'the page shows its offline note instead');
+    down = false;
+    assert.equal(ana.chat('hello'), 'hello', 'and it can be said at once when the link is back (no wait counted for the lost one)');
 });
 
 test('a profile is asked of the player it is about, and their answer is checked before it is drawn', async () => {

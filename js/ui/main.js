@@ -16,7 +16,8 @@ import { profileOf, cleanName } from '../game/profile.js';
 import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
 import { createStore } from './store.js';
 import { createLobby, publicKey } from './lobby.js';
-import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, randomSeed, TEST } from './platform.js';
+import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, clockSynced, randomSeed, TEST } from './platform.js';
+import { seasonAt } from '../game/season.js';
 import { OUTPOST } from '../data/outpost.js';
 import { short, h, fill, icon, pix, num, duration, button, onHoldWithin } from './dom.js';
 import { createWorld } from './world.js';
@@ -64,6 +65,7 @@ import { keepCssInStep } from './clock.js';
 
 /** The mailbox with letters in it, for a notice (a strip of 4 frames). */
 const MAIL_PIC = `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`;
+const RESEASON_KEY = 'dreamgravity.reseason';           // the season this tab last loaded itself again for
 
 /**
  * Calls `close` on a tap on the backdrop `wrap` itself (outside what it holds). A press that began
@@ -196,12 +198,13 @@ function start(save, backend) {
     // the chips the top bar shows while a casino game is played: what they were (the server's answer, come
     // before the ball lands, must not give the result away); null: the chips held now
     let walletHeld = null;
+    let walletHold = 0;                       // (the hold now: each game's release lets go of its own only, never the next game's)
     let frozen = null, freezes = 0, thaw = 0;         // (the top bar's money and XP kept as they were, while a fight plays: ui.holdFloats)
     const ui = {
         store,
         cloud: backend,
-        /** Keeps the top bar's chips at `n` while a game is played, until releaseWallet(). */
-        holdWallet(n) { walletHeld = n; header(); },
+        /** Keeps the top bar's chips at `n` while a game is played, until releaseWallet(). @returns the hold, for releaseWallet */
+        holdWallet(n) { walletHeld = n; header(); return ++walletHold; },
         /**
          * The top bar keeps showing the money and XP of now till releaseFloats() (a fight: till the creature falls): then
          * they change, and what was got floats up under them. (At most 30 s: a fight never told of lets them go by itself.)
@@ -218,7 +221,8 @@ function start(save, backend) {
             header();
             levelled();
         },
-        releaseWallet() { if (walletHeld === null) return; walletHeld = null; header(); },
+        /** Lets the top bar's chips go (`hold`: holdWallet's; an older one, a game left before its end, does nothing). */
+        releaseWallet(hold) { if (walletHeld === null || (hold !== undefined && hold !== walletHold)) return; walletHeld = null; header(); },
         /** The address, in parts: [''] is the world, ['chest', 'squad'] a place's menu and what it shows. */
         get route() { return location.hash.replace(/^#\/?/, '').split('/'); },
         /**
@@ -406,6 +410,19 @@ function start(save, backend) {
         ui.toast(on ? 'Night falls. The night market is open in the Plaza.' : 'Day breaks. The night market has closed.');
         outpost();
     }, TEST ? 1000 : 15 * 1000);
+    // The season changed while the game was open (or the device's clock had another day when the page loaded, before
+    // the server set it right): the world is dressed for it (js/ui/scenes.js SEASON is read once) by loading the page
+    // again, going on where the player stood, once no menu, window or line being written is open. (Not in the
+    // walk-through: it moves its clock on by hours and days.)
+    // (once for a season: a page loaded again that is still dressed for the other one does not go round in circles)
+    let reseason = false;
+    setInterval(() => {
+        const season = seasonAt(now());
+        if (TEST || reseason || stopped || tabLost || !clockSynced() || season === SEASON || shown || cave.fighting || reloadBusy()) return;
+        reseason = true;
+        try { if (sessionStorage.getItem(RESEASON_KEY) === season) return; sessionStorage.setItem(RESEASON_KEY, season); } catch { return; }
+        store.sync().catch(() => {}).finally(() => location.reload());       // (where the player stood is kept on the way out: pagehide)
+    }, 15 * 1000);
     /** Goes to another place: the world is drawn anew, and the others are told where this player now is. */
     function travel(id) {
         if (!SCENES[id]) return;
@@ -648,6 +665,19 @@ function start(save, backend) {
         const text = on.map((id) => `${id}:${Math.ceil((store.save.boosts[id].until - t) / 60000)}`).join();
         if (boostBox.dataset.shown === text) return;
         boostBox.dataset.shown = text;
+        // (the same boosts: only their minutes change, where they are, so a tip opened by a tap or the keyboard stays)
+        const ids = on.join();
+        if (boostBox.dataset.ids === ids) {
+            on.forEach((id, i) => {
+                const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
+                const el = boostBox.children[i];
+                el.childNodes[1].textContent = `${left}m`;
+                el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/\d+ min left$/, `${left} min left`));
+                el.querySelector('.boost-left').textContent = `${left} min left`;
+            });
+            return;
+        }
+        boostBox.dataset.ids = ids;
         boostBox.replaceChildren(...on.map((id) => {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
             const def = T.items[id];
@@ -708,6 +738,24 @@ function start(save, backend) {
     }
 
     let drawn = null;                         // the address the screen shows
+    // A press held down on the menu: the menu is not drawn anew under it (the server answering, a sync, a timer), or
+    // the press would start on one button and end on another one put in its place, and its click be lost. It is
+    // drawn once the press is let go (after its click), and at the latest after a moment and a half.
+    let pressed = false, later = false, pressCap = 0;
+    const letGo = () => {
+        if (!pressed) return;
+        pressed = false;
+        clearTimeout(pressCap);
+        if (later) setTimeout(() => { if (later && !pressed) render(); }, 0);       // (the click comes first)
+    };
+    document.addEventListener('pointerdown', (e) => {
+        if (!placeWrap.contains(e.target)) return;
+        pressed = true;
+        clearTimeout(pressCap);
+        pressCap = setTimeout(letGo, 1500);
+    }, true);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) document.addEventListener(type, letGo, true);
+    window.addEventListener('blur', letGo);
     let closing = false;                      // a step back to the world is on its way
     /**
      * Draws what the address says. A menu that is drawn again at the same address (a card was looked at
@@ -754,6 +802,8 @@ function start(save, backend) {
 
     function render(fresh = null) {
         header();                             // (the top bar's coins are chips inside the casino)
+        if (pressed && shown) { later = true; fresh?.unmount?.(); return; }      // (a press held on the menu: drawn when it is let go)
+        later = false;
         pending++;                                     // (a redraw waiting for its pictures is out of date now)
         // (a place the player's level has not opened has no menu yet, whatever the address says: back to the world)
         if (PLACES[ui.route[0]] && !isOpen(store.save, ui.route[0])) history.replaceState(null, '', '#/');
@@ -900,6 +950,11 @@ function start(save, backend) {
         build.tick();
     }
 
+    // something open that loading the page again would break into: a window, a battle, or something being written
+    // (a message to the owner, a chat line, still unsent)
+    function reloadBusy() {
+        return ui.busy || [...document.querySelectorAll('textarea, input[type="text"]')].some((t) => t.value.trim() && (t.tagName === 'TEXTAREA' || t === document.activeElement));
+    }
     // where the player stands, which way they look, and whether they fish (by hand or by itself): kept for
     // the page loaded again, for an update or by the player's own reload, to go on there
     const keepNow = () => keepForReload({ scene: sceneId, xy: [Math.round(world.hero.x), Math.round(world.hero.y)], dir: world.hero.dir,
@@ -907,8 +962,7 @@ function start(save, backend) {
     window.addEventListener('pagehide', () => { if (!stopped) keepNow(); });
     // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
     build = watchBuild({
-        // (nor while something is being written: a message to the owner, a chat line, still unsent)
-        busy: () => ui.busy || [...document.querySelectorAll('textarea, input[type="text"]')].some((t) => t.value.trim() && (t.tagName === 'TEXTAREA' || t === document.activeElement)),
+        busy: reloadBusy,
         behind: () => store.stale,
         sync: () => store.sync(),
         toast: (text) => ui.toast(text),

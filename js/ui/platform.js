@@ -13,8 +13,18 @@ const KEY = `${STORE}.save`;
 // clock changes nothing. (The walk-through moves time by moving its stand-in server's clock.)
 let offset = 0;
 let shift = 0;
+let synced = false;
+// (the server's word, kept for the tab: a page loaded again starts with it, before its first answer; not in the walk-through)
+const CLOCK_KEY = `${STORE}.clock`;
+try { if (!TEST) offset = Number(sessionStorage.getItem(CLOCK_KEY)) || 0; } catch { /* no storage: the device's clock till the first answer */ }
 export const now = () => Date.now() + offset + shift;
-export const syncClock = (serverNow) => { offset = serverNow - shift - Date.now(); };
+export const syncClock = (serverNow) => {
+    offset = serverNow - shift - Date.now();
+    synced = true;
+    try { if (!TEST) sessionStorage.setItem(CLOCK_KEY, String(offset)); } catch { /* no storage */ }
+};
+/** Whether the server has set the clock yet (before, it is the device's). */
+export const clockSynced = () => synced;
 export const shiftClock = (ms) => { shift += ms; };
 
 /** Today, as the server counts it: the day changes at midnight UTC for everyone. */
