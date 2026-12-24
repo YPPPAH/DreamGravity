@@ -1097,7 +1097,7 @@ async function walk(name) {
     const land = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(); const l = document.querySelector('.map-land').getBoundingClientRect(); const head = document.querySelector('.placepanel[data-place="map"] .placehead').getBoundingClientRect(); return { top: l.top - v.top, cut: l.bottom - v.bottom, under: head.bottom - v.top, h: l.height }; });
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS COMING SOON', 'RIVER FISHING LEVEL 30']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS COMING SOON', 'RIVER LV 30']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1878,13 +1878,13 @@ async function walk(name) {
         check(shopBait.join() === 'worms:true,corn:true,shrimp:true,lure:true,minnow:true', `the shop should sell five baits, each a card (${shopBait})`);
         check(await page.locator('.fishshop p').count() === 0, 'and say nothing under them');
         const shut = await page.evaluate(() => ['shrimp', 'lure', 'minnow'].map((b) => document.querySelector(`.shop-cell[data-bait="${b}"].is-shut .shop-tag`)?.textContent).join());
-        check(shut === 'Level 10,Level 25,Level 30', `Shrimp should open at mastery 10, the Golden Lure at 25, the Silver Minnow at 30 (${shut})`);
+        check(shut === 'LV 10,LV 25,LV 30', `Shrimp should open at mastery 10, the Golden Lure at 25, the Silver Minnow at 30 (${shut})`);
         await shot('lake-shop');
         await page.locator('.shop-cell[data-bait="worms"] .btn').first().click();
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
         await page.locator('.fishshop .seg-b', { hasText: 'Rods' }).click();
         const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}:${!!r.querySelector('.card .card-frame')}`));
-        check(rods.join() === 'wooden:In use:true,bamboo:Level 10:true,carbon:Level 25:true,golden:Level 40:true,leaping:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
+        check(rods.join() === 'wooden:In use:true,bamboo:LV 10:true,carbon:LV 25:true,golden:LV 40:true,leaping:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
         check(await page.locator('.fishshop .xp-bar').count() === 0, 'the rods should not show the mastery bar');
         await shot('lake-rods');
         await page.locator('.fishshop .seg-b', { hasText: 'Sell fish' }).click();

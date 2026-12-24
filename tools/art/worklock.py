@@ -1,5 +1,5 @@
-"""The padlock on a work window's things to pick that the place does not make yet (js/ui/screens/river.js
-lockedPick, css/work.css .work-lock): iron shackle, brass body with a keyhole, a dark outline. 12 x 14."""
+"""The padlock of a thing the player's level has not opened yet (js/ui/locks.js, css/locks.css): iron shackle, brass
+body with a keyhole, a dark outline. 12 x 14. tools/art/locks.py draws the others from it, a mark in place of the keyhole."""
 import os
 from px import Img
 

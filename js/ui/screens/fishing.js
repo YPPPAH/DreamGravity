@@ -10,6 +10,7 @@ import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
 import { prizeFor, nextDayKey } from '../../game/prizes.js';
 import { packImg, packName } from './packs.js';
+import { lockTag } from '../locks.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'treasure'];      // (the last row: the treasures)
@@ -47,7 +48,7 @@ export function fishShopScreen(ui) {
         if (!baitOpen(s, id)) {
             return h('div', { data: { bait: id }, class: 'shop-cell is-shut' }, item(
                 gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b) }),
-                h('span', { class: 'shop-tag shop-tag--shut' }, `Level ${b.mastery}`)));
+                h('span', { class: 'shop-tag shop-tag--shut' }, lockTag('fishing', b.mastery))));
         }
         return h('div', { data: { bait: id }, class: `shop-cell ${baitOf(s) === id ? 'is-on' : ''}`.trim() }, item(
             gearEl({ id, name: b.name, rarity: b.rarity, lines: baitLines(b), count: held ? `x${num(held)}` : '' }),
@@ -68,7 +69,7 @@ export function fishShopScreen(ui) {
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
             gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }),
             using ? h('span', { class: 'shop-tag' }, 'In use') : owned ? h('span', { class: 'shop-tag shop-tag--soft' }, 'Owned')
-                : shut ? h('span', { class: 'shop-tag shop-tag--shut' }, `Level ${r.mastery}`)
+                : shut ? h('span', { class: 'shop-tag shop-tag--shut' }, lockTag('fishing', r.mastery))
                     : button(coins(r.price), () => buy({ type: 'buyRod', rod: id }, `${r.name}!`), { cls: 'btn--go', disabled: s.coins < r.price })));
     };
 

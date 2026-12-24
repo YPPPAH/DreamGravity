@@ -49,8 +49,6 @@
     .work-pick .card.card--tile { --u: 1.25px; }
 }
 @media (prefers-reduced-motion: reduce) { .work-pic, .work.is-working .work-in .card, .work-out.is-new .card { animation: none !important; } }
-/* a thing the place does not make yet: dimmed, a padlock on it (tools/art/worklock.py) */
+/* a thing the place does not make yet: dimmed, the upgrade padlock on it (css/locks.css, tools/art/locks.py) */
 .work-locked { position: relative; display: block; }
 .work-locked > .card { filter: grayscale(.8) brightness(.7); }
-.work-lock { position: absolute; left: 50%; top: 38%; width: 24px; height: 28px; transform: translate(-50%, -50%);
-    background: url(../assets/icon/lock.png) center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .6)); }

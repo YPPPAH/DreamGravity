@@ -17,6 +17,7 @@ import { heldOf } from '../../game/cards.js';
 import { packImg, packName } from './packs.js';
 import { itemLines } from './event.js';
 import { workScreen, workSlot, workThing } from '../work.js';
+import { lockTag } from '../locks.js';
 
 const R = () => T.fishing.river;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
@@ -168,8 +169,9 @@ export function hutScreen(ui) {
 
 /** What was left on a rack or a pan when they stopped taking time (0.47.51): ready, with Take. */
 const leftTile = (card, take) => h('div', { class: 'shed-rack is-dry' }, card, button('Take', take, { cls: 'btn--go' }));
-/** A thing to pick that the place does not make yet: dimmed, with a lock on it. */
-const lockedPick = (card) => h('span', { class: 'work-locked' }, card, h('i', { class: 'work-lock', 'aria-label': 'Locked' }));
+/** A thing to pick that the place does not make yet: dimmed, with the upgrade padlock on it and the upgrade it opens with
+ *  (`up`: "UP 2", js/ui/locks.js). */
+const lockedPick = (card, up) => h('span', { class: 'work-locked' }, card, lockTag('up', up));
 /** The row over a place's window (things left from when they took time), or null when it has nothing. */
 const overRow = (...tiles) => (tiles.some(Boolean) ? h('div', { class: 'shed-racks' }, ...tiles) : null);
 
@@ -190,7 +192,7 @@ export function shedScreen(ui) {
         ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${num(u.need)}`))]; },
         can: shedCan,
         card: (s, wood) => { const to = S.dry[wood].to; return workThing(s, to, heldOf(s, to) ? `x${num(heldOf(s, to))}` : ''); },
-        pickCard: (s, wood) => { const c = workThing(s, wood, heldOf(s, wood) ? `x${num(heldOf(s, wood))}` : ''); return shedKnows(s, wood) ? c : lockedPick(c); },
+        pickCard: (s, wood) => { const c = workThing(s, wood, heldOf(s, wood) ? `x${num(heldOf(s, wood))}` : ''); return shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up); },
         work: (s, wood, hot) => h('div', { class: `work-pic shed-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The drying shed' }),
         verb: (s, wood) => (shedKnows(s, wood) ? 'Dry' : 'Locked'),
         go: (wood, n) => moment(() => ui.ask({ type: 'dry', wood, n })),
@@ -218,7 +220,7 @@ export function campfireScreen(ui) {
         },
         can: cookCan,
         card: (s, id) => dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''),
-        pickCard: (s, id) => { const c = dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''); return cookKnows(s, id) ? c : lockedPick(c); },
+        pickCard: (s, id) => { const c = dishCard(id, s.items[id] ? `x${num(s.items[id])}` : ''); return cookKnows(s, id) ? c : lockedPick(c, R().cook[id].up); },
         work: (s, id, hot) => h('div', { class: `work-pic cook-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The campfire' }),
         verb: (s, id) => (cookKnows(s, id) ? 'Cook' : 'Locked'),
         go: (dish, n) => moment(() => ui.act({ type: 'cook', dish, n })),
