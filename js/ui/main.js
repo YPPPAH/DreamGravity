@@ -175,7 +175,7 @@ function start(save, backend) {
     const levelBar = h('span', { class: 'lvl-fill' });
     const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl' }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
     // (a ">" before it opens every XP, as the coins' opens every currency: js/ui/xps.js; the player's own row, the sheet)
-    const xps = createXps({ act: (op) => ui.act(op), level: levelBtn, open: () => showLevel(ui) });
+    const xps = createXps({ act: (op) => ui.act(op), level: levelBtn, n: levelN, fill: levelBar, open: () => showLevel(ui) });
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     // in the Deep: a button straight out of the Cave (to the Outpost, at the Cave's mouth), no walk back up
@@ -446,6 +446,7 @@ function start(save, backend) {
             riverFish.setOthers(lobby.players);
             outpost();
             unpoint();
+            header();                         // (the top bar's XP is the place's)
         }
         closePlace();
         if (!shown) render();
@@ -629,10 +630,8 @@ function start(save, backend) {
     function header() {
         const bar = barSave();
         const lv = playerLevelInfo(bar.player.xp);
-        levelN.textContent = `LV ${lv.level}`;
-        levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
-        levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
-        xps.refresh({ save: bar, player: lv });
+        // (the XP of the place: Fishing at the water, Mining at the mountain, the player's own elsewhere)
+        xps.refresh({ save: bar, player: lv, here: sceneId === 'lake' || sceneId === 'river' ? 'fish' : sceneId === 'mountains' || sceneId === 'mine' ? 'mine' : 'pxp' });
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';

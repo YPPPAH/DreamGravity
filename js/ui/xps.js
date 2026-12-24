@@ -23,9 +23,10 @@ const share = (i) => (i.max ? 100 : Math.floor((i.into * 100) / Math.max(1, i.ne
  * @param {{ act: (op: object) => any, level: HTMLElement, open: () => void }} opts  (`level`: the top bar's LV button;
  *   `open`: the player's level sheet)
  */
-export function createXps({ act, level, open }) {
+export function createXps({ act, level, n: levelN, fill: levelFill, open }) {
     const arrow = h('span', { class: 'purse-arrow', 'aria-hidden': 'true' });
-    level.prepend(arrow);
+    const star = icon('pxp', 'XP');
+    level.prepend(arrow, star);
     level.setAttribute('aria-haspopup', 'true');
     level.setAttribute('aria-expanded', 'false');
     const extra = Object.fromEntries(XPS.map((k) => {
@@ -69,15 +70,25 @@ export function createXps({ act, level, open }) {
                 } }))));
     }
     const flash = (el) => { el.classList.remove('is-up'); void el.offsetWidth; el.classList.add('is-up'); };
-    /** v = { save, player: playerLevelInfo of the bar's XP, narrow } */
+    /** v = { save, player: playerLevelInfo of the bar's XP, here: the place's XP ('pxp', 'fish', 'mine') } */
     function refresh(v) {
         last = v;
         const on = tickedXps(v.save);
+        // the box the ">" is on: the place's XP (its star, level, bar and colour); the player's own elsewhere
+        const here = XPS.includes(v.here) && LOOK[v.here].has(v.save) ? v.here : 'pxp';
+        const main = here === 'pxp' ? v.player : LOOK[here].info(v.save);
+        const name = here === 'pxp' ? 'Your level' : `${LOOK[here].name} level`;
+        star.src = `assets/icon/${here === 'pxp' ? 'pxp' : LOOK[here].pic}.png`;
+        star.alt = here === 'pxp' ? 'XP' : `${LOOK[here].name} XP`;
+        levelN.textContent = `LV ${main.level}`;
+        levelFill.style.width = `${share(main)}%`;
+        level.title = `${name}: ${main.max ? 'the highest' : `${num(main.into)} of ${num(main.need)} XP to level ${main.level + 1}`}. Every XP`;
+        for (const k of XPS) level.classList.toggle(`lvl--${k}`, here === k);
         const now = Object.fromEntries(XPS.map((k) => [k, LOOK[k].xp(v.save)]));
         const lvs = Object.fromEntries(XPS.map((k) => [k, LOOK[k].info(v.save).level]));
         for (const k of XPS) {
             const x = extra[k];
-            const show = on.includes(k) && LOOK[k].has(v.save);
+            const show = on.includes(k) && LOOK[k].has(v.save) && k !== here;         // (the place's: in the first box)
             x.el.hidden = !show;
             if (show) {
                 const info = LOOK[k].info(v.save);
@@ -87,11 +98,13 @@ export function createXps({ act, level, open }) {
             }
             if (had && had.who === v.save.seed && now[k] > had[k]) {
                 // (its own box when shown, else under the LV, a row below the player's own XP)
-                xpFloat(show ? x.el : level, now[k] - had[k], LOOK[k].pic, `${LOOK[k].name} XP`, show ? 0 : 1 + XPS.indexOf(k));
+                xpFloat(show ? x.el : level, now[k] - had[k], LOOK[k].pic, `${LOOK[k].name} XP`, show || k === here ? 0 : 1 + XPS.indexOf(k));
                 if (lvs[k] > had.lv[k]) flash(show ? x.el : level);
+            } else if (had && had.here !== here && k === here) {
+                flash(level);                                           // (a new place: its XP comes in with a flash)
             }
         }
-        had = { ...now, lv: lvs, who: v.save.seed };
+        had = { ...now, lv: lvs, who: v.save.seed, here };
         draw();
     }
     return { box, extras: XPS.map((k) => extra[k].el), refresh };
