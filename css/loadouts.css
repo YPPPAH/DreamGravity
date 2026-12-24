@@ -46,7 +46,7 @@
 
 /* the Expeditions signpost: one panel (js/ui/screens/expeditions.js): how long, the loadouts, Send */
 .exp-panel > .mode-when { margin: 0; }
-.exp-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.exp-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }      /* (no words under them: the loadouts follow) */
 .exp-tier { min-width: 0; margin: 0; padding: 6px 8px; }
 .exp-tier strong { font-size: 13px; line-height: 1.15; }
 .exp-tier strong { margin-bottom: 2px; }
@@ -61,3 +61,6 @@
 .exp-tier .exp-info { white-space: nowrap; font-size: 12px; }
 .exp-tier .exp-more { font-size: inherit; line-height: inherit; }
 @media (max-width: 520px) { .exp-tier .exp-more { display: none; } }
+/* the count out, and Collect all when two or more are back (js/ui/screens/expeditions.js) */
+.row.exp-top { align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.exp-top > .mode-when { margin: 0; }

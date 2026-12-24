@@ -21,6 +21,7 @@ import { every } from './clock.js';
 import { PETS, PET_FRAME, PET_FEET, PET_POSES, PET_VIEWS } from '../data/pets.js';
 import { readPetWord } from '../game/pets.js';
 import { petSheet, petFrame, petMark } from './pets.js';
+import { GIANT_ID, GIANT_SIZE } from '../game/giant.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -36,7 +37,7 @@ const SAY_MS = 6000;                    // and a chat line
 const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
 const END_MS = TEST ? 200 : 900;        // ... and how long its end stays before it clears (what it gave is shown at once: onEnd)
 const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
-const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant', fight: 'dmg' };       // what happened -> the icon shown for it
+const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant', fight: 'dmg', wave: 'wave', heart: 'heart', gem: 'type-gem' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
 // stands inside the hero, who is always exactly on the spot.
@@ -111,8 +112,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         pix(art(S.ground || 'ground'), '', 'world-ground'), ringEl, things, tapMark, pix(art(S.front || 'front'), '', 'world-front'), labels, tags);
     // how many players are in the outpost; it shows only when somebody else is
     const crowd = h('p', { class: 'world-crowd', hidden: true });
+    // a small tag in the view's top corner, of what is on in this place now (night life: js/ui/forest.js)
+    const badge = h('p', { class: 'world-badge', hidden: true });
     const snowEl = snow ? h('div', { class: 'snowfall', 'aria-hidden': 'true' }, ...SNOW.map((_, i) => h('i', { class: `snow-${i + 1}` }))) : null;
-    const view = h('div', { class: 'worldview' }, world, crowd, snowEl);
+    const view = h('div', { class: 'worldview' }, world, crowd, badge, snowEl);
     if (S.tile) view.style.backgroundImage = `url('${art(S.tile)}')`;
     const box = h('div', { class: 'worldbox' }, view);
 
@@ -478,7 +481,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (moved !== a.moving) { a.moving = moved; a.frame = 0; a.frameAt = t; }
         else if (moved && t - a.frameAt >= STEP_MS / (a.run ? 1.5 : 1)) { a.frame++; a.frameAt = t; }
         draw(a);
-        if (moved && a === hero) onHeroStep?.(a.x, a.y);
+        if (moved && a === hero) { onHeroStep?.(a.x, a.y); if (flies.size) flyStep(a.x, a.y); }
         if (!moved && a.onArrive && !a.path.length) {
             const done = a.onArrive;
             a.onArrive = null;
@@ -489,6 +492,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     let inGrass = null, grassOver = '';  // where the tall grass grows ((x, y) -> truthy), and the picture of its strip over the feet
     let onHeroStep = null;               // told each step the hero takes: (x, y) of their feet (the Forest's tall grass)
+    const flies = new Map();             // the fireflies out at night (setFireflies): key -> { el, x, y, hit }
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
     setAura(hero, me.aura);
     setDrink(hero, me.drink);
@@ -580,7 +584,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card, caught something at the Lake, shook a tree. */
     function showMoment(key, what) {
-        const a = others.get(key)?.actor;
+        const a = key === 'me' ? hero : others.get(key)?.actor;          // ('me': a wave or a heart of this player's own, seen by them too)
         if (!a || !MOMENTS[what]) return;
         a.said.replaceChildren(icon(MOMENTS[what], ''));
         a.said.classList.remove('nametag-said--chat');
@@ -1079,6 +1083,32 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         for (const [key, g] of gifts) if (!keep.has(key)) { g.el.remove(); gifts.delete(key); }
     }
+    // ------------------------------------------------------------ fireflies at night (js/ui/forage.js): walked into, or tapped
+    let onFly = () => {};
+    const FLY = [23, 19], FLY_FRAMES = 4, FLY_MS = 240;      // a frame of assets/plaza/firefly.png (tools/art/nightlife.py)
+    const FLY_REACH = 8;                 // the hero's feet this near a firefly's ground point walk into it (art pixels)
+    /**
+     * The fireflies out: [{ key, x, y }] (x, y: the ground under them). Drawn over the night's dark (they light
+     * themselves). Walking into one calls the handler with its key and true (once, unless it answers false); a tap on one, with false.
+     */
+    function setFireflies(list, onTap) {
+        onFly = onTap || onFly;
+        const keep = new Set();
+        for (const f of list) {
+            keep.add(f.key);
+            if (flies.has(f.key)) continue;
+            const el = thing('button', 'firefly', [f.x - 11, f.y - 20], FLY, 2600, { type: 'button', data: { firefly: f.key }, 'aria-label': 'Fireflies', tabindex: '-1' });
+            el.append(picture('assets/plaza/firefly.png', FLY_FRAMES, FLY_MS));
+            el.addEventListener('click', (e) => { e.stopPropagation(); if (active) onFly(f.key, false); });
+            things.append(el);
+            flies.set(f.key, { el, x: f.x, y: f.y, hit: false });
+        }
+        for (const [key, f] of flies) if (!keep.has(key)) { f.el.remove(); flies.delete(key); }
+    }
+    function flyStep(x, y) {
+        for (const [key, f] of flies) if (!f.hit && Math.hypot(f.x - x, f.y - y) <= FLY_REACH) f.hit = onFly(key, true) !== false;
+    }
+
     /**
      * Walks the hero up to a thing (a tree, a bush, a rock: `box` x0, y0, x1, y1, its foot at the bottom) from
      * whichever side is nearest (`stand`: where to stand below it), faces it, and calls `then` there.
@@ -1178,7 +1208,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     // ------------------------------------------------------------ the Forest: wild creatures, the one brought, fights
-    const mini = (id) => O.minis[id] || [20, 16];
+    // (the Giant is no card: its picture is drawn at its own size, js/game/giant.js)
+    const mini = (id) => O.minis[id] || (id === GIANT_ID ? GIANT_SIZE : [20, 16]);
     const wilds = new Map();             // key -> { el, id, x, y }
     let onWild = () => {};
     /**
@@ -1203,6 +1234,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             el.style.setProperty('--y', w.at[1]);
             el.children[0].textContent = w.head || '';
             el.children[1].textContent = w.text || '';
+            // (`pct`: how full a bar under the words is, 0..100: the Giant's health, css/giant.css)
+            if (w.pct != null) el.style.setProperty('--pct', Math.max(0, Math.min(100, w.pct))); else el.style.removeProperty('--pct');
         }
         for (const [key, el] of written) if (!keep.has(key)) { el.remove(); written.delete(key); }
     }
@@ -1271,7 +1304,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             old?.el.remove();
             const [w, ht] = mini(c.cardId).map((v) => v * (c.big ? 2 : 1));
             const el = thing('button', `wild ${c.big ? 'wild--big' : ''} ${c.frozen ? 'wild--frozen' : ''}`.replace(/\s+/g, ' ').trim(), [c.x - w / 2, c.y - ht], [w, ht], c.y,
-                { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
+                { type: 'button', data: { wild: c.key, card: c.cardId }, 'aria-label': `${CARDS[c.cardId]?.name || c.name || 'A creature'}, level ${c.level}`, tabindex: '-1' });
             const plate = h('span', { class: 'wild-plate' });
             fillPlate(plate);
             el.append(pix(`assets/mini/${c.cardId}.png`, ''), plate);
@@ -1749,6 +1782,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setMerchant,
         get merchant() { return merchant && { key: merchant.key, x: merchant.x, y: merchant.y }; },
         setShakes,
+        /** The tag in the view's corner: its pictures and words (and `title`), or null for none. */
+        setBadge(parts, title = '') { badge.hidden = !parts; badge.replaceChildren(...(parts || [])); badge.title = title; },
+        setFireflies,
+        /** The fireflies out, as drawn: [{ key, x, y }] */
+        get fireflies() { return [...flies].map(([key, f]) => ({ key, x: f.x, y: f.y })); },
         wiggle,
         goTo,
         reach,

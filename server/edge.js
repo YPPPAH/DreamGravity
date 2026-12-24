@@ -197,6 +197,16 @@ function database(admin) {
         async deepPrizes(user, week) {
             return must(await admin.rpc('deep_prizes_due', { p_user: user, p_week: week }));
         },
+        // the weekly Giant (tools/supabase/schema.sql giant_weeks, giant_hits): one atomic add, one look
+        async giantHit(user, week, name, n, hp, now, oldest) {
+            const r = must(await admin.rpc('giant_hit', { p_user: user, p_week: week, p_name: name, p_n: n, p_hp: hp, p_now: new Date(now).toISOString(), p_oldest: oldest }));
+            return { dealt: Number(r.dealt), used: Number(r.used), fell: r.fell === true, hp: Number(r.hp) };
+        },
+        async giantLook(week, prev) {
+            const r = must(await admin.rpc('giant_look', { p_week: week, p_prev: prev })) || {};
+            return { hp: r.hp == null ? null : Number(r.hp), dealt: Number(r.dealt) || 0, fellAt: r.fell == null ? null : Number(r.fell), before: Number(r.before) || 0,
+                by: (r.by || []).map(([user, name, n]) => ({ user, name: String(name || ''), n: Number(n) || 0 })) };
+        },
         // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
         async museumFirst(user, name, find, at) {
             // (rows come back only for what was put in: none when somebody had given it first)
@@ -209,6 +219,14 @@ function database(admin) {
         async museumFirsts() {
             const rows = must(await admin.from('museum_firsts').select('find, user_id, name, at_ms').limit(500));
             return rows.map((r) => ({ find: r.find, user: r.user_id, name: r.name, at: Number(r.at_ms) }));
+        },
+        // town projects (tools/supabase/schema.sql town_gives, town_give, town_look): a week's gifts as [[user, name, item, n]]
+        async townGive(user, name, week, gives, caps) {
+            const r = must(await admin.rpc('town_give', { p_user: user, p_name: name, p_week: week, p_gives: gives, p_caps: caps }));
+            return { used: r?.used || {}, rows: r?.rows || [] };
+        },
+        async townLook(week) {
+            return must(await admin.rpc('town_look', { p_week: week })) || [];
         },
         // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
         async tradeAdd(l) {
@@ -288,6 +306,42 @@ function database(admin) {
         // (starting over: the old game's orders off the book, what its listings and bids bring marked given as it comes)
         async marketForget(user) {
             return must(await admin.rpc('market_forget', { p_user: user }));
+        },
+        // the post box (tools/supabase/schema.sql swap_offers): gifts and swaps between friends
+        async swapPlayers(since, n) {
+            return (must(await admin.rpc('swap_players', { p_since: iso(since), p_n: n })) || []).map((r) => ({ user: r.user, name: r.name ?? null, seed: Number(r.seed), xp: Number(r.xp) || 0 }));
+        },
+        async swapHeld(user) {
+            const r = must(await admin.rpc('swap_held', { p_user: user }));
+            return r ? saveOf({ data: r.data, rev: 0, cards: r.cards }).data : null;
+        },
+        async swapAdd({ from, fromName, to, toName, kind, give, ask, rev, now, ends, dayStart, perDay, open }) {
+            const r = must(await admin.rpc('swap_add', { p_sender: from, p_sender_name: fromName, p_taker: to, p_taker_name: toName, p_kind: kind, p_give: give, p_ask: ask,
+                p_rev: rev, p_now: iso(now), p_ends: iso(ends), p_day_start: iso(dayStart), p_per_day: perDay, p_open: open }));
+            return r?.why ? { why: r.why } : { id: Number(r.id) };
+        },
+        async swapGet(id) {
+            const r = must(await admin.rpc('swap_get', { p_id: id }));
+            return r ? { ...r, id: Number(r.id) } : null;
+        },
+        async swapAccept(id, user, rev, now, day, took) {
+            const r = must(await admin.rpc('swap_accept', { p_id: id, p_user: user, p_rev: rev, p_now: iso(now), p_day: day, p_took: took }));
+            return r?.why ? { why: r.why } : { heart: r?.heart === true };
+        },
+        async swapEnd(id, user, how, now) {
+            const r = must(await admin.rpc('swap_end', { p_id: id, p_user: user, p_how: how, p_now: iso(now) }));
+            return r?.ok ? { ok: true } : { why: r?.why || 'That offer was answered already.' };
+        },
+        async swapSettle(user, now) {
+            return must(await admin.rpc('swap_settle', { p_user: user, p_now: iso(now) }));
+        },
+        async swapList(user, now, dayStart) {
+            const r = must(await admin.rpc('swap_list', { p_user: user, p_now: iso(now), p_day_start: iso(dayStart) }));
+            const at = (o) => ({ ...o, id: Number(o.id), at: Number(o.at), ends: Number(o.ends) });
+            return { in: (r?.in || []).map(at), out: (r?.out || []).map(at), today: Number(r?.today) || 0 };
+        },
+        async swapForget(user) {
+            return must(await admin.rpc('swap_forget', { p_user: user }));
         },
         async unlock(user, now) {
             // (only the lock that request took, `now` its start: once it ran out another request may have taken it)

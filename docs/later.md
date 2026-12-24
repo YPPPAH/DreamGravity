@@ -21,9 +21,10 @@ These only work for someone who edits the game's code in their browser. A normal
   sent (`smithSmelt` `hits`, `js/game/ops.js`; `js/ui/smeltgames.js`). A changed page can always send the best score.
 - **Tall grass:** the server takes the ring the page says the player stands in (`forestGrass` `op.ring`), so a
   changed page can claim the best ring from anywhere, every 8 seconds.
-- **Grass and mystery-pack luck known beforehand:** what a grass fight drops and what a merchant's mystery pack holds
-  come from the save's seed, which the page knows (`hashSeed(save.seed, 'forest', ...)`, `merchant.js mysteryPack`).
-  A changed page can work it out first and only fight, or buy, when it pays.
+- **Grass luck known beforehand:** what a grass fight drops comes from the save's seed, which the page knows
+  (`hashSeed(save.seed, 'forest', ...)`). A changed page can work it out first and only fight when it pays. (The
+  merchant's mystery pack and minted cards, crafts, event and night-market buys and expedition loot are the server's
+  dice since 2026-12-24: `DICE` in `server/play.js`.)
 - **Fix if wanted:** let the server roll these with its own luck (as dice do: `DICE` in `server/play.js`), and cap
   the furnace score by the time the game took.
 
@@ -53,3 +54,38 @@ These only work for someone who edits the game's code in their browser. A normal
   never reaches the server.
 - **Where:** `js/ui/store.js` (another agent's file).
 - **Fix if wanted:** send what is waiting on `pagehide` with `navigator.sendBeacon` or `fetch(..., { keepalive: true })`.
+
+## Town projects: what the first step leaves out (2026-12-24)
+
+The first step of idea 9 (`docs/balance-ideas-2026-12-24.md`): a weekly shared order at the Plaza's lot, its picture
+growing with the bronze, silver and gold marks (`js/game/town.js`, `js/data/tuning/town.js`, `js/ui/town.js`).
+
+- **A finished project opens a place:** for now a project only pays and shows its picture for the week. Later a gold
+  mark could open one of the map's 'coming soon' places for good (and keep its picture on the Plaza).
+- **Smelter things in the orders:** the rows use materials nothing else uses and none of the Mountain's. Once the
+  `mountain` branch is merged, add rows such as `['brick']`, `['glass']`, `['iron_ingot', 'copper_ingot']` to the
+  projects in `js/data/tuning/town.js` (and a `rowWorth` for their rarity if it is new). Nothing else changes.
+## 6. The post box: hearts, and what was left out (2026-12-24)
+
+- **Hearts do nothing yet.** The first gift of a day between two players gives both a heart (`save.swap.hearts`,
+  shown on the post box and the profile). No reward is tied to them: the owner may add some later (a title, a frame, a
+  pack at 10, 25, 50...). Numbers in `js/data/tuning/swap.js`.
+- **Friends are everybody seen lately.** The post box lists verified players at the Market's level seen in the last
+  30 days (at most 60), not a list of chosen friends. If the game grows, a real friends list (ask, accept) would be
+  needed, and a search by name.
+- **No coins in offers.** Only cards, fish and materials. Coins would make it a way round the Market's fee.
+- **An offer's cards are gone from the sender's grid while it waits** (escrow, as Market listings). Taken back,
+  declined or not answered in 7 days, they come back by the mailbox (the Market's owed path, `market_owed`).
+
+## Luck levels: what the first step leaves out (2026-12-24)
+
+The Luck level (`js/game/luck.js`, numbers in `js/data/tuning/luck.js`): Luck XP from every gamble, +0.01 a level on
+the good side of every chance (at most +1 at the casino), a Lucky Pack each level and a Pack of Packs each 10th.
+
+- **The Mountain and Luck XP:** the geode cutter on `mountain` is the same `openGeode` move, so it gives its +1
+  Luck XP once merged. Smelting is not a gamble (ore always makes its ingot) and gives none.
+- **Casino games without one plain chance to win** (slots, roulette, Twenty-One, high or low, the wheel) take no
+  luck: a flat point on a 1-in-37 or 1-in-13 bet would pay more than is bet. They still give Luck XP.
+- **Other chances left as they were:** expedition loot, fishing, shaking, the Forest's drops, a merchant's mystery
+  pack (it gives XP, its pack is drawn as before), the Epic Pack's bonus pack, the blacksmith's furnace.
+- **Luck shown on a pack's odds:** the wiki and the Shop show a pack's written odds, not the player's own shifted ones.

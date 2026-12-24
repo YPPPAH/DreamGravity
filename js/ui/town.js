@@ -1,0 +1,154 @@
+// Town projects on screen (the rules: js/game/town.js; its numbers: js/data/tuning/town.js). The Plaza's lot shows the
+// week's project at the stage everybody's gifts have reached (its pictures: tools/art/townlot.py, swapped with
+// world.setSprite). Walking up to its board opens the give window: the week's rows as cards with the shared counts on them
+// (got/needed), how many of each to give (x n, as the work windows), the three marks with what they pay, and the plaque
+// of the week's top givers. How the week stands is the server's (`townLook`): asked on coming onto the Plaza, with the
+// minute's shared checks while there (js/ui/looks.js), when the window opens, and told back by each gift.
+import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
+import { featureOn } from '../data/features.js';
+import { heldOf } from '../game/cards.js';
+import { townOrder, piecePay, pointsOf, weekKey } from '../game/town.js';
+import { designEl } from './card.js';
+import { h, button, icon, num, pix } from './dom.js';
+import { packImg, packName } from './screens/packs.js';
+import { dustIcon } from './screens/magic.js';
+import { SCENES } from './scenes.js';
+import { now } from './platform.js';
+
+const ASK_MS = 30000;
+const MARK_PIC = (id, cls = '') => pix(`assets/town/mark-${id}.png`, T.town.marks.find((m) => m.id === id)?.name || id, `town-medal ${cls}`.trim());
+let state = { at: 0, data: null, asking: false, failed: false };      // (the last townLook: kept while the game is open)
+const counts = {};                                                    // (how many of each the window would give: kept while it is open)
+let onChange = () => {};
+
+/** How the week stands, as last heard (null till then, or when it is another week now). */
+export function townNow() {
+    const d = state.data;
+    return d && d.week === weekKey(now()) ? d : null;
+}
+function take(r) {
+    if (!r) return;
+    state = { ...state, at: Date.now(), data: r, failed: false };
+    onChange();
+}
+async function ask(store) {
+    if (state.asking) return;
+    state.asking = true;
+    try {
+        const [r] = await store.look([{ type: 'townLook' }]);
+        state = { ...state, asking: false, failed: !r?.result, at: Date.now() };
+        if (r?.result) take(r.result);
+        else onChange();
+    } catch {
+        state = { ...state, asking: false, failed: true, at: Date.now() };
+        onChange();
+    }
+}
+
+/** The lot on the Plaza. @param {{ ui: object, store: object, world: () => object, looks: object }} o */
+export function createTown({ ui, store, world, looks }) {
+    let here = false;
+    /** The lot's picture: this week's project at the stage reached. */
+    function dress() {
+        if (!here) return;
+        const d = townNow(), stages = SCENES.plaza.places.town?.stages;
+        if (!stages) return;
+        const project = d?.project || townOrder(weekKey(now())).project;
+        const want = stages[project]?.[Math.min(d?.reached || 0, stages[project].length - 1)];
+        if (want) world().setSprite('town', want);
+    }
+    onChange = () => {
+        dress();
+        if (ui.route[0] === 'town') ui.refresh();
+    };
+    looks?.add({ op: () => (here && featureOn('town') ? { type: 'townLook' } : null), take });
+    return {
+        /** Came onto the Plaza, or left it. */
+        setHere(yes) {
+            here = yes;
+            if (!yes) return;
+            dress();
+            if (featureOn('town') && Date.now() - state.at > ASK_MS / 3) ask(store);
+        },
+        /** The world was drawn anew (a season, a scene): the lot as it stands. */
+        refresh() { dress(); },
+    };
+}
+
+/** What the place says of itself over the map: nothing but a mark when the week's order wants what the player holds. */
+export function townInfo(save) {
+    const d = townNow();
+    const order = townOrder(weekKey(now()));
+    const can = order.rows.some((r) => heldOf(save, r.id) > 0 && (d?.rows.find((x) => x.id === r.id)?.got ?? 0) < r.need);
+    return { town: { status: d ? `${d.pct}% built` : 'Town project', plate: can ? { mark: 'alert' } : null } };
+}
+
+const coins = (n) => h('span', { class: 'town-pay' }, icon('coin', 'Coins'), ` ${num(n)}`);
+/** What a mark pays, in pictures: coins, a pack, Stardust. */
+const markPay = (m) => h('span', { class: 'town-mark-pay' }, coins(m.coins),
+    ...Object.keys(m.packs || {}).map((id) => h('span', { class: 'town-pay', title: packName(id) }, packImg(id, 'town-pack'))),
+    m.dust ? h('span', { class: 'town-pay' }, dustIcon(), ` ${num(m.dust)}`) : null);
+
+/** The give window (the board at the lot). */
+export function townScreen(ui) {
+    const s = ui.store.save;
+    const week = weekKey(now());
+    const d = townNow();
+    if (!state.asking && (Date.now() - state.at > ASK_MS / 3 || !d)) setTimeout(() => ask(ui.store), 0);
+    const order = townOrder(week);
+    const rows = order.rows.map((r) => ({ ...r, got: 0, mine: 0, ...(d?.rows.find((x) => x.id === r.id) || {}) }));
+    const reached = d?.reached || 0;
+    const mine = d ? d.mine : (s.town?.week === week ? s.town.pts : 0);
+    let busy = false;
+
+    async function give(id, n) {
+        if (busy || n < 1) return;
+        busy = true;
+        const r = await ui.ask({ type: 'townGive', items: { [id]: n } });
+        busy = false;
+        if (!r) { ui.refresh(); return; }
+        counts[id] = 1;
+        if (r.town) take(r.town);
+        for (const m of r.marks || []) ui.toast(`${T.town.marks.find((x) => x.id === m.mark)?.name || ''} mark reached!`);
+        ui.refresh();
+    }
+    const row = (r) => {
+        const held = heldOf(s, r.id), left = Math.max(0, r.need - r.got), most = Math.min(held, left, T.town.most);
+        const n = Math.max(1, Math.min(counts[r.id] || 1, Math.max(most, 1)));
+        const step = (k) => { counts[r.id] = Math.max(1, Math.min(most, n + k)); ui.refresh(); };
+        const full = left === 0;
+        return h('div', { class: `town-row ${full ? 'is-full' : most ? 'is-ok' : ''}`.trim(), data: { card: r.id } },
+            h('div', { class: 'town-card' }, designEl(CARDS[r.id], { note: `${num(r.got)}/${num(r.need)}` }),
+                h('span', { class: 'town-bar', style: { '--p': Math.min(1, r.got / r.need) } })),
+            full ? h('b', { class: 'town-done' }, 'Done')
+                : h('div', { class: 'town-go' },
+                    h('span', { class: 'town-each', title: `Each pays ${piecePay(r.id)} coins and counts ${pointsOf(r.id)} for the plaque` }, coins(piecePay(r.id)), h('i', null, ' each')),
+                    h('div', { class: 'work-n' },
+                        button('-', () => step(-1), { cls: 'work-step', disabled: n <= 1 }),
+                        h('b', { class: 'work-count' }, `x${n}`),
+                        button('+', () => step(1), { cls: 'work-step', disabled: n >= most })),
+                    h('div', { class: 'town-buttons' },
+                        button(`Most (${num(most)})`, () => { counts[r.id] = Math.max(most, 1); ui.refresh(); }, { disabled: most <= 1 || n === most }),
+                        button('Give', () => give(r.id, n), { cls: 'btn--go', disabled: !most || !d }))));
+    };
+    const marks = h('div', { class: 'town-marks' }, T.town.marks.map((m, i) => h('div', { class: `town-mark ${i < reached ? 'is-on' : ''}`.trim(), data: { mark: m.id },
+        title: `${m.name}: ${m.at}% of the order. Pays everybody who gave ${T.town.least} points this week, by letter.` },
+        MARK_PIC(m.id), h('b', null, `${m.at}%`), markPay(m))));
+    const pct = d?.pct ?? 0;
+    const bar = h('div', { class: 'town-meter', style: { '--p': pct / 100 }, title: `${pct}% built` },
+        h('span', { class: 'town-meter-fill' }), ...T.town.marks.map((m, i) => h('i', { class: `town-tick ${i < reached ? 'is-on' : ''}`.trim(), style: { '--at': m.at / 100 } })),
+        h('b', { class: 'town-meter-pct' }, `${pct}%`));
+    const you = h('div', { class: `town-you ${mine >= T.town.least ? 'is-in' : ''}`.trim(), title: `Give ${T.town.least} points this week (a junk piece 1, an uncommon 5, a rare 10) to share every mark` },
+        h('span', null, 'You'), h('span', { class: 'town-bar', style: { '--p': Math.min(1, mine / T.town.least) } }), h('b', null, `${num(Math.min(mine, T.town.least))}/${num(T.town.least)}`));
+    const plaque = h('div', { class: 'town-plaque' },
+        h('b', { class: 'town-plaque-head' }, 'Top givers'),
+        d?.top?.length ? h('ol', null, d.top.map((x) => h('li', { class: x.me ? 'is-me' : '' }, h('span', null, x.name || 'Someone'), h('i', null, num(x.pts)))))
+            : h('p', { class: 'town-none' }, d ? 'Nobody yet' : state.failed ? 'Cannot be read now.' : '…'));
+    return {
+        el: h('section', { class: 'screen town', data: { project: order.project } },
+            h('div', { class: 'town-head' }, h('b', { class: 'town-name' }, order.name), bar),
+            h('div', { class: 'town-rows' }, rows.map(row)),
+            h('div', { class: 'town-foot' }, h('div', { class: 'town-side' }, marks, you), plaque)),
+    };
+}

@@ -11,6 +11,7 @@
 // Example, while the Mountains are built:   mountains: false,
 export const FEATURES = {
     mountains: false,            // the mining update (branch mountain): step 1, the Mountains map
+    giant: false,          // the weekly Giant in the Forest (js/game/giant.js): on once its SQL is run
 };
 
 /** Whether a feature (a scene or a place, by id) is open to players: anything not switched off here, nor by the owner for a while (below), is. */
@@ -48,6 +49,12 @@ export const SWITCHES = [
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
     { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
+    { id: 'town', name: 'Town projects', covers: ['town'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot: js/game/town.js; marks reached are still paid)
+    // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
+    { id: 'swap', name: 'Gifts and swaps', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
+    { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
+    // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
+    { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
 ];
 const LIVE = new Set();                  // the switches off now
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));

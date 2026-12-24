@@ -15,6 +15,7 @@
 //   http://localhost:8124/?goods         some of everything: every material, fish, treasure, pack, thing to use
 //                                        and bait, and 20,000 coins
 //   http://localhost:8124/?coins=99999   at least that many coins
+//   http://localhost:8124/?luck=9        the Luck level 9, one XP short of 10 (its prizes up to 9 counted paid: js/game/luck.js)
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
@@ -27,7 +28,8 @@
 //                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
 //   http://localhost:8124/?features=on  every feature switched off while it is built (js/data/features.js) on; or ?features=river,casino
 //   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
-//   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20);
+//   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20, night life:
+//                                        the Forest's night creatures, the night fish, fireflies over the Plaza);
 //                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
 //   http://localhost:8124/admin.html  the owner's stats page for the game played here; ?sample: a made-up month instead
 //   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
@@ -89,7 +91,8 @@ const LEVEL = `
     const want = Number(ask.get('level'));
     const mastery = Number(ask.get('mastery'));
     const purse = Number(ask.get('coins'));
-    if (want > 0 || mastery > 0 || purse > 0 || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    const luckAt = Number(ask.get('luck'));
+    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -97,6 +100,10 @@ const LEVEL = `
         const save = cloud.db.saves[cloud.user.id].data;
         if (want > 0 && (save.player?.xp || 0) < playerXpFor(want)) save.player = { ...save.player, xp: playerXpFor(want) };
         if (purse > 0) save.coins = Math.max(save.coins, Math.floor(purse));
+        if (luckAt > 0) {
+            const { luckXpFor } = await import('./js/game/luck.js');
+            save.luck = { xp: luckXpFor(Math.floor(luckAt) + 1) - 1, paid: Math.floor(luckAt) };
+        }
         if (mastery > 0) {
             const { masteryXpFor, masteryLevel } = await import('./js/game/fishing.js');
             let xp = 0;

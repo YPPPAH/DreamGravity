@@ -4,7 +4,7 @@ upper left and outlined on a backdrop, the rarer the grander.
     rod    Leaping Salmon Rod (epic, built at the mill from four parts): over the river at sunrise, a salmon leaping
     parts  Ironwood Blank, Silver Reel, Silk Line, Leaping Lure (rare): each alone, at the mill or in the river
     dishes cooked at the campfire: Fish Skewer (basic), Grilled Dace (common), Herb Trout, River Chowder (uncommon),
-           Smoked Fish, Golden Pie (rare), Hunter's Stew (superior), Feast of the Run (epic)
+           Smoked Fish, Golden Pie (rare), Grand Skewer, Hunter's Stew (superior), Feast of the Run (epic)
     other  Map Piece (rare), Treasure Map (epic: four pieces joined)
 
     python3 tools/art/gear.py          # draws these with the Lake's gear
@@ -532,6 +532,67 @@ def fish_skewer():
     _steam(s, ((20, 0), (30, 2)), 8, 6)
     return s
 
+
+def _kebab(s, a, b, pieces, seed=0):
+    """A long skewer from a to b (the stick showing past both ends), loaded with `pieces` along it: 'f' a chunk of
+    fish, browned in stripes; 'r' red pepper; 'g' green pepper; 'o' onion, its rings showing."""
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    L = math.hypot(dx, dy)
+    nx, ny = -dy / L * .75, dx / L * .75
+    sk = layer()
+    sk.blob([[(ax + nx, ay + ny), (bx + nx, by + ny), (bx - nx, by - ny), (ax - nx, ay - ny)]], '#8a6a40', '#b0905a', '#5a4020')
+    sk.outline(OUT)
+    sk.onto(s)
+    n = len(pieces)
+    for i, k in enumerate(pieces):
+        t = .13 + .74 * i / max(1, n - 1)
+        x, y = ax + dx * t, ay + dy * t
+        ch = layer()
+        if k == 'f':
+            cm = ch.blob([[(x - 3.2, y - 2.8), (x + 3.2, y - 3.6), (x + 3.6, y + 2.6), (x - 2.8, y + 3.4)]], '#f0d4a8', '#fff4e0', '#a8703a', hd=1, ld=2)
+            for px_, py_ in cm:
+                if (px_ + py_ + i + seed) % 4 == 0 and ch.img.p[py_][px_] != col('#fff4e0'):
+                    ch.img.p[py_][px_] = col('#8a5224')
+        elif k == 'o':
+            cm = ch.blob([E(x, y, 2.8, 3)], '#f4ecd4', '#ffffff', '#c0a878')
+            for px_, py_ in cm:
+                if abs(math.hypot(px_ + .5 - x, py_ + .5 - y) - 1.5) < .5:
+                    ch.img.p[py_][px_] = col('#d8c090')
+        else:
+            c = ('#d8362e', '#ff8a6a', '#8a1a1a') if k == 'r' else ('#4a9a3a', '#8ad86a', '#2a6a2a')
+            ch.blob([[(x - 2.4, y - 2.6), (x + 2.6, y - 2.4), (x + 2.4, y + 2.6), (x - 2.6, y + 2.4)]], *c)
+        ch.outline(OUT)
+        ch.onto(s)
+
+
+def grand_skewer():
+    """Superior: two long skewers over the campfire on forked sticks, heavy with fish, peppers and onion, glazed
+    and shining: the Fish Skewer's big brother (three levels at once)."""
+    s = _night(5, (24, 30))
+    _logs(s, 24, 34, 10)
+    _flames(s, 24, 32, 9, 7)
+    for x in (4, 44):                                                                                     # forked sticks at the sides, two notches each
+        st = layer()
+        st.blob([[(x - .7, 34), (x + .7, 34), (x + .7, 9), (x - .7, 9)]], *WD)
+        for y in (9.6, 19.6):
+            st.blob([[(x - .5, y), (x - 3, y - 4.4), (x - 2, y - 4.8), (x + .5, y - 1.6)]], *WD)
+            st.blob([[(x + .3, y), (x + 3, y - 4.4), (x + 2, y - 4.8), (x - .5, y - 1.6)]], *WD)
+        st.outline(OUT)
+        st.onto(s)
+    _kebab(s, (1, 9), (47, 8), 'frfofgf', 1)
+    _kebab(s, (1, 19), (47, 18), 'fgfofrf', 0)
+    for x, y in ((9, 6), (22, 6), (36, 6), (15, 16), (29, 16)):                                         # the glaze shining
+        s.put(x, y, '#ffffff')
+    _steam(s, ((15, 0), (33, 1)), 0, 4)
+    for x, y in ((18, 23), (27, 25), (24, 22)):                                                           # the glaze dripping into the fire
+        s.put(x, y, '#e8a040')
+    sparkle(s, 24, 1, hx('#ffffff'), hx('#ffd24a'))
+    sparkle(s, 11, 25, hx('#fff6c8'), hx('#ffd24a'))
+    sparkle(s, 38, 25, hx('#fff6c8'), hx('#ffd24a'))
+    for x, y, k in ((14, 29, 'y'), (34, 28, 'n'), (20, 24, 'n'), (30, 23, 'y')):
+        s.put(x, y, FIRE[k])
+    return s
 
 def grilled_dace():
     """Common: a little dace on a stick over a bed of coals."""
@@ -1092,10 +1153,11 @@ OTTER_SKINS = ['brown', 'sandy', 'grey', 'dark', 'spotted', 'straw_hat', 'albino
 
 
 IDS = ['gear-roe', 'gear-leaping', 'gear-blank', 'gear-reel', 'gear-line', 'gear-leapure',
-       'gear-grilled_dace', 'gear-fish_skewer', 'gear-herb_trout', 'gear-river_chowder', 'gear-smoked_fish',
+       'gear-grilled_dace', 'gear-fish_skewer', 'gear-grand_skewer', 'gear-herb_trout', 'gear-river_chowder', 'gear-smoked_fish',
        'gear-golden_pie', 'gear-hunters_stew', 'gear-feast', 'gear-map_piece', 'gear-treasure_map', 'gear-anyfish'] + [f'gear-otter-{k}' for k in OTTER_SKINS]
 CARDS = {'gear-roe': roe, 'gear-leaping': leaping, 'gear-blank': blank, 'gear-reel': reel, 'gear-line': line,
          'gear-leapure': leapure, 'gear-grilled_dace': grilled_dace, 'gear-fish_skewer': fish_skewer,
+         'gear-grand_skewer': grand_skewer,
          'gear-herb_trout': herb_trout, 'gear-river_chowder': river_chowder, 'gear-smoked_fish': smoked_fish,
          'gear-golden_pie': golden_pie, 'gear-hunters_stew': hunters_stew, 'gear-feast': feast,
          'gear-map_piece': map_piece, 'gear-treasure_map': treasure_map, 'gear-anyfish': anyfish,

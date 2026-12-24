@@ -1,5 +1,5 @@
 /* The owner's stats page (admin.html). Its own file: the game's styles are not used here, nor this one in the game. */
-@font-face{font-family:'Silkscreen';src:url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype');font-weight:700}
+@font-face{font-family:'Silkscreen';src:url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype');font-weight:400 700}
 @font-face{font-family:'Rubik';src:url('../assets/fonts/Rubik.ttf') format('truetype');font-weight:300 900}
 :root{color-scheme:dark;--bg:#1e2238;--bg2:#252a45;--panel:#2c3252;--hi:#414a7c;--line:#0d0f1f;--text:#fff1c8;--plain:#ecebdf;--soft:#b4b9d8;--gold:#ffd24a;--go:#3f9650;--a:#4a9fe8;--b:#e07a3a;--c3:#3fa860;--pixel:'Silkscreen','Courier New',monospace;--read:'Rubik',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}

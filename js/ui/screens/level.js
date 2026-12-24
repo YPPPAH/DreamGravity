@@ -1,9 +1,12 @@
 // The player's own level: the sheet the top bar's "LV" opens, and the same facts for the wiki. Every
 // number is read from the rules (js/game/player.js, T.player), for the stage this player is at.
 import { T } from '../../data/tuning.js';
-import { playerLevelInfo, playerLevel, winXp, unlocksOn } from '../../game/player.js';
+import { playerLevelInfo, playerLevel, winXp, unlockList, unlocksOn, playerTrackBetween } from '../../game/player.js';
+import { LEVEL_CLOTHES } from '../../game/rewards.js';
+import { clothName } from '../../data/looks.js';
 import { h, icon, num, button } from '../dom.js';
 import { SCENES } from '../scenes.js';
+import { packImg, packName } from './packs.js';
 
 /** What a level opens, in words: a place of the world by its name, or a thing the rules know. */
 const PERKS = { forest: () => 'The Forest', lake: () => 'The Lake: fishing', petshop: () => 'Pet shop', smithy: () => 'Blacksmith', jeweler: () => 'Jeweler', advent: () => 'Advent calendar', mountains: () => 'The Mountains' };
@@ -43,7 +46,37 @@ export function levelFacts(save) {
             h('thead', null, h('tr', null, h('th', null, 'Level'), h('th', null, 'Opens'))),
             h('tbody', null, unlocksOn().map((u) => h('tr', { class: level >= u.level ? 'is-open' : 'is-shut', data: { unlock: u.id } },
                 h('td', { class: 'level-at' }, `LV ${u.level}`), h('td', null, unlockName(u.id), level >= u.level ? h('span', { class: 'level-tick', 'aria-label': 'open' }, ' ✓') : null))))),
+        h('table', { class: 'wiki-table level-table', data: { table: 'gives' } },
+            h('thead', null, h('tr', null, h('th', null, 'Level'), h('th', null, 'Gives'))),
+            h('tbody', null, levelGifts().map((g) => h('tr', { class: level >= g.level ? 'is-open' : 'is-shut', data: { level: g.level } },
+                h('td', { class: 'level-at' }, `LV ${g.level}`),
+                h('td', { class: 'level-gifts' },
+                    ...Object.entries(g.packs).map(([p, n]) => h('span', { class: 'level-gift', title: packName(p) }, packImg(p, 'level-pack'), n > 1 ? `x${n}` : null)),
+                    g.daily ? h('span', { class: 'level-gift', title: `Daily Hunt: ${packName(g.daily)}` }, 'Daily Hunt ', packImg(g.daily, 'level-pack')) : null,
+                    ...g.clothes.map((id) => h('span', { class: 'level-gift' }, clothName(id))),
+                    level >= g.level ? h('span', { class: 'level-tick', 'aria-label': 'reached' }, ' ✓') : null))))),
     ];
+}
+
+/** The toast of the track rewards paid for the levels above `from` up to `to` (null: none of them gives anything). */
+export function trackUpText(from, to) {
+    const due = playerTrackBetween(from, to);
+    if (!due.length) return null;
+    const packs = {};
+    for (const r of due) for (const [p, n] of Object.entries(r.packs || {})) packs[p] = (packs[p] || 0) + n;
+    const got = Object.entries(packs).map(([p, n]) => `+${n} ${packName(p)}`).join(', ');
+    return `${due.length === 1 ? `Level ${due[0].level} reward` : `Level rewards ${due[0].level}-${due.at(-1).level}`}: ${got}`;
+}
+
+/** What the levels give besides what they open, the lowest first: the track's packs (T.player.track), the Daily
+ * Hunt's better pack (T.rewards.dailyByLevel) and an outfit earned by a level (js/game/rewards.js). [{ level, packs, daily, clothes }] */
+export function levelGifts() {
+    const at = {};
+    const of = (lv) => (at[lv] ||= { level: lv, packs: {}, daily: null, clothes: [] });
+    for (const r of playerTrackBetween(0, Infinity)) Object.assign(of(r.level).packs, r.packs);
+    for (const [lv, pack] of T.rewards.dailyByLevel) if (lv > 1) of(lv).daily = pack;
+    for (const [id, lv] of Object.entries(LEVEL_CLOTHES)) of(lv).clothes.push(id);
+    return Object.values(at).sort((a, b) => a.level - b.level);
 }
 
 /** The sheet the top bar's level opens. */

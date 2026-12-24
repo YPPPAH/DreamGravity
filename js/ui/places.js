@@ -28,6 +28,7 @@ import { casinoBoardScreen } from './screens/casinoboard.js';
 import { ranksScreen } from './screens/ranks.js';
 import { deepScreen } from './screens/deep.js';
 import { marketScreen, marketInfo } from './screens/market.js';
+import { swapScreen } from './screens/swap.js';
 import { mapScreen } from './screens/map.js';
 import { adventScreen } from './screens/advent.js';
 import { campScreen } from './screens/camp.js';
@@ -51,7 +52,10 @@ import { petShopInfo } from './petshop.js';
 import { smithInfo } from './smithy.js';
 import { jewelInfo } from './jeweler.js';
 import { museumInfo } from './museum.js';
+import { townScreen, townInfo } from './town.js';
 import { featureOn } from '../data/features.js';
+import { SCENES, sceneOpen } from './scenes.js';
+import { WORLDMAP } from '../data/worldmap.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
 // js/data/outpost.js, js/data/plaza.js, js/data/library.js or js/data/forest-scene.js; settings is the gear in the top bar. (A place
@@ -120,7 +124,9 @@ export const PLACES = {
     bar: { title: 'Bar', screen: barScreen },
     casinoboard: { title: 'Casino leaderboard', screen: casinoBoardScreen },
     market: { title: 'Market', screen: marketScreen },          // (the Plaza's stall)
+    swap: { title: 'Post box', screen: swapScreen },            // (the Plaza's post box: gifts and swaps with a friend)
     ranks: { title: 'Leaderboards', screen: ranksScreen },      // (the Plaza's board: every leaderboard in one place)
+    town: { title: 'Town project', screen: townScreen },         // (the Plaza's lot: the week's shared order, js/ui/town.js)
 };
 
 /** A place that opens nothing yet: no plate over it (the Plaza shows its buildings as they are, none "coming soon"). */
@@ -167,8 +173,9 @@ export function worldInfo(save, { verified = true } = {}) {
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         deep: { status: 'Down to the Deep' },          // (its way down: the level padlock over it till the level opens it)
         // the Plaza
-        library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
+        library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), swap: { status: 'Gifts and swaps' }, ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
+        ...townInfo(save),               // (the town's lot: the week's project)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)
@@ -219,6 +226,45 @@ export function worldInfo(save, { verified = true } = {}) {
     // a feature switched off while it is built (js/data/features.js): its place says so, and nothing more
     for (const id of Object.keys(info)) if (!featureOn(id)) info[id] = SOON;
     return info;
+}
+
+/** Each scene that is a place on the world map, and the rooms one goes into from it (the Cave and the Deep in the
+ *  Outpost, the shops in the Plaza): found by walking the doors out from the map's places. { scene: map place } */
+let tops = null;
+function topOf(id) {
+    if (!tops) {
+        tops = {};
+        const queue = Object.keys(WORLDMAP.places).filter((id) => SCENES[id]);
+        for (const id of queue) tops[id] = id;
+        for (let i = 0; i < queue.length; i++) {
+            for (const p of Object.values(SCENES[queue[i]].places)) {
+                if (!p.to || !SCENES[p.to] || tops[p.to]) continue;
+                tops[p.to] = tops[queue[i]];
+                queue.push(p.to);
+            }
+        }
+    }
+    return tops[id] || null;
+}
+
+/**
+ * What waits where, for the world map and the 'while you were away' sheet: the places showing the alert mark
+ * (worldInfo's plates: a dish ready, an expedition back, a full basket...), by the world map's place they are in
+ * (a room counts for the place its door is in). Scenes the player cannot go to yet are left out.
+ * `info`: worldInfo's answer, or one with more in it (js/ui/main.js placesNow). @returns { outpost: ['trips', ...], ... }
+ */
+export function alertsByScene(save, info = worldInfo(save)) {
+    const out = {};
+    for (const [sid, scene] of Object.entries(SCENES)) {
+        const top = topOf(sid);
+        if (!top || !sceneOpen(save, sid) || !sceneOpen(save, top)) continue;
+        for (const id of Object.keys(scene.places)) {
+            if (info[id]?.plate?.mark !== 'alert') continue;
+            const list = (out[top] ||= []);
+            if (!list.includes(id)) list.push(id);
+        }
+    }
+    return out;
 }
 
 /** How many letters wait in the mailbox, not read yet (told under the bell, js/ui/main.js). */

@@ -340,6 +340,10 @@ button.unit { cursor: default; }
 .level-table tr.is-shut td { color: var(--soft); }
 .level-table tr.is-shut td.level-at { color: var(--soft); }
 .level-tick { color: #7fd85a; font-weight: 700; }
+.level-table[data-table="gives"] th:last-child { text-align: left; }
+.level-gifts { line-height: 32px; }
+.level-gift { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; white-space: nowrap; }
+.level-gift .level-pack { height: 30px; width: auto; image-rendering: pixelated; }
 .level-sheet .row { margin-top: 14px; }
 
 /* ---------------------------------------------------------------- a player's menu and profile (js/ui/profile.js) */
@@ -361,6 +365,13 @@ button.unit { cursor: default; }
 .pmenu-note.is-ok { color: #6fdc6f; }
 .pmenu-note { margin-left: 8px; }
 .pmenu-item:disabled { cursor: default; background: transparent; color: var(--text); }
+/* a small heading inside the menu (the River's upgrades: what it unlocks, what it costs) */
+.pmenu-sub { margin: 6px 6px 2px; font: 400 11px/1.3 var(--pixel); text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+.pmenu-sub--unlock { color: #6fdc6f; }
+.pmenu-sub--cost { margin-top: 8px; padding-top: 6px; border-top: 2px solid var(--line); }
+.pmenu-item--unlock, .pmenu-item--unlock:disabled { background: #24452e; box-shadow: inset 3px 0 0 #6fdc6f; margin-bottom: 2px; }
+.pmenu-item--unlock .pmenu-note { padding: 2px 4px; background: var(--gold); color: #2a1606; font-size: 11px; }
+.pmenu-item--cost .pmenu-note.is-short { color: #ff8a7a; }
 .pmenu-item.is-go { margin-top: 4px; text-align: center; background: var(--gold, #e8b830); color: #2a1606; }
 .pmenu-item.is-go:disabled { background: var(--bg2); color: var(--soft); }
 .pmenu-item:not(:disabled):hover.is-go { filter: brightness(1.1); }
@@ -426,3 +437,6 @@ button.unit { cursor: default; }
 .family-line.is-on b { color: var(--gold, #ffd75e); }      /* the squad's family bonus (js/ui/screens/squad.js) */
 /* the Plaza's leaderboards (js/ui/screens/ranks.js): a tab for each board, the board under it */
 .ranks-tabs { margin-bottom: 12px; }
+/* a wave or a heart in the player menu: its icon whole, three screen pixels to one of its own (js/ui/main.js onMenu) */
+.pmenu-pic[src$="icon/wave.png"] { width: 27px; height: 21px; }
+.pmenu-pic[src$="icon/heart.png"] { width: 21px; height: 21px; }

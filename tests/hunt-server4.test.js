@@ -112,10 +112,10 @@ test('a buy undone after its seller took the coins stands: the card is kept for 
     // eve's request buys; bob collects before her write, which then fails
     w.failWrite('eve', () => w.send('bob', []));
     await assert.rejects(() => w.send('eve', [{ type: 'tradeBuy', id }]), /written meanwhile/);
-    assert.equal(w.save('bob').coins, 100_000, 'bob was paid once');
+    assert.equal(w.save('bob').coins, 99_500, 'bob was paid once (less the Market\'s 1%)');
     assert.equal(w.value.trade.find((l) => l.id === id).state, 'sold', 'the listing is not up again');
     await w.send('bob', []);
-    assert.equal(w.save('bob').coins, 100_000, 'and only once');
+    assert.equal(w.save('bob').coins, 99_500, 'and only once');
     const eve = await w.send('eve', []);
     assert.ok(Object.values(eve.body.save.cards).some((c) => c.id === 'ember_fox' && c.n === 9000), 'the card is eve\'s');
     // not collected yet: undone as before

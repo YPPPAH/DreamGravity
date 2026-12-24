@@ -41,12 +41,29 @@
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 //   tradeUncancel(id, seller), bazaarUncancel(id, user) -> a listing or order taken back in a request whose save was not
 //                              written, put up again (undoMore)
+//   giantHit(user, week, name, n, hp, now, oldest) -> { dealt, used, fell, hp }: n health off the week's Giant (made with
+//                              `hp` health at the week's first swing), only as much as it still has: `used`; `fell` when
+//                              this hit felled it. Weeks before `oldest` are deleted.
+//   giantLook(week, prev)   -> { hp (null: no swing yet), dealt, fellAt (ms or null), before (players who swung at the
+//                              week `prev`'s), by: [{ user, name, n }] (each player's health taken, the most first) }
 //   marketForget(user)      -> starting over: the player's orders off the book, and what their listings and bids bring
 //                              later marked given as it comes (market_forget); null when that failed
+//   the post box (gifts and swaps between friends: js/game/trade.js, tools/supabase/schema.sql swap_offers):
+//   swapPlayers(since, n)   -> [{ user, name, seed, xp }]: players with a confirmed email seen since then, the latest first
+//   swapHeld(user)          -> that player's save, its cards read from their rows (not locked: only looked at), or null
+//   swapAdd({ from, fromName, to, toName, kind, give, ask, rev, now, ends, dayStart, perDay, open }) -> { id } or { why }
+//   swapGet(id)             -> { id, from, to, fromName, toName, kind, give, ask, state, live } or null
+//   swapAccept(id, user, rev, now, day, took) -> { heart } (it is this player's now, till their save is written) or { why }
+//   swapEnd(id, user, how, now) -> { ok } or { why }: taken back by its sender (how 'cancel') or declined ('decline'):
+//                              what it held is owed back to its sender
+//   swapSettle(user, now)   -> settles the offers of that player, sent or come: swap_settle
+//   swapList(user, now, dayStart) -> { in: [offers to them], out: [theirs waiting], today: sent today }
+//   swapForget(user)        -> starting over: the player's offers still open are gone, nothing given back
 import { T } from '../js/data/tuning.js';
 import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
-import { applyOp, mintPlan, BUILT_IN } from '../js/game/ops.js';
+import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
+import { giantFight, giantOf, giantDue, giantHp, prevWeek, oldestWeek, weekEnds } from '../js/game/giant.js';
 import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit, buddyOf } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
@@ -55,18 +72,22 @@ import { CARDS } from '../js/data/cards.js';
 import { cleanNote } from '../js/game/polls.js';
 import { cleanFeedback } from '../js/game/feedback.js';
 import { newSave, migrate, rekey, OWN_COUNTS, keepLetters, SAVE_VERSION, startOver } from '../js/game/save.js';
-import { countOf, gotCard } from '../js/game/cards.js';
+import { countOf, gotCard, uidOf } from '../js/game/cards.js';
 import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/event.js';
 import { dayStats, everStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
 import { weekKey, deepRow } from '../js/game/deep.js';
 import { ALL_SLOTS, SHAKE_SCENES, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
-import { listingOf, upFor } from '../js/game/trade.js';
+import { listingOf, upFor, swapSide, swapEmpty, swapShelf, friendHandle } from '../js/game/trade.js';
+import { teamUids } from '../js/game/ops.js';
+import { defaultProfile } from '../js/game/profile.js';
+import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits, mineKey, dayOfKey } from '../js/game/mine.js';
 import { hitTimes, canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { townOrder, townState, townDue } from '../js/game/town.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -113,6 +134,8 @@ const MOVES = {
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
     museumGive: ['find', 'uid'], museumWish: ['n'],
+    townGive: ['items'],
+    giantHit: [],
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -151,10 +174,14 @@ const MOVES = {
     cook: ['dish', 'n'],
     cookTake: ['pan'],
     panAdd: [],
+    // the post box (gifts and swaps with a friend: js/game/trade.js)
+    swapOffer: ['to', 'give', 'ask'], swapAccept: ['id'], swapCancel: ['id'], swapDecline: ['id'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry'];
-const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt'];
+// (moves whose dice the server throws: the save's seed is known to its page, so without this a page could tell what a
+// pack, a craft, a buy or a trade would give before making it, and wait for a good one)
+export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day
@@ -238,6 +265,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     let bidNow = [];                     // (and the bids made: undone if it never is)
     let placedNow = [];                  // (the Bazaar orders put on the book: taken off again if it never is)
     let cancelledNow = [];               // (and the listings and orders taken back: put up again if it never is: undoMore)
+    let swapped = false;                 // (a move of the post box was made: its offers are settled once the save is written)
     const begun = clock();               // (when the request began: it makes no moves past MOVES_MS, well inside its lock)
     // (A Bazaar trade is not undone so: the save is locked for this request, and is only not written when the
     // database fails right after the trade. Then the player keeps what they paid with, and gets what they bought.
@@ -331,6 +359,19 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 deepNew = true;
             }
         }
+        // town projects: the marks reached by everybody's gifts since, of the week the player last gave in (by letter): looked
+        // for at most every T.town.checkMs while that week runs, and once more after it (js/game/town.js townDue)
+        if (townDue(save, now)) {
+            const tw = save.town.week;
+            const rows = await quiet(() => db.townLook(tw));
+            if (rows) {
+                const st = townState(tw, rows, user);
+                made({ type: 'townMarks', week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
+            }
+        }
+        // the Giant (js/game/giant.js): a week this player swung at, looked at now and then (and at once when it is over, or
+        // the page saw it fall: 'giantClaim'): fallen, its loot by their share, by letter; escaped, nothing
+        if (giantDue(save, now) || (ops.some((o) => o?.type === 'giantClaim') && now - giantOf(save).lookAt >= GIANT_CLAIM_MS)) await giantSettle(save, user, db, now, made, (s) => { save = s; });
         // the Market: auctions and listings whose time is up are settled (anybody's, by whoever comes first), then
         // what it kept for this player is given, all at once (coins for what sold, cards bought, won or come back)
         // (the database may have done both with the lock, in the same trip: `owed` came with the save, null when
@@ -373,6 +414,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (!forgot) for (const o of (await quiet(() => db.bazaarMine(user))) || []) await quiet(() => db.bazaarCancel(o.id, user));
                 // (the finds this player is first for in the Hall of Firsts: their prize is not paid to the new game again)
                 const firsts = ((await quiet(() => db.museumFirsts())) || []).filter((r) => r.user === user).map((r) => r.find);
+                // (the post box: what the old game laid down in offers still open is gone with it)
+                await quiet(() => db.swapForget?.(user));
                 save = startOver(save, newSave(seed(), now), leads || [], firsts);
                 if (numbered) markDone(raw.page, raw.seq);
                 results.push({ result: {} });
@@ -385,6 +428,11 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     results.push({ error: refusal(e) });
                     break;
                 }
+                continue;
+            }
+            if (raw?.type === 'giantClaim') {          // (the page saw the Giant fall: settled above, before any move)
+                if (numbered) markDone(raw.page, raw.seq);
+                results.push({ result: { giant: giantOf(save) } });
                 continue;
             }
             if (raw?.type === 'forestJoin') {
@@ -403,7 +451,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             const marks = [listedNow.length, boughtNow.length, bidNow.length, placedNow.length, cancelledNow.length];
             // the casino's luck is this server's own, never the save's (whose seed the page knows)
             if (LUCK[op.type]) op.luck = Array.from({ length: LUCK[op.type] }, () => luckOf(seed()));
-            // (and the dice of packs, upgrades, the grindstone and the furnace: the save's seed is known to its page)
+            // (and the dice of packs, upgrades, the grindstone, the furnace, the Forge, the shops, the merchant and expeditions)
             if (DICE.includes(op.type)) op.luck = [luckOf(seed())];
             if (op.type === 'casinoWheel') op.verified = verified;
             try {
@@ -443,6 +491,18 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error('You were not in that fight.');
                     op.party = at.members.map((m) => m.unit);
                     if (Number.isFinite(boss.start)) op.start = boss.start;
+                }
+                // town projects: checked by the rules first, then given into everybody's counts (each row up to what it asks),
+                // then the move with what they took; a mark it reached pays the giver at once
+                let townAfter = null;
+                if (op.type === 'townGive') {
+                    const { result } = applyOp(save, op, ctx);
+                    const order = townOrder(result.week);
+                    const r = await quiet(() => db.townGive(user, profileOf(save).name, result.week, result.asked, Object.fromEntries(order.rows.map((x) => [x.id, x.need]))));
+                    if (!r) throw new Error('The town board cannot be reached now. Try again.');
+                    townAfter = townState(result.week, r.rows, user);
+                    op.used = r.used;
+                    op.pts = townAfter.mine;
                 }
                 // the Market: checked by the rules first, then the shared step, then the move with what the server says
                 if (TRADES.includes(op.type)) op.verified = verified;
@@ -504,6 +564,27 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     cancelledNow.push({ id: op.id, bazaar: true });
                     op.back = back;
                 }
+                // the post box: checked by the rules first, then the shared step, then the move with what the server says
+                if (SWAPS.includes(op.type)) {
+                    op.verified = verified;
+                    swapped = true;              // (settled after the write even when refused: one may be found never sent)
+                    await swapStep(op, { user, save, db, now, ctx, rev: row.rev });
+                }
+                // a swing at the Giant: the server looks how much health it has left, plays the swing, and adds what it took
+                // to the shared bar (only as much as was left)
+                if (op.type === 'giantHit') {
+                    if (!verified) throw new Error('Add an email in Settings to fight the Giant.');
+                    giantCan(save, ctx);
+                    const week = weekKey(now);
+                    const g = await giantCall(() => giantShared(db, week, now, true));
+                    if (g.fellAt != null) throw new Error('The Giant is down this week. A new one comes on Monday.');
+                    op.luck = [luckOf(seed())];
+                    const left = g.hp - g.dealt;
+                    const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now), left });
+                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week)));
+                    giantCache.delete(db);
+                    op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
+                }
                 if (MINTS.includes(op.type)) {
                     const counts = mintPlan(save, op, now);
                     // make sure the move is allowed before any card number is used up
@@ -511,6 +592,18 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     op.serials = await mintAll(db, user, counts);
                 }
                 const out = made(op);
+                if (townAfter) {
+                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
+                    out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
+                }
+                // (an offer taken back: what it held is given at once, the Market's way)
+                if (op.type === 'swapCancel') {
+                    const back = ((await quiet(() => db.marketOwed(user))) || []).filter((r) => !owedGiven.includes(r.id));
+                    if (back.length) {
+                        made({ type: 'marketGot', rows: back });
+                        owedGiven.push(...back.map((r) => r.id));
+                    }
+                }
                 // a treasure fished up or shaken out: told to everybody, with who and its number
                 if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
                     for (const c of out.result?.cards || []) {
@@ -518,6 +611,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                         if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
                     }
                 }
+                // the swing that felled the Giant: this player is paid at once (the others as they come: giantSettle)
+                if (op.type === 'giantHit' && out.result?.fell) await giantSettle(save, user, db, now, made, (s) => { save = s; });
                 // every Forest win brings the next boss closer, for everybody
                 if ((op.type === 'forestFight' || op.type === 'forestGrass') && out.result?.won) await db.forestBossCut(T.forest.boss.cutMs);
                 // the first of everybody to give a thing is named in the Hall of Firsts, and paid for it by letter
@@ -569,6 +664,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             }
             // the fisher otter at work, for everybody to see at the River (when it changed)
             if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
+            // the post box: the offers sent are on their way now, those taken paid to their senders (swap_settle)
+            if (swapped) await quiet(() => db.swapSettle(user, now));
             await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
         });
         // the page holds the save as it was (it says which, `base`: the rev it was last sent): it is sent the save
@@ -619,7 +716,7 @@ function mailTooMany(user, type, now, mail) {
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'mineLook',
+const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'giantLook', 'mineLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -659,6 +756,11 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             const rows = await quiet(() => db.museumFirsts());
             return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: 'The Hall of Firsts cannot be read now. Try again later.' };
         }
+        case 'townLook': {                  // (the Plaza's lot: the week's order, how far everybody got, the plaque)
+            const week = weekKey(now);
+            const rows = await quiet(() => db.townLook(week));
+            return rows ? { result: { now, ...townLook(townState(week, rows, user)) } } : { error: 'The town board cannot be read now. Try again later.' };
+        }
         case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)
             if (verified) await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online. A guest, made by anybody as often as they like, is not counted)
             const finds = await quiet(() => db.findsSince(now - FIND_MS));
@@ -697,6 +799,11 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             if (!Number.isSafeInteger(raw.id) || raw.id < 1) return { error: 'There is no such letter.' };
             const gone = await quiet(() => db.feedbackDrop(user, raw.id));
             return gone == null ? { error: 'The letter could not be deleted. Try again.' } : feedbackOf(user, verified, db, now);
+        }
+        case 'swapLook': return swapLook(raw, { user, verified, db, now });
+        case 'giantLook': {                 // (the Giant's shared health bar, and who took the most of it)
+            const r = await quiet(() => giantSeen(user, db, now));
+            return r ? { result: r } : { error: 'The Giant cannot be seen now. Try again later.' };
         }
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
@@ -797,6 +904,12 @@ async function minePutDo(save, user, op, db, ctx) {
     const put = await db.minePut(user, mineKey(day), ok, THING_CODE[op.kind], T.mining.thingsMost);
     if (!put.length) throw new Error(things.size >= T.mining.thingsMost ? 'Today\'s mine is full of things.' : 'Somebody put something there first.');
     op.put = put;
+}
+
+/** How a town week stands, as the page is told (js/ui/town.js): no player's id, only names and whether it is theirs. */
+function townLook(st) {
+    return { week: st.week, project: st.order.project, rows: st.order.rows.map((r) => ({ ...r, got: st.totals[r.id] || 0, mine: st.mineBy[r.id] || 0 })),
+        reached: st.reached, pct: st.pct, mine: st.mine, top: st.top, givers: st.givers };
 }
 
 /** The polls in a player's mailbox. Only those with a confirmed email are asked: a guest account is made by anybody, as often as they like. */
@@ -1000,5 +1113,129 @@ const LOOK_MOST = 12;                    // (looks answered in one request: the 
 async function undoMore(db, user, placed, cancelled) {
     for (const id of placed) await quiet(() => db.bazaarCancel(id, user));
     for (const c of cancelled) await quiet(() => (c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user)));
+}
+// ---- the post box: gifts and swaps between friends (js/game/trade.js; the database's side: tools/supabase/schema.sql
+// swap_offers). What is laid down leaves its sender's save with the move that sends it, and is held in the offer; what is
+// asked leaves the taker's with the move that accepts it. The database settles an offer only by what the saves say once
+// they were written (swap.sent, swap.took: swap_settle), so a request whose save is never written undoes nothing by hand.
+const SWAPS = ['swapOffer', 'swapAccept', 'swapCancel', 'swapDecline'];
+// (DAY_MS: the mine's, above, the same day long)
+const dayStartOf = (now) => Math.floor(now / DAY_MS) * DAY_MS;      // (the day changes at midnight UTC, as dateKeyOf)
+const nameOf = (r) => (typeof r.name === 'string' && r.name ? r.name : defaultProfile(r.seed).name).slice(0, 40);
+
+/** The friends a player can send to: players with a confirmed email seen lately, at the Market's level, not themselves:
+ *  [{ user, to: their handle, name, lv }] (`user` never leaves the server). */
+async function swapFriends(db, user, now) {
+    const rows = await market(() => db.swapPlayers(now - T.swap.seenDays * DAY_MS, T.swap.friends));
+    return (rows || []).filter((r) => r.user !== user).map((r) => ({ user: r.user, to: friendHandle(r.user), name: nameOf(r), lv: playerLevelInfo(Number(r.xp) || 0).level }))
+        .filter((f) => f.lv >= unlockLevel('market'));
+}
+
+/** The server's part of a post box move, before the move itself is made with what it says (op.placed, op.offer and
+ *  op.settled, op.done). Throws a message when it cannot be done. */
+async function swapStep(op, { user, save, db, now, ctx, rev }) {
+    if (op.type === 'swapOffer') {
+        const { result } = applyOp(save, op, ctx);              // (the giver's side checked first)
+        const friend = (await swapFriends(db, user, now)).find((f) => f.to === op.to);
+        if (!friend) throw new Error('That friend cannot get offers now.');
+        // what is asked: of the friend's cards and stacks that could go now, copied as they are (only shown: what goes on
+        // accepting is what they hold then)
+        const ask = swapSide(op.ask);
+        let asked = { cards: [], stacks: {} };
+        if (!swapEmpty(ask)) {
+            const theirs = await market(() => db.swapHeld(friend.user));
+            if (!theirs) throw new Error('That friend cannot get offers now.');
+            const shelf = swapShelf(theirs, new Set(teamUids(theirs)));
+            const byUid = new Map(shelf.cards.map((c) => [uidOf(c), c]));
+            const cards = ask.cards.map((uid) => byUid.get(uid));
+            if (cards.some((c) => !c)) throw new Error(`${friend.name} cannot give one of those now.`);
+            for (const [id, n] of Object.entries(ask.stacks)) if ((shelf.stacks[id] || 0) < n) throw new Error(`${friend.name} has fewer than that.`);
+            asked = { cards, stacks: ask.stacks };
+        }
+        const r = await market(() => db.swapAdd({ from: user, fromName: profileOf(save).name, to: friend.user, toName: friend.name, kind: swapEmpty(ask) ? 'gift' : 'swap',
+            give: result.give, ask: asked, rev, now, ends: now + T.swap.days * DAY_MS, dayStart: dayStartOf(now), perDay: T.swap.perDay, open: T.swap.open }));
+        if (r?.why) throw new Error(r.why);
+        op.placed = { id: r.id };
+        return;
+    }
+    if (op.type === 'swapAccept') {
+        const o = await market(() => db.swapGet(op.id));
+        if (!o || o.to !== user || o.state !== 'open') throw new Error('That offer is gone.');
+        const offer = { id: o.id, give: o.give, ask: o.ask };
+        const { result } = applyOp(save, { ...op, offer }, ctx);  // (the taker's side checked: what goes is what they hold now)
+        const r = await market(() => db.swapAccept(op.id, user, rev, now, ctx.dateKey, result.ask));
+        if (r?.why) throw new Error(r.why);
+        op.offer = offer;
+        op.settled = { heart: !!r.heart };
+        return;
+    }
+    // taken back, or declined
+    applyOp(save, op, ctx);
+    const r = await market(() => db.swapEnd(op.id, user, op.type === 'swapCancel' ? 'cancel' : 'decline', now));
+    if (!r?.ok) throw new Error(r?.why || 'That offer was answered already.');
+    op.done = true;
+}
+
+/** The post box as a player sees it (a look: no save needed): their offers settled first, then { now, verified, in: the
+ *  offers that came, out: theirs waiting, today: sent today }; `friends: true` adds who they can send to; `to` (a friend's
+ *  handle) adds what of that friend's could be asked for ({ cards, stacks }). */
+async function swapLook(raw, { user, verified, db, now }) {
+    if (!verified) return { result: { now, verified, in: [], out: [], today: 0, friends: [] } };
+    await quiet(() => db.swapSettle(user, now));
+    const list = await quiet(() => db.swapList(user, now, dayStartOf(now)));
+    if (!list) return { error: 'The post box cannot be reached now. Try again later.' };
+    const out = { now, verified, in: list.in, out: list.out, today: list.today };
+    if (raw.friends === true || typeof raw.to === 'string') {
+        const friends = await quiet(() => swapFriends(db, user, now));
+        if (!friends) return { error: 'The post box cannot be reached now. Try again later.' };
+        out.friends = friends.map(({ user: _, ...f }) => f);
+        const friend = typeof raw.to === 'string' ? friends.find((f) => f.to === raw.to) : null;
+        if (friend) {
+            const theirs = await quiet(() => db.swapHeld(friend.user));
+            if (theirs) out.theirs = { to: friend.to, ...swapShelf(theirs, new Set(teamUids(theirs))) };
+        }
+    }
+    return { result: out };
+                }
+// ---- the Giant (js/game/giant.js)
+const GIANT_CACHE_MS = 15 * 1000;        // the shared bar, as read, kept this long on each server instance (every open page looks)
+const GIANT_CLAIM_MS = 20 * 1000;        // a page that saw it fall makes the server look at once, but not more often than this
+const giantCache = new WeakMap();        // db -> { week, at, v }
+/** The week's Giant as the database has it (`fresh`: read now, not kept): giantLook with its health worked out before the
+ *  week's first swing ({ hp, dealt, fellAt, before, by }). */
+async function giantShared(db, week, now, fresh = false) {
+    const c = giantCache.get(db);
+    if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
+    const r = await db.giantLook(week, prevWeek(week));
+    const v = { ...r, hp: r.hp ?? giantHp(r.before) };
+    giantCache.set(db, { week, at: now, v });
+    return v;
+}
+/** For the tests: the shared bar is read again at the next look. */
+export const forgetGiant = (db) => giantCache.delete(db);
+/** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }. */
+async function giantSeen(user, db, now) {
+    const week = weekKey(now);
+    const g = await giantShared(db, week, now);
+    return { now, week, ends: weekEnds(now), hp: g.hp, dealt: g.dealt, fell: g.fellAt != null, players: g.by.length,
+        mine: g.by.find((x) => x.user === user)?.n || 0, top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })) };
+}
+/** A call for the Giant: what fails there is told as the Giant out of reach. */
+async function giantCall(call) {
+    try { return await call(); } catch { throw new Error('The Giant cannot be reached now. Try again later.'); }
+}
+/**
+ * Settles the week a save swung at the Giant in, when it can: fallen, the 'giantPrize' move pays this player's share by
+ * letter; over and still standing (or no longer kept), it escaped. Otherwise only when it was looked at is noted.
+ * `made` makes a move on the request's save; `put` puts a changed save back in its place.
+ */
+async function giantSettle(save, user, db, now, made, put) {
+    const g = giantOf(save);
+    if (!g.week || g.done.includes(g.week)) return;
+    const r = await quiet(() => db.giantLook(g.week, prevWeek(g.week)));
+    if (!r) return;                       // (not reached: looked at again at the next request)
+    if (r.fellAt != null) made({ type: 'giantPrize', week: g.week, fell: true, mine: r.by.find((x) => x.user === user)?.n || 0, hp: r.hp });
+    else if (weekKey(now) !== g.week || r.hp == null) made({ type: 'giantPrize', week: g.week, fell: false });
+    else put({ ...save, giant: { ...g, lookAt: now } });
 }
 export { T };

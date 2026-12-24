@@ -9,6 +9,7 @@ import { packImg, packName } from './packs.js';
 import { dustIcon } from './magic.js';
 import { pollLetter } from '../polls.js';
 import { feedbackLetter } from '../feedback.js';
+import { swapLetter } from '../swaps.js';
 import { pollWaits } from '../../game/polls.js';
 import { thingName } from '../../game/museum.js';
 import { now } from '../platform.js';
@@ -44,17 +45,37 @@ function letterParts(l) {
             // among the first three of the Deep's week before, when a new one started (server/play.js)
             return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${new Date(Date.parse(l.week)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`,
                 reward: [...packsOf(l.packs), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+        case 'giantWon':
+            // the week's Giant fell, and this player took `share` of its health (server/play.js giantSettle)
+            return { from: 'The Giant', subject: `Felled! Your share: ${Math.max(1, Math.round((l.share || 0) * 100))}%`,
+                reward: [...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         case 'museumFirst': {
             // the first of everybody to give these to the museum (server/play.js): named in its Hall of Firsts
             const names = (l.finds || []).map(thingName), more = (l.n || names.length) - names.length;
             return { from: 'The Museum', subject: `First to give ${names.join(', ')}${more > 0 ? ` and ${num(more)} more` : ''}: your name is in the Hall of Firsts`,
                 reward: [coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         }
+        case 'townMark': {
+            // a mark of a week's town project reached while the player was away (server/play.js): they had given their share
+            const m = T.town.marks.find((x) => x.id === l.board);
+            const p = T.town.projects.find((x) => x.id === l.project);
+            return { from: 'The town', subject: `${m?.name || 'A'} mark${p ? ` for the ${p.name}` : ''}`,
+                reward: [...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+        }
         case 'market':
             // what the Market kept for the player while they were away (server/play.js marketGot), one line each
             return { from: 'The Market', subject: 'While you were away', reward: [coinsOf(l.coins)],
                 more: h('ul', { class: 'letter-list' }, (l.lines || []).map((x) => h('li', null, marketLine(x), x.coins ? h('span', { class: 'letter-coins' }, ' ', icon('coin', 'Coins'), ` +${num(x.coins)}`) : null)),
                     l.more ? h('li', { class: 'soft' }, `and ${num(l.more)} more`) : null) };
+        case 'swap': {
+            // the post box (js/ui/swaps.js): what came of the player's offers (a swap done, a gift taken, a heart, one
+            // declined or not answered: back in their cards)
+            const said = { swap: 'Swap done', gift: 'Your gift was taken', heart: '+1 heart', declined: 'Declined: back in your cards', expired: 'Not answered: back in your cards' };
+            const lines = l.lines || [];
+            return { from: 'Post box', subject: [...new Set(lines.map((x) => said[x.what]).filter(Boolean))].join(' · ') || 'Post',
+                reward: [...lines.filter((x) => x.what === 'heart').map(() => thing(icon('heart', ''), '1 heart')),
+                    ...lines.filter((x) => x.what !== 'heart').flatMap((x) => (x.got || []).filter(([id]) => CARDS[id]).map(([id, n]) => thing(pix(`assets/art/${id}.png`, '', 'mail-art'), `${n > 1 ? `${num(n)} x ` : ''}${CARDS[id].name}`)))] };
+        }
         default:
             return null;
     }
@@ -86,7 +107,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], forest: ['Forest', ['bossWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+const SENDERS = { swap: ['Post box', ['swap']], fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark']], forest: ['Forest', ['bossWon', 'giantWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 
@@ -138,12 +159,15 @@ export function mailScreen(ui) {
     ui.polls?.opened();
     const messages = (ui.feedback?.list || []).filter((m) => m.reply);   // (the owner's answers to the player's messages: only answered ones)
     ui.feedback?.opened();
-    const tabs = [['all', 'All'], ...(polls.length && letters.length ? [['polls', 'Polls']] : []), ...(messages.length && (letters.length || polls.length) ? [['messages', 'Messages']] : []), ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
+    const offers = ui.swaps?.list || [];         // (the post box's offers that came: on top, to accept or decline)
+    ui.swaps?.opened();
+    const tabs = [['all', 'All'], ...(offers.length && (letters.length || polls.length) && !letters.some((l) => l.kind === 'swap') ? [['swap', 'Post box']] : []), ...(polls.length && letters.length ? [['polls', 'Polls']] : []), ...(messages.length && (letters.length || polls.length) ? [['messages', 'Messages']] : []), ...(held.length ? [['claim', `To claim (${held.length})`]] : []),
         ...Object.entries(SENDERS).filter(([, [, kinds]]) => letters.some((l) => kinds.includes(l.kind))).map(([id, [name]]) => [id, name])];
     if (!tabs.some(([id]) => id === filter)) filter = 'all';
     const shown = filter === 'polls' || filter === 'messages' ? [] : letters.filter((l) => shows(filter, l));
     const asked = filter === 'all' || filter === 'polls' ? polls : [];
     const told = filter === 'all' || filter === 'messages' ? messages : [];
+    const offered = filter === 'all' || filter === 'swap' ? offers : [];
     const heldShown = shown.filter((l) => l.held);
     // Delete all: of what the filter shows, the letters (but those still holding a prize: they stay) and the owner's answers
     const goes = shown.filter((l) => !l.held);
@@ -169,9 +193,9 @@ export function mailScreen(ui) {
             heldShown.length > 1 || goes.length || told.length ? h('div', { class: 'row mail-all' },
                 goes.length || told.length ? button('Delete all', dropAll, { cls: 'mail-del-all' }) : null,
                 heldShown.length > 1 ? button(`Claim all (${heldShown.length})`, () => (heldShown.length === held.length ? claim(null) : claim(null, heldShown)), { cls: 'btn--go' }) : null) : null,
-            shown.length || asked.length || told.length
+            shown.length || asked.length || told.length || offered.length
                 // (each: Sender, Subject, Reward on the left; the day, and Claim, on the right)
-                ? [...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...told.map((m) => [m.replied || m.at, () => feedbackLetter(ui, m, ui.feedback.isNew(m) || justAnswered.keys.has(answerOf(m)))]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
+                ? [...offered.map((o) => [Infinity, () => swapLetter(ui, o, { isNew: !ui.swaps.seen(o) })]), ...asked.map((p) => [pollWaits(p, now()) ? Infinity : p.at, () => pollLetter(ui, p)]), ...told.map((m) => [m.replied || m.at, () => feedbackLetter(ui, m, ui.feedback.isNew(m) || justAnswered.keys.has(answerOf(m)))]), ...shown.map((l) => [l.at, () => h('div', { class: `panel mail-letter ${isNew(l) ? 'is-new' : ''} ${l.held ? 'is-held' : ''}`.trim(), data: { kind: l.kind } },
                     letterBody(l),
                     h('div', { class: 'mail-side' },
                         h('div', { class: 'mail-top' }, isNew(l) ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, when(l.at))),
@@ -182,6 +206,7 @@ export function mailScreen(ui) {
         // (marked once, after the screen is gone: marking redraws the screen, which would take this one down again)
         unmount() {
             if (polls.length) queueMicrotask(() => ui.polls.read());
+            if (offers.length) queueMicrotask(() => ui.swaps.read());
             if (messages.length) {
                 const fresh = messages.filter((m) => ui.feedback.isNew(m));
                 if (fresh.length) justAnswered = { at: Date.now(), keys: new Set([...justAnswered.keys, ...fresh.map(answerOf)]) };

@@ -11,6 +11,7 @@ import { newRiver, cleanRiver } from './river.js';
 import { newMining, cleanMining } from './mine.js';
 import { newPets, cleanPets } from './pets.js';
 import { newMuseum, THINGS } from './museum.js';
+import { cleanTown } from './town.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -30,7 +31,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst'];
+export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
@@ -286,12 +287,25 @@ export function validate(save) {
     if (!Number.isFinite(save.coins) || save.coins < 0) fail('the coin count is broken');
     // `dust`: Stardust, a whole number (a save from before has none)
     if (!(Number.isInteger(save.dust) && save.dust >= 0 && save.dust <= 1e12)) save.dust = 0;
+    // `book`: the Index's rows and family pages paid (js/game/book.js), text keys; none: nothing paid yet
+    if (save.book !== undefined) {
+        if (Array.isArray(save.book)) save.book = [...new Set(save.book.filter((k) => typeof k === 'string' && k.length <= 40))];
+        else delete save.book;
+    }
+    // `luck`: the Luck level's XP and the highest level whose prize was given (js/game/luck.js); none: nothing yet
+    if (save.luck !== undefined) {
+        const l = save.luck;
+        if (isObj(l) && Number.isFinite(l.xp) && l.xp >= 0) save.luck = { xp: Math.floor(Math.min(l.xp, 1e12)), paid: Number.isInteger(l.paid) && l.paid >= 1 ? l.paid : 1 };
+        else delete save.luck;
+    }
     for (const key of ['packs', 'cards', 'serials', 'index', 'counters', 'progress', 'farm', 'daily', 'clock', 'settings']) {
         if (!isObj(save[key])) fail(`"${key}" is missing`);
     }
     if (!Array.isArray(save.squad) || save.squad.length !== 3) fail('the squad is broken');
     if (!Array.isArray(save.expeditions)) fail('the expeditions are broken');
     // `seats`: which page plays (server/play.js): { now: its id, gone: the ids of pages it took over from }
+    // `giant`: the weekly Giant (js/game/giant.js giantOf; none in a save from before it)
+    if ('giant' in save && !isObj(save.giant)) delete save.giant;
     if ('seats' in save && !(isObj(save.seats) && typeof save.seats.now === 'string' && Array.isArray(save.seats.gone) && save.seats.gone.every((x) => typeof x === 'string'))) delete save.seats;
     // fish and materials: held as counts (save.stacks: { id: n }). One still a card (a save from before, one the
     // Market gave back) joins its count; a fish's weight is kept as its kind's heaviest, in the index.
@@ -415,6 +429,13 @@ export function validate(save) {
             // the listings of a game started over (its own, and those it bid on): what they bring pays nobody
             ...(Array.isArray(t.dead) && t.dead.length ? { dead: t.dead.filter((id) => Number.isSafeInteger(id) && id > 0).slice(-200) } : {}) };
     }
+    // the post box (js/game/trade.js swapIn): the ids of the offers sent and taken, and the hearts. A save from before it
+    // has none (made at its first offer).
+    if ('swap' in save) {
+        const w = isObj(save.swap) ? save.swap : {};
+        const ids = (a) => (Array.isArray(a) ? a : []).filter((id) => Number.isSafeInteger(id) && id > 0).slice(-T.swap.keep);
+        save.swap = { sent: ids(w.sent), took: ids(w.took), hearts: Number.isSafeInteger(w.hearts) && w.hearts > 0 ? w.hearts : 0 };
+    }
     // the casino: whole numbers of chips; a coin flip's pot is whole, and flipped at most the most times
     {
         const c = isObj(save.casino) ? save.casino : {};
@@ -475,6 +496,11 @@ export function validate(save) {
                 ...(Array.isArray(save.letters) ? save.letters : []).flatMap((l) => (l?.kind === 'museumFirst' && Array.isArray(l.finds) ? l.finds : []))])].filter((id) => THINGS.includes(id)),
             wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] },
         };
+    }
+    // town projects (js/game/town.js): the week of the last gift, its points, the marks of it paid; none before town projects
+    {
+        const t = cleanTown(save.town);
+        if (t) save.town = t; else delete save.town;
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust; and the packs bought at the
@@ -583,7 +609,9 @@ export function validate(save) {
     }
     if (!Number.isFinite(save.clock.lastSeen)) fail('the clock is broken');
     if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail('the progress is broken');
-    save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0 };
+    // (`paid`: the highest level whose track reward was given (T.player.track); none: not one yet, paid at the next move)
+    const paid = save.player?.paid;
+    save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0, ...(Number.isInteger(paid) && paid > 1 && paid <= 1000 ? { paid } : {}) };
     save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
     if (save.farm.stage < 1) save.farm.on = false;
     return save;
@@ -629,15 +657,22 @@ export function startOver(old, fresh, also = [], firsts = []) {
     // (the Deep's weekly prizes given, and its badges: not given again)
     for (const k of ['won', 'boardWeek', 'first', 'podium']) if (old?.deep?.[k] !== undefined) s.deep[k] = structuredClone(old.deep[k]);
     s.sent = structuredClone(old?.sent || []);
+    // (the Giant: the swings of the day and the weeks paid stay as they were)
+    if (old?.giant) s.giant = structuredClone(old.giant);
     // (prizes still waiting in the mailbox to be taken stay: their keys above say they were given, so they would never
     // come again; the leaderboard badges they make, too. The device that plays stays the one: one taken over stays out)
     s.letters = structuredClone((old?.letters || []).filter((l) => l?.held));
     for (const k of ['fishing', 'casino']) if (old?.[k]?.first !== undefined) s[k].first = structuredClone(old[k].first);
     if (old?.seats) s.seats = structuredClone(old.seats);
+    // (the post box: the offers sent and taken stay known, so that the server settles them right; the hearts stay. What
+    // the old game had laid down in offers still open is gone with it: server/play.js swapForget)
+    if (old?.swap) s.swap = structuredClone(old.swap);
     // (badges earned for good; the Hall of Firsts prizes paid: the old game's, and `firsts`, the finds the server
     // has this player first for)
     s.badges = [...new Set([...(old?.badges || []), ...(s.badges || [])])];
     s.museum.firsts = [...new Set([...(old?.museum?.firsts || []), ...(old?.letters || []).flatMap((l) => (l?.kind === 'museumFirst' && Array.isArray(l.finds) ? l.finds : [])), ...firsts])];
+    // (the town's week: the server still counts the old game's gifts as the player's, so its marks paid are not paid again)
+    if (old?.town) s.town = structuredClone(old.town);
     // the old game is gone: its cards up at the Auction House stay there for others, and what they bring (a sale's
     // coins, a card come back, an auction it bid on) pays nobody (marketGot). (`also`: the listings it bid on.)
     const dead = [...(old?.trade?.dead || []), ...(old?.trade?.open || []).map((l) => l.id), ...also];

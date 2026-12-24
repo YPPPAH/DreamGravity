@@ -49,7 +49,8 @@ test('the Auction House: a card bought now, its seller paid with one letter when
     w.give('guest', [['fire_salamander', 9003]]);
     const fox = heldCards(w.get(), 'ana')['ember_fox#9001'];
     const price = coinsOf(fox) * 40;             // (its value is only a guide: any price goes)
-    assert.equal(feeOf(price), 0, 'no fee for now');
+    const fee = feeOf(price);
+    assert.equal(fee, Math.ceil(price / 100), 'the Market keeps 1%, rounded up');
     for (const bad of [0, 1.5, T.trade.top + 1]) {
         const r = await w.send('ana', [{ type: 'tradeList', uid: 'ember_fox#9001', price: bad }]);
         assert.match(r.body.results[0].error, /whole number of coins/);
@@ -72,11 +73,11 @@ test('the Auction House: a card bought now, its seller paid with one letter when
     assert.equal(w.owner('ember_fox', 9001), 'ben');
     assert.match((await w.send('ben', [{ type: 'tradeBuy', id }])).body.results[0].error, /gone/);
     r = await w.send('ana', [], NOW + 1000);
-    assert.equal(r.body.save.coins, price);
+    assert.equal(r.body.save.coins, price - fee, 'paid the price less the fee');
     assert.deepEqual(r.body.save.trade.open, []);
-    assert.deepEqual(letters(r.body.save).map((l) => [l.coins, l.lines.map((x) => x.what)]), [[price, ['sold']]]);
+    assert.deepEqual(letters(r.body.save).map((l) => [l.coins, l.lines.map((x) => x.what)]), [[price - fee, ['sold']]]);
     r = await w.send('ana', [], NOW + 2000);
-    assert.equal(r.body.save.coins, price, 'paid once');
+    assert.equal(r.body.save.coins, price - fee, 'paid once');
     assert.equal(letters(r.body.save).length, 1);
     // its sale counts in the averages
     assert.deepEqual((await w.look('ben', NOW + 3000)).prices.ember_fox, { d1: price, n1: 1, d7: price, n7: 1 });
@@ -109,13 +110,13 @@ test('an auction: bids held, the outbid paid back, a bid late gives more time, t
     assert.equal(letters(r.body.save)[0].lines[0].what, 'outbid');
     const ends = (await w.look('ben', NOW + H)).list[0].ends;
     assert.ok(ends >= NOW + H - 1000 + T.trade.auction.late, 'a late bid gives more time');
-    // over: cat has the card, ana the 150
+    // over: cat has the card, ana the 150 less the Market's 1% (2)
     r = await w.send('cat', [], ends + 1);
     assert.ok(r.body.save.cards['ember_fox#9001']);
     assert.equal(letters(r.body.save)[0].lines[0].what, 'won');
     assert.equal(w.owner('ember_fox', 9001), 'cat');
     r = await w.send('ana', [], ends + 2);
-    assert.equal(r.body.save.coins, 150);
+    assert.equal(r.body.save.coins, 149);
     assert.deepEqual(r.body.save.trade.open, []);
 });
 
@@ -169,11 +170,11 @@ test('the Bazaar: sell offers and buy orders, bought and sold at once against th
     r = await w.send('ben', [{ type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 11, qty: 2 }]);
     book = (await w.look('cat')).book.pebble;
     assert.deepEqual([book.sell, book.buy], [[], [[12, 4, 1], [11, 2, 1]]]);
-    // cat sells 4 at once, no less than 11 each: 4 to ben's order at 12, none to the one at 11
+    // cat sells 4 at once, no less than 11 each: 4 to ben's order at 12, none to the one at 11 (no fee under 100 coins)
     r = await w.send('cat', [{ type: 'bazaarSell', item: 'pebble', qty: 4, least: 11 }]);
     assert.equal(r.body.save.coins, 48);
     assert.equal(heldOf(r.body.save, 'pebble'), 0);
-    // ana comes: paid for her 5 (3 x 10 + 2 x 12), one letter of two lines; ben comes: his 4 pebbles
+    // ana comes: paid for her 5 (3 x 10 + 2 x 12, no fee under 100 coins), one letter; ben comes: his 4 pebbles
     r = await w.send('ana', [], NOW + 1000);
     assert.equal(r.body.save.coins, 54);
     assert.deepEqual(letters(r.body.save).map((l) => l.lines.map((x) => [x.what, x.count, x.coins])), [[['bzSold', 5, 54]]]);

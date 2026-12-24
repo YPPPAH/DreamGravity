@@ -5,13 +5,15 @@ import { T } from '../data/tuning.js';
 import { masteryLevel } from './fishing.js';
 import { playerLevel } from './player.js';
 
+/** The rewards earned by reaching a player level: { id: level } (the level sheet lists them). */
+export const LEVEL_CLOTHES = { galaxy: 30 };
 /** What each reward wants of a save. */
 export const EARNED_BY = {
     captain: (s) => masteryLevel(s.fishing?.xp || 0) >= 21,                       // fishing level 21
     miner: (s) => (s.progress?.cleared || 0) >= T.stage.areaSize,                  // the Cave's first boss beaten
     knight: (s) => (s.forest?.claimed?.length || 0) > 0,                           // a Forest party boss fight won (and its loot taken)
     candlecrown: (s) => (s.advent?.days?.length || 0) >= T.advent.days,              // every door of a year's advent calendar opened
-    galaxy: (s) => playerLevel(s) >= 30,                                           // player level 30
+    galaxy: (s) => playerLevel(s) >= LEVEL_CLOTHES.galaxy,                         // player level 30
 };
 
 /** Puts in the closet the rewards a save has earned and has not got. @returns their ids */

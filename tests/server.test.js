@@ -312,6 +312,7 @@ test('the Forge on the server: the card it makes takes the next number of its co
     const v = w.data();
     v.saves.ana.data.cards ??= heldCards(v, 'ana');
     for (const [i, id] of Object.keys(T.recipes.totem.needs).entries()) v.saves.ana.data.cards[`${id}#${i + 1}`] = { id, n: i + 1, q: {}, xp: 0, at: NOW };
+    v.saves.ana.data.coins = T.recipes.totem.coins;          // (the totem costs coins too)
     w.store.set(v);
     const made = await w.send('ana', [{ type: 'craft', recipe: 'totem', serials: [77], junk: true }]);
     assert.equal(made.status, 200);

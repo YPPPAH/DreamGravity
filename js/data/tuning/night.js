@@ -30,4 +30,34 @@ export const night = {
             { id: 'hunters_stew', kind: 'item', item: 'hunters_stew', coins: 2500, limit: 1, weight: 2 },
         ],
     },
+    // Night life (js/game/night.js nightLife): at night the outdoor maps change; by day nothing of this counts.
+    // - forest: a creature out of the tall grass is one of `pool` (real animals of the night, by tier: its tier is
+    //   drawn as by day), and the pack chance of a win is `packPct`% of the day's (pct, perLevel and min alike).
+    // - fish: a fish hooked at the Lake or the River is rarer (`rarePct`% of the rarer kinds' weights, as a rod's
+    //   x rare), and the fish of the night of its water (`lake`, `river`) weigh `weight` times the others of their rarity.
+    //   (The rod by itself too; the otters' baskets fill over hours: not they.)
+    // - fireflies: `slots` of them over a map at once, walked into for a small find of the bush pool (`odds`, %:
+    //   the rest is nothing), shared and back again as a shaken tree is (T.forage respawnMs, by who is online).
+    life: {
+        forest: {
+            pool: {
+                common: ['storm_owl', 'dusk_bat', 'cinder_moth', 'hedgehog', 'badger', 'ember_fox', 'lava_toad'],
+                basic: ['ember_firefly', 'cinder_hare', 'armadillo'],
+                uncommon: ['timber_wolf', 'ember_lynx', 'ash_viper', 'thorn_porcupine', 'spark_gecko'],
+                rare: ['smoke_panther', 'blaze_tiger'],
+                superior: ['crystal_pangolin', 'opal_anteater', 'lava_crocodile', 'aurora_swan'],
+            },
+            packPct: 200,
+        },
+        fish: {
+            rarePct: 125,
+            weight: 3,
+            lake: ['eel', 'catfish', 'zander', 'starlight_koi', 'storm_eel'],
+            river: ['burbot', 'walleye', 'wels_catfish', 'moonlit_salmon'],
+        },
+        fireflies: {
+            slots: { plaza: 4 },
+            odds: { junk: 80, uncommon: 15, rare: 2, epic: 0.2 },
+        },
+    },
 };

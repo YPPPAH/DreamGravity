@@ -1,7 +1,8 @@
 /* The top bar, type, buttons, panels and overlays. The world and the menus places open are in
    world.css. Pixel art is never smoothed. */
 @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
-@font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype'); font-weight: 700; font-display: block; }
+/* The owner wants the pixel font's thin strokes everywhere: text set bold in it is drawn with the regular letters too. */
+@font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype'); font-weight: 700; font-display: block; }
 @font-face { font-family: 'Rubik'; src: url('../assets/fonts/Rubik.ttf') format('truetype'); font-weight: 300 900; font-display: block; }
 /* The pixel font's percent sign cannot be read: wherever that font is used, "%" is drawn in the plain font instead. */
 @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Rubik.ttf') format('truetype'); font-weight: 400; font-display: block; unicode-range: U+25; }
@@ -205,6 +206,21 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .reward .ico { height: 28px; vertical-align: -4px; }
 /* the player's own XP: the same line as the other rewards, in blue */
 .reward.reward--you { color: #8fcaff; }
+/* 'While you were away' (js/ui/main.js showAway): how long and the fights won as two chips, the rewards, then what
+   waits where: each place's world-map picture with a count and Go */
+.away-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.away-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px; background: var(--line); box-shadow: 0 0 0 2px var(--panel-hi); font-family: var(--pixel); font-size: 16px; color: var(--text); }
+.away-chip .ico { height: 21px; }
+.away-z { display: block; overflow: hidden; width: 40px; height: 30px; }        /* (the Farm's z's, two screen pixels to one) */
+.away-z > img { display: block; width: 400%; height: 100%; max-width: none; image-rendering: pixelated; animation: strip-run 2080ms steps(4) infinite; }
+.away-wait { margin: 10px 0 4px; }
+.away-wait-head { margin: 0 0 6px; font-family: var(--pixel); font-size: 14px; text-transform: uppercase; color: var(--soft); }
+.away-places { display: flex; flex-wrap: wrap; gap: 8px; }
+.away-place { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 6px 8px; border: 0; cursor: pointer; background: var(--line); box-shadow: 0 0 0 2px var(--panel-hi); }
+.away-place:hover, .away-place:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--gold); }
+.away-place-pic { display: block; height: 68px; width: auto; image-rendering: pixelated; }
+.away-place-n { position: absolute; top: 2px; right: 2px; min-width: 22px; padding: 1px 5px; background: var(--gold); color: #1a1020; font-family: var(--pixel); font-size: 14px; text-align: center; box-shadow: 0 0 0 2px #0d0f1f; }
+.away-go { min-height: 32px; padding: 2px 14px 5px; font-size: 14px; pointer-events: none; }
 
 /* The element wheel: each element points at the one it beats. The card's own element is ringed; its
    green arrow leads to what it beats and the red arrow comes from what beats it. */

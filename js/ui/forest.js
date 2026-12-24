@@ -17,11 +17,12 @@ import { featureOn } from '../data/features.js';
 import { playOut } from '../game/battle.js';
 import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
-import { h, pix, duration } from './dom.js';
+import { h, pix, icon, duration } from './dom.js';
 import { now } from './platform.js';
 import { SEASON } from './scenes.js';
 import { awake, onWake } from './looks.js';
 import { gotCard } from '../game/cards.js';
+import { nightLife } from '../game/night.js';
 
 // In winter the boss is the Frost Elder: the same fight, drawn icy (css/world.css, .wild--frozen)
 const FROZEN = SEASON === 'winter';
@@ -76,8 +77,10 @@ export function cleanUnit(u) {
  * @param {() => object} o.world   the world on screen now (js/ui/world.js)
  * @param {object} o.lobby   the live channel (js/ui/lobby.js)
  * @param {(id: string) => void} [o.onBeaten]   the boss (by its id) was beaten: its notices can go
+ * @param {() => object[]} [o.more]   more creatures standing in the Forest (the Giant: js/ui/giant.js), drawn with the boss
+ * @param {(key: string) => void} [o.onMore]   one of those was tapped
  */
-export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
+export function createForest({ ui, world, lobby, onBeaten = () => {}, more = () => [], onMore = () => {} }) {
     const store = ui.store;
     let here = false;
     let looked = false;                  // the server has said where things stand since the player came in
@@ -100,7 +103,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         const t = now();
         // (no creature stands about: they jump out of the tall grass; only the boss is seen)
         const b = bossNow(t);
-        world().setCreatures(looked && b ? [b] : [], tap);
+        world().setCreatures([...(looked && b ? [b] : []), ...more()], tap);
         // the plate over the boss counts down while a party gathers
         const counting = !!b && !!openFight()?.members.length;
         if (counting && !tick) tick = setInterval(draw, 1000);
@@ -337,9 +340,18 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
         }
     }
 
+    /** At night (night life): a tag in the corner, the moon, an owl and the better pack chance. */
+    function nightTag() {
+        const on = here && nightLife(now());
+        const k = T.night.life.forest.packPct / 100;
+        world().setBadge?.(on ? [icon('moon', ''), pix('assets/art/storm_owl.png', '', 'world-badge-art'), h('span', null, `Packs x${k}`)] : null,
+            on ? `Night: creatures of the night in the tall grass, packs x${k}` : '');
+    }
+
     /** The player tapped a creature on the map: only the boss stands on it. */
     function tap(key) {
         if (key.startsWith('boss.')) joinBoss();
+        else onMore(key);
     }
 
     return {
@@ -354,6 +366,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
             walked = 0;
             world().onStep?.(here ? stepped : null);
             world().setGrass?.(here ? (x, y) => grassAt(x, y) !== null : null, `assets/forest/grass-over${FROZEN ? '-winter' : ''}.png`);
+            nightTag();
             if (!here) { looked = false; boss = null; return; }
             look();
         },
@@ -388,6 +401,10 @@ export function createForest({ ui, world, lobby, onBeaten = () => {} }) {
             world().setSign(soon ? { at: FOREST.den, head: 'Boss in', text: soon.start - t < 60000 ? `${Math.ceil((soon.start - t) / 1000)} s` : duration(soon.start - t) } : null);
         },
         joinBoss,
+        /** Night fell or day broke. */
+        night: nightTag,
+        /** Draws what stands in the Forest again (the Giant changed). */
+        redraw: draw,
         /** The boss that is out now (and the fights against it), or null; and when the next comes. */
         get boss() { return out() ? boss : null; },
         get nextBoss() { return coming; },

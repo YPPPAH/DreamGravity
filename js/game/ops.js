@@ -16,6 +16,7 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, d
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, wishesOf, wishDone } from './museum.js';
+import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -25,25 +26,28 @@ import { SOLD_PARTS, cleanName, isLook, jewelOf, mayWear, needs, needsSay, profi
 import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
+import { earnBook } from './book.js';
+import { earnLuck, luckPts } from './luck.js';
 import { earnPets, following, isFed, mayPat, giftOf, foodState, mealsOf, bestMeal, addMeals } from './pets.js';
 import { PETS } from '../data/pets.js';
 import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { starPrice, starsOf, dustOf } from './magic.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
-import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel } from './player.js';
+import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel, earnTrack } from './player.js';
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
-    cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid } from './casino.js';
-import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar } from './trade.js';
-import { nightKey, marketOffer, marketLeft } from './night.js';
+    cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
+import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
+import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
+import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -159,6 +163,21 @@ export const farmSidesAt = (save, now = null) => farmSides(save, now != null && 
 /** Which of Fury and the fight dishes run at `now`, as text: the board plays its fights again when it changes. */
 export const farmBoostsAt = (save, now) => ['fury', ...FIGHT_DISHES].filter((id) => boostOn(save, id, now)).join(',');
 
+// ---- the Giant (js/game/giant.js): the squad that swings at it, with Fury and the fight dishes running at `now`
+export const giantSquad = (save, now) => squadUnits(save).map((unit) => withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now))));
+/** Throws when a save may not swing at the Giant at `ctx.now` (the server asks before it plays the swing). */
+export function giantCan(s, ctx) {
+    noBattle(s);
+    if (!featureOn('giant')) throw new Error('That is not open yet.');
+    if (!isOpen(s, 'forest')) throw new Error(`The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
+    if (swingsLeft(s, ctx.dateKey) < 1) throw new Error('No swings left today. Come back tomorrow.');
+    const g = giantOf(s);
+    if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error('Last week\'s Giant is still being counted. Try again in a moment.');
+    if (!giantSquad(s, ctx.now).some(Boolean)) throw new Error('Put a creature in your squad first.');
+}
+/** The seed of a save's swing: the server's dice (`luck`) with the week, the day and the swing's number. */
+export const giantSeed = (save, op, week, day) => hashSeed(diceSeed(save, op), 'giant', week, day, giantOf(save).day === day ? giantOf(save).n : 0);
+
 /** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
 export function farmPending(save, now = null) {
     const sides = save.farm.on ? farmSidesAt(save, now) : null;
@@ -233,12 +252,13 @@ function farmRun(s, span = [0, 0]) {
     return out;
 }
 
-/** How a recipe of the Forge stands: what it needs, how many of each the player holds, and whether it can be made. */
+/** How a recipe of the Forge stands: what it needs, how many of each the player holds, its coins (0: none), and whether it can be made. */
 export function recipeState(save, recipeId) {
     const recipe = T.recipes[recipeId];
     const held = Object.values(save.cards).filter((c) => !c.lock);           // (a locked card is kept)
     const needs = Object.entries(recipe.needs).map(([id, need]) => ({ id, need, have: isStack(id) ? heldOf(save, id) : held.filter((c) => c.id === id).length }));
-    return { makes: recipe.makes, needs, ok: needs.every((n) => n.have >= n.need) };
+    const coins = recipe.coins || 0;
+    return { makes: recipe.makes, needs, coins, ok: needs.every((n) => n.have >= n.need) && (save.coins || 0) >= coins };
 }
 
 /**
@@ -252,7 +272,7 @@ export function mintPlan(save, op, now = 0) {
     return countsOf(save, op, now).filter((count) => !isStack(count));
 }
 function countsOf(save, op, now) {
-    if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack });
+    if (op.type === 'openPack' && T.packs[op.pack]) return packCounts(op.pack, { seed: diceSeed(save, op), packNo: save.counters.pack, luck: luckPts(save, 'pack') });
     if (op.type === 'eventBuy') {
         const id = shopCard(shopItem(eventAt(now), op.item));
         return id ? [countOf(id)] : [];
@@ -262,7 +282,7 @@ function countsOf(save, op, now) {
         const e = save.expeditions.find((x) => x.no === op.no);
         if (!e) return [];
         const held = e.cards.filter((uid) => save.cards[uid]).map((uid) => save.cards[uid]);
-        return lootCounts({ seed: save.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
+        return lootCounts({ seed: diceSeed(save, op), no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf) });
     }
     if (op.type === 'forestFight') {
         const wild = wildAt(op.spot, op.gen);
@@ -270,7 +290,7 @@ function countsOf(save, op, now) {
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
     }
     if (op.type === 'forestGrass') {
-        const wild = grassWild(save.seed, save.counters.forest, op.ring);
+        const wild = grassWild(save.seed, save.counters.forest, op.ring, nightLife(now));
         const unit = furious(buddyUnit(save, awayUids(save)), save, now);
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
     }
@@ -282,7 +302,7 @@ function countsOf(save, op, now) {
         const p = save.fishing?.pending;
         return p && op.hits === T.fishing.hits && now - p.at <= T.fishing.maxReelMs ? catchCards(save, p.catch, false, xpTimes(save, p.catch, now)).map((id) => countOf(id)) : [];
     }
-    if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save), true, xpTimes(save, null, now)).map((id) => countOf(id)) : [];
+    if (op.type === 'fishAuto') return save.fishing ? catchCards(save, autoCatch(save, now), true, xpTimes(save, null, now)).map((id) => countOf(id)) : [];
     // the River's (js/game/river.js)
     if (op.type === 'otterBasket') return save.river ? basketCatches(save, now).filter((c) => c.kind === 'card').map((c) => countOf(c.id)) : [];
     if (op.type === 'riverDig') { const f = save.river && chestOf(save.seed, save.river.dug).find; return f ? [countOf(f)] : []; }
@@ -297,7 +317,7 @@ function countsOf(save, op, now) {
         const offer = merchantOffer(save, op, now);
         // (one for each time it is made; a number of times that cannot be is refused when the move is made)
         const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
-        return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k)).filter(Boolean).map((id) => countOf(id)) : [];
+        return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k, diceSeed(save, op))).filter(Boolean).map((id) => countOf(id)) : [];
     }
     if (op.type === 'openGeode') return heldOf(save, 'geode') ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
     return [];
@@ -337,7 +357,7 @@ function waterCheck(s, water) {
 
 /** What the rod fishing by itself lands next (at the water it was turned on at). */
 const pearl = (save) => 1 + treasurePct(save, 'rarePct') / 100;      // (the Tide Pearl: rarer fish, not more treasures)
-const autoCatch = (save) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === 'river' ? 'river' : 'lake' });
+const autoCatch = (save, now) => rollCatch(save.seed, save.fishing.casts, masteryLevel(save.fishing.xp), true, rodOf(save).rare * pearl(save), 1, { water: save.fishing.autoWater === 'river' ? 'river' : 'lake', night: nightLife(now) });
 /** The day (UTC) of a time, as ctx.dateKey writes it. */
 const dateKeyAt = (now) => new Date(now).toISOString().slice(0, 10);
 /** The cards the mastery track gives for `xp` more fishing XP. */
@@ -566,6 +586,20 @@ function tradeOpen(s, op) {
     if (op.verified !== true) throw new Error('The Market is for players who have confirmed their email.');
 }
 
+/** What the Market keeps for a player from the post box (market_owed.what): a swap's things, a gift taken (nothing
+ *  to give: only told), a heart, and what comes back of an offer taken back, declined or not answered in time. */
+const SWAP_ROWS = new Set(['swap', 'gift', 'heart', 'swapBack', 'declined', 'expired']);
+/** The post box's moves (gifts and swaps): at the Market's level, for players who confirmed their email. */
+function swapOpen(s, op) {
+    if (!isOpen(s, 'market')) throw new Error(`Gifts and swaps open at level ${unlockLevel('market')}.`);
+    if (op.verified !== true) throw new Error('Gifts and swaps are for players who have confirmed their email.');
+}
+/** An offer's id, as a move names it. */
+const swapId = (id) => {
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('There is no such offer.');
+    return id;
+};
+
 function casinoOpen(s) {
     if (!isOpen(s, 'casino')) throw new Error(`The casino opens at level ${unlockLevel('casino')}.`);
 }
@@ -584,7 +618,11 @@ export function applyOp(save, op, ctx = {}) {
     if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error('That move went wrong.');
     const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
     const pets = earnPets(s);                       // (and the special pets: js/game/pets.js)
-    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}) };
+    const book = earnBook(s);                       // (the Index's rows and family pages made whole: js/game/book.js)
+    // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
+    earnLuck(save, s, op, result, ctx);
+    const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
+    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(book.length ? { book } : {}), ...(track.length ? { track } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 
@@ -601,7 +639,7 @@ const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['
  */
 /**
  * The seed a move's dice are thrown with: the server's (`luck`, a number in [0, 1) it draws for packs, upgrades, the
- * grindstone and the furnace: server/play.js) when it gave one, so a page cannot work out beforehand which try
+ * grindstone, the furnace, crafts, shop buys, merchant trades and expedition loot: DICE in server/play.js) when it gave one, so a page cannot work out beforehand which try
  * fails or which pack is the good one; otherwise the save's own (the tests, a save played without a server).
  */
 const diceSeed = (s, op) => {
@@ -632,7 +670,7 @@ function run(s, op, ctx) {
             if (!T.packs[op.pack]) throw new Error('There is no such pack.');
             if (!(s.packs[op.pack] > 0)) throw new Error('You have no pack of that kind.');
             s.packs[op.pack]--;
-            const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now });
+            const opened = openPack(op.pack, { seed: diceSeed(s, op), packNo: s.counters.pack++, serials: s.serials, given: op.serials || null, now: ctx.now, luck: luckPts(s, 'pack') });
             s.serials = opened.serials;
             if (opened.pack) s.packs[opened.pack] = (s.packs[opened.pack] || 0) + 1;     // (a Pack of Packs)
             if (opened.bonus) s.packs[opened.bonus] = (s.packs[opened.bonus] || 0) + 1;   // (a pack on top: the Epic Pack's)
@@ -699,13 +737,16 @@ function run(s, op, ctx) {
                 const have = isStack(id) ? heldOf(s, id) : Object.values(s.cards).filter((c) => c.id === id && !c.lock).length;
                 if (have < n) throw new Error(`You need ${n === 1 ? 'a' : n} ${CARDS[id].name}${isStack(id) ? '' : ' (not locked)'} for that.`);
             }
+            const coins = recipe.coins || 0;
+            if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
+            s.coins -= coins;
             for (const [id, n] of Object.entries(recipe.needs)) {
                 if (isStack(id)) { takeStack(s, id, n); used.push({ id, n }); continue; }
                 const cards = Object.values(s.cards).filter((c) => c.id === id && !c.lock).sort((a, b) => a.at - b.at || a.n - b.n).slice(0, n);
                 for (const card of cards) delete s.cards[uidOf(card)];
                 used.push({ id, n, uids: cards.map(uidOf) });
             }
-            const rng = makeRng(hashSeed(s.seed, 'craft', s.counters.craft || 0));
+            const rng = makeRng(hashSeed(diceSeed(s, op), 'craft', s.counters.craft || 0));
             s.counters.craft = (s.counters.craft || 0) + 1;
             const giver = serialGiver(s.serials, op.serials || null);
             const made = mint(recipe.makes, rng, giver.next(countOf(recipe.makes)), ctx.now);
@@ -737,7 +778,8 @@ function run(s, op, ctx) {
             s.coins -= cost.coins;
             takeStack(s, mat.id);
             if (charm) takeStack(s, T.upgrade.charm);
-            const chance = upgradeChance(cost.to, charm, at, CARDS[card.id].rarity);
+            // (a Luck level's points on top: js/game/luck.js)
+            const chance = Math.min(100, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity) + luckPts(s, 'upgrade'));
             const rng = makeRng(hashSeed(diceSeed(s, op), 'upgrade', s.counters.upgrade));
             s.counters.upgrade += 1;
             const from = upgradeOf(card);
@@ -764,7 +806,7 @@ function run(s, op, ctx) {
             if (bait && --s.fishing.bait[bait] <= 0) { delete s.fishing.bait[bait]; s.fishing.use = null; }
             const no = s.fishing.casts;
             const run = water === 'river' && inRun(s, op.at, ctx.now);
-            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1, { water, run, rod: s.fishing.rod, parts: s.river?.parts });
+            const c = rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, rodOf(s).rare * (bait ? F.bait[bait].rare : 1) * pearl(s), (bait && F.bait[bait].big) || 1, { water, run, rod: s.fishing.rod, parts: s.river?.parts, night: nightLife(ctx.now) });
             s.fishing.casts = no + 1;
             s.fishing.lastCast = ctx.now;
             s.fishing.lastAuto = ctx.now;
@@ -796,7 +838,7 @@ function run(s, op, ctx) {
             if (s.fishing.pending && ctx.now - s.fishing.pending.at <= T.fishing.maxReelMs) throw new Error('Reel in the cast first.');
             if (ctx.now - s.fishing.lastAuto < autoMsOf(s, ctx.now)) throw new Error('The rod is still waiting for a bite.');
             const no = s.fishing.casts;
-            const c = autoCatch(s);
+            const c = autoCatch(s, ctx.now);
             s.fishing.casts = no + 1;
             s.fishing.lastAuto = ctx.now;
             return { ...landCatch(s, c, { auto: true, given: op.serials || null, now: ctx.now, cast: no, day: ctx.dateKey, times: xpTimes(s, null, ctx.now) }), auto: true };
@@ -924,7 +966,7 @@ function run(s, op, ctx) {
             if (!op.fills) return { check: true, n: qty };
             const sold = Math.min(qty, op.fills.length);
             takeStack(s, op.item, sold);
-            const coins = op.fills.reduce((a, b) => a + b, 0);
+            const coins = op.fills.reduce((a, b) => a + afterFee(b), 0);     // (the Market's fee off each piece: T.trade.fee)
             s.coins += coins;
             return { sold, coins };
         }
@@ -964,7 +1006,7 @@ function run(s, op, ctx) {
             const qty = bazaarQty(s, op.item, op.qty);
             if (!op.placed) return { check: true, n: qty };
             takeStack(s, op.item, qty);
-            const coins = op.placed.fills.reduce((a, f) => a + f.price, 0);
+            const coins = op.placed.fills.reduce((a, f) => a + afterFee(f.price), 0);   // (the Market's fee off each piece)
             s.coins += coins;
             return { id: op.placed.id, filled: op.placed.fills.length, left: op.placed.left, coins };
         }
@@ -978,6 +1020,63 @@ function run(s, op, ctx) {
             const n = isStack(item) ? countIn(op.back) : 0;
             if (n) s.stacks[item] = heldOf(s, item) + n;
             return { coins: op.back.coins || 0, cards: n };
+        }
+        // ---- the post box (js/game/trade.js): gifts and swaps with a friend. Each move is first only checked; the
+        // server then does its part (server/play.js), and the move is made with what it says.
+        //
+        // An offer to a friend (`to`: their handle; the server finds them): `give`, what the player lays down (it leaves
+        // the save at once, held by the server), and `ask`, what of the friend's they would like (nothing: a gift).
+        // The server gives the offer it keeps (`placed` { id }).
+        case 'swapOffer': {
+            swapOpen(s, op);
+            const give = swapSide(op.give);
+            const ask = swapSide(op.ask);
+            if (swapEmpty(give)) throw new Error('Lay down something to give.');
+            if (typeof op.to !== 'string' || !op.to) throw new Error('Pick a friend first.');
+            const why = cantSwap(s, give, new Set(teamUids(s)));
+            if (why) throw new Error(why);
+            const cards = give.cards.map((uid) => s.cards[uid]);
+            if (!op.placed) return { check: true, give: { cards, stacks: give.stacks }, ask, gift: swapEmpty(ask) };
+            const id = swapId(op.placed.id);
+            for (const uid of give.cards) delete s.cards[uid];
+            for (const [item, n] of Object.entries(give.stacks)) takeStack(s, item, n);
+            const w = swapIn(s);
+            w.sent = [...w.sent.filter((x) => x !== id), id].slice(-T.swap.keep);
+            return { id, gift: swapEmpty(ask), n: swapCount(give) };
+        }
+        // Accepting an offer a friend sent (`id`). The server gives it (`offer` { id, give: { cards: [card], stacks },
+        // ask: { cards: [card], stacks } }) and, once it took it for this player, `settled` { heart }: the friend's
+        // things come in, and what they asked for goes (to them, by the server). A heart: the first gift of the day
+        // between the two.
+        case 'swapAccept': {
+            swapOpen(s, op);
+            const o = op.offer;
+            if (!o || typeof o !== 'object' || swapId(o.id) !== op.id) throw new Error('There is no such offer.');
+            const w = swapIn(s);
+            if (w.took.includes(o.id)) throw new Error('You took that offer already.');
+            const asked = (Array.isArray(o.ask?.cards) ? o.ask.cards : []).filter((c) => c && CARDS[c.id]);
+            const ask = swapSide({ cards: asked.map(uidOf), stacks: o.ask?.stacks || {} });
+            const why = cantSwap(s, ask, new Set(teamUids(s)));
+            if (why) throw new Error(why === 'You do not have that card.' ? 'You no longer have a card it asks for.' : why);
+            const gave = (Array.isArray(o.give?.cards) ? o.give.cards : []).filter((c) => c && CARDS[c.id] && !isStack(c.id) && Number.isSafeInteger(c.n));
+            const stacks = swapSide({ stacks: o.give?.stacks || {} }).stacks;
+            if (gave.some((c) => s.cards[uidOf(c)])) throw new Error('That card number is already in your collection.');
+            // (checked: what would go, as it is now: the server keeps it with the offer, for the friend)
+            if (!op.settled) return { check: true, ask: { cards: ask.cards.map((uid) => s.cards[uid]), stacks: ask.stacks } };
+            for (const uid of ask.cards) delete s.cards[uid];
+            for (const [item, n] of Object.entries(ask.stacks)) takeStack(s, item, n);
+            const got = addCards(s, gave.map((c) => structuredClone(c)), ctx.now);
+            for (const [item, n] of Object.entries(stacks)) addStack(s, item, n, ctx.now);
+            w.took = [...w.took.filter((x) => x !== o.id), o.id].slice(-T.swap.keep);
+            if (op.settled.heart) w.hearts++;
+            return { id: o.id, cards: got.map((c) => c.uid), stacks, gave: swapCount(ask), heart: !!op.settled.heart };
+        }
+        // Taking back an offer sent (`id`), or declining one that came: the server marks it (`done`), and what it held
+        // goes back to its sender (the Market's way: marketGot).
+        case 'swapCancel':
+        case 'swapDecline': {
+            swapId(op.id);
+            return op.done ? { id: op.id } : { check: true };
         }
         // What the Market kept for this player while they were away (never a move of the page's): `rows`
         // [{ id, coins, cards, what, item, n, count, listing, back }]: coins for what sold, cards bought or won or
@@ -993,14 +1092,27 @@ function run(s, op, ctx) {
             const rows = (op.rows || []).filter((r) => !seen.has(r.id) && !deadRow(r));
             if (!rows.length) return { again: true };
             const lines = [];
+            const swaps = [];                    // (the post box's: a letter of their own)
             let coins = 0;
             for (const r of rows) {
                 if (r.listing) s.trade.open = s.trade.open.filter((x) => x.id !== r.listing);
                 coins += r.coins || 0;
-                // (fish and materials onto their counts: an old row's cards counted by design, a new one's `count` of `item`)
-                const all = (r.cards || []).filter((c) => CARDS[c.id]);
+                // (fish and materials onto their counts: an old row's cards counted by design, a new one's `count` of `item`;
+                // the post box's give a count with each: { id, count })
+                const all = (r.cards || []).filter((c) => c && CARDS[c.id]);
                 const cards = all.filter((c) => !isStack(c.id) && !s.cards[uidOf(c)]);
-                const stacked = all.filter((c) => isStack(c.id)).map((c) => c.id);
+                const stacked = all.filter((c) => isStack(c.id)).flatMap((c) => Array(Number.isSafeInteger(c.count) && c.count > 1 ? Math.min(c.count, T.swap.stackMost) : 1).fill(c.id));
+                if (r.what === 'heart') swapIn(s).hearts++;
+                if (SWAP_ROWS.has(r.what)) {
+                    if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
+                    else addCards(s, cards, ctx.now);
+                    if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
+                    else addCards(s, stacked.map((id) => ({ id })), ctx.now);
+                    const got = {};
+                    for (const c of all) got[c.id] = (got[c.id] || 0) + (isStack(c.id) ? Math.min(Math.max(1, c.count | 0), T.swap.stackMost) : 1);
+                    if (r.what !== 'swapBack') swaps.push({ what: r.what, got: Object.entries(got).slice(0, 20) });     // (one taken back: it came back at once, no news)
+                    continue;
+                }
                 if (!all.length && r.what === 'bzBought' && isStack(r.item)) stacked.push(...Array(Math.min(countIn(r), 1e6)).fill(r.item));
                 if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
                 else addCards(s, cards, ctx.now);
@@ -1013,7 +1125,8 @@ function run(s, op, ctx) {
             }
             s.coins += coins;
             s.trade.got = [...s.trade.got, ...rows.map((r) => r.id)].slice(-T.trade.keepGot);
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'market', lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+            if (lines.length) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'market', lines: lines.slice(0, 40), more: Math.max(0, lines.length - 40), coins, read: false }]);
+            if (swaps.length) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'swap', lines: swaps.slice(0, 20), more: Math.max(0, swaps.length - 20), read: false }]);
             return { rows: rows.length, coins };
         }
         // ---- the River (js/game/river.js)
@@ -1399,6 +1512,37 @@ function run(s, op, ctx) {
             s.battle = null;
             return {};
         }
+        // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks how much health the week's Giant
+        // has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in `hit`:
+        // { week, left (the health before), used (what was counted: no more than was left), total (the bar's damage
+        // after it), hp (the Giant's whole health), fell (this swing felled it) }. The swing counts for the day either way.
+        case 'giantHit': {
+            giantCan(s, ctx);
+            const h = op.hit;
+            const whole = (x) => Number.isSafeInteger(x) && x >= 0;
+            if (!h || typeof h !== 'object' || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole) || h.left < 1) throw new Error('Only the server can swing at the Giant.');
+            const g = giantOf(s);
+            const day = ctx.dateKey;
+            const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now), left: h.left });
+            const used = Math.min(h.used, h.left);
+            s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
+            return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt };
+        }
+        // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
+        // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
+        case 'giantPrize': {
+            const week = String(op.week || '');
+            if (!GIANT_WEEK.test(week)) throw new Error('There is no such Giant.');
+            const g = giantOf(s);
+            if (g.done.includes(week)) return { week, again: true };
+            s.giant = { ...g, done: [...g.done, week].slice(-PRIZES_KEPT) };
+            if (!op.fell) return { week, escaped: true };
+            const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
+            const loot = giantLoot(share);
+            if (!loot) return { week, share };
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'giantWon', week, share: Math.round(share * 1000) / 1000, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
+            return { week, share, ...loot };
+        }
         // ---- the Forest (js/game/forest.js)
         case 'forestBuddy': {
             const card = s.cards[op.uid];
@@ -1430,7 +1574,7 @@ function run(s, op, ctx) {
             if (!unit) throw new Error('Bring a creature to the Forest first.');
             if (ctx.now - s.forest.grassAt < T.forest.grass.gapMs) throw new Error('Nothing stirs in the grass yet.');
             s.forest.grassAt = ctx.now;
-            return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring), unit, op, ctx);
+            return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring, nightLife(ctx.now)), unit, op, ctx);
         }
         // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
         // units in the order they joined) after checking the player was one of them and the fight is on.
@@ -1511,7 +1655,7 @@ function run(s, op, ctx) {
             s.expeditions.splice(i, 1);
             // (each creature's luck as it is now, back: its rarity and level)
             const held = e.cards.filter((uid) => s.cards[uid]).map((uid) => s.cards[uid]);
-            const loot = expeditionLoot({ seed: s.seed, no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
+            const loot = expeditionLoot({ seed: diceSeed(s, op), no: e.no, tier: e.tier, elements: held.map((c) => CARDS[c.id].element), luck: held.map(luckOf), serials: s.serials, given: op.serials || null, now: ctx.now });
             s.serials = loot.serials;
             return { cards: addCards(s, loot.cards, ctx.now) };
         }
@@ -1617,7 +1761,7 @@ function run(s, op, ctx) {
             const rng = makeRng(hashSeed(diceSeed(s, op), 'reroll', s.counters.reroll || 0));
             s.counters.reroll = (s.counters.reroll || 0) + 1;
             const from = { ...card.q };
-            const rolled = mint(card.id, rng, card.n, card.at).q;
+            const rolled = mint(card.id, rng, card.n, card.at, luckPts(s, 'reroll')).q;      // (a Luck level: a perfect one likelier)
             card.q = charms ? Object.fromEntries(Object.entries(rolled).map(([key, q]) => [key, Math.max(q, from[key] ?? 0)])) : rolled;
             const ix = s.index[card.id];                  // (the best of its kind held, as feeding keeps it)
             if (ix) ix.best = Math.max(ix.best, valueOf(card));
@@ -1703,6 +1847,61 @@ function run(s, op, ctx) {
             s.coins += T.museum.wish.coins;
             s.dust += T.museum.wish.dust;
             return { find: id, coins: T.museum.wish.coins, dust: T.museum.wish.dust };
+        }
+        // ---- town projects at the Plaza's lot (js/game/town.js; its numbers: js/data/tuning/town.js)
+        // Materials given to the week's order (`items`: { id: n }). The counts are everybody's, the server's (server/play.js):
+        // `used` ({ id: n }) is what they took (a row full takes no more), `pts` the player's points of the week after it.
+        // Without `used` it is only checked (the server's look before it asks the counts). Each piece pays at once.
+        case 'townGive': {
+            sceneCheck(s, 'plaza');
+            if (!featureOn('town')) throw new Error('That is not open yet.');
+            const week = weekKey(ctx.now), order = townOrder(week);
+            const asked = givesOf(order, op.items);
+            for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+            if (op.used === undefined) return { week, asked };
+            const used = {};
+            let coins = 0, pieces = 0, pts = 0;
+            for (const [id, n] of Object.entries(op.used && typeof op.used === 'object' ? op.used : {})) {
+                if (!Object.hasOwn(asked, id) || !Number.isInteger(n) || n <= 0) continue;
+                const k = Math.min(n, asked[id]);
+                takeStack(s, id, k);
+                used[id] = k;
+                coins += k * piecePay(id);
+                pieces += k;
+                pts += k * pointsOf(id);
+            }
+            if (!pieces) throw new Error('The town has all it needs of that this week.');
+            s.coins += coins;
+            const t = townOf(s), had = t.week === week ? t : { ...newTown(), week };
+            s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0) };
+            return { week, used, coins, pieces, pts: s.town.pts };
+        }
+        // (made by the server only: server/play.js) The marks a week of the player's gifts has reached (`reached`, by
+        // everybody's; `pts`: the player's points of it): each one not paid yet pays them, once they gave T.town.least
+        // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the week
+        // is over, and nothing more is looked for.
+        case 'townMarks': {
+            const t = townOf(s);
+            if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
+            const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
+            const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
+            const due = pts >= T.town.least ? Math.max(reached, t.paid) : t.paid;
+            const project = townOrder(t.week).project;
+            const paid = [];
+            for (let k = t.paid; k < due; k++) {
+                const m = T.town.marks[k];
+                const prize = { coins: m.coins || 0, dust: m.dust || 0, packs: { ...(m.packs || {}) } };
+                // (`board`: which mark, so each letter of the same moment is claimed on its own: claimLetter)
+                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'townMark', board: m.id, week: t.week, project, ...prize, read: false, held: true }]);
+                else {
+                    s.coins += prize.coins;
+                    s.dust += prize.dust;
+                    for (const [id, n] of Object.entries(prize.packs)) if (T.packs[id]) s.packs[id] = (s.packs[id] || 0) + n;
+                }
+                paid.push({ mark: m.id, ...prize });
+            }
+            s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
+            return { week: t.week, paid, letter: !!op.letter };
         }
         // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
         // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with
@@ -1889,6 +2088,8 @@ function run(s, op, ctx) {
             sceneCheck(s, op.scene);
             const spot = shakeAt(op.scene, op.kind, op.slot, op.gen);
             if (!spot) throw new Error('There is nothing to shake there.');
+            // (fireflies are out at night only: T.night.life.fireflies)
+            if (spot.night && !nightLife(ctx.now)) throw new Error('The fireflies come out at night.');
             if (!op.taken) throw new Error('Someone got to it first.');
             const r = shakeRoll(s, op);
             s.counters.shake = (s.counters.shake || 0) + 1;
@@ -2090,7 +2291,7 @@ function run(s, op, ctx) {
             } else {
                 const id = shopCard(item);
                 if (!id) throw new Error('That cannot be bought.');
-                const rng = makeRng(hashSeed(s.seed, 'event-buy', s.counters.buy || 0));
+                const rng = makeRng(hashSeed(diceSeed(s, op), 'event-buy', s.counters.buy || 0));
                 s.counters.buy = (s.counters.buy || 0) + 1;
                 const giver = serialGiver(s.serials, op.serials || null);
                 const made = mint(id, rng, giver.next(countOf(id)), ctx.now);
@@ -2118,7 +2319,7 @@ function run(s, op, ctx) {
             } else if (offer.kind === 'item') {
                 s.items[offer.item] = (s.items[offer.item] || 0) + 1;
             } else {
-                const rng = makeRng(hashSeed(s.seed, 'night-buy', s.counters.buy || 0));
+                const rng = makeRng(hashSeed(diceSeed(s, op), 'night-buy', s.counters.buy || 0));
                 s.counters.buy = (s.counters.buy || 0) + 1;
                 const giver = serialGiver(s.serials, op.serials || null);
                 const made = mint(offer.card, rng, giver.next(countOf(offer.card, offer.m)), ctx.now);
@@ -2162,16 +2363,16 @@ function run(s, op, ctx) {
             const no = s.counters.merchant || 0;
             const each = Array.from({ length: times }, (_, k) => k);
             const out = { offer: offer.id, times, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
-            const packs = each.map((k) => (get.mystery ? mysteryPack(s.seed, no + k) : get.pack)).filter(Boolean);
+            const packs = each.map((k) => (get.mystery ? mysteryPack(diceSeed(s, op), no + k) : get.pack)).filter(Boolean);
             for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
             if (packs.length) { out.pack = packs[0]; out.packs = packs; }
             if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1] * times; out.bait = get.bait; }
             if (get.item) { s.items[get.item] = (s.items[get.item] || 0) + times; out.item = get.item; }
             if (get.coins) { s.coins += get.coins * times; out.coins = get.coins * times; }
-            const ids = each.map((k) => cardGot(s, offer, k)).filter(Boolean);
+            const ids = each.map((k) => cardGot(s, offer, k, diceSeed(s, op))).filter(Boolean);
             if (ids.length) {
                 const giver = serialGiver(s.serials, op.serials || null);
-                const made = ids.map((id, k) => mint(id, makeRng(hashSeed(s.seed, 'merchant-mint', no + k)), giver.next(countOf(id)), ctx.now));
+                const made = ids.map((id, k) => mint(id, makeRng(hashSeed(diceSeed(s, op), 'merchant-mint', no + k)), giver.next(countOf(id)), ctx.now));
                 s.serials = giver.counters;
                 out.cards = addCards(s, made, ctx.now);
             }
@@ -2245,7 +2446,9 @@ function run(s, op, ctx) {
                 stake = op.bet;
             }
             const [x] = luckFor(op, 1);
-            const side = x < 0.5 ? 'heads' : 'tails';
+            // (a Luck level: the side called is a little likelier, at most T.luck.casino.most points: js/game/luck.js)
+            const e = luckPts(s, 'casino') / 100;
+            const side = e > 0 ? ((op.call === 'heads' ? x < 0.5 + e : x >= 0.5 - e) ? op.call : op.call === 'heads' ? 'tails' : 'heads') : x < 0.5 ? 'heads' : 'tails';
             const n = op.again ? c.flip.n + 1 : 1;
             const bet = op.again ? c.flip.bet ?? 0 : stake;          // (the round's stake: what the leaderboard counts)
             const day = (op.again && c.flip.d) || ctx.dateKey;         // (and the day it was put down: the round counts there)
@@ -2286,7 +2489,9 @@ function run(s, op, ctx) {
             if (![0, 1, 2].includes(op.cup)) throw new Error('Pick one of the three cups.');
             if (s.casino.chips < op.bet) throw new Error('You do not have that many chips.');
             const [x] = luckFor(op, 1);
-            const gem = Math.min(2, Math.floor(x * 3));
+            // (a Luck level: the cup picked holds it in a third of the numbers and the luck's points more)
+            const e = luckPts(s, 'casino') / 100;
+            const gem = e > 0 && (x - op.cup / 3 + 1) % 1 < 1 / 3 + e ? op.cup : Math.min(2, Math.floor(x * 3));
             const win = gem === op.cup ? payOf(op.bet, S.pays) : 0;
             s.casino.chips += win - op.bet;
             casinoStaked(s, ctx.dateKey, op.bet);
@@ -2435,8 +2640,16 @@ function run(s, op, ctx) {
             const D = T.casino.dice;
             if (op.on !== 'beat' && op.on !== 'doubles') throw new Error('Bet on beating the dealer, or on doubles.');
             stake(s, op.bet, D.bet);
-            const dice = luckFor(op, 4).map((x) => Math.min(6, Math.floor(x * 6) + 1));
-            const [a, b, c, d] = dice;
+            const l = luckFor(op, 4);
+            let [a, b, c, d] = l.map((x) => Math.min(6, Math.floor(x * 6) + 1));
+            // (a Luck level: a roll that lost may be turned, so a win is the luck's points likelier: the dice swapped with
+            // the dealer's (a tie stays a tie), or the second die made the first's. Its number is mixed out of the rolls')
+            const e = luckPts(s, 'casino') / 100;
+            if (e > 0) {
+                const y = casinoLuckOf(Math.floor(l[0] * 4294967296) ^ Math.floor(l[3] * 4294967296));
+                if (op.on === 'beat' && a + b < c + d && y < e / (575 / 1296)) [a, b, c, d] = [c, d, a, b];
+                else if (op.on === 'doubles' && a !== b && y < e / (5 / 6)) b = a;
+            }
             const won = op.on === 'beat' ? a + b > c + d : a === b;
             const win = won ? payOf(op.bet, op.on === 'beat' ? D.beat : D.doubles) : 0;
             s.casino.chips += win;
@@ -2463,7 +2676,7 @@ function run(s, op, ctx) {
             const pool = same.length ? same : creatures;
             const theirs = pool[Math.min(pool.length - 1, Math.floor(p * pool.length))].id;
             const by = T.beats[def.element] === element ? 'element' : T.beats[element] === def.element ? 'element' : 'dice';
-            const won = by === 'element' ? T.beats[def.element] === element : coin < 0.5;
+            const won = by === 'element' ? T.beats[def.element] === element : coin < 0.5 + luckPts(s, 'casino') / 100;      // (a Luck level: the dice-off a little likelier)
             // the dice shown: two different faces, the winner's higher (one of the 15 ways, from `face`)
             let dice = null;
             if (by === 'dice') {

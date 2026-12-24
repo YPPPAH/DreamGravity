@@ -12,8 +12,8 @@ export const FAMILIES = {
     scales: { name: 'Scales', two: { mods: [{ mod: 'dealPct', pct: 12, when: 'targetBelowHalf' }] }, three: { mods: [{ mod: 'dealPct', pct: 25, when: 'targetBelowHalf' }] } },
     beasts: { name: 'Beasts', two: { mods: [{ mod: 'takePct', pct: -6 }] }, three: { mods: [{ mod: 'takePct', pct: -12 }] } },
 };
-/** Each family's creatures, by card id. */
-const MEMBERS = {
+/** Each family's creatures, by card id (the Index's family pages: js/game/book.js). */
+export const MEMBERS = {
     hunters: ['ember_fox', 'badger', 'ember_lynx', 'timber_wolf', 'blaze_tiger', 'smoke_panther', 'sun_lion', 'gale_kitsune', 'cinder_kirin', 'jade_qilin', 'flame_chimera'],
     wings: ['gale_hawk', 'storm_owl', 'dusk_bat', 'cloud_swift', 'breeze_sparrow', 'squall_gull', 'reed_duck', 'mist_crane', 'storm_raven', 'zip_hummingbird', 'drift_pelican', 'hover_kestrel', 'frost_penguin', 'flame_falcon', 'scarlet_ibis', 'thunder_eagle', 'tempest_condor', 'zephyr_peacock', 'storm_petrel', 'cyclone_harrier', 'gale_frigatebird', 'paradise_bird', 'gale_quetzal', 'aurora_swan', 'harpy_eagle', 'flare_cassowary', 'sunfire_phoenix', 'thunderbird', 'storm_griffin', 'cloud_pegasus', 'holly_robin'],
     sea: ['river_otter', 'pike', 'moon_jelly', 'seahorse', 'tide_starfish', 'ink_octopus', 'manta_ray', 'coral_axolotl', 'surf_dolphin', 'tide_orca', 'abyss_shark', 'storm_marlin', 'kelp_seadragon', 'pearl_walrus', 'lantern_angler', 'aurora_beluga', 'prism_shrimp', 'glacier_narwhal', 'giant_otter', 'pink_river_dolphin', 'tide_leviathan', 'abyss_kraken', 'coral_hippocamp', 'koi_dragon'],

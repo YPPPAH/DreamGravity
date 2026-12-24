@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ef0d39b23451ab42e45204fcad20657dfb908796d13ccfc97c4fc124df88b811","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"1a5e0da6949d2ae96b7bfee1b989e2416c69910abfb8dadbce1955c53d600482","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -54,10 +54,10 @@ var river = {
   // is one upgrade, for its cards. (Racks that dried over time until 0.47.51: what was left on them is taken off.)
   shed: {
     most: 99,
-    ups: [{ wood_log: 4, willow_twig: 4, iron_ore: 2 }, { hardwood: 3, copper_ore: 2, beaver_tooth: 1 }],
+    ups: [{ bark: 10, sapling: 5, iron_ore: 2 }, { hardwood: 3, resin: 5, beaver_tooth: 1 }],
     dry: {
-      driftwood: { n: 2, to: "wood_log", up: 0 },
-      willow_twig: { n: 3, to: "wood_log", up: 0 },
+      bark: { n: 3, to: "wood_log", up: 0 },
+      willow_twig: { n: 5, to: "wood_log", up: 0 },
       wood_log: { n: 3, to: "hardwood", up: 1 },
       hardwood: { n: 3, to: "bog_oak", up: 2 }
     }
@@ -66,14 +66,15 @@ var river = {
   // cooked at once, up to `cookMost` at one go. A dish is cooked once the campfire has been upgraded `up` times
   // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is)
   cookMost: 99,
-  cookUps: [{ iron_ore: 3, cobblestone: 4, hardwood: 2 }, { copper_ore: 3, gold_flake: 2, bog_oak: 2 }],
+  cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
   cook: {
     grilled_dace: { fish: ["common", 3], needs: { sticks: 1 }, up: 0 },
-    fish_skewer: { fish: ["basic", 2], needs: { willow_twig: 1 }, up: 0 },
-    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, driftwood: 1 }, up: 1 },
+    fish_skewer: { fish: ["basic", 8], needs: { willow_twig: 2 }, up: 1 },
+    herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
     river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
     smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, up: 1 },
     golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
+    grand_skewer: { fish: ["uncommon", 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 },
     hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
     feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 }
   }
@@ -83,15 +84,17 @@ var dishes = {
   // more fishing XP
   fish_skewer: { name: "Fish Skewer", rarity: "basic", dish: true, levels: 1 },
   // a creature's XP, at once
+  grand_skewer: { name: "Grand Skewer", rarity: "superior", dish: true, levels: 3, cookOnly: true },
+  // three levels at once (cooked only: no merchant trades it)
   herb_trout: { name: "Herb Trout", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, zone: 5 },
   // the needle's green wider (points of %)
   river_chowder: { name: "River Chowder", rarity: "uncommon", dish: true, ms: 30 * 60 * 1e3, hpPct: 15 },
   // more health for every creature
   smoked_fish: { name: "Smoked Fish", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, autoPct: 25 },
   // the rod fishing by itself quicker
-  golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 30 * 60 * 1e3, coinPct: 50 },
+  golden_pie: { name: "Golden Pie", rarity: "rare", dish: true, ms: 180 * 60 * 1e3, coinPct: 50 },
   // more coins from fights and the Farm
-  hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 20, healPct: 2 },
+  hunters_stew: { name: "Hunter's Stew", rarity: "superior", dish: true, ms: 60 * 60 * 1e3, dmgPct: 15, healPct: 2 },
   feast: { name: "Riverside Feast", rarity: "epic", dish: true, ms: 60 * 60 * 1e3, kgTimes: 2, runTimes: 2 }
   // fish weigh twice as much; the run's XP doubled
 };
@@ -242,7 +245,7 @@ var fishing = {
 // js/data/tuning/market.js
 var trade = {
   top: 99999999,
-  fee: 0,
+  fee: 0.01,
   most: 0,
   days: 0,
   browse: 300,
@@ -251,6 +254,9 @@ var trade = {
   bazaar: { most: 500, depth: 8 }
 };
 var market = { coinsPerValue: 0.5, mutationTimes: { gold: 2, rainbow: 4 }, rarityTimes: { uncommon: 2, rare: 3, superior: 8, epic: 35, event: 5 }, step: 5, material: { junk: 20, uncommon: 100, rare: 200, epic: 1e3 } };
+
+// js/data/tuning/swap.js
+var swap = { perDay: 3, open: 5, days: 7, cards: 12, stacks: 8, stackMost: 500, keep: 60, seenDays: 30, friends: 60 };
 
 // js/data/tuning/night.js
 var night = {
@@ -277,6 +283,36 @@ var night = {
       { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
       { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
     ]
+  },
+  // Night life (js/game/night.js nightLife): at night the outdoor maps change; by day nothing of this counts.
+  // - forest: a creature out of the tall grass is one of `pool` (real animals of the night, by tier: its tier is
+  //   drawn as by day), and the pack chance of a win is `packPct`% of the day's (pct, perLevel and min alike).
+  // - fish: a fish hooked at the Lake or the River is rarer (`rarePct`% of the rarer kinds' weights, as a rod's
+  //   x rare), and the fish of the night of its water (`lake`, `river`) weigh `weight` times the others of their rarity.
+  //   (The rod by itself too; the otters' baskets fill over hours: not they.)
+  // - fireflies: `slots` of them over a map at once, walked into for a small find of the bush pool (`odds`, %:
+  //   the rest is nothing), shared and back again as a shaken tree is (T.forage respawnMs, by who is online).
+  life: {
+    forest: {
+      pool: {
+        common: ["storm_owl", "dusk_bat", "cinder_moth", "hedgehog", "badger", "ember_fox", "lava_toad"],
+        basic: ["ember_firefly", "cinder_hare", "armadillo"],
+        uncommon: ["timber_wolf", "ember_lynx", "ash_viper", "thorn_porcupine", "spark_gecko"],
+        rare: ["smoke_panther", "blaze_tiger"],
+        superior: ["crystal_pangolin", "opal_anteater", "lava_crocodile", "aurora_swan"]
+      },
+      packPct: 200
+    },
+    fish: {
+      rarePct: 125,
+      weight: 3,
+      lake: ["eel", "catfish", "zander", "starlight_koi", "storm_eel"],
+      river: ["burbot", "walleye", "wels_catfish", "moonlit_salmon"]
+    },
+    fireflies: {
+      slots: { plaza: 4 },
+      odds: { junk: 80, uncommon: 15, rare: 2, epic: 0.2 }
+    }
   }
 };
 
@@ -722,6 +758,132 @@ var forest = {
   }
 };
 
+// js/data/tuning/book.js
+var book = {
+  rows: {
+    "": {
+      common: { packs: { beginner: 1 } },
+      basic: { packs: { advanced: 1 } },
+      uncommon: { packs: { advanced: 2 } },
+      rare: { packs: { epic: 1 } },
+      superior: { packs: { epic: 2 } },
+      epic: { packs: { mutated_epic: 1 } }
+    },
+    gold: {
+      common: { packs: { starter: 1 } },
+      basic: { packs: { beginner: 1 } },
+      uncommon: { packs: { advanced: 1 } },
+      rare: { packs: { advanced: 2 } },
+      superior: { packs: { epic: 1 } },
+      epic: { packs: { epic: 2 } }
+    },
+    rainbow: {
+      common: { packs: { starter: 1 } },
+      basic: { packs: { beginner: 1 } },
+      uncommon: { packs: { advanced: 1 } },
+      rare: { packs: { advanced: 2 } },
+      superior: { packs: { epic: 1 } },
+      epic: { packs: { epic: 2 } }
+    }
+  },
+  // A family's page (js/data/families.js; its event creatures left out) all found: this much Stardust, once,
+  // and the family's crest on the profile (js/game/sheet.js). About twice what one of each turns into.
+  families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 }
+};
+
+// js/data/tuning/town.js
+var town = {
+  // what one piece given pays its giver at once: this share (%) of its Market worth (T.market.material: junk 20,
+  // uncommon 100, rare 200, epic 1000), so 5, 25, 50, 250 coins
+  payPct: 25,
+  // a row of the order asks for this much Market worth of its material: 150 junk, 15 uncommon, 4 rare, 2 epic
+  rowWorth: { junk: 3e3, uncommon: 1500, rare: 800, epic: 2e3 },
+  // a piece is worth its Market worth / pointWorth points (junk 1, uncommon 5, rare 10, epic 50): the plaque counts
+  // points, and a player shares the marks once they gave `least` points in the week
+  pointWorth: 20,
+  least: 15,
+  // the marks, at this share (%) of the whole order filled (each row counted by its worth, up to what it asks), and what
+  // each pays everybody who gave `least` points; the lot's picture has a stage for each (tools/art/townlot.py)
+  marks: [
+    { id: "bronze", name: "Bronze", at: 25, coins: 1e3, packs: { beginner: 1 } },
+    { id: "silver", name: "Silver", at: 60, coins: 2500, packs: { advanced: 1 } },
+    { id: "gold", name: "Gold", at: 100, coins: 5e3, packs: { epic: 1 }, dust: 25 }
+  ],
+  top: 5,
+  // names on the plaque
+  most: 500,
+  // pieces of one row given in one go at most
+  checkMs: 5 * 60 * 1e3,
+  // a player who gave is looked for marks reached since by others at most this often (server/play.js)
+  // The projects, one a week in turn from the week's Monday (js/game/town.js projectOf): what is built (its pictures:
+  // tools/art/townlot.py), and its order's rows. A row is a list of materials of one rarity: one of them is asked for each
+  // week (picked by the week). Only materials nothing else uses yet (2026-12-24), none the mine (branch mountain) uses, none its smelter makes.
+  // Later, once the Mountains are merged (branch mountain): rows of what the smelter makes, such as ['brick'],
+  // ['glass'] or ['iron_ingot', 'copper_ingot'] (their rarity sizes the row like any other).
+  projects: [
+    { id: "bandstand", name: "Bandstand", rows: [["bark", "sapling"], ["plant_fiber", "grass_tuft"], ["resin", "pine_cone", "acorn"], ["silk", "bird_egg"]] },
+    { id: "clocktower", name: "Clock tower", rows: [["river_mud", "reed"], ["snail_shell", "seaweed"], ["sea_glass", "fish_bone"], ["ammonite", "coral"]] },
+    { id: "garden", name: "Flower garden", rows: [["thistle", "grass_tuft"], ["sapling", "plant_fiber"], ["dye_flowers", "vine", "cotton"], ["rare_petals", "nectar", "moonleaf"]] }
+  ]
+};
+
+// js/data/tuning/giant.js
+var giant = {
+  swings: 3,
+  rounds: 6,
+  hpPerPlayer: 2e4,
+  leastPlayers: 2,
+  // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
+  // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
+  level: 45,
+  damage: 34,
+  turns: 3,
+  rockPct: 70,
+  // the loot of a fall, by share (0..1 of its health): coins and Stardust at `base` plus `per` times the share,
+  // and the packs of the last band the share reaches (from: the share)
+  minShare: 0.02,
+  coins: { base: 300, per: 6e3 },
+  dust: { base: 20, per: 400 },
+  bands: [
+    { from: 0.02, packs: { advanced: 1 } },
+    { from: 0.08, packs: { epic: 1 } },
+    { from: 0.2, packs: { epic: 1, mutated_advanced: 1 } },
+    { from: 0.35, packs: { epic: 1, mutated_epic: 1 } }
+  ],
+  // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
+  // week is over, or the page saw it fall)
+  checkMs: 10 * 60 * 1e3,
+  weeksKept: 5
+  // the database keeps a week's hits this many weeks (a player away longer is not paid)
+};
+
+// js/data/tuning/luck.js
+var luck = {
+  xpBase: 100,
+  xpStep: 10,
+  pts: 0.01,
+  xp: { pack: 1, upgrade: 3, reroll: 2, mystery: 2, geode: 1 },
+  casino: { chipsPerXp: 10, dayMost: 500, most: 1 },
+  prize: { pack: "lucky", every: 10, big: "pack_of_packs" }
+};
+var luckyPack = {
+  name: "Lucky Pack",
+  price: null,
+  given: "luck",
+  holds: { any: 3 },
+  any: { creature: 2, equipment: 1, blessing: 1 },
+  odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
+};
+
+// js/data/tuning/level.js
+var playerTrack = {};
+for (let lv = 21; lv <= 50; lv++) {
+  const packs = lv % 2 ? { materials: 1 } : { advanced: 1 };
+  if (lv % 5 === 0) Object.assign(packs, { mutated_advanced: 1, pack_of_packs: 1 });
+  if (lv >= 35 && lv % 5 === 0) packs.epic = 1;
+  playerTrack[lv] = { packs };
+}
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -762,12 +924,17 @@ var T = {
   // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
   trade,
   market,
+  swap,
+  // the post box: gifts and swaps between friends (js/data/tuning/swap.js)
   attach: { matchPct: 150 },
   // bonus when an attachment's element matches its creature
   // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
-  // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
+  // comes of it (its stats roll like any card's), `coins` what it costs on top (none: nothing). The cards used up
+  // are the oldest the player has.
   recipes: {
-    totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
+    // (500 coins: a rare equipment that the furnace turns into 1-4 materials worth about 193 each at the Market,
+    // from four junk materials worth 80: about break-even at 2 hits of the heat game, a gain at 3)
+    totem: { makes: "elemental_totem", needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 }, coins: 500 },
     // the winter event's: Candy Canes come from its shop
     stag: { makes: "frost_stag", needs: { candy_cane: 16 } },
     golem: { makes: "ginger_golem", needs: { candy_cane: 8 } },
@@ -807,7 +974,9 @@ var T = {
     // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
     materials_advanced: { name: "Advanced Materials Pack", price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
     // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
-    pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} }
+    pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} },
+    // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
+    lucky: luckyPack
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
@@ -846,7 +1015,7 @@ var T = {
   // the nearest gift, js/ui/gifts.js).
   items: {
     cocoa: { name: "Hot Cocoa", rarity: "basic", levels: 2 },
-    fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 25 },
+    fury: { name: "Fury", rarity: "uncommon", ms: 30 * 60 * 1e3, dmgPct: 20 },
     luck: { name: "Lucky Charm", rarity: "uncommon", ms: 30 * 60 * 1e3, coinPct: 100 },
     study: { name: "Study Lamp", rarity: "uncommon", ms: 30 * 60 * 1e3, xpPct: 100 },
     compass: { name: "Gift Compass", rarity: "event", relic: true },
@@ -890,6 +1059,7 @@ var T = {
   deep,
   prizes,
   museum,
+  town,
   advent,
   stage: {
     start: 0.88,
@@ -952,6 +1122,9 @@ var T = {
     ]
   },
   forest,
+  book,
+  giant,
+  luck,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
   // for a stage beaten for the first time (`bossTimes` that for a boss) and `daily` for the day's first
@@ -960,7 +1133,7 @@ var T = {
   // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
   // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-  // opened.
+  // opened. (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
   player: {
     xpBase: 2500,
     xpStep: 50,
@@ -970,7 +1143,9 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 }
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+    // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
+    track: playerTrack
   },
   // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your
   // highest stage would pay, plus `rarityXp` for its rarity. So a spare card is always worth a fight's XP,
@@ -1315,7 +1490,7 @@ var LIST = [
     "pyre_blessing",
     "Pyre Blessing",
     "fire",
-    45,
+    28,
     0.55,
     "Pyre",
     { name: "Pyre", triggers: [{ on: "death", effects: [{ op: "status", to: "allEnemies", id: "burn", turns: 3, power: "$" }] }] },
@@ -1440,7 +1615,7 @@ var LIST = [
     20,
     1.5,
     "Rebirth",
-    { name: "Phoenix", triggers: [{ on: "death", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
+    { name: "Phoenix", triggers: [{ on: "death", effects: [{ op: "shield", to: "allAllies", pctMax: "$" }] }] },
     "rare"
   ),
   blessing(
@@ -1715,7 +1890,7 @@ var LIST = [
     "feast_blessing",
     "Feast Blessing",
     "water",
-    16,
+    30,
     1.2,
     "Feast",
     { name: "Feast", triggers: [{ on: "kill", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] }
@@ -1757,7 +1932,7 @@ var LIST = [
     "rain_blessing",
     "Rain Blessing",
     "water",
-    8,
+    16,
     3,
     "Rain",
     { name: "Rain", triggers: [{ on: "kill", effects: [{ op: "heal", to: "allAllies", pctMax: "$" }] }] },
@@ -1781,7 +1956,7 @@ var LIST = [
     "bubble_blessing",
     "Bubble Blessing",
     "water",
-    8,
+    4,
     2.4,
     "Bubble",
     { name: "Bubble", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] }
@@ -1899,7 +2074,7 @@ var LIST = [
     "tsunami_blessing",
     "Tsunami Blessing",
     "water",
-    30,
+    18,
     1,
     "Tsunami",
     { name: "Tsunami", triggers: [{ on: "battleStart", effects: [{ op: "damage", to: "allEnemies", pct: "$" }] }] },
@@ -2313,7 +2488,7 @@ var LIST = [
     "quartz_blessing",
     "Quartz Blessing",
     "earth",
-    12,
+    6,
     2.5,
     "Quartz",
     { name: "Quartz", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
@@ -2675,7 +2850,7 @@ var LIST = [
     "cloud_blessing",
     "Cloud Blessing",
     "air",
-    9,
+    4,
     2.4,
     "Cloud",
     { name: "Cloud", triggers: [{ on: "damaged", effects: [{ op: "shield", to: "self", pctMax: "$" }] }] },
@@ -3078,9 +3253,9 @@ var LIST = [
     "Geode Golem",
     "earth",
     30,
-    170,
+    162,
     { name: "Crystal Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(210), { op: "shield", to: "self", pctMax: 25 }] },
-    { name: "Stone Body", mods: [{ mod: "takePct", pct: -20 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
+    { name: "Stone Body", mods: [{ mod: "takePct", pct: -15 }], triggers: [{ on: "battleStart", effects: [{ op: "status", to: "self", id: "taunt", turns: 2 }] }] },
     "epic"
   ),
   creature(
@@ -3686,7 +3861,15 @@ var SWITCHES = [
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
   { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
-  { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" }
+  { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
+  { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" },
+  // (the Plaza's lot: js/game/town.js; marks reached are still paid)
+  // (the post box: no offer sent or taken while it is off; one can still be taken back or declined, its things come back)
+  { id: "swap", name: "Gifts and swaps", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
+  { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
+  // (a fallen Giant's loot is paid: by letter)
+  // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
+  { id: "luck", name: "Luck levels", covers: [], ops: () => false }
 ];
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 

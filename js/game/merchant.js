@@ -70,7 +70,7 @@ export function poolOf(kind) {
             }
         }
         for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
-        for (const [id, def] of Object.entries(T.items)) if (def.farmWins || def.levels) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
+        for (const [id, def] of Object.entries(T.items)) if ((def.farmWins || def.levels) && !def.cookOnly) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
     } else if (kind === 'collector') {
         const c = m.collector;
         const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
@@ -213,12 +213,12 @@ export function cardsToGive(save, offer, chosen = null, times = 1) {
     return out;
 }
 
-/** The card id an offer gives (its `card`, or for `mat` one of that tier from the save's seed and how many it traded), or null. `k`: the k-th of several trades made at once (0 the first). */
-export function cardGot(save, offer, k = 0) {
+/** The card id an offer gives (its `card`, or for `mat` one of that tier from `seed` (the move's dice: diceSeed in ops.js) and how many it traded), or null. `k`: the k-th of several trades made at once (0 the first). */
+export function cardGot(save, offer, k = 0, seed = save.seed) {
     if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
     if (offer.get.mat) {
         const pool = MATS_OF[offer.get.mat];
-        return pool.length ? pool[makeRng(hashSeed(save.seed, 'merchant-mat', (save.counters.merchant || 0) + k)).int(pool.length)] : null;
+        return pool.length ? pool[makeRng(hashSeed(seed, 'merchant-mat', (save.counters.merchant || 0) + k)).int(pool.length)] : null;
     }
     return null;
 }

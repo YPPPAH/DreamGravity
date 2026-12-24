@@ -150,6 +150,10 @@ ARROWS = {'arrow': '#8f94b8', 'arrow-strong': '#63c873', 'arrow-weak': '#ff8a80'
 ELDER = (["o...o...o", "yo.oyo.oy", "yyoyyyoyy", "yyyyyyyyy", "yryybyyry", "nnnnnnnnn", "ooooooooo"],
          pal(o=O, y='#ffd24a', n='#c8861e', r='#e0402a', b='#3f8cff'))
 
+# over a player's head when they wave or send a heart (the player menu, js/ui/main.js): a raised hand, and the
+# pets' heart (js/ui/pets.js MARKS) with a clear row under it, as tall as the 7x7 icons
+WAVE = (["...o.o.o.", "..oWososo", "..osososo", "o.osososo", "osossssSo", ".osssssSo", "..ooooooo"],
+        pal(o=O, s='#f4c896', S='#c88a5a', W='#fff0d8'))
 FAVICON = (["..oooooooooooo..", ".oyyyyyyyyyyyyo.", "oyppppppppppppyo", "oypqqqqqqqqqqpyo", "oypqqqqrrqqqqpyo",
             "oypqqqrnnrqqqpyo", "oypqqrnyynrqqpyo", "oypqbqnyynqgqpyo", "oypbBbqnnqgGgpyo", "oypqbqqwwqqgqpyo",
             "oypqqqwWWwqqqpyo", "oypqqqqwwqqqqpyo", "oypqqqqqqqqqqpyo", "oyppppppppppppyo", ".oyyyyyyyyyyyyo.",
@@ -330,6 +334,8 @@ EVENT_ICONS = {
     # Fury: a red fist of flame, more damage
     'fury': (["..o.o..", ".oro.o.", ".orroro", "orynrro", "orynnro", ".oyyno.", "..ooo.."], pal(o=O, r='#e0402a', n='#f68a2c', y='#ffd24a')),
     # Lucky Charm: a four-leaf clover, more coins
+    # a heart: the first gift of a day between two friends gives both one (the post box, js/ui/screens/swap.js)
+    'heart': ([".oo.oo.", "oWRoRro", "oRRRRro", "oRRRRro", ".oRRro.", "..oro..", "...o..."], pal(o=O, R='#e0384a', r='#a81e30', W='#ffb0b8')),
     'luck': ([".oo.oo.", "oggogGo", "ogggggo", ".ogWgo.", "oGgggGo", "oGGoGgo", ".oo.oo."], pal(o=O, g='#4ac05a', G='#2f8a3a', W='#c8ffb0')),
     # Study Lamp: a lamp lit, more XP
     'study': (["..ooo..", ".oyyyo.", "oyWWyyo", ".oyyyo.", "..ogo..", "..ogo..", ".ooooo."], pal(o=O, y='#ffd24a', W='#fff6c8', g='#8a94b0')),
@@ -411,6 +417,27 @@ def _gift(c, ribbon):
     return _outline(im)
 
 
+# ------------------- a family's crest (js/data/families.js), a badge of the player's profile: every one of the
+# family found in the Library's Index (js/game/book.js). The badge's plate is the family's colour (js/game/sheet.js).
+P_CREST = pal(o=O, W='#ffffff', l='#c8d0e0', d='#7a8296', y='#ffd24a', n='#e89a2c')
+CRESTS = {
+    # Hunters: three claw marks
+    'hunters': (["o..o..o", "Wo.Wo.W", "lWolWol", "olWolWo", ".olWolW", "..ol.ol", "...o..o"], P_CREST),
+    # Wings: a bird in flight
+    'wings': (["o.....o", "Wo...oW", "lWo.oWl", "olWoWlo", ".olWlo.", "..oWo..", "...o..."], P_CREST),
+    # Sea: a trident
+    'sea': ([".o.o.o.", "oWoWoWo", "oWoWoWo", "oWWWWlo", ".ooWoo.", "..oWo..", "..ooo.."], P_CREST),
+    # Shells: a scallop
+    'shells': (["..ooo..", ".oWdWo.", "oWdWdWo", "oWdWdWo", ".oWdWo.", ".olllo.", "..ooo.."], P_CREST),
+    # Bugs: a beetle
+    'bugs': (["o.....o", ".o.o.o.", ".oWoWo.", "oWlolWo", "oWlolWo", ".oldlo.", "..ooo.."], P_CREST),
+    # Scales: a reptile's eye, its slit
+    'scales': (["..ooo..", ".oyyyo.", "oyWoyyo", "oyyoyyo", "oyyoyno", ".onnno.", "..ooo.."], P_CREST),
+    # Beasts: a bull's head, horns up
+    'beasts': (["o.....o", "Wo...oW", "oWoooWo", ".oWWlo.", ".olWlo.", ".oddlo.", "..ooo.."], P_CREST),
+}
+
+
 def build():
     """{file name without .png: Img}"""
     out = {}
@@ -432,6 +459,9 @@ def build():
     for name, colour in ARROWS.items():
         out[name] = _icon(ARROW, pal(a=colour), 7)
     out['elder'] = _icon(ELDER[0], ELDER[1], 9)
+    for name, (grid, p) in CRESTS.items():
+        out[f'crest-{name}'] = _icon(grid, p, 7)
+    out['wave'] = _icon(WAVE[0], WAVE[1], 9)
     out['favicon'] = _icon(FAVICON[0], FAVICON[1], 16)
     out['mark-fight'] = _fight()
     out['mark-sleep'] = _sleep()

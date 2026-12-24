@@ -1,6 +1,6 @@
 // Expeditions: send spare creatures away for a while; each comes back with an equipment or a blessing
 // of its own element.
-import { T } from '../../data/tuning.js';
+import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf, gotCard } from '../../game/cards.js';
 import { squadUids } from '../../game/ops.js';
@@ -8,7 +8,7 @@ import { tierOf, returnsAt, awayUids, oddsOf, luckOf } from '../../game/expediti
 import { h, button, duration } from '../dom.js';
 import { now } from '../platform.js';
 import { cardEl, socket } from '../card.js';
-import { loadoutRows, loadoutOfTrip } from '../loadouts.js';
+import { loadoutRows, loadoutOfTrip, againOps } from '../loadouts.js';
 
 // what goes: the creatures of the loadout pressed (they are chosen only through a loadout), and the duration
 const pick = { tier: T.expedition.tiers[0].id, cards: new Set() };
@@ -16,14 +16,46 @@ const pick = { tier: T.expedition.tiers[0].id, cards: new Set() };
 /** "12 s", "25 min", "1 h 20 min": how long is left. */
 export const timeLeft = (ms) => (ms < 60000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : duration(ms));
 
-function showLoot(ui, cards) {
+/**
+ * What came back, face up (several trips: every card as a tile, the best first, as the packs opened at once).
+ * 'Send again': the same creatures on the same length (js/ui/loadouts.js againOps), when they can go.
+ */
+function showLoot(ui, cards, trips) {
     const save = ui.store.save;
+    const again = againOps(save, trips);
+    const many = trips.length > 1;
+    const order = (c) => RARITY[CARDS[gotCard(save, c)?.id]?.rarity]?.order ?? 0;
+    if (many) cards = [...cards].sort((a, b) => order(b) - order(a));
+    const resend = () => {
+        let sent = 0;
+        for (const op of again) { if (!ui.act(op)) break; sent++; }
+        if (sent) close();
+    };
     const close = ui.modal(h('div', { class: 'opening' },
-        h('h2', { class: 'head' }, 'Back from the expedition'),
-        h('div', { class: 'opening-cards' }, cards.map((c) => cardEl(gotCard(save, c), { badge: c.isNew ? 'New' : null, cls: 'card--flip' }))),
-        h('div', { class: 'row row--center' }, button('Done', () => close(), { cls: 'btn--go' }))),
+        h('h2', { class: 'head' }, many ? `Back from ${trips.length} expeditions` : 'Back from the expedition'),
+        h('div', { class: `opening-cards ${many ? 'opening-cards--many' : ''}`.trim() }, cards.map((c) => cardEl(gotCard(save, c), many ? { size: 'tile', badge: c.isNew ? 'New' : null } : { badge: c.isNew ? 'New' : null, cls: 'card--flip' }))),
+        h('div', { class: 'row row--center' },
+            again.length ? button(again.length > 1 ? `Send again (${again.length})` : 'Send again', resend, { cls: 'btn--go exp-again' }) : null,
+            button('Done', () => close(), { cls: again.length ? 'exp-done' : 'btn--go exp-done' }))),
     { cls: 'sheet--wide' });
 }
+
+let claiming = false;
+/** Collects these trips (one request for several, as packs opened at once) and shows what came back. */
+async function claim(ui, trips) {
+    if (claiming || !trips.length) return;
+    claiming = true;
+    let rs;
+    try {
+        rs = trips.length === 1 ? [await ui.ask({ type: 'claimExpedition', no: trips[0].no })]
+            : await ui.askMany(trips.map((e) => ({ type: 'claimExpedition', no: e.no })));
+    } finally { claiming = false; }
+    const back = trips.filter((_, i) => rs?.[i]);
+    if (back.length) showLoot(ui, rs.filter(Boolean).flatMap((r) => r.cards || []), back);
+}
+
+/** Every trip that is back, collected at once (a tap on the signpost while it shows '!'; Collect all). */
+export const collectBack = (ui) => claim(ui, ui.store.save.expeditions.filter((e) => returnsAt(e) <= now()));
 
 /** The signpost: expeditions. */
 export function tripsScreen(ui) {
@@ -40,10 +72,10 @@ function expeditionsPart(ui) {
     const timers = [];
     const collect = async (e, btn) => {
         btn.disabled = true;
-        const r = await ui.ask({ type: 'claimExpedition', no: e.no });
+        await claim(ui, [e]);
         btn.disabled = false;
-        if (r) showLoot(ui, r.cards);
     };
+    const back = s.expeditions.filter((e) => returnsAt(e) <= now()).length;
 
     // a trip is shown on its loadout (Out · time, then Collect there); one whose creatures are in no loadout
     // (sent before loadouts, or its loadout changed since) gets a row of its own
@@ -83,14 +115,15 @@ function expeditionsPart(ui) {
     return {
         el: h('div', { class: 'panel exp-panel' },
             // (the sheet's title says Expeditions: here only how many are out)
-            h('p', { class: 'mode-when' }, `${s.expeditions.length} of ${T.expedition.slots} out`),
+            h('div', { class: 'row exp-top' }, h('p', { class: 'mode-when' }, `${s.expeditions.length} of ${T.expedition.slots} out`),
+                // two or more back: all collected with one press (as the packs' 'Open N at once')
+                back > 1 ? button(`Collect all (${back})`, (ev) => { ev.currentTarget.disabled = true; collectBack(ui); }, { cls: 'btn--go exp-all' }) : null),
             free > 0 ? h('div', { class: 'exp-tiers', role: 'group', 'aria-label': 'How long' }, T.expedition.tiers.map((t) =>
                 h('button', { type: 'button', class: `chip chip--tall exp-tier ${t.id === pick.tier ? 'is-on' : ''}`, 'aria-pressed': String(t.id === pick.tier), onClick: () => { pick.tier = t.id; ui.refresh(); } },
                     // (on a phone only the first word: "Short", "Long", "Far")
                     h('strong', { title: t.name }, t.name.split(' ')[0], h('span', { class: 'exp-more' }, t.name.slice(t.name.split(' ')[0].length))), h('span', { class: 'exp-info' }, `${duration(t.ms)} · `, h('span', { class: 'exp-rare' }, `x${t.rarePct / 100}`))))) : null,
-            h('p', { class: 'plain exp-how' }, free > 0
-                ? 'Press a loadout, then Send. Each creature brings back an equipment or blessing of its element; the longer the trip, the more often a rare one (x).'
-                : `All ${T.expedition.slots} expeditions are out: a loadout can go when one is back.`),
+            // (no words on how: the length chips show the time and the Rare chance, a loadout is pressed, Send)
+            free > 0 || back ? null : h('p', { class: 'plain exp-how' }, `All ${T.expedition.slots} expeditions are out: a loadout can go when one is back.`),
             loadouts.el,
             others.length ? h('div', { class: 'exps' }, others) : null,
             free > 0 ? h('div', { class: 'row send-bar exp-send' }, send,

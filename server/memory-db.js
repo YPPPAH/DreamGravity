@@ -8,7 +8,7 @@ import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
 import { deepRanks } from '../js/game/deep.js';
 import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
-import { nextBid } from '../js/game/trade.js';
+import { nextBid, afterFee } from '../js/game/trade.js';
 import { packCard, unpackCard } from '../js/game/cardrows.js';
 import { statsOf, mineDayOf } from './memory-stats.js';
 import { POLL_SHOWN_MS, pollOpen } from '../js/game/polls.js';
@@ -28,6 +28,8 @@ export function memoryDb(store) {
         if (of != null && (db.forgotten || []).some((f) => f.user === user && f.listing === of
             && (f.bid == null || (row.what === 'outbid' && row.coins === f.bid) || (row.what === 'won' && row.paid === f.bid)))) db.owed.at(-1).state = 'given';
     };
+    /** What an offer held goes back to its sender (the post box: taken back, declined, not answered in time). */
+    const swapBack = (db, o, what) => owe(db, o.from, { cards: swapThings(o.give), what, item: swapFirst(o.give), count: Math.max(1, swapN(o.give)), back: true });
     const read = () => ({ saves: {}, serials: {}, cards: [], spots: {}, joins: [], gifts: {}, board: {}, prizes: {}, casino: {}, casinoPrizes: {}, deep: {}, deepPrizes: {}, firsts: {}, trade: [], owed: [], sales: [], orders: [], finds: [], shakes: {}, seen: {}, otters: {}, mine: {}, ...(store.get() || {}) });
     const api = {
         async lock(user, now, fresh) {
@@ -400,6 +402,29 @@ export function memoryDb(store) {
             return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
                 .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place, of]) => ({ week: d.won, place, of: of ?? null })));
         },
+        // the weekly Giant (js/game/giant.js; as tools/supabase/schema.sql giant_hit, giant_look): { week: { hp, dealt,
+        // fellAt, by: { user: { name, n, swings } } } }. A hit takes no more than the Giant has left, none once it fell.
+        async giantHit(user, week, name, n, hp, now, oldest) {
+            if (!Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(hp) || hp < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('giant_hit: not a hit');
+            const db = read();
+            db.giant ||= {};
+            for (const w of Object.keys(db.giant)) if (w < oldest) delete db.giant[w];
+            const g = db.giant[week] || (db.giant[week] = { hp, dealt: 0, fellAt: null, by: {} });
+            const used = g.fellAt == null ? Math.max(0, Math.min(n, g.hp - g.dealt)) : 0;
+            g.dealt += used;
+            const fell = g.fellAt == null && g.dealt >= g.hp;
+            if (fell) g.fellAt = now;
+            const me = g.by[user] || (g.by[user] = { name, n: 0, swings: 0 });
+            Object.assign(me, { name: String(name || '').slice(0, 40), n: me.n + used, swings: me.swings + 1 });
+            store.set(db);
+            return { dealt: g.dealt, used, fell, hp: g.hp };
+        },
+        async giantLook(week, prev) {
+            const all = read().giant || {};
+            const g = all[week];
+            return { hp: g?.hp ?? null, dealt: g?.dealt || 0, fellAt: g?.fellAt ?? null, before: Object.keys(all[prev]?.by || {}).length,
+                by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n })).sort((a, b) => b.n - a.n) };
+        },
         // the museum's Hall of Firsts (js/game/museum.js): who gave each find first ({ find: { user, name, at } });
         // museumFirst says whether this player is now named (they were the first)
         async museumFirst(user, name, find, at) {
@@ -411,6 +436,29 @@ export function memoryDb(store) {
         },
         async museumFirsts() {
             return Object.entries(read().firsts).map(([find, r]) => ({ find, ...r }));
+        },
+        // town projects (js/game/town.js; as tools/supabase/schema.sql town_gives, town_give, town_look): { week: { 'user|item':
+        // { name, n } } }. townGive adds a player's gifts of a week, each up to what its row still asks (`caps`: { item: need }),
+        // and says what it took and how the week stands: { used: { item: n }, rows: [[user, name, item, n]] }
+        async townGive(user, name, week, gives, caps) {
+            const db = read();
+            db.town ||= {};
+            const w = db.town[week] || (db.town[week] = {});
+            const used = {};
+            for (const [item, n] of Object.entries(gives)) {
+                const had = Object.entries(w).filter(([k]) => k.endsWith(`|${item}`)).reduce((a, [, r]) => a + r.n, 0);
+                const k = Math.max(0, Math.min(n, (caps[item] || 0) - had));
+                if (!k) continue;
+                const key = `${user}|${item}`;
+                w[key] = { name, n: (w[key]?.n || 0) + k };
+                used[item] = k;
+            }
+            for (const [key, r] of Object.entries(w)) if (key.startsWith(`${user}|`)) r.name = name;
+            store.set(db);
+            return { used, rows: townRows(w) };
+        },
+        async townLook(week) {
+            return townRows(read().town?.[week] || {});
         },
         // ---- the owner's switches (as tools/supabase/schema.sql switches, switch_admin): { id: { off, at } }
         async switchesOff() {
@@ -451,7 +499,7 @@ export function memoryDb(store) {
             if (!l) return null;
             Object.assign(l, { state: 'sold', buyer, soldAt: now });
             own(db, l.card, buyer);
-            owe(db, l.seller, { coins: l.price, what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
+            owe(db, l.seller, { coins: afterFee(l.price), what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });      // (the Market's fee kept: market_fee)
             db.sales.push({ item: l.card.id, price: l.price, at: now, listing: l.id });
             store.set(db);
             return { id: l.id, card: l.card, price: l.price, seller: l.seller };
@@ -529,7 +577,7 @@ export function memoryDb(store) {
                     Object.assign(l, { state: 'won', buyer: l.bidder, soldAt: now });
                     own(db, l.card, l.bidder);
                     owe(db, l.bidder, { cards: [l.card], what: 'won', item: l.card.id, n: l.card.n, coins: 0, paid: l.bid, bidOf: l.id });
-                    owe(db, l.seller, { coins: l.bid, what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
+                    owe(db, l.seller, { coins: afterFee(l.bid), what: 'sold', item: l.card.id, n: l.card.n, listing: l.id });
                     db.sales.push({ item: l.card.id, price: l.bid, at: now, listing: l.id });
                 } else {
                     l.state = 'back';
@@ -589,7 +637,7 @@ export function memoryDb(store) {
                     db.sales.push({ item, price: o.price, at: now });
                     o.left--; want--; got++;
                 }
-                if (got) owe(db, o.user, side === 'buy' ? { coins: got * o.price, what: 'bzSold', item, count: got } : { cards: [], what: 'bzBought', item, count: got, coins: 0 });
+                if (got) owe(db, o.user, side === 'buy' ? { coins: got * afterFee(o.price), what: 'bzSold', item, count: got } : { cards: [], what: 'bzBought', item, count: got, coins: 0 });
                 if (!o.left) o.state = 'done';
                 if (!want || (side === 'buy' && left < o.price)) break;
             }
@@ -687,6 +735,110 @@ export function memoryDb(store) {
             if (!(db.owners || []).includes(user)) return null;
             return statsOf(db, days, now, new Set(skip));
         },
+        // ---- the post box (as tools/supabase/schema.sql swap_offers, swap_hearts and their functions). An offer: { id, from,
+        // fromName, to, toName, kind (gift, swap), give, ask, took (what the taker gave, as it was), state (open, accepted,
+        // done, void, cancelled, declined, expired, gone), live, sentRev, tookRev, heart, at, ends }
+        async swapPlayers(since, n) {
+            const db = read();
+            return Object.entries(db.seen || {}).filter(([u, t]) => t >= since && db.saves[u]).sort((a, b) => b[1] - a[1]).slice(0, n)
+                .map(([u]) => { const d = db.saves[u].data; return { user: u, name: d.profile?.name ?? null, seed: d.seed, xp: d.player?.xp ?? 0 }; });
+        },
+        async swapHeld(user) {
+            const db = read();
+            const row = db.saves[user];
+            if (!row) return null;
+            if ('cards' in row.data) return structuredClone(row.data);
+            const rows = db.saveCards?.[user] || {};
+            return { ...structuredClone(row.data), cards: Object.fromEntries(Object.entries(rows).map(([uid, r]) => [uid, unpackCard(uid, structuredClone(r))])) };
+        },
+        async swapAdd({ from, fromName, to, toName, kind, give, ask, rev, now, ends, dayStart, perDay, open }) {
+            const db = read();
+            const all = (db.swaps ||= []);
+            if (from === to) return { why: 'That is you.' };
+            if (all.filter((o) => o.from === from && o.at >= dayStart && !['void', 'cancelled'].includes(o.state)).length >= perDay) return { why: `You have sent ${perDay} today. More tomorrow.` };
+            if (all.filter((o) => o.from === from && ['open', 'accepted'].includes(o.state)).length >= open) return { why: `You have ${open} offers waiting already.` };
+            const id = (all.at(-1)?.id || 0) + 1;
+            all.push({ id, from, fromName: String(fromName).slice(0, 40), to, toName: String(toName).slice(0, 40), kind, give: structuredClone(give), ask: structuredClone(ask), took: null,
+                state: 'open', live: false, sentRev: rev, tookRev: null, heart: false, at: now, ends });
+            store.set(db);
+            return { id };
+        },
+        async swapGet(id) {
+            const o = (read().swaps || []).find((x) => x.id === id);
+            return o ? structuredClone({ id: o.id, from: o.from, to: o.to, fromName: o.fromName, toName: o.toName, kind: o.kind, give: o.give, ask: o.ask, state: o.state, live: o.live }) : null;
+        },
+        async swapAccept(id, user, rev, now, day, took) {
+            const db = read();
+            const o = (db.swaps || []).find((x) => x.id === id);
+            if (!o || o.to !== user || o.state !== 'open' || o.ends <= now) return { why: 'That offer is gone.' };
+            const on = swapLive(db, o);
+            if (on !== 'live') { store.set(db); return { why: on === 'void' ? 'That offer is gone.' : 'That offer is still on its way. Try again in a moment.' }; }
+            let heart = false;
+            if (o.kind === 'gift') {
+                const [a, b] = [o.from, o.to].sort();
+                db.swapHearts ||= [];
+                if (!db.swapHearts.some((x) => x.a === a && x.b === b && x.day === day)) { db.swapHearts.push({ a, b, day, offer: o.id }); heart = true; }
+            }
+            Object.assign(o, { state: 'accepted', tookRev: rev, took: structuredClone(took), heart });
+            store.set(db);
+            return { heart };
+        },
+        async swapEnd(id, user, how, now) {
+            const db = read();
+            const o = (db.swaps || []).find((x) => x.id === id);
+            if (!o || o.state !== 'open') return { why: 'That offer was answered already.' };
+            if ((how === 'cancel' ? o.from : o.to) !== user) return { why: 'That offer is not yours.' };
+            const on = swapLive(db, o);
+            if (on !== 'live') { store.set(db); return { why: on === 'void' ? 'That offer is gone.' : 'That offer is still on its way. Try again in a moment.' }; }
+            o.state = how === 'cancel' ? 'cancelled' : 'declined';
+            swapBack(db, o, how === 'cancel' ? 'swapBack' : 'declined');
+            store.set(db);
+            return { ok: true };
+        },
+        async swapSettle(user, now) {
+            const db = read();
+            let k = 0;
+            for (const o of db.swaps || []) {
+                if (o.from !== user && o.to !== user) continue;
+                if (o.state === 'open' && !o.live && swapLive(db, o) === 'void') { k++; continue; }
+                if (o.state === 'open' && o.live && o.ends <= now) {
+                    o.state = 'expired';
+                    swapBack(db, o, 'expired');
+                    k++;
+                } else if (o.state === 'accepted') {
+                    const t = db.saves[o.to];
+                    if (!(t && t.rev > o.tookRev)) continue;
+                    k++;
+                    if ((t.data.swap?.took || []).includes(o.id)) {
+                        o.state = 'done';
+                        for (const c of o.give.cards || []) own(db, c, o.to);
+                        for (const c of o.took?.cards || []) own(db, c, o.from);
+                        owe(db, o.from, { cards: swapThings(o.took), what: o.kind, item: swapFirst(o.took), count: Math.max(1, swapN(o.took)) });
+                        if (o.heart) owe(db, o.from, { what: 'heart', item: 'heart' });
+                    } else {
+                        Object.assign(o, { state: 'open', tookRev: null, took: null, heart: false });
+                        db.swapHearts = (db.swapHearts || []).filter((x) => x.offer !== o.id);
+                    }
+                }
+            }
+            store.set(db);
+            return k;
+        },
+        async swapList(user, now, dayStart) {
+            const all = read().swaps || [];
+            const view = (o) => ({ id: o.id, kind: o.kind, give: structuredClone(o.give), ask: structuredClone(o.ask), at: o.at, ends: o.ends });
+            return {
+                in: all.filter((o) => o.to === user && o.state === 'open' && o.live && o.ends > now).reverse().slice(0, 50).map((o) => ({ ...view(o), from: o.fromName })),
+                out: all.filter((o) => o.from === user && ['open', 'accepted'].includes(o.state)).reverse().slice(0, 50).map((o) => ({ ...view(o), to: o.toName, state: o.state, live: o.live })),
+                today: all.filter((o) => o.from === user && o.at >= dayStart && !['void', 'cancelled'].includes(o.state)).length,
+            };
+        },
+        async swapForget(user) {
+            const db = read();
+            for (const o of db.swaps || []) if (o.from === user && o.state === 'open') o.state = 'gone';
+            store.set(db);
+            return true;
+        },
         async unlock(user, now) {
             // (only the lock that request took: once it ran out another request may have taken it)
             const db = read();
@@ -695,6 +847,22 @@ export function memoryDb(store) {
         },
     };
     return api;
+}
+
+// ---- the post box's helpers (as swap_things, swap_first, swap_count and the checks in swap_settle)
+/** What one side of an offer holds, as market_owed's cards: its numbered cards, then { id, count } for each stack. */
+const swapThings = (side) => [...(side?.cards || []), ...Object.entries(side?.stacks || {}).map(([id, count]) => ({ id, count }))];
+const swapFirst = (side) => side?.cards?.[0]?.id || Object.keys(side?.stacks || {})[0] || 'gift';
+const swapN = (side) => (side?.cards?.length || 0) + Object.values(side?.stacks || {}).reduce((a, n) => a + n, 0);
+/** Whether an offer is on its way to its taker: 'live' (its sender's save without its things was written), 'void' (it
+ *  was not, and never will be: nothing was taken from them; marked so), or 'wait' (not known yet). */
+function swapLive(db, o) {
+    if (o.live) return 'live';
+    const s = db.saves[o.from];
+    if (!(s && s.rev > o.sentRev)) return 'wait';
+    if ((s.data.swap?.sent || []).includes(o.id)) { o.live = true; return 'live'; }
+    o.state = 'void';
+    return 'void';
 }
 
 /** The day a day's prizes are decided from (as fish_prizes_due): the last before it that had players, and not one an
@@ -710,4 +878,12 @@ export function heldCards(value, user) {
     const data = value?.saves?.[user]?.data;
     if (data && 'cards' in data) return data.cards;
     return Object.fromEntries(Object.entries(value?.saveCards?.[user] || {}).map(([uid, r]) => [uid, unpackCard(uid, r)]));
+}
+
+/** A week's town gifts as the database sends them: [[user, name, item, n]]. */
+function townRows(w) {
+    return Object.entries(w).map(([key, r]) => {
+        const [user, item] = key.split('|');
+        return [user, r.name, item, r.n];
+    });
 }

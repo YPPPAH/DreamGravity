@@ -10,6 +10,7 @@
 import { fishing } from './tuning/fishing.js';
 import { dishes } from './tuning/river.js';
 import { trade, market } from './tuning/market.js';
+import { swap } from './tuning/swap.js';
 import { night } from './tuning/night.js';
 import { event, advent } from './tuning/event.js';
 import { forage } from './tuning/forage.js';
@@ -25,6 +26,11 @@ import { museum } from './tuning/museum.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 import { mining } from './tuning/mining.js';
+import { book } from './tuning/book.js';
+import { town } from './tuning/town.js';
+import { giant } from './tuning/giant.js';
+import { luck, luckyPack } from './tuning/luck.js';
+import { playerTrack } from './tuning/level.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -64,11 +70,15 @@ export const T = {
     seenMax: 300,                      // how many opened places a save keeps (there are fewer than that: tests/world.test.js)
     trade,
     market,
+    swap,                              // the post box: gifts and swaps between friends (js/data/tuning/swap.js)
     attach: { matchPct: 150 },         // bonus when an attachment's element matches its creature
     // What the Forge makes. `needs` is how many cards of each design are used up, `makes` the card that
-    // comes of it (its stats roll like any card's). The cards used up are the oldest the player has.
+    // comes of it (its stats roll like any card's), `coins` what it costs on top (none: nothing). The cards used up
+    // are the oldest the player has.
     recipes: {
-        totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 } },
+        // (500 coins: a rare equipment that the furnace turns into 1-4 materials worth about 193 each at the Market,
+        // from four junk materials worth 80: about break-even at 2 hits of the heat game, a gain at 3)
+        totem: { makes: 'elemental_totem', needs: { charcoal: 1, driftwood: 1, pebble: 1, feather: 1 }, coins: 500 },
         // the winter event's: Candy Canes come from its shop
         stag: { makes: 'frost_stag', needs: { candy_cane: 16 } },
         golem: { makes: 'ginger_golem', needs: { candy_cane: 8 } },
@@ -110,6 +120,8 @@ export const T = {
         materials_advanced: { name: 'Advanced Materials Pack', price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
         // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
         pack_of_packs: { name: 'Pack of Packs', price: null, contains: 'pack', holds: {}, odds: {} },
+        // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
+        lucky: luckyPack,
     },
     // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
     packUpPct: 1,
@@ -150,7 +162,7 @@ export const T = {
     // the nearest gift, js/ui/gifts.js).
     items: {
         cocoa: { name: 'Hot Cocoa', rarity: 'basic', levels: 2 },
-        fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 25 },
+        fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 20 },
         luck: { name: 'Lucky Charm', rarity: 'uncommon', ms: 30 * 60 * 1000, coinPct: 100 },
         study: { name: 'Study Lamp', rarity: 'uncommon', ms: 30 * 60 * 1000, xpPct: 100 },
         compass: { name: 'Gift Compass', rarity: 'event', relic: true },
@@ -188,6 +200,7 @@ export const T = {
     deep,
     prizes,
     museum,
+    town,
     advent,
 
     stage: {
@@ -240,6 +253,9 @@ export const T = {
     },
 
     forest,
+    book,
+    giant,
+    luck,
 
     // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
     // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
@@ -249,7 +265,7 @@ export const T = {
     // XP from level L to L+1 = xpBase * L ^ xpPow, rounded to a whole number of xpStep.
     // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
     // before; a pack (by its id) cannot be bought before, though one that was won or given can be
-    // opened.
+    // opened. (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
     player: {
         xpBase: 2500,
         xpStep: 50,
@@ -259,7 +275,9 @@ export const T = {
         newStage: 1000,
         bossTimes: 2,
         daily: 1500,
-        unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, advent: 10, museum: 10, smithy: 12, mountains: 12, jeweler: 14, casino: 20, nightshop: 20 },
+        unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, mountains: 12, jeweler: 14, casino: 20, nightshop: 20 },
+        // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
+        track: playerTrack,
     },
 
     // Feeding a card gives the XP it already had, plus bonusXp, plus what `farmWins` Farm wins on your

@@ -28,6 +28,8 @@
 //   'boss'        { k, w }: player k joined the fight against the Forest's boss: whoever is in the Forest
 //                 asks the server how it stands now, instead of in a while. With `w` (1): k's party beat it:
 //                 everybody, wherever they are, asks, and its notice goes.
+//                 With `g` (1), the same for the weekly Giant (js/ui/giant.js): k swung at it (whoever is in the Forest
+//                 looks at its bar again); with `w` too, k's swing felled it (everybody looks, and hears of it).
 //
 // The record also says which opening of the game it is, when it has room for it (o: '<account tag>.<when it was opened, base 36>'; the tag is
 // made from the account's id, never the id itself). An older opening of the same account that is away (a phone in a
@@ -50,7 +52,7 @@ import { BUILD } from '../data/build.js';
 import { cleanSheet } from '../game/sheet.js';
 import { readPetWord } from '../game/pets.js';
 
-export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight'];      // what can be shown over a head
+export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight', 'wave', 'heart', 'gem'];      // what can be shown over a head (wave, heart: the player menu; gem: a find in the mine)
 export const MAX_PLAYERS = 40;          // more than this are not drawn
 const MAX_N = 1e9;
 const TRACKS = 4;                       // presence records written per TRACK_WINDOW at most (the server closes the channel at more than 5)
@@ -99,6 +101,7 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(key: string, what: string) => void} [o.onMoment]
  * @param {(key: string, f: object) => void} [o.onFight]   another player here fights in the Forest (what they sent: not believed further than drawing it)
  * @param {(beaten: boolean) => void} [o.onBoss]   another player here joined the boss fight, or one anywhere beat the boss
+ * @param {(fell: boolean) => void} [o.onGiant]   another player here swung at the Giant, or one anywhere felled it
  * @param {(key: string, g: string) => void} [o.onGift]   another player here took a gift ('<scene>.<slot>.<gen>')
  * @param {(key: string, g: string) => void} [o.onShake]  another player here shook a sparkle ('<scene>.<kind>.<slot>.<gen>')
  * @param {(key: string, cells: Array) => void} [o.onDig]   another player here hit the mine's rock: [[cell, everybody's hits as they know it]]
@@ -108,7 +111,7 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {?string} [o.seat]   this account's tag (seatTag): with it, an older opening of the same account that is away is left out
  * @param {() => number} [o.seatClock]   the clock this opening's time is read from (the server's, as far as the page knows it)
  */
-export function createLobby({ key, me, at, size, open, seat = null, seatClock = Date.now, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGift = () => {}, onShake = () => {}, onDig = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
+export function createLobby({ key, me, at, size, open, seat = null, seatClock = Date.now, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGiant = () => {}, onGift = () => {}, onShake = () => {}, onDig = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -371,7 +374,9 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             if (players.get(payload.k)?.room === room && payload.f && typeof payload.f === 'object') onFight(payload.k, payload.f);
         } else if (event === 'boss') {
             // (`w`: it was beaten: told to everybody online, wherever they are, as the notice of it is)
-            if (payload.w === 1 ? players.has(payload.k) : players.get(payload.k)?.room === room) onBoss(payload.w === 1);
+            if (!(payload.w === 1 ? players.has(payload.k) : players.get(payload.k)?.room === room)) return;
+            if (payload.g === 1) onGiant(payload.w === 1);
+            else onBoss(payload.w === 1);
         } else if (event === 'gift') {
             if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onGift(payload.k, payload.g);
         } else if (event === 'shake') {
@@ -476,11 +481,12 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             onChange();
         },
         get room() { return room; },
-        /** Shows something over this player's head on everybody else's screen. */
+        /** Shows something over this player's head on everybody else's screen. @returns whether it was told (not too soon after the last) */
         say(what) {
-            if (!live() || !MOMENTS.includes(what) || (what !== 'treasure' && now() - saidAt < SAY_GAP)) return;    // (a treasure is always told: it may come right after the shake that found it)
+            if (!live() || !MOMENTS.includes(what) || (what !== 'treasure' && now() - saidAt < SAY_GAP)) return false;    // (a treasure is always told: it may come right after the shake that found it)
             saidAt = now();
             link.send('did', { k: key, w: what });
+            return true;
         },
         /** Tells everybody here of a fight this player has: what to play again (js/ui/forest.js). */
         fight(f) {
@@ -536,6 +542,12 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             if (!live() || (!beaten && now() - bossAt < SAY_GAP)) return;
             bossAt = now();
             link.send('boss', beaten ? { k: key, w: 1 } : { k: key });
+        },
+        /** Tells everybody here that this player swung at the Giant; with `fell`, everybody online that the swing felled it. */
+        giant(fell = false) {
+            if (!live() || (!fell && now() - bossAt < SAY_GAP)) return;
+            bossAt = now();
+            link.send('boss', fell ? { k: key, w: 1, g: 1 } : { k: key, g: 1 });
         },
         /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura, drink, animal }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, roomN: _n, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },

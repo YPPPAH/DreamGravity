@@ -61,6 +61,26 @@ export function gainPlayerXp(save, xp) {
     return { xp, before, level, opened: unlockList().filter((u) => u.level > before && u.level <= level).map((u) => u.id) };
 }
 
+/** What reaching levels above `from` up to `to` gives (T.player.track): [{ level, packs }]. */
+export const playerTrackBetween = (from, to) => Object.entries(T.player.track || {}).map(([lv, r]) => ({ level: Number(lv), ...r }))
+    .filter((r) => r.level > from && r.level <= to).sort((a, b) => a.level - b.level);
+/** The highest level whose track reward was paid (save.player.paid; none: 1, nothing yet). */
+export const trackPaid = (save) => (Number.isInteger(save?.player?.paid) && save.player.paid >= 1 ? save.player.paid : 1);
+
+/**
+ * After a move (js/game/ops.js applyOp): the track rewards of the levels reached and not paid yet, paid into the
+ * save, once each. A save already past them when the track came (no `paid`) gets them all at its next move.
+ * @returns {{ level, packs }[]} what was paid (none: [])
+ */
+export function earnTrack(s) {
+    if (!s.player) return [];
+    const level = playerLevel(s), paid = trackPaid(s);
+    if (level <= paid) return [];
+    const due = playerTrackBetween(paid, level);
+    for (const r of due) for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+    s.player.paid = level;
+    return due;
+}
 
 /**
  * What a save from before player levels starts with: every stage it has beaten counts as beaten for the

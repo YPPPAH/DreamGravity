@@ -22,6 +22,7 @@ const NOTES = {
     library: ['Library', 'Every card, and how things work'],
     magic: ['Magic shop', 'Stars, Stardust and blessings'],
     market: ['Market', 'Buy and sell with other players'],
+    swap: ['Post box', 'Gifts and swaps with friends'],
     ranks: ['Leaderboards', 'Every leaderboard in one place'],
     smithy: ['Blacksmith', 'Equipment upgrades and rerolls'],
     jeweler: ['Jeweler', 'Gems and jewellery'],

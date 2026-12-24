@@ -257,7 +257,7 @@ test('a moment shows over a head for the others, and only what is on the list', 
     const ben = player(clock, net, 'Ben');
     ana.lobby.join(); ben.lobby.join();
     clock.pass(4000);
-    assert.deepEqual(MOMENTS, ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight']);
+    assert.deepEqual(MOMENTS, ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight', 'wave', 'heart', 'gem']);
     ben.lobby.say('pack');
     ben.lobby.say('boss');                  // too soon after the first: dropped
     ben.lobby.say('<script>');
@@ -272,6 +272,23 @@ test('a moment shows over a head for the others, and only what is on the list', 
     net.forge('did', { k: 'zzzz9999', w: 'pack' });
     net.forge('did', { k: ben.key, w: 'explode' });
     assert.equal(ana.seen.moments.length, 5, 'not from somebody who is not here, and nothing off the list');
+});
+
+test('a wave and a heart from the player menu, and a gem from the mine: shown to the others, no more often than any moment', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben');
+    ana.lobby.join(); ben.lobby.join();
+    clock.pass(4000);
+    assert.equal(ben.lobby.say('wave'), true, 'told: the menu shows it over his own head too');
+    assert.equal(ben.lobby.say('heart'), false, 'too soon after the wave: dropped, and not shown to him either');
+    clock.pass(2000);
+    assert.equal(ben.lobby.say('heart'), true);
+    clock.pass(2000);
+    assert.equal(ben.lobby.say('gem'), true);
+    for (let i = 0; i < 10; i++) ben.lobby.say('wave');       // pressed again and again right after: all dropped
+    assert.deepEqual(ana.seen.moments, [[ben.key, 'wave'], [ben.key, 'heart'], [ben.key, 'gem']]);
 });
 
 test('an older opening of the same account left away is no ghost: the others drop it and it leaves', () => {

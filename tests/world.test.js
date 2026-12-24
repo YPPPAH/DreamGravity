@@ -82,7 +82,7 @@ test('the outpost: every place is inside the core and can be walked to', () => {
     for (const p of O.props) assert.ok(p.sprite && p.size.length === 2 && p.base >= p.at[1], p.sprite);
     // the campfire is a place (it opens the world map), not scenery: it is stood at from beside it, looking at it
     const fire = O.places.map;
-    assert.deepEqual([fire.name, fire.sprite, fire.frames > 1], ['Campfire', 'campfire', true]);
+    assert.deepEqual([fire.name, fire.sprite, fire.frames > 1], ['World map', 'campfire', true]);
     assert.ok(!O.props.some((p) => p.sprite === 'campfire'), 'and it is not drawn twice');
     assert.ok(fire.face === (fire.spot[0] > fire.at[0] + fire.size[0] / 2 ? 'left' : 'right'), 'the character looks at the fire');
     assert.ok(fire.spot[0] > fire.at[0] + fire.size[0] + 4 || fire.spot[0] < fire.at[0] - 4, 'and does not stand in front of it');

@@ -12,7 +12,7 @@ export function packRank(id) {
     const p = T.packs[id];
     if (!p) return 0;
     if (p.contains === 'pack') {
-        const others = Object.keys(T.packs).filter((k) => T.packs[k].contains !== 'pack');
+        const others = Object.keys(T.packs).filter((k) => T.packs[k].contains !== 'pack' && !T.packs[k].given);
         return others.reduce((a, k) => a + packRank(k), 0) / others.length;
     }
     const odds = Object.entries(p.odds || {});
@@ -21,7 +21,8 @@ export function packRank(id) {
 }
 
 /** The packs a band can draw (none above the best allowed yet). */
-const inBand = (from, to) => Object.keys(T.packs).filter((id) => { const r = packRank(id); return r >= from && r <= to && r <= P().most; });
+// (a pack `given` by one thing only, the Lucky Pack by Luck levels, is never a prize)
+const inBand = (from, to) => Object.keys(T.packs).filter((id) => { const r = packRank(id); return !T.packs[id].given && r >= from && r <= to && r <= P().most; });
 
 /**
  * A place's prize: { packs: { id: 1 }, ...its chips or Stardust }.
@@ -37,7 +38,7 @@ export function prizeFor(kind, board, key, place, of = null, base = {}) {
     let pool = rng.next() * 100 < P().upPct && up.length ? up : inBand(band.from, band.to);
     if (!pool.length) {                    // (nothing in the band: the pack nearest to it)
         const mid = (band.from + band.to) / 2;
-        pool = [Object.keys(T.packs).filter((id) => packRank(id) <= P().most).sort((a, b) => Math.abs(packRank(a) - mid) - Math.abs(packRank(b) - mid))[0]];
+        pool = [Object.keys(T.packs).filter((id) => !T.packs[id].given && packRank(id) <= P().most).sort((a, b) => Math.abs(packRank(a) - mid) - Math.abs(packRank(b) - mid))[0]];
     }
     const pack = rng.pick(pool);
     const half = (n) => (quiet ? Math.ceil(n / 2) : n);
