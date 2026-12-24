@@ -314,6 +314,11 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
 .map-label { z-index: 2; }
 .map-label.is-soon { background: rgba(13, 15, 31, .8); color: #cfd3ea; }
 .map-label.is-soon i { color: #9aa0c0; }
+/* something waits there (js/ui/places.js alertsByScene): the bobbing alert mark over the plate, and "2 ready" in gold */
+.map-label.is-waiting i { color: var(--gold); }
+.map-wait { position: absolute; left: 50%; bottom: 100%; margin-bottom: 3px; transform: translateX(-50%); pointer-events: none; }
+.map-wait > .strip { display: block; overflow: hidden; width: 18px; height: 32px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); }
+.map-wait img { display: block; width: 400%; height: 100%; max-width: none; image-rendering: pixelated; animation: strip-run 600ms steps(4) infinite; }
 
 /* ---------------------------------------------------------------- a Cave battle on the map (js/ui/arena.js, js/ui/screens/battle.js) */
 .arena-fighter { padding: 0; border: 0; background: none; cursor: default; }

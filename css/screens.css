@@ -426,3 +426,6 @@ button.unit { cursor: default; }
 .family-line.is-on b { color: var(--gold, #ffd75e); }      /* the squad's family bonus (js/ui/screens/squad.js) */
 /* the Plaza's leaderboards (js/ui/screens/ranks.js): a tab for each board, the board under it */
 .ranks-tabs { margin-bottom: 12px; }
+/* a wave or a heart in the player menu: its icon whole, three screen pixels to one of its own (js/ui/main.js onMenu) */
+.pmenu-pic[src$="icon/wave.png"] { width: 27px; height: 21px; }
+.pmenu-pic[src$="icon/heart.png"] { width: 21px; height: 21px; }

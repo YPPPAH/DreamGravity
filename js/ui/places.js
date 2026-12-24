@@ -50,6 +50,8 @@ import { jewelInfo } from './jeweler.js';
 import { museumInfo } from './museum.js';
 import { townScreen, townInfo } from './town.js';
 import { featureOn } from '../data/features.js';
+import { SCENES, sceneOpen } from './scenes.js';
+import { WORLDMAP } from '../data/worldmap.js';
 
 // The id is the first part of the address (#/shop, #/chest/squad). All but `settings` are places in
 // js/data/outpost.js, js/data/plaza.js, js/data/library.js or js/data/forest-scene.js; settings is the gear in the top bar. (A place
@@ -208,6 +210,45 @@ export function worldInfo(save, { verified = true } = {}) {
     // a feature switched off while it is built (js/data/features.js): its place says so, and nothing more
     for (const id of Object.keys(info)) if (!featureOn(id)) info[id] = SOON;
     return info;
+}
+
+/** Each scene that is a place on the world map, and the rooms one goes into from it (the Cave and the Deep in the
+ *  Outpost, the shops in the Plaza): found by walking the doors out from the map's places. { scene: map place } */
+let tops = null;
+function topOf(id) {
+    if (!tops) {
+        tops = {};
+        const queue = Object.keys(WORLDMAP.places).filter((id) => SCENES[id]);
+        for (const id of queue) tops[id] = id;
+        for (let i = 0; i < queue.length; i++) {
+            for (const p of Object.values(SCENES[queue[i]].places)) {
+                if (!p.to || !SCENES[p.to] || tops[p.to]) continue;
+                tops[p.to] = tops[queue[i]];
+                queue.push(p.to);
+            }
+        }
+    }
+    return tops[id] || null;
+}
+
+/**
+ * What waits where, for the world map and the 'while you were away' sheet: the places showing the alert mark
+ * (worldInfo's plates: a dish ready, an expedition back, a full basket...), by the world map's place they are in
+ * (a room counts for the place its door is in). Scenes the player cannot go to yet are left out.
+ * `info`: worldInfo's answer, or one with more in it (js/ui/main.js placesNow). @returns { outpost: ['trips', ...], ... }
+ */
+export function alertsByScene(save, info = worldInfo(save)) {
+    const out = {};
+    for (const [sid, scene] of Object.entries(SCENES)) {
+        const top = topOf(sid);
+        if (!top || !sceneOpen(save, sid) || !sceneOpen(save, top)) continue;
+        for (const id of Object.keys(scene.places)) {
+            if (info[id]?.plate?.mark !== 'alert') continue;
+            const list = (out[top] ||= []);
+            if (!list.includes(id)) list.push(id);
+        }
+    }
+    return out;
 }
 
 /** How many letters wait in the mailbox, not read yet (told under the bell, js/ui/main.js). */

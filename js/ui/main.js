@@ -53,7 +53,9 @@ import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
 import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen } from './scenes.js';
-import { PLACES, worldInfo, ringOf, unreadMail, backNow } from './places.js';
+import { PLACES, worldInfo, ringOf, unreadMail, backNow, alertsByScene } from './places.js';
+import { collectBack } from './screens/expeditions.js';
+import { WORLDMAP } from '../data/worldmap.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
@@ -373,6 +375,7 @@ function start(save, backend) {
                 travel(p.to);
             }
             else if (id === 'rod' && sceneId === 'lake') { firstVisit(id); lakeFish.start(at, true); }      // (fishing is done on the pier, not in a menu; at the spot walked to, the float out at once)
+            else if (id === 'trips' && backNow(store.save)) { firstVisit(id); collectBack(ui); }     // (the signpost's '!': what came back collected there and then)
             else if (id === 'dam' && sceneId === 'river') { firstVisit(id); riverThings.dam(); }     // (the beavers helped there and then: no menu)
             else if (id === 'basket' && sceneId === 'river') { firstVisit(id); riverThings.basket(); }   // (the otters' catches taken there and then)
             else if (isRiverUp(id) && sceneId === 'river') { firstVisit(id); riverUpMenu(ui, id); }     // (the campfire's and the shed's upgrades: a small menu)
@@ -397,10 +400,12 @@ function start(save, backend) {
             const other = key === 'me' ? null : lobby.players.find((p) => p.key === key);
             if (key !== 'me' && !other) return;
             const name = other ? other.name : profileOf(store.save, now()).name;
+            // (to another player: a wave or a heart, over this player's head for everybody here; as often as any moment, lobby.js SAY_GAP)
+            const greet = (what) => ({ label: what === 'wave' ? 'Wave' : 'Heart', pic: `assets/icon/${what}.png`, run: () => { if (lobby.say(what)) world.showMoment('me', what); } });
             openMenu(x, y, [{ label: 'Profile', run: () => {
                 if (other) openProfile(ui, name, () => lobby.profile(key), { room: other.room ?? sceneId, afk: other.afk });
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
-            } }], name);
+            } }, ...(other ? [greet('wave'), greet('heart')] : [])], name);
         },
         snow: SEASON === 'winter' && outdoors(),          // (no snow falls indoors)
         night: outdoors() && isNight(now()),
@@ -612,6 +617,7 @@ function start(save, backend) {
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
     const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add, onGone: inbox.drop });
     ui.merchant = () => merchants.now;
+    ui.placesNow = () => placesNow(false);             // (how each place stands, with the mailbox's questions: the world map's marks)
     let petShown = null;
     function forestNow() {
         forest.update();
@@ -732,10 +738,11 @@ function start(save, backend) {
         }
     }
 
-    /** How each place stands (js/ui/places.js), and a place that is open but never opened yet sparkles over whatever it would show. */
-    function placesNow() {
+    /** How each place stands (js/ui/places.js), and a place that is open but never opened yet sparkles over whatever it would show
+     *  (`sparkle` false: not, for what waits where: the world map's marks, the away sheet). */
+    function placesNow(sparkle = true) {
         const info = worldInfo(store.save, { verified: !!ui.cloud?.user()?.verified });
-        for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
+        if (sparkle) for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
             if (!p.soon && sceneId !== 'cave' && sceneId !== 'deep' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id) && !isJewelThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
@@ -959,13 +966,25 @@ function start(save, backend) {
         const away = store.save.away;
         if (!away || awayOpen || store.save.battle) return;
         awayOpen = true;
+        // what waits, and where (js/ui/places.js alertsByScene): each place's picture on the world map, how many, and Go
+        const waits = Object.entries(alertsByScene(store.save, placesNow(false))).filter(([id]) => WORLDMAP.places[id]);
+        const goTo = (id) => { close(); if (id !== sceneId) travel(id); };
         const close = ui.modal(h('div', { class: 'away' },
             h('h2', { class: 'head' }, 'While you were away'),
-            h('p', { class: 'plain' }, `Gone ${duration(away.ms)}. Your squad won ${num(away.wins)} of ${num(away.fights)} Farm fights.`),
+            // how long, and the Farm's fights won of fought
+            h('div', { class: 'away-chips' },
+                h('span', { class: 'away-chip', title: 'Time away' }, h('span', { class: 'away-z' }, pix('assets/icon/mark-sleep.png', '')), duration(away.ms)),
+                h('span', { class: 'away-chip', title: 'Farm fights won' }, icon('dmg', 'Farm fights won'), `${num(away.wins)}/${num(away.fights)}`)),
             h('p', { class: 'reward', title: 'XP for each card of the squad' }, icon('xp', 'XP for each card of the squad'), ` +${num(away.xp)}`),
             away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', 'XP for your own level'), ` +${num(away.pxp)}`) : null,
             h('p', { class: 'reward', title: 'Coins' }, icon('coin', 'Coins'), ` +${num(away.coins)}`),
-            button('Collect', () => close(), { cls: 'btn--go' })),
+            waits.length ? h('div', { class: 'away-wait' },
+                h('p', { class: 'away-wait-head' }, 'Waiting'),
+                h('div', { class: 'away-places' }, waits.map(([id, ids]) => h('button', { type: 'button', class: 'away-place', 'aria-label': `${WORLDMAP.places[id].name}: ${ids.length} waiting. Go there`, onClick: () => goTo(id) },
+                    pix(`assets/map/${id}${SEASON === 'winter' ? '-winter' : ''}.png`, '', 'away-place-pic'),
+                    h('span', { class: 'away-place-n' }, String(ids.length)),
+                    h('span', { class: 'btn btn--go away-go' }, 'Go'))))) : null,
+            h('button', { type: 'button', class: 'btn btn--go', autofocus: true, onClick: () => close() }, 'Collect')),
         { cls: 'sheet--small', onClose: () => { awayOpen = false; store.dispatch({ type: 'dismissAway' }); } });
     }
 

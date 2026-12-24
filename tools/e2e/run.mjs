@@ -346,13 +346,13 @@ async function walk(name) {
     // ---- the two indexes (they stand in the Library: here their menus are opened by their address) and the Forge
     await menu('book');
     await shot('book');
-    check(await page.locator('.grid .card').count() === ALL, `the book should hold the ${ALL} creatures (it holds ${await page.locator('.grid .card').count()})`);
+    check(await page.locator('.fish-cards .card').count() === ALL, `the book should hold the ${ALL} creatures (it holds ${await page.locator('.fish-cards .card').count()})`);
     // its tabs: the same creatures as golden and as rainbow cards, none of them found yet
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.index-kinds .chip')].map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
     // (creatures known: a material shaken out is in the index too)
     const known = await page.evaluate(async () => { const { CARDS } = await import('./js/data/cards.js'); return Object.keys(window.__dg.store.save.index).filter((id) => CARDS[id].kind === 'creature').length; });
-    check(kinds.length === 3 && kinds[0] === `Normal ${known}/${ALL}` && kinds[1] === `Golden 0/${VARY}` && kinds[2] === `Rainbow 0/${VARY}`,
-        `the index should have a tab for plain, golden and rainbow cards, each with its count (${kinds.join(' | ')})`);
+    check(kinds.length === 4 && kinds[0] === `Normal ${known}/${ALL}` && kinds[1] === `Golden 0/${VARY}` && kinds[2] === `Rainbow 0/${VARY}` && /^Families \d+\/7$/.test(kinds[3]),
+        `the index should have a tab for plain, golden and rainbow cards, each with its count, and the families (${kinds.join(' | ')})`);
     // the Materials book, a place of its own: by where they are found, a row for each tier and the treasures
     await menu('matbook');
     const mats = await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join());
@@ -362,19 +362,19 @@ async function walk(name) {
     check(await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].map((r) => `${r.dataset.rarity}:${r.querySelectorAll('.card').length}`).join()) === 'junk:5,uncommon:3,rare:2,epic:1,treasure:3', 'its Lake tab should hold the water\'s 11 and the 3 treasures');
     await menu('book');
     await page.locator('.index-kinds .chip[data-mutation="gold"]').click();
-    const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.grid .card').length, hidden: document.querySelectorAll('.grid .card--hidden').length, named: [...document.querySelectorAll('.grid .card-name-text')].filter((el) => el.textContent !== '???').length }));
+    const golden = await page.evaluate(() => ({ all: document.querySelectorAll('.fish-cards .card').length, hidden: document.querySelectorAll('.fish-cards .card--hidden').length, named: [...document.querySelectorAll('.fish-cards .card-name-text')].filter((el) => el.textContent !== '???').length }));
     check(golden.all === VARY && golden.hidden === VARY && golden.named === known, `with no golden card found, the Golden tab should show ${VARY} outlines, named where the creature is known (${JSON.stringify(golden)})`);
     await shot('book-golden');
     await page.locator('.index-kinds .chip[data-mutation="none"]').click();
     check(await page.evaluate(() => getComputedStyle(document.querySelector('.placepanel')).borderTopColor) === 'rgb(42, 63, 120)', 'the index should have a frame of its own, not the wooden one');
-    await page.locator('.grid button.card').first().click();
+    await page.locator('.fish-cards button.card').first().click();
     await shot('book-detail');
     await click('Close');
     // a card that was looked at and closed leaves the list where it was scrolled to, and so does a filter
     // (a long list scrolls inside its menu: the menu itself is never taller than the screen under the top bar)
     const held = await page.evaluate(() => { const b = document.querySelector('.placebody'); return { panel: document.querySelector('.placepanel').getBoundingClientRect().height, wrap: document.querySelector('.placewrap').clientHeight, scrolls: b.scrollHeight > b.clientHeight + 200 }; });
     check(held.panel <= held.wrap && held.scrolls, `a long menu should fit the screen and scroll inside itself (${JSON.stringify(held)})`);
-    const scrolled = await page.evaluate(() => { const b = document.querySelector('.placebody'); b.scrollTop = 420; document.querySelector('.grid button.card').click(); return b.scrollTop; });
+    const scrolled = await page.evaluate(() => { const b = document.querySelector('.placebody'); b.scrollTop = 420; document.querySelector('.fish-cards button.card').click(); return b.scrollTop; });
     await page.waitForSelector('.detail');
     await click('Close');
     await page.waitForSelector('.detail', { state: 'detached' });
@@ -590,11 +590,16 @@ async function walk(name) {
         const back = await page.evaluate(() => { const el = document.querySelector('.place-label[data-place="trips"]'); const img = el.querySelector('img'); return { text: el.innerText.trim(), mark: el.dataset.mark, src: img && img.getAttribute('src'), moves: img && getComputedStyle(img).animationName }; });
         check(back.mark === 'alert' && /mark-alert\.png$/.test(back.src) && back.text === '' && back.moves === 'strip-run', `when it is back, the signpost should show a hopping exclamation mark and no words (${JSON.stringify(back)})`);
         await shot('world-trip-back');
-        await visit('trips');
+        // (the menu, opened by its address: a tap on the signpost now collects)
+        await dg('__dg.ui.go("trips")');
+        await page.waitForSelector('.placepanel[data-place="trips"]');
         // (a trip of a loadout is collected on its row: Collect in place of Edit)
         check(await page.locator('.lo-row[data-loadout="0"] .lo-edit').innerText() === 'COLLECT' || /^collect$/i.test(await page.locator('.lo-row[data-loadout="0"] .lo-edit').innerText()), 'the loadout that went should have Collect when it is back');
         await shot('trips-back');
-        await click('Collect');
+        await leave();
+        // a tap on the signpost while it shows '!' collects there and then, and offers to send the same creatures again
+        await page.locator('.place[data-place="trips"]').dispatchEvent('click');
+        await page.waitForSelector('.opening .exp-again');
         await page.waitForTimeout(400);
         await shot('trips-loot');
         check(await dg('Object.keys(__dg.store.save.cards).length') === cardsOut + 2, 'two creatures should bring back two items');
@@ -983,12 +988,12 @@ async function walk(name) {
         for (const m of ['gold', 'rainbow']) {
             const mine = got.filter((c) => c.m === m);
             await page.locator(`.index-kinds .chip[data-mutation="${m}"]`).click();
-            const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.grid .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.grid .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
+            const shown = await page.evaluate((cls) => ({ found: [...document.querySelectorAll(`.fish-cards .card.card--${cls}`)].map((el) => `${el.querySelector('.card-name-text').textContent}:${el.querySelector('.card-value--note').textContent}`), hidden: document.querySelectorAll('.fish-cards .card--hidden').length, tab: document.querySelector('.index-kinds .chip.is-on .chip-n').textContent }), m);
             const ids = new Set(mine.map((c) => c.id));
             check(shown.found.length === ids.size && shown.hidden === VARY - ids.size && shown.tab === `${ids.size}/${VARY}` && shown.found.every((t) => /:x[12]$/.test(t)), `the ${m} tab of the index should show the ${ids.size} found, in their colours (${JSON.stringify(shown)})`);
             if (mine.length) {
                 await shot(`book-${m}-found`);
-                await page.locator(`.grid button.card--${m}`).first().click();
+                await page.locator(`.fish-cards button.card--${m}`).first().click();
                 check(/^(golden|rainbow) /i.test(await page.locator('.detail .head').first().innerText()) && await page.locator(`.detail .card--${m}`).count() === 1, `a ${m} card of the index should open as that card`);
                 await click('Close');
             }
@@ -1098,7 +1103,8 @@ async function walk(name) {
     const land = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(); const l = document.querySelector('.map-land').getBoundingClientRect(); const head = document.querySelector('.placepanel[data-place="map"] .placehead').getBoundingClientRect(); return { top: l.top - v.top, cut: l.bottom - v.bottom, under: head.bottom - v.top, h: l.height }; });
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase())) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS COMING SOON', 'RIVER LV 30']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    // (a place where something waits says how many in place of Go there: js/ui/places.js alertsByScene)
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase().replace(/ \d+ READY$/, ' GO THERE'))) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS COMING SOON', 'RIVER LV 30']) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1169,7 +1175,7 @@ async function walk(name) {
     const season = await page.evaluate(async () => (await import('./js/ui/scenes.js')).SEASON);
     const plazaPlaces = await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort());
     const SITES = ['museum', 'casino', 'petshop', 'smithy', 'jeweler', 'clothes'];
-    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'magic', 'nightshop', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
+    check(plazaPlaces.join() === ['chest', 'library', 'map', 'market', 'ranks', 'magic', 'nightshop', 'town', ...SITES, ...(season === 'winter' ? ['advent', 'event'] : [])].sort().join(), `the Plaza should have its places (${plazaPlaces.join(', ')})`);
     check(await dg('__dg.ui.scene') === 'plaza' && await page.locator('.world').count() === 1, 'there should be one world on the page, the Plaza');
     const plazaBroken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src')));
     check(!plazaBroken.length, `every picture of the Plaza should load (${plazaBroken.join(', ')})`);
@@ -1363,9 +1369,10 @@ async function walk(name) {
         await page.waitForTimeout(300);
         check(await page.locator('.items .held .held-pack').count() > 0, 'and All everything again');
         // materials: one stack for each kind, a pack's cell each, with how many
-        const mats = await page.evaluate(() => {
+        const mats = await page.evaluate(async () => {
+            const { CARDS } = await import('./js/data/cards.js');
             const held = {};
-            for (const [id, n] of Object.entries(window.__dg.store.save.stacks || {})) if (window.__dg.cards?.[id]?.kind === 'material' || /^(charcoal|driftwood|pebble|feather|candy_cane|forge_charm)$/.test(id)) held[id] = n;
+            for (const [id, n] of Object.entries(window.__dg.store.save.stacks || {})) if (CARDS[id]?.kind === 'material' || /^(charcoal|driftwood|pebble|feather|candy_cane|forge_charm)$/.test(id)) held[id] = n;
             const shown = [...document.querySelectorAll('.held .held-mat')].map((b) => [b.dataset.card, b.querySelector('.held-n').textContent, Math.round(b.querySelector('.held-card').getBoundingClientRect().height)]);
             const pack = document.querySelector('.held .held-pack:not(.held-mat) .pack-img');
             return { held, shown, packH: pack ? Math.round(pack.getBoundingClientRect().height) : null };
@@ -1415,7 +1422,7 @@ async function walk(name) {
     await shot('library');
     // the index
     await go('book');
-    check(await page.locator('.grid .card').count() === ALL && await page.locator('.index-kinds .chip').count() === 3, 'the lectern should open the index of creatures, with its three tabs');
+    check(await page.locator('.fish-cards .card').count() === ALL && await page.locator('.index-kinds .chip').count() === 4, 'the lectern should open the index of creatures, with its four tabs');
     await go('matbook');
     check(await page.locator('.matindex .fish-row').count() >= 4, 'the reading table should open the Materials book');
     check(await page.evaluate(() => [...document.querySelectorAll('.matindex .fish-row')].every((r) => r.children[1].getBoundingClientRect().top >= r.children[0].getBoundingClientRect().bottom - 1)), 'each row of the Materials book should have its title over its cards');

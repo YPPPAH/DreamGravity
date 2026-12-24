@@ -13,6 +13,7 @@ import { SEASON } from '../scenes.js';
 import { featureOn, offSwitch, offWords } from '../../data/features.js';
 import { mapNight } from '../night.js';
 import { lockTag, lockSay } from '../locks.js';
+import { alertsByScene } from '../places.js';
 
 const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
@@ -27,6 +28,8 @@ export function mapScreen(ui) {
     const [W, H] = M.size;
     const land = h('div', { class: 'map-land' }, pix(`assets/map/ground${TAG}.png`, '', 'map-ground'));
     const lit = [];                         // (at night: a light round each place that can be gone to)
+    // what waits in each place (a dish ready, an expedition back...): the alert mark over its plate, and how many
+    const waits = alertsByScene(ui.store.save, ui.placesNow?.());
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
         const soon = !p.open || !featureOn(id);          // (not drawn as open yet, or switched off while it is built: js/data/features.js)
@@ -36,7 +39,8 @@ export function mapScreen(ui) {
         const lock = id === 'river' ? ['fishing', T.fishing.river.mastery] : ['level', unlockLevel(id)];
         const off = offSwitch(id);                       // (switched off for a while by the owner)
         const say = () => { if (here) ui.go(''); else if (off) ui.toast(offWords(off)); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: ${lockSay(...lock).toLowerCase()}.`); else ui.travel(id); };
-        const state = here ? 'You are here' : off ? 'Unavailable for now' : soon ? 'Coming soon' : shut ? lockSay(...lock) : 'Go there';
+        const wait = !here && !soon && !shut && !off ? waits[id]?.length || 0 : 0;
+        const state = here ? 'You are here' : off ? 'Unavailable for now' : soon ? 'Coming soon' : shut ? lockSay(...lock) : wait ? `${wait} ready` : 'Go there';
         if (!soon && !shut) lit.push([p.at[0] + p.size[0] / 2, p.at[1] + p.size[1] * 0.6, Math.max(p.size[0], p.size[1]) * 0.8]);
         land.append(
             h('button', {
@@ -45,9 +49,10 @@ export function mapScreen(ui) {
             }, pix(`assets/map/${id}${TAG}.png`, '')),
             // the name plate sits over the middle of the place, as in the outpost
             h('button', {
-                type: 'button', class: `place-label map-label ${here ? 'is-alert' : ''} ${soon || shut ? 'is-soon' : ''}`.trim(), tabindex: '-1', 'aria-hidden': 'true', onClick: say,
+                type: 'button', class: `place-label map-label ${here ? 'is-alert' : ''} ${soon || shut ? 'is-soon' : ''} ${wait ? 'is-waiting' : ''}`.trim(), tabindex: '-1', 'aria-hidden': 'true', onClick: say,
                 style: { '--x': p.at[0] + p.size[0] / 2, '--y': p.at[1] - 1 },
-            }, h('b', null, p.name), h('i', null, shut && !here && !off ? lockTag(...lock) : state)));
+            }, wait ? h('span', { class: 'map-wait' }, h('span', { class: 'strip' }, pix('assets/icon/mark-alert.png', ''))) : null,
+            h('b', null, p.name), h('i', null, shut && !here && !off ? lockTag(...lock) : state)));
     }
     // at night (js/ui/main.js: the body's is-night) the land dark blue, and lit round the places open to the player
     if (document.body.classList.contains('is-night')) { land.classList.add('has-lights'); land.append(mapNight([W, H], lit)); }

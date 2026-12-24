@@ -36,7 +36,7 @@ const SAY_MS = 6000;                    // and a chat line
 const ACT_MS = TEST ? 60 : 520;         // a fight on the map: how long each move shows
 const END_MS = TEST ? 200 : 900;        // ... and how long its end stays before it clears (what it gave is shown at once: onEnd)
 const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the walk-through looks at it)
-const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant', fight: 'dmg' };       // what happened -> the icon shown for it
+const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant', fight: 'dmg', wave: 'wave', heart: 'heart', gem: 'type-gem' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
 // stands inside the hero, who is always exactly on the spot.
@@ -577,7 +577,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card, caught something at the Lake, shook a tree. */
     function showMoment(key, what) {
-        const a = others.get(key)?.actor;
+        const a = key === 'me' ? hero : others.get(key)?.actor;          // ('me': a wave or a heart of this player's own, seen by them too)
         if (!a || !MOMENTS[what]) return;
         a.said.replaceChildren(icon(MOMENTS[what], ''));
         a.said.classList.remove('nametag-said--chat');

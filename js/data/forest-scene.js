@@ -408,7 +408,7 @@ export const FOREST = {
     ],
     "places": {
         "camp": {"name": "Camp", "sprite": "tent", "at": [640, 1054], "size": [40, 30], "base": 1083, "spot": [660, 1090], "face": "up", "label": [660, 1053]},
-        "map": {"name": "Campfire", "sprite": "campfire", "at": [802, 1064], "size": [16, 18], "base": 1081, "spot": [810, 1090], "face": "up", "label": [810, 1064], "frames": 4, "ms": 140},
+        "map": {"name": "World map", "sprite": "campfire", "at": [802, 1064], "size": [16, 18], "base": 1081, "spot": [810, 1090], "face": "up", "label": [810, 1064], "frames": 4, "ms": 140},
         "chest": {"name": "Chest", "sprite": "chest", "at": [606, 1062], "size": [28, 26], "base": 1087, "spot": [620, 1097], "face": "up", "label": [620, 1067], "open": "chest-open"}
     },
     "props": [
@@ -1173,7 +1173,7 @@ export const FOREST = {
             "ground": "ground-winter", "front": "front-winter", "tile": "tile-winter",
             "places": {
                 "camp": {"name": "Camp", "sprite": "tent-winter", "at": [640, 1054], "size": [40, 30], "base": 1083, "spot": [660, 1090], "face": "up", "label": [660, 1053]},
-                "map": {"name": "Campfire", "sprite": "campfire", "at": [802, 1064], "size": [16, 18], "base": 1081, "spot": [810, 1090], "face": "up", "label": [810, 1064], "frames": 4, "ms": 140},
+                "map": {"name": "World map", "sprite": "campfire", "at": [802, 1064], "size": [16, 18], "base": 1081, "spot": [810, 1090], "face": "up", "label": [810, 1064], "frames": 4, "ms": 140},
                 "chest": {"name": "Chest", "sprite": "chest-winter", "at": [606, 1062], "size": [28, 26], "base": 1087, "spot": [620, 1097], "face": "up", "label": [620, 1067], "open": "chest-open-winter"}
             },
             "props": [

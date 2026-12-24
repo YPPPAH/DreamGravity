@@ -1044,7 +1044,7 @@ PLACES = (
     ('mail', 'Mailbox', 'mailbox', (61, 106), (72, 142), 'up'),
     ('farm', 'Farm', 'ring', (RING[0] - 40, RING[1] - 35), (97, 222), 'up'),
     ('chest', 'Chest', 'chest', (150, 184), (164, 219), 'up'),
-    ('map', 'Campfire', 'campfire', (HUB[0] - 8, HUB[1] - 16), (135, 134), 'left'),     # stood at from beside it, so the fire stays in view
+    ('map', 'World map', 'campfire', (HUB[0] - 8, HUB[1] - 16), (135, 134), 'left'),     # stood at from beside it, so the fire stays in view
 )
 SOON = set()                # drawn, and it can be walked to, but it opens nothing yet
 LABEL_X = {'shop': 147}    # a name plate sits over the middle of its picture unless said here

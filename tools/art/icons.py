@@ -147,6 +147,12 @@ ARROWS = {'arrow': '#8f94b8', 'arrow-strong': '#63c873', 'arrow-weak': '#ff8a80'
 ELDER = (["o...o...o", "yo.oyo.oy", "yyoyyyoyy", "yyyyyyyyy", "yryybyyry", "nnnnnnnnn", "ooooooooo"],
          pal(o=O, y='#ffd24a', n='#c8861e', r='#e0402a', b='#3f8cff'))
 
+# over a player's head when they wave or send a heart (the player menu, js/ui/main.js): a raised hand, and the
+# pets' heart (js/ui/pets.js MARKS) with a clear row under it, as tall as the 7x7 icons
+WAVE = (["...o.o.o.", "..oWososo", "..osososo", "o.osososo", "osossssSo", ".osssssSo", "..ooooooo"],
+        pal(o=O, s='#f4c896', S='#c88a5a', W='#fff0d8'))
+HEART = ([".oo.oo.", "orwrrro", "orrrrro", ".orrro.", "..oro..", "...o...", "......."],
+         pal(o=O, r='#ff5c7a', w='#ffd0da'))
 FAVICON = (["..oooooooooooo..", ".oyyyyyyyyyyyyo.", "oyppppppppppppyo", "oypqqqqqqqqqqpyo", "oypqqqqrrqqqqpyo",
             "oypqqqrnnrqqqpyo", "oypqqrnyynrqqpyo", "oypqbqnyynqgqpyo", "oypbBbqnnqgGgpyo", "oypqbqqwwqqgqpyo",
             "oypqqqwWWwqqqpyo", "oypqqqqwwqqqqpyo", "oypqqqqqqqqqqpyo", "oyppppppppppppyo", ".oyyyyyyyyyyyyo.",
@@ -452,6 +458,8 @@ def build():
     out['elder'] = _icon(ELDER[0], ELDER[1], 9)
     for name, (grid, p) in CRESTS.items():
         out[f'crest-{name}'] = _icon(grid, p, 7)
+    out['wave'] = _icon(WAVE[0], WAVE[1], 9)
+    out['heart'] = _icon(HEART[0], HEART[1], 7)
     out['favicon'] = _icon(FAVICON[0], FAVICON[1], 16)
     out['mark-fight'] = _fight()
     out['mark-sleep'] = _sleep()
