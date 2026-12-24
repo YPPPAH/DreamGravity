@@ -1,0 +1,51 @@
+/* A work window (js/ui/work.js): the smelter's layout for every place where things are made. What goes in, the place's
+   big picture, what comes out, in one row standing on a ledge; how many and the button on a plate; the things it
+   makes as small cards on a rack below. The look here is plain: each place dresses it in its own css (its wall, its
+   head, its plate: `border-image-source` on .work-go, its button's colours, its picked frame's colour --work-pick). */
+.work { --work-pick: #ffd76b; --work-line: #1a1214; --work-ink: #f4e6cf; }
+.work-row { display: grid; grid-template-columns: minmax(0, 1.4fr) auto auto auto minmax(0, .8fr); grid-template-areas: 'in a1 pic a2 out';
+    align-items: end; justify-items: center; gap: 10px; padding: 10px 10px 22px; margin: 0 0 14px; width: 100%; box-sizing: border-box;
+    /* the ledge the things stand on */
+    background: linear-gradient(transparent calc(100% - 18px), #6b6470 calc(100% - 18px) calc(100% - 15px), #4d4752 calc(100% - 15px) calc(100% - 4px), #2c272e calc(100% - 4px)); }
+.work-row--none { grid-template-columns: 1fr; grid-template-areas: none; justify-items: center; gap: 8px; }
+.work-row--none .work-pic { grid-area: auto; }
+.work-none { color: var(--work-ink); text-align: center; }
+.work-in, .work-out { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 6px; justify-self: stretch; align-self: end; }
+.work-in { grid-area: in; }
+.work-out { grid-area: out; --n: 1; }
+.work-row > .work-arrow:first-of-type { grid-area: a1; }
+.work-row > .work-arrow:last-of-type { grid-area: a2; }
+.work-need { min-width: 0; opacity: .55; }
+.work-need.is-ok { opacity: 1; }
+.work-arrow { align-self: center; width: 0; height: 0; border: 10px solid transparent; border-left: 14px solid var(--work-pick); border-right: 0; filter: drop-shadow(2px 2px 0 var(--work-line)); }
+/* the big picture: 120 x 104 pictures, drawn in the place's own file under tools/art, swapped for its moment */
+.work-pic { grid-area: pic; width: clamp(150px, 20vw, 240px); aspect-ratio: 120 / 104; image-rendering: pixelated; background: center bottom / contain no-repeat; }
+.work.is-working .work-in .card { animation: work-into .6s ease-in both; }
+@keyframes work-into { to { transform: translateX(60px) scale(.4); opacity: 0; } }
+.work-out.is-new .card { animation: work-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes work-pop { 0% { transform: translateX(-50px) scale(.3); opacity: 0; filter: brightness(2.5); } 60% { filter: brightness(1.6); } 100% { transform: none; opacity: 1; filter: none; } }
+/* how many and the button: on a plate (the place's own border-image; plain: a dark board with a hard edge) */
+.work-go { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; width: fit-content; margin: 0 auto; padding: 8px 12px;
+    background: #2c272e; box-shadow: 0 0 0 2px var(--work-line), inset 0 2px 0 #5a5357, inset 0 -3px 0 #1a1214; image-rendering: pixelated; }
+/* (a place with a plate picture: `.x .work-go { padding: 0 2px; border: 12px solid transparent; border-image: url(...) 6 fill / 12px; background: none; box-shadow: none; }`) */
+.work-n { display: flex; gap: 6px; align-items: center; }
+.work-step { min-width: 40px; }
+.work-count { min-width: 48px; text-align: center; font-family: var(--pixel); font-size: 20px; color: var(--work-ink); text-shadow: 2px 2px 0 var(--work-line); }
+/* the things it makes: small cards on a rack */
+.work-picks { display: flex; flex-wrap: wrap; gap: 6px 4px; justify-content: center; margin-top: 18px; padding: 12px 8px 8px;
+    background: linear-gradient(#5a5357, #3a3437) 0 0 / 100% 6px no-repeat, rgba(10, 6, 5, .45); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .4); }
+.work-pick { all: unset; cursor: pointer; padding: 2px; opacity: .6; transition: opacity .15s; }
+.work-pick .card.card--tile { --u: 1.5px; --uu: var(--u); --f-big: 11px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.work-pick.is-ok, .work-pick.is-on, .work-pick:hover { opacity: 1; }
+.work-pick .card { pointer-events: none; }
+.work-pick.is-on { transform: translateY(-4px);
+    filter: drop-shadow(2px 0 0 var(--work-pick)) drop-shadow(-2px 0 0 var(--work-pick)) drop-shadow(0 2px 0 var(--work-pick)) drop-shadow(0 -2px 0 var(--work-pick))
+        drop-shadow(2px 0 0 var(--work-line)) drop-shadow(-2px 0 0 var(--work-line)) drop-shadow(0 2px 0 var(--work-line)) drop-shadow(0 -2px 0 var(--work-line)); }
+.work-pick:focus-visible { outline: 2px solid var(--work-pick); }
+@media (max-width: 560px) {
+    .work-row { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'in in in' 'pic a2 out'; row-gap: 14px; }
+    .work-row > .work-arrow:first-of-type { display: none; }
+    .work-pic { width: 150px; }
+    .work-pick .card.card--tile { --u: 1.25px; }
+}
+@media (prefers-reduced-motion: reduce) { .work-pic, .work.is-working .work-in .card, .work-out.is-new .card { animation: none !important; } }

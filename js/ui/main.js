@@ -162,6 +162,8 @@ async function boot() {
 }
 
 function start(save, backend) {
+    // (nothing in the game is dragged and dropped: a press drawn across the world walks the hero, never picks up a picture)
+    document.addEventListener('dragstart', (e) => e.preventDefault());
     keepStorage();
     const store = createStore(save, backend);
     // the money in the top bar: the coins (in the casino the chips held instead; the coins again at its cashier), a ">"
