@@ -371,7 +371,7 @@ test('attachments add to their creature, half as much again when the element mat
 });
 
 test('packs: the Shop sells the Starter Pack only, the rest are won; their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs']);
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs', 'lucky']);
     // (a pack's price is what it is worth to the merchants; the Shop sells only T.shop's, so many to a player)
     assert.deepEqual([T.shop.packs, T.shop.most], [['starter'], { starter: 10 }]);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);
@@ -423,7 +423,8 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
         }
         return got;
     };
-    for (const [id, pack] of Object.entries(T.packs).filter(([, p]) => !p.contains)) {
+    // (the Lucky Pack's cards are of any kind, each kind with tiers of its own: tests/luck.test.js)
+    for (const [id, pack] of Object.entries(T.packs).filter(([, p]) => !p.contains && !p.holds.any)) {
         const written = Object.entries(pack.odds);
         // the pack's best rarity is its rarest (in between, a pack may give more of a better one: the Epic
         // Pack has more Rare than Uncommon, the user's wish of 2026-12-10)
@@ -454,7 +455,7 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
     assert.deepEqual(T.packs.advanced.extra, T.packs.beginner.extra, 'a material comes as often from the Advanced Pack as from the Beginner Pack');
     assert.deepEqual(packOdds('advanced'), [['uncommon', 60], ['rare', 30], ['superior', 10]]);
     assert.deepEqual(Object.keys(T.packs.beginner.odds), ['basic', 'uncommon', 'rare']);
-    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced', 'epic', 'mutated_advanced', 'mutated_epic'], 'Superior creatures come from the Advanced and Epic Packs, and their mutated ones');
+    assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.superior), ['advanced', 'epic', 'mutated_advanced', 'mutated_epic', 'lucky'], 'Superior creatures come from the Advanced and Epic Packs, their mutated ones, and the Lucky Pack');
     assert.deepEqual(Object.keys(T.packs).filter((id) => T.packs[id].odds.epic && T.packs[id].holds.creature), ['epic', 'mutated_epic'], 'Epic creatures from the Epic Pack only, and its mutated one');
     assert.deepEqual(packOdds('epic'), [['uncommon', 30], ['rare', 45], ['superior', 22], ['epic', 3]]);
     // and on top, now and then, a pack of materials: in about 8 and 2 of a hundred
@@ -472,7 +473,7 @@ test('a pack\'s odds: each rarity as often as the pack says, the most common fir
 });
 
 test('a pack holds what its recipe says, and its creatures are of different elements', () => {
-    for (const id of PACKS_IN_PACK()) {
+    for (const id of PACKS_IN_PACK().filter((p) => !T.packs[p].holds.any)) {         // (the Lucky Pack: tests/luck.test.js)
         const { holds } = T.packs[id];
         const want = ['creature', 'equipment', 'blessing', 'material'].flatMap((kind) => Array(holds[kind] || 0).fill(kind));
         if (T.packs[id].price != null) assert.ok(holds.creature >= 3, 'a pack that is sold has to fill a squad');

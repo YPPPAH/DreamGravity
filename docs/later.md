@@ -76,3 +76,17 @@ growing with the bronze, silver and gold marks (`js/game/town.js`, `js/data/tuni
 - **No coins in offers.** Only cards, fish and materials. Coins would make it a way round the Market's fee.
 - **An offer's cards are gone from the sender's grid while it waits** (escrow, as Market listings). Taken back,
   declined or not answered in 7 days, they come back by the mailbox (the Market's owed path, `market_owed`).
+
+## Luck levels: what the first step leaves out (2026-12-24)
+
+The Luck level (`js/game/luck.js`, numbers in `js/data/tuning/luck.js`): Luck XP from every gamble, +0.01 a level on
+the good side of every chance (at most +1 at the casino), a Lucky Pack each level and a Pack of Packs each 10th.
+
+- **The Mountain's gambles:** smelting and cutting at the mine (branch `mountain`, not merged yet) should give
+  **+2 Luck XP** each, as a regrind does. When it merges: add them to `luckXpOf` in `js/game/luck.js` (and a row to
+  the Luck sheet, `js/ui/screens/luck.js`).
+- **Casino games without one plain chance to win** (slots, roulette, Twenty-One, high or low, the wheel) take no
+  luck: a flat point on a 1-in-37 or 1-in-13 bet would pay more than is bet. They still give Luck XP.
+- **Other chances left as they were:** expedition loot, fishing, shaking, the Forest's drops, a merchant's mystery
+  pack (it gives XP, its pack is drawn as before), the Epic Pack's bonus pack, the blacksmith's furnace.
+- **Luck shown on a pack's odds:** the wiki and the Shop show a pack's written odds, not the player's own shifted ones.

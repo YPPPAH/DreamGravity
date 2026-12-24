@@ -17,7 +17,7 @@ import { profileOf, cleanName } from '../game/profile.js';
 import { playerLevelInfo, playerLevel, isOpen, unlockLevel, unlockList } from '../game/player.js';
 import { createStore } from './store.js';
 import { createLobby, publicKey, seatTag } from './lobby.js';
-import { now, loadCache, keepStorage, claimTab, shiftClock, syncClock, clockSynced, randomSeed, TEST } from './platform.js';
+import { now, dateKey, loadCache, keepStorage, claimTab, shiftClock, syncClock, clockSynced, randomSeed, TEST } from './platform.js';
 import { seasonAt } from '../game/season.js';
 import { OUTPOST } from '../data/outpost.js';
 import { short, h, fill, icon, pix, num, duration, button, onHoldWithin } from './dom.js';
@@ -61,6 +61,8 @@ import { WORLDMAP } from '../data/worldmap.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName } from './screens/level.js';
+import { showLuck, luckUpText } from './screens/luck.js';
+import { luckLevelInfo, luckXp, luckPrize, luckOff } from '../game/luck.js';
 import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
 import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet } from '../game/sheet.js';
@@ -182,7 +184,7 @@ function start(save, backend) {
     const store = createStore(save, backend);
     // the money in the top bar: the coins (in the casino the chips held instead; the coins again at its cashier), a ">"
     // before them that opens every currency, and those the player ticked there (js/ui/purse.js)
-    const purse = createPurse({ act: (op) => ui.act(op), level: () => levelBtn });
+    const purse = createPurse({ act: (op) => ui.act(op), level: () => levelBtn, luck: () => luckBtn });
     // the boosts running, each with the time it has left (bottom right, over the world)
     const boostBox = h('div', { class: 'boosts', hidden: true, role: 'status', 'aria-label': 'Boosts running' });
     const net = h('span', { class: 'net', hidden: true }, 'offline');
@@ -190,6 +192,11 @@ function start(save, backend) {
     const levelN = h('span', { class: 'wallet-n' });
     const levelBar = h('span', { class: 'lvl-fill' });
     const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', onClick: () => showLevel(ui) }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
+    // the Luck level beside it (js/game/luck.js): a clover and the level over a thin green bar; a press opens its sheet
+    const luckN = h('span', { class: 'wallet-n' });
+    const luckBar = h('span', { class: 'lvl-fill' });
+    const luckBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl luckp', 'aria-label': 'Luck level', onClick: () => showLuck(ui, dateKey()) },
+        icon('luck', ''), luckN, h('span', { class: 'lvl-bar' }, luckBar));
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     // in the Deep: a button straight out of the Cave (to the Outpost, at the Cave's mouth), no walk back up
@@ -684,6 +691,11 @@ function start(save, backend) {
         levelN.textContent = `LV ${lv.level}`;
         levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
         levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
+        const lk = luckLevelInfo(luckXp(bar));
+        luckBtn.hidden = luckOff();
+        luckN.textContent = num(lk.level);
+        luckBar.style.width = `${Math.floor(lk.into * 100 / lk.need)}%`;
+        luckBtn.title = `Luck ${num(lk.level)}: ${num(lk.into)} of ${num(lk.need)} XP to ${num(lk.level + 1)}`;
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
@@ -1059,6 +1071,7 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
+            luckBtn,
             purse.main,
             ...purse.extras,
             gear, purse.box),
@@ -1070,6 +1083,22 @@ function start(save, backend) {
     let seen = look();
     // a new level is said once, with what it opened, however it came (a fight, the Farm, the server's count of the time away)
     let level = playerLevel(store.save);
+    // a Luck level reached: said once, with its prize (paid into the packs by the move: js/game/luck.js), the clover flashing
+    let luckWas = luckLevelInfo(luckXp(store.save)).level;
+    function luckLevelled() {
+        const now_ = luckLevelInfo(luckXp(store.save)).level;
+        if (now_ > luckWas && store.save.seed === luckSeed) {
+            const packs = {};
+            for (let l = luckWas + 1; l <= now_; l++) for (const [p, n] of Object.entries(luckPrize(l).packs)) packs[p] = (packs[p] || 0) + n;
+            ui.toast(luckUpText(now_, packs));
+            luckBtn.classList.remove('is-up');
+            void luckBtn.offsetWidth;
+            luckBtn.classList.add('is-up');
+        }
+        luckWas = now_;
+        luckSeed = store.save.seed;
+    }
+    let luckSeed = store.save.seed;           // (a game started over is another: its level is not "reached")
     function levelled() {
         const now_ = playerLevel(barSave());
         if (now_ > level) {
@@ -1166,6 +1195,7 @@ function start(save, backend) {
         tripsNote();
         dressed();
         levelled();
+        luckLevelled();
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);
         if (result?.earned?.length) ui.toast(`Earned: ${result.earned.map(clothName).join(', ')}. It is in your wardrobe.`);          // (js/game/rewards.js)
         if (result?.pets?.length) ui.toast(`A pet came to you: ${result.pets.map((id) => PETS[id].name).join(', ')}! It follows you, or call it at the pet shop.`);   // (js/game/pets.js)

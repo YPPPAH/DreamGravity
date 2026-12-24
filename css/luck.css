@@ -1,0 +1,29 @@
+/* The Luck level (js/ui/screens/luck.js): the clover plate beside LV in the top bar, its sheet, and the wiki's part */
+.luckp { gap: 4px; padding: 0 6px 3px; color: #b8f0a0; }
+.luckp .ico { height: 14px; }
+.luckp .lvl-fill { background: #4ac05a; }
+.luckp[hidden] { display: none; }
+.luckp.is-up { animation: luck-up .9s steps(6) 1; }
+@keyframes luck-up { 0%, 60% { background: #4ac05a; color: var(--line); } }
+@media (prefers-reduced-motion: reduce) { .luckp.is-up { animation: none; } }
+@media (max-width: 480px) { .top .luckp { padding: 0 4px 3px; } }
+
+.xp-bar--luck .xp-fill { background: #4ac05a; }
+.luck-line { margin: 10px 0 6px; }
+.luck-line .xpline-lv { color: #8fe07a; }
+.luck-line .xpline-lv .ico, .luck-sheet .head .ico { height: 14px; vertical-align: -1px; }
+/* the luck now: the big number, then everywhere and at the casino */
+.luck-pts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 4px 0 2px; padding: 8px 10px; background: var(--line); border: 2px solid #2f8a3a; }
+.luck-pts-n { font-family: var(--pixel); font-size: 26px; line-height: 1; color: #8fe07a; }
+.luck-pts-at { font-size: 13px; color: var(--soft); white-space: nowrap; }
+.luck-pts-at b { color: var(--plain); font-weight: 600; }
+.luck-table th { white-space: nowrap; }
+.luck-table tr.is-shut td { color: var(--soft); }
+/* the next five levels' prizes, side by side; every 10th framed in gold */
+.luck-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.luck-step { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; background: var(--panel); border: 2px solid var(--panel-hi); }
+.luck-step.is-big { border-color: var(--gold); }
+.luck-step-lv { font-family: var(--pixel); font-size: 13px; color: #8fe07a; white-space: nowrap; }
+.luck-step-packs { display: flex; gap: 2px; min-height: 26px; align-items: center; }
+.luck-step-packs .pack-img--small { width: 20px; height: 26px; image-rendering: pixelated; }
+.luck-step-pts { font-size: 12px; color: var(--soft); }

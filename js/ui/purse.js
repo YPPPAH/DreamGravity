@@ -10,12 +10,13 @@ export const PURSE = ['dust', 'chips', 'event', 'packs'];
 export const ticked = (save) => (typeof save.settings?.wallet === 'string' ? save.settings.wallet.split(',').filter((k) => PURSE.includes(k)) : []);
 
 /**
- * @param {{ act: (op: object) => any, level?: () => HTMLElement }} opts  (`level`: the top bar's level, under which XP got floats up)
+ * @param {{ act: (op: object) => any, level?: () => HTMLElement, luck?: () => HTMLElement }} opts  (`level`: the top bar's level, under which XP got
+ *   floats up; `luck`: its Luck level, under which Luck XP got does)
  * @returns {{ main: HTMLElement, extras: HTMLElement[], refresh: (v: object) => void }}
  *   refresh(v): v = { save, narrow, chipsShown, held (the casino holds the chips shown), money, event: { name } | null, flakes }
  */
-export function createPurse({ act, level = () => null }) {
-    const pic = { pxp: () => icon('pxp', 'XP'), coins: () => icon('coin', 'Coins'), chips: () => icon('chip', 'Chips'), dust: () => dustIcon(), event: () => icon('flake', ''), packs: () => icon('pack', 'Packs to open') };
+export function createPurse({ act, level = () => null, luck = () => null }) {
+    const pic = { pxp: () => icon('pxp', 'XP'), lxp: () => icon('luck', 'Luck XP'), coins: () => icon('coin', 'Coins'), chips: () => icon('chip', 'Chips'), dust: () => dustIcon(), event: () => icon('flake', ''), packs: () => icon('pack', 'Packs to open') };
     const n = h('span', { class: 'wallet-n' });
     const mainIcon = icon('coin', 'Coins');
     const arrow = h('span', { class: 'purse-arrow', 'aria-hidden': 'true' });
@@ -28,15 +29,16 @@ export function createPurse({ act, level = () => null }) {
     let last = null, had = null;
     // money got: a "+N" with its picture, fading under the currency in the bar (under the coins when it is not shown);
     // the player's XP got, under their level
-    const FLOAT = ['pxp', 'coins', 'dust', 'chips', 'event'];
+    const FLOAT = ['pxp', 'lxp', 'coins', 'dust', 'chips', 'event'];
     // More of the same money while its float still shows: added to it, the count growing, and it starts its
     // time over (so it goes only once nothing more has come for a while). Got and spent each have their own.
     function floatUp(k, n) {
         const v = last;
         if (!v) return;
-        const lv = k === 'pxp' ? level() : null;
+        const lv = k === 'pxp' ? level() : k === 'lxp' ? (luck()?.hidden ? null : luck()) : null;
+        if (k === 'lxp' && !lv) return;
         const at = lv || (k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : !extra[k]?.el.hidden ? extra[k].el : main);
-        const under = lv ? 'level' : at === main ? 'main' : k;       // (each place under the bar has its own rows)
+        const under = lv ? k : at === main ? 'main' : k;       // (each place under the bar has its own rows)
         const bar = main.parentElement;
         if (!bar || !at.isConnected) return;
         const box_ = at.getBoundingClientRect(), barBox = bar.getBoundingClientRect();
@@ -79,7 +81,7 @@ export function createPurse({ act, level = () => null }) {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true);
 
     /** The amounts of each currency now. */
-    const amounts = (v) => ({ pxp: v.save.player?.xp || 0, coins: v.save.coins, dust: v.save.dust || 0, chips: v.save.casino?.chips || 0, event: v.flakes, packs: Object.values(v.save.packs).reduce((a, b) => a + b, 0) });
+    const amounts = (v) => ({ pxp: v.save.player?.xp || 0, lxp: v.save.luck?.xp || 0, coins: v.save.coins, dust: v.save.dust || 0, chips: v.save.casino?.chips || 0, event: v.flakes, packs: Object.values(v.save.packs).reduce((a, b) => a + b, 0) });
     const NAMES = { coins: 'Coins', dust: 'Stardust', chips: 'Casino chips', packs: 'Packs to open' };
     // (drawn again only when what it shows changed: the bar refreshes often, and rows made anew under a press eat its click)
     let drawn = '';
@@ -108,7 +110,7 @@ export function createPurse({ act, level = () => null }) {
                 if (k === 'chips' && (v.chipsShown || v.held)) continue;          // (the casino shows its own)
                 if (k === 'event' && had.ev !== (v.event?.name || null)) continue;
                 const d = now_[k] - had[k];
-                if (d > 0 || (d < 0 && k !== 'pxp')) floatUp(k, d);         // (spent too: "-N" in red; XP is never spent)
+                if (d > 0 || (d < 0 && k !== 'pxp' && k !== 'lxp')) floatUp(k, d);         // (spent too: "-N" in red; XP is never spent)
             }
         }
         had = { ...now_, who: v.save.seed, ev: v.event?.name || null };

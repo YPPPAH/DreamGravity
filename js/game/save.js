@@ -290,6 +290,12 @@ export function validate(save) {
         if (Array.isArray(save.book)) save.book = [...new Set(save.book.filter((k) => typeof k === 'string' && k.length <= 40))];
         else delete save.book;
     }
+    // `luck`: the Luck level's XP and the highest level whose prize was given (js/game/luck.js); none: nothing yet
+    if (save.luck !== undefined) {
+        const l = save.luck;
+        if (isObj(l) && Number.isFinite(l.xp) && l.xp >= 0) save.luck = { xp: Math.floor(Math.min(l.xp, 1e12)), paid: Number.isInteger(l.paid) && l.paid >= 1 ? l.paid : 1 };
+        else delete save.luck;
+    }
     for (const key of ['packs', 'cards', 'serials', 'index', 'counters', 'progress', 'farm', 'daily', 'clock', 'settings']) {
         if (!isObj(save[key])) fail(`"${key}" is missing`);
     }

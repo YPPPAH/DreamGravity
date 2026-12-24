@@ -28,6 +28,7 @@ import { forest } from './tuning/forest.js';
 import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
 import { giant } from './tuning/giant.js';
+import { luck, luckyPack } from './tuning/luck.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -117,6 +118,8 @@ export const T = {
         materials_advanced: { name: 'Advanced Materials Pack', price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
         // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
         pack_of_packs: { name: 'Pack of Packs', price: null, contains: 'pack', holds: {}, odds: {} },
+        // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
+        lucky: luckyPack,
     },
     // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
     packUpPct: 1,
@@ -249,6 +252,7 @@ export const T = {
     forest,
     book,
     giant,
+    luck,
 
     // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
     // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
