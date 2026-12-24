@@ -8,6 +8,7 @@ import { T } from '../data/tuning.js';
 import { squadUnits, recipeState } from '../game/ops.js';
 import { returnsAt } from '../game/expeditions.js';
 import { adventDay, adventWaiting } from '../game/advent.js';
+import { bookDue } from '../game/book.js';
 import { num } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { shopScreen } from './screens/shop.js';
@@ -149,6 +150,7 @@ export function worldInfo(save, { verified = true } = {}) {
     const next = stageInfo(save.progress.cleared + 1);
     const back = backNow(save);
     const waiting = adventWaiting(save, dateKey()).length;
+    const claims = bookDue(save).length;          // (whole rows and family pages of the Index, not claimed yet: js/game/book.js)
     const buddy = buddyOf(save, awayUids(save));
     const soonest = save.expeditions.length ? Math.min(...save.expeditions.map(returnsAt)) : null;
     const info = {
@@ -166,7 +168,8 @@ export function worldInfo(save, { verified = true } = {}) {
         tent: { status: hasSquad(save) ? 'Choose your squad' : 'Your squad is empty' },
         deep: { status: 'Down to the Deep' },          // (its way down: the level padlock over it till the level opens it)
         // the Plaza
-        library: { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), swap: { status: 'Gifts and swaps' }, ranks: { status: 'Every leaderboard' },
+        // (a whole row or family page of the Index to claim: the alert mark over the Library, and over the lectern inside)
+        library: claims ? { status: 'A reward to claim in the Index', plate: { mark: 'alert' } } : { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), swap: { status: 'Gifts and swaps' }, ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
         ...townInfo(save),               // (the town's lot: the week's project)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
@@ -176,7 +179,7 @@ export function worldInfo(save, { verified = true } = {}) {
         // (by day: the moon padlock and the time it opens)
         nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: `Opens at night, at ${clockAt(nightTurn(now()))}`, plate: lockPlate('night', clockAt(nightTurn(now()))) },
         // the Library's inside
-        book: { status: found(save, CREATURES) },
+        book: claims ? { status: `${found(save, CREATURES)}. ${claims} to claim`, plate: { mark: 'alert' } } : { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
         matbook: { status: found(save, MATERIAL_IDS) },
         wiki: { status: 'What is worth knowing' },
@@ -246,8 +249,10 @@ export function alertsByScene(save, info = worldInfo(save)) {
     for (const [sid, scene] of Object.entries(SCENES)) {
         const top = topOf(sid);
         if (!top || !sceneOpen(save, sid) || !sceneOpen(save, top)) continue;
-        for (const id of Object.keys(scene.places)) {
+        for (const [id, p] of Object.entries(scene.places)) {
             if (info[id]?.plate?.mark !== 'alert') continue;
+            // (a door's mark tells of what waits in its room, the Library's of the Index: counted there, once)
+            if (p.to && SCENES[p.to] && sceneOpen(save, p.to) && Object.keys(SCENES[p.to].places).some((k) => info[k]?.plate?.mark === 'alert')) continue;
             const list = (out[top] ||= []);
             if (!list.includes(id)) list.push(id);
         }

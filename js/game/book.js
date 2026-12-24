@@ -1,10 +1,10 @@
 // The Library's creature Index pays, as the fish log does (owner's pick 2026-12-24, idea 14). Each tab (Normal,
 // Golden, Rainbow) has a row for each rarity: every creature of it found (on the Golden tab: found as a golden card)
 // gives that row's packs, once. A family's page (js/data/families.js) all found gives Stardust, once, and a crest on
-// the profile (js/game/sheet.js). js/game/ops.js applyOp looks after every move, so the server pays it, worked out
-// from the save each time; a row whole before there were such rewards is paid at the next move (the server's tick at
-// the start of every request is one). What was paid is kept in save.book: 'common', 'gold:rare', 'family:wings'
-// (none: nothing yet).
+// the profile (js/game/sheet.js). Nothing pays by itself: a whole row or page waits until it is claimed in the Index
+// (the owner's word 2026-12-24: claiming is manual, from the Library), by the move bookClaim (js/game/ops.js), so the
+// server pays it, worked out from the save. A row whole before there were such rewards just waits for its Claim. What
+// was paid is kept in save.book: 'common', 'gold:rare', 'family:wings' (none: nothing yet).
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { FAMILIES, MEMBERS } from '../data/families.js';
@@ -12,7 +12,7 @@ import { FAMILIES, MEMBERS } from '../data/families.js';
 /** The Index's tabs: '' (Normal) and each variation (T.mutations: gold, rainbow). */
 export const BOOK_TABS = ['', ...Object.keys(T.mutations)];
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
-// (the lists are worked out once: earnBook looks at them after every move)
+// (the lists are worked out once: bookDue looks at them every second, for the Library's alert mark)
 const KEPT = new Map();
 const kept = (key, make) => (KEPT.has(key) ? KEPT.get(key) : KEPT.set(key, make()).get(key));
 /** The creatures a tab shows: a golden or rainbow tab has no event creatures (they come from its shop and the Forge,
@@ -40,7 +40,7 @@ export const foundOn = (s, id, tab) => (tab ? s.index?.[id]?.[tab] : s.index?.[i
 const whole = (s, ids, tab) => ids.length > 0 && ids.every((id) => foundOn(s, id, tab) > 0);
 export const paidOf = (s) => (Array.isArray(s.book) ? s.book : []);
 
-/** Every reward the save has made whole and not been paid: [{ key, tab?, rarity?, family?, packs?, dust? }]. */
+/** Every reward the save has made whole and not been paid, waiting for its Claim: [{ key, tab?, rarity?, family?, packs?, dust? }]. */
 export function bookDue(s) {
     const paid = new Set(paidOf(s));
     const due = [];
@@ -58,27 +58,32 @@ export function bookDue(s) {
     return due;
 }
 
-/** Pays what is due (bookDue) into the save, and notes it paid. @returns what was paid, [] for nothing */
-export function earnBook(s) {
-    if (!s.index || typeof s.index !== 'object') return [];
-    const due = bookDue(s);
-    if (!due.length) return due;
-    for (const d of due) {
-        for (const [pack, n] of Object.entries(d.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
-        if (d.dust) s.dust = (s.dust || 0) + d.dust;
-    }
-    s.book = [...paidOf(s), ...due.map((d) => d.key)];
-    return due;
-}
-
-/** What a paid key gave, as bookDue says it (for the page's message). */
-export function paidInfo(key) {
-    if (key.startsWith('family:')) {
-        const family = key.slice(7);
-        return { key, family, dust: familyDust(family) };
-    }
-    const [tab, rarity] = key.includes(':') ? key.split(':') : ['', key];
-    return { key, tab, rarity, packs: { ...rowReward(tab, rarity)?.packs } };
+/**
+ * Pays one whole row or family page (the move bookClaim): `kind` 'row' with `id` its key ('common', 'gold:rare'),
+ * or 'family' with `id` the family ('wings'). Refused when there is no such row, when one of it is still missing,
+ * or when it was paid already. @returns what was paid, as bookDue says it
+ */
+export function claimBook(s, kind, id) {
+    const none = () => new Error('The Index has no such row.');
+    if (typeof id !== 'string') throw none();
+    let d, ids;
+    if (kind === 'family') {
+        if (!FAMILY_IDS.includes(id) || !(familyDust(id) > 0)) throw none();
+        d = { key: familyKey(id), family: id, dust: familyDust(id) };
+        ids = familyIds(id);
+    } else if (kind === 'row') {
+        const [tab, rarity] = id.includes(':') ? id.split(':') : ['', id];
+        // (the tab and the rarity looked up in the game's own lists first: an id is the player's to send)
+        if (!BOOK_TABS.includes(tab) || !tabRarities(tab).includes(rarity) || !rowReward(tab, rarity) || rowKey(tab, rarity) !== id) throw none();
+        d = { key: id, tab, rarity, packs: { ...rowReward(tab, rarity).packs } };
+        ids = rowIds(tab, rarity);
+    } else throw none();
+    if (paidOf(s).includes(d.key)) throw new Error('That was claimed already.');
+    if (!whole(s, ids, d.tab || '')) throw new Error(`Find every creature of the ${d.family ? 'family' : 'row'} first.`);
+    for (const [pack, n] of Object.entries(d.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+    if (d.dust) s.dust = (s.dust || 0) + d.dust;
+    s.book = [...paidOf(s), d.key];
+    return d;
 }
 
 /** Whether a family's page was paid (its crest on the profile). */

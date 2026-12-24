@@ -26,7 +26,7 @@ import { SOLD_PARTS, cleanName, isLook, mayWear, needs, needsSay, profileOf, rea
 import { HAT_NAMES, forSale, kindOf } from '../data/looks.js';
 import { chargeAt } from './stock.js';
 import { earnRewards } from './rewards.js';
-import { earnBook } from './book.js';
+import { claimBook } from './book.js';
 import { earnLuck, luckPts } from './luck.js';
 import { earnPets, following, isFed, mayPat, giftOf, foodState, mealsOf, bestMeal, addMeals } from './pets.js';
 import { PETS } from '../data/pets.js';
@@ -617,11 +617,10 @@ export function applyOp(save, op, ctx = {}) {
     if (!Number.isFinite(s.coins) || s.coins < 0) throw new Error('That move went wrong.');
     const earned = earnRewards(s);                  // (clothes earned by what the move did: js/game/rewards.js)
     const pets = earnPets(s);                       // (and the special pets: js/game/pets.js)
-    const book = earnBook(s);                       // (the Index's rows and family pages made whole: js/game/book.js)
     // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
     earnLuck(save, s, op, result, ctx);
     const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
-    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(book.length ? { book } : {}), ...(track.length ? { track } : {}) };
+    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(track.length ? { track } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 
@@ -2573,6 +2572,11 @@ function run(s, op, ctx) {
             }
             if (--s.items[op.item] <= 0) delete s.items[op.item];
             return out;
+        }
+        // a whole row (`kind` 'row', `id` 'common', 'gold:rare') or family page ('family', 'wings') of the Library's
+        // Index, claimed there: its packs or Stardust, once (js/game/book.js; it never pays by itself)
+        case 'bookClaim': {
+            return { book: claimBook(s, op.kind, op.id) };
         }
         // a place opened for the first time: its sparkle goes (js/ui/main.js)
         case 'seePlace': {
