@@ -56,6 +56,7 @@ import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
 import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen } from './scenes.js';
 import { PLACES, worldInfo, ringOf, unreadMail, backNow, alertsByScene } from './places.js';
+import { ranksPlace } from './screens/ranks.js';
 import { collectBack } from './screens/expeditions.js';
 import { WORLDMAP } from '../data/worldmap.js';
 import { createCave } from './cave.js';
@@ -891,6 +892,7 @@ function start(save, backend) {
             fill(placeBody);
         } else {
             firstVisit(name);
+            if (name === 'ranks') firstVisit(ranksPlace(ui.route));     // (a board seen in the Plaza's window is seen: its own place's note goes)
             current = fresh || place.screen(ui);
             if (was === name) keepFits(placeBody, current.el);
             fill(placeBody, current.el);
