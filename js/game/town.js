@@ -1,5 +1,5 @@
 // Town projects (its numbers: js/data/tuning/town.js). One order a week at the Plaza's lot, the same for everybody: a
-// project in turn (a bandstand, a clock tower, a flower garden...) and the materials it takes, a few rows of them.
+// project in turn (a town hall, a clock tower, a flower garden...) and the materials it takes, a few rows of them.
 // Everybody gives into the same counts (the server keeps them: town_gives), up to what each row asks. Each piece pays its
 // giver a little at once; the marks (bronze, silver, gold: a share of the whole order filled) pay everybody who gave at
 // least T.town.least points that week, by letter; the lot's picture grows a stage with each mark. A plaque names the

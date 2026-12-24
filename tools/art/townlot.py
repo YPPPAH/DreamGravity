@@ -24,7 +24,7 @@ from world import (GOLD, GOLD_D, GOLD_L, LEAF, LEAF_D, LEAF_DD, LEAF_L, LEAF_LL,
 import winter  # noqa: E402
 
 W, H = 72, 78                      # the canvas of every stage
-PROJECTS = ('bandstand', 'clocktower', 'garden')     # (as js/data/tuning/town.js projects)
+PROJECTS = ('townhall', 'clocktower', 'garden')     # (as js/data/tuning/town.js projects)
 STAGES = 4
 FOOT = 72                          # the plot's front edge, where things stand
 CX = 43                            # the middle of what is built (the board takes the left front corner)
@@ -302,6 +302,130 @@ def bandstand(stage):
     return [band_floor(), band_posts(True), band_roof(), pennant(CX + 1, 10, RED, 6), bunting(CX - 20, CX + 22, 40, 3)]
 
 
+# ------------------------------------------------------------------ the town hall: cream walls, a red roof, a bell cupola
+HX0, HX1 = CX - 19, CX + 20                          # its front wall
+WALL, WALL_D, WALL_DD = '#efe2c6', '#cdbc98', '#a8966e'
+GLASS, GLASS_L = '#34588a', '#7fa8d8'
+TILE, TILE_L, TILE_D = '#b8442e', '#d8664a', '#7a2a1e'
+
+
+def hall_base():
+    """Its plinth of grey stone the width of the hall, and three steps up to the door in front."""
+    im = Img(W, H)
+    paint(im, rect(HX0 - 2, 60, HX1 + 2, 66), STONE)
+    paint(im, rect(HX0 - 2, 60, HX1 + 2, 60), STONE_L)
+    for x in range(HX0 - 2, HX1 + 3):
+        if (x - HX0) % 6 == 0:
+            paint(im, rect(x, 61, x, 66), STONE_D)
+    paint(im, rect(HX1 - 1, 61, HX1 + 2, 66), STONE_D)
+    for k, (w, y) in enumerate(((7, 67), (9, 69), (11, 71))):         # the steps, wider as they come down
+        paint(im, rect(CX - w, y, CX + w + 1, y + 1), STONE_L if k % 2 == 0 else STONE)
+        paint(im, rect(CX - w, y + 1, CX + w + 1, y + 1), STONE_D)
+    return outline(im)
+
+
+def hall_window(im, x, y, h=6):
+    """A tall window: blue panes in a cream frame, a sill under it, the glass lit at its top left."""
+    paint(im, rect(x - 1, y - 1, x + 4, y + h), WALL_DD)
+    paint(im, rect(x, y, x + 3, y + h - 1), GLASS)
+    paint(im, rect(x, y, x, y + 1) | {(x + 1, y)}, GLASS_L)
+    paint(im, rect(x + 2, y, x + 2, y + h - 1) | rect(x, y + h // 2, x + 3, y + h // 2), WALL)     # the glazing bars
+    paint(im, rect(x - 2, y + h, x + 5, y + h), '#ffffff')
+
+
+def hall_walls(top=28, done=True):
+    """The front wall from the plinth up to `top`: cream plaster in courses, stone corners, its right side in
+    shadow; done: two rows of windows and the double door under a fanlight."""
+    im = Img(W, H)
+    paint(im, rect(HX0, top, HX1, 59), WALL)
+    for y in range(top, 60):
+        if (y - top) % 5 == 4:
+            paint(im, rect(HX0, y, HX1, y), WALL_D)
+    for x in (HX0, HX1 - 2):                                       # the corner stones
+        for y in range(top, 60):
+            paint(im, rect(x, y, x + 2, y), STONE_L if (y - top) % 4 < 2 else STONE)
+    paint(im, rect(HX1 - 4, top, HX1, 59), blend(col(WALL), col('#454053'), .22))
+    paint(im, rect(HX0, 44, HX1, 45), WALL_D)                      # the band between the two floors
+    paint(im, rect(HX0, 44, HX1, 44), '#ffffff')
+    if not done:
+        return outline(im)
+    for x in (HX0 + 5, HX0 + 11, HX1 - 14, HX1 - 8):               # upstairs
+        hall_window(im, x, top + 6 if top < 36 else 36)
+    for x in (HX0 + 5, HX1 - 8):                                   # downstairs, beside the door
+        hall_window(im, x, 49, 7)
+    door = rect(CX - 4, 51, CX + 5, 59) | (ell(CX + .5, 51.5, 5, 3.5) & rect(CX - 4, 47, CX + 5, 51))
+    paint(im, door, WALL_DD)
+    inner = rect(CX - 3, 52, CX + 4, 59)
+    paint(im, inner, WOOD)
+    paint(im, rect(CX, 52, CX + 1, 59), WOOD_DD)                   # the two leaves
+    paint(im, rect(CX - 3, 52, CX - 3, 59), WOOD_L)
+    paint(im, {(CX - 1, 56), (CX + 2, 56)}, GOLD_L)                # their handles
+    paint(im, ell(CX + .5, 51, 3.5, 2) & rect(CX - 3, 48, CX + 4, 51), GLASS)     # the fanlight
+    im.put(CX - 1, 50, GLASS_L)
+    return outline(im)
+
+
+def hall_roof(top=28):
+    """A roof of red tiles over the hall, low and wide, and the pediment over the door with a round window in it."""
+    im = Img(W, H)
+    roof = poly([(HX0 - 3, top + .5), (HX0 + 6, top - 10.5), (HX1 - 6, top - 10.5), (HX1 + 3, top + .5)])
+    for x, y in roof:
+        c = TILE if (y - top) % 3 else TILE_D
+        if c == TILE and (x + (y // 3) * 2) % 4 == 0:
+            c = TILE_L
+        if x > HX1 - 6 + (y - (top - 10)) * .8:
+            c = TILE_D
+        im.put(x, y, c)
+    paint(im, rect(HX0 - 3, top, HX1 + 3, top + 1), WALL_D)       # the eaves
+    paint(im, rect(HX0 - 3, top, HX1 + 3, top), '#ffffff')
+    ped = poly([(CX + .5, top - 9.5), (CX + 12.5, top + .5), (CX - 11.5, top + .5)])     # the pediment
+    paint(im, ped, WALL)
+    paint(im, edge(ped, 0, -1), '#ffffff')
+    paint(im, ell(CX + .5, top - 3, 2.6), WALL_DD)
+    paint(im, ell(CX + .5, top - 3, 1.8), GLASS)
+    im.put(CX, top - 4, GLASS_L)
+    return outline(im)
+
+
+def hall_cupola(top=18):
+    """The little bell tower on the ridge: white posts round a gold bell under a dome, a pole for the flag."""
+    im = Img(W, H)
+    paint(im, rect(CX - 4, top - 1, CX + 5, top), WALL_D)         # its base on the ridge
+    paint(im, rect(CX - 3, top - 7, CX + 4, top - 2), '#2a2438')
+    paint(im, rect(CX - 3, top - 7, CX - 3, top - 2) | rect(CX + 4, top - 7, CX + 4, top - 2) | rect(CX, top - 7, CX + 1, top - 2), '#ffffff')
+    paint(im, ell(CX + .5, top - 3.5, 1.4, 1.2), GOLD)
+    dome = ell(CX + .5, top - 8, 5, 3) & rect(CX - 5, top - 11, CX + 6, top - 8)
+    paint(im, dome, TILE)
+    paint(im, {(x, y) for x, y in dome if x > CX + 2}, TILE_D)
+    paint(im, rect(CX - 5, top - 8, CX + 6, top - 8), WALL_D)
+    return outline(im)
+
+
+def hall_rafters(top=28):
+    """The roof's frame before its tiles: a beam along the eaves and the ridge, the hips, and rafters between."""
+    im = Img(W, H)
+    def line(x0, y0, x1, y1, c=WOOD):
+        n = max(abs(x1 - x0), abs(y1 - y0))
+        for i in range(n + 1):
+            im.put(round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n), c)
+    paint(im, rect(HX0 - 3, top, HX1 + 3, top + 1), WOOD)
+    paint(im, rect(HX0 - 3, top, HX1 + 3, top), WOOD_L)
+    paint(im, rect(HX0 + 6, top - 10, HX1 - 6, top - 9), WOOD_D)
+    line(HX0 - 3, top, HX0 + 6, top - 10)
+    line(HX1 + 3, top, HX1 - 6, top - 10)
+    for x in range(HX0 + 4, HX1 - 3, 5):
+        paint(im, rect(x, top - 9, x, top - 1), WOOD)
+    return outline(im)
+
+
+def townhall(stage):
+    if stage == 1:
+        return [hall_base(), stones(24, 75, 3), planks(55, 75, 3, 10), crate(14, 76)]
+    if stage == 2:
+        return [hall_base(), hall_walls(28, False), hall_rafters(), scaffold(HX1 - 10, HX1 + 2, 26, 60, 2, ladder=True), sacks(58, 76)]
+    return [hall_base(), hall_walls(), hall_roof(), hall_cupola(), pennant(CX + 1, 2, RED, 6)]
+
+
 # ------------------------------------------------------------------ the clock tower: stone, a clock face, a slate spire
 TX0, TX1 = CX - 11, CX + 11                          # its shaft
 
@@ -544,7 +668,7 @@ def garden(stage):
     return [arch(True), garden_beds(), flowers(), birdbath(), bunting(CX - 8, CX + 10, 30, 2)]
 
 
-BUILDS = {'bandstand': bandstand, 'clocktower': clocktower, 'garden': garden}
+BUILDS = {'townhall': townhall, 'clocktower': clocktower, 'garden': garden}
 
 
 # ------------------------------------------------------------------ the pictures

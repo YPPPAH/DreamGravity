@@ -31,7 +31,7 @@ export const town = {
     // Later, once the Mountains are merged (branch mountain): rows of what the smelter makes, such as ['brick'],
     // ['glass'] or ['iron_ingot', 'copper_ingot'] (their rarity sizes the row like any other).
     projects: [
-        { id: 'bandstand', name: 'Bandstand', rows: [['bark', 'sapling'], ['plant_fiber', 'grass_tuft'], ['resin', 'pine_cone', 'acorn'], ['silk', 'bird_egg']] },
+        { id: 'townhall', name: 'Town hall', rows: [['bark', 'sapling'], ['plant_fiber', 'grass_tuft'], ['resin', 'pine_cone', 'acorn'], ['silk', 'bird_egg']] },
         { id: 'clocktower', name: 'Clock tower', rows: [['river_mud', 'reed'], ['snail_shell', 'seaweed'], ['sea_glass', 'fish_bone'], ['ammonite', 'coral']] },
         { id: 'garden', name: 'Flower garden', rows: [['thistle', 'grass_tuft'], ['sapling', 'plant_fiber'], ['dye_flowers', 'vine', 'cotton'], ['rare_petals', 'nectar', 'moonleaf']] },
     ],
