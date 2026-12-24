@@ -1,7 +1,10 @@
-// The post box's offers, as a player has them (server/play.js swapLook): asked of the server a little after the game
-// opens, every few minutes while it is open, and when the mailbox or the post box opens. An offer that came is a letter
-// in the mailbox (js/ui/screens/mail.js): two rows of cards, what comes and what goes, with Accept and Decline. Only
-// players with a confirmed email have a post box (the server tells a guest nothing).
+// The post box's offers, as a player has them (server/play.js swapLook). A live trade (js/ui/livetrade.js) is made of
+// one such offer, made and taken at once; the post box in the Plaza that made them by hand is gone, and those still
+// waiting from it (or of a trade whose other page left before taking it) are in the mailbox (js/ui/screens/mail.js):
+// one that came is a letter with two rows of cards, what comes and what goes, Accept and Decline; one the player sent
+// a row with Take back. (Not answered in T.swap.days, an offer goes back to its sender by itself.) Asked of the server
+// a little after the game opens, when the mailbox opens, and after a trade: offers come only from trades now, so
+// nothing asks again by itself. Only players with a confirmed email have them (the server tells a guest nothing).
 import { CARDS } from '../data/cards.js';
 import { uidOf } from '../game/cards.js';
 import { swapEmpty } from '../game/trade.js';
@@ -9,9 +12,8 @@ import { h, button, icon, num } from './dom.js';
 import { cardEl } from './card.js';
 import { TEST } from './platform.js';
 
-const LOOK_MS = 5 * 60000;
 const FIRST_MS = TEST ? 900 : 7000;          // (the game's own first requests go before it)
-const AGAIN_MS = 20000;                      // the mailbox or the post box opened again this soon does not ask again
+const AGAIN_MS = 20000;                      // the mailbox opened again this soon does not ask again
 
 // the offers this device has told of (a notice under the bell, once) and those seen in the mailbox: their ids
 const KEY = 'dreamgravity.swaps';
@@ -27,20 +29,20 @@ export const sampleCard = (id) => ({ id, n: 0, q: {}, xp: 0, at: 0 });
  *   the offers are not as they were; onRead: those that came were seen in the mailbox
  */
 export function createSwaps({ ui, store, pic, onNote, onGone, onChange, onRead }) {
-    let data = { in: [], out: [], today: 0, friends: null, theirs: null };
+    let data = { in: [], out: [], today: 0 };
     let was = '';
-    let at = -Infinity, timer = 0, stopped = false;
+    let at = -Infinity, timer = 0, stopped = false;        // (timer: the first look only)
     const can = () => !!ui.cloud?.user()?.verified;
 
     function take(res) {
         if (!res) return;
         at = performance.now();
-        data = { in: res.in || [], out: res.out || [], today: res.today || 0, friends: res.friends || data.friends, theirs: res.theirs || data.theirs };
+        data = { in: res.in || [], out: res.out || [], today: res.today || 0 };
         const k = kept();
         const waiting = new Set(data.in.map((o) => o.id));
         for (const o of data.in) if (!k.told.has(o.id)) {
             k.told.add(o.id);
-            onNote({ key: `swap:${o.id}`, pic, frames: 4, title: o.kind === 'gift' ? `A gift from ${o.from}` : `${o.from} offers a swap`, lasting: true,
+            onNote({ key: `swap:${o.id}`, pic, frames: 4, title: o.kind === 'gift' ? `A gift from ${o.from}` : `${o.from} offers a trade`, lasting: true,
                 text: 'In the mailbox, in the Outpost', until: o.ends, go: 'outpost' });
         }
         for (const id of k.told) if (!waiting.has(id)) onGone(`swap:${id}`);       // (taken, declined, taken back, its time up)
@@ -48,32 +50,27 @@ export function createSwaps({ ui, store, pic, onNote, onGone, onChange, onRead }
         const is = JSON.stringify([data.in, data.out, data.today]);
         if (is !== was) { was = is; onChange(); }
     }
-    /** Asks the server; `more`: { friends: true } for who can be sent to, { to } for what of a friend's could be asked for. */
-    async function look(more = {}) {
+    /** Asks the server. */
+    async function look() {
         clearTimeout(timer);
-        if (stopped) return;
-        if (!document.hidden && can()) {
-            at = performance.now();
-            try {
-                const [r] = await store.look([{ type: 'swapLook', ...more }]);
-                if (r?.result) take(r.result);
-            } catch { /* asked again in a while */ }
-        }
-        if (!stopped) { clearTimeout(timer); timer = setTimeout(look, LOOK_MS); }
+        if (stopped || !can()) return;
+        at = performance.now();
+        try {
+            const [r] = await store.look([{ type: 'swapLook' }]);
+            if (r?.result) take(r.result);
+        } catch { /* asked again when the mailbox opens */ }
     }
     timer = setTimeout(look, FIRST_MS);
-    /** A move of the post box, sent; then looked again. @returns its result, or null (told as a toast) */
+    /** A move of an offer (accepted, declined, taken back), sent; then looked again. @returns its result, or null (told as a toast) */
     async function move(op) {
         const r = await ui.ask(op);
-        if (r) await look(op.type === 'swapOffer' ? { friends: true } : {});
+        if (r) await look();
         return r;
     }
     return {
         get list() { return data.in; },
         get out() { return data.out; },
         get today() { return data.today; },
-        get friends() { return data.friends; },
-        get theirs() { return data.theirs; },
         get can() { return can(); },
         /** How many offers came that were not seen in the mailbox yet. */
         get fresh() { const { seen } = kept(); return data.in.filter((o) => !seen.has(o.id)).length; },
@@ -87,9 +84,16 @@ export function createSwaps({ ui, store, pic, onNote, onGone, onChange, onRead }
             keep(k);
             onRead();
         },
-        /** The mailbox or the post box opened: asks again, unless it just did. */
-        opened(more = {}) { if (performance.now() - at > AGAIN_MS || Object.keys(more).length) look(more); },
+        /** The mailbox opened: asks again, unless it just did. */
+        opened() { if (performance.now() - at > AGAIN_MS) look(); },
         look,
+        /** An offer being taken in a live trade (js/ui/livetrade.js): no notice of it under the bell, nor a New mark. */
+        hush(id) {
+            const k = kept();
+            k.told.add(id);
+            k.seen.add(id);
+            keep(k);
+        },
         async accept(o) {
             const r = await move({ type: 'swapAccept', id: o.id });
             if (r) ui.toast(r.heart ? 'Accepted. +1 heart' : 'Accepted.');
@@ -104,26 +108,31 @@ export function createSwaps({ ui, store, pic, onNote, onGone, onChange, onRead }
             if (r) ui.toast('Taken back.');
             return r;
         },
-        send: (to, give, ask) => move({ type: 'swapOffer', to, give, ask }),
         stop() { stopped = true; clearTimeout(timer); },
     };
 }
 
 /** One side of an offer as a row of small cards ({ cards: [card], stacks: { id: n } }: a fish or material once, its
- *  count on it). `tap(what)`: each card pressed ({ uid } or { id } of a stack); `extra(what)`: drawn under a card. */
-export function sideRow(side, { tap = null, extra = null, empty = null } = {}) {
+ *  count on it). `tap(what)`: each card pressed ({ uid } or { id } of a stack); `extra(what)`: drawn under a card;
+ *  `look`: the cards are another player's, their details shown on a right click or a long press (js/ui/cardmenu.js). */
+export function sideRow(side, { tap = null, extra = null, empty = null, look = false } = {}) {
     const cards = (side?.cards || []).filter((c) => c && CARDS[c.id]);
     const stacks = Object.entries(side?.stacks || {}).filter(([id, n]) => CARDS[id] && n > 0);
     if (!cards.length && !stacks.length) return h('div', { class: 'sw-cards is-empty' }, empty);
+    const face = (card, what) => {
+        const el = cardEl(card, { size: 'tile', onClick: tap ? () => tap(what) : null });
+        if (look) { el.look = { card, links: null }; el.classList.add('has-look'); }
+        return el;
+    };
     const one = (card, what, n = 0) => h('div', { class: 'sw-card' },
-        cardEl(card, { size: 'tile', onClick: tap ? () => tap(what) : null }),
+        face(card, what),
         n > 1 ? h('span', { class: 'mk-stack sw-n', title: `${num(n)} of them` }, `x${num(n)}`) : null,
         extra ? extra(what) : null);
     return h('div', { class: 'sw-cards' }, ...cards.map((c) => one(c, { uid: uidOf(c) })), ...stacks.map(([id, n]) => one(sampleCard(id), { id }, n)));
 }
 
-/** An offer that came, as a letter of the mailbox (and of the post box): who sends it, what comes (and, for a swap,
- *  what it asks of the player), Accept and Decline. */
+/** An offer that came, as a letter of the mailbox: who sends it, what comes (and, for a swap, what it asks of the
+ *  player), Accept and Decline. */
 export function swapLetter(ui, o, { isNew = false } = {}) {
     const gift = o.kind === 'gift' || swapEmpty(o.ask);
     let busy = false;
@@ -133,7 +142,7 @@ export function swapLetter(ui, o, { isNew = false } = {}) {
         for (const b of e.currentTarget.closest('.sw-letter').querySelectorAll('button')) b.disabled = true;
         await f(o);
         busy = false;
-        if (['mail', 'swap'].includes(ui.route[0])) ui.refresh();
+        if (ui.route[0] === 'mail') ui.refresh();
     };
     return h('div', { class: `panel mail-letter sw-letter ${isNew ? 'is-new' : ''}`.trim(), data: { kind: 'swapOffer', offer: o.id } },
         h('div', { class: 'sw-body' },
@@ -145,4 +154,19 @@ export function swapLetter(ui, o, { isNew = false } = {}) {
             h('div', { class: 'sw-acts' },
                 button('Accept', (e) => act(e, (x) => ui.swaps.accept(x)), { cls: 'btn--go' }),
                 button('Decline', (e) => act(e, (x) => ui.swaps.decline(x))))));
+}
+
+/** An offer this player sent that is still waiting (from the post box, or a trade left before it was taken), as a row
+ *  of the mailbox: to whom, what goes (and what it asks), Take back. */
+export function swapWaiting(ui, o) {
+    const gift = o.kind === 'gift' || swapEmpty(o.ask);
+    return h('div', { class: 'panel mail-letter sw-mine', data: { kind: 'swapOut', offer: o.id } },
+        h('div', { class: 'sw-body' },
+            h('p', { class: 'sw-from' }, gift ? icon('heart', '') : null, h('span', { class: 'sw-kind' }, 'To'), h('b', null, o.to)),
+            h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You give'), sideRow(o.give)),
+            gift ? null : h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, `${o.to} gives`), sideRow(o.ask))),
+        h('div', { class: 'mail-side' },
+            h('div', { class: 'mail-top' }, h('span', { class: 'mail-when' }, new Date(o.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))),
+            o.state === 'accepted' ? h('p', { class: 'sw-hint' }, 'Being taken')
+                : button('Take back', async (e) => { e.currentTarget.disabled = true; await ui.swaps.cancel(o); if (ui.route[0] === 'mail') ui.refresh(); })));
 }

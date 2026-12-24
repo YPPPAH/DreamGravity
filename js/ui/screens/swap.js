@@ -1,163 +1,142 @@
-// The post box in the Plaza (js/game/trade.js swap*): gifts and swaps with a friend. Pick a friend, lay down cards,
-// fish and materials (tap them below), and, if you like, ask for some of theirs (their tab). An offer that asks
-// nothing is a gift. It goes to the friend's mailbox (js/ui/swaps.js swapLetter); offers that came wait on top here
-// too, and the player's own still waiting at the bottom, to take back. The first gift of a day between two players
-// gives both a heart.
+// The trade window (js/ui/livetrade.js runs the trade, js/game/livetrade.js its rules): this player's offer and the
+// other's side by side, Ready and Trade under them, and this player's cards to lay down below (tap one; a fish or
+// material comes one more each tap, with - + All under it once laid down; tap a laid-down card to take it back). What
+// the other lays down comes over the lobby's channel as they do it. Any change un-readies both; once both are ready,
+// both press Trade. Shutting the window ends the trade for both.
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf } from '../../game/cards.js';
-import { swapShelf, heartsOf } from '../../game/trade.js';
+import { swapShelf } from '../../game/trade.js';
+import { isReady, pressed, bothReady, canChange, senderOf, sideEmpty } from '../../game/livetrade.js';
 import { teamUids } from '../../game/ops.js';
-import { isOpen, unlockLevel } from '../../game/player.js';
 import { h, button, icon, num } from '../dom.js';
 import { cardEl } from '../card.js';
-import { swapLetter, sideRow, sampleCard } from '../swaps.js';
+import { sideRow, sampleCard } from '../swaps.js';
 
-const AGAIN_MS = 20000;
-const blank = () => ({ cards: [], stacks: {} });
-// (kept while the page is open: what is laid down stays when the window is shut and opened again)
-const pick = { to: null, give: blank(), ask: blank(), tab: 'mine', q: '' };
-let asked = { at: -Infinity, to: null };
-let busy = false;
-
-/** The friend picked, as the server last named them (null: none, or gone from the list). */
-const friendOf = (ui) => (ui.swaps.friends || []).find((f) => f.to === pick.to) || null;
+let q = '';                                  // (the search, kept while the page is open)
 
 export function swapScreen(ui) {
-    const s = ui.store.save;
-    const plain = (text) => ({ el: h('section', { class: 'screen swap' }, h('p', { class: 'plain sw-note' }, text)) });
-    if (!isOpen(s, 'swap')) return plain(`Opens at level ${unlockLevel('swap')}.`);
-    if (!ui.swaps?.can) return plain('Add an email in Settings to send gifts and swaps.');
-    if (performance.now() - asked.at > AGAIN_MS || asked.to !== pick.to) {
-        asked = { at: performance.now(), to: pick.to };
-        ui.swaps.look({ friends: true, ...(pick.to ? { to: pick.to } : {}) }).then(() => { if (ui.route[0] === 'swap') ui.refresh(); });
-    }
-    const friends = ui.swaps.friends;
-    const friend = friendOf(ui);
-    if (pick.to && friends && !friend) { pick.to = null; pick.ask = blank(); }
-    // what may go of the player's, and of the friend's (as the server last said), less what is laid down already
-    const mine = swapShelf(s, new Set(teamUids(s)));
-    const theirs = friend && ui.swaps.theirs?.to === friend.to ? ui.swaps.theirs : null;
-    const held = { mine, theirs: theirs || { cards: [], stacks: {} } };
-    // (what was laid down and is no longer there: left out)
-    const keepTo = (side, shelf) => {
-        const uids = new Set(shelf.cards.map(uidOf));
-        side.cards = side.cards.filter((u) => uids.has(u));
-        for (const [id, n] of Object.entries(side.stacks)) { const most = shelf.stacks[id] || 0; if (most <= 0) delete side.stacks[id]; else side.stacks[id] = Math.min(n, most, T.swap.stackMost); }
-    };
-    keepTo(pick.give, mine);
-    if (theirs) keepTo(pick.ask, theirs);
-    if (pick.tab === 'theirs' && !friend) pick.tab = 'mine';
-    const shown = (side, shelf) => ({ cards: side.cards.map((u) => shelf.cards.find((c) => uidOf(c) === u)).filter(Boolean), stacks: side.stacks });
-    const sideOf = (tab) => (tab === 'mine' ? pick.give : pick.ask);
-    const shelfOf = (tab) => (tab === 'mine' ? held.mine : held.theirs);
+    const trade = ui.trade;
+    const root = h('section', { class: 'screen swap trade' });
+    const top = h('div', { class: 'tr-top' });
+    const grid = h('div', { class: 'sw-pick' });
+    const search = h('input', { type: 'search', class: 'sw-search', value: q, placeholder: 'Search', 'aria-label': 'Search your cards', autocomplete: 'off', spellcheck: 'false' });
+    search.addEventListener('input', () => { q = search.value; drawGrid(); });
+    const bar = h('div', { class: 'sw-bar' }, h('span', { class: 'sw-side-k' }, 'Your cards'), search);
 
-    // ---- laying down and taking back
-    const add = (tab, what) => {
-        const side = sideOf(tab);
+    // ---- what this player lays down: as the trade has it, whole from the save
+    const st = () => trade?.state;
+    const shelf = () => swapShelf(ui.store.save, new Set(teamUids(ui.store.save)));
+    const laid = () => ({ cards: (st()?.mine.cards || []).map(uidOf), stacks: { ...(st()?.mine.stacks || {}) } });
+    const put = (side) => trade.offer(side.cards.map((u) => ui.store.save.cards[u]).filter(Boolean), side.stacks);
+    const add = (what) => {
+        if (!canChange(st())) return;
+        const side = laid(), most = shelf();
         if (what.uid) {
             if (side.cards.includes(what.uid)) return;
             if (side.cards.length >= T.swap.cards) { ui.toast(`${T.swap.cards} cards at most.`); return; }
             side.cards.push(what.uid);
         } else {
             if (!side.stacks[what.id] && Object.keys(side.stacks).length >= T.swap.stacks) { ui.toast(`${T.swap.stacks} kinds at most.`); return; }
-            side.stacks[what.id] = Math.min((side.stacks[what.id] || 0) + 1, shelfOf(tab).stacks[what.id] || 0, T.swap.stackMost);
+            side.stacks[what.id] = Math.min((side.stacks[what.id] || 0) + 1, most.stacks[what.id] || 0, T.swap.stackMost);
         }
-        ui.refresh();
+        put(side);
     };
-    const take = (tab, what) => {
-        const side = sideOf(tab);
+    const takeBack = (what) => {
+        if (!canChange(st())) return;
+        const side = laid();
         if (what.uid) side.cards = side.cards.filter((u) => u !== what.uid);
         else delete side.stacks[what.id];
-        ui.refresh();
+        put(side);
     };
-    const setN = (tab, id, n) => {
-        const side = sideOf(tab);
-        const most = Math.min(shelfOf(tab).stacks[id] || 0, T.swap.stackMost);
+    const setN = (id, n) => {
+        if (!canChange(st())) return;
+        const side = laid();
+        const most = Math.min(shelf().stacks[id] || 0, T.swap.stackMost);
         if (n <= 0) delete side.stacks[id]; else side.stacks[id] = Math.min(n, most);
-        ui.refresh();
+        put(side);
     };
     // (a fish or material laid down: one less, one more, all)
-    const steps = (tab) => (what) => (what.id ? h('div', { class: 'sw-steps' },
-        button('-', () => setN(tab, what.id, (sideOf(tab).stacks[what.id] || 0) - 1), { cls: 'sw-step', title: 'One less' }),
-        button('+', () => setN(tab, what.id, (sideOf(tab).stacks[what.id] || 0) + 1), { cls: 'sw-step', title: 'One more' }),
-        button('All', () => setN(tab, what.id, Infinity), { cls: 'sw-step' })) : null);
+    const steps = (what) => (what.id && canChange(st()) ? h('div', { class: 'sw-steps' },
+        button('-', () => setN(what.id, (laid().stacks[what.id] || 0) - 1), { cls: 'sw-step', title: 'One less' }),
+        button('+', () => setN(what.id, (laid().stacks[what.id] || 0) + 1), { cls: 'sw-step', title: 'One more' }),
+        button('All', () => setN(what.id, Infinity), { cls: 'sw-step' })) : null);
 
-    // ---- the friends
-    const who = friends === null ? h('p', { class: 'plain sw-note' }, 'Loading...')
-        : !friends.length ? h('p', { class: 'plain sw-note' }, 'No friend at your level has played lately.')
-            : h('div', { class: 'seg sw-friends', role: 'group', 'aria-label': 'Send to' }, friends.map((f) => h('button', { type: 'button', class: `seg-b ${f.to === pick.to ? 'is-on' : ''}`, 'aria-pressed': String(f.to === pick.to),
-                onClick: () => { if (pick.to !== f.to) { pick.to = f.to; pick.ask = blank(); pick.tab = 'mine'; ui.refresh(); } } }, f.name, h('small', { class: 'sw-lv' }, ` LV ${num(f.lv)}`))));
+    /** What was laid down and can no longer go (sold, locked, put in a team meanwhile): taken off. @returns whether it was */
+    function trim() {
+        if (!canChange(st())) return false;
+        const side = laid(), most = shelf();
+        const uids = new Set(most.cards.map(uidOf));
+        const cards = side.cards.filter((u) => uids.has(u));
+        const stacks = Object.fromEntries(Object.entries(side.stacks).map(([id, n]) => [id, Math.min(n, most.stacks[id] || 0)]).filter(([, n]) => n > 0));
+        if (cards.length === side.cards.length && JSON.stringify(stacks) === JSON.stringify(side.stacks)) return false;
+        put({ cards, stacks });
+        return true;
+    }
 
-    // ---- the offer: what goes, what comes, Send
-    const giving = shown(pick.give, held.mine), asking = shown(pick.ask, held.theirs);
-    const gift = !asking.cards.length && !Object.keys(asking.stacks).length;
-    const ready = !!friend && (giving.cards.length || Object.keys(giving.stacks).length);
-    const full = ui.swaps.today >= T.swap.perDay;
-    const send = async () => {
-        if (busy || !ready) return;
-        busy = true;
-        const r = await ui.swaps.send(friend.to, { cards: [...pick.give.cards], stacks: { ...pick.give.stacks } }, { cards: [...pick.ask.cards], stacks: { ...pick.ask.stacks } });
-        busy = false;
-        if (r) {
-            pick.give = blank();
-            pick.ask = blank();
-            pick.tab = 'mine';
-            ui.toast(r.gift ? `Gift sent to ${friend.name}.` : `Offer sent to ${friend.name}.`);
-        }
-        if (ui.route[0] === 'swap') ui.refresh();
-    };
-    const offer = h('div', { class: 'panel sw-offer' },
-        h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You give'),
-            sideRow(giving, { tap: (w) => take('mine', w), extra: steps('mine'), empty: h('span', { class: 'sw-hint' }, 'Tap your cards below') })),
-        h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, friend ? `${friend.name} gives` : 'You get'),
-            sideRow(asking, { tap: (w) => take('theirs', w), extra: steps('theirs'), empty: h('span', { class: 'sw-hint' }, icon('heart', ''), ' Nothing: a gift') })),
-        h('div', { class: 'row sw-send' },
-            h('span', { class: 'sw-today' }, `${num(ui.swaps.today)}/${num(T.swap.perDay)} today`),
-            button(gift ? 'Send gift' : 'Send offer', send, { cls: 'btn--go', disabled: !ready || full || busy })));
+    // ---- the two offers, Ready and Trade
+    function drawTop() {
+        const s = st();
+        const name = trade.name;
+        const tag = (who) => (pressed(s, who) ? h('span', { class: 'tr-tag is-go' }, 'Trade') : isReady(s, who) ? h('span', { class: 'tr-tag' }, 'Ready') : null);
+        const side = (who, kids) => h('div', { class: `panel tr-side ${isReady(s, who) ? 'is-ready' : ''}`.trim(), data: { side: who } },
+            h('p', { class: 'tr-who' }, h('b', null, who === 'me' ? 'You' : name), tag(who)), kids);
+        const mine = { cards: s.mine.cards.map((c) => ui.store.save.cards[uidOf(c)] || c), stacks: s.mine.stacks };
+        const both = bothReady(s);
+        const state = s.phase === 'swap' ? 'Trading...' : pressed(s, 'me') ? `Waiting for ${name}`
+            : both ? 'Both ready' : isReady(s, 'me') ? `Waiting for ${name}` : isReady(s, 'them') ? `${name} is ready` : '';
+        const empty = sideEmpty(s.mine) && sideEmpty(s.theirs);
+        top.replaceChildren(
+            h('div', { class: 'tr-sides' },
+                side('me', sideRow(mine, { tap: canChange(s) ? takeBack : null, extra: steps, empty: h('span', { class: 'sw-hint' }, 'Tap your cards below') })),
+                side('them', sideRow(s.theirs, { look: true, empty: sideEmpty(s.mine) ? h('span', { class: 'sw-hint' }, 'Nothing yet')
+                    : h('span', { class: 'sw-hint' }, icon('heart', ''), ' Nothing: a gift') }))),
+            h('div', { class: 'tr-acts' },
+                h('p', { class: 'tr-line' }, h('span', { class: 'tr-state' }, state),
+                    // (the trades a day this player may make the offer of: theirs to make when they asked, or give alone)
+                    senderOf(s) === 'me' && !empty ? h('span', { class: 'sw-today' }, `${num(ui.swaps?.today || 0)}/${num(T.swap.perDay)} today`) : null),
+                h('div', { class: 'tr-btns' },
+                    button('Ready', () => trade.ready(!isReady(s, 'me')), { cls: `tr-ready ${isReady(s, 'me') ? 'is-on' : ''}`.trim(), disabled: !canChange(s) || empty }),
+                    button('Trade', () => trade.press(), { cls: 'btn--go tr-go', disabled: s.phase !== 'open' || !both || pressed(s, 'me') }))));
+    }
 
-    // ---- the cards to pick from: the player's, or the friend's
-    const grid = h('div', { class: 'sw-pick' });
-    const drawGrid = () => {
-        const tab = pick.tab, shelf = shelfOf(tab), side = sideOf(tab);
-        const words = pick.q.toLowerCase().split(/\s+/).filter(Boolean);
+    // ---- this player's cards to lay down (as the post box had them)
+    function drawGrid() {
+        const s = st();
+        if (!s) return;
+        const most = shelf(), side = laid();
+        const words = q.toLowerCase().split(/\s+/).filter(Boolean);
         const named = (id) => words.every((w) => CARDS[id].name.toLowerCase().includes(w));
-        const cards = shelf.cards.filter((c) => !side.cards.includes(uidOf(c)) && named(c.id))
+        const cards = most.cards.filter((c) => !side.cards.includes(uidOf(c)) && named(c.id))
             .sort((a, b) => (CARDS[a.id].kind < CARDS[b.id].kind ? -1 : CARDS[a.id].kind > CARDS[b.id].kind ? 1 : CARDS[a.id].name.localeCompare(CARDS[b.id].name) || a.n - b.n));
-        const stacks = Object.entries(shelf.stacks).map(([id, n]) => [id, n - (side.stacks[id] || 0)]).filter(([id, n]) => n > 0 && named(id))
+        const stacks = Object.entries(most.stacks).map(([id, n]) => [id, n - (side.stacks[id] || 0)]).filter(([id, n]) => n > 0 && named(id))
             .sort((a, b) => CARDS[a[0]].name.localeCompare(CARDS[b[0]].name));
-        const tile = (card, what, n) => h('div', { class: 'sw-card' }, cardEl(card, { size: 'tile', onClick: () => add(tab, what) }),
+        const open = canChange(s);
+        const tile = (card, what, n) => h('div', { class: 'sw-card' }, cardEl(card, { size: 'tile', onClick: open ? () => add(what) : null }),
             n > 1 ? h('span', { class: 'mk-stack sw-n', title: `${num(n)} of them` }, `x${num(n)}`) : null);
+        grid.classList.toggle('is-shut', !open);
         grid.replaceChildren(cards.length || stacks.length
             ? h('div', { class: 'sw-cards sw-cards--pick' }, ...cards.map((c) => tile(c, { uid: uidOf(c) }, 1)), ...stacks.map(([id, n]) => tile(sampleCard(id), { id }, n)))
-            : h('p', { class: 'plain sw-note' }, tab === 'theirs' && !theirs ? 'Loading...' : words.length ? 'Nothing matches.' : 'Nothing that can go.'));
-    };
-    drawGrid();
-    const search = h('input', { type: 'search', class: 'sw-search', value: pick.q, placeholder: 'Search', 'aria-label': 'Search the cards', autocomplete: 'off', spellcheck: 'false' });
-    search.addEventListener('input', () => { pick.q = search.value; drawGrid(); });
-    const tabs = h('div', { class: 'seg sw-tabs', role: 'group' },
-        h('button', { type: 'button', class: `seg-b ${pick.tab === 'mine' ? 'is-on' : ''}`, onClick: () => { pick.tab = 'mine'; ui.refresh(); } }, 'Yours'),
-        friend ? h('button', { type: 'button', class: `seg-b ${pick.tab === 'theirs' ? 'is-on' : ''}`, onClick: () => { pick.tab = 'theirs'; ui.refresh(); } }, `${friend.name}'s`) : null);
+            : h('p', { class: 'plain sw-note' }, words.length ? 'Nothing matches.' : 'Nothing that can go.'));
+    }
 
-    // ---- the player's offers still waiting
-    const waiting = ui.swaps.out.map((o) => h('div', { class: 'panel sw-mine', data: { offer: o.id } },
-        h('div', { class: 'sw-body' },
-            h('p', { class: 'sw-from' }, o.kind === 'gift' ? icon('heart', '') : null, h('span', { class: 'sw-kind' }, 'To'), h('b', null, o.to)),
-            h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You give'), sideRow(o.give)),
-            o.kind === 'gift' ? null : h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, `${o.to} gives`), sideRow(o.ask))),
-        h('div', { class: 'mail-side' }, o.state === 'accepted' ? h('p', { class: 'sw-hint' }, 'Being taken')
-            : button('Take back', async (e) => { e.currentTarget.disabled = true; await ui.swaps.cancel(o); if (ui.route[0] === 'swap') ui.refresh(); }))));
-
+    function draw() {
+        const s = st();
+        if (!s || !['open', 'swap'].includes(s.phase)) {
+            root.replaceChildren(h('p', { class: 'plain sw-note' }, 'Right-click a player to trade (hold a finger on them on a phone).'));
+            return;
+        }
+        if (trim()) return;                  // (drawn again by the change)
+        drawTop();
+        drawGrid();
+        if (!root.contains(top)) root.replaceChildren(top, bar, grid);
+    }
+    draw();
     return {
-        el: h('section', { class: 'screen swap' },
-            h('div', { class: 'sw-head' }, h('span', { class: 'sw-hearts', title: 'Hearts: the first gift of a day between two friends gives both one' }, icon('heart', 'Hearts'), ` ${num(heartsOf(s))}`)),
-            ui.swaps.list.length ? h('div', { class: 'sw-in' }, ui.swaps.list.map((o) => swapLetter(ui, o))) : null,
-            who,
-            offer,
-            h('div', { class: 'sw-bar' }, tabs, search),
-            grid,
-            waiting.length ? h('div', { class: 'sw-out' }, h('h3', { class: 'mk-h' }, `Waiting · ${num(waiting.length)}`), waiting) : null),
-        onSync() {},
+        el: root,
+        inPlace: true,                       // (what the other does comes in all the time: drawn where it is, the search kept)
+        onSync: draw,
+        // (shut, not drawn again: the trade is left. A window drawn anew in its place is the same trade)
+        unmount() { setTimeout(() => { if (ui.route[0] !== 'swap') trade?.closed(); }, 0); },
     };
 }
-

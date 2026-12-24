@@ -23,6 +23,8 @@
 //   'gift'        { k, g }: player k took the gift g ('<scene>.<slot>.<gen>'): it is gone for everybody
 //   'shake'       { k, g }: player k shook the sparkle g ('<scene>.<kind>.<slot>.<gen>', js/game/forage.js): gone for everybody
 //   'snow'        { k, t }: player k threw a snowball at player t, just to be seen
+//   'tr'          { k, t, i, w, ... }: a live trade's message from player k to player t alone (js/game/livetrade.js says
+//                 what each is; nothing of it is believed here further than "it is from k, for this player")
 //   'chat'        { k, m }: player k says m (the chat: one line, CHAT_MAX letters at most; everybody
 //                 hears it, wherever they are). Its name is the one k's presence record gives.
 //   'boss'        { k, w }: player k joined the fight against the Forest's boss: whoever is in the Forest
@@ -61,6 +63,9 @@ const RECORD_KEYS = 10;                 // keys in a presence record at most (th
 const GO_GAP = 250;                     // at least this long between two 'go' messages
 const SAY_GAP = 1500;
 const SNOW_GAP = 1000;                  // a snowball a second at most
+const TRADE_MOST = 8000;                // letters in a trade message at most (an offer of a dozen cards is far under it)
+const TRADE_HEARD = 40;                 // trade messages taken from one player in TRADE_WINDOW at most (more: a flood, dropped)
+const TRADE_WINDOW = 10000;
 export const CHAT_MAX = 120;            // letters in a chat line
 const PROFILE_MS = 4000;                // a profile asked for that has not come in this long: not coming
 const PROFILE_GAP = 1000;               // a player's profile asked for, or sent to the same player, once a second at most
@@ -105,12 +110,13 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(key: string, g: string) => void} [o.onGift]   another player here took a gift ('<scene>.<slot>.<gen>')
  * @param {(key: string, g: string) => void} [o.onShake]  another player here shook a sparkle ('<scene>.<kind>.<slot>.<gen>')
  * @param {(from: string, to: string) => void} [o.onSnow]   another player here threw a snowball (to: a key, or 'me')
+ * @param {(from: string, m: object) => void} [o.onTrade]   a live trade's message for this player (js/ui/livetrade.js)
  * @param {(build: number) => void} [o.onBuild]   the newest build another player in the channel is on
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  * @param {?string} [o.seat]   this account's tag (seatTag): with it, an older opening of the same account that is away is left out
  * @param {() => number} [o.seatClock]   the clock this opening's time is read from (the server's, as far as the page knows it)
  */
-export function createLobby({ key, me, at, size, open, seat = null, seatClock = Date.now, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGiant = () => {}, onGift = () => {}, onShake = () => {}, onSnow = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
+export function createLobby({ key, me, at, size, open, seat = null, seatClock = Date.now, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGiant = () => {}, onGift = () => {}, onShake = () => {}, onSnow = () => {}, onTrade = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -132,6 +138,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
     let snowAt = -Infinity;
     let chatAt = -Infinity;
     const heardAt = new Map();          // (each player's last line, to drop a flood)
+    const tradeHeard = new Map();       // (when each player's last trade messages came, to drop a flood)
     const asked = new Map();            // profiles asked for: key -> { done(sheet or null), at }
     const sentTo = new Map();           // (when this player's profile was last sent to each who asked)
     const live = () => state === 'on' && link !== null;
@@ -398,6 +405,17 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             if (!wait) return;
             asked.delete(payload.k);
             wait.done(cleanSheet(payload.p));
+        } else if (event === 'tr') {
+            // a live trade's message: only one for this player, from a player here (who is "here" for a trade, and
+            // all the rest of it: js/ui/livetrade.js)
+            if (payload.t !== key || !players.has(payload.k)) return;
+            const t = now();
+            const recent = (tradeHeard.get(payload.k) || []).filter((when) => t - when < TRADE_WINDOW);
+            if (recent.length >= TRADE_HEARD) return;
+            recent.push(t);
+            tradeHeard.set(payload.k, recent);
+            const { k, t: _t, ...m } = payload;
+            onTrade(k, m);
         } else if (event === 'snow') {
             // a snowball from k at t (t: another player's key, or this one's)
             if (players.get(payload.k)?.room === room && isKey(payload.t) && (payload.t === key || players.get(payload.t)?.room === room)) onSnow(payload.k, payload.t === key ? 'me' : payload.t);
@@ -513,6 +531,13 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             snowAt = now();
             link.send('snow', { k: key, t: target });
             return true;
+        },
+        /** Sends a live trade's message to one other player (`target`: their key; m: { i, w, ... }). @returns whether it went */
+        trade(target, m) {
+            if (!live() || !isKey(target)) return false;
+            const payload = { k: key, t: target, ...m };
+            if (JSON.stringify(payload).length > TRADE_MOST) return false;
+            return link.send('tr', payload) !== false;
         },
         /**
          * Asks another player here for their profile (js/game/sheet.js): their game answers with it.
