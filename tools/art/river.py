@@ -1208,7 +1208,7 @@ def woods_rim(x, y, im):
     woods' east side, past their last trees, so the woods and the wood round them meet with no strip of bare floor
     between. Clear of the clearings, the paths and the Treasure Map's spots, as the woods' own trees are."""
     xi, yi = x - OX, y - OY
-    if xi < W - 26 or not is_east(xi - 30, yi):
+    if not is_east(xi - 30, yi) or not (xi >= W - 26 or yi < 46 or yi > H - 36):     # (east, top and foot of the woods)
         return False
     box = (xi - im.w // 2, yi - im.h + 1, xi + im.w // 2, yi)
     keep = clearings() | stroke(WOOD_PATH, 12) | stroke(WOOD_PATH2, 12) | stroke(WOOD_PATH3, 12)
@@ -1244,7 +1244,14 @@ def wood():
                 and not woods_rim(x, y, im):
             return True                                                    # (no crown over the land, hiding who walks there; but in the woods)
         return False
-    _WOOD.extend(woodland.plant(WW, WH, DEPTH, off, [], stood, close=lambda x, y: is_east(x - OX - 20, y - OY)))      # (east: the woods go on)
+    planted = woodland.plant(WW, WH, DEPTH, off, [], stood, close=lambda x, y: is_east(x - OX - 20, y - OY))      # (east: the woods go on)
+
+    def thin(name, x, y):
+        """Every other tree of the woods' rim and the wood east of them: planted close, they stood twice as thick as the woods."""
+        if not (x - OX > W - 40 or woods_rim(x, y, wood_pic(name, False))):
+            return False
+        return ((x * 73856093) ^ (y * 19349663)) >> 3 & 1
+    _WOOD.extend((name, (x, y)) for name, (x, y) in planted if not thin(name, x, y))
     return _WOOD
 
 
