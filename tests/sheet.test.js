@@ -90,3 +90,16 @@ test('a sheet from elsewhere is believed no further than drawing it', () => {
     assert.equal(p.sq[1][0], null, 'a card with broken XP is not drawn');
     assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(40) }]);
 });
+
+test('a creature\'s stars come through the sheet, and earn its star mark a bronze, silver or gold crest at 5, 10 and 25', async () => {
+    const { starCrest } = await import('../js/ui/card.js');
+    const s = started();
+    const creatures = s.squad.map((slot) => slot.c).filter(Boolean);
+    const stars = [4, 10, 25];
+    creatures.forEach((uid, i) => { s.cards[uid].st = stars[i]; });
+    const back = cleanSheet(JSON.parse(JSON.stringify(sheetOf(s))));
+    const got = back.sq.map((slot) => slot[0]).filter(Boolean).map((c) => c.st);
+    assert.deepEqual(got, stars.slice(0, creatures.length), 'sent and read again, each creature keeps its stars');
+    assert.deepEqual(got.map(starCrest), [null, 'silver', 'gold'].slice(0, creatures.length));
+    assert.deepEqual([0, 1, 4, 5, 9, 10, 24, 25, 400].map(starCrest), [null, null, null, 'bronze', 'bronze', 'silver', 'silver', 'gold', 'gold']);
+});

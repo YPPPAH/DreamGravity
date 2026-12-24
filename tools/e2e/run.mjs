@@ -610,8 +610,32 @@ async function walk(name) {
         await page.evaluate(() => window.__dg.ui.act({ type: 'autoSquad' }));          // (the items go on by hand in the game)
         await page.waitForSelector('.part--e:not(.is-empty), .part--b:not(.is-empty)');
         await shot('squad-geared');
+        // the tab's rules are pictures, their words in titles: slot 1's '1st' tag, the match tag on each equipment or
+        // blessing of its creature's element (x1.5), family pips under each creature of a family
+        {
+            const rules = await page.evaluate(async () => {
+                const { CARDS } = await import('./js/data/cards.js');
+                const { fits } = await import('./js/game/cards.js');
+                const { FAMILY_OF } = await import('./js/data/families.js');
+                const { T } = await import('./js/data/tuning.js');
+                const s = window.__dg.store.save;
+                const matched = s.squad.flatMap((slot) => ['e', 'b'].filter((r) => slot[r] && slot.c && fits(CARDS[s.cards[slot[r]].id], CARDS[s.cards[slot.c].id])));
+                return {
+                    words: document.querySelectorAll('.squad > p').length, first: document.querySelectorAll('.squad .slot .first-tag').length,
+                    tags: [...document.querySelectorAll('.squad .match-tag')].map((t) => t.textContent), matched: matched.length, x: `x${T.attach.matchPct / 100}`,
+                    pips: document.querySelectorAll('.squad .fam-pips').length, families: s.squad.filter((slot) => slot.c && FAMILY_OF[s.cards[slot.c].id]).length,
+                };
+            });
+            check(rules.words === 0 && rules.first === 1 && rules.tags.length === rules.matched && rules.tags.every((t) => t === rules.x) && rules.pips === rules.families,
+                `the Squad tab should show its rules as pictures (${JSON.stringify(rules)})`);
+        }
         await page.locator('.part:not(.is-empty).part--e .part-main, .part:not(.is-empty).part--b .part-main').first().click();
         await shot('squad-pick-item');
+        // the items of the slot creature's element wear the match tag and come first
+        {
+            const order = await page.evaluate(() => [...document.querySelectorAll('.pick .pick-grid .card')].map((c) => !!c.querySelector('.match-tag')));
+            check(order.every((m, i) => i === 0 || m <= order[i - 1]), `the item picker should put the items that match its creature first (${order})`);
+        }
         // the inventory's filters: an element narrows the list to it, All brings everything back
         {
             const count = () => page.locator('.pick .pick-grid .card').count();

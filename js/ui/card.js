@@ -160,8 +160,12 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
     if (card.n && !isStack(card.id)) el.dataset.uid = uidOf(card);         // (a right click or long press on it: js/ui/cardmenu.js)
     else if (isStack(card.id)) el.dataset.stack = card.id;                  // (a fish or material held: its menu has Details only)
-    // a creature's stars (the Magic shop: each one more level it reaches): a plate on its picture's bottom left
-    if (def.kind === 'creature' && Number.isInteger(card.st) && card.st > 0) el.append(h('span', { class: 'card-stars', title: `${card.st} ${card.st === 1 ? 'star' : 'stars'}: level cap ${maxLevelOf(card)}` }, num(card.st)));
+    // a creature's stars (the Magic shop: each one more level it reaches): a plate on its picture's bottom left, of
+    // bronze, silver or gold from 5, 10 and 25 stars (STAR_CRESTS), so the grind shows on a friend's profile too
+    if (def.kind === 'creature' && Number.isInteger(card.st) && card.st > 0) {
+        const crest = starCrest(card.st);
+        el.append(h('span', { class: `card-stars ${crest ? `card-stars--${crest}` : ''}`.trim(), title: `${card.st} ${card.st === 1 ? 'star' : 'stars'}: level cap ${maxLevelOf(card)}` }, num(card.st)));
+    }
     // locked by the player: kept from feeding, the furnace, the Market and the Forge
     if (card.lock) el.append(h('span', { class: 'card-lock', title: 'Locked' }));
     const perfect = isPerfect(card);
@@ -263,17 +267,55 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
     return el;
 }
 
-/** What an equipment or blessing gives the creature that carries it, in a few words. */
-export function bonusText(card, creature = null) {
+/**
+ * What an equipment or blessing gives the creature that carries it, in a few words. `mark`: '(x1.5)' after it when
+ * their elements match (left off where the match tag says it: matchTag).
+ */
+export function bonusText(card, creature = null, { mark = true } = {}) {
     const def = CARDS[card.id];
     const s = statsOf(card);
-    const match = creature && fits(def, CARDS[creature.id]);
+    const match = matches(card, creature);
     const up = (n) => Math.floor(n * (match ? T.attach.matchPct : 100) / 100);
     const text = def.kind === 'equipment'
         ? [s.damage ? `+${up(s.damage)} damage` : '', s.health ? `+${up(s.health)} health` : ''].filter(Boolean).join(', ')
         : `${def.short} ${up(s.power)}%`;
-    return match ? `${text} (x${T.attach.matchPct / 100})` : text;
+    return match && mark ? `${text} (${matchText})` : text;
 }
+
+/** Whether an equipment or blessing is of this creature's element (or of every one), and so counts x1.5 on it. */
+export const matches = (card, creature) => !!(card && creature && CARDS[creature.id]?.kind === 'creature'
+    && ['equipment', 'blessing'].includes(CARDS[card.id]?.kind) && fits(CARDS[card.id], CARDS[creature.id]));
+// (the number is the rules' own: T.attach.matchPct, 150 -> x1.5)
+const matchText = `x${T.attach.matchPct / 100}`;
+
+/**
+ * The match tag: a green tag that glows, 'x1.5', on an equipment or blessing that counts x1.5 on its creature (the same
+ * element). It is the one picture of that rule wherever things are put on a creature: the Squad tab, its pickers and a
+ * card's own window, so the sentence is only in its title. `inline`: in a line (a card's window), not on a card,
+ * where it sits on the picture's bottom left (a creature has its stars there; an equipment or blessing has none).
+ * Null when they do not match.
+ */
+export function matchTag(card, creature, { inline = false } = {}) {
+    if (!matches(card, creature)) return null;
+    const def = CARDS[card.id];
+    const why = def.element === 'any' ? 'it fits every creature' : `${T.elementNames[def.element]}, as ${CARDS[creature.id].name}`;
+    return h('span', { class: `match-tag ${inline ? 'match-tag--inline' : ''}`.trim(), title: `${matchText} on ${CARDS[creature.id].name}: ${why}. ${bonusText(card, creature, { mark: false })}` }, matchText);
+}
+
+/** Puts the match tag on a card drawn by cardEl, when it matches `creature` (and says so to a screen reader). */
+export function markMatch(el, card, creature) {
+    const tag = matchTag(card, creature);
+    if (!tag) return el;
+    el.append(tag);
+    el.classList.add('is-match');
+    el.setAttribute('aria-label', `${el.getAttribute('aria-label')}, counts ${matchText} on ${CARDS[creature.id].name}`);
+    return el;
+}
+
+/** The steps of a creature's star mark: a bronze, silver or gold crest from this many stars (the Magic shop's). */
+export const STAR_CRESTS = [['gold', 25], ['silver', 10], ['bronze', 5]];
+/** The crest a creature's stars earn: 'bronze', 'silver', 'gold', or null below the first step. */
+export const starCrest = (st) => STAR_CRESTS.find(([, at]) => st >= at)?.[0] || null;
 
 /** The back of a card, for packs being opened. */
 export function cardBack({ size = 'tile', onClick = null } = {}) {
