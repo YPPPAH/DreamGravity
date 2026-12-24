@@ -27,11 +27,11 @@ export function closeMenu() {
  * its right (`note`; `ok`: drawn green) and be shut (`off`: shown, not pressed; no `run`: a line that only says).
  * A press anywhere else, Escape, or the window changing closes it.
  */
-export function openMenu(x, y, items, label = 'Player') {
+export function openMenu(x, y, items, label = 'Player', cls = '') {
     closeMenu();
     const off = new AbortController();
     menuOff = off;
-    menuEl = h('div', { class: 'pmenu', role: 'menu', 'aria-label': label },
+    menuEl = h('div', { class: `pmenu ${cls}`.trim(), role: 'menu', 'aria-label': label },
         h('p', { class: 'pmenu-head' }, label),
         // (an item may be a small heading, { head }, and have a `kind` that styles it: 'unlock' or 'cost')
         items.map((it) => it.head ? h('p', { class: `pmenu-sub ${it.kind ? `pmenu-sub--${it.kind}` : ''}`.trim(), role: 'presentation' }, it.head) : h('button', { type: 'button', class: `pmenu-item ${it.pic || it.note != null ? 'has-pic' : ''} ${it.go ? 'is-go' : ''} ${it.kind ? `pmenu-item--${it.kind}` : ''}`.trim(), role: 'menuitem', disabled: !!it.off || !it.run, onClick: () => { closeMenu(); it.run(); } },

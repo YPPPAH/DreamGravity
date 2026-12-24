@@ -29,7 +29,7 @@ export function riverUpMenu(ui, id) {
     const nx = p.next(s);
     const at = document.querySelector(`.place[data-place="${id}"]`)?.getBoundingClientRect();
     const x = at ? at.right + 4 : innerWidth / 2, y = at ? at.top : innerHeight / 3;
-    if (!nx) { openMenu(x, y, [{ label: 'Upgraded all the way' }], p.name); return; }
+    if (!nx) { openMenu(x, y, [{ label: 'Upgraded all the way' }], p.name, 'pmenu--big'); return; }
     const pic = (cid) => (s.index[cid] ? `assets/art/${cid}.png` : `assets/sil/${cid}.png`);
     openMenu(x, y, [
         { head: 'Unlocks', kind: 'unlock' },
@@ -37,5 +37,5 @@ export function riverUpMenu(ui, id) {
         { head: 'Costs', kind: 'cost' },
         ...nx.needs.map((n) => ({ label: CARDS[n.id].name, pic: pic(n.id), note: `${num(n.have)}/${num(n.need)}`, ok: n.have >= n.need, kind: 'cost' })),
         { label: 'Upgrade', go: true, off: !nx.ok, run: () => ui.act({ type: p.op }) },
-    ], `${p.name} upgrade ${p.done(s) + 1}/${p.ups()}`);
+    ], `${p.name} upgrade ${p.done(s) + 1}/${p.ups()}`, 'pmenu--big');
 }
