@@ -10,3 +10,7 @@ export function loadingStep(app, n, text) {
     if (say && text) say.textContent = text;
     return true;
 }
+
+/** `?loading=slow` in the address: each step held 1.5 s, the finished snowman 3 s (to look at it; nothing else waits). */
+export const loadingPause = (ms = 1500) => (new URLSearchParams(location.search).get('loading') === 'slow'
+    ? new Promise((done) => setTimeout(done, ms)) : null);
