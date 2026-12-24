@@ -138,7 +138,7 @@ export function createMine({ ui, store, world, lobby }) {
         for (const [i, what] of all) {
             if (what === 'rail' || standing.has(i)) continue;
             const [cx, cy] = cellXY(i);
-            const hgt = what === 'support' ? 26 : 22;
+            const hgt = CELL;                                            // (they fit their own cell: nothing over the rock above)
             const el = h('span', { class: `mine-thing is-${what} ${pend.has(i) ? 'is-new' : ''}`.trim(), 'aria-hidden': 'true' }, pix(`assets/mine/put-${what}.png`, ''));
             standing.set(i, [what, world().pin([cx * CELL, (cy + 1) * CELL - hgt], el, { under: (cy + 1) * CELL - 2 })]);
         }

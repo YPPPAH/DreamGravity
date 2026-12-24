@@ -372,8 +372,10 @@ def sign_out():
     paint(im, board, WOOD_L)
     paint(im, rect(1, 11, 18, 12), WOOD)
     paint(im, rect(1, 2, 18, 2), '#d8a868')
-    for x, y in ((9, 4), (10, 4), (9, 5), (10, 5), (9, 6), (10, 6), (7, 7), (8, 8), (9, 9), (10, 9), (11, 8), (12, 7)):
-        im.put(x, y, '#3a2416')
+    # a bold arrow down, painted red: a thick shaft and a wide head, its right side in shade
+    arrow = rect(8, 3, 11, 5) | rect(5, 6, 14, 6) | rect(6, 7, 13, 7) | rect(7, 8, 12, 8) | rect(8, 9, 11, 9) | rect(9, 10, 10, 10)
+    for x, y in arrow:
+        im.put(x, y, '#7a1e18' if (x + 1, y) not in arrow else '#e8604a' if (x - 1, y) not in arrow else '#c8382c')
     for x in (3, 16):
         im.put(x, 4, STEEL_L)
     return outline(im)
