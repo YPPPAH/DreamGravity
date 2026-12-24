@@ -3,7 +3,7 @@
 // goes to everybody but its sender.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLobby, publicKey, MOMENTS, MAX_PLAYERS, CHAT_MAX, cleanChat } from '../js/ui/lobby.js';
+import { createLobby, publicKey, seatTag, MOMENTS, MAX_PLAYERS, CHAT_MAX, cleanChat } from '../js/ui/lobby.js';
 
 const SIZE = [240, 260];
 
@@ -272,6 +272,63 @@ test('a moment shows over a head for the others, and only what is on the list', 
     net.forge('did', { k: 'zzzz9999', w: 'pack' });
     net.forge('did', { k: ben.key, w: 'explode' });
     assert.equal(ana.seen.moments.length, 5, 'not from somebody who is not here, and nothing off the list');
+});
+
+test('an older opening of the same account left away is no ghost: the others drop it and it leaves', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const opening = (name, tab) => {
+        const lobby = createLobby({ key: publicKey(`user-${name}`, tab), seat: seatTag(`user-${name}`), seatClock: clock.now, me: () => ({ name, look: 'teal' }), at: [100, 100], size: SIZE,
+            open: (h) => net.open(h), now: clock.now, later: clock.later });
+        return lobby;
+    };
+    const ana = player(clock, net, 'Ana');
+    ana.lobby.join();
+    const phone = opening('Ben', 'phone');
+    phone.join();
+    clock.pass(5000);
+    assert.match(seatTag('user-Ben'), /^[0-9a-f]{8}$/);
+    assert.notEqual(seatTag('user-Ben'), publicKey('user-Ben', 'phone'));
+    phone.setAway(true);                                     // the phone goes in a pocket: away, and never told
+    clock.pass(60000);
+    assert.deepEqual(ana.lobby.players.map((p) => [p.name, p.afk]), [['Ben', true]]);
+    // the same account opens the game on its computer: the phone's character goes at once, on every screen and on its own
+    const pc = opening('Ben', 'pc');
+    pc.join();
+    assert.deepEqual(ana.lobby.players.map((p) => [p.key, p.afk]), [[pc.key, false]], 'one Ben, the new one');
+    assert.deepEqual([phone.status.state, phone.players.length], ['off', 0], 'the old page left the channel');
+    assert.deepEqual(pc.players.map((p) => p.key), [ana.key]);
+    phone.join();                                            // (asked to join again while nobody is at it: stays out)
+    assert.equal(phone.status.state, 'off');
+    // somebody at the phone again: it comes back (the server tells it at its next request if the game went on elsewhere)
+    phone.setAway(false);
+    clock.pass(2000);
+    assert.equal(phone.status.state, 'on');
+    assert.deepEqual(ana.lobby.players.map((p) => p.key).sort(), [phone.key, pc.key].sort(), 'an older opening someone is at stays');
+    // a copied tag can hide no more than a character that is away
+    clock.pass(31000);
+    net.forgePresence({ zzzzzzzz: [{ name: 'Fake', look: 'teal', x: 1, y: 1, n: 1, o: `${seatTag('user-Ben')}.${(clock.now() + 1e6).toString(36)}` }] });
+    assert.deepEqual([pc.status.state, phone.status.state], ['on', 'on'], 'a page that is not away does not leave');
+    assert.ok([pc.key, phone.key].every((k) => ana.lobby.players.some((p) => p.key === k)), 'and a player who is not away is not dropped');
+    net.forgePresence({ zzzzzzzz: [{ name: 'Fake', look: 'teal', x: 1, y: 1, n: 1, o: 'not a seat' }] });
+    assert.ok(pc.players.some((p) => p.name === 'Fake'), 'a bad tag is only ignored');
+});
+
+test('the opening\'s mark is left out of a record that is full already: ten keys at most', () => {
+    const clock = clockwork();
+    const written = [];
+    const open = (h) => { clock.later(() => h.onStatus('on'), 0); return { track(r) { written.push(r); }, send() {}, close() {} }; };
+    const plain = createLobby({ key: 'aaaa1111', seat: seatTag('user-x'), seatClock: () => 1234567, me: () => ({ name: 'X', look: 'teal' }), at: [1, 1], size: SIZE, open, now: clock.now, later: clock.later });
+    plain.join(); clock.pass(10);
+    assert.equal(written.at(-1).o, `${seatTag('user-x')}.${(1234567).toString(36)}`);
+    const extras = { pet: 'cat', hat: 'tophat', rod: 'oak' };
+    const full = createLobby({ key: 'bbbb2222', seat: seatTag('user-y'), me: () => ({ name: 'Y', look: 'teal', ...extras }), at: [1, 1], size: SIZE, open, now: clock.now, later: clock.later });
+    full.join(); clock.pass(10);
+    assert.deepEqual([Object.keys(written.at(-1)).length, 'o' in written.at(-1)], [10, true], 'room for it: ten keys with it');
+    extras.animal = 'dog';
+    clock.pass(31000);
+    full.refresh(); clock.pass(1100);
+    assert.deepEqual([Object.keys(written.at(-1)).length, 'o' in written.at(-1)], [10, false], 'no room: left out, never an eleventh key');
 });
 
 test('a player who is away shows as AFK to everybody, until they move or come back', () => {

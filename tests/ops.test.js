@@ -13,7 +13,7 @@ import { packSize } from '../js/game/packs.js';
 import { tierOf } from '../js/game/expeditions.js';
 import { replay } from '../js/game/battle.js';
 import { autoAction, carefulAction } from '../js/game/ai.js';
-import { farmXp, feedBonus, dailyBonus } from '../js/game/stages.js';
+import { farmXp, feedBonus, dailyBonus, dailyReward, dailyPack } from '../js/game/stages.js';
 import { playerXpFor, playerXpForNext, playerLevel, playerLevelInfo, winXp, unlockLevel, isOpen, gainPlayerXp, earlierXp } from '../js/game/player.js';
 import { adventDay, adventPack, adventWaiting, adventOdds, adventGot, adventPackBefore } from '../js/game/advent.js';
 import { cleanName, defaultProfile, isLook, profileOf, readLook } from '../js/game/profile.js';
@@ -305,8 +305,38 @@ test('the Daily Hunt pays one pack per day', () => {
     assert.throws(() => op(won.save, { type: 'startBattle', mode: 'arena' }), /no such battle/);
 });
 
+test('the Daily Hunt gives the best pack the player\'s level allows, and on a bonus day its mutated one', () => {
+    assert.deepEqual([1, 9, 10, 19, 20, 29, 30, 80].map(dailyPack), ['starter', 'starter', 'beginner', 'beginner', 'advanced', 'advanced', 'epic', 'epic']);
+    assert.deepEqual(dailyReward(25), { pack: 'advanced', count: T.rewards.daily });
+    const days = Array.from({ length: 60 }, (_, i) => `day-${i}`);
+    const lucky = days.find((day) => dailyBonus(5, day));
+    assert.deepEqual([1, 10, 20, 30].map((L) => dailyBonus(5, lucky, L).pack), ['mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic']);
+    assert.ok(days.every((day) => !dailyBonus(5, day) === !dailyBonus(5, day, 30)), 'the level changes the pack, not the days');
+    // paid by the level the player has once the win's XP is in
+    const base = started();
+    for (const uid of squadUids(base)) base.cards[uid].xp = totalXpFor(10);
+    base.player.xp = playerXpFor(22);
+    const hunt = (day) => {
+        const c = { now: NOW, dateKey: day };
+        let save = op(base, { type: 'startBattle', mode: 'daily' }, c).save;
+        for (;;) {
+            const r = replay({ ...save.battle, enemy: autoAction });
+            if (r.state.winner != null) break;
+            save = op(save, { type: 'battleAction', action: carefulAction(r.state) }, c).save;
+        }
+        return op(save, { type: 'finishBattle' }, c);
+    };
+    const plain = hunt(days.find((day) => !dailyBonus(base.seed, day)));
+    assert.deepEqual([plain.result.won, plain.result.pack, plain.save.packs.advanced, plain.save.packs.starter || 0], [true, 'advanced', T.rewards.daily, 0]);
+    const yes = hunt(days.find((day) => dailyBonus(base.seed, day)));
+    assert.deepEqual([yes.result.won, yes.result.pack, yes.save.packs.mutated_advanced], [true, 'mutated_advanced', 1]);
+    // the win's own XP counts: one hunt short of level 10 gets the Beginner Pack
+    base.player.xp = playerXpFor(10) - 1;
+    assert.equal(hunt(days.find((day) => !dailyBonus(base.seed, day))).result.pack, 'beginner');
+});
+
 test('about every second Daily Hunt win gives a Mutated Pack in place of the Starter Pack, and its card is a variation', () => {
-    assert.deepEqual(T.rewards.dailyBonus, { pack: 'mutated', pct: 50 });
+    assert.deepEqual(T.rewards.dailyBonus, { pct: 50 });
     const days = Array.from({ length: 400 }, (_, i) => `day-${i}`);
     const lucky = days.filter((day) => dailyBonus(5, day)).length;
     assert.ok(lucky > 160 && lucky < 240, `about half the days (${lucky} of 400)`);

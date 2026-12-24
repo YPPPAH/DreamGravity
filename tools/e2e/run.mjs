@@ -2835,7 +2835,7 @@ async function lobbyWalk() {
     }
     check(await ana.page.locator('.nametag--other .nametag-name').innerText() === 'Zoë B' && await ana.page.locator('.actor--other .actor-sheet').getAttribute('data-look') === NEW_LOOK, 'on screen too: the name over the head, and the new look');
     check(await ben.page.locator('.actor--me .actor-sheet').getAttribute('data-look') === NEW_LOOK, 'the player\'s own character should wear the new look');
-    await ben.page.waitForFunction(() => window.__dg.store.online && JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.saves['guest-1'].data.profile?.name === 'Zoë B', null, { timeout: 5000 })
+    await ben.page.waitForFunction(() => window.__dg.store.online && (({ db, user }) => db.saves[user.id].data.profile?.name === 'Zoë B')(JSON.parse(localStorage.getItem('dreamgravity.fakecloud'))), null, { timeout: 5000 })
         .catch(() => check(false, 'the server should keep the name'));
     await ben.leave();
 
@@ -3140,10 +3140,11 @@ async function lobbyWalk() {
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
     const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
     // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest;
-    // h: a hat; r: the rod in their hands; v: the build of the page they are on; a: until when a treasure's fire burns round them)
-    check(records.length >= 4 && records.every((keys) => /^(a,)?(b,)?(d,du,)?(h,)?look,n,name,(p,)?(r,)?(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
-    check(records.includes('b,look,n,name,s,v,x,y'), 'and in the Forest the creature with them');
-    check(records.includes('look,n,name,v,x,y,z'), 'and a player who was away should have said so in it');
+    // h: a hat; r: the rod in their hands; v: the build of the page they are on; a: until when a treasure's fire burns round them;
+    // o: which opening of an account it is, so an older one left away is no ghost)
+    check(records.length >= 4 && records.every((keys) => /^(a,)?(b,)?(d,du,)?(h,)?look,n,name,(o,)?(p,)?(r,)?(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(records.includes('b,look,n,name,o,s,v,x,y'), 'and in the Forest the creature with them');
+    check(records.includes('look,n,name,o,v,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
     console.log(`  [lobby] said in all: ${JSON.stringify(end.said)}, ${end.tracks} presence records, ${end.joins} joins`);
     const problems = players.flatMap((p) => p.problems.map((text) => `${p.who}: ${text}`));

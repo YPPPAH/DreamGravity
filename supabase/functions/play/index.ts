@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6ad8d012a3543b02f32e49f5b485b61e11ccdb25e2dd020ebf3d172d3d04e81a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"7197137ed5cda843c046f5b0249d4969d0b07f4eb617e2064814b8ee8aa8ab3d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/jeweler.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/smithy.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/idle.js","js/game/jeweler.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -822,8 +822,11 @@ var T = {
   // A new stage's pack gets better every `every` stages: the first of `trail` for stages 1 to `every`, the next for
   // the `every` after them, and so on; the last one from there on: five stages of a pack, then five of its mutated one.
   // A boss stage gives one `bossExtra` on top.
-  // `dailyBonus`: in `pct` wins of a hundred, the day's first Daily Hunt win gives this pack in place of its usual one.
-  rewards: { pack: "starter", trail: ["starter", "mutated", "beginner", "mutated_beginner", "advanced", "mutated_advanced", "epic", "mutated_epic"], every: 5, stage: 1, boss: 2, bossExtra: "pack_of_packs", daily: 1, dailyBonus: { pack: "mutated", pct: 50 } },
+  // `dailyByLevel`: the pack the day's first Daily Hunt win gives (`daily` of them), by the player's level at the win:
+  // [level from, pack], highest first, the first one reached counts. (The levels 10, 20, 30 were Claude's choice,
+  // 2026-12-24; the user asked for "the best pack the player level allows".)
+  // `dailyBonus`: in `pct` wins of a hundred it is that pack's mutated one in its place (the pack whose `of` is it).
+  rewards: { pack: "starter", trail: ["starter", "mutated", "beginner", "mutated_beginner", "advanced", "mutated_advanced", "epic", "mutated_epic"], every: 5, stage: 1, boss: 2, bossExtra: "pack_of_packs", daily: 1, dailyByLevel: [[30, "epic"], [20, "advanced"], [10, "beginner"], [0, "starter"]], dailyBonus: { pct: 50 } },
   start: { coins: 150, packs: { starter: 1 } },
   // The seasons, by the date (UTC, the same for everyone; js/game/season.js): winter from `from` to
   // `to` ([month, day], both days in), every year. Out of them the season is 'normal'. In winter the
@@ -6597,11 +6600,17 @@ function stageEnemies(n) {
 }
 var stagePack = (n) => T.rewards.trail[Math.min(T.rewards.trail.length - 1, Math.floor((Math.max(1, n) - 1) / T.rewards.every))];
 var stageReward = (n) => stageInfo(n).boss ? { pack: stagePack(n), count: T.rewards.boss, extra: T.rewards.bossExtra } : { pack: stagePack(n), count: T.rewards.stage };
-var dailyReward = () => ({ pack: T.rewards.pack, count: T.rewards.daily });
-function dailyBonus(seed, dateKey) {
+function dailyPack(level = 1) {
+  const row = (T.rewards.dailyByLevel || []).find(([from, pack]) => level >= from && T.packs[pack]);
+  return row ? row[1] : T.rewards.pack;
+}
+var dailyReward = (level = 1) => ({ pack: dailyPack(level), count: T.rewards.daily });
+var mutatedOf = (pack) => Object.keys(T.packs).find((id) => T.packs[id].of === pack) || null;
+function dailyBonus(seed, dateKey, level = 1) {
   const bonus = T.rewards.dailyBonus;
-  if (!bonus || !T.packs[bonus.pack]) return null;
-  return makeRng(hashSeed(seed, "daily-bonus", dateKey)).next() * 100 < bonus.pct ? { pack: bonus.pack, count: 1 } : null;
+  const pack = bonus && mutatedOf(dailyPack(level));
+  if (!pack) return null;
+  return makeRng(hashSeed(seed, "daily-bonus", dateKey)).next() * 100 < bonus.pct ? { pack, count: 1 } : null;
 }
 var farmXp = (n) => Math.round(T.farm.xpBase + T.farm.xpPerStage * n);
 var feedBonus = (cleared) => T.feed.bonusXp + Math.round(T.feed.farmWins * farmXp(cleared));
@@ -8564,9 +8573,10 @@ function run2(s, op, ctx) {
       } else if (won && b.mode === "daily" && !(s.daily.date === b.date && s.daily.done)) {
         pxp = winXp.daily(s.progress.cleared + 1);
         s.daily = { date: b.date, done: true };
-        reward = dailyBonus(s.seed, b.date) || dailyReward();
+        reward = "daily";
       }
       out.player = gainPlayerXp(s, study(s, pxp, ctx.now));
+      if (reward === "daily") reward = dailyBonus(s.seed, b.date, playerLevel(s)) || dailyReward(playerLevel(s));
       if (reward && reward.count > 0) {
         out.pack = reward.pack;
         out.count = reward.count;
@@ -10057,11 +10067,12 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
   let boughtNow = [];
   let bidNow = [];
   if (!Array.isArray(ops) || ops.length > MAX_MOVES) return { status: 400, body: { error: "Too many moves at once." } };
+  const mail = { n: 0 };
   if (ops.length && ops.every((o) => LOOKS.has(o?.type))) {
     const results = [];
     for (const raw of ops) {
       try {
-        results.push(await look(raw, { user, verified, db, now, dateKey: dateKeyOf(now) }));
+        results.push(await look(raw, { user, verified, db, now, dateKey: dateKeyOf(now), mail }));
       } catch (e) {
         if (e.constructor !== Error) throw e;
         results.push({ error: e.message });
@@ -10169,7 +10180,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
       }
       if (LOOKS.has(raw?.type)) {
         try {
-          results.push(await look(raw, { user, verified, db, now, dateKey: ctx.dateKey }));
+          results.push(await look(raw, { user, verified, db, now, dateKey: ctx.dateKey, mail }));
         } catch (e) {
           results.push({ error: refusal(e) });
           break;
@@ -10349,6 +10360,27 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
 var SEAT = /^[a-z0-9]{6,24}$/;
 var SEATS_KEPT = 12;
 var ELSEWHERE = "Your game goes on on another device.";
+var MAIL_OPS = /* @__PURE__ */ new Map([["pollLook", "read"], ["feedbackLook", "read"], ["pollVote", "write"], ["pollDrop", "write"], ["feedbackDrop", "write"]]);
+var MAIL_MOST = 5;
+var MAIL_MS = 6e4;
+var MAIL_PER_REQUEST = 3;
+var MAIL_USERS = 5e3;
+var TOO_MANY = "Too many at once. Try again in a minute.";
+var mailTimes = /* @__PURE__ */ new Map();
+function mailTooMany(user, type, now, mail) {
+  if (++mail.n > MAIL_PER_REQUEST) return true;
+  const k = `${user}|${MAIL_OPS.get(type)}`;
+  const times = (mailTimes.get(k) || []).filter((t) => now - t < MAIL_MS && t <= now);
+  if (times.length >= MAIL_MOST) {
+    mailTimes.set(k, times);
+    return true;
+  }
+  times.push(now);
+  mailTimes.delete(k);
+  mailTimes.set(k, times);
+  if (mailTimes.size > MAIL_USERS) mailTimes.delete(mailTimes.keys().next().value);
+  return false;
+}
 var LOOKS = /* @__PURE__ */ new Set([
   "boardLook",
   "tradeLook",
@@ -10368,7 +10400,8 @@ var LOOKS = /* @__PURE__ */ new Set([
   "feedbackSend",
   "feedbackDrop"
 ]);
-async function look(raw, { user, verified, db, now, dateKey }) {
+async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) {
+  if (MAIL_OPS.has(raw.type) && mailTooMany(user, raw.type, now, mail)) return { error: TOO_MANY };
   switch (raw.type) {
     case "boardLook": {
       const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adminPolls } from '../server/admin.js';
-import { play } from '../server/play.js';
+import { play, forgetMail } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 import { cleanPoll, cleanNote, pollShares, POLL, POLL_SHOWN_MS } from '../js/game/polls.js';
 
@@ -13,7 +13,7 @@ function game() {
     return {
         db, get value() { return value; },
         admin: (poll, over = {}) => adminPolls({ user: 'owner', verified: true, poll, now: NOW, db, ...over }),
-        async player(user, op, { now = NOW, verified = true } = {}) { return (await play({ user, verified, ops: [op], db, now, seed: () => 1 })).body; },
+        async player(user, op, { now = NOW, verified = true } = {}) { forgetMail(); return (await play({ user, verified, ops: [op], db, now, seed: () => 1 })).body; },
     };
 }
 const POLL1 = { do: 'new', q: 'Duels next?', options: ['Yes', 'No', ''], days: 3 };
@@ -103,4 +103,24 @@ test('a player deletes a poll from their mailbox, as an answer: gone on every de
     assert.deepEqual((await g.player('ana', { type: 'pollDrop', poll: 2 })).results[0].result.polls, [], 'one not voted on can be deleted too');
     assert.match((await g.player('guest', { type: 'pollDrop', poll: 2 }, { verified: false })).results[0].error, /email/, 'a guest cannot');
     for (const bad of [{ poll: '2' }, { poll: 0 }, {}]) assert.match((await g.player('ana', { type: 'pollDrop', ...bad })).results[0].error, /no such letter/, JSON.stringify(bad));
+});
+
+test('the mailbox\'s moves are limited per player: five reads and five votes or deletes a minute, three in one request', async () => {
+    const g = game();
+    await g.admin(POLL1);
+    forgetMail();
+    const ask = async (user, ops, now = NOW) => (await play({ user, verified: true, ops, db: g.db, now, seed: () => 1 })).body.results;
+    const TOO = 'Too many at once. Try again in a minute.';
+    // the page's own use: a look at the start, one each time the mailbox opens (not again within a minute), a vote
+    for (let i = 0; i < 5; i++) assert.ok((await ask('ana', [{ type: i % 2 ? 'feedbackLook' : 'pollLook' }], NOW + i * 1000))[0].result, `read ${i + 1}`);
+    assert.deepEqual(await ask('ana', [{ type: 'pollLook' }], NOW + 5000), [{ error: TOO }], 'a sixth read within the minute is refused');
+    assert.ok((await ask('ana', [{ type: 'pollVote', poll: 1, pick: 0 }], NOW + 6000))[0].result, 'votes and deletes are counted apart');
+    assert.ok((await ask('ben', [{ type: 'pollLook' }], NOW + 6000))[0].result, 'and every player apart');
+    assert.ok((await ask('ana', [{ type: 'pollLook' }], NOW + 60001))[0].result, 'a minute after the first, one more');
+    for (let i = 0; i < 4; i++) assert.ok((await ask('ana', [{ type: 'pollVote', poll: 1, pick: i % 2 }], NOW + 7000 + i))[0].result);
+    assert.deepEqual(await ask('ana', [{ type: 'pollDrop', poll: 1 }], NOW + 8000), [{ error: TOO }], 'a sixth vote or delete is refused');
+    // a request with many: three at most in it, the rest refused
+    const many = await ask('cid', Array.from({ length: 6 }, () => ({ type: 'pollLook' })));
+    assert.deepEqual(many.map((r) => (r.error ? r.error : 'ok')), ['ok', 'ok', 'ok', TOO, TOO, TOO]);
+    forgetMail();
 });

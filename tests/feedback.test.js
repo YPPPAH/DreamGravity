@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adminFeedback } from '../server/admin.js';
-import { play } from '../server/play.js';
+import { play, forgetMail } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 import { FEEDBACK, FEEDBACK_KINDS, FEEDBACK_SHOWN_MS, cleanFeedback, cleanInfo, cleanText } from '../js/game/feedback.js';
 
@@ -14,7 +14,7 @@ function game() {
     return {
         db, get value() { return value; },
         admin: (feedback, over = {}) => adminFeedback({ user: 'owner', verified: true, feedback, now: NOW, db, ...over }),
-        async player(user, op, { now = NOW, verified = true } = {}) { return (await play({ user, verified, ops: [op], db, now, seed: () => 1 })).body.results[0]; },
+        async player(user, op, { now = NOW, verified = true } = {}) { forgetMail(); return (await play({ user, verified, ops: [op], db, now, seed: () => 1 })).body.results[0]; },
     };
 }
 const BUG = { type: 'feedbackSend', kind: 'bug', text: '  The chest  did not open.\n\n\n\nAt the Forest. ', info: { v: '0.45.28', place: 'forest', screen: '390x844', ua: 'Test', email: 'x' } };

@@ -583,7 +583,8 @@ test('stages: blocks of five per element, a boss at the end of each, growing on 
     T.rewards.trail.forEach((p, i) => { if (i % 2) assert.equal(T.packs[p].of, T.rewards.trail[i - 1], 'each plain pack is followed by its own mutated one'); });
     for (const k of [0, 1]) { const worth = T.rewards.trail.filter((_, i) => i % 2 === k).map(packCoins); assert.deepEqual(worth, [...worth].sort((a, b) => a - b), 'each worth more than the one ten stages before'); }
     assert.ok(T.rewards.boss > T.rewards.stage, 'a boss pays more than a plain stage');
-    assert.deepEqual(dailyReward(), { pack: T.rewards.pack, count: T.rewards.daily });
+    assert.deepEqual(dailyReward(), { pack: 'starter', count: T.rewards.daily });
+    assert.ok(T.rewards.dailyByLevel.every(([, p]) => T.packs[p]), 'the Daily Hunt pays in packs that exist');
     const elder = stageEnemies(5).find((f) => f?.elder);
     const plain = wildUnit(elder.cardId, stageMult(5));
     assert.ok(elder.name.startsWith('Elder '));

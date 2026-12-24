@@ -6,7 +6,8 @@ import { now, TEST } from './platform.js';
 
 const LOOK_MS = 5 * 60000;
 const FIRST_MS = TEST ? 500 : 5000;          // (the game's own first requests go before it)
-const AGAIN_MS = 15000;                      // the mailbox opened again this soon does not ask again
+const AGAIN_MS = 60000;                      // the mailbox opened again this soon (or this soon after a vote, a delete) does not ask
+                                             // again: the server takes only a few of these a minute (server/play.js mailTooMany)
 
 // the polls this device has told of (a notice under the bell, once) and those seen in the mailbox: their ids
 const KEY = 'dreamgravity.polls';
@@ -24,6 +25,7 @@ export function createPolls({ store, pic, onNote, onGone, onChange, onRead }) {
 
     function take(res) {
         if (!res) return;
+        at = performance.now();               // (any answer brings the whole list: no need to ask again just after)
         list = res.polls || [];
         const t = now();
         const waits = new Set(list.filter((p) => pollWaits(p, t)).map((p) => p.id));

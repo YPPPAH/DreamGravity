@@ -8,6 +8,7 @@ import { creatureText, attachmentText, familyText } from '../../game/describe.js
 import { feedGain } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
+import { starsOf } from '../../game/magic.js';
 import { h, button, icon, pix, num, fill } from '../dom.js';
 import { cardEl, designEl, socket, bonusText, editionIcon, pickCard } from '../card.js';
 import { elementWheel } from '../elements.js';
@@ -452,10 +453,20 @@ function openFeed(ui, targetUid, after) {
         // each card with the XP it gives on its corner
         rows.append(pickCard(c, { tag: `+${num(gainOf(c))} XP`, uid, onClick: () => toggle(uid) }));
     }
-    const spare = list.filter(([uid, c]) => best[c.id] !== uid).map(([uid]) => uid);
+    // (a creature with stars is never picked by the shortcut: its stars were paid for)
+    const spare = list.filter(([uid, c]) => best[c.id] !== uid && !starsOf(c)).map(([uid]) => uid);
     async function feed() {
         const yes = await ui.confirm(`Feed ${chosen.size} ${chosen.size === 1 ? 'card' : 'cards'} to ${CARDS[target.id].name}? They are gone for good.`, 'Feed them');
         if (!yes) return;
+        // a creature with stars may be fed, but only after a second word naming it (its stars go with it)
+        const starred = [...chosen].map((uid) => s.cards[uid]).filter((c) => c && starsOf(c));
+        if (starred.length) {
+            const stars = (c) => `${starsOf(c)} ${starsOf(c) === 1 ? 'star' : 'stars'}`;
+            const one = starred.length === 1;
+            const said = one ? `${CARDS[starred[0].id].name} has ${stars(starred[0])}.` : `${starred.map((c) => `${CARDS[c.id].name} (${stars(c)})`).join(', ')} have stars.`;
+            const sure = await ui.confirm(`${said} Feed ${one ? 'it' : 'them'} anyway? The stars are gone for good too.`, 'Feed anyway', one ? 'Keep it' : 'Keep them');
+            if (!sure) return;
+        }
         const r = ui.act({ type: 'feed', target: targetUid, fodder: [...chosen] });
         if (!r) return;
         close();
