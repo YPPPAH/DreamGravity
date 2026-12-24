@@ -1,13 +1,16 @@
-// The Forge, two tabs. Craft: what can be made there, each recipe one short row: the card it makes, small
-// (a press shows it full size), its name, the materials it takes with how many are held, and the button
-// that makes it. Upgrade: the player's equipment (blessings are upgraded at the Magic shop: js/ui/magic.js); a press on one opens its upgrade: what
-// the next + costs, its chance, a Forge Charm to raise it, and the button. (The rules: js/data/tuning.js.)
+// The Forge, two tabs, in the work window's layout (js/ui/work.js: the smelter's). Craft: what goes in (the recipe's
+// materials, held/needed), the forge's fire and anvil (assets/forge, tools/art/forgework.py), the card it makes (a
+// press shows it full size), Craft; the recipes as small cards under it. Upgrade: the player's equipment (blessings are
+// upgraded at the Magic shop: js/ui/magic.js, in openUpgrade's sheet); a press on one puts it in the window: the card,
+// its material and a Forge Charm to tap go in, the card at its next + comes out, its chance under the button.
+// (The rules: js/data/tuning.js.)
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { recipeState, upgradeMaterial } from '../../game/ops.js';
 import { isUpgradable, upgradeOf, upgradeCost, upgradeChance, valueOf, uidOf, exactStatsOf, statKeys, gotCard, heldOf } from '../../game/cards.js';
 import { filteredGrid } from './cards.js';
 import { h, button, pix, num, icon, fill } from '../dom.js';
+import { workScreen, workSlot, workThing } from '../work.js';
 import { cardEl, designEl, pickCard } from '../card.js';
 
 function showMade(ui, cards) {
@@ -104,37 +107,159 @@ export function openUpgrade(ui, uid, { at = 'forge' } = {}) {
     draw();
 }
 
-/** Upgrade: every equipment held (`kind` 'blessing': every blessing, at the Magic shop), the most upgraded first. */
-export function upgradeTab(ui, { kind = 'equipment', at = 'forge' } = {}) {
+/** Upgrade: every equipment held (`kind` 'blessing': every blessing, at the Magic shop), the most upgraded first.
+ *  `onPick(uid)`: what a press on one does (default: its upgrade sheet); `picked`: the one shown picked. */
+export function upgradeTab(ui, { kind = 'equipment', at = 'forge', onPick = null, picked = null } = {}) {
     const s = ui.store.save;
     const items = Object.values(s.cards).filter((card) => isUpgradable(card) && CARDS[card.id].kind === kind);
     if (!items.length) return h('div', { class: 'panel panel--call' }, h('p', { class: 'head' }, kind === 'blessing' ? 'No blessings yet' : 'No equipment yet'));
-    return h('div', { class: 'up-grid' }, filteredGrid(items, upView, (card) => pickCard(card, { uid: uidOf(card), onClick: () => openUpgrade(ui, uidOf(card), { at }) }),
+    const pick = onPick || ((uid) => openUpgrade(ui, uid, { at }));
+    return h('div', { class: 'up-grid' }, filteredGrid(items, upView, (card) => pickCard(card, { uid: uidOf(card), on: uidOf(card) === picked, onClick: () => pick(uidOf(card)) }),
         { levelName: 'Upgrade' }));
 }
+
+const wait = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
+/** The forge's big picture: its fire burning (a flicker loop in css/forge.css), or its moment: the hammer coming down. */
+const forgePic = (hot) => h('div', { class: `work-pic forge-pic${hot ? ' is-hot' : ''}`, role: 'img', 'aria-label': 'The forge' });
+// what is picked, kept while the game is open (the window is drawn anew after every move)
+const craftSt = { pick: null, n: 1, just: null };
+const upSt = { pick: null, n: 1, just: null, uid: null, charm: false, fx: null };
+let upRedraw = null;                       // (the Upgrade window's, for the charm's tap)
+const drawn = { craft: '', up: '' };      // what each window showed of the save when it was last drawn (see onSync)
+
+function craftWork(ui, tabs) {
+    const makes = (id) => CARDS[T.recipes[id].makes];
+    return workScreen(ui, {
+        st: craftSt,
+        cls: 'forge-work forge-craft',
+        ids: () => Object.keys(T.recipes),
+        ins: (s, id) => recipeState(s, id).needs.map((n) => {
+            const slot = workSlot(n.have >= n.need, workThing(s, n.id, `${num(n.have)}/${num(n.need)}`));
+            slot.dataset.card = n.id;
+            return slot;
+        }),
+        can: (s, id) => (recipeState(s, id).ok ? 1 : 0),
+        card: (s, id) => designEl(makes(id), { onClick: () => showDesign(ui, makes(id)) }),
+        pickCard: (s, id) => { const el = designEl(makes(id)); el.dataset.recipe = id; return el; },
+        work: (s, id, hot) => forgePic(hot),
+        verb: () => 'Craft',
+        go: async (id) => {
+            const out = await ui.ask({ type: 'craft', recipe: id });
+            if (out) { await wait(650); showMade(ui, out.cards); }
+            return out;
+        },
+        before: () => tabs,
+        after: (s) => { drawn.craft = craftLook(s); return null; },
+    });
+}
+
+/** The equipment picked at the Upgrade tab, in the work window: it, its material and a Forge Charm in; it at its next + out. */
+function upgradeWork(ui) {
+    const left = (s) => s.cards[upSt.uid];
+    return workScreen(ui, {
+        st: upSt,
+        cls: 'forge-work forge-upwork',
+        ids: (s) => (left(s) ? [upSt.uid] : []),
+        ins: (s) => {
+            const card = left(s);
+            const cost = upgradeCost(card);
+            const fx = upSt.fx && upSt.fx.uid === upSt.uid && Date.now() - upSt.fx.at < 2500 ? upSt.fx : null;
+            const it = h('div', { class: 'work-need is-ok forge-up-card' },
+                cardEl(card, { cls: fx ? `up-card up-card--${fx.ok ? 'win' : 'fail'}` : 'up-card' }),
+                fx ? h('div', { class: `up-burst up-burst--${fx.ok ? 'win' : 'fail'}`, 'aria-live': 'polite' },
+                    fx.ok ? [h('b', null, `+${fx.to}`), h('span', { class: 'up-rays', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => h('i')))]
+                        : [h('b', null, 'Failed')]) : null);
+            if (!cost) return [it];
+            const mat = upgradeMaterial(s, cost.element);
+            const charms = heldOf(s, T.upgrade.charm);              // (Forge Charms: a count)
+            if (!charms) upSt.charm = false;
+            const matSlot = mat ? workSlot(true, workThing(s, mat.id, `${num(heldOf(s, mat.id))}/1`))
+                : workSlot(false, h('div', { class: 'forge-nomat', title: cost.element === 'any' ? 'any material' : T.elementNames[cost.element] },
+                    cost.element === 'any' ? '?' : icon(`el-${cost.element}-lg`, T.elementNames[cost.element]), h('span', null, '0/1')));
+            matSlot.classList.add('forge-up-mat');
+            // the Forge Charm, tapped to use one (+charmPct%)
+            const charm = charms ? h('button', { type: 'button', class: `work-need forge-charm${upSt.charm ? ' is-ok is-on' : ''}`, 'aria-pressed': String(upSt.charm),
+                title: `${CARDS[T.upgrade.charm].name}: +${T.upgrade.charmPct}%`, onClick: (e) => { if (e.currentTarget.closest('.is-working')) return; upSt.charm = !upSt.charm; upRedraw?.(); } },
+                workThing(s, T.upgrade.charm, upSt.charm ? `${num(charms)}/1` : `x${num(charms)}`)) : null;
+            return [it, matSlot, charm].filter(Boolean);
+        },
+        can: (s) => {
+            const card = left(s);
+            const cost = card && upgradeCost(card);
+            return cost && s.coins >= cost.coins && upgradeMaterial(s, cost.element) ? 1 : 0;
+        },
+        card: (s) => {
+            const card = left(s);
+            const cost = upgradeCost(card);
+            return cardEl(cost ? { ...card, u: cost.to } : card, { cls: 'up-next' });
+        },
+        work: (s, id, hot) => forgePic(hot),
+        verb: (s) => {
+            const cost = upgradeCost(left(s));
+            if (!cost) return `+${T.upgrade.max}`;
+            return [h('span', { class: `forge-price${s.coins >= cost.coins ? '' : ' is-short'}` }, icon('coin', 'Coins'), ` ${num(cost.coins)}`), ` Upgrade to +${cost.to}`];
+        },
+        go: async (uid) => {
+            const charm = upSt.charm;
+            const out = await ui.ask({ type: 'upgrade', uid, ...(charm ? { charm: true } : {}) });
+            if (out) upSt.fx = { uid, ok: !!out.ok, to: out.to, at: Date.now() };
+            return out && out.ok ? out : null;            // (failed: nothing new comes out)
+        },
+        after: (s) => {
+            drawn.up = upLook(s);
+            const card = left(s);
+            const cost = upgradeCost(card);
+            if (!cost) return h('p', { class: 'up-max' }, `At its highest: +${T.upgrade.max}`);
+            const chance = upgradeChance(cost.to, upSt.charm, 'forge', CARDS[card.id].rarity);
+            return h('div', { class: 'up-chance forge-chance', data: { chance: Math.round(chance) } },
+                h('span', { class: 'up-chance-n' }, pct(chance)), h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(chance) } })));
+        },
+    });
+}
+
+// what a window shows of the save, to draw it again only when that changed (a server answer comes often: cards swapped
+// for new ones each time blink)
+const craftLook = (s) => Object.keys(T.recipes).map((id) => recipeState(s, id).needs.map((n) => n.have).join()).join('|');
+function upLook(s) {
+    const card = s.cards[upSt.uid];
+    const cost = card && upgradeCost(card);
+    const mat = cost && upgradeMaterial(s, cost.element);
+    return JSON.stringify([card, s.coins, mat?.id, mat && heldOf(s, mat.id), heldOf(s, T.upgrade.charm)]);
+}
+const shape = (el) => el.outerHTML.replace(/--fit: [\d.]+;\s?/g, '').replace(/ style=""/g, '');
 
 export function forgeScreen(ui) {
     const sub = ui.route[1] === 'upgrade' ? 'upgrade' : 'craft';
     const tab = (id, label) => h('button', { type: 'button', class: `seg-b ${sub === id ? 'is-on' : ''}`, onClick: () => ui.go(id === 'craft' ? 'forge' : 'forge/upgrade') }, label);
     const tabs = h('div', { class: 'seg forge-tabs' }, tab('craft', 'Craft'), tab('upgrade', 'Upgrade'));
-    if (sub === 'upgrade') return { el: h('section', { class: 'screen forge-up' }, tabs, upgradeTab(ui)) };
-    const s = ui.store.save;
-    const recipes = Object.keys(T.recipes).map((id) => {
-        const state = recipeState(s, id);
-        const make = button('Craft', async () => {
-            make.disabled = true;
-            const out = await ui.ask({ type: 'craft', recipe: id });
-            if (out) showMade(ui, out.cards); else make.disabled = false;
-        }, { cls: state.ok ? 'btn--go recipe-btn' : 'recipe-btn', disabled: !state.ok, title: state.ok ? `Make ${CARDS[state.makes].name}` : 'You do not hold every material yet' });
-        const def = CARDS[state.makes];
-        return h('div', { class: `recipe ${state.ok ? 'is-ready' : ''}`.trim(), data: { recipe: id, ready: state.ok ? '1' : '0' } },
-            h('button', { type: 'button', class: 'recipe-makes', onClick: () => showDesign(ui, def), 'aria-label': `${def.name}: see the card` }, designEl(def)),
-            h('div', { class: 'recipe-body' },
-                h('h3', { class: 'head head--small recipe-title' }, def.name),
-                h('div', { class: 'recipe-needs' }, state.needs.map((n) => h('div', { class: `recipe-need ${n.have >= n.need ? 'is-ok' : ''}`.trim(), data: { card: n.id }, title: CARDS[n.id].name },
-                    pix(`assets/art/${n.id}.png`, CARDS[n.id].name),
-                    h('span', { class: 'recipe-count', 'aria-label': `${CARDS[n.id].name}: ${num(n.have)} of ${num(n.need)}` }, `${num(n.have)}/${num(n.need)}`)))),
-                make));
-    });
-    return { el: h('section', { class: 'screen forge-craft' }, tabs, h('div', { class: 'forge' }, recipes)) };
+    // (it keeps itself up to date where it is, but not while its moment plays: the window draws itself after it)
+    const idle = (el) => !el.querySelector('.is-working') && !el.classList.contains('is-working');
+    if (sub === 'craft') {
+        const work = craftWork(ui, tabs);
+        const onSync = () => { if (craftLook(ui.store.save) !== drawn.craft && idle(work.el)) work.redraw(); };
+        return { el: h('section', { class: 'screen forge-screen' }, work.el), inPlace: true, onSync };
+    }
+    const el = h('section', { class: 'screen forge-screen forge-up' });
+    let work = null, grid = null;
+    const gridOf = () => upgradeTab(ui, { picked: upSt.uid, onPick: (uid) => {
+        if (upSt.uid !== uid) { upSt.uid = uid; upSt.charm = false; upSt.fx = null; }
+        draw();
+        work?.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } });
+    const draw = () => {
+        if (upSt.uid && !ui.store.save.cards[upSt.uid]) upSt.uid = null;
+        work = upSt.uid ? upgradeWork(ui) : null;
+        work?.el.classList.remove('screen');
+        grid = gridOf();
+        fill(el, tabs, work?.el, grid);
+    };
+    upRedraw = () => work?.redraw();
+    draw();
+    const onSync = () => {
+        if (upSt.uid && !ui.store.save.cards[upSt.uid]) { draw(); return; }
+        const fresh = gridOf();
+        if (shape(fresh) !== shape(grid)) { grid.replaceWith(fresh); grid = fresh; }
+        if (work && upLook(ui.store.save) !== drawn.up && idle(work.el)) work.redraw();
+    };
+    return { el, inPlace: true, onSync };
 }

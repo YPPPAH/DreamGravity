@@ -428,11 +428,12 @@ async function walk(name) {
     await shot('level-up');
     // the Forge makes things: the totem needs a material of each element, none of them held yet (and the winter's three need Candy Canes)
     await visit('forge');
-    const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.recipe[data-recipe="totem"] .recipe-need')].map((el) => `${el.dataset.card}:${el.querySelector('.recipe-count').innerText}:${el.classList.contains('is-ok')}`), off: document.querySelector('.recipe[data-recipe="totem"] .btn').disabled, makes: document.querySelector('.recipe[data-recipe="totem"] .recipe-makes .card-name-text').textContent, fits: document.querySelector('.recipe[data-recipe="totem"]').scrollWidth <= document.querySelector('.placebody').clientWidth }));
+    await page.locator('.work-pick:has(.card[data-recipe="totem"])').click();
+    const recipe0 = await page.evaluate(() => ({ needs: [...document.querySelectorAll('.forge-craft .work-in .work-need')].map((el) => `${el.dataset.card}:${el.querySelector('.card-value--note').textContent}:${el.classList.contains('is-ok')}`), off: document.querySelector('.forge-craft .work-go .btn--go').disabled, makes: document.querySelector('.forge-craft .work-out .card-name-text').textContent, fits: document.querySelector('.forge-craft .work-row').scrollWidth <= document.querySelector('.placebody').clientWidth }));
     check(recipe0.needs.join() === 'charcoal:0/1:false,driftwood:0/1:false,pebble:0/1:false,feather:0/1:false' && recipe0.off && recipe0.makes === 'Elemental Totem' && recipe0.fits, `the Forge should show its recipe, not to be made yet (${JSON.stringify(recipe0)})`);
-    check(await page.locator('.recipe').count() === 7, 'the Forge should have seven recipes: the totem and the winter\'s six');
-    const recipeRows = await page.locator('.recipe').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
-    check(recipeRows.every((hgt) => hgt <= 260), `each recipe should be a short block: the card, the materials (two lines at most), the button (${recipeRows})`);
+    check(await page.locator('.forge-craft .work-pick').count() === 7 && await page.locator('.forge-craft .forge-pic').count() === 1, 'the Forge should have seven recipes to pick, the totem and the winter\'s six, and its fire in the middle');
+    const inCards = await page.locator('.forge-craft .work-in .card').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    check(inCards.length === 4 && inCards.every(([, right], i) => i === inCards.length - 1 || right <= inCards[i + 1][0] + 1), `the four materials should stand side by side, none over another (${JSON.stringify(inCards)})`);
     await shot('forge');
     await leave();
 
@@ -1009,7 +1010,8 @@ async function walk(name) {
         }, junk);
         await dg('__dg.store.sync()');
         await visit('forge');
-        check(await page.locator('.recipe[data-recipe="totem"] .recipe-need.is-ok').count() === 3 && await page.locator('.recipe[data-recipe="totem"] .btn').isDisabled(), 'with three of the four materials the recipe should still be closed');
+        await page.locator('.work-pick:has(.card[data-recipe="totem"])').click();
+        check(await page.locator('.forge-craft .work-in .work-need.is-ok').count() === 3 && await page.locator('.forge-craft .work-go .btn--go').isDisabled(), 'with three of the four materials the recipe should still be closed');
         await leave();
         await page.evaluate(() => {
             const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -1020,9 +1022,10 @@ async function walk(name) {
         });
         await dg('__dg.store.sync()');
         await visit('forge');
-        check(await page.locator('.recipe[data-recipe="totem"] .recipe-need.is-ok').count() === 4 && await page.locator('.recipe[data-recipe="totem"] .btn').isEnabled(), 'with all four materials the recipe should be open');
+        await page.locator('.work-pick:has(.card[data-recipe="totem"])').click();
+        check(await page.locator('.forge-craft .work-in .work-need.is-ok').count() === 4 && await page.locator('.forge-craft .work-go .btn--go').isEnabled(), 'with all four materials the recipe should be open');
         await shot('forge-ready');
-        await page.locator('.recipe[data-recipe="totem"] .btn').click();
+        await page.locator('.forge-craft .work-go .btn--go').click();
         await page.waitForSelector('.opening-cards .card');
         await page.waitForTimeout(300);
         await shot('forge-made');
@@ -1030,7 +1033,7 @@ async function walk(name) {
         check(made.totem.join() === '1' && made.junk === 0 && /Elemental Totem, Rare equipment/.test(made.label), `crafting should use the four materials up and give the first Elemental Totem (${JSON.stringify(made)})`);
         check((await page.evaluate(() => JSON.parse(localStorage.getItem('dreamgravity.fakecloud')).db.serials.elemental_totem)) === 1, 'and the server should have numbered it');
         await page.locator('.opening').getByRole('button', { name: 'Done' }).click();
-        check(await page.locator('.recipe[data-recipe="totem"] .recipe-need.is-ok').count() === 0 && await page.locator('.recipe[data-recipe="totem"] .btn').isDisabled(), 'after that the recipe should be closed again');
+        check(await page.locator('.forge-craft .work-in .work-need.is-ok').count() === 0 && await page.locator('.forge-craft .work-go .btn--go').isDisabled(), 'after that the recipe should be closed again');
         // the totem counts as a match on a creature of any element
         const fit = await page.evaluate(async () => {
             const { unitOf, statsOf } = await import('./js/game/cards.js');
@@ -1056,17 +1059,16 @@ async function walk(name) {
         check(await page.locator('.up-grid .filters .chip', { hasText: 'Blessings' }).count() === 0 && await page.locator('.up-grid .filters .chip', { hasText: 'Upgrade' }).count() === 1, 'the Upgrade tab should have the inventory\'s filters and sorts, and equipment only (blessings: the Magic shop)');
         await shot('forge-upgrades');
         await page.locator('.up-grid .card[aria-label^="Elemental Totem"]').first().click();
-        await page.waitForSelector('.upgrade .up-go');
-        const sheet = await page.evaluate(() => ({ chance: document.querySelector('.up-chance').dataset.chance, step: document.querySelector('.up-step').innerText.replace(/\s+/g, ' '), charm: !!document.querySelector('.up-charm'), gains: [...document.querySelectorAll('.up-gain')].map((g) => g.innerText.replace(/\s+/g, ' ').trim()), on: !document.querySelector('.up-go').disabled }));
-        check(sheet.chance === '100' && /^\+0\s*\+1$/.test(sheet.step) && sheet.gains.length >= 1 && sheet.gains.every((g) => /^\+[\d.]+\s+\+[\d.]+ \(\+[\d.]+\)$/.test(g)) && sheet.charm && sheet.on, `the upgrade sheet should offer +1 at 100%, with the Forge Charm to tick (${JSON.stringify(sheet)})`);
+        await page.waitForSelector('.forge-upwork .work-go .btn--go');
+        const sheet = await page.evaluate(() => ({ chance: document.querySelector('.forge-chance').dataset.chance, verb: document.querySelector('.forge-upwork .work-go .btn--go').textContent.replace(/\s+/g, ' ').trim(), next: document.querySelector('.forge-upwork .work-out .card .card-up')?.textContent, charm: !!document.querySelector('.forge-charm'), on: !document.querySelector('.forge-upwork .work-go .btn--go').disabled }));
+        check(sheet.chance === '100' && /Upgrade to \+1$/.test(sheet.verb) && sheet.next === '+1' && sheet.charm && sheet.on, `the totem should go into the forge: +1 at 100%, the card at +1 coming out, the Forge Charm to tap (${JSON.stringify(sheet)})`);
         await shot('forge-upgrade');
-        await page.locator('.upgrade .up-go').click();
+        await page.locator('.forge-upwork .work-go .btn--go').click();
         await page.waitForSelector('.up-burst--win');
         await page.waitForTimeout(500);
         await shot('forge-upgraded');
-        const after = await page.evaluate(() => { const t = Object.values(window.__dg.store.save.cards).find((c) => c.id === 'elemental_totem'); return { u: t.u, face: document.querySelector('.upgrade .card .card-up')?.textContent, pebbles: window.__dg.store.save.stacks?.pebble || 0, chance: document.querySelector('.up-chance').dataset.chance }; });
+        const after = await page.evaluate(() => { const t = Object.values(window.__dg.store.save.cards).find((c) => c.id === 'elemental_totem'); return { u: t.u, face: document.querySelector('.forge-up-card .card .card-up')?.textContent, pebbles: window.__dg.store.save.stacks?.pebble || 0, chance: document.querySelector('.forge-chance').dataset.chance }; });
         check(after.u === 1 && after.face === '+1' && after.pebbles === 1 && Number(after.chance) < 100, `the upgrade should work, show +1 on the card, use one material and offer +2 at less (${JSON.stringify(after)})`);
-        await page.locator('.upgrade').getByRole('button', { name: 'Close' }).click();
         await leave();
     }
 

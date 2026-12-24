@@ -89,25 +89,7 @@
 .wiki-face > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--plain); }
 .wiki-more { padding: 4px 10px; color: var(--soft); font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px var(--panel-hi); }
 .wiki-plus { display: block; margin: 6px 0 -2px; font-family: var(--pixel); font-size: 16px; color: var(--gold); }
-
-/* the Forge: one short row a recipe: the card it makes (small), its name, the materials, the button */
-.forge { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 10px; }
-.recipe { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 10px 12px; background: var(--panel); border: 2px solid var(--line); }
-.recipe.is-ready { border-color: #5fd85a; }
-.recipe-makes { padding: 0; background: none; border: 0; cursor: zoom-in; }
-.recipe-makes .card { --u: 1.6px; --f-big: 11px; --f-name: 9px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 7px; pointer-events: none; }
-.recipe-makes:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-.recipe-body { display: grid; gap: 10px; min-width: 0; }
-.recipe-title { margin: 0; font-size: 15px; }
-.recipe-needs { display: flex; flex-wrap: wrap; gap: 8px; }
-.recipe-need { display: grid; justify-items: center; gap: 3px; padding: 4px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
 .reward .loot-art { width: 48px; height: 36px; image-rendering: pixelated; }      /* (a card's picture may be 48x36 or 128x96) */
-.recipe-need > .pix { width: 56px; height: 42px; filter: grayscale(1) brightness(.55); }
-.recipe-need.is-ok { box-shadow: 0 0 0 2px #5fd85a; }
-.recipe-need.is-ok > .pix { filter: none; }
-.recipe-count { font-family: var(--read); font-weight: 800; font-size: 15px; line-height: 1; color: #ff8a8a; font-variant-numeric: tabular-nums; }
-.recipe-need.is-ok .recipe-count { color: #8af0a0; }
-.recipe-btn { justify-self: start; min-width: 130px; min-height: 0; padding: 9px 18px; font-size: 16px; }
 
 /* the Forge's upgrades: the card at the anvil, its next +, the chance, the cost; a burst when it works */
 .up-pips { display: inline-flex; gap: 3px; }
