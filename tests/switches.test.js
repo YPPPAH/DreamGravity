@@ -70,6 +70,8 @@ test('a place\'s benches: each shut by itself, the rest of the place open; the p
         { type: 'fishCast', water: 'lake' }, { type: 'buyBait', water: 'lake' }, { type: 'fishCast', water: 'river' }, { type: 'buyRod', water: 'river' },
         { type: 'buildRod' }, { type: 'otterWork' }, { type: 'buyOtterRod' }, { type: 'hutGive' }, { type: 'cook' }, { type: 'cookTake' }, { type: 'panAdd' },
         { type: 'damTap' }, { type: 'dry' }, { type: 'shedTake' }, { type: 'rackAdd' }, { type: 'museumGive' }, { type: 'museumWish' }, { type: 'craft' }, { type: 'upgrade', uid: 'u' },
+        // (the Mountains)
+        { type: 'mineHit' }, { type: 'minePut' }, { type: 'smelt' }, { type: 'kitMake' }, { type: 'orderFill' }, { type: 'orderReroll' }, { type: 'scrapSell' }, { type: 'openGeode' },
     ];
     for (const w of benches) {
         const mine = MOVES.filter((op) => w.ops(op, null));

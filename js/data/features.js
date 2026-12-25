@@ -115,6 +115,15 @@ export const SWITCHES = [
         ['museumgive', 'Giving to the Museum', ['lake_tank', 'river_tank', 'stone_desk', 'gem_case', 'creatures_case', 'equipment_case', 'blessings_case', 'nature_case', 'curios_case'], (op) => op.type === 'museumGive'],
         ['museumwish', 'The visitors', ['visitor', 'visitor2', 'visitor3'], (op) => op.type === 'museumWish', true],
     ]),
+    // (the Mountains: the mine and the stands by it; the geode cutter's is a move of the whole game's, there)
+    ...benches('mine', [
+        ['minedig', 'The mine', ['mine'], (op) => /^mine/.test(op.type)],
+        ['minesmelter', 'The smelter', ['smelter'], (op) => op.type === 'smelt'],
+        ['minetoolshed', 'The tool shed', ['toolshed'], (op) => op.type === 'kitMake'],
+        ['mineorders', 'The order board', ['orders'], (op) => /^order(Fill|Reroll)$/.test(op.type)],
+        ['minecart', 'The cart', ['cart'], (op) => op.type === 'scrapSell'],
+        ['minegeodes', 'The geode cutter', ['geodes'], (op) => op.type === 'openGeode'],
+    ]),
     // (the Forge's are tabs of its menu: their moves are refused, the menu stays)
     ...benches('forge', [
         ['forgecraft', 'Crafting at the Forge', [], (op) => op.type === 'craft'],
