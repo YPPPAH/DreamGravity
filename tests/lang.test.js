@@ -217,7 +217,9 @@ test('every text of the done areas has its Spanish (node tools/lang-missing.mjs 
         }
     }
     assert.deepEqual(left, [], 'give each its Spanish in the area\'s file, or (code, a name kept) put it in the area\'s KEEP');
-    assert.deepEqual(Object.keys(all).filter((a) => !es.AREAS[a]), [], 'every page file is some area\'s');
+    // (a file new to the game, or a new move of js/game/ops.js: named in some area's FILES or OPS, js/lang/es/<area>.js)
+    const unowned = Object.entries(all).filter(([a]) => !es.AREAS[a]).flatMap(([, x]) => Object.keys(x.files || {}));
+    assert.deepEqual(unowned, [], 'every file with texts is some area\'s: put it in an area\'s FILES (a move: its OPS)');
 });
 
 test('the server never loads a language: nothing server/edge.js or server/admin-edge.js imports is in js/lang', () => {
