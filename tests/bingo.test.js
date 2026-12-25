@@ -321,7 +321,7 @@ test('a save keeps its bingo part, and starting over keeps the squares told and 
     assert.deepEqual([b.squares[2].first.name, b.squares[2].n, b.squares[2].mine, b.squares[2].first.me, b.done, b.players], ['Ana', 2, true, false, [2, 7], 2]);
 });
 
-test('a building standing is drawn where it stands: a place or a prop, its ground closed; taken down, the map is as it was; no gift is laid under it', async (t) => {
+test('a building standing is drawn where it stands: a place or a prop, its ground closed; the town hall on the lot\'s plot, the lot gone on in the side lot; taken down, the map is as it was; no gift is laid under it', async (t) => {
     const { dressBuilt, clearOf } = await import('../js/ui/townbuilt.js');
     const { SCENES } = await import('../js/ui/scenes.js');
     const { TOWN_BUILT } = await import('../js/data/townbuilt.js');
@@ -336,7 +336,10 @@ test('a building standing is drawn where it stands: a place or a prop, its groun
     const cellAt = (sc, [x, y]) => sc.walk[Math.floor(y / sc.cell)][Math.floor(x / sc.cell)];
     const hall = TOWN_BUILT.townhall, tower = TOWN_BUILT.clocktower;
     const mid = (b) => [Math.round((b.block[0] + b.block[2]) / 2), Math.round((b.block[1] + b.block[3]) / 2)];
-    assert.equal(cellAt(bare, mid(hall)), '1', 'the ground is open while nothing stands there');
+    assert.equal(cellAt(bare, mid(tower)), '1', 'the ground is open while nothing stands there');
+    assert.equal(cellAt(bare, mid(hall.lot)), '1', 'and the side lot, while the lot is on its plot');
+    assert.equal(cellAt(bare, mid(hall)), '0', '(the plot: the lot\'s ground, closed while the lot is there)');
+    assert.ok(hall.cover[0] >= bare.places.town.at[0] && hall.cover[2] <= bare.places.town.at[0] + bare.places.town.size[0] + 4, 'the town hall stands on the lot\'s plot, where it was built');
     assert.equal(bare.places.townhall, undefined);
 
     setBuilt(['townhall', 'clocktower', 'garden']);
@@ -350,8 +353,16 @@ test('a building standing is drawn where it stands: a place or a prop, its groun
     assert.equal(cellAt(dressed, mid(hall)), '0', 'nobody walks through it');
     assert.equal(cellAt(dressed, mid(tower)), '0');
     assert.equal(cellAt(dressed, hall.spot), '1', 'its door is reached');
-    for (const [id, p] of Object.entries(bare.places)) assert.deepEqual(dressed.places[id], p, `${id} is where it was`);
+    for (const [id, p] of Object.entries(bare.places)) if (id !== 'town') assert.deepEqual(dressed.places[id], p, `${id} is where it was`);
+    const lot = dressed.places.town;
+    assert.deepEqual([lot.at, lot.size, lot.spot, lot.label, lot.name], [hall.lot.at, hall.lot.size, hall.lot.spot, hall.lot.label, 'Town project'], 'the lot goes on in the side lot');
+    assert.ok(lot.sprite.startsWith('townside-0') && Object.values(lot.stages).every((l) => l.length === 4 && l.every((x) => x.startsWith('townside-'))), 'in its smaller pictures');
+    assert.deepEqual(Object.keys(lot.stages).sort(), Object.keys(bare.places.town.stages).sort(), 'every project\'s');
+    assert.equal(cellAt(dressed, mid(hall.lot)), '0', 'nobody walks through the lot');
+    assert.equal(cellAt(dressed, hall.lot.spot), '1', 'its board is reached');
     assert.deepEqual(clearOf('plaza', mid(hall)), [Math.round((hall.block[0] + hall.block[2]) / 2), hall.block[3] + 8], 'one standing where it is put up goes to its front');
+    assert.deepEqual(clearOf('plaza', mid(hall.lot)), [Math.round((hall.lot.block[0] + hall.lot.block[2]) / 2), hall.lot.block[3] + 8], 'and where the lot comes');
+    assert.equal(underBuilt('plaza', mid(hall.lot)), true, 'no gift under the lot');
     assert.deepEqual(clearOf('plaza', [10, 10]), [10, 10]);
     // (no gift under a building: every slot, both halves, a hundred makings)
     const event = eventAt(T0);
