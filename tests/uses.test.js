@@ -1,6 +1,5 @@
 // What a card is used in and where it comes from (js/game/uses.js): known recipes and sources found, and the chances it
 // tells played out with the game's own dice.
-import { jewelPrice } from '../js/game/jeweler.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { usesOf, dropsOf, packFrom, drawnPct, rarityName, mealName } from '../js/game/uses.js';
@@ -40,8 +39,9 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
     // willow twigs: the campfire's skewers; gold nuggets: the grindstone (Superior), every piece of jewellery
     assert.ok(use('willow_twig', 'campfire').some((r) => gives(r)[0] === 'fish_skewer'));
     assert.deepEqual(use('gold_nugget', 'grind').map((r) => r.gives[0].reroll), ['superior']);
-    // (the jewellery's gold: nuggets while the Mountains are shut, gold ingots once they open: js/game/jeweler.js jewelPrice)
-    const gold = Object.keys(jewelPrice('ruby_ring').needs).find((x) => x.startsWith('gold'));
+    // (the jewellery's gold: a Gold Ingot, nothing else)
+    const gold = Object.keys(T.jeweler.jewels.ruby_ring.needs).find((x) => x.startsWith('gold'));
+    assert.equal(gold, 'gold_ingot');
     assert.deepEqual(use(gold, 'jeweler').map((r) => gives(r)[0]).sort(), Object.keys(T.jeweler.jewels).sort());
     assert.deepEqual(use('quartz', 'jeweler').map((r) => gives(r)[0]), ['cut_quartz']);
     assert.ok(use('honeycomb', 'petfood').some((r) => gives(r)[0] === 'honey_treat'));

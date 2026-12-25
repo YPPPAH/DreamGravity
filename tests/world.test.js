@@ -14,6 +14,7 @@ import { HOLLOW } from '../js/data/hollow.js';
 import { PLACES } from '../js/ui/places.js';
 import { PLAZA } from '../js/data/plaza.js';
 import { CAVE as C } from '../js/data/cave.js';
+import { SCENES } from '../js/ui/scenes.js';
 import { FOREST as F } from '../js/data/forest-scene.js';
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
@@ -142,6 +143,19 @@ test('the Cave: a room with the arena, the Daily Hunt\'s circle, a camp and a do
     for (const at of [...C.arena.foes, ...C.arena.mine]) assert.ok(inRing(at), `a fighter at (${at}) is inside the ring`);
     assert.equal(C.hunt.stand.length, 3);
     for (const name of [C.ground, C.front, C.tile, ...C.props.map((p) => p.sprite)].filter(Boolean)) assert.ok(existsSync(asset(`cave/${name}.png`)), `assets/cave/${name}.png`);
+});
+
+test('the Deep: drawn as the Cave; its way out the mine\'s rope in the tunnel\'s mouth; every place reached, its picture there', () => {
+    const D = SCENES.deep, grid = makeGrid(D);
+    assert.deepEqual([D.places.out.sprite, D.places.out.to, D.places.door.to], ['mine/rope', 'outpost', 'cave']);
+    for (const [id, p] of Object.entries(D.places)) {
+        assert.equal(grid.openAt(...p.spot), true, `${id}: the standing spot is open floor`);
+        assert.ok(findPath(grid, D.spawn, p.spot)?.length, `${id}: there is a way from the start`);
+        assert.ok(p.base >= p.at[1] && p.spot[1] > p.base, `${id}: the hero stands in front of it`);
+        // (a picture of the Cave's folder, or another's: 'mine/rope', as js/ui/world.js finds it)
+        const file = p.sprite.includes('/') ? p.sprite : `${D.dir}/${p.sprite}`;
+        assert.ok(existsSync(asset(`${file}.png`)), `assets/${file}.png`);
+    }
 });
 
 test('the outpost: every picture the data names is there', { skip: !existsSync(asset('world/ground.png')) && 'the world pictures have not been drawn yet' }, () => {

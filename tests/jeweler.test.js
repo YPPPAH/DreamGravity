@@ -14,7 +14,7 @@ import { treasurePct } from '../js/game/event.js';
 const NOW = Date.parse('2026-12-13T12:00:00Z');
 const at = (t) => ({ now: t, dateKey: new Date(t).toISOString().slice(0, 10) });
 const op = (save, o) => applyOp(save, o, at(NOW));
-const rough = { quartz: 5, amber: 5, ruby: 3, sapphire: 3, emerald: 3, amethyst: 3, gold_ingot: 3, gold_nugget: 15 };
+const rough = { quartz: 5, amber: 5, ruby: 3, sapphire: 3, emerald: 3, amethyst: 3, gold_ingot: 3 };
 const rich = (level = unlockLevel('jeweler'), coins = 1000000) => { const s = newSave(7, NOW); return { ...s, coins, stacks: { ...s.stacks, ...rough }, player: { xp: playerXpFor(level) } }; };
 
 test('the jeweler\'s things: made there only, never in a pack, a merchant or the world', () => {
@@ -41,21 +41,19 @@ test('polishing: n rough gems and coins make n polished, a count; only from its 
     assert.throws(() => op(rich(unlockLevel('jeweler') - 1), { type: 'jewelPolish', gem: 'cut_ruby' }), /opens at level/);
 });
 
-test('a jewel: polished gems, gold and coins make one; Gold Nuggets while the Mountains are shut, a Gold Ingot once they open', () => {
+test('a jewel: polished gems, a Gold Ingot and coins make one; no other gold, the Mountains open or shut', () => {
     let s = rich();
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby_ring' }), /It takes 1 Cut Ruby/);
     s = op(s, { type: 'jewelPolish', gem: 'cut_ruby', n: 1 }).save;
-    // (shut: the ingot is smelted only at the Mountains, so the nuggets it took before)
-    assert.deepEqual(jewelPrice('ruby_ring').needs, { cut_ruby: 1, gold_nugget: 5 });
-    let r = op(s, { type: 'jewelMake', item: 'ruby_ring' });
-    assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.cut_ruby || 0, r.save.stacks.gold_nugget, r.save.stacks.gold_ingot, r.save.coins, r.result.isNew], [1, 0, 10, 3, s.coins - T.jeweler.jewels.ruby_ring.coins, true]);
-    setFeature('mountains', true);
-    try {
-        assert.deepEqual(jewelPrice('ruby_ring').needs, { cut_ruby: 1, gold_ingot: 1 });
-        r = op(s, { type: 'jewelMake', item: 'ruby_ring' });
-        assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.gold_nugget, r.save.stacks.gold_ingot], [1, 15, 2]);
-        assert.throws(() => op({ ...s, stacks: { ...s.stacks, gold_ingot: 0 } }, { type: 'jewelMake', item: 'ruby_ring' }), /Gold Ingot/);
-    } finally { setFeature('mountains', false); }
+    const r = op(s, { type: 'jewelMake', item: 'ruby_ring' });
+    assert.deepEqual([r.save.stacks.ruby_ring, r.save.stacks.cut_ruby || 0, r.save.stacks.gold_ingot, r.save.coins, r.result.isNew], [1, 0, 2, s.coins - T.jeweler.jewels.ruby_ring.coins, true]);
+    // (the owner's word, 2026-12-25: a Gold Ingot only; Gold Nuggets do not do, even while no ingot can be smelted)
+    for (const open of [false, true]) {
+        setFeature('mountains', open);
+        assert.throws(() => op({ ...s, stacks: { ...s.stacks, gold_ingot: 0, gold_nugget: 50 } }, { type: 'jewelMake', item: 'ruby_ring' }), /Gold Ingot/, String(open));
+    }
+    setFeature('mountains', false);
+    for (const [id, j] of Object.entries(T.jeweler.jewels)) assert.deepEqual(Object.keys(jewelPrice(id).needs).filter((x) => x.startsWith('gold')), ['gold_ingot'], `${id}: ${JSON.stringify(j.needs)}`);
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby' }), /no such thing/);
 });
 

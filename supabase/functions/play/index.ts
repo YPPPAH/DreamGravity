@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"a501a830a821f8141bb0e056707c33d35133799fdfbb72ccadab58051469b137","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"73bc6a96740e77f8b778dd4bbd2b3301e528df3f0a9fe465eb105dca1f4d82ca","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -747,16 +747,15 @@ var jeweler = {
   // at one go
   // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
   // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
-  // `shut`: what a jewel takes in place of its Gold Ingot while the Mountains are shut (js/data/features.js
-  // mountains, or the owner's live switch): the ingot is smelted only there, so till they open a jewel takes the Gold
-  // Nuggets it took before (js/game/jeweler.js jewelPrice). Once they open, the ingot (the owner's ask, 2026-12-24).
+  // Its gold: a Gold Ingot, nothing else (the owner's word, 2026-12-25), smelted only in the Mountains: while they are
+  // switched off no jewel can be made. Not to be given another gold while they are shut.
   jewels: {
-    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_ingot: 1 }, shut: { gold_nugget: 3 } },
-    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_ingot: 1 }, shut: { gold_nugget: 3 } },
-    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
-    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
-    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
-    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } }
+    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_ingot: 1 } },
+    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_ingot: 1 } },
+    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_ingot: 1 } },
+    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_ingot: 1 } },
+    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_ingot: 1 } },
+    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_ingot: 1 } }
   },
   // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
   // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is
@@ -8809,13 +8808,7 @@ function polishPrice(id, n = 1) {
   const p = T.jeweler.polish[id];
   return p ? { coins: p.coins * n, needs: { [p.from]: n } } : null;
 }
-function jewelPrice(id) {
-  if (!Object.hasOwn(T.jeweler.jewels, id)) return null;
-  const j = T.jeweler.jewels[id];
-  if (featureOn("mountains") || !j.shut) return { coins: j.coins, needs: j.needs };
-  const { gold_ingot: _, ...rest } = j.needs;
-  return { coins: j.coins, needs: { ...rest, ...j.shut } };
-}
+var jewelPrice = (id) => Object.hasOwn(T.jeweler.jewels, id) ? T.jeweler.jewels[id] : null;
 
 // js/game/forest.js
 var SPOTS2 = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
@@ -12132,12 +12125,11 @@ function run2(s, op, ctx) {
     // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
     // (at the geode cutter in the Mountains, for coins)
     case "openGeode": {
-      const shut = !featureOn("mountains");
-      if (!shut) sceneCheck(s, "mountains");
+      sceneCheck(s, "mountains");
       const g = geodeNext(s, op);
       if (!g) throw new Error("The geode cutter cracks no such thing.");
       if (!heldOf(s, g.cut.id)) throw new Error(g.cut.id === "geode" ? "You have no Geode." : "You have no Small Geode.");
-      const price = shut ? 0 : g.cut.coins;
+      const price = g.cut.coins;
       if (s.coins < price) throw new Error(`The geode cutter asks ${price} coins.`);
       s.coins -= price;
       s.counters[g.cut.counter] = g.no + 1;

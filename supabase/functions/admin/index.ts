@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"edbf234f285d7e3493df7b68f85e01710ea9c9439da3051f770ee326719a7db6","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"c8e9f6dfb72164522336bc2f3002b4f3311a3e264f7d11d5d8d89fdbddb83651","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -747,16 +747,15 @@ var jeweler = {
   // at one go
   // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
   // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
-  // `shut`: what a jewel takes in place of its Gold Ingot while the Mountains are shut (js/data/features.js
-  // mountains, or the owner's live switch): the ingot is smelted only there, so till they open a jewel takes the Gold
-  // Nuggets it took before (js/game/jeweler.js jewelPrice). Once they open, the ingot (the owner's ask, 2026-12-24).
+  // Its gold: a Gold Ingot, nothing else (the owner's word, 2026-12-25), smelted only in the Mountains: while they are
+  // switched off no jewel can be made. Not to be given another gold while they are shut.
   jewels: {
-    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_ingot: 1 }, shut: { gold_nugget: 3 } },
-    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_ingot: 1 }, shut: { gold_nugget: 3 } },
-    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
-    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
-    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
-    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } }
+    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_ingot: 1 } },
+    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_ingot: 1 } },
+    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_ingot: 1 } },
+    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_ingot: 1 } },
+    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_ingot: 1 } },
+    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_ingot: 1 } }
   },
   // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
   // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is

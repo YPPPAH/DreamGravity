@@ -2499,7 +2499,7 @@ async function walk(name) {
         cloud.db.saves[cloud.user.id].rev += 1;
         data.coins = Math.max(data.coins, 200000);
         data.player = { ...data.player, xp: Math.max(data.player?.xp || 0, playerXpFor(14)) };
-        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 10, ruby: 2, forge_charm: 4, cobblestone: 6 };
+        data.stacks = { ...data.stacks, copper_ore: 6, iron_ore: 6, tin_ore: 4, gold_nugget: 10, gold_ingot: 2, ruby: 2, forge_charm: 4, cobblestone: 6 };
         // two pieces of equipment to work on (the blacksmith sells none: its stands gave way to the crafting tables)
         const { mint } = await import('./js/game/cards.js');
         const { makeRng } = await import('./js/game/rng.js');

@@ -57,14 +57,15 @@ export const floorOfScene = (id) => (id === 'mine' ? 1 : FLOORS[id] || 0);
 /**
  * The Deep (js/game/deep.js): a room of its own down the Cave's back tunnel, drawn as the Cave is. The week's
  * monsters wait in its arena (js/ui/cave.js); the camp is there for the squad; the sign holds the week's board;
- * the door at the bottom goes back up to the Cave, the tunnel's mouth at the top straight out to the outpost.
+ * the door at the bottom goes back up to the Cave; the mine's rope, hanging in the tunnel's mouth at the top, straight out
+ * to the outpost (in place of the Cave's arrow mat: the owner's ask, 2026-12-25).
  */
 const DEEP = {
     ...CAVE,
     places: {
         tent: CAVE.places.tent,
         door: { ...CAVE.places.door, name: 'Way up', to: 'cave' },
-        out: { ...CAVE.places.deep, name: 'To the Outpost', to: 'outpost' },
+        out: { name: 'To the Outpost', sprite: 'mine/rope', at: [151, 2], size: [20, 56], base: 57, spot: [161, 66], face: 'up', label: [161, 26], to: 'outpost' },
         deepboard: { name: 'Deepest', sprite: 'sign', at: [231, 106], size: [34, 31], base: 136, spot: [248, 146], face: 'up', label: [248, 105] },
     },
     props: CAVE.props.filter((p) => p.sprite !== 'sign' && p.sprite !== 'runes'),      // (no Daily Hunt circle: there is no hunt down here)

@@ -115,17 +115,15 @@ test('the shake move: first come gets what falls out, onto its count (a material
     assert.ok(got > 5, String(got));
 });
 
-test('while the Mountains are shut, a Geode opens from its card for nothing, as before them, by the same draw', () => {
+test('a Geode opens at the geode cutter only: while the Mountains are shut, not at all (the owner\'s word)', () => {
     const was = featureOn('mountains');
     setFeature('mountains', false);
     try {
         const s = newSave(4, NOW);
         give(s, 'geode');
-        s.coins = 0;
-        const out = applyOp(s, { type: 'openGeode' }, ctx());               // (no level asked, no coins)
-        assert.deepEqual([out.save.coins, out.result.coins, out.save.stacks.geode, out.save.counters.geode], [0, 0, undefined, 1]);
-        assert.equal(out.result.cards[0].id, crackGeode(s.seed, 0).id, 'the cutter\'s odds and count of draws');
-        assert.throws(() => applyOp(out.save, { type: 'openGeode' }, ctx()), /no Geode/);
+        s.player.xp = playerXpFor(unlockLevel('mountains'));
+        s.coins = 10000;
+        assert.throws(() => applyOp(s, { type: 'openGeode' }, ctx()), /not open yet/);
     } finally { setFeature('mountains', was); }
 });
 

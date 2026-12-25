@@ -89,7 +89,8 @@ function picture(src, frames = 1, ms = 0) {
 const SNOW = [[223, 241, 0, 10000], [283, 307, 20000, 6667], [353, 379, 20000, 6667]];
 
 export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null, onAnimalMenu = () => {}, pace = () => 1 }) {
-    const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
+    // (a picture of the scene's own folder; 'mine/rope': another's, the Deep's way out being the mine's rope)
+    const art = (name) => (name.includes('/') ? `assets/${name}.png` : `assets/${S.dir || 'world'}/${name}.png`);
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
     // A fight's ring (fence): while one is on, the hero keeps inside it, { at, r: [rx, ry] } (an oval), or

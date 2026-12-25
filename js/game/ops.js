@@ -2511,14 +2511,12 @@ function run(s, op, ctx) {
         // (at the geode cutter in the Mountains, for coins)
         case 'openGeode': {
             // `id`: the Geode (none said) or the Small Geode, each at its own price, by its own odds and count of draws.
-            // While the Mountains are shut (js/data/features.js, or the owner's switch), the cutter is out of reach: a
-            // Geode opens from its card, for nothing, as it did before them.
-            const shut = !featureOn('mountains');
-            if (!shut) sceneCheck(s, 'mountains');
+            // At the geode cutter only, the Mountains open or shut (the owner's word, 2026-12-25: opened nowhere else).
+            sceneCheck(s, 'mountains');
             const g = geodeNext(s, op);
             if (!g) throw new Error('The geode cutter cracks no such thing.');
             if (!heldOf(s, g.cut.id)) throw new Error(g.cut.id === 'geode' ? 'You have no Geode.' : 'You have no Small Geode.');
-            const price = shut ? 0 : g.cut.coins;
+            const price = g.cut.coins;
             if (s.coins < price) throw new Error(`The geode cutter asks ${price} coins.`);
             s.coins -= price;
             s.counters[g.cut.counter] = g.no + 1;

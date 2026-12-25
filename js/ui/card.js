@@ -1,7 +1,6 @@
 // Draws a card: the picture under its rarity frame, with all text laid over in HTML.
 // One CSS value (--u, the size of one art pixel) scales the whole thing; see css/card.css.
 import { T, RARITY } from '../data/tuning.js';
-import { featureOn } from '../data/features.js';
 import { CARDS } from '../data/cards.js';
 import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack, maxLevelOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
@@ -28,9 +27,7 @@ function bonusLine(id) {
 
 /** Where a material found in the world comes from (js/game/forage.js), in a word or two; the Geode says what to do with it. */
 const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', water: 'From the Lake', river: 'From the River', jeweler: 'Made at the Jeweler', smelter: 'Made at the Smelter', mine: 'From the deep mine' };
-// (while the Mountains are shut, a Geode opens from its card, in the Chest's Items: js/game/ops.js openGeode)
-export const materialText = (def) => (def.id === 'geode' && !featureOn('mountains') ? 'Open in Items'
-    : def.id === 'geode' || def.id === 'small_geode' ? 'Open in the Mountains' : def.wild ? FROM[def.source] : 'For crafting');
+export const materialText = (def) => (def.id === 'geode' || def.id === 'small_geode' ? 'Open in the Mountains' : def.wild ? FROM[def.source] : 'For crafting');
 
 /** The frame of a card: a material of a higher tier wears the Material frame with a rim of its tier's metal. */
 const frameOf = (def) => (def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}` : def.rarity);

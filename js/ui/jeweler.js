@@ -40,8 +40,7 @@ export function jewelInfo(save) {
     const out = { jeweler: { status: 'Go in' }, bench: { status: 'The jeweler: pay here' }, polish_wheel: { status: 'Polish gems' }, jewel_mirror: { status: 'Put on jewellery' }, jewel_chest: { status: 'Your jewellery' } };
     const on = jewelOf(save);
     if (on) out.jewel_mirror.plate = { text: CARDS[on].name, tone: 'own' };
-    for (const id of Object.keys(T.jeweler.jewels)) {
-        const j = jewelPrice(id);
+    for (const [id, j] of Object.entries(T.jeweler.jewels)) {
         const have = heldOf(save, id);
         out[`case_${id}`] = { name: CARDS[id].name, status: `${num(j.coins)} coins + ${needsText(j.needs)}`,
             status: `${num(j.coins)} coins + ${needsText(j.needs)}. Worn: ${givesText(id)}`,
