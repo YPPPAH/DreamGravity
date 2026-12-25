@@ -736,13 +736,14 @@ function start(save, backend) {
         const bar = barSave();
         const lv = playerLevelInfo(bar.player.xp);
         // (the XP of the place: Fishing at the water, Mining at the mountain, the player's own elsewhere)
-        xps.refresh({ save: bar, player: lv, here: sceneId === 'lake' || sceneId === 'river' ? 'fish' : sceneId === 'mountains' || sceneId === 'mine' ? 'mine' : 'pxp' });
+        const here = sceneId === 'lake' || sceneId === 'river' ? 'fish' : sceneId === 'mountains' || sceneId === 'mine' ? 'mine' : 'pxp';
+        xps.refresh({ save: bar, player: lv, here });
         const lk = luckLevelInfo(luckXp(bar));
         luckBtn.hidden = luckOff();
         luckN.textContent = num(lk.level);
         luckBar.style.width = `${Math.floor(lk.into * 100 / lk.need)}%`;
         luckBtn.title = `Luck ${num(lk.level)}: ${num(lk.into)} of ${num(lk.need)} XP to ${num(lk.level + 1)}`;
-        xpList.refresh();
+        xpList.refresh(here);                                       // (not the XP the level box shows here: not twice)
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
