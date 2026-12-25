@@ -56,13 +56,16 @@ const giveOf = (g) => [...(g.coins ? [{ coins: g.coins }] : []), ...(g.fish ? [{
 const ROCK = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems', geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals',
     // (the floor below's own ores, and the first floor's way down: js/game/mine.js)
     anthracite: 'Anthracite, floor 2', silver: 'Silver, floor 2', fluorite: 'Fluorite, floor 2', mithril: 'Mithril, floor 2', gate: 'The way down' };
-/** A loot list's cards (js/game/mine.js rollLoot: each line rolled on its own; `gem` one of the gems): { id: in how many
- *  of a hundred at least one comes }. */
+/** A loot list's cards (js/game/mine.js rollLoot: each line rolled on its own; `gem` one of the gems, `soil` one of
+ *  T.mining.soil by weight): { id: in how many of a hundred at least one comes }. */
 function lootPcts(list) {
     const miss = {};
+    const soil = Object.values(T.mining.soil).reduce((a, b) => a + b, 0);
     for (const [id, pct] of list || []) {
         if (id === 'coins' || id.startsWith('pack:')) continue;
-        for (const x of id === 'gem' ? T.forage.gems : [id]) miss[x] = (miss[x] ?? 1) * (1 - pct / 100 / (id === 'gem' ? T.forage.gems.length : 1));
+        const shares = id === 'gem' ? T.forage.gems.map((g) => [g, 1 / T.forage.gems.length])
+            : id === 'soil' ? Object.entries(T.mining.soil).map(([x, w]) => [x, w / soil]) : [[id, 1]];
+        for (const [x, k] of shares) miss[x] = (miss[x] ?? 1) * (1 - pct / 100 * k);
     }
     return Object.fromEntries(Object.entries(miss).map(([x, m]) => [x, 100 * (1 - m)]));
 }

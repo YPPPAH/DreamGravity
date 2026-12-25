@@ -42,8 +42,12 @@ export const mining = {
         anthracite: 3, silver: 3, fluorite: 3, mithril: 4,
     },
     // (the user, 2026-12-23: mostly 1 of a basic material; a second now and then)
+    // `soil` in a loot list: one of these, by weight (js/game/mine.js rollLoot). Dirt rolled gravel, sand and clay each on
+    // its own (25, 12 and 10 of a hundred), so 57 blocks of a hundred gave nothing; the owner asked why (2026-12-25).
+    // Now every block of dirt gives one, in the same shares as before, and 1 in 10 a second. (The 10: mine.)
+    soil: { gravel: 53, sand: 26, clay: 21 },
     loot: {
-        dirt: [['gravel', 25, 1], ['sand', 12, 1], ['clay', 10, 1]],
+        dirt: [['soil', 100, 1], ['soil', 10, 1]],
         stone: [['cobblestone', 55, 1], ['flint', 8, 1], ['coal', 5, 1]],
         hard: [['cobblestone', 50, 1], ['flint', 15, 1], ['salt_crystals', 8, 1], ['lichen', 6, 1]],
         coal: [['coal', 100, 1], ['coal', 15, 1]],

@@ -17,8 +17,9 @@
 //   http://localhost:8124/?coins=99999   at least that many coins
 //   http://localhost:8124/?luck=9        the Luck level 9, one XP short of 10 (its prizes up to 9 counted paid: js/game/luck.js)
 //   http://localhost:8124/?mining=10     the Mining level 10 (the mine's floor 2 opens at 10: js/data/tuning/mining.js floors)
-//   http://localhost:8124/?gate          today's way down from the mine's first floor broken open, as if a player had: its
-//                                        shaft shows in the top rows (to try floor 2: /?features=on&level=40&mining=10&gate)
+//   http://localhost:8124/?gate          today's way down from the mine's first floor broken open, as if a player had, and a
+//                                        tunnel dug to it from the start: its shaft shows at the tunnel's end, in the top
+//                                        rows (to try floor 2: /?features=on&level=40&mining=10&gate)
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
@@ -123,12 +124,23 @@ const LEVEL = `
             if (miningInfo(save.mining.xp || 0).level < miningAt) save.mining.xp = xp;
         }
         if (ask.has('gate')) {
-            // (the stand-in server's shared rock, server/memory-db.js mineHit: the way down's cell hit to its end today)
-            const { gateOf, hpOf, mineKey } = await import('./js/game/mine.js');
+            // (the stand-in server's shared rock, server/memory-db.js mineHit: the way down's cell hit to its end today, and a
+            // tunnel to it from the floor reached from the way in, the shortest through the rock: the shaft shows only once
+            // reached, js/ui/mine.js shaftShow)
+            const { gateOf, hpAt, mineKey, mineLayout, reachedFloor, sides, isRock } = await import('./js/game/mine.js');
             const day = new Date(Date.now()).toISOString().slice(0, 10), cell = gateOf(day, 1);
             if (cell !== null) {
                 const m = ((cloud.db.mine ||= {})[mineKey(day, 1)] ||= { cells: {}, by: {} });
-                m.cells[cell] = { hits: hpOf('gate', 1), hp: hpOf('gate', 1) };
+                const lay = mineLayout(day, 1);
+                const broke = (i) => { m.cells[i] = { hits: hpAt(lay, i), hp: hpAt(lay, i) }; };
+                broke(cell);
+                const hits = new Map(Object.entries(m.cells).map(([i, c]) => [Number(i), c.hits]));
+                const from = new Map(), todo = [];
+                for (const i of reachedFloor(lay, hits)) if (i !== cell) { from.set(i, -1); todo.push(i); }
+                for (let k = 0; k < todo.length && !from.has(cell); k++) {
+                    for (const j of sides(todo[k], lay.g)) if (!from.has(j) && lay.kinds[j] !== 'wall') { from.set(j, todo[k]); todo.push(j); }
+                }
+                for (let i = from.get(cell); i !== undefined && i !== -1; i = from.get(i)) if (isRock(lay.kinds[i])) broke(i);
             }
         }
         if (mastery > 0) {

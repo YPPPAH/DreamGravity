@@ -374,13 +374,18 @@ export function miningInfo(xp) {
  */
 export const rollFinds = (seed, day, cell, kind, floor = 1) => rollLoot(makeRng(floor > 1 ? hashSeed(seed, 'mine', day, cell, floor) : hashSeed(seed, 'mine', day, cell)), M().loot[kind]);
 /** A list of loot ([id, in how many of a hundred, how many]: T.mining.loot's) rolled: { cards: [id], coins, packs }. */
+/** One of T.mining.soil, by weight (dirt's find: `soil` in a loot list). */
+function soilPick(rng) {
+    const ids = Object.keys(M().soil);
+    return ids[rng.weighted(ids.map((id) => M().soil[id]))];
+}
 function rollLoot(rng, list) {
     const out = { cards: [], coins: 0, packs: {} };
     for (const [id, pct, n] of list || []) {
         if (rng.next() * 100 >= pct) continue;
         if (id === 'coins') out.coins += n[0] + rng.int(n[1] - n[0] + 1);
         else if (id.startsWith('pack:')) out.packs[id.slice(5)] = (out.packs[id.slice(5)] || 0) + n;
-        else for (let k = 0; k < n; k++) out.cards.push(id === 'gem' ? rng.pick(T.forage.gems) : id);
+        else for (let k = 0; k < n; k++) out.cards.push(id === 'gem' ? rng.pick(T.forage.gems) : id === 'soil' ? soilPick(rng) : id);
     }
     return out;
 }

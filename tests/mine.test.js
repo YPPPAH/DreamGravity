@@ -189,3 +189,21 @@ test('the server: two players dig a cell together, the one whose hit breaks it g
     const next = NOW + 24 * 3600 * 1000;
     assert.deepEqual((await send('ben', [{ type: 'mineLook' }], next)).body.results[0].result.cells, []);
 });
+
+test('every block of dirt gives one of gravel, sand or clay, in their shares, and now and then a second (the owner asked why dirt gave nothing, 2026-12-25)', async () => {
+    const day = '2026-12-25';
+    const lay = mineLayout(day, 1);
+    const dirt = lay.kinds.map((k, i) => [k, i]).filter(([k]) => k === 'dirt').map(([, i]) => i);
+    assert.ok(dirt.length > 500);
+    const got = { gravel: 0, sand: 0, clay: 0 };
+    let two = 0;
+    for (const cell of dirt) {
+        const r = rollFinds('seed-dirt', day, cell, 'dirt', 1);
+        assert.ok(r.cards.length >= 1 && r.cards.length <= 2, `a block of dirt gives one, at most two (${r.cards})`);
+        for (const id of r.cards) got[id]++;
+        if (r.cards.length === 2) two++;
+    }
+    assert.deepEqual(Object.keys(got).sort(), Object.keys(T.mining.soil).sort());
+    assert.ok(got.gravel > got.sand && got.sand > got.clay * 0.9, JSON.stringify(got));
+    assert.ok(two > dirt.length * 0.05 && two < dirt.length * 0.16, `a second now and then (${two} of ${dirt.length})`);
+});

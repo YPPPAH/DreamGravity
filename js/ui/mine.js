@@ -195,7 +195,8 @@ export function createMine({ ui, store, world, lobby }) {
         if (!open || shaftOff) return;
         const [cx, cy] = cellXY(lay.gate);
         const el = h('span', { class: 'mine-shaft', 'aria-hidden': 'true' }, pix('assets/mine/shaft.png', ''));
-        shaftOff = world().pin([cx * CELL, cy * CELL - 4], el, { under: cy * CELL + 2 });
+        // (a pin is placed by its middle: the 16 x 20 picture over its cell, its foot on the cell's foot, 4 px above it)
+        shaftOff = world().pin([cx * CELL + CELL / 2, cy * CELL + CELL / 2 - 2], el, { under: cy * CELL + 2 });
         shaftAt = lay.gate;
     }
     let goingDown = false;

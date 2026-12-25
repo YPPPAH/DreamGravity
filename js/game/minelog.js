@@ -19,7 +19,7 @@ export const MINE_FINDS = (() => {
     for (const list of [...Object.values(T.mining.loot), T.mining.veins.loot]) {
         for (const [id] of list) {
             if (id === 'coins' || id.startsWith('pack:')) continue;
-            for (const one of id === 'gem' ? T.forage.gems : [id]) out.add(one);
+            for (const one of id === 'gem' ? T.forage.gems : id === 'soil' ? Object.keys(T.mining.soil) : [id]) out.add(one);
         }
     }
     return [...out, BOOTS, ...MINE_TREASURES];

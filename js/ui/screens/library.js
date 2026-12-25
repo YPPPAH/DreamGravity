@@ -378,8 +378,11 @@ const DEPTHS = ['Near the way in', 'Halfway', 'Far in'];
 /** What a rock gives, in words: each thing and in how many breaks of a hundred (`list`: another list of loot, a vein's);
  *  the Swift Boots a chest may hold last (js/game/boots.js). */
 function lootText(kind, list = T.mining.loot[kind]) {
+    const soil = Object.values(T.mining.soil).reduce((a, b) => a + b, 0);
     return list.map(([id, pct, n], i, all) => {
         if (i && all[i - 1][0] === id) return `a second ${pct}%`;          // (the same again: one more, now and then)
+        // (dirt's one of three, by weight: each with its share)
+        if (id === 'soil') return Object.entries(T.mining.soil).map(([x, w]) => `${CARDS[x].name} ${Math.round(pct * w / soil)}%`).join(' · ');
         const what = id === 'coins' ? `${num(n[0])}-${num(n[1])} coins` : id.startsWith('pack:') ? packName(id.slice(5)) : id === 'gem' ? 'a gem' : CARDS[id]?.name || id;
         return pct >= 100 ? what : `${what} ${pct}%`;
     }).join(' · ') + (bootsIn(kind) > 0 ? ` · ${CARDS[BOOTS].name} ${bootsIn(kind)}%` : '');
