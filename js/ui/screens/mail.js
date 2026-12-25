@@ -12,6 +12,7 @@ import { feedbackLetter } from '../feedback.js';
 import { swapLetter, swapWaiting } from '../swaps.js';
 import { pollWaits } from '../../game/polls.js';
 import { thingName } from '../../game/museum.js';
+import { lineName, lineOfBoard } from '../../game/bingo.js';
 import { now } from '../platform.js';
 
 // the leaderboards' tabs, by name
@@ -62,6 +63,14 @@ function letterParts(l) {
             return { from: 'The town', subject: `${m?.name || 'A'} mark${p ? ` for the ${p.name}` : ''}`,
                 reward: [...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         }
+        case 'lendWon':
+            // the player's helper won fights for friends (js/game/lend.js; js/game/ops.js lendPaid): who it helped
+            return { from: 'Your helper', subject: `${CARDS[l.id]?.name || 'Your helper'} won ${num(l.n || 0)} ${l.n === 1 ? 'fight' : 'fights'}${l.by?.length ? ` for ${l.by.join(', ')}` : ''}`,
+                reward: [l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+        case 'bingoLine':
+            // a line of the town hall's bingo filled by others while the player was away (server/play.js): they had done a square
+            return { from: 'The town hall', subject: `Bingo! ${lineName(lineOfBoard(l.board))}`,
+                reward: [...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         case 'market':
             // what the Market kept for the player while they were away (server/play.js marketGot), one line each
             return { from: 'The Market', subject: 'While you were away', reward: [coinsOf(l.coins)],
@@ -107,7 +116,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { swap: ['Trade', ['swap']], fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark']], forest: ['Forest', ['bossWon', 'giantWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']] };
+const SENDERS = { swap: ['Trade', ['swap']], fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark', 'bingoLine']], forest: ['Forest', ['bossWon', 'giantWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']], lend: ['Helper', ['lendWon']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 

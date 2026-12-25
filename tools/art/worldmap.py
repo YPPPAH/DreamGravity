@@ -396,11 +396,12 @@ MOUNTS = ((96, 20, 30, 20), (72, 26, 30, 26), (104, 30, 26, 22), (88, 36, 22, 18
 # two more stand behind the Mountains place (east x 0-56), their feet hidden by its shoulders: its peak is the
 # range's front, these rise behind it on either side (clear of the near land's hills, the woods and the river)
 BEHIND = ((14, 32, 24, 23), (48, 31, 20, 21))
+HOLLOW_E = (71, 94)                                                   # Giant's Hollow's top left, below the mill (in the east's pixels)
 EAST_WAYS = (
     [(-3, 94), (6, 95), (14, 98), (20, 101)],                         # the lane, on from the neighborhood
     [(14, 98), (17, 90), (20, 82), (23, 72), (26, 63), (27, 55), (24, 48)],   # and up over the meadow to the mine's mouth
     [(20, 101), (32, 101), (42, 99), (56, 98), (66, 101)],            # over the bridge
-    [(66, 101), (70, 92), (74, 82), (76, 76)],                        # and up to the mill
+    [(66, 101), (67, 92), (73, 82), (76, 76)],                        # and up to the mill (past Giant's Hollow)
 )
 EAST_WOODS = (
     [(-8, 20), (0, 26), (5, 36), (7, 48), (5, 60), (3, 70), (-8, 78)],    # (kept back from the mountain's foot: a meadow under it)
@@ -441,7 +442,6 @@ def east_land():
     """The east's ground, EAST by H: set at E0 in the whole land (build)."""
     g = Img(EAST, H, GRASS)
     lawn(g, rect(0, 0, EAST - 1, H - 1), 19)
-    hill(g, 84, 96, 9, 6)
     # the sand along the coast
     rnd = lcg(53)
     for x in range(EAST):
@@ -482,7 +482,7 @@ def east_land():
     ranges = [(m, i * 7 + 3) for i, m in enumerate(sorted(MOUNTS, key=lambda m: m[1]))] + [(m, 40 + i * 7) for i, m in enumerate(BEHIND)]
     for (cx, foot, w, h), seed in sorted(ranges, key=lambda r: r[0][1]):
         mount(g, cx, foot, w, h, seed)
-    for i, (x, y, r) in enumerate(((86, 90, 4.2), (108, 96, 4.4), (7, 88, 4.2), (36, 86, 4.0))):
+    for i, (x, y, r) in enumerate(((98, 104, 3.8), (108, 96, 4.4), (7, 88, 4.2), (36, 86, 4.0))):
         stand(g, tree(140 + i * 7, r), x, y)
     stand(g, shrub(4), 44, 90)
     pebbles(g, 60, EAST - 60, -W, 91, 6)
@@ -561,6 +561,43 @@ def mill():
     on = Img(EAST, H)                                                         # (set left: the wheel and the raft in the river)
     on.paste(im, -3, 0)
     return on
+
+
+def hollow_place():
+    """Giant's Hollow, below the mill: a deep valley sunk in the grass, its back wall of grey rock with a stream
+    falling down it into a pool, the Moss Giant standing on the mossy floor (in the east's pixels)."""
+    im = Img(EAST, H)
+    x0, y0 = HOLLOW_E
+    cx, cy = x0 + 9.5, y0 + 8
+    bowl = ell(cx, cy, 9.6, 7.2)
+    paint(im, grow(bowl), D)
+    paint(im, bowl, LEAF_D)
+    back = {(x, y) for x, y in bowl if y < cy - 2 + .9 * math.sin(x * 1.3)}             # the far wall, its foot ragged
+    for x, y in back:
+        k = (x - cx) * -.35 + (y - cy) * -.5
+        im.put(x, y, ROCK_L if k > 2.4 else ROCK if k > 0 else ROCK_D)
+    paint(im, {(x, y) for x, y in back if (x, y - 1) not in bowl}, GRASS)        # the grass's lip over it
+    paint(im, {(x, y) for x, y in back if (x, y + 1) not in back}, ROCK_DD)
+    floor = bowl - back
+    paint(im, {(x, y) for x, y in floor if (x + y) % 3 == 0}, LEAF)
+    paint(im, {(x, y) for x, y in floor if (x, y + 1) not in bowl}, GRASS_D)     # the near lip
+    for y in range(y0 + 2, int(cy) + 1):                                          # the stream falling in, its pool
+        im.put(x0 + 4, y, WATER_L)
+        im.put(x0 + 5, y, WATER)
+    paint(im, {(x0 + 3, int(cy) + 1), (x0 + 4, int(cy) + 1), (x0 + 5, int(cy) + 1), (x0 + 6, int(cy) + 1), (x0 + 4, int(cy) + 2), (x0 + 5, int(cy) + 2)}, WATER)
+    im.put(x0 + 4, int(cy) + 1, WATER_L)
+    gx, gy = x0 + 12, int(cy) + 3                                                 # the Giant: grey, mossy shoulders, amber eyes
+    body = rect(gx - 2, gy - 4, gx + 2, gy - 1) | rect(gx - 1, gy - 6, gx + 1, gy - 5) | {(gx - 1, gy), (gx + 1, gy)}
+    paint(im, grow(body) - body, D)
+    paint(im, body, STONE)
+    paint(im, {(x, y) for x, y in body if x == gx - 2 or y == gy - 6}, STONE_L)
+    paint(im, {(x, y) for x, y in body if x == gx + 2}, STONE_D)
+    paint(im, {(gx - 2, gy - 4), (gx - 1, gy - 4), (gx + 1, gy - 4), (gx + 2, gy - 4), (gx, gy - 6)}, LEAF_L)
+    paint(im, {(gx - 1, gy - 5), (gx + 1, gy - 5)}, '#ffb84a')
+    for x, y in ((x0 + 15, int(cy) + 3), (x0 + 7, int(cy) + 4)):                 # bits of the ruins
+        im.put(x, y, STONE_L)
+        im.put(x + 1, y, STONE_D)
+    return im
 
 
 def lumberyard():
@@ -929,7 +966,7 @@ def check(places):
                 sys.exit(f'world map: the name plate of {pid} would cover {other}')
 
 
-OPEN = {'outpost', 'plaza', 'forest', 'lake', 'river', 'mountains'}          # the places that can be gone to: the rest say "Coming soon" (js/ui/screens/map.js)
+OPEN = {'outpost', 'plaza', 'forest', 'lake', 'river', 'mountains', 'hollow'}          # the places that can be gone to: the rest say "Coming soon" (js/ui/screens/map.js)
 
 
 def build():
@@ -952,7 +989,7 @@ def build():
         places[pid] = {'name': name, 'img': img, 'at': (x + SHORE, y)}
     img, at = fit(beach_place())
     places['beach'] = {'name': 'Beach', 'img': img, 'at': at}
-    for pid, name, draw in (('mountains', 'Mountains', mountains), ('river', 'River', mill)):
+    for pid, name, draw in (('mountains', 'Mountains', mountains), ('river', 'River', mill), ('hollow', "Giant's Hollow", hollow_place)):
         img, (x, y) = fit(draw())
         places[pid] = {'name': name, 'img': img, 'at': (x + E0, y)}
     check(places)

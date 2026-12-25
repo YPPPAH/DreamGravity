@@ -14,6 +14,7 @@ import { msgList } from './feedback.js';
 import { dropsPart } from './drops-run.js';
 import { switchList } from './switches.js';
 import { MOUNTAIN_PARTS } from './mountains.js';
+import { townList } from './town.js';
 import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
@@ -391,7 +392,7 @@ export const CATS = [
     ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Shaking', 12, shakePart, 1], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['mountains', 'spade', 'Mountains', 'How far the mine is dug each day (is it the right size?), who mines, and every trade there: orders, the cart, recipes.', MOUNTAIN_PARTS],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
-    ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36]]],
+    ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
     ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],

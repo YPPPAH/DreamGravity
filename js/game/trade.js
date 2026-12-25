@@ -23,17 +23,27 @@ const M = () => T.trade;
 /** Whether a card (by its id) is traded at the Bazaar (one as good as another), not the Auction House. */
 export const isBazaar = (id) => isStack(id);           // (the fish and materials held as counts)
 
-/** A price a card may be put up for, or a bid, or a price each at the Bazaar: any whole number of coins from 1
- *  to T.trade.top. (Its value, js/game/cards.js coinsOf, is only a guide: the player decides.) */
+/** A bid, or what a trade at once at the Bazaar goes to at most or at least: any whole number of coins from 1 to
+ *  T.trade.top. */
 export const priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M().top;
+/** A price a card may be put up for, or a piece at the Bazaar (a sell offer or a buy order): a whole number of coins
+ *  from T.trade.least (2: the owner, 2026-12-25) to T.trade.top. (Its value, js/game/cards.js coinsOf, is only a
+ *  guide: the player decides.) */
+export const askOk = (price) => priceOk(price) && price >= (M().least ?? 1);
 /** How many may be bought or sold in one go at the Bazaar. */
 export const qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M().bazaar.most;
-/** What the Market keeps of a sale of `price` (a card, or one piece at the Bazaar): the fee, rounded down (none under
- *  100 coins at 1%: the user, 2026-12-24). Reckoned in whole numbers (fee in ten-thousandths), as the database does (market_fee). */
+const feeK = () => Math.round(M().fee * 10000);          // (the fee in ten-thousandths: whole numbers, as the database's)
+/** What the Market keeps of a sale of `price` (a card, or one piece at the Bazaar): the fee, rounded down, but at least
+ *  1 coin (the user, 2026-12-25: a piece of 2 to 199 coins pays 1 at 1%); a price of 1 (put up before prices started
+ *  at 2) pays none, so its seller is never left with nothing. Reckoned in whole numbers, as the database does
+ *  (tools/supabase/schema.sql market_fee). */
 export const feeOf = (price) => {
-    const k = Math.round(M().fee * 10000);
-    return k > 0 ? Math.floor((price * k) / 10000) : 0;
+    const k = feeK();
+    return k > 0 && price > 1 ? Math.max(1, Math.floor((price * k) / 10000)) : 0;
 };
+/** Whether the fee of a sale of `price` is the least one (1 coin), more than its share would be (a price under 100 at
+ *  1%): the page then shows the coin, not the %. */
+export const feeIsLeast = (price) => feeOf(price) > Math.floor((price * feeK()) / 10000);
 /** What reaches the seller of a sale of `price`: the price less the fee. */
 export const afterFee = (price) => price - feeOf(price);
 /** The value a card is shown with on the Market: what the game reckons it worth, as a guide to its price. */

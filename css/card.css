@@ -60,7 +60,6 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
     font-size: var(--f-small); line-height: 1.15; color: var(--c-text, #1a1020);
 }
 .card-stats { display: flex; gap: calc(3 * var(--uu)); font-weight: 700; font-size: var(--f-big); line-height: 1; }
-.card-stats--text { font-size: var(--f-name); font-weight: 700; }
 .card-stat { display: inline-flex; align-items: center; gap: calc(1 * var(--uu)); white-space: nowrap; }
 .card-stat .ico { height: calc(7 * var(--uu) * 0.7); vertical-align: 0; }
 .card--tile .card-stat .ico { height: 14px; }

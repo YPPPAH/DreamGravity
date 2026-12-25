@@ -1,0 +1,93 @@
+/* The town hall's bingo (js/ui/bingo.js): the week's card, 4 x 4 squares of pictures. The window dressed as the town hall
+   it opens from (tools/art/townlot.py): a roof of red tiles with white eaves for a head, its body the hall's cream
+   plaster in courses; the card a sheet of paper pinned on it, BINGO in red tiles across its top. A square somebody did
+   wears the first one's face in a gold ring, stamped on its picture; a line full glows gold. */
+.bingo { --bingo-ink: #4a2a16; --bingo-paper: #fbf3df; --bingo-paper-d: #e6d6b0; display: grid; gap: 12px; }
+
+/* ---- the window: the hall's roof for its head, its plaster for its body */
+.placepanel[data-place="townhall"] {
+    border-color: #4a1a12;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #efe2c6, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: repeating-linear-gradient(0deg, #efe2c6 0 8px, #e2d2b0 8px 10px);
+}
+.placepanel[data-place="townhall"] .placehead {
+    background: #b8442e repeating-linear-gradient(0deg, transparent 0 6px, #8a3222 6px 8px);
+    box-shadow: inset 0 2px 0 #d8664a, inset 0 -5px 0 #efe2c6, inset 0 -7px 0 var(--line);
+    padding-bottom: 7px;
+}
+.placepanel[data-place="townhall"] .placehead-title { color: #fff6e0; text-shadow: 2px 2px 0 #4a1a12; }
+.placepanel[data-place="townhall"] .place-close { background: #4a1a12; }
+.placepanel[data-place="townhall"] .placebody { background: transparent; }
+.placepanel[data-place="townhall"] .placehead-icon { display: none; }
+
+/* ---- the card: a sheet of paper, a pin at its top */
+.bingo-card { position: relative; justify-self: center; width: min(100%, 520px); padding: 10px 10px 12px; display: grid; gap: 8px;
+    background: var(--bingo-paper); box-shadow: 0 0 0 2px var(--line), inset 0 -4px 0 var(--bingo-paper-d), inset 0 2px 0 #fffdf6, 5px 5px 0 rgba(58, 36, 22, .35); }
+.bingo-card::before { content: ''; position: absolute; top: -6px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f0704a 0 2px, #c8382a 3px); box-shadow: 0 0 0 2px var(--line); }
+/* BINGO: a letter on each red tile */
+.bingo-head { display: flex; justify-content: center; gap: 4px; }
+.bingo-head span { display: grid; place-items: center; width: 30px; height: 30px; font: 400 20px/1 var(--pixel); color: #fff6e0;
+    background: #b8442e; box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #d8664a, inset 0 -3px 0 #7a2a1e; text-shadow: 2px 2px 0 #4a1a12; }
+.bingo-head span:nth-child(2n) { transform: translateY(2px); }
+
+/* ---- the squares */
+.bingo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 6px; background: #c8b48a;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #a8946a; }
+.bingo-grid.is-full { background: #e8b83a; box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #fff1b8; }
+.bingo-sq { position: relative; display: grid; gap: 3px; padding: 4px 4px 3px; border: 0; cursor: pointer; font: inherit; color: var(--bingo-ink);
+    background: #fffaf0; box-shadow: 0 0 0 2px var(--line), inset 0 -3px 0 var(--bingo-paper-d); }
+.bingo-sq:hover, .bingo-sq:focus-visible { background: #fff4d6; }
+.bingo-sq.is-picked { box-shadow: 0 0 0 2px var(--line), 0 0 0 4px #3f9cc0, inset 0 -3px 0 var(--bingo-paper-d); }
+.bingo-sq.is-lit { background: #ffe9a0; box-shadow: 0 0 0 2px var(--line), 0 0 0 4px var(--gold), inset 0 -3px 0 #e8b83a; }
+.bingo-pic { display: block; aspect-ratio: 48 / 36; overflow: hidden; box-shadow: 0 0 0 2px var(--line); background: #241c30; }
+.bingo-art { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+/* a square done (by anybody): its picture a little faded under the face */
+.bingo-sq.is-done .bingo-art { filter: saturate(.7) brightness(.92); }
+.bingo-count { display: block; height: 14px; font: 400 11px/14px var(--pixel); text-align: center; white-space: nowrap;
+    background: linear-gradient(90deg, #9fd88a calc(var(--p) * 100%), #efe4c8 0); box-shadow: 0 0 0 1px rgba(74, 42, 22, .5); }
+.bingo-sq.is-mine .bingo-count { background: #5aa84a; color: #fff; text-shadow: 1px 1px 0 #1f4a12; }
+/* the first one's face: their head in a gold ring (a green one: the player's own), on a sky as a portrait's, stamped
+   over the picture's right; the head in the middle of the ring (its picture moved up by half the head less the ring's) */
+.bingo-face { position: absolute; right: 0; top: 14%; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: flex; justify-content: center;
+    background: linear-gradient(#bfe2f2, #8cc4e0); box-shadow: 0 0 0 2px #e8b83a, 0 0 0 4px var(--line), 2px 3px 0 4px rgba(0, 0, 0, .3); transform: rotate(-6deg); }
+.bingo-face .heropic { --s: 2; margin-top: -8px; }
+.bingo-face.is-me { box-shadow: 0 0 0 2px #9fe07a, 0 0 0 4px var(--line), 2px 3px 0 4px rgba(0, 0, 0, .3); }
+.bingo-more { position: absolute; left: 2px; top: 2px; padding: 1px 4px; font: 400 10px/1.2 var(--pixel); color: #fff; background: #3a2a1c; box-shadow: 0 0 0 1px var(--line); }
+.bingo-say { margin: 0; padding: 6px 8px; font: 600 13px/1.35 var(--read); color: var(--bingo-ink); background: #fffaf0; box-shadow: 0 0 0 2px var(--line); }
+.bingo-say b { font-weight: 800; }
+
+/* ---- what a line and the whole card pay: two cream boards, a little line or a little card drawn on each */
+.bingo-pays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bingo-paybox { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; padding: 8px 6px; color: var(--bingo-ink);
+    background: #efe2c6; box-shadow: 0 0 0 2px var(--line), inset 0 -3px 0 #cdbc98, 3px 3px 0 rgba(0, 0, 0, .3); }
+.bingo-paybox.is-paid { box-shadow: 0 0 0 2px var(--line), 0 0 0 4px var(--gold), inset 0 -3px 0 #cdbc98, 3px 3px 0 rgba(0, 0, 0, .3); }
+.bingo-paybox > b { font: 400 14px var(--pixel); }
+.bingo-line-pic { display: grid; grid-template-columns: repeat(4, 8px); gap: 2px; }
+.bingo-card-pic { display: grid; grid-template-columns: repeat(4, 6px); gap: 1px; }
+.bingo-line-pic i, .bingo-card-pic i { display: block; height: 8px; background: #e8b83a; box-shadow: 0 0 0 1px var(--line); }
+.bingo-card-pic i { height: 6px; }
+.bingo-prize { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; font-size: 13px; }
+.bingo-pay { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: #8a5a10; font-weight: 700; }
+.bingo-pack { width: 18px; height: auto; image-rendering: pixelated; }
+.bingo-prize .dust-ico { width: 14px; height: 14px; }
+
+/* ---- the player's part: their squares and lines paid this week */
+.bingo-you { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 6px 10px; font: 600 14px var(--read); color: var(--bingo-ink);
+    background: #fffaf0; box-shadow: 0 0 0 2px var(--line); }
+.bingo-you > span:first-child { font: 400 13px var(--pixel); text-transform: uppercase; }
+.bingo-you.is-in b { color: #2e6a2a; }
+
+/* a wide window: what pays and the player's part beside the card */
+@media (min-width: 900px) {
+    .bingo { grid-template-columns: minmax(0, 520px) minmax(220px, 280px); grid-template-rows: auto 1fr; justify-content: center; align-items: start; column-gap: 18px; }
+    .bingo-card { grid-row: span 2; }
+    .bingo-pays { grid-template-columns: 1fr; margin-top: 10px; }
+    .bingo-paybox { padding: 12px 8px; }
+}
+@media (min-width: 720px) {
+    .bingo-sq { padding: 5px 5px 4px; }
+    .bingo-count { height: 16px; font-size: 12px; line-height: 16px; }
+    .bingo-face { width: 48px; height: 48px; }
+    .bingo-face .heropic { --s: 3; margin-top: -13px; }
+}

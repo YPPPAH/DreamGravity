@@ -48,6 +48,8 @@ import { awake, createLooks, onWake, setAway as setLooksAway } from './looks.js'
 import { createForage } from './forage.js';
 import { createNightLife } from './nightlife.js';
 import { createTown } from './town.js';
+import { createBingo } from './bingo.js';
+import { dressBuilt, clearOf } from './townbuilt.js';
 import { createMerchants } from './merchants.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
@@ -205,10 +207,12 @@ function start(save, backend) {
     const luckBar = h('span', { class: 'lvl-fill' });
     const luckBtn = h('button', { type: 'button', class: 'wallet wallet--btn luckp', 'aria-label': 'Luck level', onClick: () => showLuck(ui, dateKey()) },
         icon('luck', ''), luckN, h('span', { class: 'lvl-bar' }, luckBar));
-    const xpList = createXpList({ button: levelBtn, rows: () => {
+    // (each XP there but the player's own has a box to tick: a ticked one shows beside the level, in xpList.plates; Luck's
+    // on the clover above, which is shown only when ticked)
+    const xpList = createXpList({ button: levelBtn, act: (op) => ui.act(op), save: () => barSave(), own: { luck: luckBtn }, rows: () => {
         const bar = barSave();
         return [
-            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui) },
+            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui), always: true },
             ...((bar.fishing?.xp || 0) > 0 || isOpen(bar, 'lake') ? [{ key: 'fish', pic: 'fxp', name: 'Fishing', info: masteryInfo(bar.fishing?.xp || 0) }] : []),
             ...(featureOn('mountains') && ((bar.mining?.xp || 0) > 0 || isOpen(bar, 'mountains')) ? [{ key: 'mine', pic: 'mxp', name: 'Mining', info: miningInfo(bar.mining?.xp || 0) }] : []),
             ...(luckOff() ? [] : [{ key: 'luck', pic: 'luck', name: 'Luck', info: luckLevelInfo(luckXp(bar)), open: () => showLuck(ui, dateKey()) }]),
@@ -395,7 +399,7 @@ function start(save, backend) {
             const p = SCENES[sceneId].places[id];
             const shutNow = offSwitch(id) || (p?.to && offSwitch(p.to));                 // (switched off for a while by the owner)
             if (shutNow) ui.toast(offWords(shutNow));
-            else if (p?.soon || !featureOn(id)) ui.toast(`${p.name}: closed for now.`);       // (or switched off while it is built: js/data/features.js)
+            else if (p?.soon || !featureOn(id) || (p?.to === 'hollow' && !featureOn('giant'))) ui.toast(`${p.name}: closed for now.`);       // (or switched off while it is built: js/data/features.js; Giant's Hollow with its Giant)
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (id === 'nightshop' && !isNight(now())) ui.toast(`Night market: opens at night, at ${clockAt(nightTurn(now()))} (in ${duration(nightTurn(now()) - now())}).`);
             else if (p?.to) {                                     // (a menu's sparkle goes when it opens: render)
@@ -450,7 +454,8 @@ function start(save, backend) {
         onAnimal: () => petCare.tap(),
         onAnimalMenu: (x, y) => petCare.menu(x, y),
     });
-    let world = makeWorld(null, goOn?.xy);
+    dressBuilt();                             // (the town's buildings standing, as the server said them so far: js/ui/townbuilt.js)
+    let world = makeWorld(null, goOn?.xy && clearOf(sceneId, goOn.xy));
     // night falls and day comes on the maps outdoors (js/game/night.js: the same hours for everybody); the
     // world map, the Plaza's night market and its place's words go with it
     function outdoors() { return !INDOORS.includes(sceneId); }
@@ -485,19 +490,20 @@ function start(save, backend) {
     /**
      * Goes to another place: the world is drawn anew, and the others are told where this player now is.
      * Not while a fight in the Cave or the Deep is played: its panel is drawn on this world, and would go with it.
+     * `anew`: the place the player is in, drawn again where they stand (a town building put up: builtAnew, below).
      * @returns whether the player went (or was there already)
      */
-    function travel(id) {
+    function travel(id, anew = false) {
         if (!SCENES[id]) return false;
         if (id !== sceneId && cave.fighting) { ui.toast('Finish the fight first.'); return false; }
-        if (id !== sceneId) {
-            trade?.moved();                           // (a trade ends with the place: js/ui/livetrade.js)
+        if (id !== sceneId || anew) {
+            if (!anew) trade?.moved();                // (a trade ends with the place: js/ui/livetrade.js)
             const old = world;
             const from = sceneId;
             sceneId = id;
             closeMenu();
             old.stop();
-            world = makeWorld(from);
+            world = anew ? makeWorld(null, clearOf(id, [old.hero.x, old.hero.y])) : makeWorld(from);
             old.el.replaceWith(world.el);
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
@@ -529,9 +535,21 @@ function start(save, backend) {
             unpoint();
             header();                         // (the top bar's XP is the place's)
         }
-        closePlace();
+        if (!anew) closePlace();
         if (!shown) render();
         return true;
+    }
+    // The town's buildings standing changed (the server said so: js/ui/store.js): the maps they stand in are dressed
+    // anew, and the one the player is in is drawn again where they stand, once no window is open nor a fight on.
+    let rebuild = null, rebuildTimer = 0;
+    function builtAnew() {
+        if (dressBuilt().includes(sceneId)) rebuild = sceneId;
+        clearTimeout(rebuildTimer);
+        if (rebuild !== sceneId) { rebuild = null; return; }
+        if (shown || cave.fighting || ui.busy) { rebuildTimer = setTimeout(builtAnew, 2000); return; }
+        rebuild = null;
+        travel(sceneId, true);
+        town.refresh();                               // (the lot as it stands, on the world drawn anew)
     }
 
     // ---- the other players. They are only ever drawn: nothing they send touches this game (js/ui/lobby.js).
@@ -577,7 +595,7 @@ function start(save, backend) {
         onMoment: (key, what) => world.showMoment(key, what),
         onFight: (key, f) => forest?.onFight(key, f),
         onBoss: (beaten) => { forest?.onBoss(); if (beaten) bossNote?.look(); },
-        onGiant: (fell) => giant?.onLobby(fell),
+        onGiant: (fell, k) => giant?.onLobby(fell, lobby.players.find((p) => p.key === k)?.name || null),
         onGift: (k, g) => gifts?.onGift(k, g),
         onShake: (k, g) => forage?.onShake(k, g),
         onDig: (k, c) => mine?.onDig(c),
@@ -650,10 +668,12 @@ function start(save, backend) {
     const mine = createMine({ ui, store, world: () => world, lobby });
     // ---- the town's lot on the Plaza: the week's shared project, as far as it got (js/ui/town.js)
     const town = createTown({ ui, store, world: () => world, looks });
+    const bingo = createBingo({ ui, store, looks });         // (the town hall's bingo: a square done and a line paid told)
+    bingo.check();
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
-    // ---- the weekly Giant in the Forest (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
-    giant = createGiant({ ui, world: () => world, lobby, here: () => sceneId === 'forest', redraw: () => forest.redraw(), inbox });
+    // ---- the weekly Giant in the Forest, or in its Hollow (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
+    giant = createGiant({ ui, world: () => world, lobby, scene: () => sceneId, redraw: () => forest.redraw(), inbox });
     ui.giant = giant;
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
@@ -734,13 +754,14 @@ function start(save, backend) {
         const bar = barSave();
         const lv = playerLevelInfo(bar.player.xp);
         // (the XP of the place: Fishing at the water, Mining at the mountain, the player's own elsewhere)
-        xps.refresh({ save: bar, player: lv, here: sceneId === 'lake' || sceneId === 'river' ? 'fish' : sceneId === 'mountains' || floorOfScene(sceneId) ? 'mine' : 'pxp' });
+        const here = sceneId === 'lake' || sceneId === 'river' ? 'fish' : sceneId === 'mountains' || floorOfScene(sceneId) ? 'mine' : 'pxp';
+        xps.refresh({ save: bar, player: lv, here });
         const lk = luckLevelInfo(luckXp(bar));
         luckBtn.hidden = luckOff();
         luckN.textContent = num(lk.level);
         luckBar.style.width = `${Math.floor(lk.into * 100 / lk.need)}%`;
         luckBtn.title = `Luck ${num(lk.level)}: ${num(lk.into)} of ${num(lk.need)} XP to ${num(lk.level + 1)}`;
-        xpList.refresh();
+        xpList.refresh(here);                                       // (not the XP the level box shows here: not twice)
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
@@ -1117,7 +1138,7 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
-            luckBtn,
+            xpList.plates,
             purse.main,
             ...purse.extras,
             gear, purse.box, xpList.box),
@@ -1246,7 +1267,8 @@ function start(save, backend) {
 
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
-        if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); return; }       // (and badges switched off or on: js/ui/badges.js)
+        if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); giant.moved(); return; }       // (and badges switched off or on: js/ui/badges.js)
+        if (op.type === 'built') { builtAnew(); return; }
         header();
         mailNote();
         marketNote();
@@ -1255,6 +1277,7 @@ function start(save, backend) {
         levelled();
         luckLevelled();
         tracked();
+        bingo.check();
         nightThings.refresh();               // (what this player took tonight is gone: js/ui/nightlife.js)
         forest.night?.();                    // (and the Forest's corner tag counts the moonleaf left)
         if (op.type === 'refused') ui.toast(`The server did not accept a move (${result.error}) Your game was brought back in step.`);

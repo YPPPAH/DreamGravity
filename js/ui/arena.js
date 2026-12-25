@@ -45,6 +45,8 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
         const pips = h('span', { class: 'ap-pips', title: 'Turns until the ability is ready' });
         const st = h('span', { class: 'ap-st' });
         const plate = h('div', { class: `arena-plate ${u.side === 1 ? 'arena-plate--foe' : ''}`.trim(), style: { '--x': x, '--y': y + 1, 'z-index': 3100 } },
+            // (a friend's helper: its friend's name over its health, js/ui/lend.js)
+            u.lent ? h('span', { class: 'ap-lent', title: `${u.lent}'s helper` }, icon('lend', ''), u.lent) : null,
             h('span', { class: 'ap-hp' }, hpFill, hpNum),
             h('span', { class: 'ap-row' }, icon(`el-${u.element}`, T.elementNames[u.element]), h('span', { class: 'ap-dmg', title: 'Damage' }, icon('dmg', 'Damage'), num(u.dmg)), shield, pips),
             st);

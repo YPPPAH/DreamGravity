@@ -416,15 +416,42 @@ export function memoryDb(store) {
             const fell = g.fellAt == null && g.dealt >= g.hp;
             if (fell) g.fellAt = now;
             const me = g.by[user] || (g.by[user] = { name, n: 0, swings: 0 });
-            Object.assign(me, { name: String(name || '').slice(0, 40), n: me.n + used, swings: me.swings + 1 });
+            Object.assign(me, { name: String(name || '').slice(0, 40), n: me.n + used, swings: me.swings + 1, at: now });
+            // (Giant's Hollow: the catapults of weeks no longer kept go too)
+            for (const w of Object.keys(db.giantParts || {})) if (w < oldest) delete db.giantParts[w];
             store.set(db);
             return { dealt: g.dealt, used, fell, hp: g.hp };
         },
+        // (`at`: each player's last swing, for swings together; `parts`: the week's catapult, [[user, name, item, n]])
         async giantLook(week, prev) {
-            const all = read().giant || {};
+            const db = read();
+            const all = db.giant || {};
             const g = all[week];
             return { hp: g?.hp ?? null, dealt: g?.dealt || 0, fellAt: g?.fellAt ?? null, before: Object.keys(all[prev]?.by || {}).length,
-                by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n })).sort((a, b) => b.n - a.n) };
+                by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n, at: r.at ?? null })).sort((a, b) => b.n - a.n),
+                parts: partRows(db.giantParts?.[week] || {}) };
+        },
+        // Giant's Hollow's catapult (js/game/giant.js; as tools/supabase/schema.sql giant_parts, giant_build): { week: { 'user|item':
+        // { name, n } } }. A player's pieces given to a week's catapult, each row only up to what it still asks (`caps`:
+        // { item: need }): { used: { item: n }, rows: [[user, name, item, n]] }
+        async giantBuild(user, name, week, gives, caps) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('giant_build: not a gift');
+            const db = read();
+            db.giantParts ||= {};
+            const w = db.giantParts[week] || (db.giantParts[week] = {});
+            const used = {};
+            for (const [item, n] of Object.entries(gives)) {
+                if (!Number.isInteger(n) || n < 0 || !Object.hasOwn(caps, item)) throw new Error('giant_build: not a gift');
+                const had = Object.entries(w).filter(([k]) => k.endsWith(`|${item}`)).reduce((a, [, r]) => a + r.n, 0);
+                const k = Math.max(0, Math.min(n, (caps[item] || 0) - had));
+                if (!k) continue;
+                const key = `${user}|${item}`;
+                w[key] = { name: String(name || '').slice(0, 40), n: (w[key]?.n || 0) + k };
+                used[item] = k;
+            }
+            for (const [key, r] of Object.entries(w)) if (key.startsWith(`${user}|`)) r.name = String(name || '').slice(0, 40);
+            store.set(db);
+            return { used, rows: partRows(w) };
         },
         // the museum's Hall of Firsts (js/game/museum.js): who gave each find first ({ find: { user, name, at } });
         // museumFirst says whether this player is now named (they were the first)
@@ -461,9 +488,48 @@ export function memoryDb(store) {
         async townLook(week) {
             return townRows(read().town?.[week] || {});
         },
+        // ---- town buildings (as tools/supabase/schema.sql town_built, town_build, town_built_admin): { id: { week, at } }
+        async townBuilt() {
+            return Object.keys(read().townBuilt || {}).sort();
+        },
+        async townBuild(id, week) {
+            const db = read();
+            db.townBuilt ||= {};
+            if (!db.townBuilt[id]) { db.townBuilt[id] = { week, at: Date.now() }; store.set(db); }
+            return Object.keys(db.townBuilt).sort();
+        },
+        async townBuiltAdmin(user, id, built, now) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            db.townBuilt ||= {};
+            if (id && built) db.townBuilt[id] ||= { week: '', at: now };
+            if (id && !built) delete db.townBuilt[id];
+            if (id) store.set(db);
+            return Object.entries(db.townBuilt).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bid, b]) => ({ id: bid, week: b.week, at: b.at }));
+        },
+        // ---- the town hall's bingo (as bingo_done, bingo_look, bingo_do): { week: [[square, user, name, look, hat, at], ...] }
+        async bingoDo(user, name, look, hat, week, squares) {
+            const db = read();
+            db.bingo ||= {};
+            const rows = db.bingo[week] ||= [];
+            let at = Date.now();
+            for (const q of squares) {
+                if (!Number.isInteger(q) || q < 0 || q > 15 || rows.some((r) => r[0] === q && r[1] === user)) continue;
+                at = Math.max(at, ...rows.map((r) => r[5] + 1));          // (as clock_timestamp(): each later than the one before)
+                rows.push([q, user, String(name).slice(0, 40), String(look).slice(0, 200), String(hat).slice(0, 40), at]);
+            }
+            store.set(db);
+            return bingoRows(rows);
+        },
+        async bingoLook(week) {
+            return bingoRows(read().bingo?.[week] || []);
+        },
         // ---- the owner's switches (as tools/supabase/schema.sql switches, switch_admin): { id: { off, at } }
         async switchesOff() {
             return Object.entries(read().switches || {}).filter(([, w]) => w.off).map(([id]) => id);
+        },
+        async switchesOn() {
+            return Object.entries(read().switches || {}).filter(([, w]) => !w.off).map(([id]) => id);
         },
         async switchAdmin(user, id, off, now) {
             const db = read();
@@ -840,6 +906,51 @@ export function memoryDb(store) {
             store.set(db);
             return true;
         },
+        // ---- helpers lent to friends (as tools/supabase/schema.sql lend_helpers, lend_set, lend_list, lend_get, lend_win and
+        // lend_mine): { user: { handle, name, helper, week, wins, total, by, at } }. A player is seen lately by their page's
+        // looks (seen) or by their helper changed.
+        async lendSet(user, { handle, name, helper, now }) {
+            const db = read();
+            const was = (db.lend ||= {})[user] || { week: '', wins: 0, total: 0, by: [] };
+            db.lend[user] = { ...was, handle, name: String(name || '').slice(0, 40), helper: helper ? structuredClone(helper) : null, at: now };
+            store.set(db);
+        },
+        async lendList(since, n) {
+            const db = read();
+            const at = (u, r) => Math.max(r.at, db.seen?.[u] ?? r.at);
+            return Object.entries(db.lend || {}).filter(([u, r]) => r.helper && at(u, r) >= since).sort((a, b) => at(b[0], b[1]) - at(a[0], a[1])).slice(0, n)
+                .map(([u, r]) => ({ user: u, handle: r.handle, name: r.name, helper: structuredClone(r.helper), week: r.week, wins: r.wins }));
+        },
+        async lendGet(handle, since) {
+            const db = read();
+            const [hit] = Object.entries(db.lend || {}).filter(([u, r]) => r.handle === handle && r.helper && Math.max(r.at, db.seen?.[u] ?? r.at) >= since).sort((a, b) => b[1].at - a[1].at);
+            if (!hit || !db.saves[hit[0]]) return null;
+            const [u, r] = hit;
+            const data = db.saves[u].data;
+            const cards = {};
+            for (const uid of [r.helper.uid, r.helper.e, r.helper.b].filter((x) => typeof x === 'string')) {
+                const row = 'cards' in data ? data.cards[uid] : db.saveCards?.[u]?.[uid] && unpackCard(uid, db.saveCards[u][uid]);
+                if (row) cards[uid] = structuredClone(row);
+            }
+            return { user: u, name: r.name, helper: structuredClone(r.helper), cards };
+        },
+        async lendWin(handle, from, fromName, week, most) {
+            const db = read();
+            const [hit] = Object.entries(db.lend || {}).filter(([, r]) => r.handle === handle).sort((a, b) => b[1].at - a[1].at);
+            if (!hit || hit[0] === from) return false;
+            const r = hit[1];
+            const same = r.week === week;
+            if (same && r.wins >= most) return false;
+            const name = String(fromName || '').slice(0, 40);
+            const by = (same ? r.by : []).filter((x) => x !== name);
+            Object.assign(r, { week, wins: same ? r.wins + 1 : 1, total: r.total + 1, by: name ? [...by, name].slice(-5) : by });
+            store.set(db);
+            return true;
+        },
+        async lendMine(user) {
+            const r = read().lend?.[user];
+            return r ? { total: r.total, week: r.week, wins: r.wins, by: [...r.by], id: r.helper?.cards?.[r.helper.uid]?.id ?? null } : { total: 0, week: '', wins: 0, by: [], id: null };
+        },
         async unlock(user, now) {
             // (only the lock that request took: once it ran out another request may have taken it)
             const db = read();
@@ -881,7 +992,17 @@ export function heldCards(value, user) {
     return Object.fromEntries(Object.entries(value?.saveCards?.[user] || {}).map(([uid, r]) => [uid, unpackCard(uid, r)]));
 }
 
+/** A week's catapult (Giant's Hollow) as the database sends it: [[user, name, item, n]]. */
+function partRows(w) {
+    return Object.entries(w).filter(([, r]) => r.n > 0).map(([key, r]) => {
+        const [user, item] = key.split('|');
+        return [user, r.name, item, r.n];
+    });
+}
+
 /** A week's town gifts as the database sends them: [[user, name, item, n]]. */
+/** A week's bingo squares done, as bingo_look gives them: by square, then the first first. */
+const bingoRows = (rows) => rows.map((r) => [...r]).sort((a, b) => a[0] - b[0] || a[5] - b[5] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
 function townRows(w) {
     return Object.entries(w).map(([key, r]) => {
         const [user, item] = key.split('|');

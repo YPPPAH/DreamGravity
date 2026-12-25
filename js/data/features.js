@@ -22,6 +22,8 @@ export const featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
 // off, its places and scenes say "temporarily unavailable", a player in one is sent out of it (js/ui/main.js), and
 // its moves are refused (js/game/ops.js applyOp: the server and the page alike).
 // `covers`: the scenes and places (their ids) it shuts; `ops`: whether a move is one of it.
+// `start: 'off'`: a part that needs SQL of its own is off till the owner first switches it on (after running that SQL):
+// STARTS_OFF, below; the server counts it off till the `switches` table has a row with it on (server/play.js offNow).
 // (the water a fishing move is at: a cast says it; the rod by itself and the reel go by the save's auto water and cast)
 const water = (op, save) => {
     const w = op.water ?? (op.type === 'fishAuto' ? save?.fishing?.autoWater : op.type === 'fishReel' ? save?.fishing?.pending?.water : undefined);
@@ -61,10 +63,23 @@ export const SWITCHES = [
     // declined, its things come back)
     { id: 'swap', name: 'Trading', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
+    // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
+    // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+    { id: 'hollow', name: 'Giant\u2019s Hollow', covers: ['hollow', 'catapult'], ops: (op) => op.type === 'giantBuild', start: 'off' },
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
     // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)
     { id: 'badges', name: 'Badges by the name', are: true, covers: [], ops: (op) => op.type === 'wearBadge' },
+    // (helpers lent to friends: js/game/lend.js. `start: 'off'`: off until the owner switches it on, once its SQL is run.
+    // While off nothing is lent or taken, and a fight has no friend's helper; what a helper won is still paid)
+    { id: 'lend', name: 'Helpers lent to friends', are: true, covers: [], ops: (op) => op.type === 'lendSet' || op.type === 'lendTake', start: 'off' },
+    // (`start: 'off'`: off until the owner switches it on on the stats page, a part whose SQL is run first: while the
+    // switches table has no row for it, the server counts it off. Town buildings: a project's building stands in town for
+    // good once a week of it reached its last mark (js/game/townbuilt.js); off, none stands, and none is looked for.
+    // Town bingo: the town hall's weekly card (js/game/bingo.js), once the town hall is built; it has no move of its own
+    // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
+    { id: 'buildings', name: 'Town buildings', covers: [], ops: () => false, start: 'off' },
+    { id: 'bingo', name: 'Town bingo', covers: ['townhall'], ops: () => false, start: 'off' },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
     // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
     // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
@@ -136,7 +151,13 @@ export const SWITCHES = [
         ['forgeupgrade', 'Upgrades at the Forge', [], (op) => op.type === 'upgrade' && upgradeAt(op) === 'forge', true],
     ]),
 ];
-const LIVE = new Set();                  // the switches off now
+/** The switches that start off (`start: 'off'`, a feature whose SQL is to be run first): off until the owner switches them on
+ * on the stats page (a row of the `switches` table with off false), when the server lists what is off (server/play.js). */
+export const STARTS_OFF = SWITCHES.filter((w) => w.start === 'off').map((w) => w.id);
+const LIVE = new Set(STARTS_OFF);        // the switches off now (those that start off, till the server says otherwise)
+let READ = false;                        // (whether the server said yet which are off: a page before its first answer does not know)
+/** Whether the switches off were told yet (by the server's answer on a page; on the server, by its own read). */
+export const switchesRead = () => READ;
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 const BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
 /** The switch that shuts `w` now: its place's (a bench's parent) first, then its own; or null. */
@@ -154,6 +175,7 @@ export const offFor = (op, save = null) => (LIVE.size ? SWITCHES.find((w) => LIV
 export const offWords = (w) => `${w.name} ${w.are ? 'are' : 'is'} temporarily unavailable.`;
 /** The switches off now, as the server said (ids it does not know are left out). @returns whether that changed anything */
 export function setLiveOff(ids) {
+    READ = true;
     const next = new Set((Array.isArray(ids) ? ids : []).filter((id) => SWITCHES.some((w) => w.id === id)));
     if (next.size === LIVE.size && [...next].every((id) => LIVE.has(id))) return false;
     LIVE.clear();

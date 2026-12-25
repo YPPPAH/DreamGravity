@@ -434,6 +434,19 @@ async function walk(name) {
     await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Trading, Advent calendar, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
+    // the level's list: a box on each XP but the player's own (the level itself); a ticked one shows beside the level
+    // (never ticked: Luck's clover alone, as before the boxes came)
+    await page.locator('.top .lvl').click();
+    await page.waitForSelector('.xps:not([hidden])');
+    const xpTicks = () => page.evaluate(() => [...document.querySelectorAll('.xps .xps-row')].map((r) => `${r.dataset.xp}:${r.querySelector('.pixbox')?.checked ?? r.querySelector('.purse-always')?.textContent}`).join());
+    check(await xpTicks() === 'pxp:always,fish:false,luck:true' && await page.locator('.top .xps-plates .luckp').isVisible(), `every XP but the player's own should have a box, Luck ticked at first with its clover in the bar (${await xpTicks()})`);
+    await page.locator('.xps-row[data-xp="fish"] .pixbox').check();
+    await page.waitForSelector('.top .xps-plates .xpp[data-xp="fish"]', { timeout: 3000 }).catch(() => check(false, 'a ticked XP should show beside the level'));
+    await shot('xp-ticks');
+    await page.locator('.xps-row[data-xp="fish"] .pixbox').uncheck();
+    await page.waitForSelector('.top .xpp[data-xp="fish"]', { state: 'detached', timeout: 3000 }).catch(() => check(false, 'and go again when unticked'));
+    await page.locator('.top .lvl').click();
+    await page.waitForSelector('.xps', { state: 'hidden' });
     // the Forge makes things: the totem needs a material of each element, found once but none held now (the other recipes
     // stay hidden until all they take has been found, the winter's until Candy Canes are)
     await visit('forge');
@@ -700,24 +713,28 @@ async function walk(name) {
         });
         check(await page.locator('.detail .statchip .quality').count() === itemStats, `an item's details should show a quality for each of its stats (${itemStats})`);
         await click('Close');
-        // found items in the Forge index: an equipment shows one line per stat it has, and nothing for a stat it has not
+        // found items in the Forge index: an equipment shows one line per stat it has, and nothing for a stat it has not; a
+        // blessing, what it does with the range of its power (its one stat), never its short name (js/ui/card.js designEl)
         await menu('forgebook');
         await page.locator('.index .card:not(.card--hidden)').first().scrollIntoViewIfNeeded();
         await shot('forgebook-found');
         const found = await page.evaluate(async () => {
             const { CARDS } = await import('./js/data/cards.js');
+            const { blessingRangeFace } = await import('./js/game/describe.js');
             const defs = Object.values(CARDS);
             return {
                 // (what the Forge index holds: no creatures, fish or treasures, and no material found in the world: js/ui/places.js ITEMS)
                 want: Object.keys(window.__dg.store.save.index).filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source).length,
                 cards: [...document.querySelectorAll('.index .card:not(.card--hidden)')].map((el) => {
                     const def = defs.find((d) => d.name === el.querySelector('.card-name-text').textContent);
-                    return { name: def.name, kind: def.kind, stats: Object.keys(def.base).length, lines: el.querySelectorAll('.card-body .card-stat').length, text: el.querySelector('.card-body').innerText.replace(/\n/g, ' / ') };
+                    return { name: def.name, kind: def.kind, stats: Object.keys(def.base).length, lines: el.querySelectorAll('.card-body .card-stat, .card-body .card-line--bless').length, text: el.querySelector('.card-body').innerText.replace(/\n/g, ' / '),
+                        face: el.querySelector('.card-line--bless')?.textContent ?? null, says: def.kind === 'blessing' ? blessingRangeFace(def) : null };
                 }),
             };
         });
         check(found.cards.length === found.want && found.want >= 1, `the Forge index should show the ${found.want} items found so far (${found.cards.length})`);
         check(found.cards.every((c) => c.lines === c.stats && !/null|undefined/.test(c.text)), `a found item should show each of its stats once and nothing else (${JSON.stringify(found.cards)})`);
+        check(found.cards.every((c) => c.face === c.says), `a found blessing should say what it does, with its range, and no other card should (${JSON.stringify(found.cards.filter((c) => c.face !== c.says))})`);
     }
 
     // ---- a right click on a creature in a battle opens nothing
@@ -1145,7 +1162,7 @@ async function walk(name) {
     });
     const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     const map0 = await mapView();
-    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach', 'mountains', 'river'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and five places coming soon (${JSON.stringify(map0.places)})`);
+    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach', 'mountains', 'river', 'hollow'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and six places coming soon (Giant's Hollow: its switch is off till its SQL is run) (${JSON.stringify(map0.places)})`);
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);

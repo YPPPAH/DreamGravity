@@ -2239,3 +2239,309 @@ begin
     end if;
     return jsonb_build_object('id', new_id, 'fills', fills, 'left', case when p_rest then want else 0 end);
 end $$;
+
+-- ---------------------------------------------------------------- helpers lent to friends (I19)
+-- (js/game/lend.js, server/lend.js; safe to run again. Run it before switching `lend` on on the stats page: it starts off.)
+-- A player lends one creature to their friends as their helper. One row a player who ever lent one (a confirmed email's
+-- only), written by the "play" function: `helper`, what friends see of it ({ uid, e, b, cards: { uid: card } }; null: none
+-- lent now), under the player's handle (js/game/trade.js friendHandle: never their id). A friend's Cave fight with it reads
+-- the owner's cards as they are then (save_cards), only while they are still the owner's. Each fight won with it is counted:
+-- `wins` of the week `week` (up to the weekly cap), `total` of all time, `by_names` the friends of the week (the last five).
+-- The owner's save is paid what it was not paid of `total` yet (js/game/ops.js lendPaid), by letter. Players never read it.
+create table if not exists public.lend_helpers (
+    user_id    uuid primary key references auth.users (id) on delete cascade,
+    handle     text not null check (handle ~ '^[0-9a-z]{2,16}$'),
+    name       text not null default '' check (char_length(name) <= 40),
+    helper     jsonb check (helper is null or pg_column_size(helper) <= 16384),
+    week       text not null default '',
+    wins       int not null default 0 check (wins >= 0),
+    total      bigint not null default 0 check (total >= 0),
+    by_names   jsonb not null default '[]'::jsonb,
+    changed_at timestamptz not null default now()
+);
+create index if not exists lend_helpers_handle on public.lend_helpers (handle);
+alter table public.lend_helpers enable row level security;
+revoke all on public.lend_helpers from anon, authenticated;
+grant select, insert, update, delete on public.lend_helpers to service_role;
+
+-- What friends see of a player's helper (p_helper null: none lent now). Its counts stay as they were.
+create or replace function public.lend_set(p_user uuid, p_handle text, p_name text, p_helper jsonb, p_now timestamptz) returns void
+language sql security definer set search_path = public as $$
+    insert into public.lend_helpers (user_id, handle, name, helper, changed_at)
+        values (p_user, p_handle, left(coalesce(p_name, ''), 40), p_helper, p_now)
+    on conflict (user_id) do update set handle = excluded.handle, name = excluded.name, helper = excluded.helper, changed_at = excluded.changed_at;
+$$;
+
+-- The helpers lent now by players seen since p_since (their page asked, or their helper changed), the latest first, p_n at
+-- most: [{ user, handle, name, helper, week, wins }].
+create or replace function public.lend_list(p_since timestamptz, p_n int) returns jsonb
+language sql stable security definer set search_path = public as $$
+    with x as (
+        select l.user_id, l.handle, l.name, l.helper, l.week, l.wins, greatest(l.changed_at, coalesce(p.seen_at, l.changed_at)) as at
+        from public.lend_helpers l left join public.players_seen p on p.user_id = l.user_id
+        where l.helper is not null
+    ), y as (select * from x where at >= p_since order by at desc limit greatest(0, least(p_n, 200)))
+    select coalesce(jsonb_agg(jsonb_build_object('user', user_id, 'handle', handle, 'name', name, 'helper', helper, 'week', week, 'wins', wins) order by at desc), '[]'::jsonb) from y;
+$$;
+
+-- One helper lent now, by its owner's handle (seen since p_since), with the owner's cards of it as they are now (those
+-- still theirs: their save_cards rows, packed, or the save's own when it still holds its cards: `packed` says which):
+-- { user, name, helper, cards: { uid: card }, packed }, or null.
+create or replace function public.lend_get(p_handle text, p_since timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object('user', l.user_id, 'name', l.name, 'helper', l.helper, 'packed', not (s.data ? 'cards'), 'cards',
+        case when s.data ? 'cards'
+            then (select coalesce(jsonb_object_agg(k.key, k.value), '{}'::jsonb) from jsonb_each(s.data->'cards') k
+                  where k.key in (l.helper->>'uid', l.helper->>'e', l.helper->>'b'))
+            else (select coalesce(jsonb_object_agg(c.uid, c.card), '{}'::jsonb) from public.save_cards c
+                  where c.user_id = l.user_id and c.uid in (l.helper->>'uid', l.helper->>'e', l.helper->>'b')) end)
+    from public.lend_helpers l
+    join public.saves s on s.user_id = l.user_id
+    left join public.players_seen p on p.user_id = l.user_id
+    where l.handle = p_handle and l.helper is not null and greatest(l.changed_at, coalesce(p.seen_at, l.changed_at)) >= p_since
+    order by l.changed_at desc limit 1;
+$$;
+
+-- A Cave fight won with the helper of the player whose handle is p_handle, by the player p_from (never its owner): counted
+-- unless its week ('YYYY-MM-DD', its Monday) has p_most already. True when it was counted.
+create or replace function public.lend_win(p_handle text, p_from uuid, p_from_name text, p_week text, p_most int) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+    r public.lend_helpers%rowtype;
+    nm text := left(coalesce(p_from_name, ''), 40);
+    names jsonb;
+begin
+    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'lend_win: not a week'; end if;
+    select * into r from public.lend_helpers where handle = p_handle order by changed_at desc limit 1 for update;
+    if not found or r.user_id = p_from then return false; end if;
+    if r.week = p_week and r.wins >= p_most then return false; end if;
+    names := case when r.week = p_week then r.by_names else '[]'::jsonb end;
+    if nm <> '' then
+        names := (select coalesce(jsonb_agg(e.value order by e.ord), '[]'::jsonb) from jsonb_array_elements(names) with ordinality e(value, ord)
+                  where e.value <> to_jsonb(nm)) || jsonb_build_array(nm);
+        names := (select coalesce(jsonb_agg(e.value order by e.ord), '[]'::jsonb) from jsonb_array_elements(names) with ordinality e(value, ord)
+                  where e.ord > jsonb_array_length(names) - 5);
+    end if;
+    update public.lend_helpers
+        set wins = case when r.week = p_week then r.wins + 1 else 1 end, week = p_week, total = r.total + 1, by_names = names
+        where user_id = r.user_id;
+    return true;
+end $$;
+
+-- What a player's helper won for friends: { total (all time), week, wins (of that week), by (its friends' names), id (the
+-- creature lent now, or null) }; nothing yet: all 0.
+create or replace function public.lend_mine(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(
+        (select jsonb_build_object('total', l.total, 'week', l.week, 'wins', l.wins, 'by', l.by_names, 'id', l.helper->'cards'->(l.helper->>'uid')->>'id')
+         from public.lend_helpers l where l.user_id = p_user),
+        jsonb_build_object('total', 0, 'week', '', 'wins', 0, 'by', '[]'::jsonb, 'id', null));
+$$;
+revoke all on function public.lend_set(uuid, text, text, jsonb, timestamptz), public.lend_list(timestamptz, int), public.lend_get(text, timestamptz),
+    public.lend_win(text, uuid, text, text, int), public.lend_mine(uuid) from public, anon, authenticated;
+grant execute on function public.lend_set(uuid, text, text, jsonb, timestamptz), public.lend_list(timestamptz, int), public.lend_get(text, timestamptz),
+    public.lend_win(text, uuid, text, text, int), public.lend_mine(uuid) to service_role;
+
+-- ---------------------------------------------------------------- market fee at least 1 coin, prices from 2 (0.47.x)
+-- The owner's word (2026-12-25, balance B25): the Market's fee of a sale is floor(price x 1%) as before, but at least 1
+-- coin, so a piece of 2 to 199 coins pays 1, 200 to 299 pays 2, and so on (js/game/trade.js feeOf); and nothing is put
+-- up for less than 2 coins (T.trade.least: the server's rules refuse it before it comes here, js/game/ops.js tradeList
+-- and bazaarOrder). A sale at 1 coin (put up before) pays no fee, so its seller is never left with nothing. Only
+-- market_fee is made again: market_buy, market_sweep and bazaar_trade (above) already take it off. Safe to run again.
+-- (Keep the 1 here the same as T.trade.fee: tests/balance-1224.test.js reads it.)
+create or replace function public.market_fee(p_price bigint) returns bigint
+language sql immutable set search_path = public as $$
+    select case when p_price is null or p_price <= 1 then 0 else greatest(1, floor(p_price::numeric * 1 / 100))::bigint end;
+$$;
+revoke all on function public.market_fee(bigint) from public, anon, authenticated;
+grant execute on function public.market_fee(bigint) to service_role;
+
+-- ================================================================ town buildings and the town hall's bingo
+-- (a block of its own, safe to run again: it adds tables and functions and changes nothing above. Run it, then switch
+-- "Town buildings" and "Town bingo" on on the stats page: both are off till then.)
+--
+-- town_built: a town project's building, built for good, for everybody, the first time a week of it reached its last mark
+-- (js/game/townbuilt.js: the "play" function writes it, town_build, and reads the table every minute while the switch is
+-- on). The owner can build one, or take one down, for a test on the stats page (town_built_admin).
+create table if not exists public.town_built (
+    id   text primary key check (id ~ '^[a-z]{1,24}$'),                      -- (the project's id: js/data/tuning/town.js)
+    week text not null default '' check (week = '' or week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week it was built: '' set by the owner)
+    at   timestamptz not null default now()
+);
+alter table public.town_built enable row level security;
+revoke all on public.town_built from anon, authenticated;
+grant select, insert, update, delete on public.town_built to service_role;
+
+-- Built for good (nothing if it already is). Returns every building's id.
+create or replace function public.town_build(p_id text, p_week text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    insert into public.town_built (id, week) values (p_id, coalesce(p_week, '')) on conflict (id) do nothing;
+    return (select coalesce(jsonb_agg(id order by id), '[]'::jsonb) from public.town_built);
+end $$;
+revoke all on function public.town_build(text, text) from public, anon, authenticated;
+grant execute on function public.town_build(text, text) to service_role;
+
+-- The owner's: p_id null lists them; else builds that one (p_built true) or takes it down. Null for anybody but an owner.
+create or replace function public.town_built_admin(p_user uuid, p_id text, p_built boolean, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    if p_id is not null and coalesce(p_built, false) then
+        insert into public.town_built (id, week, at) values (p_id, '', p_now) on conflict (id) do nothing;
+    elsif p_id is not null then
+        delete from public.town_built where id = p_id;
+    end if;
+    return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'week', week, 'at', at) order by id), '[]'::jsonb) from public.town_built);
+end $$;
+revoke all on function public.town_built_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
+grant execute on function public.town_built_admin(uuid, text, boolean, timestamptz) to service_role;
+
+-- bingo_done: the squares of a week's card (js/game/bingo.js) each player did: the first of a square (at) puts their face on
+-- it (`name`, `look`, `hat`: as they were then). Written and read only by the "play" function.
+create table if not exists public.bingo_done (
+    week    text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week's Monday: js/game/deep.js weekKey)
+    square  int not null check (square between 0 and 15),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    name    text not null default '' check (char_length(name) <= 40),
+    look    text not null default '' check (char_length(look) <= 200),
+    hat     text not null default '' check (char_length(hat) <= 40),
+    at      timestamptz not null default clock_timestamp(),
+    primary key (week, square, user_id)
+);
+alter table public.bingo_done enable row level security;
+revoke all on public.bingo_done from anon, authenticated;
+grant select, insert, update, delete on public.bingo_done to service_role;
+
+-- A week's card, as [[square, user, name, look, hat, at (ms)], ...]: by square, its first first.
+create or replace function public.bingo_look(p_week text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_array(b.square, b.user_id, b.name, b.look, b.hat, floor(extract(epoch from b.at) * 1000)::bigint)
+        order by b.square, b.at, b.user_id), '[]'::jsonb)
+    from public.bingo_done b where b.week = p_week;
+$$;
+revoke all on function public.bingo_look(text) from public, anon, authenticated;
+grant execute on function public.bingo_look(text) to service_role;
+
+-- Squares a player did (each once: a square told again changes nothing, its first stays first). Returns bingo_look(p_week).
+create or replace function public.bingo_do(p_user uuid, p_name text, p_look text, p_hat text, p_week text, p_squares int[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or p_squares is null or cardinality(p_squares) > 16 then
+        raise exception 'bingo_do: not a square';
+    end if;
+    insert into public.bingo_done (week, square, user_id, name, look, hat)
+        select distinct p_week, q, p_user, left(coalesce(p_name, ''), 40), left(coalesce(p_look, ''), 200), left(coalesce(p_hat, ''), 40)
+        from unnest(p_squares) as q where q between 0 and 15
+        on conflict (week, square, user_id) do nothing;
+    return public.bingo_look(p_week);
+end $$;
+revoke all on function public.bingo_do(uuid, text, text, text, text, int[]) from public, anon, authenticated;
+grant execute on function public.bingo_do(uuid, text, text, text, text, int[]) to service_role;
+
+-- ================================================================ Giant's Hollow: the Giant's own map (the switch 'hollow')
+-- (a block of its own, safe to run again. Run it before switching 'hollow' on, on the stats page: till then the switch is
+-- off and the Giant stands in the Forest, as before.) In the Hollow (js/game/giant.js):
+--   swings together: a swing within T.giant.together.ms of another player's last swing at the same Giant hits harder. The
+--     "play" function reads each player's last swing (giant_hits.at, noted by giant_hit) with giant_look.
+--   the catapult, built together, a new one each week: giant_parts holds how many of a material each player gave a week (as
+--     town_gives); giant_build adds a player's pieces, each row only up to what it still asks; giant_look also answers them
+--     (`parts`), and giant_hit deletes the catapults of the weeks no longer kept, as it does the Giants.
+-- giant_hit and giant_look are made again below as above, with those additions.
+alter table public.giant_hits add column if not exists at timestamptz;
+
+create table if not exists public.giant_parts (
+    week    text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the Giant's week: its Monday, js/game/deep.js weekKey)
+    user_id uuid not null references auth.users (id) on delete cascade,
+    item    text not null check (item ~ '^[a-z0-9_]{1,40}$'),
+    name    text not null default '' check (char_length(name) <= 40),
+    n       int not null default 0 check (n >= 0),
+    at      timestamptz not null default now(),
+    primary key (week, user_id, item)
+);
+alter table public.giant_parts enable row level security;
+revoke all on public.giant_parts from anon, authenticated;
+grant select, insert, update, delete on public.giant_parts to service_role;
+
+-- A week's catapult, every player's pieces, as [[user, name, item, n], ...].
+create or replace function public.giant_parts_look(p_week text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_array(g.user_id, g.name, g.item, g.n) order by g.user_id, g.item), '[]'::jsonb)
+    from public.giant_parts g where g.week = p_week and g.n > 0;
+$$;
+revoke all on function public.giant_parts_look(text) from public, anon, authenticated;
+grant execute on function public.giant_parts_look(text) to service_role;
+
+-- A player's pieces given to a week's catapult (p_gives: { item: n }), each only as many as its row still asks (p_caps:
+-- { item: need }, from the server's rules): one at a time for a week (two players giving the last pieces at once cannot both
+-- have them). Returns { used: { item: n }, rows: giant_parts_look(p_week) }.
+create or replace function public.giant_build(p_user uuid, p_name text, p_week text, p_gives jsonb, p_caps jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    g record;
+    had int;
+    k int;
+    used jsonb := '{}'::jsonb;
+begin
+    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or jsonb_typeof(p_gives) <> 'object' or jsonb_typeof(p_caps) <> 'object' then
+        raise exception 'giant_build: not a gift';
+    end if;
+    perform pg_advisory_xact_lock(hashtext('giant_build:' || p_week));
+    for g in select key as item, value from jsonb_each(p_gives) loop
+        if jsonb_typeof(g.value) <> 'number' or (g.value)::text !~ '^[0-9]{1,6}$' or not (p_caps ? g.item) then
+            raise exception 'giant_build: not a gift';
+        end if;
+        select coalesce(sum(n), 0) into had from public.giant_parts where week = p_week and item = g.item;
+        k := greatest(0, least((g.value)::text::int, (p_caps ->> g.item)::int - had));
+        if k > 0 then
+            insert into public.giant_parts (week, user_id, item, name, n, at) values (p_week, p_user, g.item, left(coalesce(p_name, ''), 40), k, now())
+                on conflict (week, user_id, item) do update set n = public.giant_parts.n + k, name = excluded.name, at = now();
+            used := used || jsonb_build_object(g.item, k);
+        end if;
+    end loop;
+    update public.giant_parts set name = left(coalesce(p_name, ''), 40) where week = p_week and user_id = p_user and name <> left(coalesce(p_name, ''), 40);
+    return jsonb_build_object('used', used, 'rows', public.giant_parts_look(p_week));
+end $$;
+revoke all on function public.giant_build(uuid, text, text, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.giant_build(uuid, text, text, jsonb, jsonb) to service_role;
+
+-- As above (the Giant), and: the swing's time is noted (`at`), and the catapults of the weeks no longer kept go too.
+create or replace function public.giant_hit(p_user uuid, p_week text, p_name text, p_n bigint, p_hp bigint, p_now timestamptz, p_oldest text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    d bigint;
+    hp bigint;
+    f timestamptz;
+    u bigint;
+begin
+    if p_n < 0 or p_hp < 1 or p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+        raise exception 'giant_hit: not a hit';
+    end if;
+    delete from public.giant_weeks where week < p_oldest;
+    delete from public.giant_parts where week < p_oldest;
+    insert into public.giant_weeks (week, hp) values (p_week, p_hp) on conflict (week) do nothing;
+    select w.dealt, w.hp, w.fell_at into d, hp, f from public.giant_weeks w where w.week = p_week for update;
+    u := case when f is null then greatest(0, least(p_n, hp - d)) else 0 end;
+    update public.giant_weeks set dealt = d + u, fell_at = case when f is null and d + u >= hp then p_now else f end where week = p_week;
+    insert into public.giant_hits (week, user_id, name, n, swings, at) values (p_week, p_user, left(coalesce(p_name, ''), 40), u, 1, p_now)
+        on conflict (week, user_id) do update set n = public.giant_hits.n + u, swings = public.giant_hits.swings + 1, name = excluded.name, at = excluded.at;
+    return jsonb_build_object('dealt', d + u, 'used', u, 'fell', f is null and d + u >= hp, 'hp', hp);
+end $$;
+revoke all on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) from public, anon, authenticated;
+grant execute on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) to service_role;
+
+-- As above (the Giant), and: each player's last swing (ms, or null) as the fourth of their `by` row, and the week's
+-- catapult (`parts`: giant_parts_look).
+create or replace function public.giant_look(p_week text, p_prev text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object(
+        'hp', (select w.hp from public.giant_weeks w where w.week = p_week),
+        'dealt', coalesce((select w.dealt from public.giant_weeks w where w.week = p_week), 0),
+        'fell', (select floor(extract(epoch from w.fell_at) * 1000)::bigint from public.giant_weeks w where w.week = p_week),
+        'before', (select count(*) from public.giant_hits h where h.week = p_prev),
+        'by', coalesce((select jsonb_agg(jsonb_build_array(h.user_id, h.name, h.n, floor(extract(epoch from h.at) * 1000)::bigint) order by h.n desc)
+            from public.giant_hits h where h.week = p_week), '[]'::jsonb),
+        'parts', public.giant_parts_look(p_week));
+$$;
+revoke all on function public.giant_look(text, text) from public, anon, authenticated;
+grant execute on function public.giant_look(text, text) to service_role;

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"02192e694939761d4ddefe78365ee067ef37794a4f3e12cc28c8cdf5f6f38782","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"eea926282332653e4c4fdedcac78ea0150da3aa26fa2b45a3cd15ca2e89848ed","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -245,6 +245,7 @@ var fishing = {
 // js/data/tuning/market.js
 var trade = {
   top: 99999999,
+  least: 2,
   fee: 0.01,
   most: 0,
   days: 0,
@@ -277,27 +278,35 @@ var night = {
   // the night market: 1 to 5 things a night (`count`, by `countWeights`), each one of a kind and dear,
   // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
   // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.) The Epic things
-  // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week.
+  // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week. (The Pack of Packs and
+  // the two Superior cards 25% less than at first, the owner's pick 2026-12-25, B22: 9,000, 10,000 and 24,000 before.)
   market: {
     count: [1, 2, 3, 4, 5],
     countWeights: [1, 2, 3, 2, 1],
     pool: [
       { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 15e3, limit: 1, weight: 3 },
-      { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 9e3, limit: 1, weight: 2 },
+      { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 6750, limit: 1, weight: 2 },
       { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 2e4, limit: 1, weight: 2 },
       { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 35e3, limit: 1, weight: 1 },
       { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, limit: 1, weight: 2 },
       { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 },
       { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 6e3, limit: 1, weight: 2 },
       // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
-      { id: "golden_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "gold", coins: 1e4, limit: 1, weight: 2 },
-      { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
+      { id: "golden_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "gold", coins: 7500, limit: 1, weight: 2 },
+      { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 18e3, limit: 1, weight: 1 },
       { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
     ]
   },
   // Night life (js/game/night.js nightLife): at night the outdoor maps change; by day nothing of this counts.
   // - forest: a creature out of the tall grass is one of `pool` (real animals of the night, by tier: its tier is
   //   drawn as by day), and the pack chance of a win is `packPct`% of the day's (pct, perLevel and min alike).
+  //   The pack a win gives is one of the creature packs, by `packOdds` (weights, a hundred in all) of the band the
+  //   wild creature's level is in, named by the band's day pack (T.forest.packs: under 12 starter, under 25 beginner,
+  //   then advanced): the day pack most often, better ones rarer the better they are, rarer in a lower band. A pack the
+  //   Shop does not sell yet at the player's level (T.shop.from; a mutated pack as its plain one) is left out, and its
+  //   share goes to the day pack (js/game/forest.js nightPackOdds). A band holds only its day pack and packs worth more
+  //   (coins and Stardust), so a night win is never a worse pack than by day. (The owner's word 2026-12-25, B18: "spread
+  //   the chance to all the creature packs, keeping in mind player level and wild creature level", not fewer packs.)
   // - fish: a fish hooked at the Lake or the River is rarer (`rarePct`% of the rarer kinds' weights, as a rod's
   //   x rare), and the fish of the night of its water (`lake`, `river`) weigh `weight` times the others of their rarity.
   //   (The rod by itself too; the otters' baskets fill over hours: not they.)
@@ -312,7 +321,12 @@ var night = {
         rare: ["smoke_panther", "blaze_tiger"],
         superior: ["crystal_pangolin", "opal_anteater", "lava_crocodile", "aurora_swan"]
       },
-      packPct: 200
+      packPct: 200,
+      packOdds: {
+        starter: { starter: 70, mutated: 8, beginner: 14, mutated_beginner: 3, advanced: 4, epic: 0.5, mutated_advanced: 0.3, mutated_epic: 0.2 },
+        beginner: { beginner: 78, mutated: 8, mutated_beginner: 5, advanced: 6, epic: 2, mutated_advanced: 0.7, mutated_epic: 0.3 },
+        advanced: { advanced: 70, mutated_beginner: 18, epic: 6, mutated_advanced: 4.5, mutated_epic: 1.5 }
+      }
     },
     fish: {
       rarePct: 125,
@@ -650,8 +664,11 @@ var magic = {
     dustBase: 5,
     dustGrow: 1.25,
     dustFrom: 20,
+    // and coins: `coins`, and `coinsPerDust` more for each Stardust it takes (the owner's pick 2026-12-25, B23: a star
+    // dearer as its cap climbs, so coins have something to go to). Cap 20 550, cap 30 970, cap 40 4,840, cap 45 13,740,
+    // cap 50 40,890 (it was 500 for every star)
     coins: 500,
-    // and this many coins, every star
+    coinsPerDust: 10,
     copyEvery: 5
     // every 5th star (the 5th, 10th, ...) also takes a copy of the same creature
   },
@@ -873,9 +890,10 @@ var town = {
   // a row of the order asks for this much Market worth of its material: 150 junk, 15 uncommon, 4 rare, 2 epic
   rowWorth: { junk: 3e3, uncommon: 1500, rare: 800, epic: 2e3 },
   // a piece is worth its Market worth / pointWorth points (junk 1, uncommon 5, rare 10, epic 50): the plaque counts
-  // points, and a player shares the marks once they gave `least` points in the week
+  // points, and a player shares the marks once they gave `least` points in the week (40: about a tenth of a week's
+  // order of 415 points, still under half of an even share with four givers; it was 15, the owner's pick 2026-12-25, B19)
   pointWorth: 20,
-  least: 15,
+  least: 40,
   // the marks, at this share (%) of the whole order filled (each row counted by its worth, up to what it asks), and what
   // each pays everybody who gave `least` points; the lot's picture has a stage for each (tools/art/townlot.py)
   marks: [
@@ -904,6 +922,35 @@ var town = {
   ]
 };
 
+// js/data/tuning/bingo.js
+var bingo = {
+  checkMs: 5 * 60 * 1e3,
+  line: { coins: 500, packs: { beginner: 1 } },
+  card: { coins: 2500, packs: { epic: 1 }, dust: 25 },
+  tasks: {
+    fish: { name: "Catch fish", goal: 15, pic: "assets/art/perch.png" },
+    forest: { name: "Win Forest fights", goal: 8, pic: "assets/art/wild_boar.png" },
+    packs: { name: "Open packs", goal: 5, pic: "assets/bingo/packs.png" },
+    shake: { name: "Shake trees, bushes and stones", goal: 10, pic: "assets/art/pine_cone.png" },
+    cave: { name: "Fight in the Cave", goal: 10, pic: "assets/art/dusk_bat.png" },
+    town: { name: "Give points to the town project", goal: 15, pic: "assets/bingo/town.png" },
+    upgrade: { name: "Upgrade cards", goal: 3, pic: "assets/art/volcano_hammer.png" },
+    craft: { name: "Craft at the Forge", goal: 2, pic: "assets/art/stone_helm.png" },
+    dust: { name: "Turn creatures into Stardust", goal: 5, pic: "assets/art/fairy_dust.png" },
+    trips: { name: "Send expeditions", goal: 3, pic: "assets/art/gear-compass.png" },
+    found: { name: "Find a card new to your Index", goal: 1, pic: "assets/bingo/found.png" },
+    geode: { name: "Crack geodes", goal: 2, pic: "assets/art/geode.png" },
+    chips: { name: "Bet chips at the casino", goal: 200, pic: "assets/bingo/chips.png" },
+    deep: { name: "Clear stages of the Deep", goal: 5, pic: "assets/art/abyss_kraken.png" },
+    bottle: { name: "Open bottles at the River", goal: 2, pic: "assets/art/gear-map_piece.png" },
+    dig: { name: "Dig up a treasure map", goal: 1, pic: "assets/art/gear-treasure_map.png" },
+    dry: { name: "Dry wood in the shed", goal: 3, pic: "assets/art/wood_log.png" },
+    dam: { name: "Tap the beaver dam", goal: 2, pic: "assets/art/beaver_tooth.png" },
+    merchant: { name: "Trade with a merchant", goal: 1, pic: "assets/bingo/merchant.png" },
+    museum: { name: "Give to the Museum", goal: 1, pic: "assets/art/ancient_coin.png" }
+  }
+};
+
 // js/data/tuning/shop.js
 var shop = {
   packs: ["starter", "beginner", "advanced", "epic"],
@@ -917,7 +964,7 @@ var shop = {
 var giant = {
   swings: 3,
   rounds: 6,
-  hpPerPlayer: 2e4,
+  hpPerPlayer: 15e3,
   leastPlayers: 2,
   // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
   // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
@@ -939,8 +986,41 @@ var giant = {
   // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
   // week is over, or the page saw it fall)
   checkMs: 10 * 60 * 1e3,
-  weeksKept: 5
+  weeksKept: 5,
   // the database keeps a week's hits this many weeks (a player away longer is not paid)
+  // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
+  // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
+  // swing) hits `pct`% harder: its squad's damage, as Fury's.
+  together: { ms: 60 * 1e3, pct: 25 },
+  // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
+  // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
+  // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+  // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
+  // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
+  catapult: {
+    rows: [{ id: "wood_log", need: 50 }, { id: "cobblestone", need: 30 }, { id: "vine", need: 8 }, { id: "hardwood", need: 2 }],
+    boulder: 300,
+    stages: [34, 67],
+    most: 500
+  }
+};
+
+// js/data/tuning/lend.js
+var lend = {
+  dust: 2,
+  // Stardust a helper's owner gets for each Cave fight a friend wins with it,
+  weekMost: 50,
+  // up to this much a week (25 wins)
+  // the fights a helper is taken into: the Trail's stages and the Daily Hunt. Not the Deep: its weekly race is
+  // everyone's own creatures.
+  modes: ["trail", "daily"],
+  // friends: players with a confirmed email seen in the game this many days back (as the post box's), `most` listed
+  seenDays: 30,
+  most: 40,
+  // how often the server looks at what a lending player's helper won, to pay them (a letter); and how long after
+  // they stopped lending it still looks (a fight begun with it may end later)
+  checkMs: 10 * 60 * 1e3,
+  afterMs: 8 * 24 * 3600 * 1e3
 };
 
 // js/data/tuning/luck.js
@@ -957,14 +1037,14 @@ var luckyPack = {
   price: null,
   given: "luck",
   holds: { any: 3 },
-  any: { creature: 2, equipment: 1, blessing: 1 },
+  any: { creature: 4, equipment: 1, blessing: 1 },
   odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
 };
 
 // js/data/tuning/level.js
 var playerTrack = {};
 for (let lv = 21; lv <= 50; lv++) {
-  const packs = lv % 2 ? { materials: 1 } : { advanced: 1 };
+  const packs = lv % 2 ? { materials_advanced: 1 } : { advanced: 1 };
   if (lv % 5 === 0) Object.assign(packs, { mutated_advanced: 1, pack_of_packs: 1 });
   if (lv >= 35 && lv % 5 === 0) packs.epic = 1;
   playerTrack[lv] = { packs };
@@ -1131,6 +1211,7 @@ var T = {
   prizes,
   museum,
   town,
+  bingo,
   advent,
   present,
   stage: {
@@ -1196,6 +1277,8 @@ var T = {
   forest,
   book,
   giant,
+  lend,
+  // helpers lent to friends for the Cave (js/data/tuning/lend.js)
   luck,
   // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's
   // number: `farmWin` for a win on the Farm, `handWin` for a beaten stage won again by hand, `newStage`
@@ -3945,10 +4028,23 @@ var SWITCHES = [
   { id: "swap", name: "Trading", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
   { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
   // (a fallen Giant's loot is paid: by letter)
+  // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
+  // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+  { id: "hollow", name: "Giant\u2019s Hollow", covers: ["hollow", "catapult"], ops: (op) => op.type === "giantBuild", start: "off" },
   // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
   { id: "luck", name: "Luck levels", covers: [], ops: () => false },
   // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)
   { id: "badges", name: "Badges by the name", are: true, covers: [], ops: (op) => op.type === "wearBadge" },
+  // (helpers lent to friends: js/game/lend.js. `start: 'off'`: off until the owner switches it on, once its SQL is run.
+  // While off nothing is lent or taken, and a fight has no friend's helper; what a helper won is still paid)
+  { id: "lend", name: "Helpers lent to friends", are: true, covers: [], ops: (op) => op.type === "lendSet" || op.type === "lendTake", start: "off" },
+  // (`start: 'off'`: off until the owner switches it on on the stats page, a part whose SQL is run first: while the
+  // switches table has no row for it, the server counts it off. Town buildings: a project's building stands in town for
+  // good once a week of it reached its last mark (js/game/townbuilt.js); off, none stands, and none is looked for.
+  // Town bingo: the town hall's weekly card (js/game/bingo.js), once the town hall is built; it has no move of its own
+  // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
+  { id: "buildings", name: "Town buildings", covers: [], ops: () => false, start: "off" },
+  { id: "bingo", name: "Town bingo", covers: ["townhall"], ops: () => false, start: "off" },
   // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
   // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
   // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
@@ -4008,8 +4104,13 @@ var SWITCHES = [
     ["forgeupgrade", "Upgrades at the Forge", [], (op) => op.type === "upgrade" && upgradeAt(op) === "forge", true]
   ])
 ];
+var STARTS_OFF = SWITCHES.filter((w) => w.start === "off").map((w) => w.id);
+var LIVE = new Set(STARTS_OFF);
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 var BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
+
+// js/game/townbuilt.js
+var isBuilding = (id) => typeof id === "string" && T.town.projects.some((p) => p.id === id);
 
 // server/admin.js
 var SPANS = [1, 7, 30, 0];
@@ -4105,6 +4206,16 @@ async function adminSwitches({ user, verified, sw, now, db }) {
   } else if (sw?.do !== "list") return { status: 400, body: { error: "Switches cannot do that." } };
   const rows = await db.switchAdmin(user, id, off, now);
   return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)) } } : no;
+}
+async function adminTown({ user, verified, town: town2, now, db }) {
+  if (!verified) return no;
+  let id = null, built = false;
+  if (town2?.do === "set") {
+    if (!isBuilding(town2.id) || typeof town2.built !== "boolean") return { status: 400, body: { error: "There is no such building." } };
+    ({ id, built } = town2);
+  } else if (town2?.do !== "list") return { status: 400, body: { error: "Buildings cannot do that." } };
+  const rows = await db.townBuiltAdmin(user, id, built, now);
+  return rows ? { status: 200, body: { now, built: rows } } : no;
 }
 async function adminFeedback({ user, verified, feedback, now, db }) {
   if (!verified) return no;
@@ -4238,10 +4349,14 @@ Deno.serve(async (req) => {
       switchAdmin: async (id, sid, off, now) => {
         const rows = await rpc("switch_admin", { p_user: id, p_id: sid, p_off: off, p_now: new Date(now).toISOString() });
         return rows && rows.map((r) => ({ id: r.id, off: r.off, at: Date.parse(r.at) }));
+      },
+      townBuiltAdmin: async (id, bid, built, now) => {
+        const rows = await rpc("town_built_admin", { p_user: id, p_id: bid, p_built: built, p_now: new Date(now).toISOString() });
+        return rows && rows.map((r) => ({ id: r.id, week: r.week, at: Date.parse(r.at) }));
       }
     };
     const who = { user: user.id, verified, now: Date.now(), db };
-    const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
+    const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.town ? await adminTown({ ...who, town: body.town }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
     return json2(out.status, out.body);
   } catch {
     return json2(500, { error: "The server had a problem. Try again." });

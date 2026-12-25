@@ -21,6 +21,7 @@ import { MOUNTAINS } from '../data/mountains.js';
 import { MINE } from '../data/mine.js';
 import { MINE2 } from '../data/mine2.js';
 import { mineWalk, floorTune, miningInfo } from '../game/mine.js';
+import { HOLLOW } from '../data/hollow.js';
 import { isOpen } from '../game/player.js';
 import { riverOpen } from '../game/fishing.js';
 import { featureOn } from '../data/features.js';
@@ -40,11 +41,12 @@ function dressed(scene) {
 // same size on every map and in every room, and the view follows them where a scene is larger (2026-12-20, the user's ask)
 const FRAME = [124, 200];
 const framed = (scene) => ({ ...scene, view: FRAME });
-/** Whether this game may be in a scene: opened by its level (an upper floor or back room with its shop), the River by
- *  fishing level, and not switched off (js/data/features.js). (Going there with a player, from the online list, too.) */
+/** Whether this game may be in a scene: opened by its level (an upper floor or back room with its shop; Giant's Hollow
+ *  with the Forest, and only while the Giant is on), the River by fishing level, and not switched off (js/data/features.js).
+ *  (Going there with a player, from the online list, too.) */
 export const sceneOpen = (save, id) => {
-    const shop = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', mine2: 'mountains' }[id] || id;
-    return !!SCENES[id] && featureOn(id) && featureOn(shop) && (id === 'river' ? riverOpen(save) : isOpen(save, shop)) && (!FLOORS[id] || floorOpen(save, FLOORS[id]));
+    const shop = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', mine2: 'mountains', hollow: 'forest' }[id] || id;
+    return !!SCENES[id] && featureOn(id) && featureOn(shop) && (id !== 'hollow' || featureOn('giant')) && (id === 'river' ? riverOpen(save) : isOpen(save, shop)) && (!FLOORS[id] || floorOpen(save, FLOORS[id]));
 };
 /** The mine's floors below the first, by scene (js/game/mine.js): open from their Mining level (the way down is the
  *  server's word each day: js/ui/mine.js asks on the way in), while the mine and its lower floor are not switched off. */
@@ -67,7 +69,7 @@ const DEEP = {
     },
     props: CAVE.props.filter((p) => p.sprite !== 'sign' && p.sprite !== 'runes'),      // (no Daily Hunt circle: there is no hunt down here)
 };
-export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, deep: DEEP, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, museum: MUSEUM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER), mountains: dressed(MOUNTAINS), mine: { ...MINE, walk: mineWalk(MINE) }, mine2: { ...MINE2, walk: mineWalk(MINE2) } }).map(([id, scene]) => [id, framed(scene)]));
+export const SCENES = Object.fromEntries(Object.entries({ outpost: dressed(OUTPOST), cave: CAVE, deep: DEEP, plaza: dressed(PLAZA), library: LIBRARY, casino: CASINO, casinoup: CASINOUP, clothes: CLOTHES, clothesback: CLOTHESBACK, petshop: PETSHOP, smithy: SMITHY, jeweler: JEWELER, magicroom: MAGICROOM, museum: MUSEUM, forest: dressed(FOREST), lake: dressed(LAKE), river: dressed(RIVER), mountains: dressed(MOUNTAINS), mine: { ...MINE, walk: mineWalk(MINE) }, mine2: { ...MINE2, walk: mineWalk(MINE2) }, hollow: dressed(HOLLOW) }).map(([id, scene]) => [id, framed(scene)]));
 /** Where somebody coming from `from` first stands in `scene`: at the place that leads back there (a door), or where everybody starts. */
 // (a room inside another, left straight from: comes out where its way in is; the Deep is inside the Cave)
 // (and the mine's floors below are inside the mine: up the rope, out at the mine's door)

@@ -441,6 +441,16 @@ CRESTS = {
 }
 
 
+def _lend():
+    """A helper lent to friends (js/ui/lend.js): the creatures' paw and the gifts' heart side by side, 13x7."""
+    paw, paw_p = SEVEN['kind-creature']
+    heart, heart_p = EVENT_ICONS['heart']
+    img = Img(13, 7)
+    img.blit(paw, paw_p, 0, 0)
+    img.blit(heart, heart_p, 6, 0)
+    return img
+
+
 def build():
     """{file name without .png: Img}"""
     out = {}
@@ -470,4 +480,5 @@ def build():
     out['mark-sleep'] = _sleep()
     out['mark-alert'] = _alert()
     out['mark-new'] = _new()
+    out['lend'] = _lend()
     return out
