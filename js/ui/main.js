@@ -193,7 +193,9 @@ function start(save, backend) {
     // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
     const levelN = h('span', { class: 'wallet-n' });
     const levelBar = h('span', { class: 'lvl-fill' });
-    const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', onClick: () => showLevel(ui) }, levelN, h('span', { class: 'lvl-bar' }, levelBar));
+    // (a ">" before it, as the coins have: the owner's ask, 2026-12-25)
+    const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', 'aria-haspopup': 'dialog', onClick: () => showLevel(ui) },
+        h('span', { class: 'purse-arrow', 'aria-hidden': 'true' }), levelN, h('span', { class: 'lvl-bar' }, levelBar));
     // the Luck level beside it (js/game/luck.js): a clover and the level over a thin green bar; a press opens its sheet
     const luckN = h('span', { class: 'wallet-n' });
     const luckBar = h('span', { class: 'lvl-fill' });
