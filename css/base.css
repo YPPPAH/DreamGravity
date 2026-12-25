@@ -87,7 +87,6 @@ button.xps-what:hover b, button.xps-what:focus-visible b { text-decoration: unde
 .xps-row--luck .xps-fill { background: #3fc070; }
 .xps-row--mxp .xps-fill { background: #f09a4a; }
 .xps-n { grid-area: n; justify-self: end; margin-top: -1px; font-size: 11px; line-height: 1; color: #8a84a0; }
-.xps-go { width: 8px; height: 12px; justify-self: end; }
 /* a ticked XP beside the level (js/ui/xplist.js): its picture and level over a thin bar in its colour, as the Luck clover */
 .xps-plates { display: contents; }
 .xpp { position: relative; gap: 4px; padding: 0 6px 3px; color: #bfe0ff; --xpp: #5fb4ff; }

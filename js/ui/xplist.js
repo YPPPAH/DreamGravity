@@ -66,7 +66,7 @@ export function createXpList({ button, rows, act = () => null, save = () => ({})
         return h(r.open ? 'div' : 'label', { class: `purse-row xps-row xps-row--${r.pic}`, data: { xp: r.key } },
             h('span', { class: 'purse-pic' }, icon(r.pic, `${r.name} XP`)),
             r.open ? h('button', { type: 'button', class: 'xps-what', onclick: () => { close(); r.open(); } }, ...what) : h('span', { class: 'xps-what' }, ...what),
-            r.open ? h('span', { class: 'purse-arrow xps-go', 'aria-hidden': 'true' }) : h('span'),
+            h('span'),                          // (no ">" on a row: the owner's ask, 2026-12-25; a press on it still opens its sheet)
             tick);
     }
     // (drawn again only when what it shows changed: the bar refreshes often, and rows made anew under a press eat its click)
