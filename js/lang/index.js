@@ -168,7 +168,7 @@ export function useLang(lang, dict = {}, fix = null) {
         EXACT.set(en, out);
         DONE.add(out);
         if (!en.includes('{') || !/\{[A-Za-z_]\w*\}/.test(en)) continue;
-        const tp = compile(en, out);
+        const tp = compile(en.trim(), out.trim());      // (tr() matches a text without the spaces round it, then puts them back)
         if (tp.head) add(HEADS, tp.head[0], tp);
         else if (tp.tail) add(TAILS, tp.tail[tp.tail.length - 1], tp);
         else ANY.push(tp);

@@ -73,6 +73,7 @@ const SMALL = {
     'Most': 'Cantidad',
     '+{n} {pack}': '+{n} {pack}',
     '{name}, {rarity} {kind}': '{name}, {kind} {rarity}',
+    ' {name} edition': ' Edición {name}',
 };
 
 test('every area of Spanish is in js/lang/es/index.js, and no English is in two of them', () => {
@@ -139,6 +140,7 @@ test('tr(): exact, by template, its values translated, lists, labels; a weak tem
     assert.equal(tr('a Ann'), 'a Ann', 'a text met with no translation is no translation of itself to a weak template after');
     assert.equal(t('Nope {n}', { n: 2 }), 'Nope 2');
     assert.equal(tr('a Nope 2'), 'a Nope 2', 'nor is what t() could not translate');
+    assert.equal(tr(' Fox edition'), ' Edición Zorro', 'a template written with a space at its start (a piece of a line) is found too');
     assert.equal(tr('+10 Starter Pack, +1 Starter Pack'), '+10 Sobre Inicial, +1 Sobre Inicial', 'a weak template\'s text holes catch words: "+1" is no rarity');
     useLang('en');
 });

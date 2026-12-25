@@ -14,6 +14,7 @@ import { isStack, uidOf, cardLevel } from '../game/cards.js';
 import { cardEl } from './card.js';
 import { busyUids } from '../game/ops.js';
 import { h, icon, num, pix, button } from './dom.js';
+import { t } from '../lang/index.js';
 import { dustIcon } from './screens/magic.js';
 import { heroPicture } from './hero.js';
 
@@ -112,7 +113,7 @@ export function createMuseum({ ui, store, world, onChange }) {
             h('div', { class: 'mu-copies' }, copies.map((c) => h('div', { class: 'mu-copy' },
                 cardEl(c, { size: 'tile', onClick: () => { close(); give(id, place, uidOf(c)); } }),
                 h('span', { class: 'mu-copy-n' }, `#${c.n}${c.m === 'gold' ? ' · golden' : c.m === 'rainbow' ? ' · rainbow' : ''} · Lv ${cardLevel(c)}`),
-                button('Give', () => { close(); give(id, place, uidOf(c)); }, { cls: 'btn--go mu-give' }))))), { cls: 'sheet--wide' });
+                button(t('Give', null, 'museum'), () => { close(); give(id, place, uidOf(c)); }, { cls: 'btn--go mu-give' }))))), { cls: 'sheet--wide' });
     }
 
     // ------------------------------------------------------------ a wing: its things, each given on its own
@@ -124,7 +125,7 @@ export function createMuseum({ ui, store, world, onChange }) {
             return h('div', { class: `mu-find ${state}`, title: thingName(id) },
                 thingPic(id), h('b', null, thingName(id)),
                 g ? h('i', null, 'Given')
-                    : spare ? button('Give', () => (isStack(id) || isItem(id) ? give(id, place) : pick(id, place)), { cls: 'btn--go mu-give' })
+                    : spare ? button(t('Give', null, 'museum'), () => (isStack(id) || isItem(id) ? give(id, place) : pick(id, place)), { cls: 'btn--go mu-give' })
                         : held ? h('i', { title: 'Every one you have is locked, in a team, out on an expedition or has stars.' }, 'All in use')
                             : h('i', null, 'Not found yet'));
         };
@@ -183,7 +184,7 @@ export function createMuseum({ ui, store, world, onChange }) {
             : WINGS.map((w) => h('div', { class: 'mu-hall' }, h('b', { class: 'mu-hall-wing' }, WING_NAME[w]),
                 h('ul', null, WING_THINGS[w].map((id) => {
                     const r = by[id];
-                    return h('li', { class: r?.me ? 'is-me' : r ? '' : 'is-none' }, thingPic(id, 'mu-art mu-art--small'), h('span', null, thingName(id)), h('i', null, r ? r.name : 'Nobody yet'));
+                    return h('li', { class: r?.me ? 'is-me' : r ? '' : 'is-none' }, thingPic(id, 'mu-art mu-art--small'), h('span', null, thingName(id)), r ? h('i', { translate: 'no' }, r.name) : h('i', null, 'Nobody yet'));
                 }))));
         panel(h('div', { class: 'tailor mu mu--hall', role: 'dialog', 'aria-label': 'Hall of Firsts' },
             h('div', { class: 'mu-head' }, h('b', null, 'Hall of Firsts'), h('span', null, 'The first of everybody to give each thing')),
