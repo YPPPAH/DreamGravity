@@ -7,7 +7,8 @@ import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, everStats, kgText, fishOf, setKey, setOf } from '../../game/fishing.js';
 import { dateKey, now } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
-import { h, button, icon, pix, num, duration } from '../dom.js';
+import { h, button, icon, pix, num, duration, setText } from '../dom.js';
+import { tr } from '../../lang/index.js';
 import { prizeFor, nextDayKey } from '../../game/prizes.js';
 import { packImg, packName } from './packs.js';
 import { lockTag } from '../locks.js';
@@ -125,7 +126,7 @@ export function fishLogScreen(ui) {
                         // how many caught, and the heaviest of them (a fish's own weight is only kept so)
                         const g = s.index[id]?.g;
                         const el = designEl(CARDS[id], { found: !!n, note: n ? `x${num(n)}${g ? ` · ${kgText(g)}` : ''}` : '' });
-                        if (g) el.title = `Your heaviest: ${kgText(g)}`;
+                        if (g) el.title = tr(`Your heaviest: ${kgText(g)}`);
                         el.dataset.fish = id;
                         el.classList.add('fish-entry');
                         if (!n) el.classList.add('is-unknown');
@@ -254,7 +255,8 @@ function boardValue(tab, r, when = 'day') {
 }
 
 /** A leaderboard row's name (every board's: css/boards.css), with a tag on the player's own. */
-export const boardName = (r) => h('span', { class: 'fb-name' }, h('span', { class: 'fb-nm' }, r.name), r.me ? h('b', { class: 'fb-me' }, 'You') : null);
+// (a player's name as they wrote it; the player's own row, named 'You' by the page, in the player's language)
+export const boardName = (r) => h('span', { class: 'fb-name' }, h('span', { class: 'fb-nm', translate: 'no' }, r.me && r.name === 'You' ? tr('You') : r.name), r.me ? h('b', { class: 'fb-me' }, 'You') : null);
 
 /** "new in 5 h 12 min": the time to the next prize and a new board (midnight UTC), kept up to date while it is on screen. */
 export function prizeClock() {
@@ -262,7 +264,7 @@ export function prizeClock() {
     const show = () => {
         const t = now();
         const next = Math.floor(t / 86400000) * 86400000 + 86400000;
-        el.textContent = `today · new in ${duration(next - t + 59999)}`;        // (minutes rounded up: never "in 0 min")
+        setText(el, `today · new in ${duration(next - t + 59999)}`);        // (minutes rounded up: never "in 0 min")
     };
     show();
     const timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); return; } show(); }, 15000);

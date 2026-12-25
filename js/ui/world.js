@@ -1396,7 +1396,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const words = c.plate || `Lv ${c.level}`;
             // (with `stats`, [health, damage], the plate shows them too, each after its icon)
             // (on a line of their own under the level, so three monsters side by side keep their plates apart)
-            const fillPlate = (el) => el.replaceChildren(words, ...(c.stats ? [h('span', { class: 'wild-stats' }, icon('hp', 'Health'), num(c.stats[0]), ' ', icon('dmg', 'Damage'), num(c.stats[1]))] : []));
+            const fillPlate = (el) => el.replaceChildren(tr(words), ...(c.stats ? [h('span', { class: 'wild-stats' }, icon('hp', 'Health'), num(c.stats[0]), ' ', icon('dmg', 'Damage'), num(c.stats[1]))] : []));
             if (old && old.sig === sig) {
                 if (old.words !== words) { fillPlate(old.plate); old.words = words; }         // (the boss's counts down)
                 continue;

@@ -11,6 +11,7 @@ import { bossById } from '../game/forest.js';
 import { h, button, pix } from './dom.js';
 import { SEASON } from './scenes.js';
 import { awake, onWake } from './looks.js';
+import { t } from '../lang/index.js';
 
 const LOOK_MS = 60 * 1000;
 const SHOW_MS = 12 * 1000;
@@ -35,7 +36,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
     function note(boss) {
         const cardId = bossById(boss.id)?.cardId;
         const name = SEASON === 'winter' ? 'Frost Elder' : `Elder ${CARDS[cardId]?.name || ''}`.trim();
-        onNote({ key: `boss:${boss.id}`, pic: cardId ? `assets/art/${cardId}.png` : null, icon: 'elder', title: 'Forest boss!', text: `${name} · Lv ${T.forest.boss.level}`, until: boss.end, go: 'forest' });
+        onNote({ key: `boss:${boss.id}`, pic: cardId ? `assets/art/${cardId}.png` : null, icon: 'elder', title: 'Forest boss!', text: t('{name} · Lv {n}', { name, n: T.forest.boss.level }), until: boss.end, go: 'forest' });
     }
 
     function tell(boss, serverNow) {
@@ -49,7 +50,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
             cardId ? h('span', { class: 'notice-pic' }, pix(`assets/art/${cardId}.png`, '')) : null,
             h('span', { class: 'notice-text' },
                 h('b', null, 'Forest boss!'),
-                h('span', null, `${name} · Lv ${T.forest.boss.level}`),
+                h('span', null, t('{name} · Lv {n}', { name, n: T.forest.boss.level })),
                 h('span', { class: 'notice-time' }, `${mins} min left`)),
             button('Go', () => { if (go() !== false) gone(); }, { cls: 'btn--go btn--big notice-go' }),
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
@@ -66,7 +67,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
             h('span', { class: 'notice-pic' }, pix(`assets/art/${f.card}.png`, '')),
             h('span', { class: 'notice-text' },
                 h('b', null, 'Treasure!'),
-                h('span', null, h('b', null, f.name), card.source === 'water' ? ' fished up' : ' found'),
+                h('span', null, h('b', { translate: 'no' }, f.name), card.source === 'water' ? ' fished up' : ' found'),
                 h('span', { class: 'notice-find' }, `${card.name} #${f.n}`)),
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);

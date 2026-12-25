@@ -289,10 +289,12 @@ function start(save, backend) {
         get scene() { return sceneId; },
         travel: (id) => travel(id),
 
-        /** A message for a few seconds. The same one again while it shows counts up on it (x2, x3...) instead of piling up. */
+        /** A message for a few seconds. The same one again while it shows counts up on it (x2, x3...) instead of piling up.
+         *  `text`: words, or pieces for h() (a picture and words: [icon, ' A treasure! ...'], their words translated by h()). */
         toast(text) {
-            text = tr(text);                                  // (the rules' messages are English: js/lang/index.js)
-            const same = [...toasts.children].find((el) => el.dataset.text === text);
+            const words = typeof text === 'string' ? tr(text) : null;     // (the rules' messages are English: js/lang/index.js)
+            const key = words ?? [].concat(text).map((k) => (typeof k === 'string' ? k : k?.textContent ?? '')).join('');
+            const same = [...toasts.children].find((el) => el.dataset.text === key);
             if (same) {
                 same.dataset.n = String(Number(same.dataset.n) + 1);
                 same.querySelector('.toast-n').textContent = ` x${same.dataset.n}`;
@@ -300,7 +302,7 @@ function start(save, backend) {
                 same.timer = setTimeout(() => same.remove(), 3200);
                 return;
             }
-            const el = h('div', { class: 'toast', data: { text, n: '1' } }, document.createTextNode(text), h('b', { class: 'toast-n' }));
+            const el = h('div', { class: 'toast', data: { text: key, n: '1' } }, words !== null ? document.createTextNode(words) : text, h('b', { class: 'toast-n' }));
             toasts.append(el);
             el.timer = setTimeout(() => el.remove(), 3200);
         },
