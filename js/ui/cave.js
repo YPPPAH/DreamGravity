@@ -18,6 +18,7 @@ import { CARDS } from '../data/cards.js';
 import { h, button, icon, num, pix } from './dom.js';
 import { dateKey, now } from './platform.js';
 import { runBattle } from './screens/battle.js';
+import { helperGone, takenName } from './lend.js';
 
 const A = CAVE.arena;
 // the part of the room shown while a battle is on: the arena, the monsters' heads and the player behind
@@ -111,7 +112,10 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         starting = true;
         try {
             for (let next = op; next;) {
-                if (!await ui.ask(next)) break;
+                const helper = takenName(save());
+                const r = await ui.ask(next);
+                if (!r) break;
+                helperGone(ui, r, helper);              // (a friend's helper that went home: js/ui/lend.js)
                 next = await play();
             }
         } finally {

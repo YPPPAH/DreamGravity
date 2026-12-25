@@ -30,6 +30,7 @@ import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
 import { shop } from './tuning/shop.js';
 import { giant } from './tuning/giant.js';
+import { lend } from './tuning/lend.js';
 import { luck, luckyPack } from './tuning/luck.js';
 import { playerTrack } from './tuning/level.js';
 
@@ -239,6 +240,7 @@ export const T = {
     forest,
     book,
     giant,
+    lend,                              // helpers lent to friends for the Cave (js/data/tuning/lend.js)
     luck,
 
     // The player's own level (js/game/player.js). Every fight won gives player XP, times the stage's

@@ -12,6 +12,7 @@ import { newPets, cleanPets } from './pets.js';
 import { newMuseum, THINGS } from './museum.js';
 import { cleanTown } from './town.js';
 import { cleanShop } from './shop.js';
+import { cleanLend } from './lend.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
@@ -31,7 +32,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon'];
+export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon', 'lendWon'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
@@ -508,6 +509,11 @@ export function validate(save) {
         const t = cleanTown(save.town);
         if (t) save.town = t; else delete save.town;
     }
+    // helpers lent to friends (js/game/lend.js): the one lent, the friend's taken, what was paid; none before them
+    {
+        const l = cleanLend(save.lend);
+        if (l) save.lend = l; else delete save.lend;
+    }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust: kept only when whole numbers
     for (const key of ['star', 'dusted']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
@@ -680,6 +686,9 @@ export function startOver(old, fresh, also = [], firsts = []) {
     s.museum.firsts = [...new Set([...(old?.museum?.firsts || []), ...(old?.letters || []).flatMap((l) => (l?.kind === 'museumFirst' && Array.isArray(l.finds) ? l.finds : [])), ...firsts])];
     // (the town's week: the server still counts the old game's gifts as the player's, so its marks paid are not paid again)
     if (old?.town) s.town = structuredClone(old.town);
+    // (a helper lent: the wins the database counted for it stay counted, so what was paid of them is not paid again; the
+    // old game's helper is gone with its cards)
+    if (old?.lend) s.lend = { ...structuredClone(old.lend), uid: null, take: null };
     // the old game is gone: its cards up at the Auction House stay there for others, and what they bring (a sale's
     // coins, a card come back, an auction it bid on) pays nobody (marketGot). (`also`: the listings it bid on.)
     const dead = [...(old?.trade?.dead || []), ...(old?.trade?.open || []).map((l) => l.id), ...also];

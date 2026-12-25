@@ -1,0 +1,36 @@
+/* ---------------------------------------------------------------- helpers lent to friends (js/ui/lend.js)
+   The panel after the squad's three slots: the player's own helper (or a "+"), and a row of the friends' helpers, each
+   its card with its friend's name under it; the one taken glows gold, as a card picked does. Slot 3's head wears a tag
+   with the taken one's picture and its friend's name; in the arena its plate says whose it is. */
+.lend .head { justify-content: space-between; }
+.lend .head .ico { height: 14px; }
+.lend-email { margin: 10px 0 0; font-size: 13px; }
+.lend-body { container-type: inline-size; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; }
+.lend-mine, .lend-friend { display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.lend .card { --u: 1.35px; --f-big: 10px; --f-name: 8px; --f-bar: 7px; --f-small: 7px; --f-meta: 6px; --f-tag: 6px; }
+.lend .part-empty { margin: 1px 0 4px; }
+.lend-friends { min-width: 0; padding-left: 10px; box-shadow: inset 2px 0 0 var(--line); }
+.lend-friends > .plain { margin: 0; font-size: 13px; }
+/* the row scrolls sideways when friends lend more than fit */
+.lend-row { display: flex; gap: 6px; overflow-x: auto; padding: 14px 2px 6px; margin-top: -10px; scrollbar-width: thin; }   /* (room over the cards for the taken one's badge) */
+.lend-friend { flex: none; }
+.lend-card.is-on { filter: drop-shadow(0 0 calc(1.5 * var(--uu)) #ffd24a) drop-shadow(0 0 calc(1.5 * var(--uu)) #ffd24a); }
+.lend-name { max-width: calc(60 * var(--uu)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--plain); }
+.lend-friend:has(.is-on) .lend-name { color: #ffd24a; }
+/* this week's Stardust from the player's helper, of the weekly cap (the Magic shop's price chip, smaller) */
+.lend-week { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; background: var(--bg); box-shadow: 0 0 0 2px #c9a0ff;
+    font: 800 14px/1 var(--read); color: var(--text); text-transform: none; }
+.lend-week .dust-ico { width: 14px; height: 14px; }
+.lend-week.is-full { box-shadow: 0 0 0 2px #5fd85a; }
+/* slot 3's tag: a friend's helper fights there in the Cave (the '1st' tag's look, in the paw's colour) */
+.lend-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px 2px 3px; font: 400 8px/1 var(--pixel); text-transform: none;
+    background: #e8a86a; color: #1a1020; box-shadow: 0 0 0 2px #0d0f1f; }
+.lend-tag .ico { height: 7px; }
+.lend-tag .lend-tag-pic { height: 16px; width: auto; margin: -2px 0; }
+/* the arena: the name of the friend whose helper it is, over its health */
+.ap-lent { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #ffd9b0; white-space: nowrap; }
+.ap-lent .ico { height: 7px; }
+/* the Victory line of a fight won with one */
+.lend-win .ico { height: 14px; vertical-align: -1px; }
+.lend-win .dust-ico { width: 16px; height: 16px; vertical-align: -3px; }
+@media (min-width: 720px) { .lend .card { --u: 1.5px; } }
