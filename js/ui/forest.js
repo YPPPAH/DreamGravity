@@ -18,6 +18,7 @@ import { playOut } from '../game/battle.js';
 import { autoAction } from '../game/ai.js';
 import { awayUids } from '../game/expeditions.js';
 import { h, pix, icon, duration } from './dom.js';
+import { t as say } from '../lang/index.js';
 import { now } from './platform.js';
 import { SEASON } from './scenes.js';
 import { awake, onWake } from './looks.js';
@@ -123,7 +124,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {}, more = () 
         if (!out(t) || bossBusy) return null;
         const a = openFight();
         const n = a?.members.length || 0;
-        const plate = !n ? `${BOSS_NAME} Lv ${T.forest.boss.level}` : a.startsAt ? `${n}/${party} · ${clock(a.startsAt - t)}` : `${n}/${party}`;
+        const plate = !n ? say('{name} Lv {n}', { name: BOSS_NAME, n: T.forest.boss.level }) : a.startsAt ? `${n}/${party} · ${clock(a.startsAt - t)}` : `${n}/${party}`;
         return { key: `boss.${boss.id}`, cardId: boss.cardId, x: FOREST.den[0], y: FOREST.den[1], level: T.forest.boss.level, big: true, frozen: FROZEN, plate };
     }
 

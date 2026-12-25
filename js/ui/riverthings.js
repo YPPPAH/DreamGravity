@@ -14,6 +14,7 @@ import { makeGrid, findPath, nearestOpen } from './path.js';
 import { timeLeft } from './screens/expeditions.js';
 import { SCENES } from './scenes.js';
 import { h, pix, icon, num, button } from './dom.js';
+import { tr } from '../lang/index.js';
 import { packImg, packName } from './screens/packs.js';
 import { cardEl, gearEl } from './card.js';
 import { now } from './platform.js';
@@ -279,7 +280,7 @@ export function createRiverThings({ ui, store, world, looks }) {
         a.said = h('span', { class: 'nametag-said rv-otter-said', hidden: true }, icon('fish', ''));
         a.el = h('span', { class: 'rv-otter' }, a.pic, h('span', { class: 'rv-otter-name' }, a.said, o.key === 'me' ? 'Your otter' : `${o.name} otter`));
         a.off = world().pin(a.at, a.el, { under: a.at[1] });
-        a.el.title = `${o.name} otter`;
+        a.el.title = tr(`${o.name} otter`);
         setLook(a, bed ? 'sleep' : 'fish');
         if (out && HOUSE) {                                              // just put to work: out of its house, down to the water
             const door = nearestOpen(GRID, HOUSE[0], HOUSE[1]) || HOUSE;

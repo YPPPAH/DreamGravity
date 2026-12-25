@@ -12,7 +12,8 @@ import { playerLevel } from '../../game/player.js';
 import { workingOtter, basketOf, hutWant, hutReward, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
-import { h, button, icon, pix, num } from '../dom.js';
+import { h, button, icon, pix, num, setText } from '../dom.js';
+import { t as say } from '../../lang/index.js';
 import { heldOf } from '../../game/cards.js';
 import { packImg, packName } from './packs.js';
 import { itemLines } from './event.js';
@@ -125,7 +126,7 @@ export function otterHouseScreen(ui) {
     const onTick = () => {
         if (key() !== shown) { draw(); return; }
         const line = el.querySelector('.otter-when');
-        if (line) line.textContent = otterWhen(basketOf(ui.store.save, now()));
+        if (line) setText(line, otterWhen(basketOf(ui.store.save, now())));
     };
     return { el, onTick };
 }
@@ -227,7 +228,7 @@ export function campfireScreen(ui) {
             const c = cookState(s, id, n);
             const r = c.fish.rarity;
             return [
-                workSlot(c.fish.have >= c.fish.need, gearEl({ id: 'anyfish', name: 'Any River fish', rarity: r, lines: [`Any ${RARITY[r].name}`, 'River fish'], count: `${num(c.fish.have)}/${num(c.fish.need)}` })),
+                workSlot(c.fish.have >= c.fish.need, gearEl({ id: 'anyfish', name: 'Any River fish', rarity: r, lines: [say('Any {rarity}', { rarity: RARITY[r].name }, 'fish'), 'River fish'], count: `${num(c.fish.have)}/${num(c.fish.need)}` })),
                 ...c.needs.map((x) => workSlot(x.have >= x.need, workThing(s, x.id, `${num(x.have)}/${num(x.need)}`))),
             ];
         },
