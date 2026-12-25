@@ -71,7 +71,7 @@ CAMPFIRE_AT = (518, 334)                # (the first clearing)
 HUT_AT = (542, 660)                     # (the second)
 HERON = (272, 380)                      # where the heron's feet are, in the shallows by the west bank
 SHED_AT = (474, 70)                     # the woodcutter's corner, where the north path ends (the third clearing): the drying shed
-FIREUP_AT = (490, 342)                  # the campfire's upgrades: a cook's crate on its west side (js/ui/riverups.js)
+FIREUP_AT = (495, 337)                  # the campfire's upgrades: its cook, on its west side (riverups.py cook; js/ui/riverups.js)
 SHEDUP_AT = (442, 96)                   # the drying shed's: a sawhorse on its west side, where the clearing opens
 DAM_AT = (380, 590)                     # on the bank by the calm pool (the fourth clearing and the third are still free)
 RIVERLOG_AT = (204, 386)                # by the road to the stepping stones, on its north side
@@ -85,7 +85,8 @@ RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the ri
 DIGS = 8                                # how many places in the woods a Treasure Map may mark
 FLOW_STEP = 8                           # the current's lanes: a point every this many pixels down
 UNDER = {'map'}                         # a place that lies on the ground: walkers are drawn over it
-FRAMES = {'wheel': (4, 180), 'smoke': (6, 220), 'campfire': (4, 160), 'fisher': (2, 700), 'beaver': (4, 200), 'lumberjack': (6, 200), 'heron': (6, 700)}            # the waterwheel turns
+FRAMES = {'wheel': (4, 180), 'smoke': (6, 220), 'campfire': (4, 160), 'fisher': (2, 700), 'beaver': (4, 200), 'lumberjack': (6, 200), 'heron': (6, 700),
+          'cook': ru.COOK_FRAMES}            # the waterwheel turns; the cook idles (riverups.py)
 REED_BEDS = ((262, 560, (9, 12, 8, 11)), (268, 640, (8, 10, 12)), (250, 330, (10, 8, 11)), (344, 260, (9, 11, 8)), (372, 640, (8, 12, 9, 10)),
              (270, 120, (9, 12, 10)), (332, 520, (10, 8, 12)), (346, 740, (8, 11, 9)))
 BANK_ROCKS = ((262, 470, 1), (342, 360, 2), (342, 470, 3), (258, 600, 4))
@@ -160,8 +161,9 @@ PLACES = (
     ('campfire', 'Campfire', 'campfire', CAMPFIRE_AT, (CAMPFIRE_AT[0] + 12, CAMPFIRE_AT[1] + 32), 'up'),
     ('dam', 'Beaver dam', 'dam', DAM_AT, (DAM_AT[0] + 32, DAM_AT[1] + 38), 'up'),
     ('shed', 'Drying shed', 'shed', SHED_AT, (SHED_AT[0] + 24, SHED_AT[1] + 52), 'up'),
-    # beside each, where it is upgraded (a small menu, no window)
-    ('fireup', 'Campfire upgrade', 'fireup', FIREUP_AT, (FIREUP_AT[0] + 11, FIREUP_AT[1] + 26), 'up'),
+    # beside each, where it is upgraded (a small menu, no window): the campfire's cook (talked to from his right, on
+    # our left: the hero stands beside him, not in front), and the shed's sawhorse
+    ('fireup', 'Cook', 'cook', FIREUP_AT, (FIREUP_AT[0] - 11, FIREUP_AT[1] + 23), 'right'),
     ('shedup', 'Shed upgrade', 'shedup', SHEDUP_AT, (SHEDUP_AT[0] + 13, SHEDUP_AT[1] + 26), 'up'),
 )
 
@@ -179,8 +181,10 @@ def stone_spots():
     return [(int(FORD[0] + 10 + i * (FORD[1] - FORD[0] - 20) / (STONES - 1)), FORD_Y + (1 if i % 2 else -1)) for i in range(STONES)]
 
 
-# what stands in the woods, room kept round it (top left, size): no tree's foot below it hides it, none behind it
-WOODS_THINGS = ((SHED_AT, (58 + 26, 44)), (CAMPFIRE_AT, (24, 24)), (FIREUP_AT, (22, 20)), (SHEDUP_AT, (26, 20)), (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
+# what stands in the woods, room kept round it (top left, size): no tree's foot below it hides it, none behind it (the
+# cook's with room on his left, where the hero stands to talk to him)
+WOODS_THINGS = ((SHED_AT, (58 + 26, 44)), (CAMPFIRE_AT, (24, 24)), ((FIREUP_AT[0] - 16, FIREUP_AT[1]), (16 + 20, 23)), (SHEDUP_AT, (26, 20)),
+                (HUT_AT, (52 + 20, 46)), (DAM_AT, (64 + 18, 30)))
 
 
 def clearings():
@@ -769,7 +773,7 @@ def scene(snow, ground, way=frozenset()):
     draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
             'riverlog': lambda: fishlog(snow), 'fishboard': lambda: fishboard(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'workshop': lambda: rp.workshop(snow), 'hut': lambda: rp.hut(snow),
             'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow), 'shed': lambda: rp.shed(snow),
-            'fireup': lambda: ru.cook_crate(snow), 'shedup': lambda: ru.sawhorse(snow)}
+            'cook': lambda: ru.cook(snow), 'shedup': lambda: ru.sawhorse(snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
@@ -1164,7 +1168,9 @@ def dig_spots(rows, seen, things=()):
     free = [p for p in free if p[0] > FORD[1] + 30 and 60 < p[1] < H - 60
             and all(((p[0] - x) / (w + 14)) ** 2 + ((p[1] - y) / (h + 14)) ** 2 > 1 for x, y, w, h in CLEARINGS)
             # in the open: no tree, bush or thing drawn over the X or close round it (its canopy would hide it)
-            and not any(t['at'][0] - 14 < p[0] < t['at'][0] + t['size'][0] + 14 and t['at'][1] - 10 < p[1] < t['at'][1] + t['size'][1] + 16 for t in things)]
+            and not any(t['at'][0] - 14 < p[0] < t['at'][0] + t['size'][0] + 14 and t['at'][1] - 10 < p[1] < t['at'][1] + t['size'][1] + 16 for t in things)
+            # nor under the feet of one using a place (the cook is talked to from beside him, not from under him)
+            and not any(abs(p[0] - t['spot'][0]) < 16 and abs(p[1] - t['spot'][1]) < 12 for t in things if 'spot' in t)]
     out = [max(free, key=lambda p: math.hypot(p[0] - FORD[1], p[1] - FORD_Y))]
     while len(out) < DIGS:
         out.append(max(free, key=lambda p: min(math.hypot(p[0] - q[0], p[1] - q[1]) for q in out)))
