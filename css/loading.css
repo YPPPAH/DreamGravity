@@ -1,20 +1,11 @@
 /* The loading screen (in index.html, drawn before any script runs): one of the scenes (tools/loading-scenes.mjs; each has
-   its own css/loading-<scene>.css, but the snowman's is here: night snow and a whole snowman, the owner's ask of
-   2026-12-24), the title, and a line saying what is waited on (js/ui/loading.js). The game's screen takes its place after. */
+   its own css/loading-<scene>.css), the title, and a line saying what is waited on (js/ui/loading.js). The game's screen
+   takes its place after. */
 .loading { position: fixed; inset: 0; overflow: hidden; background: #2a3358; display: grid; place-items: center; }
 /* the scenes (tools/loading-scenes.mjs puts them in index.html, and picks one as the page opens: data-scene): only the
    one picked shows, and only its pictures are fetched (CSS backgrounds) */
 .loading-scene { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.loading[data-scene="snow"] .loading-scene--snow { display: block; }
-.loading-snow { position: absolute; inset: 0; image-rendering: pixelated; opacity: .75; pointer-events: none;
-    background: url(../assets/world/snowfall-1.png) 0 0 / 446px 482px, url(../assets/world/snowfall-2.png) 101px 57px / 566px 614px;
-    animation: loading-fall 9s steps(241) infinite; }
-@keyframes loading-fall { to { background-position: 0 482px, 101px 671px; } }
-.loading-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: #dde5ef; border-top: 4px solid #8fa0b8; }
-.loading-stage { position: absolute; left: 50%; bottom: calc(34% - 4px); width: 144px; height: 192px; transform: translateX(-50%); }
-.loading-man { display: block; width: 144px; height: 192px; background: url(../assets/world/snowman.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
 .loading-title { position: absolute; left: 0; right: 0; top: 14%; margin: 0; text-align: center; font-family: var(--pixel); font-weight: 700;
     font-size: clamp(26px, 7vw, 40px); color: var(--text); text-shadow: 4px 4px 0 var(--line); }
 .loading-say { position: absolute; left: 0; right: 0; bottom: 14%; margin: 0; text-align: center; font-family: var(--pixel); font-size: 14px;
     text-transform: uppercase; color: #2c3252; }
-@media (prefers-reduced-motion: reduce) { .loading-snow { animation: none; } }
