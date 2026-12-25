@@ -25,7 +25,7 @@ from px import Img, hx, sheet  # noqa: E402
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
-              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine')
+              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'relics')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -158,8 +158,8 @@ ORDER = [
     'copper_ingot', 'tin_ingot', 'iron_ingot', 'bronze_ingot', 'gold_ingot', 'glass', 'brick', 'silver_ingot', 'mithril_ingot',
     # dug up on the mine's lower floor only (deepmine.py)
     'anthracite', 'silver_ore', 'fluorite', 'mithril_ore',
-    # the mine's treasures: one rock broken in a million, on any floor (treasures.py)
-    'mountain_heart', 'dragon_fossil',
+    # the mine's treasures: one rock broken in a million, on any floor (treasures.py); the Swift Boots of its chests (relics.py)
+    'mountain_heart', 'dragon_fossil', 'swift_boots',
 ]
 
 
@@ -434,8 +434,8 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine))
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, relics
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, relics))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 

@@ -1,6 +1,7 @@
 // The chest: the cards you own, your squad, and your items: packs waiting to be opened, and materials.
 import { compassOn, setCompassOn } from '../gifts.js';
 import { bootsOn, setBootsOn } from '../boots.js';
+import { BOOTS } from '../../game/boots.js';
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf, isMaxLevel, valueOf } from '../../game/cards.js';
@@ -23,8 +24,26 @@ const TABS = { cards: 'chest', squad: 'chest/squad', items: 'chest/items' };
 // a relic's switch (kept on this device): whether it is on, turning it, and what its tag says
 const RELIC_SWITCH = {
     compass: [compassOn, setCompassOn, (on) => (on ? 'Gift Compass on: the arrow to the nearest gift is shown. Tap to hide it' : 'Gift Compass off. Tap to show the arrow to the nearest gift')],
-    boots: [bootsOn, setBootsOn, (on) => (on ? `Swift Boots on: you walk ${T.items.boots.walkPct}% faster. Tap to take them off` : 'Swift Boots off. Tap to put them on')],
 };
+// the Swift Boots' (a treasure card, js/game/boots.js): on the pair worn, under Treasures
+const BOOTS_SWITCH = [bootsOn, setBootsOn, (on) => (on ? `Swift Boots on: you walk ${T.boots.walkPct}% faster. Tap to take them off` : 'Swift Boots off. Tap to put them on')];
+
+/** A switch's tag on a card's corner (a relic's, the Swift Boots'): On or Off, turned with a tap, what it does its title. */
+function switchTag([isOn, setOn, words]) {
+    const label = () => words(isOn());
+    const sw = h('button', {
+        type: 'button', class: `usable-tag relic-switch ${isOn() ? 'is-on' : ''}`.trim(), 'aria-pressed': String(isOn()), 'aria-label': label(), title: label(),
+        onClick: () => {
+            setOn(!isOn());
+            setText(sw, isOn() ? 'On' : 'Off');
+            sw.classList.toggle('is-on', isOn());
+            sw.setAttribute('aria-pressed', String(isOn()));
+            sw.title = tr(label());
+            sw.setAttribute('aria-label', tr(label()));
+        },
+    }, isOn() ? 'On' : 'Off');
+    return sw;
+}
 const isMaterial = (card) => ['material', 'fish', 'treasure'].includes(CARDS[card.id].kind);      // (fish and treasures lie here too)
 
 /** Hot Cocoa: which creature drinks it. */
@@ -112,23 +131,11 @@ function usables(ui) {
         ...ids.map((id) => ({ kind: T.items[id].relic ? 'relic' : 'use', name: T.items[id].name, rarity: T.items[id].rarity || 'basic', n: s.items[id], el: (() => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
-            // (a relic is kept: it works by itself; the compass's arrow and the boots can be turned off and on)
+            // (a relic is kept: it works by itself; the compass's arrow can be turned off and on)
             if (def.relic) {
-                // (more than one pair of the boots: counted on the card, as any item; one pair is worn)
-                const card = gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), ...(def.stack && s.items[id] > 1 ? { count: `x${num(s.items[id])}` } : {}) });
+                const card = gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) });
                 if (!RELIC_SWITCH[id]) return h('div', { class: 'usable', data: { item: id } }, card);
-                const [isOn, setOn, words] = RELIC_SWITCH[id];
-                const label = () => words(isOn());
-                const sw = tag(isOn() ? 'On' : 'Off', isOn(), () => {
-                    setOn(!isOn());
-                    setText(sw, isOn() ? 'On' : 'Off');
-                    sw.classList.toggle('is-on', isOn());
-                    sw.setAttribute('aria-pressed', String(isOn()));
-                    sw.title = tr(label());
-                    sw.setAttribute('aria-label', tr(label()));
-                }, label());
-                sw.classList.add('relic-switch');
-                return tagged({ item: id }, card, sw);
+                return tagged({ item: id }, card, switchTag(RELIC_SWITCH[id]));
             }
             // (no button under it: pressed, the card opens what it does, and the button to use it is there)
             // (nothing under it either: while one runs, the time left is a tag on its corner)
@@ -186,10 +193,15 @@ function itemsView(ui) {
         type: 'button', class: `held-pack held-mat ${n > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, key),
         'aria-label': `${CARDS[id].name}, ${{ fish: 'a fish', treasure: 'a treasure' }[CARDS[id].kind] || 'a material'}, ${n} held`,
     }, h('span', { class: 'held-card' }, cardEl(card)), CARDS[id].kind === 'treasure' ? null : h('span', { class: 'held-n' }, `x${n}`));      // (its name is on its card)
+    // (the Swift Boots: one pair is worn, the first held (the lowest number), its switch on its corner; the spare pairs,
+    // with none, are for trading)
+    const worn = Object.values(s.cards).filter((c) => c.id === BOOTS).sort((a, b) => a.n - b.n)[0];
+    const cellOf = (x) => (worn && x.key === uidOf(worn)
+        ? h('div', { class: 'usable usable--tagged', data: { worn: BOOTS } }, matCell(x), switchTag(BOOTS_SWITCH)) : matCell(x));
     // everything held, as { kind, name, rarity (a pack: its place in the shop), n, el }
     const all = [
         ...PACK_ORDER.filter((id) => s.packs[id] > 0).map((id) => ({ kind: 'pack', name: packName(id), order: PACK_RANK.indexOf(id), n: s.packs[id], el: packCell(id) })),
-        ...stacks.map((x) => { const def = CARDS[x.card.id]; return { kind: def.kind, name: def.name, rarity: def.rarity, n: x.n, el: matCell(x) }; }),
+        ...stacks.map((x) => { const def = CARDS[x.card.id]; return { kind: def.kind, name: def.name, rarity: def.rarity, n: x.n, el: cellOf(x) }; }),
         ...usables(ui),
     ];
     if (!all.length) return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));

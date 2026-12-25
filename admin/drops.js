@@ -21,7 +21,7 @@ import { marketOffers } from '../js/game/night.js';
 import { dailyPack, mutatedOf } from '../js/game/stages.js';
 import { bottleOf, chestOf, damFind } from '../js/game/river.js';
 import { rollFinds, rollVein, ROCK_KINDS } from '../js/game/mine.js';
-import { rollRelic, relicsIn } from '../js/game/boots.js';
+import { BOOTS, bootsIn, rollBoots } from '../js/game/boots.js';
 import { MINE_TREASURES } from '../js/game/minetreasure.js';
 import { leafFind, mothDust, starXp } from '../js/game/nightlife.js';
 import { playerXpFor } from '../js/game/player.js';
@@ -131,8 +131,8 @@ export const SOURCES = [
     { group: 'Shaking', id: 'geode', name: 'Cracking a Geode', tries: 20000, per: 'geode', roll: ({ base, i }) => [[cardKey(crackGeode(base, i).id), 1]] },
     // the mine at the Mountains
     { group: 'Mining', id: 'mine.rock', name: 'A rock of the mine, broken', tries: 20000, per: 'rock broken', opts: { kind: ROCK_KINDS.map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)} (${T.mining.hp[k]} hits)`]) },
-        note: `Only the player whose hit breaks it gets this, and its Mining XP: ${ROCK_KINDS.map((k) => `${k} ${T.mining.xp[k]}`).join(', ')}. A floor down: XP x${T.mining.deeper.xp}, its rock x${T.mining.deeper.hp} the hits and +${T.mining.deeper.hard} hardness (the Mountains tab: the swings each pickaxe takes); anthracite, silver, fluorite and mithril lie below only, and the gate is the first floor's way down.${ROCK_KINDS.flatMap((k) => relicsIn(k).map(([id]) => ` A ${k}, on every floor: the ${T.items[id].name} too (a relic${T.items[id].stack ? ', found again and again: one pair worn' : ', only for a player who does not have it yet'}).`)).join('')}`,
-        roll: ({ base, i, o }) => { const r = rollFinds(base, 'drops', i, o.kind), relic = rollRelic(base, 'drops', i, o.kind); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n]), ...(relic ? [[`item:${relic}`, 1]] : [])]; },
+        note: `Only the player whose hit breaks it gets this, and its Mining XP: ${ROCK_KINDS.map((k) => `${k} ${T.mining.xp[k]}`).join(', ')}. A floor down: XP x${T.mining.deeper.xp}, its rock x${T.mining.deeper.hp} the hits and +${T.mining.deeper.hard} hardness (the Mountains tab: the swings each pickaxe takes); anthracite, silver, fluorite and mithril lie below only, and the gate is the first floor's way down.${ROCK_KINDS.filter((k) => bootsIn(k) > 0).map((k) => ` A ${k}, on every floor: the ${CARDS[BOOTS].name} too, in ${bootsIn(k)} of a hundred (a treasure card, numbered: one pair worn, the spare ones to trade).`).join('')}`,
+        roll: ({ base, i, o }) => { const r = rollFinds(base, 'drops', i, o.kind), boots = rollBoots(base, 'drops', i, o.kind); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n]), ...(boots ? [[cardKey(boots), 1]] : [])]; },
         // (the mine's treasures: js/game/minetreasure.js)
         rare: () => [`A treasure: 1 in ${T.mining.treasureIn.toLocaleString('en-US')} rocks broken, any kind, on any floor, besides its finds (on dice of its own): ${MINE_TREASURES.map((id) => CARDS[id].name).join(' or ')}, each as likely.`] },
     { group: 'Mining', id: 'mine.vein', name: 'A crystal vein, broken at night', tries: 20000, per: 'vein broken',

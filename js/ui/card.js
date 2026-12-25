@@ -10,12 +10,13 @@ import { treasureBonuses } from '../game/event.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
-/** What a treasure gives while held, short (T.fishing.treasureBonus, the mine's T.mining.treasureBonus): '+10% coins'. */
+/** What a treasure gives while held, short (T.fishing.treasureBonus, the mine's T.mining.treasureBonus, the Swift Boots'
+ *  T.boots): '+10% coins'. */
 export function treasureBonusText(id) {
     const b = treasureBonuses()[id] || {};
     return b.coinPct ? `+${b.coinPct}% coins` : b.xpPct ? `+${b.xpPct}% XP` : b.rarePct ? `+${b.rarePct}% rare fish`
         : b.autoPct ? `Auto rod ${b.autoPct}% faster` : b.dmgPct ? `+${b.dmgPct}% damage` : b.sellPct ? `+${b.sellPct}% fish coins` : b.foragePct ? `+${b.foragePct}% rare finds` : b.healPct ? `Heals ${b.healPct}% a turn` : b.hpPct ? `+${b.hpPct}% health`
-            : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : '';
+            : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : b.walkPct ? `Walk ${b.walkPct}% faster` : '';
 }
 /** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
  *  smaller, as a skill's. */

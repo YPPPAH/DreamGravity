@@ -22,12 +22,12 @@ const DAY = new Date(NOW).toISOString().slice(0, 10);
 const D = 24 * 3600 * 1000;
 const ctx = (now = NOW) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 
-test('the Mine log lists every card the mine gives, on every floor, and only those: its rocks\', its veins\', its treasures', () => {
+test('the Mine log lists every card the mine gives, on every floor, and only those: its rocks\', its veins\', its chests\' Swift Boots, its treasures', () => {
     const want = new Set();
     for (const list of [...Object.values(T.mining.loot), T.mining.veins.loot]) {
         for (const [id] of list) if (id !== 'coins' && !id.startsWith('pack:')) (id === 'gem' ? T.forage.gems : [id]).forEach((x) => want.add(x));
     }
-    assert.deepEqual(new Set(MINE_FINDS), new Set([...want, ...MINE_TREASURES]));
+    assert.deepEqual(new Set(MINE_FINDS), new Set([...want, 'swift_boots', ...MINE_TREASURES]));
     assert.equal(new Set(MINE_FINDS).size, MINE_FINDS.length, 'each once');
     assert.ok(MINE_FINDS.every((id) => CARDS[id]), 'all of them cards');
     // (the lower floor's own ores are on it: silver, anthracite, fluorite, mithril)

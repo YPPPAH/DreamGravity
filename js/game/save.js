@@ -409,6 +409,12 @@ export function validate(save) {
         bought: Object.fromEntries(Object.entries(isObj(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n))),
         ...Object.fromEntries(Object.entries(life).filter(([, list]) => list.length)),
     } : null;
+    // (the Swift Boots were an item, counted, before they were a card: on the mountain branch only, never in the live
+    // game. The pairs such a save holds are owed as cards, numbered by the server at its next request as any card owed)
+    if (isObj(save.items) && count(save.items.boots)) {
+        const owed = isObj(save.owed) ? save.owed : {};
+        save.owed = { ...owed, swift_boots: (count(owed.swift_boots) ? owed.swift_boots : 0) + Math.min(save.items.boots, 100) };
+    }
     save.items = Object.fromEntries(Object.entries(isObj(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
     save.boosts = Object.fromEntries(Object.entries(isObj(save.boosts) ? save.boosts : {})
         .filter(([id, b]) => T.items[id]?.ms && isObj(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until)

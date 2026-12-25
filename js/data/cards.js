@@ -790,6 +790,10 @@ const LIST = [
     // the mine's treasures: any rock broken, one in a million (T.mining.treasureIn; js/game/minetreasure.js)
     treasure('mountain_heart', 'Heart of the Mountain', 1000000, 'mine', 'gem'),
     treasure('dragon_fossil', 'Dragon Fossil', 1000000, 'mine', 'stone'),
+    // the Swift Boots: a treasure of the mine's chests (7 of a hundred, js/data/tuning/boots.js; js/game/boots.js), of
+    // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
+    // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
+    { ...treasure('swift_boots', 'Swift Boots', 5000, 'chest', 'magic'), rarity: 'epic' },
 
     // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
     // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that

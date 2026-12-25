@@ -51,7 +51,7 @@ export function itemLines(def) {
     if (def.xpPct) return ['Boost', `x${1 + def.xpPct / 100} XP, ${duration(def.ms)}`];
     if (def.levels) return ['Treat', `${def.levels === 1 ? '+1 level' : `+${def.levels} levels`} to a creature`];
     if (def.farmWins) return ['Treat', `XP of ${def.farmWins} Farm wins`];
-    if (def.relic) return ['Relic', def.walkPct ? `Walk ${def.walkPct}% faster` : 'Points to gifts'];      // (the Swift Boots; the Gift Compass)
+    if (def.relic) return ['Relic', 'Points to gifts'];      // (the Gift Compass; the Swift Boots are a card: js/game/boots.js)
     return [''];
 }
 

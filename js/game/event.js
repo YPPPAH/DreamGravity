@@ -118,9 +118,10 @@ export function boosted(n, id, share = 1, extra = 0) {
 let moveNow = null;
 export const setMoveNow = (t) => { moveNow = Number.isFinite(t) ? t : null; };
 
-/** What each treasure gives while held ({ id: { key: % } }): the Lake's and those shaken out (T.fishing.treasureBonus) and
- *  the mine's (T.mining.treasureBonus: js/game/minetreasure.js). */
-export const treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...(T.mining?.treasureBonus || {}) });
+/** What each treasure gives while held ({ id: { key: % } }): the Lake's and those shaken out (T.fishing.treasureBonus),
+ *  the mine's (T.mining.treasureBonus: js/game/minetreasure.js) and the Swift Boots' walk (T.boots: js/game/boots.js, worn
+ *  or not: bootsPace). */
+export const treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...(T.mining?.treasureBonus || {}), ...(T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {}) });
 
 /**
  * The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (treasureBonuses), and the tag

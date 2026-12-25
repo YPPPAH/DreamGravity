@@ -26,7 +26,7 @@ import { featureOn } from '../../data/features.js';
 import { miningInfo, ROCK_KINDS, hardOf, floorMore } from '../../game/mine.js';
 import { KIT_KINDS, KIT_NAMES } from '../../game/minework.js';
 import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
-import { relicsIn } from '../../game/boots.js';
+import { BOOTS, bootsIn } from '../../game/boots.js';
 import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
 import { GIANT_ID } from '../../game/giant.js';
@@ -376,13 +376,13 @@ const ROCK_NAMES = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coa
     geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals', anthracite: 'Anthracite', silver: 'Silver', fluorite: 'Fluorite', mithril: 'Mithril', gate: 'The way down' };
 const DEPTHS = ['Near the way in', 'Halfway', 'Far in'];
 /** What a rock gives, in words: each thing and in how many breaks of a hundred (`list`: another list of loot, a vein's);
- *  a relic it may hold last (a chest's Swift Boots, js/game/boots.js). */
+ *  the Swift Boots a chest may hold last (js/game/boots.js). */
 function lootText(kind, list = T.mining.loot[kind]) {
     return list.map(([id, pct, n], i, all) => {
         if (i && all[i - 1][0] === id) return `a second ${pct}%`;          // (the same again: one more, now and then)
         const what = id === 'coins' ? `${num(n[0])}-${num(n[1])} coins` : id.startsWith('pack:') ? packName(id.slice(5)) : id === 'gem' ? 'a gem' : CARDS[id]?.name || id;
         return pct >= 100 ? what : `${what} ${pct}%`;
-    }).join(' · ') + relicsIn(kind).map(([id, pct]) => ` · ${T.items[id].name} ${pct}%${T.items[id].stack ? '' : ' (once)'}`).join('');
+    }).join(' · ') + (bootsIn(kind) > 0 ? ` · ${CARDS[BOOTS].name} ${bootsIn(kind)}%` : '');
 }
 
 function miningTab() {

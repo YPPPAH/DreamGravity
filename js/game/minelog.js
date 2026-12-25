@@ -1,6 +1,7 @@
 // The Mountains' two boards by the mine (their menus: js/ui/screens/minelog.js).
 // - The Mine log: every card the mine gives (MINE_FINDS: what its rocks hold, on every floor, the glowing veins'
-//   crystals, and its treasures), as the fish log shows the Lake's fish; how many of each a player found in the mine,
+//   crystals, the chests' Swift Boots and its treasures), as the fish log shows the Lake's fish; how many of each a
+//   player found in the mine,
 //   kept in their save (save.mining.log: { id: n }, counted by js/game/ops.js mineHit).
 // - The leaderboard: the most blocks broken and the most Mining XP, of the day (UTC: as the fishing leaderboard's) and
 //   of all time. A block counts for the player whose hit broke it (save.mining.cells, as its finds); the XP is all the
@@ -8,9 +9,11 @@
 //   gives no prizes. (The owner's ask, 2026-12-25: "the leaderboard with a most blocks broken, mining level".)
 import { T } from '../data/tuning.js';
 import { MINE_TREASURES } from './minetreasure.js';
+import { BOOTS } from './boots.js';
 
 /** Every card the mine gives: in the order of its loot tables (the first floor's rock first, the lower floor's own ores
- *  after), the veins' crystals, then its treasures. (`gem`: any of T.forage.gems; coins and packs are no cards.) */
+ *  after), the veins' crystals, the chests' Swift Boots, then its treasures. (`gem`: any of T.forage.gems; coins and
+ *  packs are no cards.) */
 export const MINE_FINDS = (() => {
     const out = new Set();
     for (const list of [...Object.values(T.mining.loot), T.mining.veins.loot]) {
@@ -19,7 +22,7 @@ export const MINE_FINDS = (() => {
             for (const one of id === 'gem' ? T.forage.gems : [id]) out.add(one);
         }
     }
-    return [...out, ...MINE_TREASURES];
+    return [...out, BOOTS, ...MINE_TREASURES];
 })();
 
 /** How many of a card a save found in the mine. */

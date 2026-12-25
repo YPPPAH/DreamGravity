@@ -24,12 +24,12 @@
 //   shaken out is: the moment over the head, the news in the chat, a toast. The Heart of the Mountain's Fortune and the
 //   Dragon Fossil's XP are told at the break too (the save's own dice, as the server's).
 import { MINE } from '../data/mine.js';
-import { T, RARITY } from '../data/tuning.js';
+import { T } from '../data/tuning.js';
 import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY as xyOf, sides as sidesOf, round8 as roundOf, depthOf, ALL_ORES, FIND_KINDS, veinsOf, veinNight,
     geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt, hardCut } from '../game/mine.js';
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
 import { pickOf, swingHits, pickUnits, pickHard, pickFor } from '../game/pickaxes.js';
-import { rollRelic } from '../game/boots.js';
+import { rollBoots } from '../game/boots.js';
 import { rollTreasure, withFortune, rockXp } from '../game/minetreasure.js';
 import { treasurePct } from '../game/event.js';
 import { gotCard } from '../game/cards.js';
@@ -83,9 +83,8 @@ export function createMine({ ui, store, world, lobby }) {
     let sendTimer = 0, lookTimer = 0, sending = null, lastSent = 0;
     const shown = new Set();               // cells whose finds were told already (at the break, before the server answers)
     const foretold = new Set();            // cells broken here and told at the break, not yet said so by the server
-    const ahead = new Map();               // relics told at a break, not yet in the save (id -> cell): not told twice
     const xpAhead = new Map();             // the Mining XP shown at a break (cell -> XP), taken back if the cell was not this player's
-    const dugAhead = new Set();            // cells whose treasure jumped out at the break (js/game/minetreasure.js)
+    const dugAhead = new Map();            // cells whose treasures jumped out at the break (cell -> how many: js/game/minetreasure.js)
     let closing = false;                   // (the page is about to load again: what is waiting is sent, nothing asked after)
     const NONE = new Set();
     let night = null, veins = NONE;        // the night now (null by day) and its crystal veins in this mine
@@ -527,11 +526,10 @@ export function createMine({ ui, store, world, lobby }) {
         foretold.add(cell);
         // (the treasures held: the Heart of the Mountain's Fortune, its cards once more now and then; the Dragon Fossil's XP)
         const r = withFortune(rollFinds(save.seed, day, cell, lay.kinds[cell], floor), save.seed, day, cell, floor, treasurePct(save, 'fortunePct'));
-        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], floor, { ...save.items, ...Object.fromEntries([...ahead.keys()].map((id) => [id, 1])) });   // (a chest's Swift Boots: js/game/boots.js)
-        if (item) ahead.set(item, cell);
-        const treasure = rollTreasure(save.seed, day, cell, floor);       // (a treasure: its number comes with the server's answer)
-        if (treasure) dugAhead.add(cell);
-        const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs, ...(item ? { item } : {}), ...(treasure ? { treasure } : {}) };
+        // (a treasure, and a chest's Swift Boots, js/game/boots.js: their numbers come with the server's answer)
+        const dug = [rollTreasure(save.seed, day, cell, floor), rollBoots(save.seed, day, cell, lay.kinds[cell], floor)].filter(Boolean);
+        if (dug.length) dugAhead.set(cell, dug.length);
+        const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs, ...(dug.length ? { dug } : {}) };
         popOut(cell, f);
         tell([f]);
         const xp = rockXp(xpOf(lay.kinds[cell], floor), treasurePct(save, 'mineXpPct'), save.seed, day, cell, floor);
@@ -545,7 +543,6 @@ export function createMine({ ui, store, world, lobby }) {
         let xp = 0, n = 0;
         for (const i of cells) {
             foretold.delete(i);
-            for (const [id, c] of ahead) if (c === i) ahead.delete(id);       // (given: in the save now; or not given)
             const shownXp = xpAhead.get(i) ?? xpOf(lay.kinds[i], floor);
             xpAhead.delete(i);
             if (got.has(i)) continue;
@@ -563,7 +560,7 @@ export function createMine({ ui, store, world, lobby }) {
         const [cx, cy] = cellXY(cell);
         const from = [cx * CELL + 8, cy * CELL + 8];
         const me = world().hero;
-        const pics = [...(f.treasure ? [`assets/art/${f.treasure}.png`] : []), ...(f.item ? [`assets/art/gear-${f.item}.png`] : []), ...f.cards.map((c) => `assets/art/${c.id}.png`), ...(f.coins ? ['coin'] : []), ...Object.keys(f.packs || {}).map(() => 'pack')].slice(0, 6);
+        const pics = [...(f.dug || []).map((id) => `assets/art/${id}.png`), ...f.cards.map((c) => `assets/art/${c.id}.png`), ...(f.coins ? ['coin'] : []), ...Object.keys(f.packs || {}).map(() => 'pack')].slice(0, 6);
         pics.forEach((src, k) => {
             const el = h('span', { class: `mine-drop ${src.startsWith('assets/') ? 'is-card' : ''}`.trim(), 'aria-hidden': 'true', style: {
                 '--jx': Math.round((k - (pics.length - 1) / 2) * 7 + (Math.random() - 0.5) * 4), '--jy': -20 - Math.round(Math.random() * 6),
@@ -596,8 +593,10 @@ export function createMine({ ui, store, world, lobby }) {
     function dugUp(f, c, gone) {
         const card = gotCard(store.save, c);
         if (!card || !CARDS[card.id]) return;
-        if (!gone && isHere(f) && !dugAhead.has(f.cell)) popOut(f.cell, { cards: [], treasure: card.id });
-        dugAhead.delete(f.cell);
+        const ahead = dugAhead.get(f.cell) || 0;
+        if (!gone && isHere(f) && !ahead) popOut(f.cell, { cards: [], dug: [card.id] });
+        if (ahead > 1) dugAhead.set(f.cell, ahead - 1);
+        else dugAhead.delete(f.cell);
         lobby.say('treasure');
         world().showMoment?.('me', 'treasure');
         ui.foundTreasure?.(card);
@@ -608,16 +607,13 @@ export function createMine({ ui, store, world, lobby }) {
         const count = {};
         let coins = 0;
         const packs = {};
-        const items = [];
         for (const f of finds) {
             for (const c of f.cards) count[c.id] = (count[c.id] || 0) + 1;
             coins += f.coins || 0;
             for (const [pack, n] of Object.entries(f.packs || {})) packs[pack] = (packs[pack] || 0) + n;
-            if (f.item && T.items[f.item]) items.push(f.item);
         }
-        // (a relic, told as a card is: its picture, its name in its rarity's colour; then the coins and the packs)
-        const more = items.map((id) => h('span', null, pix(`assets/art/gear-${id}.png`, '', 'chat-pic'), ' ',
-            h('b', { class: 'chat-find', style: { color: RARITY[T.items[id].rarity]?.colors?.tag || 'inherit' }, title: RARITY[T.items[id].rarity]?.name || '' }, T.items[id].name)));
+        // (the coins and the packs after the cards; a treasure, the Swift Boots too, is told when it is numbered: dugUp)
+        const more = [];
         if (coins) more.push(h('span', null, icon('coin', ''), ` ${num(coins)} coins`));
         for (const [pack, n] of Object.entries(packs)) more.push(h('b', null, `${n > 1 ? `${n} ` : ''}${T.packs[pack]?.name || pack}`));
         const cards = Object.entries(count).map(([id, n]) => ({ id, count: n }));
@@ -668,7 +664,7 @@ export function createMine({ ui, store, world, lobby }) {
         day = d;
         lay = mineLayout(d, floor);
         nightNow();
-        told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); foretold.clear(); ahead.clear(); xpAhead.clear(); dugAhead.clear(); things.clear(); pend.clear(); syncThings(); standUp();
+        told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); foretold.clear(); xpAhead.clear(); dugAhead.clear(); things.clear(); pend.clear(); syncThings(); standUp();
         stopDig();
         draw();
     }

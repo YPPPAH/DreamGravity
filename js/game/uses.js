@@ -38,6 +38,7 @@ import { dustOf } from './magic.js';
 import { upgradeMaterial } from './ops.js';
 import { orderAt, scrapPrice } from './minework.js';
 import { MINE_TREASURES } from './minetreasure.js';
+import { BOOTS, bootsIn } from './boots.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
@@ -275,6 +276,8 @@ function walkDrops() {
         for (const [id, pct] of Object.entries(lootPcts(T.mining.veins?.loot))) add(id, { at: 'vein', place: 'Crystal vein', pct, per: 'vein', note: 'at night' });
         // a treasure: in any rock broken, on any floor, besides its finds (js/game/minetreasure.js)
         for (const id of MINE_TREASURES) add(id, { at: 'mine', place: 'Mine', pct: 100 / T.mining.treasureIn / MINE_TREASURES.length, per: 'rock', note: 'Any rock, besides its finds' });
+        // (the Swift Boots: in a chest, besides its loot, js/game/boots.js)
+        for (const kind of Object.keys(T.mining.hp)) if (bootsIn(kind) > 0) add(BOOTS, { at: 'mine', place: 'Mine', pct: bootsIn(kind), per: 'rock', note: ROCK[kind] || kind });
     }
     // the furnace: each material of a smelt by the equipment's rarity (the rarity that gives it most often)
     const best = {};

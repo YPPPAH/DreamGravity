@@ -1,17 +1,18 @@
-"""Relics found in the world, drawn as cards (assets/art/gear-*.png), like gear.py's: shaded from the upper left and
-outlined, on a backdrop.
+"""Things found in the world, drawn as cards, like gear.py's: shaded from the upper left and outlined, on a backdrop.
 
-    boots    the Swift Boots (epic, js/data/tuning/boots.js): a pair of red-brown leather boots, gold cuffs, a strap
+    swift_boots  the Swift Boots (an Epic treasure card, js/data/cards.js; js/data/tuning/boots.js): a pair of red-brown
+             leather boots, gold cuffs, a strap
              with a gold buckle round each ankle and a little white wing at the near one's, standing on the mine's
              floor (where the chest they lay in stood), a violet glow round them (an epic thing), wind streaking past
              behind them and dust at their heels (they walk faster)
 
 Drawn pixel by pixel (BOOT, WING: one letter a pixel), the boot behind in its shadow's colours.
 
-    python3 tools/art/relics.py             writes assets/art/gear-boots.png and build/preview/relics.png
+    python3 tools/art/relics.py             a preview only: build/preview/relics.png
     python3 tools/art/relics.py big out.png the pair alone zoomed (to draw them by), the card beside it, and the card
                                             at its size (and twice it) under them
-(gear.py draws them with the other cards too.)
+(tools/art/build.py draws the card's picture and its silhouette with every other card's: assets/art/swift_boots.png,
+assets/sil/swift_boots.png. Until 2026-12-25 the boots were an item, their picture assets/art/gear-boots.png.)
 """
 import math
 import os
@@ -122,7 +123,7 @@ def boots():
     return s
 
 
-CARDS = {'gear-boots': boots}
+CARDS = {'swift_boots': boots}
 
 
 def _zoom(img, k):
@@ -156,11 +157,11 @@ def main():
         img = fn()
         if (img.w, img.h) != (48, 36) or not img.opaque():
             sys.exit(f'{cid}: picture must be 48x36 and fully opaque')
-        img.save(os.path.join(ROOT, 'assets', 'art', f'{cid}.png'))
         pics.append(img)
     out = os.path.join(ROOT, 'build', 'preview', 'relics.png')
-    sheet(pics, 4, labels=[c[5:] for c in CARDS]).save(out, 6)
-    print(f'wrote {len(pics)} pictures to assets/art/gear-*.png, preview {out}')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet(pics, 4, labels=list(CARDS)).save(out, 6)
+    print(f'preview {out} (the cards themselves: python3 tools/art/build.py)')
 
 
 if __name__ == '__main__':

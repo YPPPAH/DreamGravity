@@ -78,7 +78,7 @@ export function people(body) {
         fights: (p.counters?.battle || 0) + (p.counters?.farm || 0) + (p.counters?.forest || 0),
         trips: p.counters?.expedition || 0, crafts: p.counters?.craft || 0, shakes: p.counters?.shake || 0,
         caught: sum(Object.entries(p.index || {}).filter(([id]) => CARDS[id]?.kind === 'fish').map(([, n]) => n || 0)),
-        treasures: sum(Object.entries(p.index || {}).filter(([id]) => CARDS[id]?.kind === 'treasure').map(([, n]) => n || 0)),
+        treasures: sum(Object.entries(p.index || {}).filter(([id]) => CARDS[id]?.rarity === 'treasure').map(([, n]) => n || 0)),      // (not the Swift Boots: Epic)
         today: p.today?.d === body.today ? p.today : null, heavy: p.heavy,
         joined: p.created || null, seen: p.seen || 0, squad: (p.squad || []).flatMap((s) => [s?.c, s?.e, s?.b]).map(designOf).filter(Boolean),
     }));

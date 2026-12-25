@@ -53,7 +53,8 @@ export function cleanPets(p) {
 
 /** The special pets: never sold, earned by what a save shows was done (as the reward clothes, js/game/rewards.js). */
 export const EARNED_PETS = {
-    phoenix: { how: 'Find a treasure.', done: (s) => CARD_IDS.some((id) => CARDS[id].kind === 'treasure' && s.index?.[id]) },
+    // (one of the Treasure rarity: the Swift Boots, a treasure card of the mine's chests, are Epic)
+    phoenix: { how: 'Find a treasure.', done: (s) => CARD_IDS.some((id) => CARDS[id].rarity === 'treasure' && s.index?.[id]) },
     slime: { how: 'Shake trees, bushes and stones 1,000 times.', done: (s) => (s.counters?.shake || 0) >= 1000 },
     dragon: { how: 'Beat the Cave’s fifth boss.', done: (s) => (s.progress?.cleared || 0) >= T.stage.areaSize * 5 },
 };
