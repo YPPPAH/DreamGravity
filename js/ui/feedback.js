@@ -6,6 +6,7 @@ import { FEEDBACK, FEEDBACK_KINDS } from '../game/feedback.js';
 import { VERSION } from '../data/version.js';
 import { h, icon } from './dom.js';
 import { TEST } from './platform.js';
+import { tr, said, LANG } from '../lang/index.js';
 
 const LOOK_MS = 5 * 60000;
 const FIRST_MS = TEST ? 700 : 6000;          // (the game's own first requests go before it)
@@ -67,7 +68,7 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
         kind = k;
         for (const b of kinds.children) b.setAttribute('aria-checked', String(b.dataset.kind === k));
         box.disabled = false;
-        box.placeholder = FEEDBACK_KINDS[k][1];
+        box.placeholder = tr(FEEDBACK_KINDS[k][1]);
         count();
         box.focus();
     }
@@ -93,7 +94,7 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
         kind = null;
         for (const b of kinds.children) b.setAttribute('aria-checked', 'false');
         box.disabled = true;
-        box.placeholder = 'First pick what it is about.';
+        box.placeholder = tr('First pick what it is about.');
         show(false);
         ui.toast('Sent. Thank you! An answer would come to your mailbox.');
     }
@@ -175,12 +176,13 @@ export function createFeedback({ ui, store, pic, place, onNote, onGone, onChange
 /** An answered message as a letter of the mailbox: what the player wrote, so they know what it answers, and the answer
  *  (`fresh`: it shows as new; the mailbox keeps those it marked read new while it stays open). */
 export function feedbackLetter(ui, m, fresh = ui.feedback.isNew(m)) {
-    const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const day = (ms) => said(new Date(ms).toLocaleDateString(LANG === 'en' ? undefined : LANG, { day: 'numeric', month: 'short' }));      // (in the player's language: '24 dic')
     return h('div', { class: `panel mail-letter msg-letter ${fresh ? 'is-new' : ''}`.trim(), data: { kind: 'feedback', message: m.id } },
         h('div', { class: 'msg-letter-body' },
             h('p', { class: 'msg-letter-head' }, h('b', null, 'An answer to your message'), h('span', { class: 'msg-tag' }, FEEDBACK_KINDS[m.kind]?.[0] || m.kind)),
-            h('div', { class: 'msg-mine' }, h('small', null, 'You wrote'), h('p', null, m.text)),
-            h('div', { class: 'msg-reply' }, h('small', null, 'The answer'), h('p', null, m.reply))),
+            // (what the player wrote and what the owner answered: their own words, never translated)
+            h('div', { class: 'msg-mine' }, h('small', null, 'You wrote'), h('p', { translate: 'no' }, m.text)),
+            h('div', { class: 'msg-reply' }, h('small', null, 'The answer'), h('p', { translate: 'no' }, m.reply))),
         h('div', { class: 'mail-side' },
             h('div', { class: 'mail-top' }, fresh ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, day(m.replied || m.at))),
             h('button', { type: 'button', class: 'btn msg-del', 'aria-label': 'Delete this answer', onClick: () => ui.feedback.drop(m) }, 'Delete')));

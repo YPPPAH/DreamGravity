@@ -4,7 +4,7 @@
 // has left and, when there is somewhere to go for it, a Go button. The banner at the top of the screen
 // still comes and goes as before; this is where it can be found again. Kept on this device, so a reload
 // keeps them; a notice can be put away with its ×.
-import { h, pix, icon } from './dom.js';
+import { h, pix, icon, setText } from './dom.js';
 import { now } from './platform.js';
 
 const KEY = 'dreamgravity.inbox';
@@ -64,7 +64,7 @@ export function createInbox({ go, onOpen = () => {} }) {
             for (const row of list.children) {
                 const n = sorted.find((x) => x.key === row.dataset.note);
                 const time = row.querySelector('.inbox-time');
-                if (n && time) time.textContent = left(n.until - t);
+                if (n && time) setText(time, left(n.until - t));
             }
             return;
         }

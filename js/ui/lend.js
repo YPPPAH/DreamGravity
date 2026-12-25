@@ -16,6 +16,7 @@ import { h, button, icon, num, pix } from './dom.js';
 import { cardEl, pickCard } from './card.js';
 import { filteredGrid } from './screens/cards.js';
 import { dustIcon } from './screens/magic.js';
+import { t } from '../lang/index.js';
 
 const ASK_MS = 60000;                    // (the friends' helpers, looked at again when the squad is opened after this long)
 let seen = { at: -Infinity, data: null, asking: false, failed: false };
@@ -73,7 +74,7 @@ export function lendPanel(ui) {
         dustIcon(), h('b', null, `${num(Math.min(wins, most) * T.lend.dust)}/${num(T.lend.weekMost)}`));
     return h('div', { class: 'panel lend' }, head(week),
         h('div', { class: 'lend-body' },
-            h('div', { class: 'lend-mine' }, own, h('span', { class: 'part-sub' }, 'Yours')),
+            h('div', { class: 'lend-mine' }, own, h('span', { class: 'part-sub' }, t('Yours', null, 'lend'))),
             h('div', { class: 'lend-friends' }, friendsRow(ui))));
 }
 
@@ -89,7 +90,7 @@ function friendsRow(ui) {
         const toggle = () => { if (ui.act({ type: 'lendTake', to: on ? null : f.to })) ui.refresh(); };
         return h('div', { class: 'lend-friend' },
             helperCard(f, { onClick: toggle, badge: on ? 'Slot 3' : null, on }),
-            h('span', { class: 'lend-name', title: f.name }, f.name || 'A friend'));
+            h('span', { class: 'lend-name', title: f.name, translate: f.name ? 'no' : null }, f.name || 'A friend'));      // (a friend's name as they wrote it)
     }));
 }
 
@@ -100,7 +101,7 @@ export function helperTag(ui) {
     if (!f) return null;
     return h('span', { class: 'lend-tag', title: `In the Cave's fights, ${f.name || 'your friend'}'s helper fights in this slot` },
         icon('lend', ''), f.c ? pix(`assets/mini/${f.c.id}.png`, '', 'lend-tag-pic') : null,
-        f.name || 'Friend');
+        f.name ? h('span', { translate: 'no' }, f.name) : 'Friend');
 }
 
 /** The picker of the player's own helper: their creatures at home; the one lent lit. */
@@ -136,5 +137,5 @@ export function helperWinLine(helper) {
     const f = seen.data?.helpers?.find((x) => x.to === helper.to);
     const full = !!f?.full;
     return h('p', { class: 'win-line lend-win', title: full ? `${helper.name}'s helper has won all its Stardust this week` : `${helper.name}'s helper won Stardust for ${helper.name}` },
-        icon('lend', ''), ` ${helper.name || 'Friend'} `, full ? null : [dustIcon(), ` +${num(T.lend.dust)}`]);
+        icon('lend', ''), helper.name ? [' ', h('span', { translate: 'no' }, helper.name), ' '] : ' Friend ', full ? null : [dustIcon(), ` +${num(T.lend.dust)}`]);
 }
