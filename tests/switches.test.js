@@ -71,7 +71,7 @@ test('a place\'s benches: each shut by itself, the rest of the place open; the p
         { type: 'petFoodBuy' }, { type: 'petFoodMake' }, ...['Slots', 'Wheel', 'Shell', 'Flip', 'Roulette', 'Deal', 'Hit', 'Stand', 'HiLo', 'Dice', 'Duel', 'Drink'].map((k) => ({ type: `casino${k}` })),
         { type: 'fishCast', water: 'lake' }, { type: 'buyBait', water: 'lake' }, { type: 'fishCast', water: 'river' }, { type: 'buyRod', water: 'river' },
         { type: 'buildRod' }, { type: 'otterWork' }, { type: 'buyOtterRod' }, { type: 'hutGive' }, { type: 'cook' }, { type: 'cookTake' }, { type: 'panAdd' },
-        { type: 'damTap' }, { type: 'dry' }, { type: 'shedTake' }, { type: 'rackAdd' }, { type: 'museumGive' }, { type: 'craft' }, { type: 'upgrade', uid: 'u' },
+        { type: 'damTap' }, { type: 'dry' }, { type: 'shedTake' }, { type: 'rackAdd' }, { type: 'museumGive' }, { type: 'museumWish' }, { type: 'craft' }, { type: 'upgrade', uid: 'u' },
     ];
     for (const w of benches) {
         const mine = MOVES.filter((op) => w.ops(op, null));

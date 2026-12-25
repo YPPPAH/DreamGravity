@@ -88,6 +88,9 @@ const NOTES = {
     curios_case: ['Curios', 'Food and boosts, one of each'],
     dragon: ['The dragon', 'Claim your rewards here'],
     hall_firsts: ['Hall of Firsts', 'Who gave each thing first'],
+    visitor: ['Visitor', 'Wants one find a day'],
+    visitor2: ['Visitor', 'Wants one find a day'],
+    visitor3: ['Visitor', 'Wants one find a day'],
     // the Pet shop
     keeper: ['Keeper', 'Try a pet from its pen, pay here'],
     mixer: ['Mixing table', 'Make pet food'],

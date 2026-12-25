@@ -44,7 +44,7 @@ export const SWITCHES = [
     { id: 'lake', name: 'Fishing at the Lake', covers: ['lake'], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'lake' },
     { id: 'river', name: 'The River', covers: ['river'], ops: (op, save) => ((/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|dry|buildRod|buyOtterRod)/.test(op.type) },
     { id: 'deep', name: 'The Deep', covers: ['deep'], ops: (op) => op.type === 'startBattle' && op.mode === 'deep' },
-    { id: 'museum', name: 'The Museum', covers: ['museum'], ops: (op) => op.type === 'museumGive' },        // (what the dragon holds is still paid: museumClaim)
+    { id: 'museum', name: 'The Museum', covers: ['museum'], ops: (op) => /^museum(Give|Wish)$/.test(op.type) },        // (what the dragon holds is still paid: museumClaim)
     { id: 'magic', name: 'The Magic tower', covers: ['magic', 'magicroom'], ops: (op) => /^magic/.test(op.type) || (op.type === 'upgrade' && upgradeAt(op) === 'magic') },
     { id: 'smithy', name: 'The Blacksmith', covers: ['smithy'], ops: (op) => /^smith/.test(op.type) || (op.type === 'upgrade' && upgradeAt(op) === 'anvil') },
     { id: 'jeweler', name: 'The Jeweler', covers: ['jeweler'], ops: (op) => /^jewel/.test(op.type) },
@@ -131,6 +131,7 @@ export const SWITCHES = [
     ]),
     ...benches('museum', [
         ['museumgive', 'Giving to the Museum', ['lake_tank', 'river_tank', 'stone_desk', 'gem_case', 'creatures_case', 'equipment_case', 'blessings_case', 'nature_case', 'curios_case'], (op) => op.type === 'museumGive'],
+        ['museumwish', 'The visitors', ['visitor', 'visitor2', 'visitor3'], (op) => op.type === 'museumWish', true],
     ]),
     // (the Forge's are tabs of its menu: their moves are refused, the menu stays)
     ...benches('forge', [

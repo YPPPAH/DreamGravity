@@ -1,6 +1,6 @@
 // Written out of js/data/tuning.js (it puts it back together as T): change the numbers here.
 
-// The museum on the Plaza (the rules: js/game/museum.js; the moves: js/game/ops.js museumGive, museumClaim; the room:
+// The museum on the Plaza (the rules: js/game/museum.js; the moves: js/game/ops.js museumGive, museumWish, museumClaim; the room:
 // tools/art/museum.py). One of every card and item (but treasures and relics) is given for good, one at a time, and
 // each pays the same, more as the museum fills.
 export const museum = {
@@ -12,4 +12,9 @@ export const museum = {
     // letter (one letter holds all such prizes until it is claimed, naming the last this many things)
     first: 2,
     firstNames: 6,
+    // visitors: each wants one find a day (a fish or a material of these rarities, a different one each, the same for
+    // everybody) and has a new look every day; given (it does not go in the museum), it pays this, held by the dragon
+    // till it is claimed there, as a gift's pay is (my choice, 2026-12-25, with the visitors back: nothing in the museum
+    // pays at once)
+    wish: { visitors: 3, rarities: ['junk', 'common', 'uncommon'], coins: 150, dust: 10 },
 };

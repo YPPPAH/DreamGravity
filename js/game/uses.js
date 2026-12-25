@@ -20,7 +20,7 @@
 // game's own dice to check them.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
-import { statKeys } from './cards.js';
+import { isStack, statKeys } from './cards.js';
 import { POOLS, TREASURES_OF, TIERS } from './forage.js';
 import { fishOdds, poolOdds, fishOf, RUN_CREATURES, WATER_CREATURES } from './fishing.js';
 import { oddsOf as tripOdds } from './expeditions.js';
@@ -32,7 +32,7 @@ import { adventOdds } from './advent.js';
 import { mutatedOf } from './stages.js';
 import { luckPrize } from './luck.js';
 import { inBand } from './prizes.js';
-import { wingOf, giftPay } from './museum.js';
+import { wingOf, thingRarity, giftPay } from './museum.js';
 import { townOrder, piecePay, pointsOf, weekKey } from './town.js';
 import { dustOf } from './magic.js';
 import { upgradeMaterial } from './ops.js';
@@ -176,11 +176,12 @@ function walkUses() {
             add(r.id, { at: `town.${order.project}`, place: order.name, n: r.need, gives: [{ coins: piecePay(r.id), each: true }], note: `${pointsOf(r.id)} pt${pointsOf(r.id) === 1 ? '' : 's'} each, some weeks` });
         }
     }
-    // the museum: one of everything given for good (more coins the more were given)
-    const pay = giftPay(1);
+    // the museum: one of everything given for good (more coins the more were given), and the visitors' finds of the day
+    const pay = giftPay(1), W = T.museum.wish;
     for (const id of CARD_IDS) {
         if (!wingOf(id)) continue;
         add(id, { at: 'museum', place: 'Museum', n: 1, gives: [{ coins: pay.coins, more: true }, { dust: pay.dust, more: true }], note: 'once' });
+        if (isStack(id) && W.rarities.includes(thingRarity(id))) add(id, { at: 'wish', place: 'Museum visitor', n: 1, gives: [{ coins: W.coins }, { dust: W.dust }], note: 'when wanted' });
     }
     // the travelling merchants: fish or found materials of a tier for what they trade (trades alike but for which
     // thing to use or bait they give are one row)
@@ -455,7 +456,7 @@ function walkPacks() {
 // (walked once, the first time they are asked)
 let USES = null, DROPS = null, PACKS = null;
 // a card's uses in this order: what is made of it first, then what it is traded or given for, and last what any card is fed or given to
-const FIRST = ['forge', 'anvil', 'magic', 'grind', 'furnace', 'jeweler', 'campfire', 'shed', 'petfood', 'geode', 'town', 'hut', 'merchant', 'fishshop', 'museum', 'feed'];
+const FIRST = ['forge', 'anvil', 'magic', 'grind', 'furnace', 'jeweler', 'campfire', 'shed', 'petfood', 'geode', 'town', 'hut', 'merchant', 'fishshop', 'museum', 'wish', 'feed'];
 const rank = (at) => { const i = FIRST.indexOf(at.split('.')[0]); return i < 0 ? FIRST.length : i; };
 const inOrder = (all) => Object.fromEntries(Object.entries(all).map(([id, rows]) => [id, rows.map((r, i) => [r, i]).sort(([a, i], [b, j]) => rank(a.at) - rank(b.at) || i - j).map(([r]) => r)]));
 /** Every place that takes the card in (see the top of this file). */
