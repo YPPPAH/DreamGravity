@@ -10,15 +10,17 @@ import { CARDS } from '../data/cards.js';
 import { RARITY } from '../data/tuning.js';
 import { CHAT_MAX } from './lobby.js';
 import { is as keyIs } from './keys.js';
+import { plateEl } from './badges.js';
 
 const KEEP = 50;                 // lines kept in the panel
 /** When a line came, on the player's own clock: '21:04'. */
 const stamp = () => h('time', { class: 'chat-time', datetime: new Date().toISOString() }, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
 /**
- * @param {{ lobby, world: () => object, me: () => { name: string }, twoTabs?: () => boolean }} o
+ * @param {{ lobby, world: () => object, me: () => { name: string, badge?: string }, twoTabs?: () => boolean }} o
  *   twoTabs: whether talk and drops go under two tabs (People, Drops) or together in one list
- * @returns {{ el: HTMLElement, heard(from: { key, name, here }, text: string): void, news(o: object): void, found(cards: object[]): void, refresh(): void }}
+ * @returns {{ el: HTMLElement, heard(from: { key, name, here, badge? }, text: string): void, news(o: object): void, found(cards: object[]): void, refresh(): void }}
+ *   (badge: the badge the speaker wears by their name, its plate before it: js/ui/badges.js)
  */
 export function createChat({ lobby, world, me, twoTabs = () => false }) {
     let open = false;
@@ -96,8 +98,8 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         badgeShow();
         if (open) draw(counts);              // (the player's own line: to the bottom, where it is)
     }
-    function add(name, text, mine = false) {
-        put(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim() }, h('b', null, name), ' ', text), false, !mine);
+    function add(name, text, mine = false, badge = null) {
+        put(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim() }, plateEl(badge, 'chat-badge'), h('b', null, name), ' ', text), false, !mine);
     }
     function say() {
         const line = lobby.chat(input.value);
@@ -106,7 +108,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
             else if (input.value.trim()) { input.classList.remove('is-wait'); void input.offsetWidth; input.classList.add('is-wait'); }      // (too soon after the last)
             return;
         }
-        add(me().name, line, true);
+        add(me().name, line, true, me().badge);
         world().say('me', line);
         input.value = '';
     }
@@ -127,7 +129,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
     return {
         el,
         heard(from, text) {
-            add(from.name, text);
+            add(from.name, text, false, from.badge);
             if (from.here) world().say(from.key, text);
         },
         /** A treasure found, by this player (`mine`) or another: a gold line, its picture, who and which. */
