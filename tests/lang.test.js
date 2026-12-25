@@ -133,6 +133,10 @@ test('tr(): exact, by template, its values translated, lists, labels; a weak tem
     assert.equal(tr('Golden Fox'), 'Zorro (Dorado)', 'a mutated card');
     assert.equal(tr('Most Fox'), 'Most Fox', '{mutation} catches a mutation\'s name only, not any word');
     assert.equal(tr('Golden Bob'), 'Golden Bob', 'and its card must be known');
+    assert.equal(tr('Ann'), 'Ann');
+    assert.equal(tr('a Ann'), 'a Ann', 'a text met with no translation is no translation of itself to a weak template after');
+    assert.equal(t('Nope {n}', { n: 2 }), 'Nope 2');
+    assert.equal(tr('a Nope 2'), 'a Nope 2', 'nor is what t() could not translate');
     useLang('en');
 });
 

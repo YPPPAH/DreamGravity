@@ -176,8 +176,11 @@ export function useLang(lang, dict = {}, fix = null) {
     for (const list of [...HEADS.values(), ...TAILS.values(), ANY]) list.sort(bySize);
 }
 
+/** What MEMO keeps for a text with no translation: tr() gives it back as it is, and it counts as unknown in a template
+ *  (else a name met alone once would make a weak template's half-English: 'Bob', then 'a Bob' as 'un Bob'). */
+const UNKNOWN = Symbol('unknown');
 function remember(s, out) {
-    for (const k of out === s ? [s] : [s, out]) {
+    for (const k of out === s || out === UNKNOWN ? [s] : [s, out]) {
         if (MEMO.size >= MEMO_MAX) MEMO.delete(MEMO.keys().next().value);
         MEMO.set(k, out);           // (and a translation met again is left as it is)
     }
@@ -214,6 +217,7 @@ function byTemplate(s, depth) {
 function known(v, depth) {
     if (!WORD.test(v)) return v;
     const x = EXACT.get(v) ?? MEMO.get(v);
+    if (x === UNKNOWN) return null;
     if (x !== undefined) return x;
     if (DONE.has(v)) return v;
     if (depth > 3) return null;
@@ -237,6 +241,7 @@ export function tr(text) {
     let out = EXACT.get(s);
     if (out !== undefined) return out;
     out = MEMO.get(s);
+    if (out === UNKNOWN) return s;
     if (out !== undefined) return out;
     if (DONE.has(s)) return s;
     // (the words without the spaces round them: a piece of a line, ' coins')
@@ -250,7 +255,8 @@ export function tr(text) {
     if (x === null && core.includes(', ')) x = known(core, 1);
     // (a label: "Fireball:", its words known)
     if (x === null && core.length > 1 && core.endsWith(':')) { const y = known(core.slice(0, -1), 1); if (y !== null) x = `${y}:`; }
-    if (x === null || x === undefined) { miss(core); out = s; } else out = s.slice(0, from) + x + s.slice(to);
+    if (x === null || x === undefined) { miss(core); remember(s, UNKNOWN); return s; }
+    out = s.slice(0, from) + x + s.slice(to);
     remember(s, out);
     return out;
 }
@@ -258,16 +264,16 @@ export function tr(text) {
 /** A text written in code, in the language in use, with its {holes} filled in from `vars` (English: the key, filled in).
  *  `ctx`: which meaning of the English, when it has two (the dictionary's key is then 'ctx::English'). */
 export function t(key, vars = null, ctx = null) {
-    let s = key;
+    let s = key, x;
     if (TRANSLATING) {
         const k = ctx ? `${ctx}::${key}` : key;
-        const x = EXACT.get(k);
+        x = EXACT.get(k);
         if (x === undefined) miss(k); else s = x;
     }
     if (vars) s = s.replace(HOLE, (hole, name) => (vars[name] == null ? hole : TRANSLATING && !PLAIN.has(name) ? value(String(vars[name]), 1) : String(vars[name])));
     if (TRANSLATING) {
         if (vars) s = FIX(s);
-        remember(s, s);             // (passed to h() after: left as it is)
+        remember(s, x === undefined ? UNKNOWN : s);       // (passed to h() after: left as it is)
     }
     return s;
 }
