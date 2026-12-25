@@ -1,5 +1,6 @@
 // A card's uses and drops in its box on the stats page (admin/cards.js infoBox), drawn: a row of pictures for each (the
-// place, what goes in, what comes out, how often) with a few words, and the packs' own sources as small chips. What
+// place, what goes in, what comes out, how often) with a few words; and a pack's own sources as small chips, under the
+// pack in Drop chances (packCameFrom). What
 // there is comes from the game itself (js/game/uses.js); this file only knows the pictures.
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
@@ -78,23 +79,22 @@ export function usedIn(id) {
     }).join('')}</div>`;
 }
 
-/** What gives the card: a row a source (made: what it takes; found: how often), the packs it is in, and where those come from. */
+/** What gives the card: a row a source (made: what it takes; found: how often), and the packs it is in (where a pack
+ *  comes from is told under the pack itself, in Drop chances: packCameFrom). */
 export function dropsFrom(id) {
-    const rows = dropsOf(id), packs = rows.filter((r) => r.at === 'pack');
+    const rows = dropsOf(id);
     if (!rows.length) return empty('Nothing gives it.');
     const drawn = rows.map((r) => tile(r, [r.n > 1 ? `<em>×${num(r.n)}</em>` : '', (r.from || []).map((x) => thing(x)).join(PLUS), chance(r)].filter(Boolean).join(' · ')));
-    return `<div class="flows">${drawn.join('')}</div>${packs.length ? `<h5>Those packs come from</h5>${viaChips(packs)}` : ''}`;
+    return `<div class="flows">${drawn.join('')}</div>`;
 }
 
-/** Where the card's packs come from: a chip a source, with the little pictures of which of the packs it gives. */
-function viaChips(packs) {
-    const chips = new Map();
-    for (const p of packs) for (const s of packFrom(p.pack)) {
-        const key = `${s.at}|${s.pack || ''}|${s.place}`;
-        if (!chips.has(key)) chips.set(key, { s, minis: new Map() });
-        const words = [s.note, chanceWords(s), s.from ? s.from.map((x) => (x.coins ? `${num(x.coins)} coins` : x.flakes ? `${num(x.flakes)} ${x.currency}` : x.pack ? `${x.n} ${T.packs[x.pack].name}` : x.fish || x.mat ? `${x.n} ${rarityName(x.fish || x.mat)} ${x.fish ? 'fish' : 'finds'}` : '')).filter(Boolean).join(' + ') : ''].filter(Boolean).join(', ');
-        const minis = chips.get(key).minis;
-        minis.set(p.pack, [...(minis.get(p.pack) || []), words].filter(Boolean));
-    }
-    return `<div class="via">${[...chips.values()].map(({ s, minis }) => `<span class="chip">${placePic(s)}<span>${esc(s.place)}</span>${[...minis].map(([pack, words]) => img(`pack/${pack}`, 'mini', `${T.packs[pack].name}${words.length ? `: ${words.join('; ')}` : ''}`)).join('')}</span>`).join('')}</div>`;
+/** A source's few words: how often it gives, what it costs ('2% a fight', '5,000 coins'). */
+const sourceWords = (s) => [s.note, chanceWords(s), s.from ? s.from.map((x) => (x.coins ? `${num(x.coins)} coins` : x.flakes ? `${num(x.flakes)} ${x.currency}` : x.pack ? `${x.n} ${T.packs[x.pack].name}` : x.fish || x.mat ? `${x.n} ${rarityName(x.fish || x.mat)} ${x.fish ? 'fish' : 'finds'}` : '')).filter(Boolean).join(' + ') : ''].filter(Boolean).join(', ');
+
+/** Where a pack comes from, under the pack's own table in Drop chances (admin/drops-run.js; it was under each card's
+ *  packs in the card's box till the owner moved it, 2026-12-25): a chip a source, its words beside it. */
+export function packCameFrom(pack) {
+    const list = packFrom(pack);
+    if (!list.length) return '';
+    return `<h5 class="via-head">Comes from</h5><div class="via">${list.map((s) => { const w = sourceWords(s); return `<span class="chip">${placePic(s)}<span>${esc(s.place)}${w ? ` <small>${esc(w)}</small>` : ''}</span></span>`; }).join('')}</div>`;
 }
