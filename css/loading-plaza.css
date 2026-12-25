@@ -1,0 +1,120 @@
+/* The Plaza at dusk: a loading screen (.loading[data-scene="plaza"]; its markup is tools/art/loading_plaza.html).
+   A street of the Plaza seen from the side as the day ends: the shops in their row with their windows lit, smoke from two
+   chimneys, bunting across the alley, street lamps along the kerb, the sky in bands with a moon and the first stars, and
+   a cat that sits under the alley's lamp, then walks on. The pictures are tools/art/loading_plaza.py's (it also says if a
+   number here no longer fits them), drawn at 1x and shown --lp-s times as big with sharp pixels.
+   The steps (data-step): 1 half the lamps lit (row.png has them lit); 2 two more come on, each with a flicker; 3 the last
+   two, and a light in the pet shop's attic. */
+.loading[data-scene="plaza"] {
+    --lp-s: 2;                       /* css pixels to an art pixel */
+    --lp-line: 22%;                  /* the street's line (where the shops stand), up from the page's foot */
+    background: #1d1c42;             /* the night over sky.png */
+}
+@media (orientation: portrait) { .loading[data-scene="plaza"] { --lp-line: 27%; } }
+@media (orientation: landscape) and (max-height: 500px) { .loading[data-scene="plaza"] { --lp-line: 24%; } }   /* (the cat clear of the words) */
+@media (min-width: 700px) and (min-height: 600px) { .loading[data-scene="plaza"] { --lp-s: 3; } }
+@media (min-width: 1500px) and (min-height: 900px) { .loading[data-scene="plaza"] { --lp-s: 4; } }
+@media (min-width: 2400px) and (min-height: 1300px) { .loading[data-scene="plaza"] { --lp-s: 5; } }
+@media (min-width: 3000px) and (min-height: 1650px) { .loading[data-scene="plaza"] { --lp-s: 6; } }
+
+.loading[data-scene="plaza"] .loading-scene--plaza { display: block; }
+.loading[data-scene="plaza"] .loading-snow, .loading[data-scene="plaza"] .loading-ground, .loading[data-scene="plaza"] .loading-stage { display: none; }   /* (the snowman's) */
+.loading[data-scene="plaza"] .loading-scene--plaza div { position: absolute; image-rendering: pixelated; }
+
+/* the sky: its bands (their foot on the street's line, under the roofs), stars over its dark top, a moon */
+.loading[data-scene="plaza"] .lp-sky { left: 0; right: 0; bottom: var(--lp-line); height: calc(184px * var(--lp-s));
+    background: url(../assets/loading/plaza/sky.png) center bottom / calc(192px * var(--lp-s)) auto repeat-x; }
+.loading[data-scene="plaza"] .lp-stars { left: 0; right: 0; top: 0; bottom: calc(var(--lp-line) + 112px * var(--lp-s)); background-repeat: repeat; }
+.loading[data-scene="plaza"] .lp-stars--1 { background-image: url(../assets/loading/plaza/stars-1.png); background-size: calc(157px * var(--lp-s)) auto;
+    animation: plaza-twinkle 3.1s steps(1, end) infinite; }
+.loading[data-scene="plaza"] .lp-stars--2 { background-image: url(../assets/loading/plaza/stars-2.png); background-size: calc(211px * var(--lp-s)) auto;
+    background-position: calc(61px * var(--lp-s)) calc(37px * var(--lp-s)); animation: plaza-twinkle 4.3s steps(1, end) -1.7s infinite; }
+.loading[data-scene="plaza"] .lp-moon { left: calc(50% + 140px * var(--lp-s)); top: 15%; width: calc(21px * var(--lp-s)); height: calc(21px * var(--lp-s));
+    background: url(../assets/loading/plaza/moon.png) 0 0 / 100% 100% no-repeat; }
+@media (orientation: portrait) { .loading[data-scene="plaza"] .lp-moon { left: calc(50% + 48px * var(--lp-s)); top: 24%; } }
+
+/* far off: hills and firs; then the street from the line down (pavement, kerb, cobbles going dark towards us) */
+.loading[data-scene="plaza"] .lp-far { left: 0; right: 0; bottom: var(--lp-line); height: calc(84px * var(--lp-s));
+    background: url(../assets/loading/plaza/far.png) center bottom / calc(240px * var(--lp-s)) auto repeat-x; }
+.loading[data-scene="plaza"] .lp-street { left: 0; right: 0; top: calc(100% - var(--lp-line)); bottom: 0;
+    background: url(../assets/loading/plaza/street.png) center top / calc(48px * var(--lp-s)) auto repeat-x,
+        url(../assets/loading/plaza/road.png) center calc(79px * var(--lp-s)) / calc(16px * var(--lp-s)) auto repeat; }
+
+/* the shops: row.png in the middle (.lp-stage, which holds what moves on it), and on a very wide screen the row going on
+   either side of it (row.png is a tile; lit-2/lit-3.png are the lights that come on later, over those copies) */
+.loading[data-scene="plaza"] .lp-stage { left: calc(50% - 296px * var(--lp-s)); width: calc(592px * var(--lp-s));
+    bottom: calc(var(--lp-line) - 16px * var(--lp-s)); height: calc(140px * var(--lp-s));
+    background: url(../assets/loading/plaza/row.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="plaza"] .lp-wide { bottom: calc(var(--lp-line) - 24px * var(--lp-s)); height: calc(148px * var(--lp-s));
+    background: url(../assets/loading/plaza/row.png) 0 0 / calc(592px * var(--lp-s)) auto repeat-x; }
+.loading[data-scene="plaza"] .lp-wide--l { left: 0; right: calc(50% + 296px * var(--lp-s)); background-position: right top; }
+.loading[data-scene="plaza"] .lp-wide--r { left: calc(50% + 296px * var(--lp-s)); right: 0; background-position: left top; }
+.loading[data-scene="plaza"][data-step="2"] .lp-wide { background-image: url(../assets/loading/plaza/lit-2.png), url(../assets/loading/plaza/row.png); }
+.loading[data-scene="plaza"][data-step="3"] .lp-wide { background-image: url(../assets/loading/plaza/lit-3.png), url(../assets/loading/plaza/lit-2.png),
+    url(../assets/loading/plaza/row.png); }
+.loading[data-scene="plaza"] .lp-stage > div { left: calc(var(--lp-x) * var(--lp-s) * 1px); top: calc(var(--lp-y) * var(--lp-s) * 1px); }
+
+/* the lamps still to come on (where each one's light goes: tools/art/loading_plaza.py), and the attic window */
+.loading[data-scene="plaza"] .lp-lamp { width: calc(61px * var(--lp-s)); height: calc(68px * var(--lp-s)); opacity: 0;
+    background: url(../assets/loading/plaza/lamp.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="plaza"] .lp-lamp--petshop { --lp-x: 300; --lp-y: 80; }
+.loading[data-scene="plaza"] .lp-lamp--magic { --lp-x: 143; --lp-y: 80; }
+.loading[data-scene="plaza"] .lp-lamp--casino { --lp-x: 448; --lp-y: 80; }
+.loading[data-scene="plaza"] .lp-lamp--night { --lp-x: 2; --lp-y: 80; }
+.loading[data-scene="plaza"] .lp-attic { --lp-x: 293; --lp-y: 72; }
+.loading[data-scene="plaza"] .lp-attic { width: calc(19px * var(--lp-s)); height: calc(21px * var(--lp-s)); opacity: 0;
+    background: url(../assets/loading/plaza/attic.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="plaza"][data-step="2"] .lp-lamp--petshop, .loading[data-scene="plaza"][data-step="3"] .lp-lamp--petshop,
+.loading[data-scene="plaza"][data-step="2"] .lp-lamp--magic, .loading[data-scene="plaza"][data-step="3"] .lp-lamp--magic,
+.loading[data-scene="plaza"][data-step="3"] .lp-lamp--casino, .loading[data-scene="plaza"][data-step="3"] .lp-lamp--night {
+    opacity: 1; animation-name: plaza-flick; animation-duration: .8s; animation-timing-function: steps(1, end); animation-fill-mode: both; }
+.loading[data-scene="plaza"] .lp-lamp--magic, .loading[data-scene="plaza"] .lp-lamp--night { animation-delay: .35s; }     /* (each its own flicker) */
+.loading[data-scene="plaza"][data-step="3"] .lp-attic { opacity: 1; animation: plaza-warm 1s steps(4, end) .2s both; }
+
+/* bunting swaying across the alley, smoke out of the pet shop's and the smithy's chimneys */
+.loading[data-scene="plaza"] .lp-bunting { --lp-x: 237; --lp-y: 75; }
+.loading[data-scene="plaza"] .lp-bunting { width: calc(30px * var(--lp-s)); height: calc(16px * var(--lp-s));
+    background: url(../assets/loading/plaza/bunting.png) 0 0 / calc(120px * var(--lp-s)) 100% no-repeat; animation: plaza-sway 2.4s steps(4) infinite; }
+.loading[data-scene="plaza"] .lp-smoke--petshop { --lp-x: 273; --lp-y: 6; }
+.loading[data-scene="plaza"] .lp-smoke--smithy { --lp-x: 344; --lp-y: 2; }
+.loading[data-scene="plaza"] .lp-smoke { width: calc(24px * var(--lp-s)); height: calc(52px * var(--lp-s));
+    background: url(../assets/loading/plaza/smoke.png) 0 0 / calc(288px * var(--lp-s)) 100% no-repeat; animation: plaza-smoke 2.6s steps(12) infinite; }
+.loading[data-scene="plaza"] .lp-smoke--smithy { animation-duration: 2.2s; animation-delay: -1.1s; }
+
+/* the cat: it walks in along the pavement, sits a while in the alley lamp's light (looking at us), then walks off to the
+   right; 51 s later it comes again. Its seat: --lp-x art pixels from the middle of the screen, its feet --lp-y below
+   the street's line. It walks 18 art pixels a second, a pixel a step. */
+.loading[data-scene="plaza"] .lp-cat { --lp-x: -39; --lp-y: 12; }
+.loading[data-scene="plaza"] .lp-cat { left: calc(50% + var(--lp-x) * var(--lp-s) * 1px); bottom: calc(var(--lp-line) - var(--lp-y) * var(--lp-s) * 1px);
+    width: calc(18px * var(--lp-s)); height: calc(14px * var(--lp-s)); animation: plaza-cat 51s steps(1, end) -20.6s infinite; }
+.loading[data-scene="plaza"] .lp-cat > div { inset: 0; background: url(../assets/loading/plaza/cat.png) 0 0 / calc(90px * var(--lp-s)) 100% no-repeat; }
+.loading[data-scene="plaza"] .lp-cat > .lp-cat-walk { opacity: 0; animation: plaza-cat-steps .5s steps(4) infinite, plaza-cat-walking 51s steps(1, end) -20.6s infinite; }
+.loading[data-scene="plaza"] .lp-cat > .lp-cat-sit { background-position: 100% 0; animation: plaza-cat-sitting 51s steps(1, end) -20.6s infinite; }
+
+/* the words, light over the dark, and a little bigger on a big screen */
+.loading[data-scene="plaza"] .loading-title { color: #fff1c8; font-size: clamp(26px, 7vw, calc(14px * var(--lp-s)));
+    text-shadow: calc(var(--lp-s) * 1px + 2px) calc(var(--lp-s) * 1px + 2px) 0 #0d0b1c; }
+.loading[data-scene="plaza"] .loading-say { color: #f6e2ae; font-size: calc(4px * var(--lp-s) + 6px); text-shadow: 2px 2px 0 #0d0b1c; }
+
+@keyframes plaza-twinkle { 0%, 100% { opacity: 1; } 40% { opacity: .45; } 55% { opacity: .8; } }
+@keyframes plaza-flick { 0% { opacity: 0; } 14% { opacity: 1; } 24% { opacity: .2; } 36% { opacity: 1; } 46% { opacity: .45; } 58%, 100% { opacity: 1; } }
+@keyframes plaza-warm { from { opacity: 0; } to { opacity: 1; } }
+@keyframes plaza-sway { to { background-position: 133.333% 0; } }
+@keyframes plaza-smoke { to { background-position: 109.0909% 0; } }
+/* (in % of its own width, 18 art pixels: from 396 left of its seat, a pixel a step, to its seat; a sit there; on to 450
+   right of it; off the screen at both ends unless the screen is more than 410 art pixels each side of the middle) */
+@keyframes plaza-cat {
+    0% { transform: translateX(-2200%); animation-timing-function: steps(396, end); }
+    43.137% { transform: translateX(0); animation-timing-function: steps(1, end); }
+    50.98% { transform: translateX(0); animation-timing-function: steps(450, end); }
+    100% { transform: translateX(2500%); }
+}
+@keyframes plaza-cat-steps { to { background-position: 100% 0; } }
+@keyframes plaza-cat-walking { 0% { opacity: 1; } 43.137% { opacity: 0; } 50.98% { opacity: 1; } }
+@keyframes plaza-cat-sitting { 0% { opacity: 0; } 43.137% { opacity: 1; } 50.98% { opacity: 0; } }
+
+/* without motion: everything still, the lamps lit as their step comes, the cat sitting in the light */
+@media (prefers-reduced-motion: reduce) {
+    .loading[data-scene="plaza"] .loading-scene--plaza div { animation: none !important; }
+    .loading[data-scene="plaza"] .lp-cat > .lp-cat-walk { opacity: 0; }
+}
