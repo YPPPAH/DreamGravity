@@ -19,7 +19,7 @@ import { LAKE } from '../data/lake.js';
 import { RIVER } from '../data/river.js';
 import { MOUNTAINS } from '../data/mountains.js';
 import { MINE } from '../data/mine.js';
-import { MINE2 } from '../data/mine2.js';
+import { MINE2 } from '../data/mine-deep.js';
 import { mineWalk, floorTune, miningInfo } from '../game/mine.js';
 import { HOLLOW } from '../data/hollow.js';
 import { isOpen } from '../game/player.js';

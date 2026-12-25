@@ -8,7 +8,7 @@ import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature, setLiveOff, offFor, featureOn } from '../js/data/features.js';
 import { MINE } from '../js/data/mine.js';
-import { MINE2 } from '../js/data/mine2.js';
+import { MINE2 } from '../js/data/mine-deep.js';
 import {
     COLS, ROWS, SIZE, UNIT, mineLayout, gateOf, geoOf, lastFloor, isRock, hpOf, hpAt, xpOf, canHit, floorAt, sides, reachedFloor, depthOf, cellXY,
     ORE_KINDS, DEEP_KINDS, ALL_ORES, mineKey, keyOf, gotKey, wentDown, cleanMining, newMining, miningXpFor, miningInfo, MINE_V, HIT_MOST, hardOf, floorMore,

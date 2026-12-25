@@ -8,8 +8,8 @@ Its stone is not in its picture: which cells are rock, ore or dug changes every 
   shows its quarter of it, by where it is, so a mass of rock has no seams), its face seen from the front, the dark
   of rock nobody has seen yet, ore in the rock, the hidden finds, cracks, and rubble on a dug floor.
 
-The floors below the first (minedeep.py draws their own pieces): a bigger room, js/data/mine2.js, the same tiles in
-colder, darker rock (top-*-deep, face-*-deep, floor-deep: mine2.js names them as the first floor's), the lower floor's
+The floors below the first (minedeep.py draws their own pieces): a bigger room, js/data/mine-deep.js, the same tiles in
+colder, darker rock (top-*-deep, face-*-deep, floor-deep: mine-deep.js names them as the first floor's), the lower floor's
 ores, the rope in the middle of its start cavern; and the shaft that shows where the first floor's hidden way down was
 broken (shaft.png).
 
@@ -496,7 +496,7 @@ def tiles():
     for v in range(3):
         a.add(f'rubble-{v}', rubble(60 + v * 13))
     # the floors below (minedeep.py): their own ores, then their rock in its colder colours (named for the first floor's
-    # pieces with -deep after: js/data/mine2.js reads them under the first floor's names)
+    # pieces with -deep after: js/data/mine-deep.js reads them under the first floor's names)
     for kind in minedeep.DEEP_ORES:
         for v in range(2):
             a.add(f'ore-{kind}-{v}', minedeep.deep_nuggets(kind, 100 + v * 31 + len(kind) * 7))
@@ -615,7 +615,7 @@ def build(root, sheets):
               f'    "period": {TEX // CELL16}', f'    "blocks": {_flat(blocks(places2, props2))}',
               '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(place(v))}' for k, v in places2.items()) + '\n    }',
               '    "props": [\n' + ',\n'.join(f'        {_flat(_prop(v))}' for v in props2) + '\n    ]']
-    with open(os.path.join(root, 'js', 'data', 'mine2.js'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(os.path.join(root, 'js', 'data', 'mine-deep.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER2 + 'export const MINE2 = {\n' + ',\n'.join(lines2) + '\n};\n')
     look2 = Img(W2 // 4, H2 // 4, minedeep.DEEP_FLOOR[2])
     for p in list(places2.values()) + props2:

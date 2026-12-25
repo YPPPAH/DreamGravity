@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d389528e9245722c193e1b0613e740e7a1705ad7efd823ba101b9dcaf11e3b03","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"c126c3f4d50e674b60e614657f615398794ceeba3c5bdd90f98196cc8ed0555a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -369,7 +369,8 @@ var night = {
       xp: {
         player: { weight: 2, share: [1, 2], least: 50 },
         fishing: { weight: 2, share: [5, 10], least: 10 },
-        luck: { weight: 1, share: [5, 10], least: 5 }
+        luck: { weight: 1, share: [5, 10], least: 5 },
+        mining: { weight: 2, share: [5, 10], least: 20 }
       }
     }
   }
@@ -380,7 +381,7 @@ var event = {
   winter: {
     name: "Winter",
     currency: "Snowflakes",
-    gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
+    gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4, mountains: 3 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
     boss: 60,
     coinsPer: 3,
     dealPct: 50,
@@ -421,7 +422,9 @@ var forage = {
     lake: { tree: 3, bush: 2, rock: 2 },
     river: { tree: 10, bush: 5, rock: 2 },
     outpost: { tree: 2, bush: 2 },
-    plaza: { tree: 3 }
+    plaza: { tree: 3 },
+    mountains: { tree: 2, bush: 1, rock: 2 }
+    // (a small map: a few)
   },
   odds: { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 },
   treasureIn: 1e6,
@@ -745,12 +748,12 @@ var jeweler = {
   // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
   // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
   jewels: {
-    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_nugget: 3 } },
-    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_nugget: 3 } },
-    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_nugget: 5 } },
-    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_nugget: 5 } },
-    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_nugget: 5 } },
-    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_nugget: 5 } }
+    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_ingot: 1 } },
+    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_ingot: 1 } },
+    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_ingot: 1 } },
+    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_ingot: 1 } },
+    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_ingot: 1 } },
+    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_ingot: 1 } }
   },
   // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
   // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is
@@ -821,6 +824,270 @@ var forest = {
     rarerPct: 25,
     coins: 150,
     junk: 2
+  }
+};
+
+// js/data/tuning/mining.js
+var mining = {
+  dayMs: 24 * 3600 * 1e3,
+  hitMs: 550,
+  slack: 4,
+  burst: 200,
+  xpHit: 0,
+  hp: {
+    dirt: 3,
+    stone: 6,
+    hard: 10,
+    coal: 7,
+    copper: 8,
+    tin: 8,
+    iron: 10,
+    gold: 12,
+    quartz: 12,
+    obsidian: 14,
+    gem: 16,
+    geode: 9,
+    fossil: 9,
+    chest: 6,
+    crystal: 12,
+    gate: 10,
+    // (the hidden way down: as the hard rock round it)
+    silver: 12,
+    anthracite: 9,
+    fluorite: 13,
+    mithril: 18
+    // (the lower floor's own ores, times its `hp` there)
+  },
+  xp: {
+    dirt: 2,
+    stone: 4,
+    hard: 7,
+    coal: 6,
+    copper: 8,
+    tin: 8,
+    iron: 12,
+    gold: 18,
+    quartz: 18,
+    obsidian: 22,
+    gem: 40,
+    geode: 20,
+    fossil: 20,
+    chest: 15,
+    crystal: 30,
+    gate: 40,
+    silver: 20,
+    anthracite: 10,
+    fluorite: 24,
+    mithril: 50
+  },
+  // Hardness (the owner, 2026-12-25: "a hardness multiplies the hits taken for bigger hardness"): every rock has one,
+  // every pickaxe too (T.pickaxes.tiers). A rock as hard as the pickaxe or softer: a swing counts in full; one harder:
+  // half (it takes twice the swings); two or more harder: a swing does nothing (the page does not swing; the server
+  // counts none). These are the first floor's; a floor below adds `deeper.hard` a floor. (The owner's rule; the
+  // numbers the lead's, the lower floor's own ores mine: 3 to Rare, Epic mithril 4, so a Gold Pickaxe still breaks it.)
+  hardness: {
+    dirt: 0,
+    stone: 1,
+    hard: 2,
+    coal: 1,
+    copper: 1,
+    tin: 1,
+    iron: 2,
+    gold: 2,
+    quartz: 2,
+    obsidian: 3,
+    gem: 3,
+    chest: 0,
+    geode: 1,
+    fossil: 1,
+    crystal: 2,
+    gate: 2,
+    // (as the hard rock round it)
+    anthracite: 3,
+    silver: 3,
+    fluorite: 3,
+    mithril: 4
+  },
+  // (the user, 2026-12-23: mostly 1 of a basic material; a second now and then)
+  loot: {
+    dirt: [["gravel", 25, 1], ["sand", 12, 1], ["clay", 10, 1]],
+    stone: [["cobblestone", 55, 1], ["flint", 8, 1], ["coal", 5, 1]],
+    hard: [["cobblestone", 50, 1], ["flint", 15, 1], ["salt_crystals", 8, 1], ["lichen", 6, 1]],
+    coal: [["coal", 100, 1], ["coal", 15, 1]],
+    copper: [["copper_ore", 100, 1], ["copper_ore", 15, 1]],
+    tin: [["tin_ore", 100, 1], ["tin_ore", 15, 1]],
+    iron: [["iron_ore", 100, 1], ["iron_ore", 15, 1]],
+    gold: [["gold_nugget", 100, 1], ["gold_nugget", 10, 1]],
+    quartz: [["quartz", 100, 1], ["geode", 8, 1]],
+    obsidian: [["obsidian_shard", 100, 1], ["obsidian_shard", 15, 1]],
+    gem: [["gem", 100, 1]],
+    // (`gem`: one of T.forage.gems)
+    geode: [["geode", 100, 1]],
+    fossil: [["fossil", 100, 1]],
+    chest: [["coins", 100, [150, 450]], ["pack:materials", 22, 1], ["pack:materials_advanced", 5, 1], ["rune_stone", 6, 1]],
+    crystal: [["gem", 100, 1], ["quartz", 60, 1]],
+    gate: [["cobblestone", 50, 1], ["flint", 15, 1], ["salt_crystals", 8, 1], ["lichen", 6, 1]],
+    // (hard rock's)
+    silver: [["silver_ore", 100, 1], ["silver_ore", 12, 1]],
+    anthracite: [["anthracite", 100, 1], ["anthracite", 20, 1]],
+    fluorite: [["fluorite", 100, 1], ["fluorite", 8, 1]],
+    mithril: [["mithril_ore", 100, 1]]
+  },
+  // the layout (js/game/mine.js mineLayout; its size in cells is the picture's, js/data/mine.js grid). `bands`: the rock
+  // by how far in a cell is (0: the way in, 1: the far end), up to `to`. `caverns`: hidden caves. `pockets`: ore in
+  // clusters of `size` cells, `count` tries at it, each kept in `keep` + (1 - keep) x depth of a hundred (so few near
+  // the way in), none nearer than `from`; `ores`: which ore a pocket is of at its depth, by weight. `finds`: hidden
+  // alone in the rock, no nearer than `findsFrom`.
+  bands: [{ to: 0.3, dirt: 0.75 }, { to: 0.5, dirt: 0.12, hard: 0.15 }, { to: 1.01, dirt: 0, hard: 0.6 }],
+  // (the dirt out to 0.3, not 0.12: the user, 2026-12-24, for sand, clay and gravel)
+  caverns: [14, 20],
+  pockets: { count: 150, size: [3, 9], keep: 0.15, from: 0.07 },
+  finds: { geode: 10, fossil: 10 },
+  findsFrom: 0.2,
+  ores: [
+    { to: 0.3, kinds: { coal: 6, copper: 4, tin: 4 } },
+    { to: 0.6, kinds: { coal: 2, copper: 3, tin: 3, iron: 5, gold: 1, quartz: 2 } },
+    { to: 1.01, kinds: { iron: 3, gold: 3, quartz: 3, obsidian: 3, gem: 2 } }
+  ],
+  // Crystal veins at night (js/game/mine.js veinsOf; night: T.night, with night life on): `count` plain rocks of the
+  // day's mine glow (stone or hard rock, none beside another, none nearer the way in than `from`), the same for
+  // everybody, others each night. Their glow shows through the dark. The hit that breaks one at night takes its `loot`
+  // (as `loot` above) and `xp` more Mining XP, besides the rock's own finds; by day it is a plain rock. (The owner asked
+  // for crystals to mine at night, 2026-12-24; the numbers mine.)
+  veins: { count: 24, from: 0.1, loot: [["quartz", 100, 1], ["amethyst", 10, 1]], xp: 15 },
+  // (veins glow on the first floor only)
+  // The mine's treasures (js/game/minetreasure.js; cards source 'mine', kind 'treasure'): any rock broken, of any
+  // kind, on any floor, holds one in `treasureIn` (as rare as the Lake's and those shaken out), for the player whose hit
+  // breaks it, besides its finds, on dice of their own; each of them as likely. What holding one gives, for good (one
+  // is enough, as T.fishing.treasureBonus): the Heart of the Mountain, Fortune: each rock the holder breaks gives its
+  // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
+  // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
+  treasureIn: 1e6,
+  treasureBonus: {
+    mountain_heart: { fortunePct: 10 },
+    dragon_fossil: { mineXpPct: 10 }
+  },
+  // Finds of a cell broken after the day ended are still given for `keepDays` mines.
+  keepDays: 2,
+  // ---- the floors below (the owner, 2026-12-25: "a second floor entrance hidden in the top part of the floor where you
+  // can go deep from level 10"; "more rarer ores and harder x2 harder stone ... the floor gate is in different place every
+  // day, on the lower floors you spawn on a bigger map at the center of it with like a rope to get back out of the mine")
+  // `gate`: the way down from the first floor, one rock of its hard rock in the rows `rows` (counted from the top), no
+  // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
+  // broken, the shaft under it shows to everybody that day.
+  gate: { rows: [2, 9], side: 4 },
+  // Every floor down from the one above (the owner, 2026-12-25: "every floor is x2 as hard as the one before and has +1
+  // hardness"): its rock takes `hp` times the hits of the floor above's and is `hard` harder; its XP `xp` times (mine).
+  // So floor f: hits x hp^(f-1), hardness + hard x (f-1), XP x xp^(f-1).
+  deeper: { hp: 2, hard: 1, xp: 2 },
+  // Each floor below, by its number: the Mining level it is open from (`level`), laid out as the first floor is (bands,
+  // caverns, pockets, finds, ores: by how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at
+  // the corners). Its picture: js/data/mine-deep.js (twice the first floor's room). A floor with one below it has its own
+  // `gate` (the deepest has none).
+  // (Floor 2: about twice the first floor's ore, of every kind, copper and tin too, more of the rarer ones; the numbers mine.)
+  floors: {
+    2: {
+      level: 10,
+      bands: [{ to: 0.25, dirt: 0.22, hard: 0.12 }, { to: 0.55, dirt: 0.05, hard: 0.35 }, { to: 1.01, dirt: 0, hard: 0.62 }],
+      caverns: [24, 32],
+      pockets: { count: 330, size: [3, 9], keep: 0.4, from: 0.05 },
+      finds: { geode: 20, fossil: 18 },
+      findsFrom: 0.12,
+      ores: [
+        { to: 0.3, kinds: { coal: 6, copper: 5, tin: 6, iron: 5, anthracite: 4, silver: 1 } },
+        { to: 0.6, kinds: { coal: 2, copper: 2.4, tin: 3.4, iron: 4.5, gold: 2, quartz: 3, anthracite: 2.5, silver: 2, fluorite: 2, obsidian: 1 } },
+        { to: 1.01, kinds: { iron: 1.5, gold: 3, quartz: 2, obsidian: 2.4, gem: 2.4, silver: 2, fluorite: 1.6, mithril: 1.2 } }
+      ]
+    }
+  },
+  // Mining XP: level L to L + 1 takes xpBase + xpStep x (L - 1), up to maxLevel. With no lamp the pace is the
+  // digging: about 5,000 XP an hour near the way in (more deeper), 221,000 to level 50: some 40-50 hours of it.
+  xpBase: 200,
+  xpStep: 180,
+  maxLevel: 50,
+  // The leaderboard by the mine (js/game/minelog.js): the first `top` rows of each tab, of the day and of all time; no
+  // prizes. (As many as the fishing one shows: mine.)
+  board: { top: 20 },
+  // ---- what the mined things are for (the user, 2026-12-23: "item sinks"; their numbers: 5 ore + 1 coal an ingot, the
+  // same for glass and brick, bronze 2 + 2 + 1; the rest mine: they asked for more rails and a wider blast)
+  // The smelter (js/game/minework.js smeltPrice): each makes one, of what it takes. `smeltMost`: at one go.
+  smelt: {
+    copper_ingot: { copper_ore: 5, coal: 1 },
+    tin_ingot: { tin_ore: 5, coal: 1 },
+    iron_ingot: { iron_ore: 5, coal: 1 },
+    bronze_ingot: { copper_ingot: 2, tin_ingot: 2, coal: 1 },
+    gold_ingot: { gold_nugget: 10, coal: 3 },
+    // (epic: the user's numbers, 2026-12-24)
+    glass: { sand: 5, coal: 1 },
+    brick: { clay: 5, coal: 1 },
+    // (of the lower floor's finds: its ores burn with its own coal, anthracite; mithril takes fluorite to flow. Mine)
+    silver_ingot: { silver_ore: 5, anthracite: 1 },
+    mithril_ingot: { mithril_ore: 5, anthracite: 2, fluorite: 1 }
+  },
+  smeltMost: 99,
+  // The tool shed's supplies, put down in the day's mine for everybody, gone with it: `needs` (cards), `makes` (how many),
+  // and what each does. support: hits on rock within `r` cells count `times` over. lantern: lights `r` cells, and rock
+  // within `see` of it shows (not only 2 cells off the floor). rail: walking on it is `speed` times as fast. dynamite: the
+  // rock within `r` cells (a round blast) of the rock it is put on gives way at once, its finds the thrower's.
+  // `most`: things put down in a day's mine, by everybody (rails, supports and lanterns: a blast leaves nothing).
+  kit: {
+    support: { rarity: "uncommon", needs: { wood_log: 3, cobblestone: 8, iron_ingot: 1 }, makes: 1, r: 4, times: 2 },
+    lantern: { rarity: "uncommon", needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
+    rail: { rarity: "common", needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
+    dynamite: { rarity: "rare", needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 }
+  },
+  kitMost: 99,
+  thingsMost: 3e3,
+  // the geode cutter by the mine opens a Geode for `coins` (nowhere else: the user's ask; the price mine, about half
+  // of what one is worth opened)
+  geodeCut: { coins: 200 },
+  // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
+  // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
+  // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of
+  // it, and from `packFrom` level a pack now and then (`pack`, in how many of a hundred). `from`: the Mining level an
+  // order is given from. A reroll draws another: the first of a day is free, then `reroll` coins.
+  orders: {
+    count: 3,
+    grow: 0.06,
+    coinsPct: 60,
+    xpPct: 20,
+    reroll: 200,
+    list: [
+      { id: "stonemason", name: "Stonemason", from: 1, needs: { cobblestone: 40, gravel: 15 } },
+      { id: "potter", name: "Potter", from: 1, needs: { clay: 8, sand: 10 } },
+      { id: "stoker", name: "Stoker", from: 1, needs: { coal: 20 } },
+      { id: "knapper", name: "Flint knapper", from: 1, needs: { flint: 6, cobblestone: 20 } },
+      { id: "roadman", name: "Road mender", from: 1, needs: { gravel: 40, sand: 10 } },
+      { id: "tinker", name: "Tinker", from: 3, needs: { copper_ore: 10, tin_ore: 10 } },
+      { id: "smith", name: "Smith", from: 6, needs: { iron_ingot: 3, coal: 10 } },
+      { id: "coppersmith", name: "Coppersmith", from: 4, needs: { copper_ingot: 3, tin_ingot: 1 } },
+      { id: "glazier", name: "Glazier", from: 5, needs: { glass: 4, sand: 10 } },
+      { id: "builder", name: "Builder", from: 5, needs: { brick: 4, cobblestone: 30 } },
+      { id: "bellmaker", name: "Bell maker", from: 10, needs: { bronze_ingot: 1, iron_ingot: 3 } },
+      { id: "collector", name: "Collector", from: 12, needs: { fossil: 1, geode: 1, flint: 10 } },
+      { id: "alchemist", name: "Alchemist", from: 15, needs: { quartz: 3, salt_crystals: 6, lichen: 4 } },
+      { id: "jeweler", name: "Jeweler", from: 20, needs: { gold_ingot: 2, quartz: 3 } },
+      { id: "armourer", name: "Armourer", from: 25, needs: { obsidian_shard: 5, iron_ingot: 4, bronze_ingot: 1 } }
+    ],
+    packFrom: 10,
+    pack: { materials: 25, materials_advanced: 8 }
+  },
+  // The scrap cart: buys any material for `scrapPct` % of its Market worth (T.market.material), at most `scrapMost` at one go.
+  scrapPct: 25,
+  scrapMost: 9999
+};
+
+// js/data/tuning/pickaxes.js
+var pickaxes = {
+  tiers: {
+    wooden: { name: "Wooden Pickaxe", rarity: "common", power: 1, hardness: 0, level: 1 },
+    copper: { name: "Copper Pickaxe", rarity: "basic", power: 1.25, hardness: 1, level: 3, coins: 100, needs: { copper_ingot: 3, wood_log: 2 } },
+    bronze: { name: "Bronze Pickaxe", rarity: "uncommon", power: 1.5, hardness: 2, level: 6, coins: 500, needs: { bronze_ingot: 3, wood_log: 3 } },
+    iron: { name: "Iron Pickaxe", rarity: "rare", power: 2, hardness: 3, level: 10, coins: 2e3, needs: { iron_ingot: 8, wood_log: 4 } },
+    gold: { name: "Gold Pickaxe", rarity: "superior", power: 2.5, hardness: 4, level: 20, coins: 1e4, needs: { gold_ingot: 5, iron_ingot: 6 } },
+    // (the top one takes the second floor's rarest ore too: Mithril Ore, found nowhere else, in its outer reaches; a
+    // Gold Pickaxe breaks it, at half its pace there)
+    obsidian: { name: "Obsidian Pickaxe", rarity: "epic", power: 3, hardness: 5, level: 30, coins: 25e3, needs: { obsidian_shard: 40, gold_ingot: 5, quartz: 15, mithril_ore: 5 } }
   }
 };
 
@@ -1055,6 +1322,9 @@ for (let lv = 21; lv <= 50; lv++) {
   playerTrack[lv] = { packs };
 }
 
+// js/data/tuning/boots.js
+var boots = { walkPct: 25, mine: { chest: 7 } };
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1205,6 +1475,10 @@ var T = {
   // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
   letters: { keep: 30 },
   forage,
+  mining,
+  pickaxes,
+  boots,
+  // (the Swift Boots: a treasure card from the mine's chests, js/data/tuning/boots.js)
   merchants,
   casino,
   clothes,
@@ -1303,7 +1577,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, mountains: 12, jeweler: 14, casino: 20, nightshop: 20 },
     // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
     track: playerTrack
   },
@@ -1373,6 +1647,8 @@ function elementPct(attacker, defender) {
 
 // js/data/features.js
 var FEATURES = {
+  mountains: false,
+  // the mining update (branch mountain): step 1, the Mountains map
   giant: false
   // the weekly Giant in the Forest (js/game/giant.js): on once its SQL is run
 };
@@ -1383,6 +1659,7 @@ var water = (op, save) => {
 };
 var SHOP = ["buyRod", "buyBait"];
 var upgradeAt = (op) => op.at === "anvil" || op.at === "magic" ? op.at : "forge";
+var deepOp = (op) => op.type === "mineDown" || /^mine/.test(op.type) && Number.isInteger(op.floor) && op.floor > 1;
 var benches = (parent, rows) => rows.map(([id, name, covers, ops, are = false]) => ({ id, name, covers, ops, parent, are }));
 var PENS = ["puppy", "kitten", "bunny", "hamster", "parrot", "chick", "fox", "turtle", "frog", "hedgehog", "piglet", "penguin", "dragon", "slime", "phoenix"];
 var TAGS = ["coin", "xp", "rare", "auto", "sell", "forage", "dmg", "hp"];
@@ -1404,6 +1681,7 @@ var SWITCHES = [
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
   { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
+  { id: "mine", name: "The mine (Mountains)", covers: ["mine", "smelter", "toolshed", "orders", "cart", "geodes"], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
   { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" },
   // (the Plaza's lot: js/game/town.js; marks reached are still paid)
@@ -1486,6 +1764,19 @@ var SWITCHES = [
     ["museumgive", "Giving to the Museum", ["lake_tank", "river_tank", "stone_desk", "gem_case", "creatures_case", "equipment_case", "blessings_case", "nature_case", "curios_case"], (op) => op.type === "museumGive"],
     ["museumwish", "The visitors", ["visitor", "visitor2", "visitor3"], (op) => op.type === "museumWish", true]
   ]),
+  // (the Mountains: the mine and the stands by it; the geode cutter's is a move of the whole game's, there. The mine's
+  // floors below the first are a bench of their own: the way down and every move on them, js/game/mine.js)
+  ...benches("mine", [
+    ["minedig", "The mine", ["mine"], (op) => /^mine/.test(op.type) && !deepOp(op)],
+    ["minedeep", "The mine\u2019s lower floor", [], deepOp],
+    ["minesmelter", "The smelter", ["smelter"], (op) => op.type === "smelt"],
+    ["minetoolshed", "The tool shed", ["toolshed"], (op) => op.type === "kitMake"],
+    ["minepicks", "Pickaxes at the tool shed", [], (op) => op.type === "pickMake", true],
+    // (their rack in the shed's window, hidden while off: the pickaxes held still dig)
+    ["mineorders", "The order board", ["orders"], (op) => /^order(Fill|Reroll)$/.test(op.type)],
+    ["minecart", "The cart", ["cart"], (op) => op.type === "scrapSell"],
+    ["minegeodes", "The geode cutter", ["geodes"], (op) => op.type === "openGeode"]
+  ]),
   // (the Forge's are tabs of its menu: their moves are refused, the menu stays)
   ...benches("forge", [
     ["forgecraft", "Crafting at the Forge", [], (op) => op.type === "craft"],
@@ -1516,8 +1807,8 @@ function setLiveOff(ids) {
 // js/game/cardrows.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 var tagOf = (uid) => {
-  const at = uid.lastIndexOf("#");
-  return { count: uid.slice(0, at), n: Number(uid.slice(at + 1)) };
+  const at2 = uid.lastIndexOf("#");
+  return { count: uid.slice(0, at2), n: Number(uid.slice(at2 + 1)) };
 };
 function packCard(uid, card) {
   const out = { ...card };
@@ -1573,6 +1864,8 @@ var wild = (source, type, rarity) => (id, name) => {
   return { ...m, type, wild: true };
 };
 var made = (type, rarity) => (id, name) => ({ ...wild("jeweler", type, rarity)(id, name), made: true });
+var smelted = (type, rarity) => (id, name) => ({ ...wild("smelter", type, rarity)(id, name), made: true });
+var deep2 = (type, rarity) => (id, name) => ({ ...wild("mine", type, rarity)(id, name), made: true });
 var fish = (id, name, rarity, price) => ({ id, kind: "fish", name, element: "water", rarity, price, ...ranged({}) });
 var riverFish = (id, name, rarity, price) => ({ ...fish(id, name, rarity, price), water: "river" });
 var runCreature = (...args) => ({ ...creature(...args), run: true });
@@ -3492,6 +3785,21 @@ var LIST = [
   made("gem", "epic")("sapphire_pendant", "Sapphire Pendant"),
   made("gem", "epic")("emerald_brooch", "Emerald Brooch"),
   made("gem", "epic")("amethyst_studs", "Amethyst Studs"),
+  // the smelter's at the Mountains: ingots, glass and bricks (pictures drawn by hand: tools/art/smelted.py)
+  smelted("metal", "uncommon")("copper_ingot", "Copper Ingot"),
+  smelted("metal", "uncommon")("tin_ingot", "Tin Ingot"),
+  smelted("metal", "uncommon")("iron_ingot", "Iron Ingot"),
+  smelted("metal", "rare")("bronze_ingot", "Bronze Ingot"),
+  smelted("metal", "epic")("gold_ingot", "Gold Ingot"),
+  smelted("stone", "uncommon")("glass", "Glass"),
+  smelted("stone", "uncommon")("brick", "Brick"),
+  smelted("metal", "rare")("silver_ingot", "Silver Ingot"),
+  smelted("metal", "epic")("mithril_ingot", "Mithril Ingot"),
+  // the mine's lower floor's own (pictures drawn by hand: tools/art/deepmine.py)
+  deep2("stone", "uncommon")("anthracite", "Anthracite"),
+  deep2("metal", "rare")("silver_ore", "Silver Ore"),
+  deep2("gem", "rare")("fluorite", "Fluorite"),
+  deep2("metal", "epic")("mithril_ore", "Mithril Ore"),
   made("gem", "epic")("jewel_crown", "Jewelled Crown"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
   treasure("meteorite_fragment", "Meteorite Shard", 1e6, "rock", "stone"),
@@ -3500,6 +3808,13 @@ var LIST = [
   treasure("golden_apple", "Golden Apple", 1e6, "tree", "fruit"),
   treasure("moonbloom", "Moonbloom", 1e6, "bush", "flower"),
   treasure("sunpetal", "Sunpetal", 1e6, "bush", "flower"),
+  // the mine's treasures: any rock broken, one in a million (T.mining.treasureIn; js/game/minetreasure.js)
+  treasure("mountain_heart", "Heart of the Mountain", 1e6, "mine", "gem"),
+  treasure("dragon_fossil", "Dragon Fossil", 1e6, "mine", "stone"),
+  // the Swift Boots: a treasure of the mine's chests (7 of a hundred, js/data/tuning/boots.js; js/game/boots.js), of
+  // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
+  // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
+  { ...treasure("swift_boots", "Swift Boots", 5e3, "chest", "magic"), rarity: "epic" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
@@ -4009,11 +4324,11 @@ function exactStatsOf(card) {
 }
 var isUpgradable = (card) => ["equipment", "blessing"].includes(CARDS[card.id].kind);
 var upgradeOf = (card) => isUpgradable(card) && Number.isInteger(card.u) ? card.u : 0;
-function upgradeChance(to, charm = false, at = "anvil", rarity = "common") {
+function upgradeChance(to, charm = false, at2 = "anvil", rarity = "common") {
   const U = T.upgrade;
   let base = U.first - (U.first - U.last) * (to - 1) / (U.max - 1);
   if (to > 1) base = Math.max(U.forgeLeast, base - (U.rarityLess[rarity] || 0));
-  if (at === "forge" && to > 1) base = Math.max(U.forgeLeast, base - U.forgeLess);
+  if (at2 === "forge" && to > 1) base = Math.max(U.forgeLeast, base - U.forgeLess);
   return Math.min(100, base + (charm ? T.upgrade.charmPct : 0));
 }
 function upgradeCost(card) {
@@ -4034,6 +4349,18 @@ function weighed(card, s) {
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
 var valueOf = (card) => weighed(card, rolledStats(card));
+function smeltedWorth(id, depth = 0) {
+  const r = T.mining?.smelt?.[id];
+  if (!r || depth > 3) return null;
+  return Object.entries(r).reduce((a, [k, n]) => a + n * (smeltedWorth(k, depth + 1) ?? (T.market.material[CARDS[k]?.rarity] ?? T.market.material.junk)), 0);
+}
+function coinsOf(card) {
+  const m = T.market;
+  if (CARDS[card.id].kind === "material") return smeltedWorth(card.id) ?? m.material[CARDS[card.id].rarity] ?? m.material.junk;
+  if (CARDS[card.id].kind === "fish" || CARDS[card.id].kind === "treasure") return CARDS[card.id].price;
+  const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1) * (m.rarityTimes[CARDS[card.id].rarity] ?? 1);
+  return Math.max(m.step, Math.round(coins / m.step) * m.step);
+}
 var isPerfect = (card) => statKeys(card.id).length > 0 && statKeys(card.id).every((key) => card.q[key] >= 100);
 var hasLevels = (card) => CARDS[card.id].kind === "creature";
 var hasStats = (card) => statKeys(card.id).length > 0;
@@ -4100,8 +4427,8 @@ function wildUnit(id, mult = 1, { elder = false } = {}) {
 // js/game/player.js
 var need2 = [0];
 function playerXpForNext(L3) {
-  const P2 = T.player;
-  for (let i = need2.length; i <= L3; i++) need2[i] = P2.xpStep * Math.round(P2.xpBase / P2.xpStep * Math.pow(i, P2.xpPow));
+  const P3 = T.player;
+  for (let i = need2.length; i <= L3; i++) need2[i] = P3.xpStep * Math.round(P3.xpBase / P3.xpStep * Math.pow(i, P3.xpPow));
   return need2[L3];
 }
 function playerLevelInfo(xp) {
@@ -5172,7 +5499,8 @@ function cleanPets(p) {
   return out;
 }
 var EARNED_PETS = {
-  phoenix: { how: "Find a treasure.", done: (s) => CARD_IDS.some((id) => CARDS[id].kind === "treasure" && s.index?.[id]) },
+  // (one of the Treasure rarity: the Swift Boots, a treasure card of the mine's chests, are Epic)
+  phoenix: { how: "Find a treasure.", done: (s) => CARD_IDS.some((id) => CARDS[id].rarity === "treasure" && s.index?.[id]) },
   slime: { how: "Shake trees, bushes and stones 1,000 times.", done: (s) => (s.counters?.shake || 0) >= 1e3 },
   dragon: { how: "Beat the Cave\u2019s fifth boss.", done: (s) => (s.progress?.cleared || 0) >= T.stage.areaSize * 5 }
 };
@@ -5341,6 +5669,11 @@ var SHAKE_SPOTS = {
   },
   plaza: {
     tree: [[474, 79, 474, 86], [459, 93, 458, 98], [496, 85, 494, 90], [508, 96, 510, 102], [237, 162, 238, 166], [443, 162, 442, 166], [237, 274, 238, 278], [443, 274, 442, 278], [170, 416, 170, 422], [198, 425, 198, 430], [226, 425, 226, 430], [454, 425, 446, 426], [482, 425, 482, 430], [510, 416, 514, 422]]
+  },
+  mountains: {
+    tree: [[510, 179, 502, 178], [44, 222, 50, 226], [507, 200, 498, 202], [40, 242, 46, 246], [51, 242, 50, 246], [93, 279, 94, 286], [514, 253, 502, 254], [30, 300, 42, 302], [505, 310, 494, 310], [44, 340, 50, 346], [401, 332, 402, 338], [505, 335, 498, 342], [505, 354, 498, 358], [117, 398, 118, 390], [143, 399, 142, 390], [166, 398, 166, 390], [225, 397, 222, 390], [248, 388, 246, 382], [388, 388, 378, 386], [405, 389, 402, 382], [427, 386, 438, 386], [456, 386, 446, 386], [459, 396, 466, 386], [502, 373, 494, 374], [510, 367, 498, 366], [133, 400, 134, 390]],
+    bush: [[105, 245, 106, 250], [273, 252, 274, 258], [278, 276, 278, 282], [299, 265, 298, 270], [231, 346, 230, 350], [471, 341, 470, 346], [88, 368, 90, 374], [101, 373, 102, 378]],
+    rock: [[141, 180, 142, 186], [422, 170, 422, 174], [371, 318, 370, 322], [412, 316, 410, 322], [128, 330, 130, 334], [153, 336, 150, 342]]
   }
 };
 
@@ -5382,7 +5715,7 @@ var shakeKey = (scene, kind, slot) => `${scene}.${kind}.${slot}`;
 function shakeAt(scene, kind, slot, gen) {
   const n = shakeSlots(scene, kind);
   if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
-  const mine = SPOTS[scene][kind].map((at, spot) => ({ at, spot })).filter((_, i) => i % n === slot);
+  const mine = SPOTS[scene][kind].map((at2, spot) => ({ at: at2, spot })).filter((_, i) => i % n === slot);
   const half = mine.filter((_, i) => i % 2 === gen % 2);
   const from = half.length ? half : mine;
   const pick = from[makeRng(hashSeed("shake", scene, kind, slot, gen)).int(from.length)];
@@ -5433,7 +5766,8 @@ var GIFT_SPOTS = {
   plaza: [[114, 66], [534, 50], [570, 54], [594, 66], [66, 86], [98, 94], [134, 106], [150, 82], [346, 110], [122, 150], [538, 126], [566, 126], [70, 194], [102, 174], [230, 190], [574, 170], [618, 178], [78, 238], [142, 202], [578, 218], [150, 270], [306, 258], [334, 258], [602, 242], [74, 314], [142, 298], [302, 306], [366, 294], [430, 290], [534, 294], [558, 318], [82, 354], [114, 338], [150, 334], [262, 338], [350, 334], [106, 382], [442, 362], [546, 374], [586, 374]],
   forest: [[242, 218], [362, 234], [530, 218], [818, 206], [962, 238], [1086, 202], [194, 242], [274, 258], [894, 266], [1030, 266], [1194, 258], [406, 282], [574, 302], [858, 314], [1194, 306], [194, 334], [502, 322], [546, 338], [598, 346], [666, 334], [970, 330], [1022, 358], [1130, 346], [1270, 342], [210, 382], [926, 366], [978, 382], [1226, 374], [402, 430], [510, 402], [950, 434], [266, 442], [318, 446], [458, 450], [538, 450], [734, 446], [862, 446], [1022, 442], [382, 490], [498, 518], [602, 506], [670, 494], [730, 506], [850, 490], [906, 498], [982, 506], [1270, 498], [358, 558], [414, 534], [774, 558], [874, 530], [1098, 538], [498, 562], [558, 598], [698, 590], [930, 586], [978, 578], [1090, 598], [1202, 574], [1310, 562], [362, 606], [502, 626], [794, 622], [838, 634], [874, 602], [958, 634], [1310, 622], [314, 654], [554, 642], [646, 650], [814, 674], [870, 678], [1206, 678], [254, 714], [366, 694], [410, 718], [558, 710], [650, 714], [966, 710], [1002, 682], [1062, 710], [1130, 702], [498, 750], [686, 746], [790, 738], [838, 722], [1186, 734], [210, 766], [270, 778], [346, 778], [726, 786], [854, 774], [978, 794], [1102, 778], [1214, 798], [174, 830], [366, 822], [446, 814], [726, 838], [1054, 838], [1314, 826], [278, 854], [574, 846], [754, 878], [802, 842], [186, 902], [354, 898], [450, 886], [494, 886], [886, 894], [962, 898], [1142, 898], [362, 946], [586, 930], [698, 938], [774, 922], [846, 922], [1114, 942], [294, 974], [338, 994], [446, 982], [622, 986], [802, 978], [918, 982], [1006, 966], [222, 1018], [618, 1034], [662, 1026], [742, 1006], [974, 1022], [1234, 1022], [506, 1050], [574, 1054], [710, 1058], [770, 1078], [826, 1050], [1214, 1062], [318, 1082], [374, 1098], [690, 1110], [830, 1114], [962, 1086], [1202, 1106], [358, 1150], [534, 1134], [638, 1142], [710, 1150], [774, 1158], [1006, 1138], [1138, 1146]],
   lake: [[194, 106], [222, 98], [458, 102], [490, 102], [502, 126], [302, 162], [378, 162], [342, 210], [202, 262], [250, 274], [342, 250], [498, 254], [178, 314], [230, 294], [274, 290], [322, 298], [350, 282], [354, 314], [478, 282], [486, 318], [206, 354], [318, 346], [458, 358], [182, 366], [230, 366], [382, 370], [410, 362], [494, 366]],
-  river: [[174, 118], [226, 110], [294, 82], [326, 102], [550, 102], [190, 158], [222, 142], [306, 170], [342, 178], [158, 234], [170, 202], [434, 210], [578, 222], [214, 314], [554, 358], [438, 442], [482, 450], [166, 482], [234, 502], [266, 514], [306, 522], [350, 530], [174, 594], [206, 574], [262, 582], [422, 594], [146, 654], [230, 646], [266, 670], [610, 674], [202, 698], [246, 718], [338, 690], [250, 754], [290, 734], [638, 762]]
+  river: [[174, 118], [226, 110], [294, 82], [326, 102], [550, 102], [190, 158], [222, 142], [306, 170], [342, 178], [158, 234], [170, 202], [434, 210], [578, 222], [214, 314], [554, 358], [438, 442], [482, 450], [166, 482], [234, 502], [266, 514], [306, 522], [350, 530], [174, 594], [206, 574], [262, 582], [422, 594], [146, 654], [230, 646], [266, 670], [610, 674], [202, 698], [246, 718], [338, 690], [250, 754], [290, 734], [638, 762]],
+  mountains: [[126, 198], [174, 174], [214, 162], [430, 190], [470, 186], [90, 226], [238, 202], [314, 238], [366, 226], [430, 218], [62, 258], [126, 266], [246, 242], [246, 270], [306, 274], [430, 250], [94, 298], [158, 302], [270, 306], [294, 318], [370, 282], [466, 310], [70, 326], [306, 382]]
 };
 
 // js/data/townbuilt.js
@@ -5470,13 +5804,13 @@ function giftAt(event2, scene, slot, gen) {
   if (!Number.isInteger(slot) || slot < 0 || slot >= n || !Number.isInteger(gen) || gen < 0) return null;
   const mine = GIFT_SPOTS[scene].filter((_, i) => i % n === slot);
   const half = mine.filter((_, i) => i % 2 === gen % 2);
-  const near = half.length ? half : mine;
-  const clear = near.filter((p) => !underBuilt(scene, p));
-  const from = clear.length ? clear : near;
+  const near2 = half.length ? half : mine;
+  const clear = near2.filter((p) => !underBuilt(scene, p));
+  const from = clear.length ? clear : near2;
   const rng = makeRng(hashSeed("gift", event2.id, scene, slot, gen));
-  const at = from[rng.int(from.length)];
+  const at2 = from[rng.int(from.length)];
   const [lo, hi] = event2.gifts.flakes;
-  return { scene, slot, gen, at: [...at], flakes: lo + rng.int(hi - lo + 1), look: rng.int(4) };
+  return { scene, slot, gen, at: [...at2], flakes: lo + rng.int(hi - lo + 1), look: rng.int(4) };
 }
 var shopItem = (event2, id) => event2 && event2.shop.find((x) => x.id === id) || null;
 function dealOf(event2, dateKey) {
@@ -5513,9 +5847,10 @@ var moveNow = null;
 var setMoveNow = (t) => {
   moveNow = Number.isFinite(t) ? t : null;
 };
+var treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...T.mining?.treasureBonus || {}, ...T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {} });
 function treasurePct(save, key, now = moveNow ?? Date.now()) {
   const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
-  return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
+  return Object.entries(treasureBonuses()).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
 }
 function withTreasures(unit, save) {
   if (!unit) return unit;
@@ -5608,10 +5943,10 @@ function runAt(now) {
   const i = order[turn - b * n];
   return { at: RIVER_SPOTS.runs[i], r: R3.r, i, until: (turn + 1) * R3.moveMs };
 }
-function inRun(save, at, now) {
-  if (!Array.isArray(at) || at.length !== 2 || !at.every(Number.isFinite)) return false;
+function inRun(save, at2, now) {
+  if (!Array.isArray(at2) || at2.length !== 2 || !at2.every(Number.isFinite)) return false;
   const run3 = runAt(now);
-  return Math.hypot(at[0] - run3.at[0], at[1] - run3.at[1]) <= run3.r * (rodOf(save).runWide || 1);
+  return Math.hypot(at2[0] - run3.at[0], at2[1] - run3.at[1]) <= run3.r * (rodOf(save).runWide || 1);
 }
 function xpTimes(save, c, now = 0) {
   let k = 1;
@@ -5620,10 +5955,10 @@ function xpTimes(save, c, now = 0) {
   return k;
 }
 function rollOtter(rng) {
-  const O = F2().river.otters;
-  const rarities = Object.keys(O).filter((r) => O[r]?.weight);
-  const rarity = rarities[rng.weighted(rarities.map((r) => O[r].weight))];
-  return { rarity, skin: rng.pick(O[rarity].skins) };
+  const O2 = F2().river.otters;
+  const rarities = Object.keys(O2).filter((r) => O2[r]?.weight);
+  const rarity = rarities[rng.weighted(rarities.map((r) => O2[r].weight))];
+  return { rarity, skin: rng.pick(O2[rarity].skins) };
 }
 var baitOf = (save) => {
   const b = save?.fishing?.use;
@@ -5759,8 +6094,8 @@ var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, 
 function cleanRiver(r) {
   const o = r && typeof r === "object" && !Array.isArray(r) ? r : {};
   const whole5 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
-  const O = R2().otters;
-  const otters = (Array.isArray(o.otters) ? o.otters : []).filter((x) => x && Number.isInteger(x.no) && x.no >= 0 && O[x.rarity]?.skins?.includes(x.skin)).map((x) => ({ no: x.no, rarity: x.rarity, skin: x.skin })).slice(0, O.keep);
+  const O2 = R2().otters;
+  const otters = (Array.isArray(o.otters) ? o.otters : []).filter((x) => x && Number.isInteger(x.no) && x.no >= 0 && O2[x.rarity]?.skins?.includes(x.skin)).map((x) => ({ no: x.no, rarity: x.rarity, skin: x.skin })).slice(0, O2.keep);
   const w = o.work;
   const work = w && otters.some((x) => x.no === w.no) && Number.isFinite(w.since) && w.since >= 0 ? { no: w.no, since: w.since } : null;
   return {
@@ -5899,6 +6234,519 @@ function cookState(save, dish, n = 1) {
   return { fish: { rarity: c.fish[0], need: fishNeed, have: fishHave }, needs: needs2, ok: fishHave >= fishNeed && needs2.every((x) => x.have >= x.need), use };
 }
 
+// js/data/mine.js
+var MINE = {
+  "dir": "mine",
+  "size": [1600, 1536],
+  "core": [0, 0, 1600, 1536],
+  "view": [124, 200],
+  "spawn": [800, 1526],
+  "cell": 4,
+  "ground": "ground",
+  "front": "front",
+  "tile": "tile",
+  "grid": [100, 96, 16],
+  "start": [50, 93, 4.4, 2.2],
+  "exit": [49, 50],
+  "tiles": {
+    "top-dirt": [0, 0, 128, 128],
+    "top-stone": [128, 0, 128, 128],
+    "top-hard": [256, 0, 128, 128],
+    "top-wall": [384, 0, 128, 128],
+    "fog": [0, 128, 128, 128],
+    "floor": [128, 128, 128, 128],
+    "face-dirt": [256, 128, 128, 8],
+    "face-stone": [384, 128, 128, 8],
+    "face-hard": [0, 256, 128, 8],
+    "face-wall": [128, 256, 128, 8],
+    "ore-coal-0": [256, 256, 16, 10],
+    "ore-coal-1": [272, 256, 16, 10],
+    "ore-copper-0": [288, 256, 16, 10],
+    "ore-copper-1": [304, 256, 16, 10],
+    "ore-tin-0": [320, 256, 16, 10],
+    "ore-tin-1": [336, 256, 16, 10],
+    "ore-iron-0": [352, 256, 16, 10],
+    "ore-iron-1": [368, 256, 16, 10],
+    "ore-gold-0": [384, 256, 16, 10],
+    "ore-gold-1": [400, 256, 16, 10],
+    "ore-quartz-0": [416, 256, 16, 10],
+    "ore-quartz-1": [432, 256, 16, 10],
+    "ore-obsidian-0": [448, 256, 16, 10],
+    "ore-obsidian-1": [464, 256, 16, 10],
+    "ore-gem-0": [480, 256, 16, 10],
+    "ore-gem-1": [496, 256, 16, 10],
+    "find-geode": [0, 266, 16, 14],
+    "find-fossil": [16, 266, 16, 14],
+    "find-chest": [32, 266, 16, 14],
+    "find-crystal": [48, 266, 16, 14],
+    "crack-0": [64, 266, 16, 16],
+    "crack-1": [80, 266, 16, 16],
+    "crack-2": [96, 266, 16, 16],
+    "rubble-0": [112, 266, 16, 16],
+    "rubble-1": [128, 266, 16, 16],
+    "rubble-2": [144, 266, 16, 16],
+    "ore-anthracite-0": [160, 266, 16, 10],
+    "ore-anthracite-1": [176, 266, 16, 10],
+    "ore-silver-0": [192, 266, 16, 10],
+    "ore-silver-1": [208, 266, 16, 10],
+    "ore-fluorite-0": [224, 266, 16, 10],
+    "ore-fluorite-1": [240, 266, 16, 10],
+    "ore-mithril-0": [256, 266, 16, 10],
+    "ore-mithril-1": [272, 266, 16, 10],
+    "top-dirt-deep": [288, 266, 128, 128],
+    "top-stone-deep": [0, 394, 128, 128],
+    "top-hard-deep": [128, 394, 128, 128],
+    "top-wall-deep": [256, 394, 128, 128],
+    "floor-deep": [384, 394, 128, 128],
+    "face-dirt-deep": [0, 522, 128, 8],
+    "face-stone-deep": [128, 522, 128, 8],
+    "face-hard-deep": [256, 522, 128, 8],
+    "face-wall-deep": [384, 522, 128, 8]
+  },
+  "colours": { "dirt": ["#d0a468", "#ac8050", "#7e5636", "#3e2818"], "stone": ["#a19bae", "#7b7488", "#5a546a", "#3d384c"], "hard": ["#7c8296", "#5c6174", "#444858", "#2b2e3b"], "wall": ["#4a4458", "#383344", "#2a2633", "#1a1722"] },
+  "period": 8,
+  "blocks": [[761, 1512, 778, 1517], [789, 1474, 811, 1479], [753, 1472, 759, 1477], [837, 1472, 843, 1477], [823, 1508, 838, 1513]],
+  "places": {
+    "out": { "name": "Way out", "sprite": "out", "at": [760, 1492], "size": [20, 26], "base": 1517, "spot": [800, 1526], "face": "down", "label": [770, 1491], "to": "mountains" }
+  },
+  "props": [
+    { "sprite": "track", "at": [787, 1475], "size": [26, 61], "base": 1475 },
+    { "sprite": "minecart", "at": [788, 1461], "size": [25, 19], "base": 1479 },
+    { "sprite": "lantern", "at": [752, 1456], "size": [9, 22], "base": 1477 },
+    { "sprite": "lantern", "at": [836, 1456], "size": [9, 22], "base": 1477 },
+    { "sprite": "crate", "at": [822, 1498], "size": [18, 16], "base": 1513 }
+  ]
+};
+
+// js/data/mine-deep.js
+var MINE2 = {
+  "dir": "mine",
+  "size": [2240, 2176],
+  "core": [0, 0, 2240, 2176],
+  "view": [124, 200],
+  "spawn": [1128, 1116],
+  "cell": 4,
+  "ground": "ground2",
+  "front": "front",
+  "tile": "tile",
+  "grid": [140, 136, 16],
+  "start": [70, 68, 4.6, 3.4],
+  "tiles": {
+    "top-dirt": [288, 266, 128, 128],
+    "top-stone": [0, 394, 128, 128],
+    "top-hard": [128, 394, 128, 128],
+    "top-wall": [256, 394, 128, 128],
+    "fog": [0, 128, 128, 128],
+    "floor": [384, 394, 128, 128],
+    "face-dirt": [0, 522, 128, 8],
+    "face-stone": [128, 522, 128, 8],
+    "face-hard": [256, 522, 128, 8],
+    "face-wall": [384, 522, 128, 8],
+    "ore-coal-0": [256, 256, 16, 10],
+    "ore-coal-1": [272, 256, 16, 10],
+    "ore-copper-0": [288, 256, 16, 10],
+    "ore-copper-1": [304, 256, 16, 10],
+    "ore-tin-0": [320, 256, 16, 10],
+    "ore-tin-1": [336, 256, 16, 10],
+    "ore-iron-0": [352, 256, 16, 10],
+    "ore-iron-1": [368, 256, 16, 10],
+    "ore-gold-0": [384, 256, 16, 10],
+    "ore-gold-1": [400, 256, 16, 10],
+    "ore-quartz-0": [416, 256, 16, 10],
+    "ore-quartz-1": [432, 256, 16, 10],
+    "ore-obsidian-0": [448, 256, 16, 10],
+    "ore-obsidian-1": [464, 256, 16, 10],
+    "ore-gem-0": [480, 256, 16, 10],
+    "ore-gem-1": [496, 256, 16, 10],
+    "find-geode": [0, 266, 16, 14],
+    "find-fossil": [16, 266, 16, 14],
+    "find-chest": [32, 266, 16, 14],
+    "find-crystal": [48, 266, 16, 14],
+    "crack-0": [64, 266, 16, 16],
+    "crack-1": [80, 266, 16, 16],
+    "crack-2": [96, 266, 16, 16],
+    "rubble-0": [112, 266, 16, 16],
+    "rubble-1": [128, 266, 16, 16],
+    "rubble-2": [144, 266, 16, 16],
+    "ore-anthracite-0": [160, 266, 16, 10],
+    "ore-anthracite-1": [176, 266, 16, 10],
+    "ore-silver-0": [192, 266, 16, 10],
+    "ore-silver-1": [208, 266, 16, 10],
+    "ore-fluorite-0": [224, 266, 16, 10],
+    "ore-fluorite-1": [240, 266, 16, 10],
+    "ore-mithril-0": [256, 266, 16, 10],
+    "ore-mithril-1": [272, 266, 16, 10]
+  },
+  "colours": { "dirt": ["#a8845e", "#866444", "#5e4430", "#30221a"], "stone": ["#8f96ab", "#6c7389", "#4f556a", "#33384b"], "hard": ["#61697f", "#474d61", "#33384a", "#1d202c"], "wall": ["#3c3a4c", "#2d2b3b", "#211f2c", "#14131c"] },
+  "period": 8,
+  "blocks": [[1119, 1093, 1136, 1098], [1073, 1086, 1079, 1091], [1173, 1086, 1179, 1091], [1155, 1114, 1170, 1119]],
+  "places": {
+    "out": { "name": "Way out", "sprite": "rope", "at": [1118, 1043], "size": [20, 56], "base": 1098, "spot": [1128, 1116], "face": "up", "label": [1128, 1067], "to": "mountains" }
+  },
+  "props": [
+    { "sprite": "lantern", "at": [1072, 1070], "size": [9, 22], "base": 1091 },
+    { "sprite": "lantern", "at": [1172, 1070], "size": [9, 22], "base": 1091 },
+    { "sprite": "crate", "at": [1154, 1104], "size": [18, 16], "base": 1119 }
+  ]
+};
+
+// js/game/night.js
+var HOUR = 60 * 60 * 1e3;
+var DAY3 = 24 * HOUR;
+var fmt = null;
+function wall(now) {
+  if (!fmt || fmt.resolvedOptions().timeZone !== T.night.zone) {
+    fmt = new Intl.DateTimeFormat("en-US", { timeZone: T.night.zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+  const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
+  return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (now % 1e3 + 1e3) % 1e3;
+}
+var hourOf = (now) => (wall(now) % DAY3 + DAY3) % DAY3 / HOUR;
+function isNight(now) {
+  const h = hourOf(now);
+  const { from, to } = T.night;
+  return from > to ? h >= from || h < to : h >= from && h < to;
+}
+var nightLife = (now) => Number.isFinite(now) && featureOn("nightlife") && isNight(now);
+function nightKey(now) {
+  if (!isNight(now)) return null;
+  const w = wall(now);
+  return new Date(hourOf(now) >= T.night.from ? w : w - DAY3).toISOString().slice(0, 10);
+}
+function marketOffers(key) {
+  if (!key) return [];
+  const { count, countWeights, pool } = T.night.market;
+  const rng = makeRng(hashSeed("night-market", key));
+  const n = count[rng.weighted(countWeights)];
+  const left = pool.slice();
+  const out = [];
+  while (out.length < n && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
+  return out.map((o) => {
+    if (!o.pick) return o;
+    const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run).sort();
+    return { ...o, card: ids[makeRng(hashSeed("night-market", key, o.id)).int(ids.length)] };
+  });
+}
+var marketOffer = (now, id) => marketOffers(nightKey(now)).find((o) => o.id === id) || null;
+function marketLeft(save, now, offer) {
+  const key = nightKey(now);
+  const bought = key && save.night?.key === key ? save.night.bought[offer.id] || 0 : 0;
+  return Math.max(0, offer.limit - bought);
+}
+
+// js/game/mine.js
+var M = () => T.mining;
+var lastFloor = () => 1 + Object.keys(M().floors || {}).length;
+var isFloor = (f) => Number.isInteger(f) && f >= 1 && f <= lastFloor();
+var floorMore = (f) => ({ hp: M().deeper.hp ** (f - 1), hard: M().deeper.hard * (f - 1), xp: M().deeper.xp ** (f - 1) });
+var floorTune = (f) => ({ ...f > 1 ? M().floors[f] : { level: 1, bands: M().bands, caverns: M().caverns, pockets: M().pockets, finds: M().finds, findsFrom: M().findsFrom, ores: M().ores, gate: M().gate }, ...floorMore(f) });
+var floorScene = (f) => f > 1 ? MINE2 : MINE;
+var geos = /* @__PURE__ */ new Map();
+function geoOf(floor = 1) {
+  if (geos.has(floor)) return geos.get(floor);
+  const S = floorScene(floor);
+  const [cols, rows, cell] = S.grid;
+  const [sx, sy, srx, sry] = S.start;
+  const maxD = Math.max(...[[0, 0], [cols, 0], [0, rows], [cols, rows]].map(([x, y]) => Math.hypot(x - sx, y - sy)));
+  const exit = S.exit || [];
+  const rope = exit.length ? null : Math.floor(sy) * cols + Math.floor(sx);
+  const g = { floor, cols, rows, cell, size: cols * rows, start: exit.length ? (rows - 1) * cols + exit[0] : rope, exit, rope, sx, sy, srx, sry, maxD };
+  geos.set(floor, g);
+  return g;
+}
+var G1 = geoOf(1);
+var [COLS, ROWS, CELL] = [G1.cols, G1.rows, G1.cell];
+var SIZE = G1.size;
+var isRock = (kind) => Object.prototype.hasOwnProperty.call(M().hp, kind);
+var UNIT = 8;
+var HIT_MOST = 200;
+var hpOf = (kind, floor = 1) => isRock(kind) ? M().hp[kind] * UNIT * floorMore(floor).hp : kind === "wall" ? Infinity : 0;
+var hpAt = (lay, i) => hpOf(lay.kinds[i], lay.floor);
+var xpOf = (kind, floor = 1) => (M().xp[kind] || 0) * floorMore(floor).xp;
+var hardOf = (kind, floor = 1) => isRock(kind) ? M().hardness[kind] + floorMore(floor).hard : Infinity;
+var hardAt = (lay, i) => hardOf(lay.kinds[i], lay.floor);
+var hardCut = (units, pick, rock) => rock <= pick ? units : rock === pick + 1 ? Math.floor(units / 2) : 0;
+var ORE_KINDS = ["coal", "copper", "tin", "iron", "gold", "quartz", "obsidian", "gem"];
+var DEEP_KINDS = ["anthracite", "silver", "fluorite", "mithril"];
+var FIND_KINDS = ["geode", "fossil", "chest", "crystal"];
+var BASE_KINDS = ["dirt", "stone", "hard"];
+var ROCK_KINDS = [...BASE_KINDS, ...ORE_KINDS, ...DEEP_KINDS, ...FIND_KINDS, "gate"];
+var ALL_ORES = [...ORE_KINDS, ...DEEP_KINDS];
+var at = (cx, cy, g = G1) => cy * g.cols + cx;
+var cellXY = (i, g = G1) => [i % g.cols, Math.floor(i / g.cols)];
+function sides(i, g = G1) {
+  const [x, y] = cellXY(i, g);
+  const out = [];
+  if (x > 0) out.push(i - 1);
+  if (x < g.cols - 1) out.push(i + 1);
+  if (y > 0) out.push(i - g.cols);
+  if (y < g.rows - 1) out.push(i + g.cols);
+  return out;
+}
+function round8(i, g = G1) {
+  const [x, y] = cellXY(i, g);
+  const out = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if ((dx || dy) && x + dx >= 0 && y + dy >= 0 && x + dx < g.cols && y + dy < g.rows) out.push(at(x + dx, y + dy, g));
+    }
+  }
+  return out;
+}
+var inStart = (cx, cy, g) => ((cx + 0.5 - g.sx) / g.srx) ** 2 + ((cy + 0.5 - g.sy) / g.sry) ** 2 <= 1;
+var depthOf = (cx, cy, g = G1) => Math.min(1, Math.hypot(cx + 0.5 - g.sx, cy + 0.5 - g.sy) / g.maxD);
+function vnoise(seed, x, y, size) {
+  const v = (i2, j2) => hashSeed(seed, i2, j2) / 4294967296;
+  const gx = x / size, gy = y / size;
+  const i = Math.floor(gx), j = Math.floor(gy);
+  let fx = gx - i, fy = gy - j;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  const top = v(i, j) + (v(i + 1, j) - v(i, j)) * fx;
+  const bot = v(i, j + 1) + (v(i + 1, j + 1) - v(i, j + 1)) * fx;
+  return top + (bot - top) * fy;
+}
+var layouts = /* @__PURE__ */ new Map();
+function mineLayout(day, floor = 1) {
+  const key = `${day}/${floor}`;
+  if (layouts.has(key)) return layouts.get(key);
+  const g = geoOf(floor), F3 = floorTune(floor);
+  const { cols: COLS2, rows: ROWS2, size: SIZE2 } = g;
+  const seeds = floor > 1 ? [day, floor] : [day];
+  const rng = makeRng(hashSeed("mine", ...seeds));
+  const nseed = hashSeed("mine-rock", ...seeds);
+  const depth = (cx, cy) => depthOf(cx, cy, g);
+  const xy = (i) => cellXY(i, g);
+  const side = (i) => sides(i, g);
+  const kinds = new Array(SIZE2);
+  const border = (cx, cy) => cx === 0 || cx === COLS2 - 1 || cy === 0 || cy === ROWS2 - 1;
+  for (let cy = 0; cy < ROWS2; cy++) {
+    for (let cx = 0; cx < COLS2; cx++) {
+      const i = at(cx, cy, g);
+      if (cy === ROWS2 - 1 && g.exit.includes(cx)) kinds[i] = "open";
+      else if (border(cx, cy)) kinds[i] = "wall";
+      else if (inStart(cx, cy, g)) kinds[i] = "open";
+      else {
+        const d = depth(cx, cy);
+        const v = vnoise(nseed, cx, cy, 6) * 0.7 + vnoise(nseed + 1, cx, cy, 2.5) * 0.3;
+        const band = F3.bands.find((x) => d < x.to) || F3.bands.at(-1);
+        kinds[i] = v < band.dirt ? "dirt" : v > 1 - band.hard ? "hard" : "stone";
+      }
+    }
+  }
+  const inside = (cx, cy) => cx > 0 && cy > 0 && cx < COLS2 - 1 && cy < ROWS2 - 1;
+  const rockAt = (i) => BASE_KINDS.includes(kinds[i]);
+  const span = ([lo, hi]) => lo + rng.int(hi - lo + 1);
+  const caves = [];
+  for (let n = span(F3.caverns), tries = 0; caves.length < n && tries < 500; tries++) {
+    const cx = 4 + rng.int(COLS2 - 8), cy = 3 + rng.int(ROWS2 - 10);
+    const d = depth(cx, cy);
+    if (d < 0.18 || caves.some((c) => Math.hypot(c.cx - cx, c.cy - cy) < 12)) continue;
+    caves.push({ cx, cy, rx: 1.6 + rng.next() * 2.6, ry: 1.3 + rng.next() * 1.8, d });
+  }
+  for (const c of caves) {
+    const near2 = [];
+    for (let cy = Math.max(1, Math.floor(c.cy - c.ry - 2)); cy <= Math.min(ROWS2 - 2, Math.ceil(c.cy + c.ry + 2)); cy++) {
+      for (let cx = Math.max(1, Math.floor(c.cx - c.rx - 2)); cx <= Math.min(COLS2 - 2, Math.ceil(c.cx + c.rx + 2)); cx++) {
+        const wob = vnoise(nseed + 7, cx, cy, 1.5) * 0.5;
+        if (((cx - c.cx) / c.rx) ** 2 + ((cy - c.cy) / c.ry) ** 2 <= 0.75 + wob) kinds[at(cx, cy, g)] = "open";
+        else near2.push(at(cx, cy, g));
+      }
+    }
+    if (rng.next() < 0.45) kinds[at(c.cx, c.cy, g)] = "chest";
+    if (c.d > 0.55 && rng.next() < 0.7) {
+      const rim = near2.filter((i) => rockAt(i) && side(i).some((j) => kinds[j] === "open"));
+      for (let k = 0; k < 1 + rng.int(2) && rim.length; k++) kinds[rim.splice(rng.int(rim.length), 1)[0]] = "crystal";
+    }
+  }
+  const P3 = F3.pockets;
+  for (let k = 0; k < P3.count; k++) {
+    const cx = 1 + rng.int(COLS2 - 2), cy = 1 + rng.int(ROWS2 - 3);
+    const d = depth(cx, cy);
+    if (d < P3.from || rng.next() > P3.keep + (1 - P3.keep) * d || !rockAt(at(cx, cy, g))) continue;
+    const band = F3.ores.find((b) => d < b.to) || F3.ores.at(-1);
+    const names = Object.keys(band.kinds);
+    const kind = names[rng.weighted(names.map((n) => band.kinds[n]))];
+    const cells = [at(cx, cy, g)];
+    kinds[cells[0]] = kind;
+    for (let size = span(P3.size), tries = 0; cells.length < size && tries < 40; tries++) {
+      const next = rng.pick(side(rng.pick(cells)));
+      const [nx, ny] = xy(next);
+      if (inside(nx, ny) && rockAt(next) && depth(nx, ny) >= P3.from) {
+        kinds[next] = kind;
+        cells.push(next);
+      }
+    }
+  }
+  for (const [kind, n] of Object.entries(F3.finds)) {
+    for (let k = 0, tries = 0; k < n && tries < 400; tries++) {
+      const cx = 1 + rng.int(COLS2 - 2), cy = 1 + rng.int(ROWS2 - 3);
+      if (depth(cx, cy) < F3.findsFrom || !rockAt(at(cx, cy, g))) continue;
+      kinds[at(cx, cy, g)] = kind;
+      k++;
+    }
+  }
+  let gate = null;
+  if (floor < lastFloor() && F3.gate) {
+    const grng = makeRng(hashSeed("mine-gate", day, floor));
+    const [r0, r1] = F3.gate.rows, side0 = F3.gate.side;
+    const fits2 = (i, ok) => {
+      const [x, y] = xy(i);
+      return y >= r0 && y <= r1 && x >= side0 && x < COLS2 - side0 && ok(kinds[i]);
+    };
+    for (const ok of [(k) => k === "hard", (k) => BASE_KINDS.includes(k)]) {
+      const list = [];
+      for (let i = 0; i < SIZE2; i++) if (fits2(i, ok)) list.push(i);
+      if (list.length) {
+        gate = list[grng.int(list.length)];
+        break;
+      }
+    }
+    if (gate !== null) kinds[gate] = "gate";
+  }
+  const out = { day, floor, g, kinds, gate };
+  layouts.set(key, out);
+  if (layouts.size > 6) layouts.delete(layouts.keys().next().value);
+  return out;
+}
+var broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpAt(lay, i);
+var floorAt = (lay, hits, i) => lay.kinds[i] === "open" || broken(lay, hits, i);
+function reachedFloor(lay, hits) {
+  const { g } = lay;
+  const seen = /* @__PURE__ */ new Set([g.start]);
+  const todo = [g.start];
+  while (todo.length) {
+    for (const j of sides(todo.pop(), g)) if (!seen.has(j) && floorAt(lay, hits, j)) {
+      seen.add(j);
+      if (j !== lay.gate) todo.push(j);
+    }
+  }
+  return seen;
+}
+var canHit = (lay, hits, i, reached = reachedFloor(lay, hits)) => Number.isInteger(i) && i >= 0 && i < lay.g.size && isRock(lay.kinds[i]) && !broken(lay, hits, i) && sides(i, lay.g).some((j) => reached.has(j) && j !== lay.gate);
+var gateOpen = (lay, hits) => lay.gate !== null && broken(lay, hits, lay.gate);
+var newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: "wooden", log: {}, today: null });
+function hitsAllowed(m, now) {
+  const since = now - (m?.at || 0);
+  return Math.max(0, Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack));
+}
+var MINE_V = 5;
+var mineKey = (day, floor = 1) => `${day}v${MINE_V}${floor > 1 ? String(floor).padStart(2, "0") : ""}`;
+function keyOf(key) {
+  if (typeof key !== "string") return null;
+  const day = key.slice(0, 10);
+  for (let f = 1; f <= lastFloor(); f++) if (key === mineKey(day, f)) return { day, floor: f };
+  return null;
+}
+var gotKey = (day, floor = 1) => floor > 1 ? `${day}/${floor}` : day;
+function readGotKey(k) {
+  const m = typeof k === "string" && /^(\d{4}-\d{2}-\d{2})(?:\/(\d{1,2}))?$/.exec(k);
+  const floor = m ? m[2] ? Number(m[2]) : 1 : 0;
+  return m && isFloor(floor) && (floor > 1 || !m[2]) ? { day: m[1], floor } : null;
+}
+var wentDown = (m, day, floor) => floor === 1 || Number.isInteger(m?.down?.[day]) && m.down[day] >= floor;
+var atAfter = (m, now, used) => Math.max(m?.at || 0, now - M().burst * M().hitMs) + used * M().hitMs;
+var miningXpFor = (L3) => M().xpBase + M().xpStep * (L3 - 1);
+function miningInfo(xp) {
+  let level = 1;
+  let left = Math.max(0, Math.floor(xp || 0));
+  while (level < M().maxLevel && left >= miningXpFor(level)) {
+    left -= miningXpFor(level);
+    level++;
+  }
+  const max = level >= M().maxLevel;
+  return { level, into: max ? 0 : left, need: max ? 0 : miningXpFor(level), max };
+}
+var rollFinds = (seed, day, cell, kind, floor = 1) => rollLoot(makeRng(floor > 1 ? hashSeed(seed, "mine", day, cell, floor) : hashSeed(seed, "mine", day, cell)), M().loot[kind]);
+function rollLoot(rng, list) {
+  const out = { cards: [], coins: 0, packs: {} };
+  for (const [id, pct, n] of list || []) {
+    if (rng.next() * 100 >= pct) continue;
+    if (id === "coins") out.coins += n[0] + rng.int(n[1] - n[0] + 1);
+    else if (id.startsWith("pack:")) out.packs[id.slice(5)] = (out.packs[id.slice(5)] || 0) + n;
+    else for (let k = 0; k < n; k++) out.cards.push(id === "gem" ? rng.pick(T.forage.gems) : id);
+  }
+  return out;
+}
+var veinNight = (now) => nightLife(now) ? nightKey(now) : null;
+var veinSets = /* @__PURE__ */ new Map();
+function veinsOf(day, night2) {
+  if (!day || !night2) return /* @__PURE__ */ new Set();
+  const key = `${day}/${night2}`;
+  if (veinSets.has(key)) return veinSets.get(key);
+  const V = M().veins;
+  const { kinds } = mineLayout(day);
+  const rng = makeRng(hashSeed("mine-vein", day, night2));
+  const out = /* @__PURE__ */ new Set();
+  for (let tries = 0; out.size < V.count && tries < V.count * 60; tries++) {
+    const cx = 1 + rng.int(COLS - 2), cy = 1 + rng.int(ROWS - 2);
+    const i = at(cx, cy);
+    if (kinds[i] !== "stone" && kinds[i] !== "hard" || depthOf(cx, cy) < V.from || out.has(i) || round8(i).some((j) => out.has(j))) continue;
+    out.add(i);
+  }
+  veinSets.set(key, out);
+  if (veinSets.size > 8) veinSets.delete(veinSets.keys().next().value);
+  return out;
+}
+var rollVein = (seed, day, cell) => rollLoot(makeRng(hashSeed(seed, "mine-vein", day, cell)), M().veins.loot);
+function cleanHits(list, most = 40, floor = 1) {
+  if (!Array.isArray(list) || list.length > 60 || !isFloor(floor)) return null;
+  const size = geoOf(floor).size;
+  const out = [];
+  for (const h of list) {
+    if (!Array.isArray(h) || h.length !== 2) return null;
+    const [cell, n] = h;
+    if (!Number.isInteger(cell) || cell < 0 || cell >= size || !Number.isInteger(n) || n < 1 || n > most) return null;
+    out.push([cell, n]);
+  }
+  return out;
+}
+function cleanMining(m) {
+  const o = m && typeof m === "object" && !Array.isArray(m) ? m : {};
+  const whole5 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
+  const got = {};
+  for (const [k, cells] of Object.entries(o.got && typeof o.got === "object" ? o.got : {})) {
+    const at2 = readGotKey(k);
+    const size = at2 && geoOf(at2.floor).size;
+    if (at2 && Array.isArray(cells)) got[k] = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < size).slice(0, size);
+  }
+  const down = {};
+  for (const [day, f] of Object.entries(o.down && typeof o.down === "object" && !Array.isArray(o.down) ? o.down : {})) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && isFloor(f) && f > 1) down[day] = f;
+  }
+  for (const day of Object.keys(down).sort().reverse().slice(M().keepDays)) delete down[day];
+  const found = {};
+  for (const [k, n] of Object.entries(o.found && typeof o.found === "object" ? o.found : {})) if (isRock(k) && whole5(n)) found[k] = n;
+  const kit = {};
+  for (const k of ["support", "lantern", "rail", "dynamite"]) if (whole5(o.kit?.[k])) kit[k] = o.kit[k];
+  const b = o.orders;
+  const list = (x, ok) => Array.isArray(x) && x.length > 0 && x.length <= 6 && x.every(ok);
+  const orders = b && typeof b === "object" && /^\d{4}-\d{2}-\d{2}$/.test(b.day) && Number.isInteger(b.level) && b.level >= 1 && list(b.ids, (id) => typeof id === "string" && T.mining.orders.list.some((x) => x.id === id)) && list(b.rolls, (r) => Number.isInteger(r) && r >= 0) && list(b.done, (d) => typeof d === "boolean") && b.rolls.length === b.ids.length && b.done.length === b.ids.length && whole5(b.rerolls) === b.rerolls ? { day: b.day, level: b.level, ids: [...b.ids], rolls: [...b.rolls], done: [...b.done], rerolls: b.rerolls } : null;
+  const log = {};
+  for (const [id, n] of Object.entries(o.log && typeof o.log === "object" && !Array.isArray(o.log) ? o.log : {}).slice(0, 200)) if (/^[a-z][a-z0-9_]{0,40}$/.test(id) && whole5(n) > 0) log[id] = n;
+  const t = o.today;
+  const today2 = t && typeof t === "object" && /^\d{4}-\d{2}-\d{2}$/.test(t.d) ? { d: t.d, cells: whole5(t.cells), xp: whole5(t.xp) } : null;
+  return {
+    xp: whole5(o.xp),
+    at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
+    got,
+    cells: whole5(o.cells),
+    hits: whole5(o.hits),
+    found,
+    kit,
+    orders,
+    filled: whole5(o.filled),
+    scrapped: whole5(o.scrapped),
+    smelted: whole5(o.smelted),
+    put: whole5(o.put),
+    veins: whole5(o.veins),
+    down,
+    pick: typeof o.pick === "string" && Object.hasOwn(T.pickaxes.tiers, o.pick) ? o.pick : "wooden",
+    log,
+    today: today2
+  };
+}
+
 // js/data/museum.js
 var MUSEUM_DRAWN = { "lake": ["minnow", "perch", "bluegill", "roach", "smelt", "trout", "carp", "bass", "bream", "tench", "catfish", "salmon", "eel", "zander", "koi", "sturgeon", "muskie", "mahseer", "golden_trout", "paddlefish", "arapaima", "alligator_gar", "taimen", "tigerfish", "sawfish", "starlight_koi", "glacier_pike", "storm_eel", "abyss_angler", "sunscale_dragonfish"], "river": ["dace", "gudgeon", "bleak", "stone_loach", "ruffe", "chub", "grayling", "barbel", "brook_trout", "nase", "brown_trout", "ide", "burbot", "asp", "walleye", "steelhead", "huchen", "nile_perch", "peacock_bass", "golden_dorado", "wels_catfish", "giant_snakehead", "mekong_catfish", "piraiba", "river_stingray", "rapids_serpent", "moonlit_salmon", "ember_trout", "mossback_pike", "crystal_gar"], "stones": ["cobblestone", "pebble", "gravel", "sand", "clay", "flint", "coal", "lichen", "copper_ore", "iron_ore", "tin_ore", "salt_crystals"], "gems": ["gold_nugget", "fossil", "geode", "quartz", "obsidian_shard", "rune_stone", "amethyst", "ruby", "sapphire", "emerald"] };
 var MUSEUM_CASES = ["creatures", "equipment", "blessings", "nature", "curios"];
@@ -6028,16 +6876,16 @@ function dailyEnemies(seed, dateKey, cleared) {
 
 // js/game/deep.js
 var D = () => T.deep;
-var DAY3 = 24 * 3600 * 1e3;
+var DAY4 = 24 * 3600 * 1e3;
 function weekKey(now) {
   const d = new Date(now);
   const back = (d.getUTCDay() + 6) % 7;
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY3).toISOString().slice(0, 10);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY4).toISOString().slice(0, 10);
 }
-var weekEnds = (now) => Date.parse(`${weekKey(now)}T00:00:00Z`) + 7 * DAY3;
+var weekEnds = (now) => Date.parse(`${weekKey(now)}T00:00:00Z`) + 7 * DAY4;
 function weekFamily(week) {
   const ids = Object.keys(FAMILIES);
-  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY3));
+  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY4));
   return ids[(n % ids.length + ids.length) % ids.length];
 }
 function deepInfo(n) {
@@ -6061,13 +6909,13 @@ var deepRow = (save, now) => {
 };
 
 // js/game/town.js
-var DAY4 = 24 * 3600 * 1e3;
+var DAY5 = 24 * 3600 * 1e3;
 var WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
 var inWeek = (x, week) => !x?.from || x.from <= week;
 var rowId = (x) => typeof x === "string" ? x : x?.id;
 function projectOf(week) {
   const list = T.town.projects.filter((p) => inWeek(p, week));
-  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY4));
+  const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY5));
   return list[(n % list.length + list.length) % list.length];
 }
 var worthOf = (id) => T.market.material[CARDS[id]?.rarity] ?? 20;
@@ -6461,6 +7309,8 @@ function newSave(seed, now) {
     // the Lake: fishing XP, casts so far, the cast waiting to be reeled, when the rod last fished
     river: newRiver(),
     // the River's own things (js/game/river.js): otters, rod parts, the map, the hut, the dam
+    mining: newMining(),
+    // the mine under the Mountains (js/game/mine.js): Mining XP, the lamp, the finds taken
     clock: { lastSeen: now },
     away: null,
     // { ms, fights, wins, xp, pxp, coins } (pxp: the player's own XP): what the Farm did while away, waiting to be shown
@@ -6551,8 +7401,8 @@ var MIGRATIONS = {
   // with no weight: 0 g); a treasure found puts a fire round the player for an hour (none yet)
   18: (s) => {
     const t = s.fishing?.today;
-    const today = t && typeof t === "object" ? { d: t.d, g: 0, bestFish: t.bestFish || null, fish: t.fish || 0, xp: t.xp || 0 } : null;
-    return { ...s, v: 19, aura: 0, fishing: s.fishing ? { ...s.fishing, today } : s.fishing };
+    const today2 = t && typeof t === "object" ? { d: t.d, g: 0, bestFish: t.bestFish || null, fish: t.fish || 0, xp: t.xp || 0 } : null;
+    return { ...s, v: 19, aura: 0, fishing: s.fishing ? { ...s.fishing, today: today2 } : s.fishing };
   },
   // 19 -> 20: travelling merchants. A save from before traded with none.
   19: (s) => ({ ...s, v: 20, merchant: null, counters: { ...s.counters, merchant: 0 } }),
@@ -6737,6 +7587,10 @@ function validate(save) {
     bought: Object.fromEntries(Object.entries(isObj2(nt.bought) ? nt.bought : {}).filter(([id, n]) => T.night.market.pool.some((o) => o.id === id) && count(n))),
     ...Object.fromEntries(Object.entries(life).filter(([, list]) => list.length))
   } : null;
+  if (isObj2(save.items) && count(save.items.boots)) {
+    const owed = isObj2(save.owed) ? save.owed : {};
+    save.owed = { ...owed, swift_boots: (count(owed.swift_boots) ? owed.swift_boots : 0) + Math.min(save.items.boots, 100) };
+  }
   save.items = Object.fromEntries(Object.entries(isObj2(save.items) ? save.items : {}).filter(([id, n]) => T.items[id] && count(n)));
   save.boosts = Object.fromEntries(Object.entries(isObj2(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj2(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
   save.closet = [...new Set(Array.isArray(save.closet) ? save.closet : [])].filter((id) => typeof id === "string" && kindOf(id) !== null && !Object.hasOwn(HAT_NEEDS, id));
@@ -6900,6 +7754,7 @@ function validate(save) {
     save.fishing.use = save.fishing.bait[f.use] ? f.use : null;
   }
   save.river = cleanRiver(save.river);
+  save.mining = cleanMining(save.mining);
   {
     const o = isObj2(save.owed) ? save.owed : {};
     save.owed = Object.fromEntries(Object.entries(o).filter(([id, n]) => CARDS[id] && Number.isInteger(n) && n > 0 && n <= 1e4));
@@ -7317,9 +8172,9 @@ function countDown(u, ev) {
 }
 
 // js/game/battle.js
-function createBattle({ seed, sides, first = 0 }) {
+function createBattle({ seed, sides: sides2, first = 0 }) {
   const units = [];
-  sides.forEach((specs, side) => {
+  sides2.forEach((specs, side) => {
     for (let slot = 0; slot < 3; slot++) {
       const spec = specs[slot];
       units.push(spec ? {
@@ -7470,8 +8325,8 @@ function applyAction(state, action) {
   nextTurn(s, ev);
   return { state: s, events: ev };
 }
-function replay({ seed, sides, first = 0, actions = [], enemy }) {
-  let { state, events } = createBattle({ seed, sides, first });
+function replay({ seed, sides: sides2, first = 0, actions = [], enemy }) {
+  let { state, events } = createBattle({ seed, sides: sides2, first });
   const all = [...events];
   let used = 0;
   while (state.winner == null) {
@@ -7486,8 +8341,8 @@ function replay({ seed, sides, first = 0, actions = [], enemy }) {
   }
   return { state, events: all, used };
 }
-function playOut({ seed, sides, first = 0, policies }) {
-  let { state, events } = createBattle({ seed, sides, first });
+function playOut({ seed, sides: sides2, first = 0, policies }) {
+  let { state, events } = createBattle({ seed, sides: sides2, first });
   const all = [...events];
   while (state.winner == null) {
     const r = applyAction(state, policies[state.units[state.active].side](state));
@@ -7641,7 +8496,7 @@ function expeditionLoot({ seed, no, tier, elements, luck: luck3 = [], serials, g
 var lootCounts = (ctx) => expeditionLoot({ ...ctx, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
 // js/game/stock.js
-var DAY5 = 864e5;
+var DAY6 = 864e5;
 var GRACE_MS = 10 * 6e4;
 var SOLD = [
   ...Object.keys(HAT_NAMES),
@@ -7655,8 +8510,8 @@ var SOLD = [
 var NOW_AND_THEN = /* @__PURE__ */ new Set([...Object.values(SEASONAL).flat(), ...WEEKLY]);
 var ALWAYS = SOLD.filter((id) => !NOW_AND_THEN.has(id));
 var seasonOf = (now) => ["winter", "spring", "summer", "autumn"][Math.floor((new Date(now).getUTCMonth() + 1) % 12 / 3)];
-var weekOf2 = (now) => Math.floor((Math.floor(now / DAY5) + 3) / 7);
-var dayOf = (now) => Math.floor(now / DAY5);
+var weekOf2 = (now) => Math.floor((Math.floor(now / DAY6) + 3) / 7);
+var dayOf = (now) => Math.floor(now / DAY6);
 var shuffled = (ids, ...seed) => [...ids].sort((a, b) => hashSeed(...seed, a) - hashSeed(...seed, b) || (a < b ? -1 : 1));
 function weeklyAt(now) {
   const week = weekOf2(now);
@@ -7683,8 +8538,8 @@ var priceAt = (save, id, now) => {
   return saleAt(save, now).includes(id) ? Math.round(price * (1 - T.clothes.sale.off) / 10) * 10 : price;
 };
 function chargeAt(save, id, now) {
-  const at = [now, now - GRACE_MS].filter((t) => stockAt(t).has(id));
-  return at.length ? Math.min(...at.map((t) => priceAt(save, id, t))) : null;
+  const at2 = [now, now - GRACE_MS].filter((t) => stockAt(t).has(id));
+  return at2.length ? Math.min(...at2.map((t) => priceAt(save, id, t))) : null;
 }
 
 // js/game/rewards.js
@@ -7774,8 +8629,8 @@ function luckPts(save, where = "pack") {
   return where === "casino" ? Math.min(L().casino.most, pts) : pts;
 }
 function luckPrize(lv) {
-  const P2 = L().prize;
-  return { packs: { [P2.pack]: 1, ...lv % P2.every === 0 ? { [P2.big]: 1 } : {} } };
+  const P3 = L().prize;
+  return { packs: { [P3.pack]: 1, ...lv % P3.every === 0 ? { [P3.big]: 1 } : {} } };
 }
 var casinoLuckXp = (bet) => Math.min(L().casino.dayMost, Math.floor(Math.max(0, bet || 0) / L().casino.chipsPerXp));
 var betOn = (save, dateKey) => save?.casino?.today?.d === dateKey ? save.casino.today.bet || 0 : 0;
@@ -7888,15 +8743,15 @@ function pickTier(rng, tiers) {
   return names[rng.weighted(names.map((r) => tiers[r]))];
 }
 function wildAt(spot, gen) {
-  const at = SPOTS2[spot];
-  if (!at || !Number.isInteger(gen) || gen < 0) return null;
-  const ring = T.forest.rings[at.ring];
+  const at2 = SPOTS2[spot];
+  if (!at2 || !Number.isInteger(gen) || gen < 0) return null;
+  const ring = T.forest.rings[at2.ring];
   const rng = makeRng(hashSeed("forest", spot, gen));
   const tier = pickTier(rng, ring.tiers);
   const id = rng.pick(byTier[tier]);
   const [lo, hi] = ring.levels;
   const level = lo + Math.floor(rng.next() * (hi - lo + 1));
-  return { spot, gen, ring: at.ring, id, level, unit: wildUnit(id, levelMult(level)) };
+  return { spot, gen, ring: at2.ring, id, level, unit: wildUnit(id, levelMult(level)) };
 }
 var nightPool = (tier) => (T.night.life?.forest.pool[tier] || []).filter((id) => byTier[tier]?.includes(id));
 function grassWild(seed, no, ring, night2 = false) {
@@ -7927,8 +8782,8 @@ var fallingPct = (rule, over) => Math.max(rule.min, rule.pct - rule.perLevel * M
 var materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === "material" && !CARDS[id].wild && CARDS[id].element === element);
 var MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && !CARDS[id].wild);
 var nightPack = () => {
-  const k = T.night.life.forest.packPct / 100, P2 = T.forest.pack;
-  return { pct: P2.pct * k, perLevel: P2.perLevel * k, min: P2.min * k };
+  const k = T.night.life.forest.packPct / 100, P3 = T.forest.pack;
+  return { pct: P3.pct * k, perLevel: P3.perLevel * k, min: P3.min * k };
 };
 var dayPackOf = (level) => T.forest.packs.find((p) => level < p.below).pack;
 function nightPackOdds(day, level) {
@@ -7950,10 +8805,10 @@ function nightPackFor(save, day, no) {
 }
 function forestFight({ save, wild: wild2, unit, no, serials, given: given2 = null, now }) {
   const seed = hashSeed(save.seed, "forest", no);
-  const sides = [[unit], [wild2.unit]];
-  const { state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
+  const sides2 = [[unit], [wild2.unit]];
+  const { state } = playOut({ seed, sides: sides2, policies: [autoAction, autoAction] });
   const won = state.winner === 0;
-  const out = { seed, sides, won, coins: 0, pack: null, charm: false, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild2.level) };
+  const out = { seed, sides: sides2, won, coins: 0, pack: null, charm: false, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild2.level) };
   if (!won) return out;
   const F3 = T.forest;
   const rng = makeRng(hashSeed(save.seed, "forest-loot", no));
@@ -8017,9 +8872,9 @@ function bossState(boss, joins, now) {
 }
 function bossFight(boss, attempt, units) {
   const seed = hashSeed("forest-boss", boss.id, attempt);
-  const sides = [units.slice(0, T.forest.boss.party), [bossUnit(boss)]];
-  const r = playOut({ seed, sides, policies: [autoAction, autoAction] });
-  return { seed, sides, won: r.state.winner === 0, events: r.events };
+  const sides2 = [units.slice(0, T.forest.boss.party), [bossUnit(boss)]];
+  const r = playOut({ seed, sides: sides2, policies: [autoAction, autoAction] });
+  return { seed, sides: sides2, won: r.state.winner === 0, events: r.events };
 }
 function bossLoot({ save, boss, attempt, serials, given: given2 = null, now }) {
   const B2 = T.forest.boss;
@@ -8041,7 +8896,7 @@ var MERCHANT_SPOTS = {
 };
 
 // js/game/merchant.js
-var M = () => T.merchants;
+var M2 = () => T.merchants;
 var MERCHANT_KINDS = Object.keys(T.merchants.kinds);
 var MATS_OF = Object.fromEntries(["junk", "uncommon", "rare", "epic"].map((tier) => [
   tier,
@@ -8049,7 +8904,7 @@ var MATS_OF = Object.fromEntries(["junk", "uncommon", "rare", "epic"].map((tier)
 ]));
 var tens = (n) => Math.max(10, Math.round(n / 10) * 10);
 function packCoins(id) {
-  const c = M().peddler;
+  const c = M2().peddler;
   const p = T.packs[id];
   if (!p) return null;
   if (p.price != null) return tens(p.price * c.pct / 100);
@@ -8059,7 +8914,7 @@ function packCoins(id) {
 var POOLS2 = {};
 function poolOf3(kind) {
   if (POOLS2[kind]) return POOLS2[kind];
-  const m = M();
+  const m = M2();
   const out = [];
   const add = (id, give, get, limit, weight = 1) => out.push({ id, give, get, limit, weight });
   const rare = (c) => {
@@ -8119,7 +8974,7 @@ function weighted(rng, weights) {
 }
 function visitOf(no) {
   if (!Number.isInteger(no) || no < 0) return null;
-  const m = M();
+  const m = M2();
   const rng = makeRng(hashSeed("merchant", no));
   if (rng.next() >= m.chance) return null;
   const kind = weighted(rng, Object.fromEntries(MERCHANT_KINDS.map((k) => [k, m.kinds[k].weight])));
@@ -8134,14 +8989,14 @@ function offersOf(visit, seed) {
   const rng = makeRng(hashSeed("merchant-offers", visit.id, seed >>> 0));
   const left = pool.map((_, i) => i);
   const picked = [];
-  while (picked.length < M().kinds[visit.kind].offers && left.length) {
-    const at = rng.weighted(left.map((i) => pool[i].weight));
-    picked.push(left.splice(at, 1)[0]);
+  while (picked.length < M2().kinds[visit.kind].offers && left.length) {
+    const at2 = rng.weighted(left.map((i) => pool[i].weight));
+    picked.push(left.splice(at2, 1)[0]);
   }
   return picked.sort((a, b) => a - b).map((i) => pool[i]);
 }
 function merchantAt(now, grace = 0) {
-  const no = Math.floor(now / M().everyMs);
+  const no = Math.floor(now / M2().everyMs);
   for (const n of [no, no - 1]) {
     const v = visitOf(n);
     if (v && v.start <= now && now < v.end + grace) return v;
@@ -8236,10 +9091,10 @@ var payOf = (bet, times) => Math.floor(bet * times + 1e-9);
 function reelOf(x) {
   const w = C().slots.weight;
   const total = Object.values(w).reduce((a, b) => a + b, 0);
-  let at = x * total;
+  let at2 = x * total;
   for (const [sym, n] of Object.entries(w)) {
-    if (at < n) return sym;
-    at -= n;
+    if (at2 < n) return sym;
+    at2 -= n;
   }
   return SYMBOLS()[SYMBOLS().length - 1];
 }
@@ -8351,20 +9206,20 @@ function casinoStats(save, dateKey) {
 }
 
 // js/game/trade.js
-var M2 = () => T.trade;
+var M3 = () => T.trade;
 var isBazaar = (id) => isStack(id);
-var priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M2().top;
-var askOk = (price) => priceOk(price) && price >= (M2().least ?? 1);
-var qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M2().bazaar.most;
-var feeK = () => Math.round(M2().fee * 1e4);
+var priceOk = (price) => Number.isSafeInteger(price) && price >= 1 && price <= M3().top;
+var askOk = (price) => priceOk(price) && price >= (M3().least ?? 1);
+var qtyOk = (n) => Number.isSafeInteger(n) && n >= 1 && n <= M3().bazaar.most;
+var feeK = () => Math.round(M3().fee * 1e4);
 var feeOf = (price) => {
   const k = feeK();
   return k > 0 && price > 1 ? Math.max(1, Math.floor(price * k / 1e4)) : 0;
 };
 var afterFee = (price) => price - feeOf(price);
 var FOREVER_MS = 100 * 365 * 864e5;
-var hoursOk = (h) => M2().auction.hours.includes(h);
-var upFor = (auction, hours) => auction ? hours * 36e5 : M2().days ? M2().days * 864e5 : FOREVER_MS;
+var hoursOk = (h) => M3().auction.hours.includes(h);
+var upFor = (auction, hours) => auction ? hours * 36e5 : M3().days ? M3().days * 864e5 : FOREVER_MS;
 function cantSell(save, uid, teams) {
   const card = save.cards[uid];
   if (!card || !CARDS[card.id]) return "You do not have that card.";
@@ -8377,7 +9232,7 @@ function cantList(save, uid, teams) {
   const why = cantSell(save, uid, teams);
   if (why) return why;
   if (isBazaar(save.cards[uid].id)) return `${CARDS[save.cards[uid].id].name} is traded at the Bazaar.`;
-  if (M2().most && (save.trade?.open || []).length >= M2().most) return `You can have ${M2().most} cards up at once.`;
+  if (M3().most && (save.trade?.open || []).length >= M3().most) return `You can have ${M3().most} cards up at once.`;
   return null;
 }
 function listingOf(card, price) {
@@ -8425,50 +9280,6 @@ function swapShelf(save, teams) {
   return { cards: cards2, stacks };
 }
 var friendHandle = (user) => `${hashSeed("swap", user).toString(36)}${hashSeed(user, "post").toString(36)}`;
-
-// js/game/night.js
-var HOUR = 60 * 60 * 1e3;
-var DAY6 = 24 * HOUR;
-var fmt = null;
-function wall(now) {
-  if (!fmt || fmt.resolvedOptions().timeZone !== T.night.zone) {
-    fmt = new Intl.DateTimeFormat("en-US", { timeZone: T.night.zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  }
-  const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
-  return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (now % 1e3 + 1e3) % 1e3;
-}
-var hourOf = (now) => (wall(now) % DAY6 + DAY6) % DAY6 / HOUR;
-function isNight(now) {
-  const h = hourOf(now);
-  const { from, to } = T.night;
-  return from > to ? h >= from || h < to : h >= from && h < to;
-}
-var nightLife = (now) => Number.isFinite(now) && featureOn("nightlife") && isNight(now);
-function nightKey(now) {
-  if (!isNight(now)) return null;
-  const w = wall(now);
-  return new Date(hourOf(now) >= T.night.from ? w : w - DAY6).toISOString().slice(0, 10);
-}
-function marketOffers(key) {
-  if (!key) return [];
-  const { count, countWeights, pool } = T.night.market;
-  const rng = makeRng(hashSeed("night-market", key));
-  const n = count[rng.weighted(countWeights)];
-  const left = pool.slice();
-  const out = [];
-  while (out.length < n && left.length) out.push(left.splice(rng.weighted(left.map((o) => o.weight)), 1)[0]);
-  return out.map((o) => {
-    if (!o.pick) return o;
-    const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run).sort();
-    return { ...o, card: ids[makeRng(hashSeed("night-market", key, o.id)).int(ids.length)] };
-  });
-}
-var marketOffer = (now, id) => marketOffers(nightKey(now)).find((o) => o.id === id) || null;
-function marketLeft(save, now, offer) {
-  const key = nightKey(now);
-  const bought = key && save.night?.key === key ? save.night.bought[offer.id] || 0 : 0;
-  return Math.max(0, offer.limit - bought);
-}
 
 // js/data/night-spots.js
 var MOONLEAF_SPOTS = {
@@ -8538,7 +9349,9 @@ var starCaught = (save, now, turn) => (recOf(save, nightKey(now))?.stars || []).
 var XP_KINDS = {
   player: { need: (s) => playerXpForNext(playerLevel(s)) },
   fishing: { need: (s) => s.fishing ? masteryInfo(s.fishing.xp).need : 0 },
-  luck: { need: (s) => luckOff() ? 0 : luckXpForNext(luckLevel(s)) }
+  luck: { need: (s) => luckOff() ? 0 : luckXpForNext(luckLevel(s)) },
+  // (the Mountains' Mining XP, once they are open to the player)
+  mining: { need: (s) => s.mining && featureOn("mountains") && isOpen(s, "mountains") ? miningInfo(s.mining.xp).need : 0 }
 };
 function starXp(save, rng) {
   const X = L2().stars.xp;
@@ -8547,6 +9360,210 @@ function starXp(save, rng) {
   const kind = kinds[rng.weighted(kinds.map((k) => X[k].weight))];
   const [lo, hi] = X[kind].share;
   return { kind, xp: Math.max(X[kind].least, Math.round(XP_KINDS[kind].need(save) * (lo + rng.next() * (hi - lo)) / 100)) };
+}
+
+// js/game/boots.js
+var BOOTS2 = "swift_boots";
+var bootsIn = (kind) => T.boots?.mine?.[kind] || 0;
+function rollBoots(seed, day, cell, kind, floor = 1) {
+  const pct = bootsIn(kind);
+  if (!(pct > 0)) return null;
+  const rng = makeRng(floor > 1 ? hashSeed(seed, "mine-relic", day, cell, floor) : hashSeed(seed, "mine-relic", day, cell));
+  return rng.next() * 100 < pct ? BOOTS2 : null;
+}
+
+// js/game/minetreasure.js
+var MINE_TREASURES = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "mine");
+var diceOf = (what, seed, day, cell, floor = 1) => makeRng(floor > 1 ? hashSeed(seed, what, day, cell, floor) : hashSeed(seed, what, day, cell));
+function rollTreasure(seed, day, cell, floor = 1) {
+  if (!MINE_TREASURES.length) return null;
+  const rng = diceOf("mine-treasure", seed, day, cell, floor);
+  return rng.next() * T.mining.treasureIn < 1 ? rng.pick(MINE_TREASURES) : null;
+}
+var fortuneOn = (seed, day, cell, floor, pct) => pct > 0 && diceOf("mine-fortune", seed, day, cell, floor).next() * 100 < pct;
+function withFortune(r, seed, day, cell, floor, pct) {
+  return r.cards.length && fortuneOn(seed, day, cell, floor, pct) ? { ...r, cards: [...r.cards, ...r.cards] } : r;
+}
+function fossilXp(xp, pct, seed, ...key) {
+  if (!(pct > 0) || !(xp > 0)) return xp;
+  const more = xp * pct / 100, whole5 = Math.floor(more);
+  return xp + whole5 + (makeRng(hashSeed(seed, "mine-xp", ...key)).next() < more - whole5 ? 1 : 0);
+}
+var rockXp = (xp, pct, seed, day, cell, floor = 1) => fossilXp(xp, pct, seed, day, cell, ...floor > 1 ? [floor] : []);
+function claimTreasures(save, op) {
+  const out = [], seen = /* @__PURE__ */ new Set();
+  for (const c of Array.isArray(op.claims) ? op.claims : []) {
+    const [day, cell, n, broke, at2 = 1] = Array.isArray(c) ? c : [];
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n) || !isFloor(at2)) continue;
+    if (!isRock(mineLayout(day, at2).kinds[cell])) continue;
+    const key = gotKey(day, at2), at22 = `${key}#${cell}`;
+    if (seen.has(at22) || save.mining?.got?.[key]?.includes(cell)) continue;
+    seen.add(at22);
+    if (!broke) continue;
+    const id = rollTreasure(save.seed, day, cell, at2);
+    if (id) out.push({ id, day, cell, floor: at2 });
+    const boots2 = rollBoots(save.seed, day, cell, mineLayout(day, at2).kinds[cell], at2);
+    if (boots2) out.push({ id: boots2, day, cell, floor: at2 });
+  }
+  return out;
+}
+
+// js/game/minework.js
+var M4 = () => T.mining;
+function smeltPrice(id, n = 1) {
+  const r = Object.hasOwn(M4().smelt, id) ? M4().smelt[id] : null;
+  return r ? { coins: 0, needs: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v * n])) } : null;
+}
+var KIT_KINDS = ["support", "lantern", "rail", "dynamite"];
+var KIT_NAMES = { support: "Support", lantern: "Lantern", rail: "Rails", dynamite: "Dynamite" };
+function kitPrice(kind, n = 1) {
+  const k = KIT_KINDS.includes(kind) ? M4().kit[kind] : null;
+  return k ? { coins: 0, needs: Object.fromEntries(Object.entries(k.needs).map(([id, v]) => [id, v * n])) } : null;
+}
+var THING_CODE = { support: "s", lantern: "l", rail: "r" };
+var CODE_THING = { s: "support", l: "lantern", r: "rail" };
+var near = (i, j, r, g) => {
+  const [x, y] = cellXY(i, g), [u, v] = cellXY(j, g);
+  return (x - u) ** 2 + (y - v) ** 2 <= r * r;
+};
+function hitTimes(things, cell, g = geoOf(1)) {
+  const k = M4().kit.support;
+  for (const [j, what] of things || []) if (what === "support" && near(cell, j, k.r, g)) return k.times;
+  return 1;
+}
+var canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell, lay.g)[1] < lay.g.rows - 1 && cell !== lay.gate && cell !== lay.g.rope && !things.has(cell);
+function blastCells(lay, hits, cell) {
+  const r = M4().kit.dynamite.r;
+  const { g } = lay;
+  const [x, y] = cellXY(cell, g);
+  const out = [];
+  for (let dy = -Math.floor(r); dy <= Math.floor(r); dy++) {
+    for (let dx = -Math.floor(r); dx <= Math.floor(r); dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (dx * dx + dy * dy > r * r || nx < 1 || ny < 1 || nx >= g.cols - 1 || ny >= g.rows - 1) continue;
+      const i = ny * g.cols + nx;
+      if (isRock(lay.kinds[i]) && !broken(lay, hits, i)) out.push(i);
+    }
+  }
+  return out;
+}
+var O = () => M4().orders;
+var worthOf2 = (id) => CARDS[id] ? coinsOf({ id, n: 0, q: {}, xp: 0 }) : 0;
+function orderAt(id, level) {
+  const o = O().list.find((x) => x.id === id);
+  if (!o) return null;
+  const needs2 = Object.fromEntries(Object.entries(o.needs).map(([k, n]) => [k, Math.max(1, Math.round(n * (1 + level * O().grow)))]));
+  const worth = Object.entries(needs2).reduce((a, [k, n]) => a + worthOf2(k) * n, 0);
+  return { id, name: o.name, needs: needs2, coins: Math.round(worth * O().coinsPct / 100 / 5) * 5, xp: Math.round(worth * O().xpPct / 100) };
+}
+var ordersFor = (level) => O().list.filter((o) => o.from <= level).map((o) => o.id);
+function drawOrder(seed, day, slot, roll, level, not) {
+  const ids = ordersFor(level).filter((id) => !not.includes(id));
+  const pool = ids.length ? ids : ordersFor(level);
+  return pool[makeRng(hashSeed(seed, "order", day, slot, roll)).int(pool.length)];
+}
+function orderPack(seed, day, slot, roll, level) {
+  if (level < O().packFrom) return null;
+  const r = makeRng(hashSeed(seed, "order-pack", day, slot, roll)).next() * 100;
+  let at2 = 0;
+  for (const [pack, pct] of Object.entries(O().pack)) {
+    at2 += pct;
+    if (r < at2) return pack;
+  }
+  return null;
+}
+function boardOf(save, day) {
+  const b = save.mining?.orders;
+  if (b && b.day === day) return b;
+  const level = miningInfo(save.mining?.xp).level;
+  const ids = [];
+  for (let k = 0; k < O().count; k++) ids.push(drawOrder(save.seed, day, k, 0, level, ids));
+  return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0 };
+}
+function boardOrders(save, day) {
+  const b = boardOf(save, day), fossil = treasurePct(save, "mineXpPct");
+  return b.ids.map((id, slot) => {
+    const o = orderAt(id, b.level);
+    return { slot, ...o, ...o ? { xp: fossilXp(o.xp, fossil, save.seed, "order", day, slot, b.rolls[slot]) } : {}, pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
+  });
+}
+var rerollCost = (save, day) => boardOf(save, day).rerolls ? O().reroll : 0;
+function rerolled(save, day, slot) {
+  const b = boardOf(save, day);
+  const rolls = b.rolls.map((r, k) => k === slot ? r + 1 : r);
+  const ids = b.ids.map((id, k) => k === slot ? drawOrder(save.seed, day, slot, rolls[slot], b.level, b.ids) : id);
+  return { ...b, ids, rolls, done: [...b.done], rerolls: b.rerolls + 1 };
+}
+var scrapPrice = (id) => CARDS[id]?.kind === "material" && CARDS[id].source !== "jeweler" && CARDS[id].rarity !== "event" && id !== T.upgrade.charm ? Math.floor(coinsOf({ id, n: 0, q: {}, xp: 0 }) * M4().scrapPct / 100) : 0;
+
+// js/game/pickaxes.js
+var P2 = () => T.pickaxes.tiers;
+var PICK_IDS = Object.keys(T.pickaxes.tiers);
+function pickOf(save) {
+  const id = typeof save?.mining?.pick === "string" && Object.hasOwn(P2(), save.mining.pick) ? save.mining.pick : PICK_IDS[0];
+  return { id, ...P2()[id] };
+}
+var pickUnits = (id) => Math.round(P2()[id].power * UNIT);
+var pickHard = (id) => P2()[id]?.hardness ?? 0;
+var swingHits = (save, things, cell, lay) => {
+  const id = pickOf(save).id;
+  return hardCut(pickUnits(id), pickHard(id), hardAt(lay, cell)) * hitTimes(things, cell, lay.g);
+};
+var pickBefore = (id) => PICK_IDS.indexOf(id) > 0 ? PICK_IDS[PICK_IDS.indexOf(id) - 1] : null;
+function pickPrice(id) {
+  if (typeof id !== "string" || !Object.hasOwn(P2(), id) || !pickBefore(id)) return null;
+  return { coins: P2()[id].coins || 0, needs: { ...P2()[id].needs || {} } };
+}
+var pickHeld = (save, id) => PICK_IDS.indexOf(id) >= 0 && PICK_IDS.indexOf(id) <= PICK_IDS.indexOf(pickOf(save).id);
+var pickLevelOk = (save, id) => miningInfo(save?.mining?.xp).level >= (P2()[id]?.level ?? Infinity);
+function pickWhy(save, id) {
+  const price = pickPrice(id);
+  if (!price) return "The tool shed makes no such pickaxe.";
+  const p = P2()[id];
+  if (pickHeld(save, id)) return `You have the ${p.name} or a better one.`;
+  const before2 = pickBefore(id);
+  if (pickOf(save).id !== before2) return `It is made from the ${P2()[before2].name}.`;
+  if (!pickLevelOk(save, id)) return `${p.name}: Mining level ${p.level} first.`;
+  const short = Object.entries(price.needs).filter(([k, n]) => heldOf(save, k) < n);
+  if (short.length) return `It takes ${short.map(([k, n]) => `${n - heldOf(save, k)} more ${CARDS[k].name}`).join(" and ")}.`;
+  if ((save.coins || 0) < price.coins) return `You need ${price.coins - (save.coins || 0)} more coins.`;
+  return "";
+}
+
+// js/game/minelog.js
+var MINE_FINDS = (() => {
+  const out = /* @__PURE__ */ new Set();
+  for (const list of [...Object.values(T.mining.loot), T.mining.veins.loot]) {
+    for (const [id] of list) {
+      if (id === "coins" || id.startsWith("pack:")) continue;
+      for (const one of id === "gem" ? T.forage.gems : [id]) out.add(one);
+    }
+  }
+  return [...out, BOOTS2, ...MINE_TREASURES];
+})();
+function logFinds(s, ids) {
+  const log = s.mining.log || (s.mining.log = {});
+  for (const id of ids) log[id] = (log[id] || 0) + 1;
+}
+function today(s, dateKey) {
+  if (s.mining.today?.d !== dateKey) s.mining.today = { d: dateKey, cells: 0, xp: 0 };
+  return s.mining.today;
+}
+function countBlock(s, dateKey) {
+  s.mining.cells++;
+  today(s, dateKey).cells++;
+}
+function gainMiningXp(s, xp, dateKey) {
+  if (!(xp > 0)) return;
+  s.mining.xp += xp;
+  today(s, dateKey).xp += xp;
+}
+function mineStats(save, dateKey) {
+  const m = save?.mining, t = m?.today;
+  return {
+    day: t && t.d === dateKey && (t.cells > 0 || t.xp > 0) ? { cells: t.cells, xp: t.xp } : null,
+    ever: m && (m.cells > 0 || m.xp > 0) ? { cells: m.cells, xp: m.xp } : null
+  };
 }
 
 // js/game/giant.js
@@ -8576,8 +9593,8 @@ function giantUnit(left) {
   };
 }
 function giantFight({ seed, squad, left }) {
-  const sides = [squad, [giantUnit(left)]];
-  let { state, events } = createBattle({ seed, sides });
+  const sides2 = [squad, [giantUnit(left)]];
+  let { state, events } = createBattle({ seed, sides: sides2 });
   const all = [...events];
   while (state.winner == null && state.round <= G().rounds) {
     const r = applyAction(state, autoAction(state));
@@ -8586,7 +9603,7 @@ function giantFight({ seed, squad, left }) {
   }
   const g = state.units[3];
   const hpLeft = Math.max(0, g.hp);
-  return { seed, sides, events: all, dealt: Math.max(0, g.maxHp - hpLeft), fell: hpLeft <= 0 };
+  return { seed, sides: sides2, events: all, dealt: Math.max(0, g.maxHp - hpLeft), fell: hpLeft <= 0 };
 }
 function giantOf(save) {
   const g = save?.giant || {};
@@ -8644,7 +9661,7 @@ function catapultState(rows, user = null) {
   });
   const built = list.length > 0 && list.every((r) => r.got >= r.need);
   const pct = built ? 100 : all ? Math.min(99, Math.floor(have * 100 / all)) : 0;
-  const stage = built ? 3 : G().catapult.stages.filter((at) => pct >= at).length;
+  const stage = built ? 3 : G().catapult.stages.filter((at2) => pct >= at2).length;
   const builders = [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 5);
   return { rows: list, built, stage, pct, builders };
 }
@@ -8681,7 +9698,8 @@ var BADGES = [
   // every fish of a water, Common to Epic (its sets: save.fishing.sets, js/game/fishing.js setKey)
   { id: "fish-lake", group: "Fishing", name: "Every Lake fish", icon: "fish", plate: "#4aa8ff", has: (s) => Object.keys(T.fishing.sets).every((r) => (s.fishing?.sets || []).includes(setKey("lake", r))) },
   { id: "fish-river", group: "Fishing", name: "Every River fish", icon: "fish", plate: "#3ab89a", has: (s) => Object.keys(T.fishing.river.sets).every((r) => (s.fishing?.sets || []).includes(setKey("river", r))) },
-  { id: "treasure", group: "Treasure", name: "Holds a treasure", icon: "crown", plate: "#c9a24e", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.kind === "treasure") },
+  // (one of the Treasure rarity, here and on the profile's shelf: not the Swift Boots, a treasure card of the mine's chests)
+  { id: "treasure", group: "Treasure", name: "Holds a treasure", icon: "crown", plate: "#c9a24e", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.rarity === "treasure") },
   { id: "perfect", group: "Collection", name: "A perfect card", icon: "star", plate: "#e8ecf4", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
   { id: "golden", group: "Collection", name: "Found a golden card", icon: "star", plate: "#ffd24a", has: (s) => ever2(s, "gold") },
   { id: "rainbow", group: "Collection", name: "Found a rainbow card", icon: "star", plate: "rainbow", has: (s) => ever2(s, "rainbow") },
@@ -8732,7 +9750,7 @@ function noBattle(s) {
   if (s.battle) throw new Error("Finish the battle first.");
 }
 function addCards(s, cards2, now) {
-  if (cards2.some((card) => CARDS[card.id]?.kind === "treasure")) s.aura = now + T.profile.auraMs;
+  if (cards2.some((card) => CARDS[card.id]?.rarity === "treasure")) s.aura = now + T.profile.auraMs;
   return cards2.map((card) => {
     if (isStack(card.id)) {
       if (CARDS[card.id]?.kind === "fish") keepCaught(s);
@@ -8793,8 +9811,8 @@ var giantSeed = (save, op, week, day) => hashSeed(diceSeed(save, op), "giant", w
 function farmRun(s, span = [0, 0]) {
   const out = { n: 0, wins: 0, xp: 0, coins: 0, fights: [], player: gainPlayerXp(s, 0) };
   const share = (id) => boostShare(s, id, span[0], span[1]);
-  const sides = farmSides(s, share("fury") >= 0.5, FIGHT_DISHES.filter((id) => share(id) >= 0.5));
-  if (!sides) {
+  const sides2 = farmSides(s, share("fury") >= 0.5, FIGHT_DISHES.filter((id) => share(id) >= 0.5));
+  if (!sides2) {
     s.farm.on = false;
     s.farm.creditMs = 0;
     return out;
@@ -8805,7 +9823,7 @@ function farmRun(s, span = [0, 0]) {
   let wonMs = 0;
   while (out.n < T.farm.sample) {
     const seed = hashSeed(s.seed, "farm", s.counters.farm + out.n);
-    const r = playOut({ seed, sides, policies: [autoAction, autoAction] });
+    const r = playOut({ seed, sides: sides2, policies: [autoAction, autoAction] });
     const ms = fightMs(r.events);
     if (s.farm.creditMs - used < ms) break;
     const won = r.state.winner === 0;
@@ -8815,7 +9833,7 @@ function farmRun(s, span = [0, 0]) {
       out.wins++;
       wonMs += ms;
     }
-    out.fights.push({ seed, sides, stage, won, ms, xp: won ? each : 0, levelUps: [] });
+    out.fights.push({ seed, sides: sides2, stage, won, ms, xp: won ? each : 0, levelUps: [] });
   }
   if (out.n === T.farm.sample) {
     const more = Math.floor((s.farm.creditMs - used) * out.n / used);
@@ -8924,6 +9942,7 @@ function countsOf2(save, op, now) {
     return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k, diceSeed(save, op))).filter(Boolean).map((id) => countOf(id)) : [];
   }
   if (op.type === "openGeode") return heldOf(save, "geode") ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
+  if (op.type === "mineHit") return claimTreasures(save, op).map((t) => countOf(t.id));
   return [];
 }
 function merchantOffer(save, op, now) {
@@ -8935,7 +9954,14 @@ function shakeRoll(save, op) {
   return spot && rollShake(diceSeed(save, op), shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, "foragePct") / 100);
 }
 var starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), "star", op.star)));
-var SCENE_LOCK = { forest: "forest", lake: "lake", hollow: "forest" };
+var SCENE_LOCK = { forest: "forest", lake: "lake", mountains: "mountains", hollow: "forest" };
+var DOWN_HIDDEN = "Find the way down first: it is hidden in the top of the mine.";
+function mineFloor(s, op, ctx, digs) {
+  const floor = op.floor ?? 1;
+  if (!isFloor(floor)) throw new Error("There is no such floor in the mine.");
+  if (floor > 1 && digs && !wentDown(s.mining, op.day ?? ctx.dateKey, floor)) throw new Error(DOWN_HIDDEN);
+  return floor;
+}
 function sceneCheck(s, scene) {
   if (typeof scene !== "string") throw new Error("That is not open yet.");
   if (!featureOn(scene)) throw new Error("That is not open yet.");
@@ -8989,6 +10015,14 @@ function mintIds(s, ids, given2, key, now) {
   const cards2 = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
   s.serials = giver.counters;
   return addCards(s, cards2, now);
+}
+function mintTreasure(s, t, given2, now) {
+  const rng = makeRng(hashSeed(s.seed, "mine-treasure", t.day, t.cell, t.floor));
+  const giver = serialGiver(s.serials, given2);
+  const card = mint(t.id, rng, giver.next(countOf(t.id)), now);
+  card.by = profileOf(s).name;
+  s.serials = giver.counters;
+  return addCards(s, [card], now);
 }
 var takeUse = (s, use) => {
   for (const [id, n] of Object.entries(use)) takeStack(s, id, n);
@@ -9201,17 +10235,17 @@ function run2(s, op, ctx) {
       return { cards: addCards(s, opened.cards, ctx.now), ...opened.pack ? { pack: opened.pack } : {}, ...opened.bonus ? { bonus: opened.bonus } : {}, ...opened.up ? { up: opened.up } : {} };
     }
     case "openAdvent": {
-      const today = adventDay(ctx.dateKey);
-      if (!today) throw new Error("The advent calendar is not open today.");
+      const today2 = adventDay(ctx.dateKey);
+      if (!today2) throw new Error("The advent calendar is not open today.");
       if (!isOpen(s, "advent")) throw new Error(`The advent calendar opens at level ${unlockLevel("advent")}.`);
-      const day = op.day ?? today.day;
+      const day = op.day ?? today2.day;
       if (!Number.isInteger(day) || day < 1 || day > T.advent.days) throw new Error("The calendar has no such door.");
-      if (day > today.day) throw new Error("That door cannot be opened yet.");
-      const opened = adventOpened(s, today.year);
+      if (day > today2.day) throw new Error("That door cannot be opened yet.");
+      const opened = adventOpened(s, today2.year);
       if (opened.includes(day)) throw new Error("You have opened that door.");
-      const pack = adventPack(s.seed, adventDate(today.year, day));
-      const got = s.advent.year === today.year ? s.advent.got : {};
-      s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
+      const pack = adventPack(s.seed, adventDate(today2.year, day));
+      const got = s.advent.year === today2.year ? s.advent.got : {};
+      s.advent = { year: today2.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
       if (s.advent.days.length >= T.advent.days) keepBadge(s, "advent");
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
@@ -9295,15 +10329,15 @@ function run2(s, op, ctx) {
     // its element whatever comes of it; it works by upgradeChance (more with a Forge Charm, which is
     // used up); a try that fails costs what was paid, and the item keeps its +.
     case "upgrade": {
-      const at = op.at === "anvil" || op.at === "magic" ? op.at : "forge";
-      if (at === "anvil" && !isOpen(s, "smithy")) throw new Error(`The blacksmith opens at level ${unlockLevel("smithy")}.`);
-      if (at === "forge" && !isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
-      if (at === "magic" && !isOpen(s, "magic")) throw new Error(`The Magic shop opens at level ${unlockLevel("magic")}.`);
+      const at2 = op.at === "anvil" || op.at === "magic" ? op.at : "forge";
+      if (at2 === "anvil" && !isOpen(s, "smithy")) throw new Error(`The blacksmith opens at level ${unlockLevel("smithy")}.`);
+      if (at2 === "forge" && !isOpen(s, "forge")) throw new Error(`The Forge opens at level ${unlockLevel("forge")}.`);
+      if (at2 === "magic" && !isOpen(s, "magic")) throw new Error(`The Magic shop opens at level ${unlockLevel("magic")}.`);
       const card = s.cards[op.uid];
       if (!card) throw new Error("You do not have that card.");
       const blessing2 = CARDS[card.id].kind === "blessing";
-      if (blessing2 && at !== "magic") throw new Error("Blessings are upgraded at the Magic shop.");
-      if (!blessing2 && at === "magic") throw new Error("The Magic shop upgrades blessings only.");
+      if (blessing2 && at2 !== "magic") throw new Error("Blessings are upgraded at the Magic shop.");
+      if (!blessing2 && at2 === "magic") throw new Error("The Magic shop upgrades blessings only.");
       const cost = upgradeCost(card);
       if (!cost) throw new Error(["equipment", "blessing"].includes(CARDS[card.id].kind) ? "It is at its highest already." : "Only equipment and blessings are upgraded.");
       if (s.coins < cost.coins) throw new Error(`You need ${cost.coins - s.coins} more coins.`);
@@ -9314,14 +10348,14 @@ function run2(s, op, ctx) {
       s.coins -= cost.coins;
       takeStack(s, mat.id);
       if (charm) takeStack(s, T.upgrade.charm);
-      const chance = Math.min(100, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity) + luckPts(s, "upgrade"));
+      const chance = Math.min(100, upgradeChance(cost.to, charm, at2, CARDS[card.id].rarity) + luckPts(s, "upgrade"));
       const rng = makeRng(hashSeed(diceSeed(s, op), "upgrade", s.counters.upgrade));
       s.counters.upgrade += 1;
       const from = upgradeOf(card);
       const ok = rng.next() * 100 < chance;
-      const two = ok && at === "anvil" && cost.to < T.upgrade.max && rng.next() * 100 < T.upgrade.twoPct;
+      const two = ok && at2 === "anvil" && cost.to < T.upgrade.max && rng.next() * 100 < T.upgrade.twoPct;
       if (ok) card.u = cost.to + (two ? 1 : 0);
-      return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at, ...two ? { two: true } : {} };
+      return { ok, from, to: upgradeOf(card), chance, coins: cost.coins, material: mat.id, charm, at: at2, ...two ? { two: true } : {} };
     }
     // ---- fishing at the Lake (js/game/fishing.js). A cast hooks something (the save keeps it till the
     // reel); the reel says how many of the needle's taps hit: all of them land it. Casts come
@@ -10756,14 +11790,14 @@ function run2(s, op, ctx) {
       if (op.meal != null && !(T.pets.meals.includes(op.meal) && (s.pets.food?.[op.meal] || 0) > 0)) throw new Error("You have none of that food.");
       const meal = op.meal ?? bestMeal(s);
       if (!meal) throw new Error("You have no pet food.");
-      const x = s.pets.have[pet], today = dateKeyAt(ctx.now);
+      const x = s.pets.have[pet], today2 = dateKeyAt(ctx.now);
       s.pets.food[meal] -= 1;
       if (!s.pets.food[meal]) delete s.pets.food[meal];
       x.fedAt = ctx.now;
       x.meal = meal;
-      if (x.last !== today) {
+      if (x.last !== today2) {
         x.days += 1;
-        x.last = today;
+        x.last = today2;
       }
       return { pet, meal, food: mealsOf(s), days: x.days, grown: x.days === T.pets.growDays };
     }
@@ -10771,10 +11805,10 @@ function run2(s, op, ctx) {
     case "petPat": {
       if (!mayPat(s, ctx.now)) throw new Error(following(s) ? "It was patted today already." : "No pet is with you.");
       if (!isFed(s, following(s), ctx.now)) throw new Error("It is hungry. Feed it first.");
-      const today = dateKeyAt(ctx.now);
-      s.pets.patDay = today;
+      const today2 = dateKeyAt(ctx.now);
+      s.pets.patDay = today2;
       const meal = s.pets.have[following(s)].meal || "plain";
-      const gift = giftOf(makeRng(hashSeed(diceSeed(s, op), "pat", today)).next, meal);
+      const gift = giftOf(makeRng(hashSeed(diceSeed(s, op), "pat", today2)).next, meal);
       if (gift.pack) s.packs[gift.pack] = (s.packs[gift.pack] || 0) + 1;
       const cards2 = gift.material ? addStack(s, gift.material, 1, ctx.now) : [];
       return { pet: following(s), meal, ...gift, cards: cards2 };
@@ -10801,9 +11835,205 @@ function run2(s, op, ctx) {
       s.serials = giver.counters;
       return { kind: op.kind, tier: r.tier, cards: addCards(s, [made2], ctx.now) };
     }
+    // The mine (js/game/mine.js): the hits the server counted on the shared rock of the floor `floor` (`done`: [[cell,
+    // n]], each n what was counted), and the cells that gave way that this player hit (`claims`: [[day, cell, n, broke,
+    // floor]], from the server, of any floor). A cell's finds are taken once; only the player whose hit broke it gets
+    // them, and its Mining XP (the owner, 2026-12-25: "the last hitter gets the rewards", "all to the last hitter").
+    // `veins`: [[day, night, cell]], the glowing veins this player's hits broke at night (the server's word): with the
+    // cell's claim, its crystal more (rollVein), once as the claim is.
+    case "mineHit": {
+      sceneCheck(s, "mountains");
+      const floor = mineFloor(s, op, ctx, (Array.isArray(op.done) ? op.done : op.hits || []).length > 0 || op.blast != null);
+      const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0), 1e6, floor) : cleanHits(op.hits || [], 40, floor);
+      if (!done) throw new Error("That is not a way to dig.");
+      const used = Number.isInteger(op.swings) && op.swings >= 0 ? op.swings : done.reduce((a, [, n]) => a + n, 0);
+      const blasted = op.blast != null && Array.isArray(op.blasted) ? op.blasted.filter((h) => Array.isArray(h) && Number.isInteger(h[0]) && Number.isInteger(h[1]) && h[1] > 0) : [];
+      if (op.blast != null) {
+        if (!((s.mining.kit.dynamite || 0) > 0)) throw new Error("You have no dynamite. The tool shed makes it.");
+        s.mining.kit.dynamite--;
+        if (!s.mining.kit.dynamite) delete s.mining.kit.dynamite;
+      }
+      const was = miningInfo(s.mining.xp).level;
+      if (used) s.mining.at = atAfter(s.mining, ctx.now, used);
+      s.mining.hits += used;
+      let xp = used * T.mining.xpHit;
+      const finds = [];
+      const veins = Array.isArray(op.veins) ? op.veins.filter((v) => Array.isArray(v) && v.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(v[1])) : [];
+      const claimed = Array.isArray(op.claims) && op.claims.length > 0;
+      const fortune = claimed ? treasurePct(s, "fortunePct", ctx.now) : 0, fossil = claimed ? treasurePct(s, "mineXpPct", ctx.now) : 0;
+      const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
+      logFinds(s, dug.map((t) => t.id));
+      for (const c of Array.isArray(op.claims) ? op.claims : []) {
+        const [day, cell, n, broke, at2 = 1] = Array.isArray(c) ? c : [];
+        if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n) || !isFloor(at2)) continue;
+        const kind = mineLayout(day, at2).kinds[cell];
+        if (!isRock(kind)) continue;
+        const key = gotKey(day, at2);
+        const got = s.mining.got[key] || (s.mining.got[key] = []);
+        if (got.includes(cell)) continue;
+        got.push(cell);
+        if (!broke) continue;
+        const r = withFortune(rollFinds(s.seed, day, cell, kind, at2), s.seed, day, cell, at2, fortune);
+        s.coins += r.coins;
+        for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
+        const cards2 = mintIds(s, r.cards, null, at2 > 1 ? ["mine", day, cell, at2] : ["mine", day, cell], ctx.now);
+        countBlock(s, ctx.dateKey);
+        logFinds(s, r.cards);
+        s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
+        xp += rockXp(xpOf(kind, at2), fossil, s.seed, day, cell, at2);
+        const vein = at2 === 1 ? veins.find(([d, night2, i]) => d === day && i === cell && veinsOf(day, night2).has(cell)) : null;
+        let glow = [];
+        const packs = { ...r.packs };
+        let coins = r.coins;
+        if (vein) {
+          const v = rollVein(s.seed, day, cell);
+          glow = mintIds(s, v.cards, null, ["mine-vein", day, cell], ctx.now);
+          logFinds(s, v.cards);
+          s.coins += v.coins;
+          coins += v.coins;
+          for (const [pack, k] of Object.entries(v.packs)) {
+            s.packs[pack] = (s.packs[pack] || 0) + k;
+            packs[pack] = (packs[pack] || 0) + k;
+          }
+          s.mining.veins = (s.mining.veins || 0) + 1;
+          xp += fossilXp(T.mining.veins.xp, fossil, s.seed, "vein", day, cell);
+        }
+        const found = dug.filter((t) => t.day === day && t.cell === cell && t.floor === at2).flatMap((t) => t.cards);
+        finds.push({ day, cell, kind, ...at2 > 1 ? { floor: at2 } : {}, cards: [...cards2, ...glow], coins, packs, ...vein ? { glow } : {}, ...found.length ? { treasures: found } : {} });
+      }
+      const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);
+      for (const k of Object.keys(s.mining.got)) if (!days.includes(k.slice(0, 10))) delete s.mining.got[k];
+      if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
+      gainMiningXp(s, xp, ctx.dateKey);
+      const now = miningInfo(s.mining.xp);
+      return { used, done: [...done, ...blasted], ...op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}, xp, finds, level: now.level, levelUp: now.level > was };
+    }
+    // ---- what the mined things are for (js/game/minework.js; the menus: js/ui/screens/mountains.js)
+    // Smelted at the Mountains' smelter: ore (sand, clay) and coal into `n` ingots (glass, bricks), counts like any material.
+    case "smelt": {
+      sceneCheck(s, "mountains");
+      const n = op.n ?? 1;
+      if (typeof op.item !== "string") throw new Error("The smelter makes no such thing.");
+      if (!Number.isInteger(n) || n < 1 || n > T.mining.smeltMost) throw new Error("That is not a number to smelt.");
+      const price = smeltPrice(op.item, n);
+      if (!price) throw new Error("The smelter makes no such thing.");
+      const st = payState(s, price);
+      if (!st.ok) throw new Error(`It takes ${st.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(" and ")}.`);
+      for (const x of st.needs) takeStack(s, x.id, x.need);
+      addStack(s, op.item, n, ctx.now);
+      s.mining.smelted += n;
+      return { item: op.item, n };
+    }
+    // Supplies made at the tool shed (held as counts in the save, put down in the mine: minePut, or dynamite: mineHit).
+    case "kitMake": {
+      sceneCheck(s, "mountains");
+      const n = op.n ?? 1;
+      if (!Number.isInteger(n) || n < 1 || n > T.mining.kitMost) throw new Error("That is not a number to make.");
+      const price = kitPrice(op.kind, n);
+      if (!price) throw new Error("The tool shed makes no such thing.");
+      const st = payState(s, price);
+      if (!st.ok) throw new Error(`It takes ${st.needs.map((x) => `${x.need} ${CARDS[x.id].name}`).join(" and ")}.`);
+      for (const x of st.needs) takeStack(s, x.id, x.need);
+      const made2 = n * T.mining.kit[op.kind].makes;
+      s.mining.kit[op.kind] = (s.mining.kit[op.kind] || 0) + made2;
+      return { kind: op.kind, made: made2 };
+    }
+    // A pickaxe made at the tool shed (js/game/pickaxes.js): from the one before it (it goes into the new one), at its
+    // Mining level, of its cards and coins. The best one held is the one the mine is dug with.
+    case "pickMake": {
+      sceneCheck(s, "mountains");
+      const why = pickWhy(s, op.pick);
+      if (why) throw new Error(why);
+      const price = pickPrice(op.pick);
+      for (const [id, n] of Object.entries(price.needs)) takeStack(s, id, n);
+      s.coins -= price.coins;
+      s.mining.pick = op.pick;
+      return { pick: op.pick, coins: price.coins };
+    }
+    // Supplies put down in today's mine, on the cells the server took (`put`: server/play.js minePutDo), on its floor `floor`.
+    case "minePut": {
+      sceneCheck(s, "mountains");
+      mineFloor(s, op, ctx, true);
+      if (!Object.hasOwn(THING_CODE, op.kind)) throw new Error("That cannot be put down.");
+      const put = Array.isArray(op.put) ? op.put.filter(Number.isInteger) : [];
+      if (!put.length) throw new Error("That goes on the dug floor, where nothing is yet.");
+      if ((s.mining.kit[op.kind] || 0) < put.length) throw new Error(`You have ${s.mining.kit[op.kind] ? `only ${s.mining.kit[op.kind]}` : "no"} ${KIT_NAMES[op.kind]}. The tool shed makes them.`);
+      s.mining.kit[op.kind] -= put.length;
+      if (!s.mining.kit[op.kind]) delete s.mining.kit[op.kind];
+      s.mining.put += put.length;
+      return { kind: op.kind, put };
+    }
+    // Down the shaft to a floor below (js/game/mine.js): open from the floor's Mining level, from the floor above (reached
+    // that day), once its way down is broken (`open`: the server's word, server/play.js mineDownDo). Kept for the day
+    // (`down`): the floor's hits are taken from this player that day.
+    case "mineDown": {
+      sceneCheck(s, "mountains");
+      const floor = op.floor;
+      if (!isFloor(floor) || floor < 2) throw new Error("There is no such floor in the mine.");
+      const need3 = floorTune(floor).level;
+      if (miningInfo(s.mining.xp).level < need3) throw new Error(`The way down opens at Mining level ${need3}.`);
+      if (!wentDown(s.mining, ctx.dateKey, floor - 1)) throw new Error("Climb down to the floor above it first.");
+      if (!op.open) throw new Error(DOWN_HIDDEN);
+      s.mining.down = { ...s.mining.down, [ctx.dateKey]: Math.max(floor, s.mining.down?.[ctx.dateKey] || 0) };
+      for (const d of Object.keys(s.mining.down).sort().reverse().slice(T.mining.keepDays)) delete s.mining.down[d];
+      return { floor, day: ctx.dateKey };
+    }
+    // An order of the day's board filled: its materials given, its coins, Mining XP (and a pack, now and then) taken.
+    case "orderFill": {
+      sceneCheck(s, "mountains");
+      const b = boardOf(s, ctx.dateKey);
+      const o = boardOrders(s, ctx.dateKey)[op.slot];
+      if (!Number.isInteger(op.slot) || !o) throw new Error("There is no such order.");
+      if (op.id !== void 0 && op.id !== o.id) throw new Error("The orders have changed. Look at the board again.");
+      if (o.done) throw new Error("That order is filled already.");
+      const st = payState(s, { coins: 0, needs: o.needs });
+      if (!st.ok) throw new Error(`It takes ${st.needs.filter((x) => x.have < x.need).map((x) => `${x.need - x.have} more ${CARDS[x.id].name}`).join(" and ")}.`);
+      for (const x of st.needs) takeStack(s, x.id, x.need);
+      s.mining.orders = { ...b, done: b.done.map((d, k) => d || k === op.slot) };
+      s.coins += o.coins;
+      const was = miningInfo(s.mining.xp).level;
+      gainMiningXp(s, o.xp, ctx.dateKey);
+      if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
+      s.mining.filled++;
+      const lv = miningInfo(s.mining.xp).level;
+      return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was };
+    }
+    // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
+    case "orderReroll": {
+      sceneCheck(s, "mountains");
+      const b = boardOf(s, ctx.dateKey);
+      if (!Number.isInteger(op.slot) || op.slot < 0 || op.slot >= b.ids.length) throw new Error("There is no such order.");
+      if (op.id !== void 0 && op.id !== b.ids[op.slot]) throw new Error("The orders have changed. Look at the board again.");
+      if (b.done[op.slot]) throw new Error("That order is filled already.");
+      const cost = rerollCost(s, ctx.dateKey);
+      if (s.coins < cost) throw new Error(`You need ${cost - s.coins} more coins.`);
+      s.coins -= cost;
+      s.mining.orders = rerolled(s, ctx.dateKey, op.slot);
+      return { slot: op.slot, id: s.mining.orders.ids[op.slot], coins: cost };
+    }
+    // Materials sold to the scrap cart: a quarter of their Market worth each.
+    case "scrapSell": {
+      sceneCheck(s, "mountains");
+      if (typeof op.id !== "string") throw new Error("The cart takes only materials.");
+      const n = op.n ?? 1;
+      const each = scrapPrice(op.id);
+      if (!each) throw new Error("The cart takes only materials.");
+      if (!Number.isInteger(n) || n < 1 || n > T.mining.scrapMost) throw new Error("That is not a number to sell.");
+      if (heldOf(s, op.id) < n) throw new Error(`You have ${heldOf(s, op.id)} ${CARDS[op.id].name}.`);
+      if (jewelOf(s) === op.id) throw new Error("You are wearing that.");
+      takeStack(s, op.id, n);
+      s.coins += each * n;
+      s.mining.scrapped += each * n;
+      return { id: op.id, n, coins: each * n };
+    }
     // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
+    // (at the geode cutter in the Mountains, for coins)
     case "openGeode": {
+      sceneCheck(s, "mountains");
       if (!heldOf(s, "geode")) throw new Error("You have no Geode.");
+      const price = T.mining.geodeCut.coins;
+      if (s.coins < price) throw new Error(`The geode cutter asks ${price} coins.`);
+      s.coins -= price;
       const no = s.counters.geode || 0;
       const got = crackGeode(s.seed, no);
       s.counters.geode = no + 1;
@@ -10812,7 +12042,7 @@ function run2(s, op, ctx) {
       const giver = serialGiver(s.serials, op.serials || null);
       const made2 = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
       s.serials = giver.counters;
-      return { gem: got.gem, cards: addCards(s, [made2], ctx.now) };
+      return { gem: got.gem, coins: price, cards: addCards(s, [made2], ctx.now) };
     }
     case "pickGift": {
       const ev = eventAt(ctx.now);
@@ -10930,7 +12160,12 @@ function run2(s, op, ctx) {
       const out = { star: op.star, kind: got.kind, xp: got.xp, cards: [] };
       if (got.kind === "player") out.player = gainPlayerXp(s, got.xp);
       else if (got.kind === "luck") s.luck = { paid: 1, ...s.luck, xp: Math.max(0, Math.floor(s.luck?.xp) || 0) + got.xp };
-      else if (got.kind === "fishing") {
+      else if (got.kind === "mining") {
+        const was = miningInfo(s.mining.xp).level;
+        gainMiningXp(s, got.xp, ctx.dateKey);
+        const lv = miningInfo(s.mining.xp).level;
+        Object.assign(out, { level: lv, levelUp: lv > was ? lv : null });
+      } else if (got.kind === "fishing") {
         const ids = trackIds(s, got.xp);
         const m = gainMastery(s, got.xp);
         out.cards = mintIds(s, ids, op.serials || null, ["star-mint", op.star], ctx.now);
@@ -11032,9 +12267,9 @@ function run2(s, op, ctx) {
       if (n > s.casino.chips) throw new Error("You do not have that many chips.");
       if (n > left) throw new Error(`You can cash out ${left} more chips today.`);
       const coins = n * T.casino.chipCoins;
-      const today = casinoToday(s, ctx.dateKey);
-      today.chips -= n;
-      today.cashed += n;
+      const today2 = casinoToday(s, ctx.dateKey);
+      today2.chips -= n;
+      today2.cashed += n;
       s.coins += coins;
       return { chips: n, coins };
     }
@@ -11476,8 +12711,8 @@ function swapped(save, uids, rng) {
 function evenChance({ save, uids, build, enemies: enemies2, rng, times = 24 }) {
   let won = 0;
   for (let i = 0; i < times; i++) {
-    const sides = [build(swapped(save, uids, rng)), enemies2];
-    if (playOut({ seed: rng.int(2147483647), sides, policies: [autoAction, autoAction] }).state.winner === 0) won++;
+    const sides2 = [build(swapped(save, uids, rng)), enemies2];
+    if (playOut({ seed: rng.int(2147483647), sides: sides2, policies: [autoAction, autoAction] }).state.winner === 0) won++;
   }
   return won / times;
 }
@@ -11499,6 +12734,14 @@ var PLACE = {
   cook: "water",
   damTap: "water",
   hutGive: "water",
+  mineHit: "mine",
+  minePut: "mine",
+  mineDown: "mine",
+  smelt: "mine",
+  kitMake: "mine",
+  orderFill: "mine",
+  orderReroll: "mine",
+  scrapSell: "mine",
   buyPack: "shop",
   craft: "forge",
   upgrade: "forge",
@@ -11818,6 +13061,16 @@ var MOVES = {
   buyBait: ["bait", "n", "water"],
   setBait: ["bait"],
   shake: ["scene", "kind", "slot", "gen"],
+  mineHit: ["hits", "blast", "day", "floor"],
+  minePut: ["kind", "cells", "day", "floor"],
+  mineDown: ["floor", "day"],
+  smelt: ["item", "n"],
+  kitMake: ["kind", "n"],
+  orderFill: ["slot", "id"],
+  orderReroll: ["slot", "id"],
+  scrapSell: ["id", "n"],
+  pickMake: ["pick"],
+  // (a pickaxe made at the tool shed: js/game/pickaxes.js)
   // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
   leafPick: ["spot"],
   mothCatch: ["scene", "lamp"],
@@ -12081,6 +13334,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     }
     const statsBefore = JSON.stringify([dayStats(save, ctx.dateKey), everStats(save)]);
     const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
+    const mineBefore = JSON.stringify(mineStats(save, ctx.dateKey));
     const deepBefore = JSON.stringify(deepRow(save, now));
     const otterBefore = JSON.stringify(otterRow(save, now));
     const results = [];
@@ -12162,11 +13416,22 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           if (!await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now))) throw new Error("Someone got to it first.");
           op.taken = true;
         }
+        if ((op.type === "mineHit" || op.type === "minePut" || op.type === "mineDown") && mineTooMany(mail, "mineMoves")) throw new Error(TOO_MANY);
+        if (op.type === "mineHit") await mineDig(save, user, op, db, now, ctx);
+        if (op.type === "mineHit") {
+          const counts = mintPlan(save, op, now);
+          if (counts.length) {
+            applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+            op.serials = await mintAll(db, user, counts);
+          }
+        }
+        if (op.type === "mineDown") await mineDownDo(save, op, db, ctx);
+        if (op.type === "minePut") await minePutDo(save, user, op, db, ctx);
         if (op.type === "forestClaim") {
           const boss = await bossFor(op.boss, db, now);
-          const at = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
-          if (!at || !at.started || !at.members.some((m) => m.user === user)) throw new Error("You were not in that fight.");
-          op.party = at.members.map((m) => m.unit);
+          const at2 = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
+          if (!at2 || !at2.started || !at2.members.some((m) => m.user === user)) throw new Error("You were not in that fight.");
+          op.party = at2.members.map((m) => m.unit);
           if (Number.isFinite(boss.start)) op.start = boss.start;
         }
         let townAfter = null;
@@ -12305,6 +13570,12 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (card && CARDS[card.id]?.kind === "treasure") await quiet2(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
           }
         }
+        if (op.type === "mineHit") {
+          for (const c of (out.result?.finds || []).flatMap((f) => f.treasures || [])) {
+            const card = save.cards[c.uid];
+            if (card && CARDS[card.id]?.kind === "treasure") await quiet2(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
+          }
+        }
         if (op.type === "giantHit" && out.result?.fell) await giantSettle(save, user, db, now, made2, (s) => {
           save = s;
         });
@@ -12350,9 +13621,13 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
       if (verified && casino2.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino2) !== casinoBefore)) {
         await quiet2(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
       }
-      const deep2 = deepRow(save, now);
-      if (verified && deep2 && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep2) !== deepBefore)) {
-        await quiet2(() => db.deepSet(user, { name, ...deep2 }));
+      const mined = mineStats(save, ctx.dateKey);
+      if (verified && mined.ever && JSON.stringify(mined) !== mineBefore) {
+        await quiet2(() => db.mineBoardSet(user, { name, date: ctx.dateKey, day: mined.day, ever: mined.ever }));
+      }
+      const deep3 = deepRow(save, now);
+      if (verified && deep3 && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep3) !== deepBefore)) {
+        await quiet2(() => db.deepSet(user, { name, ...deep3 }));
       }
       if (JSON.stringify(otter) !== otterBefore) await quiet2(() => db.otterSet(user, otter));
       if (swapped2) await quiet2(() => db.swapSettle(user, now));
@@ -12402,6 +13677,7 @@ var LOOKS = /* @__PURE__ */ new Set([
   "tradeLook",
   "casinoBoardLook",
   "deepLook",
+  "mineBoardLook",
   "museumLook",
   "findLook",
   "otterLook",
@@ -12412,6 +13688,7 @@ var LOOKS = /* @__PURE__ */ new Set([
   "townLook",
   "bingoLook",
   "giantLook",
+  "mineLook",
   "pollLook",
   "pollVote",
   "pollDrop",
@@ -12423,6 +13700,7 @@ var LOOKS = /* @__PURE__ */ new Set([
 ]);
 async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) {
   if (MAIL_OPS.has(raw.type) && mailTooMany(user, raw.type, now, mail)) return { error: TOO_MANY };
+  if (raw.type === "mineLook" && mineTooMany(mail, "mineLooks")) return { error: TOO_MANY };
   mail.looks = (mail.looks || 0) + 1;
   if (mail.looks > LOOK_MOST || raw.type === "feedbackSend" && (mail.sent = (mail.sent || 0) + 1) > 1) return { error: TOO_MANY };
   switch (raw.type) {
@@ -12447,6 +13725,10 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     }
     case "casinoBoardLook": {
       const top = await quiet2(() => db.casinoTop(user, T.casino.board.top, dateKey));
+      return top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." };
+    }
+    case "mineBoardLook": {
+      const top = await quiet2(() => db.mineBoardTop(user, T.mining.board.top, dateKey));
       return top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." };
     }
     case "deepLook": {
@@ -12534,9 +13816,133 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
       return { result: await giftLook(db, now) };
     case "shakeLook":
       return { result: await shakeLook(user, db, now, raw.scene, verified) };
+    case "mineLook": {
+      const floor = raw.floor ?? 1;
+      if (!isFloor(floor)) return { error: "There is no such floor in the mine." };
+      const m = await db.mineLook(mineKey(dateKey, floor));
+      return { result: { day: dateKey, ...floor > 1 ? { floor } : {}, cells: m.hits, things: m.things } };
+    }
     default:
       return { result: await forestLook(user, db, now) };
   }
+}
+var MINE_PER_REQUEST = { mineLooks: 2, mineMoves: 4 };
+function mineTooMany(count, what) {
+  count[what] = (count[what] || 0) + 1;
+  return count[what] > MINE_PER_REQUEST[what];
+}
+var DAY_MS2 = 24 * 3600 * 1e3;
+var MINE_LATE_MS = 90 * 1e3;
+function mineDayOf(op, now, today2) {
+  const d = op.day ?? today2;
+  if (d === today2) return today2;
+  return d === dateKeyOf(now - DAY_MS2) && now - Date.parse(`${today2}T00:00:00Z`) < MINE_LATE_MS ? d : null;
+}
+var mineDays = (now) => Array.from({ length: T.mining.keepDays }, (_, k) => dateKeyOf(now - k * DAY_MS2));
+var VEIN_LATE_MS = 30 * 1e3;
+async function mineDig(save, user, op, db, now, ctx) {
+  const floor = op.floor ?? 1;
+  if (!isFloor(floor)) throw new Error("There is no such floor in the mine.");
+  const hits = cleanHits(op.hits || [], 40, floor);
+  if (!hits) throw new Error("That is not a way to dig.");
+  const blast = op.blast ?? null;
+  if (blast !== null && !Number.isInteger(blast)) throw new Error("That is not a way to dig.");
+  const day = mineDayOf(op, now, ctx.dateKey);
+  if (day !== ctx.dateKey && blast !== null) throw new Error("A new mine has opened: the dynamite is still yours.");
+  if (!day) hits.length = 0;
+  applyOp(save, { ...op, done: [], claims: [], swings: 0, blasted: blast === null ? null : [] }, ctx);
+  if (floor > 1 && (hits.length || blast !== null) && !wentDown(save.mining, day, floor)) throw new Error(DOWN_HIDDEN);
+  const lay = mineLayout(day || ctx.dateKey, floor), days = mineDays(now);
+  const look2 = hits.length || blast !== null ? await db.mineLook(mineKey(day, floor)) : { hits: [], things: [] };
+  const state = new Map(look2.hits);
+  const things = new Map(look2.things.map(([c, code]) => [c, CODE_THING[code]]));
+  let left = hitsAllowed(save.mining, now);
+  let reached = reachedFloor(lay, state);
+  const night2 = veinNight(now) || veinNight(now - VEIN_LATE_MS);
+  const glowing = day && night2 && floor === 1 ? veinsOf(day, night2) : /* @__PURE__ */ new Set();
+  const veins = [];
+  const glowed = (cell, r) => {
+    if (r.broke && glowing.has(cell)) veins.push([day, night2, cell]);
+  };
+  if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error("Dynamite goes on rock beside the floor you can reach.");
+  const done = [];
+  let swings = 0;
+  for (const [cell, n] of hits) {
+    const want = Math.min(n, left);
+    if (want < 1) break;
+    if (!canHit(lay, state, cell, reached)) continue;
+    const each = swingHits(save, things, cell, lay), hp = hpAt(lay, cell);
+    if (!each) continue;
+    const r = await hitRock(db, user, mineKey(day, floor), cell, Math.min(want * each, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
+    state.set(cell, r.hits);
+    if (r.hits >= hp) reached = reachedFloor(lay, state);
+    if (r.used) {
+      const sw = Math.ceil(r.used / each);
+      done.push([cell, r.used]);
+      left -= sw;
+      swings += sw;
+    }
+    glowed(cell, r);
+  }
+  op.done = done;
+  op.swings = swings;
+  if (blast !== null && !canHit(lay, state, blast, reached)) {
+    op.blast = null;
+    op.blasted = null;
+  } else if (blast !== null) {
+    const blasted = [];
+    for (const cell of blastCells(lay, state, blast)) {
+      const hp = hpAt(lay, cell);
+      const r = await hitRock(db, user, mineKey(day, floor), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
+      state.set(cell, r.hits);
+      if (r.used) blasted.push([cell, r.used]);
+      glowed(cell, r);
+    }
+    op.blasted = blasted;
+  }
+  op.veins = veins;
+  const keys = days.flatMap((d) => Array.from({ length: lastFloor() }, (_, k) => [d, k + 1]));
+  const got = Object.fromEntries(keys.map(([d, f]) => [mineKey(d, f), save.mining?.got?.[gotKey(d, f)] || []]));
+  op.claims = (await db.mineMine(user, keys.map(([d, f]) => mineKey(d, f)), got)).map(([key, ...rest]) => {
+    const k = keyOf(key);
+    return k ? [k.day, ...rest.slice(0, 3), k.floor] : null;
+  }).filter(Boolean);
+}
+async function hitRock(db, user, key, cell, n, hp, oldest) {
+  let r = null, used = 0;
+  for (let left = n; left > 0; ) {
+    const ask = Math.min(left, HIT_MOST);
+    r = await db.mineHit(user, key, cell, ask, hp, oldest);
+    used += r.used;
+    left -= ask;
+    if (r.used < ask || r.broke) break;
+  }
+  return { hits: r.hits, used, broke: r.broke };
+}
+async function mineDownDo(save, op, db, ctx) {
+  if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error("A new mine has opened: its way down is somewhere else today.");
+  if (!isFloor(op.floor) || op.floor < 2) throw new Error("There is no such floor in the mine.");
+  applyOp(save, { ...op, open: true }, ctx);
+  const above = mineLayout(ctx.dateKey, op.floor - 1);
+  const look2 = await db.mineLook(mineKey(ctx.dateKey, op.floor - 1));
+  if (!gateOpen(above, new Map(look2.hits))) throw new Error(DOWN_HIDDEN);
+  op.open = true;
+}
+async function minePutDo(save, user, op, db, ctx) {
+  const cells = Array.isArray(op.cells) && op.cells.length >= 1 && op.cells.length <= 40 && op.cells.every(Number.isInteger) ? [...new Set(op.cells)] : null;
+  if (!cells || !Object.hasOwn(THING_CODE, op.kind)) throw new Error("That cannot be put down.");
+  if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error("A new mine has opened: what you put down is still yours.");
+  applyOp(save, { ...op, put: cells }, ctx);
+  const floor = op.floor ?? 1;
+  const day = ctx.dateKey, lay = mineLayout(day, floor);
+  const look2 = await db.mineLook(mineKey(day, floor));
+  const state = new Map(look2.hits), things = new Map(look2.things.map(([c, code]) => [c, CODE_THING[code]]));
+  const reached = reachedFloor(lay, state);
+  const ok = cells.filter((c) => canPut(lay, state, things, c, reached));
+  if (!ok.length) throw new Error(cells.length > 1 ? "Those go on the dug floor, one a cell." : "That goes on the dug floor, where nothing is yet.");
+  const put = await db.minePut(user, mineKey(day, floor), ok, THING_CODE[op.kind], T.mining.thingsMost);
+  if (!put.length) throw new Error(things.size >= T.mining.thingsMost ? "Today's mine is full of things." : "Somebody put something there first.");
+  op.put = put;
 }
 function townLook(st) {
   return {
@@ -12717,7 +14123,6 @@ async function undoMore(db, user, placed, cancelled) {
   for (const c of cancelled) await quiet2(() => c.bazaar ? db.bazaarUncancel(c.id, user) : db.tradeUncancel(c.id, user));
 }
 var SWAPS = ["swapOffer", "swapAccept", "swapCancel", "swapDecline"];
-var DAY_MS2 = 864e5;
 var dayStartOf = (now) => Math.floor(now / DAY_MS2) * DAY_MS2;
 var nameOf = (r) => (typeof r.name === "string" && r.name ? r.name : defaultProfile(r.seed).name).slice(0, 40);
 async function swapFriends(db, user, now) {
@@ -12985,6 +14390,28 @@ function database(admin) {
     async shakeTake(key, gen, now, respawnMs) {
       return must(await admin.rpc("shake_take", { p_spot: key, p_gen: gen, p_now: new Date(now).toISOString(), p_respawn_ms: respawnMs })) === true;
     },
+    async mineHit(user, day, cell, n, hp, oldest) {
+      const r = must(await admin.rpc("mine_hit", { p_user: user, p_day: day, p_cell: cell, p_n: n, p_hp: hp, p_oldest: oldest }));
+      return { hits: Number(r.hits), used: Number(r.used), broke: r.broke === true };
+    },
+    // (one short text for the whole day, "cell:hits,...|cell:code,...": no row cap, and little to send)
+    async mineLook(day) {
+      const [hits = "", things = ""] = String(must(await admin.rpc("mine_look", { p_day: day })) || "").split("|");
+      return {
+        hits: hits.split(",").filter(Boolean).map((p) => p.split(":").map(Number)),
+        things: things.split(",").filter(Boolean).map((p) => {
+          const [c, code] = p.split(":");
+          return [Number(c), code];
+        })
+      };
+    },
+    async minePut(user, day, cells, code, most) {
+      return (must(await admin.rpc("mine_put", { p_user: user, p_day: day, p_cells: cells, p_code: code, p_most: most })) || []).map(Number);
+    },
+    async mineMine(user, days, got = {}) {
+      const rows = must(await admin.rpc("mine_mine", { p_user: user, p_days: days, p_got: got }));
+      return (rows || []).map(([day, cell, n, broke]) => [day, Number(cell), Number(n), broke === true]);
+    },
     async seen(user, now) {
       must(await admin.from("players_seen").upsert({ user_id: user, seen_at: new Date(now).toISOString() }));
     },
@@ -13096,6 +14523,22 @@ function database(admin) {
     async casinoPrizes(user, day) {
       return must(await admin.rpc("casino_prizes_due", { p_user: user, p_day: day }));
     },
+    // the mine's leaderboard (tools/supabase/schema.sql mine_board)
+    async mineBoardSet(user, e) {
+      must(await admin.from("mine_board").upsert({
+        user_id: user,
+        name: e.name,
+        day: e.date,
+        d_cells: e.day?.cells ?? null,
+        d_xp: e.day?.xp ?? null,
+        e_cells: e.ever?.cells || 0,
+        e_xp: e.ever?.xp || 0,
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      }));
+    },
+    async mineBoardTop(user, n, day) {
+      return must(await admin.rpc("mine_board_top", { p_user: user, p_n: n, p_day: day }));
+    },
     // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
     async deepSet(user, e) {
       must(await admin.from("deep_board").upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), ...e.ever?.stage ? { e_stage: e.ever.stage, e_ms: Math.round(e.ever.at) } : {}, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
@@ -13118,7 +14561,7 @@ function database(admin) {
         dealt: Number(r.dealt) || 0,
         fellAt: r.fell == null ? null : Number(r.fell),
         before: Number(r.before) || 0,
-        by: (r.by || []).map(([user, name, n, at]) => ({ user, name: String(name || ""), n: Number(n) || 0, at: at == null ? null : Number(at) })),
+        by: (r.by || []).map(([user, name, n, at2]) => ({ user, name: String(name || ""), n: Number(n) || 0, at: at2 == null ? null : Number(at2) })),
         parts: (Array.isArray(r.parts) ? r.parts : []).map(([user, name, item, n]) => [user, String(name || ""), String(item || ""), Number(n) || 0])
       };
     },
@@ -13128,8 +14571,8 @@ function database(admin) {
       return { used: r?.used || {}, rows: (r?.rows || []).map(([u, nm, item, n]) => [u, String(nm || ""), String(item || ""), Number(n) || 0]) };
     },
     // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
-    async museumFirst(user, name, find, at) {
-      const rows = must(await admin.from("museum_firsts").upsert({ find, user_id: user, name, at_ms: Math.round(at) }, { onConflict: "find", ignoreDuplicates: true }).select("find"));
+    async museumFirst(user, name, find, at2) {
+      const rows = must(await admin.from("museum_firsts").upsert({ find, user_id: user, name, at_ms: Math.round(at2) }, { onConflict: "find", ignoreDuplicates: true }).select("find"));
       if (rows.length > 0) return true;
       const had = must(await admin.from("museum_firsts").select("user_id").eq("find", find).limit(1));
       return had[0]?.user_id === user;
@@ -13312,8 +14755,8 @@ function database(admin) {
     },
     async swapList(user, now, dayStart) {
       const r = must(await admin.rpc("swap_list", { p_user: user, p_now: iso(now), p_day_start: iso(dayStart) }));
-      const at = (o) => ({ ...o, id: Number(o.id), at: Number(o.at), ends: Number(o.ends) });
-      return { in: (r?.in || []).map(at), out: (r?.out || []).map(at), today: Number(r?.today) || 0 };
+      const at2 = (o) => ({ ...o, id: Number(o.id), at: Number(o.at), ends: Number(o.ends) });
+      return { in: (r?.in || []).map(at2), out: (r?.out || []).map(at2), today: Number(r?.today) || 0 };
     },
     async swapForget(user) {
       return must(await admin.rpc("swap_forget", { p_user: user }));

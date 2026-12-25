@@ -7,7 +7,7 @@
 // the mine's grid) casillas, a make (one batch) una tanda. The order board (the place) is Pedidos: its title must fit a
 // phone (Tablón de pedidos did not). A count before a name is "{n} × {name}" (as js/lang/es/packs.js: no plural names).
 export const FILES = [
-    'js/data/mine.js', 'js/data/mine2.js', 'js/data/mountains.js', 'js/data/tuning/boots.js', 'js/data/tuning/mining.js',
+    'js/data/mine.js', 'js/data/mine-deep.js', 'js/data/mountains.js', 'js/data/tuning/boots.js', 'js/data/tuning/mining.js',
     'js/data/tuning/pickaxes.js', 'js/game/boots.js', 'js/game/mine.js', 'js/game/minework.js', 'js/game/pickaxes.js',
     'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js', 'js/game/minetreasure.js',
     'js/game/minelog.js', 'js/ui/screens/minelog.js',

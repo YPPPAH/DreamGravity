@@ -111,7 +111,7 @@ export const mining = {
     deeper: { hp: 2, hard: 1, xp: 2 },
     // Each floor below, by its number: the Mining level it is open from (`level`), laid out as the first floor is (bands,
     // caverns, pockets, finds, ores: by how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at
-    // the corners). Its picture: js/data/mine2.js (twice the first floor's room). A floor with one below it has its own
+    // the corners). Its picture: js/data/mine-deep.js (twice the first floor's room). A floor with one below it has its own
     // `gate` (the deepest has none).
     // (Floor 2: about twice the first floor's ore, of every kind, copper and tin too, more of the rarer ones; the numbers mine.)
     floors: {

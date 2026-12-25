@@ -14,7 +14,7 @@
 // - Floors: the first is under the Mountains' door (js/data/mine.js). One rock in the top part of each day's first floor
 //   is the way down (gateOf): it looks like the hard rock round it; once broken, the shaft under it is there for
 //   everybody that day, and a player of the floor's Mining level (T.mining.floors) climbs down. A floor below
-//   (js/data/mine2.js: a bigger room) is laid out the same way, from the day and its number, and dug together the same
+//   (js/data/mine-deep.js: a bigger room) is laid out the same way, from the day and its number, and dug together the same
 //   way; the player arrives in a small cavern in its middle, where a rope hangs back up and out of the mine. Its rock
 //   takes more hits, is harder and gives more XP (T.mining.deeper), and holds ores of its own. Each floor's cells are
 //   numbered on its own grid: a floor's layout carries its grid (`g`: geoOf) and every rule here reads it from there.
@@ -23,7 +23,7 @@
 //   swingHits). The rock's hits never depend on who swings: only what a swing counts does.
 import { T } from '../data/tuning.js';
 import { MINE } from '../data/mine.js';
-import { MINE2 } from '../data/mine2.js';
+import { MINE2 } from '../data/mine-deep.js';
 import { hashSeed, makeRng } from './rng.js';
 import { nightLife, nightKey } from './night.js';
 

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"43dc82cc6fa0989ed8ef899db4afa32d2d0a1036f0946e4dc3920d69e004c4d1","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"400ff6c7ddbb2df2ec8749a91419aee48961d4465644452a7cdeb9880404d9c2","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -369,7 +369,8 @@ var night = {
       xp: {
         player: { weight: 2, share: [1, 2], least: 50 },
         fishing: { weight: 2, share: [5, 10], least: 10 },
-        luck: { weight: 1, share: [5, 10], least: 5 }
+        luck: { weight: 1, share: [5, 10], least: 5 },
+        mining: { weight: 2, share: [5, 10], least: 20 }
       }
     }
   }
@@ -380,7 +381,7 @@ var event = {
   winter: {
     name: "Winter",
     currency: "Snowflakes",
-    gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
+    gifts: { slots: { outpost: 3, plaza: 4, forest: 8, lake: 4, river: 4, mountains: 3 }, respawnMs: 10 * 60 * 1e3, flakes: [3, 7] },
     boss: 60,
     coinsPer: 3,
     dealPct: 50,
@@ -421,7 +422,9 @@ var forage = {
     lake: { tree: 3, bush: 2, rock: 2 },
     river: { tree: 10, bush: 5, rock: 2 },
     outpost: { tree: 2, bush: 2 },
-    plaza: { tree: 3 }
+    plaza: { tree: 3 },
+    mountains: { tree: 2, bush: 1, rock: 2 }
+    // (a small map: a few)
   },
   odds: { junk: 45, uncommon: 5, rare: 0.4, epic: 0.08 },
   treasureIn: 1e6,
@@ -745,12 +748,12 @@ var jeweler = {
   // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
   // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
   jewels: {
-    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_nugget: 3 } },
-    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_nugget: 3 } },
-    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_nugget: 5 } },
-    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_nugget: 5 } },
-    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_nugget: 5 } },
-    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_nugget: 5 } }
+    quartz_bracelet: { coins: 3e4, needs: { cut_quartz: 2, gold_ingot: 1 } },
+    amber_amulet: { coins: 3e4, needs: { cut_amber: 2, gold_ingot: 1 } },
+    ruby_ring: { coins: 8e4, needs: { cut_ruby: 1, gold_ingot: 1 } },
+    sapphire_pendant: { coins: 8e4, needs: { cut_sapphire: 1, gold_ingot: 1 } },
+    emerald_brooch: { coins: 8e4, needs: { cut_emerald: 1, gold_ingot: 1 } },
+    amethyst_studs: { coins: 8e4, needs: { cut_amethyst: 1, gold_ingot: 1 } }
   },
   // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
   // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is
@@ -821,6 +824,270 @@ var forest = {
     rarerPct: 25,
     coins: 150,
     junk: 2
+  }
+};
+
+// js/data/tuning/mining.js
+var mining = {
+  dayMs: 24 * 3600 * 1e3,
+  hitMs: 550,
+  slack: 4,
+  burst: 200,
+  xpHit: 0,
+  hp: {
+    dirt: 3,
+    stone: 6,
+    hard: 10,
+    coal: 7,
+    copper: 8,
+    tin: 8,
+    iron: 10,
+    gold: 12,
+    quartz: 12,
+    obsidian: 14,
+    gem: 16,
+    geode: 9,
+    fossil: 9,
+    chest: 6,
+    crystal: 12,
+    gate: 10,
+    // (the hidden way down: as the hard rock round it)
+    silver: 12,
+    anthracite: 9,
+    fluorite: 13,
+    mithril: 18
+    // (the lower floor's own ores, times its `hp` there)
+  },
+  xp: {
+    dirt: 2,
+    stone: 4,
+    hard: 7,
+    coal: 6,
+    copper: 8,
+    tin: 8,
+    iron: 12,
+    gold: 18,
+    quartz: 18,
+    obsidian: 22,
+    gem: 40,
+    geode: 20,
+    fossil: 20,
+    chest: 15,
+    crystal: 30,
+    gate: 40,
+    silver: 20,
+    anthracite: 10,
+    fluorite: 24,
+    mithril: 50
+  },
+  // Hardness (the owner, 2026-12-25: "a hardness multiplies the hits taken for bigger hardness"): every rock has one,
+  // every pickaxe too (T.pickaxes.tiers). A rock as hard as the pickaxe or softer: a swing counts in full; one harder:
+  // half (it takes twice the swings); two or more harder: a swing does nothing (the page does not swing; the server
+  // counts none). These are the first floor's; a floor below adds `deeper.hard` a floor. (The owner's rule; the
+  // numbers the lead's, the lower floor's own ores mine: 3 to Rare, Epic mithril 4, so a Gold Pickaxe still breaks it.)
+  hardness: {
+    dirt: 0,
+    stone: 1,
+    hard: 2,
+    coal: 1,
+    copper: 1,
+    tin: 1,
+    iron: 2,
+    gold: 2,
+    quartz: 2,
+    obsidian: 3,
+    gem: 3,
+    chest: 0,
+    geode: 1,
+    fossil: 1,
+    crystal: 2,
+    gate: 2,
+    // (as the hard rock round it)
+    anthracite: 3,
+    silver: 3,
+    fluorite: 3,
+    mithril: 4
+  },
+  // (the user, 2026-12-23: mostly 1 of a basic material; a second now and then)
+  loot: {
+    dirt: [["gravel", 25, 1], ["sand", 12, 1], ["clay", 10, 1]],
+    stone: [["cobblestone", 55, 1], ["flint", 8, 1], ["coal", 5, 1]],
+    hard: [["cobblestone", 50, 1], ["flint", 15, 1], ["salt_crystals", 8, 1], ["lichen", 6, 1]],
+    coal: [["coal", 100, 1], ["coal", 15, 1]],
+    copper: [["copper_ore", 100, 1], ["copper_ore", 15, 1]],
+    tin: [["tin_ore", 100, 1], ["tin_ore", 15, 1]],
+    iron: [["iron_ore", 100, 1], ["iron_ore", 15, 1]],
+    gold: [["gold_nugget", 100, 1], ["gold_nugget", 10, 1]],
+    quartz: [["quartz", 100, 1], ["geode", 8, 1]],
+    obsidian: [["obsidian_shard", 100, 1], ["obsidian_shard", 15, 1]],
+    gem: [["gem", 100, 1]],
+    // (`gem`: one of T.forage.gems)
+    geode: [["geode", 100, 1]],
+    fossil: [["fossil", 100, 1]],
+    chest: [["coins", 100, [150, 450]], ["pack:materials", 22, 1], ["pack:materials_advanced", 5, 1], ["rune_stone", 6, 1]],
+    crystal: [["gem", 100, 1], ["quartz", 60, 1]],
+    gate: [["cobblestone", 50, 1], ["flint", 15, 1], ["salt_crystals", 8, 1], ["lichen", 6, 1]],
+    // (hard rock's)
+    silver: [["silver_ore", 100, 1], ["silver_ore", 12, 1]],
+    anthracite: [["anthracite", 100, 1], ["anthracite", 20, 1]],
+    fluorite: [["fluorite", 100, 1], ["fluorite", 8, 1]],
+    mithril: [["mithril_ore", 100, 1]]
+  },
+  // the layout (js/game/mine.js mineLayout; its size in cells is the picture's, js/data/mine.js grid). `bands`: the rock
+  // by how far in a cell is (0: the way in, 1: the far end), up to `to`. `caverns`: hidden caves. `pockets`: ore in
+  // clusters of `size` cells, `count` tries at it, each kept in `keep` + (1 - keep) x depth of a hundred (so few near
+  // the way in), none nearer than `from`; `ores`: which ore a pocket is of at its depth, by weight. `finds`: hidden
+  // alone in the rock, no nearer than `findsFrom`.
+  bands: [{ to: 0.3, dirt: 0.75 }, { to: 0.5, dirt: 0.12, hard: 0.15 }, { to: 1.01, dirt: 0, hard: 0.6 }],
+  // (the dirt out to 0.3, not 0.12: the user, 2026-12-24, for sand, clay and gravel)
+  caverns: [14, 20],
+  pockets: { count: 150, size: [3, 9], keep: 0.15, from: 0.07 },
+  finds: { geode: 10, fossil: 10 },
+  findsFrom: 0.2,
+  ores: [
+    { to: 0.3, kinds: { coal: 6, copper: 4, tin: 4 } },
+    { to: 0.6, kinds: { coal: 2, copper: 3, tin: 3, iron: 5, gold: 1, quartz: 2 } },
+    { to: 1.01, kinds: { iron: 3, gold: 3, quartz: 3, obsidian: 3, gem: 2 } }
+  ],
+  // Crystal veins at night (js/game/mine.js veinsOf; night: T.night, with night life on): `count` plain rocks of the
+  // day's mine glow (stone or hard rock, none beside another, none nearer the way in than `from`), the same for
+  // everybody, others each night. Their glow shows through the dark. The hit that breaks one at night takes its `loot`
+  // (as `loot` above) and `xp` more Mining XP, besides the rock's own finds; by day it is a plain rock. (The owner asked
+  // for crystals to mine at night, 2026-12-24; the numbers mine.)
+  veins: { count: 24, from: 0.1, loot: [["quartz", 100, 1], ["amethyst", 10, 1]], xp: 15 },
+  // (veins glow on the first floor only)
+  // The mine's treasures (js/game/minetreasure.js; cards source 'mine', kind 'treasure'): any rock broken, of any
+  // kind, on any floor, holds one in `treasureIn` (as rare as the Lake's and those shaken out), for the player whose hit
+  // breaks it, besides its finds, on dice of their own; each of them as likely. What holding one gives, for good (one
+  // is enough, as T.fishing.treasureBonus): the Heart of the Mountain, Fortune: each rock the holder breaks gives its
+  // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
+  // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
+  treasureIn: 1e6,
+  treasureBonus: {
+    mountain_heart: { fortunePct: 10 },
+    dragon_fossil: { mineXpPct: 10 }
+  },
+  // Finds of a cell broken after the day ended are still given for `keepDays` mines.
+  keepDays: 2,
+  // ---- the floors below (the owner, 2026-12-25: "a second floor entrance hidden in the top part of the floor where you
+  // can go deep from level 10"; "more rarer ores and harder x2 harder stone ... the floor gate is in different place every
+  // day, on the lower floors you spawn on a bigger map at the center of it with like a rope to get back out of the mine")
+  // `gate`: the way down from the first floor, one rock of its hard rock in the rows `rows` (counted from the top), no
+  // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
+  // broken, the shaft under it shows to everybody that day.
+  gate: { rows: [2, 9], side: 4 },
+  // Every floor down from the one above (the owner, 2026-12-25: "every floor is x2 as hard as the one before and has +1
+  // hardness"): its rock takes `hp` times the hits of the floor above's and is `hard` harder; its XP `xp` times (mine).
+  // So floor f: hits x hp^(f-1), hardness + hard x (f-1), XP x xp^(f-1).
+  deeper: { hp: 2, hard: 1, xp: 2 },
+  // Each floor below, by its number: the Mining level it is open from (`level`), laid out as the first floor is (bands,
+  // caverns, pockets, finds, ores: by how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at
+  // the corners). Its picture: js/data/mine-deep.js (twice the first floor's room). A floor with one below it has its own
+  // `gate` (the deepest has none).
+  // (Floor 2: about twice the first floor's ore, of every kind, copper and tin too, more of the rarer ones; the numbers mine.)
+  floors: {
+    2: {
+      level: 10,
+      bands: [{ to: 0.25, dirt: 0.22, hard: 0.12 }, { to: 0.55, dirt: 0.05, hard: 0.35 }, { to: 1.01, dirt: 0, hard: 0.62 }],
+      caverns: [24, 32],
+      pockets: { count: 330, size: [3, 9], keep: 0.4, from: 0.05 },
+      finds: { geode: 20, fossil: 18 },
+      findsFrom: 0.12,
+      ores: [
+        { to: 0.3, kinds: { coal: 6, copper: 5, tin: 6, iron: 5, anthracite: 4, silver: 1 } },
+        { to: 0.6, kinds: { coal: 2, copper: 2.4, tin: 3.4, iron: 4.5, gold: 2, quartz: 3, anthracite: 2.5, silver: 2, fluorite: 2, obsidian: 1 } },
+        { to: 1.01, kinds: { iron: 1.5, gold: 3, quartz: 2, obsidian: 2.4, gem: 2.4, silver: 2, fluorite: 1.6, mithril: 1.2 } }
+      ]
+    }
+  },
+  // Mining XP: level L to L + 1 takes xpBase + xpStep x (L - 1), up to maxLevel. With no lamp the pace is the
+  // digging: about 5,000 XP an hour near the way in (more deeper), 221,000 to level 50: some 40-50 hours of it.
+  xpBase: 200,
+  xpStep: 180,
+  maxLevel: 50,
+  // The leaderboard by the mine (js/game/minelog.js): the first `top` rows of each tab, of the day and of all time; no
+  // prizes. (As many as the fishing one shows: mine.)
+  board: { top: 20 },
+  // ---- what the mined things are for (the user, 2026-12-23: "item sinks"; their numbers: 5 ore + 1 coal an ingot, the
+  // same for glass and brick, bronze 2 + 2 + 1; the rest mine: they asked for more rails and a wider blast)
+  // The smelter (js/game/minework.js smeltPrice): each makes one, of what it takes. `smeltMost`: at one go.
+  smelt: {
+    copper_ingot: { copper_ore: 5, coal: 1 },
+    tin_ingot: { tin_ore: 5, coal: 1 },
+    iron_ingot: { iron_ore: 5, coal: 1 },
+    bronze_ingot: { copper_ingot: 2, tin_ingot: 2, coal: 1 },
+    gold_ingot: { gold_nugget: 10, coal: 3 },
+    // (epic: the user's numbers, 2026-12-24)
+    glass: { sand: 5, coal: 1 },
+    brick: { clay: 5, coal: 1 },
+    // (of the lower floor's finds: its ores burn with its own coal, anthracite; mithril takes fluorite to flow. Mine)
+    silver_ingot: { silver_ore: 5, anthracite: 1 },
+    mithril_ingot: { mithril_ore: 5, anthracite: 2, fluorite: 1 }
+  },
+  smeltMost: 99,
+  // The tool shed's supplies, put down in the day's mine for everybody, gone with it: `needs` (cards), `makes` (how many),
+  // and what each does. support: hits on rock within `r` cells count `times` over. lantern: lights `r` cells, and rock
+  // within `see` of it shows (not only 2 cells off the floor). rail: walking on it is `speed` times as fast. dynamite: the
+  // rock within `r` cells (a round blast) of the rock it is put on gives way at once, its finds the thrower's.
+  // `most`: things put down in a day's mine, by everybody (rails, supports and lanterns: a blast leaves nothing).
+  kit: {
+    support: { rarity: "uncommon", needs: { wood_log: 3, cobblestone: 8, iron_ingot: 1 }, makes: 1, r: 4, times: 2 },
+    lantern: { rarity: "uncommon", needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
+    rail: { rarity: "common", needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
+    dynamite: { rarity: "rare", needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 }
+  },
+  kitMost: 99,
+  thingsMost: 3e3,
+  // the geode cutter by the mine opens a Geode for `coins` (nowhere else: the user's ask; the price mine, about half
+  // of what one is worth opened)
+  geodeCut: { coins: 200 },
+  // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
+  // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
+  // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of
+  // it, and from `packFrom` level a pack now and then (`pack`, in how many of a hundred). `from`: the Mining level an
+  // order is given from. A reroll draws another: the first of a day is free, then `reroll` coins.
+  orders: {
+    count: 3,
+    grow: 0.06,
+    coinsPct: 60,
+    xpPct: 20,
+    reroll: 200,
+    list: [
+      { id: "stonemason", name: "Stonemason", from: 1, needs: { cobblestone: 40, gravel: 15 } },
+      { id: "potter", name: "Potter", from: 1, needs: { clay: 8, sand: 10 } },
+      { id: "stoker", name: "Stoker", from: 1, needs: { coal: 20 } },
+      { id: "knapper", name: "Flint knapper", from: 1, needs: { flint: 6, cobblestone: 20 } },
+      { id: "roadman", name: "Road mender", from: 1, needs: { gravel: 40, sand: 10 } },
+      { id: "tinker", name: "Tinker", from: 3, needs: { copper_ore: 10, tin_ore: 10 } },
+      { id: "smith", name: "Smith", from: 6, needs: { iron_ingot: 3, coal: 10 } },
+      { id: "coppersmith", name: "Coppersmith", from: 4, needs: { copper_ingot: 3, tin_ingot: 1 } },
+      { id: "glazier", name: "Glazier", from: 5, needs: { glass: 4, sand: 10 } },
+      { id: "builder", name: "Builder", from: 5, needs: { brick: 4, cobblestone: 30 } },
+      { id: "bellmaker", name: "Bell maker", from: 10, needs: { bronze_ingot: 1, iron_ingot: 3 } },
+      { id: "collector", name: "Collector", from: 12, needs: { fossil: 1, geode: 1, flint: 10 } },
+      { id: "alchemist", name: "Alchemist", from: 15, needs: { quartz: 3, salt_crystals: 6, lichen: 4 } },
+      { id: "jeweler", name: "Jeweler", from: 20, needs: { gold_ingot: 2, quartz: 3 } },
+      { id: "armourer", name: "Armourer", from: 25, needs: { obsidian_shard: 5, iron_ingot: 4, bronze_ingot: 1 } }
+    ],
+    packFrom: 10,
+    pack: { materials: 25, materials_advanced: 8 }
+  },
+  // The scrap cart: buys any material for `scrapPct` % of its Market worth (T.market.material), at most `scrapMost` at one go.
+  scrapPct: 25,
+  scrapMost: 9999
+};
+
+// js/data/tuning/pickaxes.js
+var pickaxes = {
+  tiers: {
+    wooden: { name: "Wooden Pickaxe", rarity: "common", power: 1, hardness: 0, level: 1 },
+    copper: { name: "Copper Pickaxe", rarity: "basic", power: 1.25, hardness: 1, level: 3, coins: 100, needs: { copper_ingot: 3, wood_log: 2 } },
+    bronze: { name: "Bronze Pickaxe", rarity: "uncommon", power: 1.5, hardness: 2, level: 6, coins: 500, needs: { bronze_ingot: 3, wood_log: 3 } },
+    iron: { name: "Iron Pickaxe", rarity: "rare", power: 2, hardness: 3, level: 10, coins: 2e3, needs: { iron_ingot: 8, wood_log: 4 } },
+    gold: { name: "Gold Pickaxe", rarity: "superior", power: 2.5, hardness: 4, level: 20, coins: 1e4, needs: { gold_ingot: 5, iron_ingot: 6 } },
+    // (the top one takes the second floor's rarest ore too: Mithril Ore, found nowhere else, in its outer reaches; a
+    // Gold Pickaxe breaks it, at half its pace there)
+    obsidian: { name: "Obsidian Pickaxe", rarity: "epic", power: 3, hardness: 5, level: 30, coins: 25e3, needs: { obsidian_shard: 40, gold_ingot: 5, quartz: 15, mithril_ore: 5 } }
   }
 };
 
@@ -1055,6 +1322,9 @@ for (let lv = 21; lv <= 50; lv++) {
   playerTrack[lv] = { packs };
 }
 
+// js/data/tuning/boots.js
+var boots = { walkPct: 25, mine: { chest: 7 } };
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1205,6 +1475,10 @@ var T = {
   // Letters to the player (the end of an event says what its currency became): the last `keep` are kept.
   letters: { keep: 30 },
   forage,
+  mining,
+  pickaxes,
+  boots,
+  // (the Swift Boots: a treasure card from the mine's chests, js/data/tuning/boots.js)
   merchants,
   casino,
   clothes,
@@ -1303,7 +1577,7 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, jeweler: 14, casino: 20, nightshop: 20 },
+    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, mountains: 12, jeweler: 14, casino: 20, nightshop: 20 },
     // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
     track: playerTrack
   },
@@ -1378,6 +1652,8 @@ var wild = (source, type, rarity) => (id, name) => {
   return { ...m, type, wild: true };
 };
 var made = (type, rarity) => (id, name) => ({ ...wild("jeweler", type, rarity)(id, name), made: true });
+var smelted = (type, rarity) => (id, name) => ({ ...wild("smelter", type, rarity)(id, name), made: true });
+var deep2 = (type, rarity) => (id, name) => ({ ...wild("mine", type, rarity)(id, name), made: true });
 var fish = (id, name, rarity, price) => ({ id, kind: "fish", name, element: "water", rarity, price, ...ranged({}) });
 var riverFish = (id, name, rarity, price) => ({ ...fish(id, name, rarity, price), water: "river" });
 var runCreature = (...args) => ({ ...creature(...args), run: true });
@@ -3297,6 +3573,21 @@ var LIST = [
   made("gem", "epic")("sapphire_pendant", "Sapphire Pendant"),
   made("gem", "epic")("emerald_brooch", "Emerald Brooch"),
   made("gem", "epic")("amethyst_studs", "Amethyst Studs"),
+  // the smelter's at the Mountains: ingots, glass and bricks (pictures drawn by hand: tools/art/smelted.py)
+  smelted("metal", "uncommon")("copper_ingot", "Copper Ingot"),
+  smelted("metal", "uncommon")("tin_ingot", "Tin Ingot"),
+  smelted("metal", "uncommon")("iron_ingot", "Iron Ingot"),
+  smelted("metal", "rare")("bronze_ingot", "Bronze Ingot"),
+  smelted("metal", "epic")("gold_ingot", "Gold Ingot"),
+  smelted("stone", "uncommon")("glass", "Glass"),
+  smelted("stone", "uncommon")("brick", "Brick"),
+  smelted("metal", "rare")("silver_ingot", "Silver Ingot"),
+  smelted("metal", "epic")("mithril_ingot", "Mithril Ingot"),
+  // the mine's lower floor's own (pictures drawn by hand: tools/art/deepmine.py)
+  deep2("stone", "uncommon")("anthracite", "Anthracite"),
+  deep2("metal", "rare")("silver_ore", "Silver Ore"),
+  deep2("gem", "rare")("fluorite", "Fluorite"),
+  deep2("metal", "epic")("mithril_ore", "Mithril Ore"),
   made("gem", "epic")("jewel_crown", "Jewelled Crown"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
   treasure("meteorite_fragment", "Meteorite Shard", 1e6, "rock", "stone"),
@@ -3305,6 +3596,13 @@ var LIST = [
   treasure("golden_apple", "Golden Apple", 1e6, "tree", "fruit"),
   treasure("moonbloom", "Moonbloom", 1e6, "bush", "flower"),
   treasure("sunpetal", "Sunpetal", 1e6, "bush", "flower"),
+  // the mine's treasures: any rock broken, one in a million (T.mining.treasureIn; js/game/minetreasure.js)
+  treasure("mountain_heart", "Heart of the Mountain", 1e6, "mine", "gem"),
+  treasure("dragon_fossil", "Dragon Fossil", 1e6, "mine", "stone"),
+  // the Swift Boots: a treasure of the mine's chests (7 of a hundred, js/data/tuning/boots.js; js/game/boots.js), of
+  // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
+  // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
+  { ...treasure("swift_boots", "Swift Boots", 5e3, "chest", "magic"), rarity: "epic" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
@@ -3853,9 +4151,14 @@ function weighed(card, s) {
   const raw = def.kind === "blessing" ? s.power * def.valueW : (s.damage || 0) * T.value.damage + (s.health || 0) * T.value.health;
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
+function smeltedWorth(id, depth = 0) {
+  const r = T.mining?.smelt?.[id];
+  if (!r || depth > 3) return null;
+  return Object.entries(r).reduce((a, [k, n]) => a + n * (smeltedWorth(k, depth + 1) ?? (T.market.material[CARDS[k]?.rarity] ?? T.market.material.junk)), 0);
+}
 function coinsOf(card) {
   const m = T.market;
-  if (CARDS[card.id].kind === "material") return m.material[CARDS[card.id].rarity] ?? m.material.junk;
+  if (CARDS[card.id].kind === "material") return smeltedWorth(card.id) ?? m.material[CARDS[card.id].rarity] ?? m.material.junk;
   if (CARDS[card.id].kind === "fish" || CARDS[card.id].kind === "treasure") return CARDS[card.id].price;
   const coins = weighed(card, statsOf(card)) * m.coinsPerValue * (m.mutationTimes[card.m] ?? 1) * (m.rarityTimes[CARDS[card.id].rarity] ?? 1);
   return Math.max(m.step, Math.round(coins / m.step) * m.step);
@@ -3983,20 +4286,6 @@ function cleanReply(x) {
   return out;
 }
 
-// js/game/player.js
-var need2 = [0];
-function playerXpForNext(L) {
-  const P = T.player;
-  for (let i = need2.length; i <= L; i++) need2[i] = P.xpStep * Math.round(P.xpBase / P.xpStep * Math.pow(i, P.xpPow));
-  return need2[L];
-}
-function playerLevelInfo(xp) {
-  let level = 1;
-  let into = Math.max(0, Math.floor(xp) || 0);
-  while (into >= playerXpForNext(level)) into -= playerXpForNext(level++);
-  return { level, into, need: playerXpForNext(level) };
-}
-
 // js/data/features.js
 var water = (op, save) => {
   const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
@@ -4004,6 +4293,7 @@ var water = (op, save) => {
 };
 var SHOP = ["buyRod", "buyBait"];
 var upgradeAt = (op) => op.at === "anvil" || op.at === "magic" ? op.at : "forge";
+var deepOp = (op) => op.type === "mineDown" || /^mine/.test(op.type) && Number.isInteger(op.floor) && op.floor > 1;
 var benches = (parent, rows) => rows.map(([id, name, covers, ops, are = false]) => ({ id, name, covers, ops, parent, are }));
 var PENS = ["puppy", "kitten", "bunny", "hamster", "parrot", "chick", "fox", "turtle", "frog", "hedgehog", "piglet", "penguin", "dragon", "slime", "phoenix"];
 var TAGS = ["coin", "xp", "rare", "auto", "sell", "forage", "dmg", "hp"];
@@ -4025,6 +4315,7 @@ var SWITCHES = [
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
   { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
+  { id: "mine", name: "The mine (Mountains)", covers: ["mine", "smelter", "toolshed", "orders", "cart", "geodes"], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
   { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" },
   // (the Plaza's lot: js/game/town.js; marks reached are still paid)
@@ -4107,6 +4398,19 @@ var SWITCHES = [
     ["museumgive", "Giving to the Museum", ["lake_tank", "river_tank", "stone_desk", "gem_case", "creatures_case", "equipment_case", "blessings_case", "nature_case", "curios_case"], (op) => op.type === "museumGive"],
     ["museumwish", "The visitors", ["visitor", "visitor2", "visitor3"], (op) => op.type === "museumWish", true]
   ]),
+  // (the Mountains: the mine and the stands by it; the geode cutter's is a move of the whole game's, there. The mine's
+  // floors below the first are a bench of their own: the way down and every move on them, js/game/mine.js)
+  ...benches("mine", [
+    ["minedig", "The mine", ["mine"], (op) => /^mine/.test(op.type) && !deepOp(op)],
+    ["minedeep", "The mine\u2019s lower floor", [], deepOp],
+    ["minesmelter", "The smelter", ["smelter"], (op) => op.type === "smelt"],
+    ["minetoolshed", "The tool shed", ["toolshed"], (op) => op.type === "kitMake"],
+    ["minepicks", "Pickaxes at the tool shed", [], (op) => op.type === "pickMake", true],
+    // (their rack in the shed's window, hidden while off: the pickaxes held still dig)
+    ["mineorders", "The order board", ["orders"], (op) => /^order(Fill|Reroll)$/.test(op.type)],
+    ["minecart", "The cart", ["cart"], (op) => op.type === "scrapSell"],
+    ["minegeodes", "The geode cutter", ["geodes"], (op) => op.type === "openGeode"]
+  ]),
   // (the Forge's are tabs of its menu: their moves are refused, the menu stays)
   ...benches("forge", [
     ["forgecraft", "Crafting at the Forge", [], (op) => op.type === "craft"],
@@ -4117,6 +4421,20 @@ var STARTS_OFF = SWITCHES.filter((w) => w.start === "off").map((w) => w.id);
 var LIVE = new Set(STARTS_OFF);
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 var BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
+
+// js/game/player.js
+var need2 = [0];
+function playerXpForNext(L) {
+  const P = T.player;
+  for (let i = need2.length; i <= L; i++) need2[i] = P.xpStep * Math.round(P.xpBase / P.xpStep * Math.pow(i, P.xpPow));
+  return need2[L];
+}
+function playerLevelInfo(xp) {
+  let level = 1;
+  let into = Math.max(0, Math.floor(xp) || 0);
+  while (into >= playerXpForNext(level)) into -= playerXpForNext(level++);
+  return { level, into, need: playerXpForNext(level) };
+}
 
 // js/game/townbuilt.js
 var isBuilding = (id) => typeof id === "string" && T.town.projects.some((p) => p.id === id);

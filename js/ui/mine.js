@@ -15,7 +15,7 @@
 // - Floors (setHere(floor)): the way down is a hard rock like the others in the first floor's top rows (gateOf); once
 //   anybody broke it, a shaft is there for everybody that day. A tap on it climbs down (mineDown, then the scene of the
 //   floor below: js/ui/scenes.js FLOORS), or says the Mining level it takes (the padlock, as other locks). A floor below
-//   is drawn and dug as the first is, on its own grid (`g`) and in its own colours (js/data/mine2.js); the rope in its
+//   is drawn and dug as the first is, on its own grid (`g`) and in its own colours (js/data/mine-deep.js); the rope in its
 //   middle is the way out. A new day there sends the player back up: the shaft is somewhere else in the new mine.
 // - Hardness: rock two or more harder than the pickaxe held is drawn a little darker; a tap on it swings nothing (no
 //   swing, no pace spent): its sparks fly off with a clink, and a toast names the least pickaxe that breaks it.
