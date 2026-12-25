@@ -10,6 +10,7 @@ import { now, dateKey } from '../platform.js';
 import { packImg } from './packs.js';
 import { designEl, gearEl } from '../card.js';
 import { heroPicture } from '../hero.js';
+import { t } from '../../lang/index.js';
 
 /** What a thing of the shop is called. */
 export function itemName(item, ev) {
@@ -93,7 +94,7 @@ export function eventScreen(ui) {
         const short = price > have;
         const sale = item.id === deal;
         let btn;
-        if (owned || left <= 0) btn = button(owned ? 'Owned' : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
+        if (owned || left <= 0) btn = button(owned ? t('Owned', null, 'event') : 'Sold out', () => {}, { cls: 'offer-buy', disabled: true });
         // (on the day's deal, the old price is struck out inside the button, by the new)
         // (and what is left of a limited thing, right of the price)
         else btn = button([h('span', { class: 'event-price' }, ...(sale ? [h('s', { class: 'event-was' }, cur(item.price)), ' '] : []), ...cur(price)),

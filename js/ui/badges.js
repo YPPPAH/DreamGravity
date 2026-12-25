@@ -7,6 +7,7 @@
 import { BADGES } from '../game/sheet.js';
 import { featureOn } from '../data/features.js';
 import { pix } from './dom.js';
+import { tr } from '../lang/index.js';
 
 const BY_ID = new Map(BADGES.map((b) => [b.id, b]));
 
@@ -24,6 +25,6 @@ export function plateEl(id, cls = '') {
     const b = shownBadge(id) ? BY_ID.get(id) : null;
     if (!b) return null;
     const el = pix(plateSrc(b.id), b.name, `badge-plate ${cls}`);
-    el.title = b.name;
+    el.title = tr(b.name);
     return el;
 }

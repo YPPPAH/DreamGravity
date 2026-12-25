@@ -232,8 +232,7 @@ export default {
     'Copper': 'Cobre',
     'Tin': 'Estaño',
     'Iron': 'Hierro',
-    'Gold': 'Oro',               // (the metal; js/lang/es/plaza.js may say 'Dorado' for a colour: one of them wants a 'ctx::')
-    'Silver': 'Plata',
+    // ('Gold' and 'Silver', the metals: js/lang/es/town.js has them, the same words)
     'Obsidian': 'Obsidiana',
     'Mithril': 'Mithril',
     'A geode': 'Una geoda',

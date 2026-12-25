@@ -5,16 +5,18 @@
 // Drops (treasures found by anyone; this player's shake finds, when the settings send them here) are lines
 // too: with the talk in one list, or (settings: two tabs) apart, under People and Drops (a treasure under both).
 // Each line starts with the time it came.
-import { h, button, icon, pix } from './dom.js';
+import { h, button, icon, pix, setText } from './dom.js';
 import { CARDS } from '../data/cards.js';
 import { RARITY } from '../data/tuning.js';
 import { CHAT_MAX } from './lobby.js';
 import { is as keyIs } from './keys.js';
 import { plateEl } from './badges.js';
+import { said, LANG } from '../lang/index.js';
 
 const KEEP = 50;                 // lines kept in the panel
 /** When a line came, on the player's own clock: '21:04'. */
-const stamp = () => h('time', { class: 'chat-time', datetime: new Date().toISOString() }, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+// (the time in the player's language: '02:05 PM' for some, '14:05' in Spanish)
+const stamp = () => h('time', { class: 'chat-time', datetime: new Date().toISOString() }, said(new Date().toLocaleTimeString(LANG === 'en' ? [] : LANG, { hour: '2-digit', minute: '2-digit' })));
 
 /**
  * @param {{ lobby, world: () => object, me: () => { name: string, badge?: string }, twoTabs?: () => boolean }} o
@@ -68,7 +70,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
     /** Whether the chat can be used now: what it says under the lines. */
     function refresh() {
         const on = lobby.status.state === 'on';
-        note.textContent = on ? '' : 'Offline: the chat comes back with the connection.';
+        setText(note, on ? '' : 'Offline: the chat comes back with the connection.');
         note.hidden = on;
         el.classList.toggle('is-off', !on);
     }
@@ -99,7 +101,8 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         if (open) draw(counts);              // (the player's own line: to the bottom, where it is)
     }
     function add(name, text, mine = false, badge = null) {
-        put(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim() }, plateEl(badge, 'chat-badge'), h('b', null, name), ' ', text), false, !mine);
+        // (the name and the line as they were typed: never translated)
+        put(h('p', { class: `chat-line ${mine ? 'is-mine' : ''}`.trim(), translate: 'no' }, plateEl(badge, 'chat-badge'), h('b', { translate: 'no' }, name), ' ', text), false, !mine);
     }
     function say() {
         const line = lobby.chat(input.value);
@@ -136,7 +139,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         news({ name, id, n, water, mine = false }) {
             const card = CARDS[id];
             if (!card) return;
-            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : ' found ',
+            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', { translate: 'no' }, name), water ? ' fished up ' : ' found ',
                 pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), 'all', !mine);      // (to every tab: People and Drops alike)
         },
         /** This player's finds (a shake's, when the settings send them here; the mine's always): "You found" (or `verb`:

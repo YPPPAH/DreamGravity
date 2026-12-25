@@ -452,7 +452,7 @@ function start(save, backend) {
                 if (other) openProfile(ui, name, () => lobby.profile(key), { room: other.room ?? sceneId, afk: other.afk });
                 // (one's own: a badge of theirs tapped is worn by their name, js/ui/badges.js)
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false }, { wear: (id) => !!ui.act({ type: 'wearBadge', badge: id }) });
-            } }, ...(other ? [...trading, greet('wave'), greet('heart')] : [])], name);
+            } }, ...(other ? [...trading, greet('wave'), greet('heart')] : [])], name, '', { asIs: true });      // (its head: the player's name)
         },
         snow: SEASON === 'winter' && outdoors(),          // (no snow falls indoors)
         night: outdoors() && isNight(now()),
