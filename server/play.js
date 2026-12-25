@@ -60,7 +60,7 @@
 //   swapList(user, now, dayStart) -> { in: [offers to them], out: [theirs waiting], today: sent today }
 //   swapForget(user)        -> starting over: the player's offers still open are gone, nothing given back
 import { T } from '../js/data/tuning.js';
-import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
+import { setLiveOff, liveOff, offWords, offSwitch, STARTS_OFF } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
 import { giantFight, giantOf, giantDue, giantHp, prevWeek, oldestWeek, weekEnds } from '../js/game/giant.js';
@@ -86,6 +86,7 @@ import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
+import { lendLook, lendFight, lendWon, lendSettle, lendSeen, lendShare } from './lend.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -177,6 +178,8 @@ const MOVES = {
     panAdd: [],
     // the post box (gifts and swaps with a friend: js/game/trade.js)
     swapOffer: ['to', 'give', 'ask'], swapAccept: ['id'], swapCancel: ['id'], swapDecline: ['id'],
+    // helpers lent to friends (js/game/lend.js, server/lend.js)
+    lendSet: ['uid'], lendTake: ['to'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry', 'starCatch'];
@@ -250,8 +253,15 @@ let switchRead = { at: -Infinity, off: [] };
 export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [] }; };
 async function switchesNow(db, now, fresh = false) {
     if (now - switchRead.at < (fresh ? SWITCH_FRESH_MS : SWITCH_MS) && now >= switchRead.at) return switchRead.off;
-    try { switchRead = { at: now, off: (await db.switchesOff?.()) || [] }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
+    try { switchRead = { at: now, off: await offNow(db) }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
     return switchRead.off;
+}
+/** The switches off: those the owner switched off, and those that start off and were never switched on (STARTS_OFF). */
+async function offNow(db) {
+    const off = (await db.switchesOff?.()) || [];
+    if (!STARTS_OFF.length) return off;
+    const on = new Set((await db.switchesOn?.()) || []);
+    return [...off, ...STARTS_OFF.filter((id) => !on.has(id) && !off.includes(id))];
 }
 
 export async function play(args) {
@@ -311,6 +321,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (seats.now !== seat) save.seats = { now: seat, gone: [seats.now, ...seats.gone].filter(Boolean).slice(0, SEATS_KEPT) };
         }
         const ctx = { now, dateKey: dateKeyOf(now) };
+        const lendBefore = lendSeen(save);          // (what friends see of this player's helper: written again if it changes)
+        const lendWins = [];                         // (the Cave fights won with a friend's helper: counted once the save is written)
         // time first: whatever the Farm did since the last request, by the server's clock
         // a move made: the save goes on from it, and it is counted
         const made = (op) => {
@@ -375,6 +387,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         // the Giant (js/game/giant.js): a week this player swung at, looked at now and then (and at once when it is over, or
         // the page saw it fall: 'giantClaim'): fallen, its loot by their share, by letter; escaped, nothing
         if (giantDue(save, now) || (ops.some((o) => o?.type === 'giantClaim') && now - giantOf(save).lookAt >= GIANT_CLAIM_MS)) await giantSettle(save, user, db, now, made, (s) => { save = s; });
+        // a helper lent to friends: what it won for them, now and then, by letter (server/lend.js)
+        await lendSettle(save, user, verified, db, now, made, (s) => { save = s; });
         // the Market: auctions and listings whose time is up are settled (anybody's, by whoever comes first), then
         // what it kept for this player is given, all at once (coins for what sold, cards bought, won or come back)
         // (the database may have done both with the lock, in the same trip: `owed` came with the save, null when
@@ -582,6 +596,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     giantCache.delete(giantKey(db));
                     op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
                 }
+                // a Cave fight: the friend's helper the player took, as its owner's cards are now (server/lend.js)
+                if (op.type === 'startBattle') await lendFight(op, { user, verified, save, db, now });
                 if (MINTS.includes(op.type)) {
                     const counts = mintPlan(save, op, now);
                     // make sure the move is allowed before any card number is used up
@@ -589,6 +605,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     op.serials = await mintAll(db, user, counts);
                 }
                 const out = made(op);
+                if (op.type === 'finishBattle' && out.result?.won && out.result.helper) lendWins.push(out.result.helper);
                 if (townAfter) {
                     const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
                     out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
@@ -663,6 +680,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (JSON.stringify(otter) !== otterBefore) await quiet(() => db.otterSet(user, otter));
             // the post box: the offers sent are on their way now, those taken paid to their senders (swap_settle)
             if (swapped) await quiet(() => db.swapSettle(user, now));
+            // a helper lent to friends: what they see of it, when it changed; the fights won with a friend's, for its owner
+            await lendShare(save, user, verified, lendBefore, db, now);
+            for (const h of lendWins) await lendWon(h, { user, verified, save, db, now });
             await quiet(() => db.statsAdd(user, ctx.dateKey, rec.rows()));
         });
         // the page holds the save as it was (it says which, `base`: the rev it was last sent): it is sent the save
@@ -714,7 +734,7 @@ function mailTooMany(user, type, now, mail) {
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'giantLook',
-    'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop', 'switchLook']);              // (a vote or a message is written, but no part of a save: it needs no lock)
+    'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop', 'switchLook', 'lendLook']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -799,6 +819,7 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             return gone == null ? { error: 'The letter could not be deleted. Try again.' } : feedbackOf(user, verified, db, now);
         }
         case 'swapLook': return swapLook(raw, { user, verified, db, now });
+        case 'lendLook': return lendLook(user, verified, db, now);         // (friends' helpers: server/lend.js)
         case 'giantLook': {                 // (the Giant's shared health bar, and who took the most of it)
             const r = await quiet(() => giantSeen(user, db, now));
             return r ? { result: r } : { error: 'The Giant cannot be seen now. Try again later.' };

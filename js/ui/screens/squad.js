@@ -11,6 +11,8 @@ import { loadoutRows } from '../loadouts.js';
 import { openCard, filteredGrid } from './cards.js';
 import { familyText } from '../../game/describe.js';
 import { CREST_PLATES } from '../../game/sheet.js';
+import { lendPanel, helperTag } from '../lend.js';
+import { HELPER_SLOT } from '../../game/lend.js';
 
 // what each picker shows (element, sort), kept between openings: one for creatures, one for equipment, one for blessings
 const views = { c: { element: 'all', sort: 'value' }, e: { element: 'all', sort: 'value' }, b: { element: 'all', sort: 'value' } };
@@ -74,7 +76,9 @@ export function squadScreen(ui) {
         return h('div', { class: 'panel slot' },
             h('h2', { class: 'head head--row' },
                 // (slot 1's creature acts first in a fight)
-                h('span', { class: 'slot-name' }, `Slot ${slotNo + 1}`, slotNo === 0 ? h('span', { class: 'first-tag', title: 'Slot 1 acts first in a fight' }, '1st') : null),
+                h('span', { class: 'slot-name' }, `Slot ${slotNo + 1}`, slotNo === 0 ? h('span', { class: 'first-tag', title: 'Slot 1 acts first in a fight' }, '1st') : null,
+                    // (a friend's helper taken: it fights here in the Cave's fights, js/ui/lend.js)
+                    slotNo === HELPER_SLOT ? helperTag(ui) : null),
                 unit ? h('span', { class: 'slot-total' }, icon(`el-${unit.element}-lg`, T.elementNames[unit.element]), icon('dmg', 'Damage'), ` ${num(unit.dmg)} `, icon('hp', 'Health'), ` ${num(unit.maxHp)}`) : null),
             h('div', { class: 'slot-parts' }, part(slotNo, 'c'), part(slotNo, 'e'), part(slotNo, 'b')));
     };
@@ -82,7 +86,8 @@ export function squadScreen(ui) {
     return {
         el: h('section', { class: 'screen squad' },
             teamTabs(ui),
-            h('div', { class: 'slots' }, [0, 1, 2].map(slotEl)),
+            // (and the helpers lent to friends and by them, js/ui/lend.js: none while switched off)
+            h('div', { class: 'slots' }, [0, 1, 2].map(slotEl), lendPanel(ui)),
             loadoutsPanel(ui)),
     };
 }

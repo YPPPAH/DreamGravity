@@ -114,6 +114,17 @@ settings. A win offers **Next stage** (the pack waits in the chest), a loss **Re
 fight still on when the page is loaded again brings the player into the Cave and plays on. Others in the
 Cave see the player there, with a sword over their head, but not the fight.
 
+**Helpers lent to friends** (`js/game/lend.js`, `js/ui/lend.js`, `server/lend.js`; numbers in
+`js/data/tuning/lend.js`; behind the `lend` switch, which starts off until the owner switches it on once its SQL is
+run). The squad (the camp, the chest's Squad tab) has a **Helpers** panel after its slots: a "+" lends one of the
+player's creatures to their friends (players with a confirmed email seen in the last 30 days), and under it a row of
+the friends' helpers, each with its friend's name. A tap takes one into slot 3 for the trail and the Daily Hunt (not
+the Deep, nor the Farm): it fights in place of the player's own slot 3, as its owner's card as it is when the fight
+starts (its level, and the gear it carries in its owner's squad), with its friend's name over it in the arena. It
+stays its owner's. Each fight won with it gives its owner 2 Stardust, 50 a week at most, by letter ("Your helper").
+A helper whose creature is gone (or no longer lent) goes home when the next fight starts: the player is told, and
+their own slot 3 fights.
+
 ### The Library
 
 Walking to the Library leads inside: a room of its own, the third place to walk around in

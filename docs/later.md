@@ -127,3 +127,18 @@ winter's only while the event is on.
   Superior items, once there are any, or the next recipes.
 - **Recipes opened by a Forge level** (the owner's idea: an upgrade that opens recipes rather than slots): not built.
   Recipes open by the materials found only.
+
+## Helpers lent to friends: what the first step leaves out (2026-12-25)
+
+Idea I19 (`js/game/lend.js`). Built: one helper lent per player, taken into slot 3 for the trail and the Daily Hunt,
+2 Stardust a win for its owner, 50 a week at most, behind the `lend` switch.
+
+- **A friend's profile** (the right click on a player) does not show their helper yet: the squad's panel is the only
+  place it is seen.
+- **Friends are everybody** with a confirmed email seen in the last 30 days (the post box's rule), the 40 seen last.
+  There is no friend list to choose from yet: with many players, the row will want one (or a search by name).
+- **No limit per friend**: one friend may give all 25 wins of a week (and a beaten stage on Auto counts). The weekly cap
+  is what keeps it small; a cap per friend could follow.
+- **The Deep and the Giant take no helper**: the Deep's weekly race is of a player's own creatures. A boss of the
+  Forest (a party fight already) neither.
+

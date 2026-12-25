@@ -16,6 +16,7 @@ import { createArena } from '../arena.js';
 import { elementIcons } from '../elements.js';
 import { packImg, packsText } from './packs.js';
 import { dustIcon } from './magic.js';
+import { helperWinLine } from '../lend.js';
 
 const TURN_PAUSE = 650;                  // ms the strip holds still after each move, so the order can be followed
 
@@ -212,6 +213,7 @@ export function runBattle(ui, { world, foes, mine }) {
                     r.extra ? h('p', { class: 'win-line', title: packsText(r.extra) }, packImg(r.extra, 'pack-img--line'), h('span', null, 'Boss reward')) : null,
                     r.dust ? h('p', { class: 'win-line', title: 'Stardust: for stars and blessings at the Magic shop' }, dustIcon(), ` +${num(r.dust)} Stardust`) : null,
                     r.player?.xp ? h('p', { class: 'win-line reward reward--you', title: 'XP for your own level' }, icon('pxp', ''), ` +${num(r.player.xp)} XP`) : null,
+                    helperWinLine(r.helper),          // (a friend's helper fought: what it won them, js/ui/lend.js)
                     r.pack || r.mode !== 'trail' ? null : h('p', { class: 'plain soft' }, 'Already beaten: no pack. The Farm replays it for XP.')),
                 h('div', { class: 'row row--wrap' },
                     // (the Daily Hunt is not a stage: after it, only the way out)

@@ -2093,3 +2093,105 @@ begin
     end if;
     return jsonb_build_object('id', new_id, 'fills', fills, 'left', case when p_rest then want else 0 end);
 end $$;
+
+-- ---------------------------------------------------------------- helpers lent to friends (I19)
+-- (js/game/lend.js, server/lend.js; safe to run again. Run it before switching `lend` on on the stats page: it starts off.)
+-- A player lends one creature to their friends as their helper. One row a player who ever lent one (a confirmed email's
+-- only), written by the "play" function: `helper`, what friends see of it ({ uid, e, b, cards: { uid: card } }; null: none
+-- lent now), under the player's handle (js/game/trade.js friendHandle: never their id). A friend's Cave fight with it reads
+-- the owner's cards as they are then (save_cards), only while they are still the owner's. Each fight won with it is counted:
+-- `wins` of the week `week` (up to the weekly cap), `total` of all time, `by_names` the friends of the week (the last five).
+-- The owner's save is paid what it was not paid of `total` yet (js/game/ops.js lendPaid), by letter. Players never read it.
+create table if not exists public.lend_helpers (
+    user_id    uuid primary key references auth.users (id) on delete cascade,
+    handle     text not null check (handle ~ '^[0-9a-z]{2,16}$'),
+    name       text not null default '' check (char_length(name) <= 40),
+    helper     jsonb check (helper is null or pg_column_size(helper) <= 16384),
+    week       text not null default '',
+    wins       int not null default 0 check (wins >= 0),
+    total      bigint not null default 0 check (total >= 0),
+    by_names   jsonb not null default '[]'::jsonb,
+    changed_at timestamptz not null default now()
+);
+create index if not exists lend_helpers_handle on public.lend_helpers (handle);
+alter table public.lend_helpers enable row level security;
+revoke all on public.lend_helpers from anon, authenticated;
+grant select, insert, update, delete on public.lend_helpers to service_role;
+
+-- What friends see of a player's helper (p_helper null: none lent now). Its counts stay as they were.
+create or replace function public.lend_set(p_user uuid, p_handle text, p_name text, p_helper jsonb, p_now timestamptz) returns void
+language sql security definer set search_path = public as $$
+    insert into public.lend_helpers (user_id, handle, name, helper, changed_at)
+        values (p_user, p_handle, left(coalesce(p_name, ''), 40), p_helper, p_now)
+    on conflict (user_id) do update set handle = excluded.handle, name = excluded.name, helper = excluded.helper, changed_at = excluded.changed_at;
+$$;
+
+-- The helpers lent now by players seen since p_since (their page asked, or their helper changed), the latest first, p_n at
+-- most: [{ user, handle, name, helper, week, wins }].
+create or replace function public.lend_list(p_since timestamptz, p_n int) returns jsonb
+language sql stable security definer set search_path = public as $$
+    with x as (
+        select l.user_id, l.handle, l.name, l.helper, l.week, l.wins, greatest(l.changed_at, coalesce(p.seen_at, l.changed_at)) as at
+        from public.lend_helpers l left join public.players_seen p on p.user_id = l.user_id
+        where l.helper is not null
+    ), y as (select * from x where at >= p_since order by at desc limit greatest(0, least(p_n, 200)))
+    select coalesce(jsonb_agg(jsonb_build_object('user', user_id, 'handle', handle, 'name', name, 'helper', helper, 'week', week, 'wins', wins) order by at desc), '[]'::jsonb) from y;
+$$;
+
+-- One helper lent now, by its owner's handle (seen since p_since), with the owner's cards of it as they are now (those
+-- still theirs: their save_cards rows, packed, or the save's own when it still holds its cards: `packed` says which):
+-- { user, name, helper, cards: { uid: card }, packed }, or null.
+create or replace function public.lend_get(p_handle text, p_since timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object('user', l.user_id, 'name', l.name, 'helper', l.helper, 'packed', not (s.data ? 'cards'), 'cards',
+        case when s.data ? 'cards'
+            then (select coalesce(jsonb_object_agg(k.key, k.value), '{}'::jsonb) from jsonb_each(s.data->'cards') k
+                  where k.key in (l.helper->>'uid', l.helper->>'e', l.helper->>'b'))
+            else (select coalesce(jsonb_object_agg(c.uid, c.card), '{}'::jsonb) from public.save_cards c
+                  where c.user_id = l.user_id and c.uid in (l.helper->>'uid', l.helper->>'e', l.helper->>'b')) end)
+    from public.lend_helpers l
+    join public.saves s on s.user_id = l.user_id
+    left join public.players_seen p on p.user_id = l.user_id
+    where l.handle = p_handle and l.helper is not null and greatest(l.changed_at, coalesce(p.seen_at, l.changed_at)) >= p_since
+    order by l.changed_at desc limit 1;
+$$;
+
+-- A Cave fight won with the helper of the player whose handle is p_handle, by the player p_from (never its owner): counted
+-- unless its week ('YYYY-MM-DD', its Monday) has p_most already. True when it was counted.
+create or replace function public.lend_win(p_handle text, p_from uuid, p_from_name text, p_week text, p_most int) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+    r public.lend_helpers%rowtype;
+    nm text := left(coalesce(p_from_name, ''), 40);
+    names jsonb;
+begin
+    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'lend_win: not a week'; end if;
+    select * into r from public.lend_helpers where handle = p_handle order by changed_at desc limit 1 for update;
+    if not found or r.user_id = p_from then return false; end if;
+    if r.week = p_week and r.wins >= p_most then return false; end if;
+    names := case when r.week = p_week then r.by_names else '[]'::jsonb end;
+    if nm <> '' then
+        names := (select coalesce(jsonb_agg(e.value order by e.ord), '[]'::jsonb) from jsonb_array_elements(names) with ordinality e(value, ord)
+                  where e.value <> to_jsonb(nm)) || jsonb_build_array(nm);
+        names := (select coalesce(jsonb_agg(e.value order by e.ord), '[]'::jsonb) from jsonb_array_elements(names) with ordinality e(value, ord)
+                  where e.ord > jsonb_array_length(names) - 5);
+    end if;
+    update public.lend_helpers
+        set wins = case when r.week = p_week then r.wins + 1 else 1 end, week = p_week, total = r.total + 1, by_names = names
+        where user_id = r.user_id;
+    return true;
+end $$;
+
+-- What a player's helper won for friends: { total (all time), week, wins (of that week), by (its friends' names), id (the
+-- creature lent now, or null) }; nothing yet: all 0.
+create or replace function public.lend_mine(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(
+        (select jsonb_build_object('total', l.total, 'week', l.week, 'wins', l.wins, 'by', l.by_names, 'id', l.helper->'cards'->(l.helper->>'uid')->>'id')
+         from public.lend_helpers l where l.user_id = p_user),
+        jsonb_build_object('total', 0, 'week', '', 'wins', 0, 'by', '[]'::jsonb, 'id', null));
+$$;
+revoke all on function public.lend_set(uuid, text, text, jsonb, timestamptz), public.lend_list(timestamptz, int), public.lend_get(text, timestamptz),
+    public.lend_win(text, uuid, text, text, int), public.lend_mine(uuid) from public, anon, authenticated;
+grant execute on function public.lend_set(uuid, text, text, jsonb, timestamptz), public.lend_list(timestamptz, int), public.lend_get(text, timestamptz),
+    public.lend_win(text, uuid, text, text, int), public.lend_mine(uuid) to service_role;

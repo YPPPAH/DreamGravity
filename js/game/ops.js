@@ -50,6 +50,7 @@ import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, dig
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
+import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -1457,7 +1458,18 @@ function run(s, op, ctx) {
         }
         case 'startBattle': {
             noBattle(s);
-            const squad = squadUnits(s).map((unit) => furious(unit, s, ctx.now));
+            const squad = squadUnits(s);
+            // a friend's helper (js/game/lend.js) in slot 3 of a Cave fight, in place of the player's own: the server found it
+            // (`helper`, its owner's cards as they are now), or found it gone (`gone`: it went home, the slot is the player's)
+            let lent = null;
+            if (op.gone && lendOf(s).take) s.lend = { ...lendOf(s), take: null };
+            else if (op.helper != null && helperFights(s, op.mode)) {
+                if (!helperOk(op.helper) || !isHandle(op.helper.to)) throw new Error('That helper cannot fight.');
+                if (op.helper.to !== lendOf(s).take) throw new Error('That is not the helper you took.');
+                squad[HELPER_SLOT] = withTreasures(helperUnit(op.helper, op.helper.name), s);
+                lent = { to: op.helper.to, name: String(op.helper.name || '').slice(0, 40), id: op.helper.c.id };
+            }
+            for (let i = 0; i < squad.length; i++) squad[i] = furious(squad[i], s, ctx.now);
             if (!squad.some(Boolean)) throw new Error('Put a creature in your squad first.');
             let stage = null;
             let enemies;
@@ -1480,9 +1492,9 @@ function run(s, op, ctx) {
             s.battle = {
                 mode: op.mode, stage, date: ctx.dateKey ?? null, ...(op.mode === 'deep' ? { week: weekKey(ctx.now) } : {}),
                 seed: hashSeed(s.seed, 'battle', s.counters.battle++),
-                sides: [squad, enemies], actions: [],
+                sides: [squad, enemies], actions: [], ...(lent ? { helper: lent } : {}),
             };
-            return {};
+            return op.gone ? { gone: true } : {};
         }
         case 'battleAction': {
             if (!s.battle) throw new Error('There is no battle going on.');
@@ -1499,6 +1511,7 @@ function run(s, op, ctx) {
             s.battle = null;
             const won = winner === 0;
             const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, player: null };
+            if (b.helper) out.helper = { ...b.helper };          // (a friend's helper fought: a win counts for its owner, server/lend.js)
             let reward = null;
             // the player's own XP: every fight won by hand gives some, a new stage and the day's hunt the most
             let pxp = won ? winXp.hand(b.mode === 'trail' ? b.stage : s.progress.cleared + 1) : 0;
@@ -1537,6 +1550,47 @@ function run(s, op, ctx) {
         case 'leaveBattle': {
             s.battle = null;
             return {};
+        }
+        // ---- helpers lent to friends (js/game/lend.js)
+        // The creature this player lends their friends (`uid`; null: none). It stays theirs, and fights for them as before.
+        case 'lendSet': {
+            const l = lendOf(s);
+            if (op.uid != null) {
+                const card = s.cards[op.uid];
+                if (!card || CARDS[card.id].kind !== 'creature') throw new Error('Pick one of your creatures.');
+                if (awayUids(s).includes(op.uid)) throw new Error('That creature is out on an expedition.');
+            }
+            s.lend = { ...l, uid: op.uid ?? null, lentAt: ctx.now };
+            return {};
+        }
+        // A friend's helper taken into slot 3 for the Cave's fights (`to`: the friend's handle), or sent back (null). The
+        // squad stays as it is: the Farm, the Deep and the rest go on with the player's own slot 3.
+        case 'lendTake': {
+            noBattle(s);
+            if (op.to != null && !isHandle(op.to)) throw new Error('There is no such helper.');
+            s.lend = { ...lendOf(s), take: op.to ?? null };
+            return {};
+        }
+        // (made by the server only: what this player's helper won for friends, as the database counts it: `total` wins of
+        // all time, `wins` of them in the week `week`, with `by`, the friends' names. What was not paid yet is, on one letter
+        // that keeps counting until it is claimed)
+        case 'lendPaid': {
+            const l = lendOf(s);
+            const total = Number.isSafeInteger(op.total) && op.total >= 0 ? op.total : l.paid;
+            const n = Math.max(0, total - l.paid);
+            const week = typeof op.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(op.week) ? op.week : l.week;
+            s.lend = { ...l, paid: Math.max(l.paid, total), week, wins: Number.isSafeInteger(op.wins) && op.wins >= 0 ? op.wins : l.wins, lookAt: ctx.now };
+            if (!n) return { n: 0, dust: 0 };
+            const dust = n * T.lend.dust;
+            const by = (Array.isArray(op.by) ? op.by : []).filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 40));
+            const id = CARDS[op.id]?.kind === 'creature' ? op.id : (s.cards[l.uid] ? s.cards[l.uid].id : null);
+            const open = (s.letters || []).findIndex((x) => x.kind === 'lendWon' && x.held);
+            if (open < 0) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'lendWon', id, n, dust, by: [...new Set(by)].slice(-5), read: false, held: true }]);
+            else {
+                const x = s.letters[open];
+                s.letters = s.letters.map((y, i) => (i !== open ? y : { ...x, id: id || x.id, n: (x.n || 0) + n, dust: (x.dust || 0) + dust, by: [...new Set([...(x.by || []), ...by])].slice(-5), read: false }));
+            }
+            return { n, dust };
         }
         // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks how much health the week's Giant
         // has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in `hit`:
