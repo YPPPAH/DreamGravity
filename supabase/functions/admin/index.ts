@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"80b0771888802d307ffb1e5dbf7088766e4785ebdad3ed6a870c42d0f1ac73e4","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"eea926282332653e4c4fdedcac78ea0150da3aa26fa2b45a3cd15ca2e89848ed","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -986,8 +986,23 @@ var giant = {
   // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
   // week is over, or the page saw it fall)
   checkMs: 10 * 60 * 1e3,
-  weeksKept: 5
+  weeksKept: 5,
   // the database keeps a week's hits this many weeks (a player away longer is not paid)
+  // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
+  // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
+  // swing) hits `pct`% harder: its squad's damage, as Fury's.
+  together: { ms: 60 * 1e3, pct: 25 },
+  // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
+  // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
+  // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+  // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
+  // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
+  catapult: {
+    rows: [{ id: "wood_log", need: 50 }, { id: "cobblestone", need: 30 }, { id: "vine", need: 8 }, { id: "hardwood", need: 2 }],
+    boulder: 300,
+    stages: [34, 67],
+    most: 500
+  }
 };
 
 // js/data/tuning/lend.js
@@ -4013,6 +4028,9 @@ var SWITCHES = [
   { id: "swap", name: "Trading", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
   { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
   // (a fallen Giant's loot is paid: by letter)
+  // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
+  // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+  { id: "hollow", name: "Giant\u2019s Hollow", covers: ["hollow", "catapult"], ops: (op) => op.type === "giantBuild", start: "off" },
   // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
   { id: "luck", name: "Luck levels", covers: [], ops: () => false },
   // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)

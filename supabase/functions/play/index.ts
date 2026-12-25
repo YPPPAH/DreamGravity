@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1e681bad1f0ca829478a0da6519c191407bc819cf4a924e5ff63bfb770168be9","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"b08e63c27506cbad93de247a093cbb59d3e8edd4684f2d249494bda5092730a3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -986,8 +986,23 @@ var giant = {
   // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
   // week is over, or the page saw it fall)
   checkMs: 10 * 60 * 1e3,
-  weeksKept: 5
+  weeksKept: 5,
   // the database keeps a week's hits this many weeks (a player away longer is not paid)
+  // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
+  // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
+  // swing) hits `pct`% harder: its squad's damage, as Fury's.
+  together: { ms: 60 * 1e3, pct: 25 },
+  // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
+  // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
+  // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+  // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
+  // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
+  catapult: {
+    rows: [{ id: "wood_log", need: 50 }, { id: "cobblestone", need: 30 }, { id: "vine", need: 8 }, { id: "hardwood", need: 2 }],
+    boulder: 300,
+    stages: [34, 67],
+    most: 500
+  }
 };
 
 // js/data/tuning/lend.js
@@ -1392,6 +1407,9 @@ var SWITCHES = [
   { id: "swap", name: "Trading", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
   { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
   // (a fallen Giant's loot is paid: by letter)
+  // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
+  // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+  { id: "hollow", name: "Giant\u2019s Hollow", covers: ["hollow", "catapult"], ops: (op) => op.type === "giantBuild", start: "off" },
   // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
   { id: "luck", name: "Luck levels", covers: [], ops: () => false },
   // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)
@@ -5404,7 +5422,7 @@ var GIFT_SPOTS = {
   plaza: [[110, 50], [126, 74], [538, 62], [570, 54], [594, 66], [66, 86], [98, 94], [134, 106], [122, 150], [150, 130], [566, 126], [70, 194], [230, 174], [522, 178], [574, 170], [618, 178], [78, 238], [142, 218], [238, 230], [518, 234], [578, 218], [138, 270], [258, 278], [306, 242], [366, 278], [530, 262], [602, 242], [74, 314], [122, 294], [150, 318], [302, 290], [350, 318], [558, 318], [82, 354], [114, 338], [442, 346], [106, 382], [254, 370], [430, 374], [586, 374]],
   forest: [[242, 218], [362, 234], [530, 218], [818, 206], [962, 238], [1086, 202], [194, 242], [274, 258], [894, 266], [1030, 266], [1194, 258], [406, 282], [574, 302], [858, 314], [1194, 306], [194, 334], [502, 322], [546, 338], [598, 346], [666, 334], [970, 330], [1022, 358], [1130, 346], [1270, 342], [210, 382], [926, 366], [978, 382], [1226, 374], [402, 430], [510, 402], [950, 434], [266, 442], [318, 446], [458, 450], [538, 450], [734, 446], [862, 446], [1022, 442], [382, 490], [498, 518], [602, 506], [670, 494], [730, 506], [850, 490], [906, 498], [982, 506], [1270, 498], [358, 558], [414, 534], [774, 558], [874, 530], [1098, 538], [498, 562], [558, 598], [698, 590], [930, 586], [978, 578], [1090, 598], [1202, 574], [1310, 562], [362, 606], [502, 626], [794, 622], [838, 634], [874, 602], [958, 634], [1310, 622], [314, 654], [554, 642], [646, 650], [814, 674], [870, 678], [1206, 678], [254, 714], [366, 694], [410, 718], [558, 710], [650, 714], [966, 710], [1002, 682], [1062, 710], [1130, 702], [498, 750], [686, 746], [790, 738], [838, 722], [1186, 734], [210, 766], [270, 778], [346, 778], [726, 786], [854, 774], [978, 794], [1102, 778], [1214, 798], [174, 830], [366, 822], [446, 814], [726, 838], [1054, 838], [1314, 826], [278, 854], [574, 846], [754, 878], [802, 842], [186, 902], [354, 898], [450, 886], [494, 886], [886, 894], [962, 898], [1142, 898], [362, 946], [586, 930], [698, 938], [774, 922], [846, 922], [1114, 942], [294, 974], [338, 994], [446, 982], [622, 986], [802, 978], [918, 982], [1006, 966], [222, 1018], [618, 1034], [662, 1026], [742, 1006], [974, 1022], [1234, 1022], [506, 1050], [574, 1054], [710, 1058], [770, 1078], [826, 1050], [1214, 1062], [318, 1082], [374, 1098], [690, 1110], [830, 1114], [962, 1086], [1202, 1106], [358, 1150], [534, 1134], [638, 1142], [710, 1150], [774, 1158], [1006, 1138], [1138, 1146]],
   lake: [[194, 106], [222, 98], [458, 102], [490, 102], [502, 126], [302, 162], [378, 162], [342, 210], [202, 262], [250, 274], [342, 250], [498, 254], [178, 314], [230, 294], [274, 290], [322, 298], [350, 282], [354, 314], [478, 282], [486, 318], [206, 354], [318, 346], [458, 358], [182, 366], [230, 366], [382, 370], [410, 362], [494, 366]],
-  river: [[174, 118], [226, 110], [306, 98], [542, 110], [578, 94], [650, 94], [190, 158], [222, 142], [338, 182], [158, 234], [170, 202], [570, 210], [550, 262], [214, 314], [550, 310], [266, 394], [310, 362], [166, 482], [234, 502], [266, 514], [330, 518], [174, 594], [206, 574], [262, 582], [146, 654], [230, 646], [266, 670], [314, 678], [618, 670], [174, 682], [202, 698], [246, 718], [290, 698], [430, 706], [250, 754], [258, 790]]
+  river: [[174, 118], [226, 110], [294, 82], [326, 102], [550, 102], [190, 158], [222, 142], [306, 170], [342, 178], [158, 234], [170, 202], [434, 210], [578, 222], [214, 314], [554, 358], [438, 442], [482, 450], [166, 482], [234, 502], [266, 514], [306, 522], [350, 530], [174, 594], [206, 574], [262, 582], [422, 594], [146, 654], [230, 646], [266, 670], [610, 674], [202, 698], [246, 718], [338, 690], [250, 754], [290, 734], [638, 762]]
 };
 
 // js/data/townbuilt.js
@@ -8575,6 +8593,58 @@ function giantLoot(share) {
     packs: { ...band?.packs || {} }
   };
 }
+var catapultRows = () => G().catapult.rows.filter((r) => CARDS[r.id] && Number.isInteger(r.need) && r.need > 0);
+function catapultState(rows, user = null) {
+  const order = catapultRows();
+  const asked = new Set(order.map((r) => r.id));
+  const got = {}, mine = {}, by = /* @__PURE__ */ new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!Array.isArray(row)) continue;
+    const [who, name, item, n] = row;
+    if (!asked.has(item) || !(Number.isInteger(n) && n > 0)) continue;
+    const me = user != null && who === user;
+    got[item] = (got[item] || 0) + n;
+    if (me) mine[item] = (mine[item] || 0) + n;
+    const b = by.get(who) || { name: "", n: 0, me };
+    b.n += n;
+    if (typeof name === "string" && name) b.name = name;
+    by.set(who, b);
+  }
+  let all = 0, have = 0;
+  const list = order.map((r) => {
+    const g = Math.min(r.need, got[r.id] || 0);
+    all += r.need * worthOf(r.id);
+    have += g * worthOf(r.id);
+    return { id: r.id, need: r.need, got: g, mine: mine[r.id] || 0 };
+  });
+  const built = list.length > 0 && list.every((r) => r.got >= r.need);
+  const pct = built ? 100 : all ? Math.min(99, Math.floor(have * 100 / all)) : 0;
+  const stage = built ? 3 : G().catapult.stages.filter((at) => pct >= at).length;
+  const builders = [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 5);
+  return { rows: list, built, stage, pct, builders };
+}
+function catapultGives(items) {
+  if (!items || typeof items !== "object" || Array.isArray(items)) throw new Error("Pick what to give.");
+  const rows = catapultRows();
+  const out = {};
+  for (const [id, n] of Object.entries(items)) {
+    if (!rows.some((r) => r.id === id)) throw new Error("The catapult does not take that.");
+    if (!Number.isInteger(n) || n < 0 || n > G().catapult.most) throw new Error("That is not a number to give.");
+    if (n) out[id] = n;
+  }
+  if (!Object.keys(out).length) throw new Error("Pick what to give.");
+  return out;
+}
+var boulderOf = (left, dealt) => Math.max(0, Math.min(G().catapult.boulder, Math.round(left - dealt)));
+function togetherWith(by, user, now) {
+  let best = null;
+  for (const x of Array.isArray(by) ? by : []) {
+    if (!x || x.user === user || !Number.isFinite(x.at) || x.at > now || now - x.at > G().together.ms) continue;
+    if (!best || x.at > best.at) best = x;
+  }
+  return best ? { name: typeof best.name === "string" ? best.name : "", at: best.at } : null;
+}
+var withTogether = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + G().together.pct) / 100) };
 
 // js/game/sheet.js
 var HATS = Object.keys(HAT_NAMES);
@@ -8681,11 +8751,14 @@ function farmSides(s, fury = false, dishes2 = []) {
   const squad = squadUnits(s).map((unit) => withDishes(fury ? withFury(unit) : unit, dishes2));
   return squad.some(Boolean) && s.farm.stage >= 1 ? [squad, stageEnemies(s.farm.stage)] : null;
 }
-var giantSquad = (save, now) => squadUnits(save).map((unit) => withDishes(boostOn(save, "fury", now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now))));
+var giantSquad = (save, now, together = false) => squadUnits(save).map((unit) => {
+  const u = withDishes(boostOn(save, "fury", now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now)));
+  return together ? withTogether(u) : u;
+});
 function giantCan(s, ctx) {
   noBattle(s);
   if (!featureOn("giant")) throw new Error("That is not open yet.");
-  if (!isOpen(s, "forest")) throw new Error(`The Giant stands in the Forest: it opens at level ${unlockLevel("forest")}.`);
+  if (!isOpen(s, "forest")) throw new Error(featureOn("hollow") ? `Giant's Hollow opens at level ${unlockLevel("forest")}.` : `The Giant stands in the Forest: it opens at level ${unlockLevel("forest")}.`);
   if (swingsLeft(s, ctx.dateKey) < 1) throw new Error("No swings left today. Come back tomorrow.");
   const g = giantOf(s);
   if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error("Last week's Giant is still being counted. Try again in a moment.");
@@ -8837,7 +8910,7 @@ function shakeRoll(save, op) {
   return spot && rollShake(diceSeed(save, op), shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, "foragePct") / 100);
 }
 var starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), "star", op.star)));
-var SCENE_LOCK = { forest: "forest", lake: "lake" };
+var SCENE_LOCK = { forest: "forest", lake: "lake", hollow: "forest" };
 function sceneCheck(s, scene) {
   if (typeof scene !== "string") throw new Error("That is not open yet.");
   if (!featureOn(scene)) throw new Error("That is not open yet.");
@@ -10028,12 +10101,52 @@ function run2(s, op, ctx) {
       const h = op.hit;
       const whole5 = (x) => Number.isSafeInteger(x) && x >= 0;
       if (!h || typeof h !== "object" || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole5) || h.left < 1) throw new Error("Only the server can swing at the Giant.");
+      const together = h.together === true;
+      const boulder = Number.isSafeInteger(h.boulder) && h.boulder > 0 ? Math.min(h.boulder, T.giant.catapult.boulder) : 0;
       const g = giantOf(s);
       const day = ctx.dateKey;
-      const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now), left: h.left });
+      const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now, together), left: h.left });
       const used = Math.min(h.used, h.left);
       s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
-      return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt };
+      return {
+        week: h.week,
+        seed: f.seed,
+        sides: f.sides,
+        left: h.left,
+        dealt: used,
+        total: h.total,
+        hp: h.hp,
+        fell: !!h.fell,
+        swings: swingsLeft(s, day),
+        mine: s.giant.dealt,
+        together,
+        friend: together && typeof h.friend === "string" ? h.friend.slice(0, 40) : null,
+        boulder
+      };
+    }
+    // ---- the catapult in Giant's Hollow (js/game/giant.js): materials given into everybody's counts. Checked here first
+    // (what is asked, held), then the server gives them to the week's catapult, each row up to what it still asks, and
+    // makes the move again with what it took (`used`): only that leaves the save. Nothing is paid for it: built, it
+    // throws a boulder with every swing at that week's Giant.
+    case "giantBuild": {
+      noBattle(s);
+      sceneCheck(s, "hollow");
+      if (!featureOn("giant")) throw new Error("That is not open yet.");
+      const week = weekKey(ctx.now);
+      const asked = catapultGives(op.items);
+      for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+      if (op.used === void 0) return { week, asked };
+      const used = {};
+      let pieces = 0;
+      for (const [id, n] of Object.entries(op.used && typeof op.used === "object" ? op.used : {})) {
+        if (!Object.hasOwn(asked, id) || !Number.isInteger(n) || n <= 0) continue;
+        const k = Math.min(n, asked[id]);
+        takeStack(s, id, k);
+        used[id] = k;
+        pieces += k;
+      }
+      if (!pieces) throw new Error("The catapult has all it needs of that.");
+      return { week, used, pieces };
     }
     // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
     // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
@@ -11650,6 +11763,8 @@ var MOVES = {
   museumClaim: [],
   townGive: ["items"],
   giantHit: [],
+  giantBuild: ["items"],
+  // (the catapult in Giant's Hollow: js/game/giant.js)
   fishCast: ["water", "at"],
   fishReel: ["hits"],
   fishAuto: [],
@@ -12021,6 +12136,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           op.pts = townAfter.mine;
           await townBuild(db, townAfter);
         }
+        let builtAfter = null;
+        if (op.type === "giantBuild") {
+          const { result } = applyOp(save, op, ctx);
+          const caps = Object.fromEntries(catapultRows().map((r2) => [r2.id, r2.need]));
+          const r = await quiet2(() => db.giantBuild(user, profileOf(save).name, result.week, result.asked, caps));
+          if (!r) throw new Error("The catapult cannot be reached now. Try again.");
+          op.used = r.used;
+          builtAfter = catapultState(r.rows, user);
+        }
         if (TRADES.includes(op.type)) op.verified = verified;
         if (op.type === "tradeList") {
           const { result } = applyOp(save, op, ctx);
@@ -12100,10 +12224,13 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           if (g.fellAt != null) throw new Error("The Giant is down this week. A new one comes on Monday.");
           op.luck = [luckOf2(seed())];
           const left = g.hp - g.dealt;
-          const f = giantFight({ seed: giantSeed(save, op, week2, ctx.dateKey), squad: giantSquad(save, now), left });
-          const r = await giantCall(() => db.giantHit(user, week2, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week2)));
+          const hollow = featureOn("hollow");
+          const friend = hollow ? togetherWith(g.by, user, now) : null;
+          const f = giantFight({ seed: giantSeed(save, op, week2, ctx.dateKey), squad: giantSquad(save, now, !!friend), left });
+          const boulder = hollow && catapultState(g.parts).built ? boulderOf(left, f.dealt) : 0;
+          const r = await giantCall(() => db.giantHit(user, week2, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week2)));
           giantCache.delete(giantKey(db));
-          op.hit = { week: week2, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
+          op.hit = { week: week2, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell, ...friend ? { together: true, friend: friend.name } : {}, ...boulder ? { boulder } : {} };
         }
         if (op.type === "startBattle") await lendFight(op, { user, verified, save, db, now });
         if (MINTS.includes(op.type)) {
@@ -12113,6 +12240,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         const out = made2(op);
         if (op.type === "finishBattle" && out.result?.won && out.result.helper) lendWins.push(out.result.helper);
+        if (builtAfter) {
+          giantCache.delete(giantKey(db));
+          out.result = { ...out.result, catapult: builtAfter };
+        }
         if (townAfter) {
           const marks2 = made2({ type: "townMarks", week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
           out.result = { ...out.result, marks: marks2.result.paid, town: townLook(townAfter) };
@@ -12628,13 +12759,14 @@ async function giantShared(db, week, now, fresh = false) {
   const c = giantCache.get(giantKey(db));
   if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
   const r = await db.giantLook(week, prevWeek(week));
-  const v = { ...r, hp: r.hp ?? giantHp(r.before) };
+  const v = { ...r, hp: r.hp ?? giantHp(r.before), parts: Array.isArray(r.parts) ? r.parts : [] };
   giantCache.set(giantKey(db), { week, at: now, v });
   return v;
 }
 async function giantSeen(user, db, now) {
   const week = weekKey(now);
   const g = await giantShared(db, week, now);
+  const last = g.by.filter((x) => x.user !== user && Number.isFinite(x.at)).sort((a, b) => b.at - a.at)[0] || null;
   return {
     now,
     week,
@@ -12644,7 +12776,9 @@ async function giantSeen(user, db, now) {
     fell: g.fellAt != null,
     players: g.by.length,
     mine: g.by.find((x) => x.user === user)?.n || 0,
-    top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user }))
+    top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })),
+    last: last && { at: last.at, name: last.name },
+    catapult: catapultState(g.parts, user)
   };
 }
 async function giantCall(call) {
@@ -12940,8 +13074,14 @@ function database(admin) {
         dealt: Number(r.dealt) || 0,
         fellAt: r.fell == null ? null : Number(r.fell),
         before: Number(r.before) || 0,
-        by: (r.by || []).map(([user, name, n]) => ({ user, name: String(name || ""), n: Number(n) || 0 }))
+        by: (r.by || []).map(([user, name, n, at]) => ({ user, name: String(name || ""), n: Number(n) || 0, at: at == null ? null : Number(at) })),
+        parts: (Array.isArray(r.parts) ? r.parts : []).map(([user, name, item, n]) => [user, String(name || ""), String(item || ""), Number(n) || 0])
       };
+    },
+    // Giant's Hollow's catapult (tools/supabase/schema.sql giant_parts, giant_build): a week's pieces as [[user, name, item, n]]
+    async giantBuild(user, name, week, gives, caps) {
+      const r = must(await admin.rpc("giant_build", { p_user: user, p_name: name, p_week: week, p_gives: gives, p_caps: caps }));
+      return { used: r?.used || {}, rows: (r?.rows || []).map(([u, nm, item, n]) => [u, String(nm || ""), String(item || ""), Number(n) || 0]) };
     },
     // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
     async museumFirst(user, name, find, at) {
