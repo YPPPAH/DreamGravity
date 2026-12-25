@@ -2151,8 +2151,9 @@ async function walk(name) {
         // (somewhere of the player's own: the new page should put them back there, not where games start)
         const vb0 = await page.locator('.worldview').boundingBox();
         await page.mouse.click(vb0.x + vb0.width * 0.3, vb0.y + vb0.height * 0.55);
-        await page.waitForFunction(() => !window.__dg.world.hero.moving, null, { timeout: 8000 }).catch(() => {});
-        await page.waitForTimeout(400);
+        // (stood still: not moving, and on the same spot for a while; a walk with turns in it stops for a moment at each)
+        const spot = () => page.evaluate(() => [Math.round(window.__dg.world.hero.x), Math.round(window.__dg.world.hero.y), window.__dg.world.hero.moving].join());
+        for (let k = 0, was = ''; k < 40; k++) { const now = await spot(); if (now === was && now.endsWith('false')) break; was = now; await page.waitForTimeout(300); }
         const stood = await page.evaluate(() => ({ x: Math.round(window.__dg.world.hero.x), y: Math.round(window.__dg.world.hero.y), scene: window.__dg.lobby.room }));
         await page.locator('.top .lvl').click();
         await page.locator('.xps-row[data-xp="pxp"] .xps-what').click();
