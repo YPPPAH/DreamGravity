@@ -1,5 +1,5 @@
-// Where the River's campfire and drying shed are upgraded: the cook's crate beside the campfire and the sawhorse
-// beside the shed (tools/art/riverups.py). A tap there opens a small menu (js/ui/profile.js openMenu): what the next
+// Where the River's campfire and drying shed are upgraded: the cook beside the campfire (the place `fireup`, named
+// Cook) and the sawhorse beside the shed (tools/art/riverups.py). A tap there opens a small menu (js/ui/profile.js openMenu): what the next
 // upgrade unlocks (under Unlocks, on green), each card it takes (under Costs, held/needed), and Upgrade. The rules: js/game/river.js panNext / rackNext.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
