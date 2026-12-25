@@ -167,10 +167,11 @@
 .mtn-smelter .work-go .btn:not(.btn--go):disabled { background: #3a3437; color: #6a6266; box-shadow: inset 0 -3px 0 #1a1214; }
 .mtn-smelter .work-go .btn--go:disabled { background: #4a3a34; color: #8a7a70; box-shadow: none; }
 
-/* ---- the tool shed: the smelter's window in the shed's own wood: its back wall of dark planks (assets/mine/shed-wall.png)
+/* ---- the tool shed (and the Mining level by it, js/ui/screens/mininglevel.js: the Fishing level's rows and timeline,
+   css/lake.css, in the same wood): the smelter's window in the shed's own wood: its back wall of dark planks (assets/mine/shed-wall.png)
    warm from the lantern, a plank board for its head, a floor of boards the workbench stands on; then how many and
    Make, on a board; the supplies as small cards on a shelf. (The layout is the smelter's: .smelt-*) */
-.placepanel[data-place="toolshed"] {
+.placepanel:is([data-place="toolshed"], [data-place="picks"]) {
     border-color: #3a2416;
     box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #d9a24a, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
     background: radial-gradient(ellipse 60% 50% at 62% 40%, rgba(255, 200, 110, .16), transparent 70%),
@@ -178,12 +179,12 @@
         url(../assets/mine/shed-wall.png) 0 0 / 64px 64px #2e1c10;
     image-rendering: pixelated;
 }
-.placepanel[data-place="toolshed"] .placehead {
+.placepanel:is([data-place="toolshed"], [data-place="picks"]) .placehead {
     background: repeating-linear-gradient(#bd8650 0 3px, #8f5d36 3px 15px, #5a3820 15px 18px);
     box-shadow: inset 0 -3px 0 #d9a24a, inset 0 -5px 0 #24150c;
 }
-.placepanel[data-place="toolshed"] .placehead-title { color: #fff0c8; text-shadow: 2px 2px 0 #24150c; }
-.placepanel[data-place="toolshed"] .place-close { background: #3a2416; color: #fff0c8; }
+.placepanel:is([data-place="toolshed"], [data-place="picks"]) .placehead-title { color: #fff0c8; text-shadow: 2px 2px 0 #24150c; }
+.placepanel:is([data-place="toolshed"], [data-place="picks"]) .place-close { background: #3a2416; color: #fff0c8; }
 .mtn-shed .work-row {
     /* the floor: boards along the foot, the bench standing on them */
     background: linear-gradient(transparent calc(100% - 18px), #8f5d36 calc(100% - 18px) calc(100% - 15px), #5a3820 calc(100% - 15px) calc(100% - 4px), #24150c calc(100% - 4px)),
@@ -226,6 +227,9 @@
 .mtn-geodes .work-go .btn--go { background: linear-gradient(#c89af0, #8a4fc8 60%, #6a3aa0); color: #fff; text-shadow: 1px 1px 0 #2a1450; box-shadow: inset 0 2px 0 #e6d0ff, inset 0 -3px 0 #3a1f66; }
 .mtn-geodes .work-go .btn--go:disabled { background: #3e3b46; color: #7a7684; text-shadow: none; box-shadow: none; }
 @media (max-width: 560px) { .mtn-geodes .work-row { grid-template-columns: auto auto minmax(0, 1fr); } }
+/* (both kinds of geode held: the rack under the plate that picks which, framed in amethyst) */
+.mtn-geodes { --work-pick: #c89af0; }
+.mtn-geodes .work-picks { background: linear-gradient(#7a7684, #5a5664 3px, #37343f) 0 0 / 100% 6px no-repeat, rgba(10, 8, 14, .45); }
 /* the cards in the stands' rows: a step smaller than the inventory's, what goes in sharing its column (the Forge's way,
    css/forge.css) */
 :is(.mtn-smelter, .mtn-shed, .mtn-geodes) :is(.work-in, .work-out) { justify-items: center; }
@@ -239,3 +243,13 @@
 @media (max-width: 560px) { .smelt-fire.shed-bench { width: 150px; } }
 /* a glowing vein broken at night: its dust is violet */
 .mine-puff.is-glow.world-pin { background: radial-gradient(circle, rgba(236, 214, 255, .85) 0 25%, rgba(176, 120, 255, .45) 50%, transparent 70%); }
+
+/* ---- the Mining level (js/ui/screens/mininglevel.js): its panel is the tool shed's (above); the floor a level opens is
+   the mine's own mark of a floor (the line at the top of the mine: a little shaft and its number) */
+.minelevel .fish-set.mine-hud-floor { gap: 6px; color: #fff0c8; }
+/* a Mining level told in a toast (the order board; an answer that came after the player left the mine: js/ui/levelup.js):
+   the words, then what it gave, the pictures as a bubble's (css/forest.css .loot-bubble) */
+.toast-loot { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
+.toast-loot > span { display: inline-flex; align-items: center; gap: 2px; }
+.toast-loot .loot-art { height: 20px; width: auto; box-shadow: 0 0 0 1px #0d0f1f; image-rendering: pixelated; }
+.toast-loot .loot-pack { height: 26px; width: auto; margin: -4px 0; image-rendering: pixelated; }

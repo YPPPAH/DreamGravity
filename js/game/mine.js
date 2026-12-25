@@ -367,6 +367,8 @@ export function miningInfo(xp) {
     const max = level >= M().maxLevel;
     return { level, into: max ? 0 : left, need: max ? 0 : miningXpFor(level), max };
 }
+/** What the Mining levels after `from`, up to `to`, give (T.mining.track): [{ level, packs?, cards? }], lowest first. */
+export const miningTrackBetween = (from, to) => Object.entries(M().track || {}).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to).sort((a, b) => a.level - b.level);
 
 /**
  * What one player finds in a cell: { cards: [id], coins, packs: { pack: n } }. Each player rolls their own, by their

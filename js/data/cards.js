@@ -779,6 +779,8 @@ const LIST = [
     deep('metal', 'rare')('silver_ore', 'Silver Ore'),
     deep('gem', 'rare')('fluorite', 'Fluorite'),
     deep('metal', 'epic')('mithril_ore', 'Mithril Ore'),
+    // a Mining level's reward (T.mining.track), cracked at the geode cutter as the Geode is: in no rock, pack or merchant
+    deep('stone', 'uncommon')('small_geode', 'Small Geode'),
     made('gem', 'epic')('jewel_crown', 'Jewelled Crown'),
     // treasures shaken out of the world (one shake in a million, as at the Lake)
     treasure('meteorite_fragment', 'Meteorite Shard', 1000000, 'rock', 'stone'),

@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters, PRIZES_KEPT, CLAIMS_KEPT } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard, statKeys, isPerfect } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, putStack, knowsCard, statKeys, isPerfect } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -39,7 +39,7 @@ import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel, earnTrack } from
 import { SHOP_PACKS, shopOpen, shopLevel, shopLeft, shopPrice, shopAdd } from './shop.js';
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
-import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage.js';
+import { shakeAt, shakeKey, rollShake, crackGeode, geodeCutOf, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
@@ -122,12 +122,7 @@ function addCards(s, cards, now) {
         if (isStack(card.id)) {
             // (a fish: the caught counts kept from before it comes in, as it may be bought: countCaught counts real catches)
             if (CARDS[card.id]?.kind === 'fish') keepCaught(s);
-            s.stacks[card.id] = heldOf(s, card.id) + 1;
-            const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
-            const isNew = ix.n === 0;
-            ix.n++;
-            if (card.g > 0) ix.g = Math.max(ix.g || 0, card.g);
-            return { uid: null, id: card.id, isNew, ...(card.g > 0 ? { g: card.g } : {}) };
+            return putStack(s, card, now);
         }
         const uid = uidOf(card);
         if (s.cards[uid]) throw new Error('That card number is already in your collection.');
@@ -284,6 +279,14 @@ export function recipeState(save, recipeId) {
     return { makes: recipe.makes, needs, coins, ok: needs.every((n) => n.have >= n.need) && (save.coins || 0) >= coins };
 }
 
+/** The geode cutter's next crack of `op.id` (the Geode when none is said) for a save: { cut (js/game/forage.js
+ *  geodeCutOf), no (its number among those of its kind cracked), got (crackGeode) }, or null for what it does not crack. */
+function geodeNext(save, op) {
+    const cut = geodeCutOf(op.id ?? 'geode');
+    if (!cut) return null;
+    const no = save.counters?.[cut.counter] || 0;
+    return { cut, no, got: crackGeode(save.seed, no, cut.odds, cut.id) };
+}
 /**
  * The counts the cards an op is about to create are numbered in, in order ([] for an op that creates
  * none): a card's design, or for a golden or rainbow card that design's own count of the variation
@@ -343,7 +346,7 @@ function countsOf(save, op, now) {
         const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
         return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k, diceSeed(save, op))).filter(Boolean).map((id) => countOf(id)) : [];
     }
-    if (op.type === 'openGeode') return heldOf(save, 'geode') ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
+    if (op.type === 'openGeode') { const g = geodeNext(save, op); return g && heldOf(save, g.cut.id) ? [countOf(g.got.id)] : []; }
     // (a treasure in a rock this player broke: js/game/minetreasure.js)
     if (op.type === 'mineHit') return claimTreasures(save, op).map((t) => countOf(t.id));
     return [];
@@ -2382,9 +2385,9 @@ function run(s, op, ctx) {
             // (the day's orders kept as drawn before this XP: they were drawn at the level the player saw them at, and must
             // not change when it goes up)
             if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
-            gainMiningXp(s, xp, ctx.dateKey);
+            const rewards = gainMiningXp(s, xp, ctx.dateKey, ctx.now);
             const now = miningInfo(s.mining.xp);
-            return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}), xp, finds, level: now.level, levelUp: now.level > was };
+            return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}), xp, finds, level: now.level, levelUp: now.level > was, ...(rewards.length ? { rewards } : {}) };
         }
         // ---- what the mined things are for (js/game/minework.js; the menus: js/ui/screens/mountains.js)
         // Smelted at the Mountains' smelter: ore (sand, clay) and coal into `n` ingots (glass, bricks), counts like any material.
@@ -2470,11 +2473,11 @@ function run(s, op, ctx) {
             s.mining.orders = { ...b, done: b.done.map((d, k) => d || k === op.slot) };
             s.coins += o.coins;
             const was = miningInfo(s.mining.xp).level;
-            gainMiningXp(s, o.xp, ctx.dateKey);
+            const rewards = gainMiningXp(s, o.xp, ctx.dateKey, ctx.now);
             if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
             s.mining.filled++;
             const lv = miningInfo(s.mining.xp).level;
-            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was };
+            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, ...(rewards.length ? { rewards } : {}) };
         }
         // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
         case 'orderReroll': {
@@ -2507,20 +2510,21 @@ function run(s, op, ctx) {
         // A Geode opened: a gem, or it breaks into a rock material of a lower tier. The Geode is used up.
         // (at the geode cutter in the Mountains, for coins)
         case 'openGeode': {
+            // `id`: the Geode (none said) or the Small Geode, each at its own price, by its own odds and count of draws
             sceneCheck(s, 'mountains');
-            if (!heldOf(s, 'geode')) throw new Error('You have no Geode.');
-            const price = T.mining.geodeCut.coins;
+            const g = geodeNext(s, op);
+            if (!g) throw new Error('The geode cutter cracks no such thing.');
+            if (!heldOf(s, g.cut.id)) throw new Error(g.cut.id === 'geode' ? 'You have no Geode.' : 'You have no Small Geode.');
+            const price = g.cut.coins;
             if (s.coins < price) throw new Error(`The geode cutter asks ${price} coins.`);
             s.coins -= price;
-            const no = s.counters.geode || 0;
-            const got = crackGeode(s.seed, no);
-            s.counters.geode = no + 1;
-            takeStack(s, 'geode');
-            const rng = makeRng(hashSeed(s.seed, 'geode-mint', no));
+            s.counters[g.cut.counter] = g.no + 1;
+            takeStack(s, g.cut.id);
+            const rng = makeRng(hashSeed(s.seed, `${g.cut.id}-mint`, g.no));
             const giver = serialGiver(s.serials, op.serials || null);
-            const made = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
+            const made = mint(g.got.id, rng, giver.next(countOf(g.got.id)), ctx.now);
             s.serials = giver.counters;
-            return { gem: got.gem, coins: price, cards: addCards(s, [made], ctx.now) };
+            return { id: g.cut.id, gem: g.got.gem, coins: price, cards: addCards(s, [made], ctx.now) };
         }
         case 'pickGift': {
             const ev = eventAt(ctx.now);
@@ -2641,9 +2645,9 @@ function run(s, op, ctx) {
             else if (got.kind === 'luck') s.luck = { paid: 1, ...s.luck, xp: Math.max(0, Math.floor(s.luck?.xp) || 0) + got.xp };
             else if (got.kind === 'mining') {
                 const was = miningInfo(s.mining.xp).level;
-                gainMiningXp(s, got.xp, ctx.dateKey);
+                const rewards = gainMiningXp(s, got.xp, ctx.dateKey, ctx.now);
                 const lv = miningInfo(s.mining.xp).level;
-                Object.assign(out, { level: lv, levelUp: lv > was ? lv : null });
+                Object.assign(out, { level: lv, levelUp: lv > was ? lv : null, ...(rewards.length ? { rewards } : {}) });
             }
             else if (got.kind === 'fishing') {
                 // (as the old fisher's: the fishing levels it reaches give what their track gives, its cards numbered here)

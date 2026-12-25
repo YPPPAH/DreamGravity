@@ -10,6 +10,8 @@
 import { T } from '../data/tuning.js';
 import { MINE_TREASURES } from './minetreasure.js';
 import { BOOTS } from './boots.js';
+import { miningInfo, miningTrackBetween } from './mine.js';
+import { putStack } from './cards.js';
 
 /** Every card the mine gives: in the order of its loot tables (the first floor's rock first, the lower floor's own ores
  *  after), the veins' crystals, the chests' Swift Boots, then its treasures. (`gem`: any of T.forage.gems; coins and
@@ -44,11 +46,22 @@ export function countBlock(s, dateKey) {
     s.mining.cells++;
     today(s, dateKey).cells++;
 }
-/** Mining XP got: counted for good and for the day. */
-export function gainMiningXp(s, xp, dateKey) {
-    if (!(xp > 0)) return;
+/**
+ * Mining XP got: counted for good and for the day, and what every Mining level it reaches gives (T.mining.track, once
+ * each: a level is reached once) paid: its packs, its materials onto their counts. The one place every Mining XP goes
+ * through (js/game/ops.js: rocks and veins, orders, stars). @returns what was paid: [{ level, packs?, cards? }]
+ */
+export function gainMiningXp(s, xp, dateKey, now = 0) {
+    if (!(xp > 0)) return [];
+    const was = miningInfo(s.mining.xp).level;
     s.mining.xp += xp;
     today(s, dateKey).xp += xp;
+    const paid = miningTrackBetween(was, miningInfo(s.mining.xp).level);
+    for (const r of paid) {
+        for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+        for (const [id, n] of Object.entries(r.cards || {})) for (let k = 0; k < n; k++) putStack(s, { id }, now);
+    }
+    return paid;
 }
 
 /** A save's numbers on the leaderboard ({ cells, xp }): of `dateKey` (null: nothing that day) and of all time (null:

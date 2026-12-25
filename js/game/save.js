@@ -537,8 +537,8 @@ export function validate(save) {
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust: kept only when whole numbers
-    // (and the Forest's wins, counted since the town hall's bingo: js/game/bingo.js)
-    for (const key of ['star', 'dusted', 'forestWon']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
+    // (and the Forest's wins, counted since the town hall's bingo: js/game/bingo.js; the Small Geodes cracked: js/game/ops.js openGeode)
+    for (const key of ['star', 'dusted', 'forestWon', 'smallGeode']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
     // the Shop (js/game/shop.js): the week of what was bought there, and how many of each pack; none before its weekly
     // stock. (The Starter Packs a save bought before, ten at most in all, count for nothing now: that count is gone.)
     delete save.counters.bought;

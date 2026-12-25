@@ -41,6 +41,8 @@ import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } fro
 import { mailScreen } from './screens/mail.js';
 import { smelterScreen, toolshedScreen, ordersScreen, cartScreen, geodesScreen } from './screens/mountains.js';
 import { mineLogScreen, mineBoardScreen, minelogStatus } from './screens/minelog.js';
+import { miningLevelScreen } from './screens/mininglevel.js';
+import { miningInfo } from '../game/mine.js';
 import { boardOrders } from '../game/minework.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
 import { basketOf, damNext } from '../game/river.js';
@@ -104,6 +106,7 @@ export const PLACES = {
     geodes: { title: 'Geode cutter', screen: geodesScreen },
     minelog: { title: 'Mine log', screen: mineLogScreen },
     mineboard: { title: 'Mining leaderboard', screen: mineBoardScreen },
+    picks: { title: 'Mining level', screen: miningLevelScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
     mail: { title: 'Mailbox', screen: mailScreen },
@@ -208,9 +211,10 @@ export function worldInfo(save, { verified = true } = {}) {
         smelter: { status: 'Ore and coal into ingots' }, toolshed: { status: 'Supplies for the mine' },
         orders: { status: (() => { const left = boardOrders(save, dateKey()).filter((o) => !o.done).length; return left ? `${left} to deliver` : 'All delivered today'; })() },
         cart: { status: 'Sells any material' },
-        geodes: { status: heldOf(save, 'geode') ? `${num(heldOf(save, 'geode'))} geodes to open` : 'Opens geodes' },
+        geodes: { status: heldOf(save, 'geode') + heldOf(save, 'small_geode') ? `${num(heldOf(save, 'geode') + heldOf(save, 'small_geode'))} geodes to open` : 'Opens geodes' },
         minelog: { status: minelogStatus(save) },
         mineboard: { status: 'Top miners' },
+        picks: { status: `Level ${miningInfo(save.mining?.xp).level}` },
         // the Lake
         rod: { status: `Fishing level ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },

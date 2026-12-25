@@ -33,6 +33,7 @@ import { rollBoots } from '../game/boots.js';
 import { rollTreasure, withFortune, rockXp } from '../game/minetreasure.js';
 import { treasurePct } from '../game/event.js';
 import { gotCard } from '../game/cards.js';
+import { miningLevelParts, miningLevelToast } from './levelup.js';
 import { CARDS } from '../data/cards.js';
 import { h, pix, icon, num, duration, button, setText } from './dom.js';
 import { now, dateKey } from './platform.js';
@@ -580,13 +581,22 @@ export function createMine({ ui, store, world, lobby }) {
         const finds = res.finds || [];
         for (const f of finds) for (const c of f.treasures || []) dugUp(f, c, gone);
         // (gone: the rocks' own finds were told at their break, their crystals not yet)
-        if (gone) { tell(finds.filter((f) => f.glow?.length).map((f) => ({ cards: f.glow }))); if (res.levelUp) ui.toast(`Mining level ${res.level}!`); return; }
+        if (gone) { tell(finds.filter((f) => f.glow?.length).map((f) => ({ cards: f.glow }))); if (res.levelUp) ui.toast(miningLevelToast(res.level, res.rewards)); return; }
         tell(finds.map((f) => (!isHere(f) || !shown.has(f.cell) ? f : f.glow?.length ? { cards: f.glow } : null)).filter(Boolean));
         for (const f of finds) if (isHere(f) && f.glow?.length) popOut(f.cell, { cards: f.glow });
         for (const f of finds) if (isHere(f)) shown.add(f.cell);
-        if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
+        if (res.levelUp) levelUp(res);
         drawHud();
         drawKit();
+    }
+    /** A Mining level reached: 'Mining level N!' over the hero with what it gave (js/ui/levelup.js), once what the rock gave
+     *  has flown to them; a toast when they left the mine by then. */
+    function levelUp(res) {
+        setTimeout(() => {
+            if (!here) { ui.toast(miningLevelToast(res.level, res.rewards)); return; }
+            const hero = world().hero;
+            world().bubble([hero.x, hero.y - 34], miningLevelParts(res.level, res.rewards), { ms: 5000 });
+        }, 700);
     }
     /** A treasure dug up (`c`: the move's { uid } of it, numbered), told as one fished up or shaken out is: the moment over the
      *  head (on everybody's screen, this player's too), the news in the chat, a toast; out of its rock, if it did not jump

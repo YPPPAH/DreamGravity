@@ -53,7 +53,7 @@ PLACES = (
 )
 UNDER = {'map'}
 SHAKE_ROCKS = {'boulder', 'big', 'copper', 'gem'}      # the big rocks that can be shaken (the clusters and crags not)
-SOON = {'picks'}                                         # drawn and walked to, opening nothing yet (the next steps)
+SOON = set()                                             # drawn and walked to, opening nothing yet (none now)
 TO = {'mine': 'mine'}                                   # a place that leads into a room (the mine: tools/art/mine.py)
 CART = (MID - 13, RAIL_END - 28)                       # the minecart on the rails, near the buffer
 # big rocks round the meadow: (kind, x of its middle, y of its foot, seed)
