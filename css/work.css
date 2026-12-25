@@ -36,6 +36,14 @@
     background: linear-gradient(#5a5357, #3a3437) 0 0 / 100% 6px no-repeat, rgba(10, 6, 5, .45); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .4); }
 .work-pick { all: unset; cursor: pointer; padding: 2px; opacity: .6; transition: opacity .15s; }
 .work-pick .card.card--tile { --u: 1.5px; --uu: var(--u); --f-big: 11px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+/* a blessing on a card this small: what it does fills the box in two lines, so the word Blessing under it is left out
+   (as an equipment's numbers fill theirs) */
+.work-pick .card[data-kind='blessing'] .card-line--soft { display: none; }
+/* two rows of numbers (a design's attack and health) in a box this small: the icons no taller than the numbers, so the
+   second row is not cut off (it was, under the 14px icons of the bigger cards) */
+.work-pick .card .card-stats { font-size: 10px; }
+.work-pick .card .card-stat .ico { height: 9px; }
+.work-pick .card[data-kind='equipment'] .card-stats + .card-stats + .card-line { display: none; }  /* (the word Equipment: no room) */
 .work-pick.is-ok, .work-pick.is-on, .work-pick:hover { opacity: 1; }
 .work-pick .card { pointer-events: none; }
 .work-pick.is-on { transform: translateY(-4px);
@@ -48,6 +56,7 @@
     .work-row > .work-arrow:first-of-type { display: none; }
     .work-pic { width: 150px; }
     .work-pick .card.card--tile { --u: 1.25px; }
+    .work-pick .card[data-kind='blessing'] .card-line--bless { font-size: .86em; }     /* (as a creature's skill lines: two lines hold it) */
 }
 @media (prefers-reduced-motion: reduce) { .work-pic, .work.is-working .work-in .card, .work-out.is-new .card { animation: none !important; } }
 /* a thing the place does not make yet: dimmed, the upgrade padlock on it (css/locks.css, tools/art/locks.py) */

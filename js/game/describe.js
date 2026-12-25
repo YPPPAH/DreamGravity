@@ -203,5 +203,13 @@ export function passiveFace(p) {
     for (const tr of p.triggers || []) parts.push(`${FACE_WHEN[tr.on]}: ${tr.effects.map(faceEffect).filter(Boolean).join(', ')}`);
     return parts.filter(Boolean).join(' · ');
 }
+/** A blessing in a few words at the power given: a number, or a range written out ('16-20'). */
+export const blessingFaceAt = (def, power) => passiveFace(fill(def.grant, power));
 /** A blessing in a few words, with its own power ("Each turn: 6% self-heal"); without a card, its range's low end. */
-export const blessingFace = (def, card = null) => passiveFace(fill(def.grant, card ? statsOf(card).power : def.stats.power[0]));
+export const blessingFace = (def, card = null) => blessingFaceAt(def, card ? statsOf(card).power : def.stats.power[0]);
+/** A blessing's design in a few words, with the range of its power ("On attack: 16-20% burn"; one number when the range
+ *  is one): its card in the Index, at the Forge and wherever a design is shown (js/ui/card.js designEl). */
+export function blessingRangeFace(def) {
+    const [lo, hi] = def.stats.power;
+    return blessingFaceAt(def, lo === hi ? lo : `${lo}-${hi}`);
+}
