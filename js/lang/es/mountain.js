@@ -1,14 +1,24 @@
-// Spanish: the Mountains and the shared mine (built on the branch `mountain`: fill this in there).
-// Part B: fill it in (the steps are in js/lang/es/index.js). Follow the glossary in js/lang/es/core.js.
-// (Already here: the mine's texts that show in part A's done areas, the switches, the Outpost-style plates, the
-// chest's Tools and the Swift Boots, the new cards' names: put in at the merge of part A, 2026-12-25.)
+// Spanish: the Mountains and the shared mine (built on the branch `mountain`). Done in part B, 2026-12-25: the
+// Mountains' places, the mine (both floors: the bar, the toasts, the supplies), the smelter, the tool shed and its
+// pickaxes, the order board, the cart, the geode cutter, the moves' messages. Follow the glossary in js/lang/es/core.js.
+// Words of this area: mine mina, floor (of the mine) piso, the dug floor el suelo excavado, rock roca, ore mineral, a
+// hit golpe, a swing (of the pickaxe) un golpe, hardness dureza, pickaxe pico, supplies suministros, support puntal,
+// rails vías, dynamite dinamita, the way down la bajada, order pedido, deliver entregar, the cart la carreta, cells (of
+// the mine's grid) casillas, a make (one batch) una tanda. The order board (the place) is Pedidos: its title must fit a
+// phone (Tablón de pedidos did not). A count before a name is "{n} × {name}" (as js/lang/es/packs.js: no plural names).
 export const FILES = [
     'js/data/mine.js', 'js/data/mine2.js', 'js/data/mountains.js', 'js/data/tuning/boots.js', 'js/data/tuning/mining.js',
     'js/data/tuning/pickaxes.js', 'js/game/boots.js', 'js/game/mine.js', 'js/game/minework.js', 'js/game/pickaxes.js',
     'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js',
 ];
 export const OPS = ['DOWN_HIDDEN', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'orderFill', 'orderReroll', 'scrapSell'];
-export const STRICT = false;          // (true once this area is done: tests/lang.test.js then holds its files to it)
+export const STRICT = true;
+
+/** Texts the scanner finds that are code. */
+export const KEEP = [
+    'pack:materials', 'pack:materials_advanced',      // (js/data/tuning/mining.js: a loot table's ids of packs)
+    'ore-{}-{}',                                       // (js/ui/mine.js: a tile's name in the mine's picture)
+];
 
 export default {
     // the owner's switches (js/data/features.js)
@@ -18,7 +28,7 @@ export default {
     'The smelter': 'La fundición',
     'The tool shed': 'El cobertizo',
     'Pickaxes at the tool shed': 'Picos en el cobertizo',
-    'The order board': 'El tablón de pedidos',
+    'The order board': 'Los pedidos',
     'The cart': 'La carreta',
     'The geode cutter': 'El cortador de geodas',
     // the top bar's XP and the level sheet
@@ -34,11 +44,15 @@ export default {
     'shown here': 'se muestra aquí',
     'shown outside the casino': 'se muestra fuera del casino',
     'The Mountains': 'Las Montañas',
+    'Mining level {n}!': '¡Nivel {n} de Minería!',
     // the Mountains' places, their plates and notes
+    'Mine': 'Mina',
+    'Mine log': 'Registro de la mina',
+    'Leaderboard': 'Ranking',
     'Opens at Mining level {n}': 'Abre en el nivel {n} de Minería',
     'Smelter': 'Fundición',
     'Tool shed': 'Cobertizo',
-    'Order board': 'Tablón de pedidos',
+    'Order board': 'Pedidos',
     'Cart': 'Carreta',
     'Geode cutter': 'Cortador de geodas',
     'Ore and coal into ingots': 'Mineral y carbón en lingotes',
@@ -78,4 +92,247 @@ export default {
     'Walk {n}% faster': 'Camina un {n}% más rápido',
     'Swift Boots on: you walk {n}% faster. Tap to take them off': 'Botas Veloces puestas: caminas un {n}% más rápido. Toca para quitártelas',
     'Swift Boots off. Tap to put them on': 'Botas Veloces quitadas. Toca para ponértelas',
+
+    // ---- the mine (js/ui/mine.js): its bar, what a tap says, the supplies' bar at the bottom
+    'Floor {n}': 'Piso {n}',
+    'New mine in {time}': 'Mina nueva en {time}',
+    '{name}: hits x{n}, hardness {n2}': '{name}: golpes x{n}, dureza {n2}',
+    'Too hard: needs a {name}': 'Demasiado dura: necesitas un {name}',
+    'Too hard for any pickaxe.': 'Demasiado dura para cualquier pico.',
+    'Dig your way there first.': 'Primero cava hasta allí.',
+    'That goes on the dug floor.': 'Eso va en el suelo excavado.',
+    'Dynamite goes on rock beside the floor.': 'La dinamita va en la roca junto al suelo.',
+    'Somebody broke those rocks first.': 'Alguien rompió esas rocas antes que tú.',
+    'Somebody broke that rock first.': 'Alguien rompió esa roca antes que tú.',
+    'A new mine has opened: everything is different down here today.': 'Se abrió una mina nueva: hoy aquí abajo todo es distinto.',
+    'dug up': 'desenterraste',
+    'You dug up': 'Desenterraste',             // (the chat's line of finds: "You dug up" and what, js/ui/chat.js)
+    'Supplies': 'Suministros',
+    'Supplies: the tool shed outside': 'Suministros: en el cobertizo, fuera',
+    '{name}: tap rock beside the floor': '{name}: toca la roca junto al suelo',
+    '{name}: tap the dug floor': '{name}: toca el suelo excavado',
+    'You have no more {name}. The tool shed makes them.': 'Ya no tienes {name}. El cobertizo hace más.',
+    // the supplies (js/game/minework.js KIT_NAMES; 'Lantern' is in names.js: Linterna)
+    'Support': 'Puntal',
+    'Rails': 'Vías',
+    'Dynamite': 'Dinamita',
+    // the pickaxes (js/data/tuning/pickaxes.js)
+    'Wooden Pickaxe': 'Pico de Madera',
+    'Copper Pickaxe': 'Pico de Cobre',
+    'Bronze Pickaxe': 'Pico de Bronce',
+    'Iron Pickaxe': 'Pico de Hierro',
+    'Gold Pickaxe': 'Pico de Oro',
+    'Obsidian Pickaxe': 'Pico de Obsidiana',
+
+    // ---- the smelter, the tool shed, the order board, the cart, the geode cutter (js/ui/screens/mountains.js)
+    'smelter::Smelt': 'Fundir',
+    'Bring ore and coal from the mine.': 'Trae mineral y carbón de la mina.',
+    'The furnace, burning': 'El horno, encendido',
+    'The furnace, cold': 'El horno, frío',
+    'The workbench': 'El banco de trabajo',
+    'shed::Make': 'Fabricar',
+    'pick::Owned': 'Ya lo tienes',
+    'pick::Locked': 'Bloqueado',
+    // a supply's card, two short lines (and the wiki's line)
+    'Hits x{n}': 'Golpes x{n}',
+    '{n} cells round': 'Radio {n}',
+    'Light {n} cells': 'Luz {n} casillas',
+    'Shows rock {n} off': 'Ves roca a {n}',
+    'Walk x{n}': 'Caminas x{n}',
+    '{n} a make': '{n} por tanda',
+    'Breaks up to {n} rocks': 'Hasta {n} rocas',
+    'Its finds are yours': 'Todo es tuyo',
+    'Hits on rock within {n} cells count x{n2}, for everybody': 'Los golpes en la roca a {n} casillas o menos cuentan x{n2}, para todos',
+    'Lights {n} cells, and shows the rock {n2} cells round it': 'Ilumina {n} casillas y muestra la roca a {n2} casillas a su alrededor',
+    'Walk x{n} on them. {n2} a make': 'Caminas x{n} sobre ellas. {n2} por tanda',
+    'Breaks the rock up to {n} cells round where it goes: its finds are yours': 'Rompe la roca hasta {n} casillas alrededor de donde la pones: sus hallazgos son tuyos',
+    // a pickaxe's card
+    'Hardness {n}': 'Dureza {n}',
+    // the order board: who asks (a trade, as a person: js/data/tuning/mining.js orders)
+    'order::Stonemason': 'Cantero',
+    'order::Potter': 'Alfarero',
+    'order::Stoker': 'Fogonero',
+    'order::Flint knapper': 'Tallador de sílex',
+    'order::Road mender': 'Caminero',
+    'order::Tinker': 'Hojalatero',
+    'order::Smith': 'Herrero',
+    'order::Coppersmith': 'Calderero',
+    'order::Glazier': 'Vidriero',
+    'order::Builder': 'Albañil',
+    'order::Bell maker': 'Campanero',
+    'order::Collector': 'Coleccionista',
+    'order::Alchemist': 'Alquimista',
+    'order::Jeweler': 'Joyero',
+    'order::Armourer': 'Armero',
+    'New orders in': 'Nuevos pedidos en',
+    'Deliver': 'Entregar',
+    'Delivered': 'Entregado',
+    'Replace': 'Cambiar',
+    'Replace (free today)': 'Cambiar (gratis hoy)',
+    // the cart
+    'cart::Sell': 'Vender',
+    'Sell 1': 'Vender 1',
+    'No materials yet: dig some in the mine.': 'Aún no tienes materiales: cava en la mina.',
+    // the geode cutter
+    'A geode on the cutting stone': 'Una geoda en la piedra de corte',
+
+    // ---- the server's messages (js/game/ops.js: this area's moves; js/game/pickaxes.js pickWhy)
+    'Find the way down first: it is hidden in the top of the mine.': 'Primero encuentra la bajada: está escondida en la parte alta de la mina.',
+    'There is no such floor in the mine.': 'La mina no tiene ese piso.',
+    'That is not a way to dig.': 'Así no se cava.',
+    'You have no dynamite. The tool shed makes it.': 'No tienes dinamita. El cobertizo la hace.',
+    'The smelter makes no such thing.': 'La fundición no hace eso.',
+    'That is not a number to smelt.': 'Esa cantidad no se puede fundir.',
+    'That is not a number to make.': 'Esa cantidad no se puede fabricar.',
+    'That is not a number to sell.': 'Esa cantidad no se puede vender.',
+    'The tool shed makes no such thing.': 'El cobertizo no hace eso.',
+    // (what it takes: each thing and how many, joined by "and": one to four of them)
+    'It takes {n} {name}.': 'Necesitas {n} × {name}.',
+    'It takes {n} {name} and {n2} {name2}.': 'Necesitas {n} × {name} y {n2} × {name2}.',
+    'It takes {n} {name} and {n2} {name2} and {n3} {name3}.': 'Necesitas {n} × {name}, {n2} × {name2} y {n3} × {name3}.',
+    'It takes {n} more {name}.': 'Te faltan {n} × {name}.',
+    'It takes {n} more {name} and {n2} more {name2}.': 'Te faltan {n} × {name} y {n2} × {name2}.',
+    'It takes {n} more {name} and {n2} more {name2} and {n3} more {name3}.': 'Te faltan {n} × {name}, {n2} × {name2} y {n3} × {name3}.',
+    'It takes {n} more {name} and {n2} more {name2} and {n3} more {name3} and {n4} more {name4}.': 'Te faltan {n} × {name}, {n2} × {name2}, {n3} × {name3} y {n4} × {name4}.',
+    'That cannot be put down.': 'Eso no se puede colocar.',
+    'That goes on the dug floor, where nothing is yet.': 'Eso va en el suelo excavado, donde aún no hay nada.',
+    'You have only {n} {name}. The tool shed makes them.': 'Solo tienes {n} × {name}. El cobertizo hace más.',
+    'You have no {name}. The tool shed makes them.': 'No tienes {name}. El cobertizo hace más.',
+    'The way down opens at Mining level {n}.': 'La bajada abre en el nivel {n} de Minería.',
+    'Climb down to the floor above it first.': 'Primero baja al piso de arriba.',
+    'There is no such order.': 'Ese pedido no existe.',
+    'The orders have changed. Look at the board again.': 'Los pedidos cambiaron. Míralos otra vez.',
+    'That order is filled already.': 'Ese pedido ya está entregado.',
+    'The cart takes only materials.': 'La carreta solo acepta materiales.',
+    'You are wearing that.': 'Lo llevas puesto.',
+    'The tool shed makes no such pickaxe.': 'El cobertizo no hace ese pico.',
+    'You have the {name} or a better one.': 'Ya tienes el {name} o uno mejor.',
+    'It is made from the {name}.': 'Se hace con el {name}.',
+    '{name}: Mining level {n} first.': '{name}: primero, nivel {n} de Minería.',
+    'You have {n} {name}.': 'Solo tienes {n} × {name}.',          // (more sold to the cart than held)
+    // (server/play.js: the shared rock's own refusals)
+    'A new mine has opened: the dynamite is still yours.': 'Se abrió una mina nueva: la dinamita sigue siendo tuya.',
+    'Dynamite goes on rock beside the floor you can reach.': 'La dinamita va en la roca junto al suelo al que llegas.',
+    'A new mine has opened: its way down is somewhere else today.': 'Se abrió una mina nueva: hoy su bajada está en otro sitio.',
+    'A new mine has opened: what you put down is still yours.': 'Se abrió una mina nueva: lo que colocaste sigue siendo tuyo.',
+    'Those go on the dug floor, one a cell.': 'Van en el suelo excavado, uno por casilla.',
+    "Today's mine is full of things.": 'La mina de hoy está llena de cosas.',
+    'Somebody put something there first.': 'Alguien puso algo ahí antes que tú.',
+    '{n} coins': '{n} monedas',                                  // (the chat's line of finds; the wiki)
+
+    // ---- texts of other areas' files that only this branch has (the mine's, so no one working on bugs can see them)
+    // js/ui/chat.js's line of finds, as the mine and a shake say it ("You dug up", "You shook out": js/ui/forage.js)
+    'shook out': 'sacudiste y encontraste',
+    'You shook out': 'Sacudiste y encontraste',
+    // js/game/ops.js openGeode (the forage area's move): at the geode cutter
+    'The geode cutter asks {n} coins.': 'El cortador de geodas pide {n} monedas.',
+    // js/ui/work.js (the forge area's, done later): the smelter's and the tool shed's button for the most there is
+    'Most ({n})': 'Máximo ({n})',
+    // js/ui/profile.js placeName: where a player is
+    'the mine, floor {n}': 'la mina, piso {n}',
+    // js/ui/jeweler.js: what the jeweler's bench says when something is missing
+    'Polished gems come from the wheel; gold ingots from the smelter in the Mountains.': 'Las gemas pulidas salen de la rueda; los lingotes de oro, de la fundición de las Montañas.',
+    // js/ui/screens/library.js: the Library's wiki, its Mining tab (and the Geode's line in Foraging)
+    'Opened by the geode cutter in the Mountains, for': 'La abre el cortador de geodas de las Montañas, por',
+    'Dirt': 'Tierra suelta',
+    'Hard rock': 'Roca dura',
+    'Copper': 'Cobre',
+    'Tin': 'Estaño',
+    'Iron': 'Hierro',
+    'Gold': 'Oro',               // (the metal; js/lang/es/plaza.js may say 'Dorado' for a colour: one of them wants a 'ctx::')
+    'Silver': 'Plata',
+    'Obsidian': 'Obsidiana',
+    'Mithril': 'Mithril',
+    'A geode': 'Una geoda',
+    'A fossil': 'Un fósil',
+    'A chest': 'Un cofre',
+    'Crystals': 'Cristales',
+    'The way down': 'La bajada',
+    'Near the way in': 'Cerca de la entrada',
+    'Halfway': 'A medio camino',
+    'Far in': 'Al fondo',
+    'a second {n}%': 'un segundo {n}%',
+    '{n}-{n2} coins': '{n}-{n2} monedas',
+    // (what a rock gives: "Gravel 25% · Sand 12% · Clay 10%", each piece known, else the list stays in English)
+    '{name} {n}%': '{name} {n}%',
+    '{a} · {b}': '{a} · {b}',
+    '{a} · {b} · {c}': '{a} · {b} · {c}',
+    '{a} · {b} · {c} · {d}': '{a} · {b} · {c} · {d}',
+    '{a} · {b} · {c} · {d} · {e}': '{a} · {b} · {c} · {d} · {e}',
+    'a gem': 'una gema',
+    '· {name} {n}% (once)': '· {name} {n}% (una vez)',
+    '{name} {n}% (once)': '{name} {n}% (una vez)',
+    '{n} hit': '{n} golpe',
+    '{n} hits': '{n} golpes',
+    'A new mine': 'Una mina nueva',
+    'every day': 'cada día',
+    '(midnight UTC) · the same for everybody': '(medianoche UTC) · la misma para todos',
+    'Dug through': 'Se cava',
+    'together': 'entre todos',
+    '· a hit by anyone counts on a rock': '· el golpe de cualquiera cuenta en la roca',
+    'A rock broken: its finds and XP to': 'Roca rota: sus hallazgos y XP para',
+    'the last hit': 'el último golpe',
+    '· whoever broke it': '· quien la rompió',
+    'Dig as long as you like · one swing every': 'Cava cuanto quieras · un golpe cada',
+    'Hidden caves': 'Cuevas ocultas',
+    'a mine, with chests and crystals': 'por mina, con cofres y cristales',
+    '{n} crystal veins': '{n} vetas de cristal',
+    'glow · the hit that breaks one: {name} · {name2} {n}% · +{n2} XP': 'brillan · el golpe que rompe una: {name} · {name2} {n}% · +{n2} XP',
+    'Finds not taken when the mine closes still come, for': 'Los hallazgos sin recoger al cerrar la mina llegan igual, durante',
+    'a day': 'un día',
+    'Ore, by how far in': 'Mineral, según lo adentro',
+    'Ore comes in pockets of': 'El mineral viene en bolsas de',
+    'rocks: few near the way in': 'rocas: pocas cerca de la entrada',
+    'geodes and': 'geodas y',
+    'fossils hidden in each mine': 'fósiles escondidos en cada mina',
+    'hidden': 'oculta',
+    '· a hard rock in the top of the mine above, somewhere else each day': '· una roca dura en la parte alta de la mina de arriba, en otro sitio cada día',
+    'Found by anybody:': 'Si alguien la encuentra:',
+    'open for everybody': 'abierta para todos',
+    'that day · climb down from': 'ese día · bajas desde el',
+    'Mining level {n}': 'nivel {n} de Minería',
+    'A bigger mine · you start': 'Una mina más grande · empiezas',
+    'in the middle': 'en el centro',
+    '· a rope there is the way out': '· una cuerda allí es la salida',
+    'Rock': 'Roca',
+    'hits ·': 'golpes ·',
+    'hardness · XP': 'dureza · XP',
+    'Rocks': 'Rocas',
+    'Harder than your pickaxe by': 'Más dura que tu pico por',
+    '· twice the swings': '· el doble de golpes',
+    'By': 'Por',
+    'or more · it does not break': 'o más · no se rompe',
+    'Hits': 'Golpes',
+    'Hardness': 'Dureza',
+    'Finds': 'Hallazgos',
+    'XP for every rock you break': 'XP por cada roca que rompes',
+    'The order board gives Mining XP too': 'Los pedidos también dan XP de Minería',
+    'Makes': 'Hace',
+    'Of': 'Con',
+    'The tool shed: supplies for the mine': 'El cobertizo: suministros para la mina',
+    "Put down in the day's mine": 'Se colocan en la mina del día',
+    'for everybody': 'para todos',
+    '· gone with the mine at midnight (UTC)': '· se van con la mina a medianoche (UTC)',
+    'The tool shed: pickaxes': 'El cobertizo: picos',
+    'Each made from': 'Cada uno se hace con',
+    'the one before': 'el anterior',
+    '· the best one you have digs': '· cava el mejor que tengas',
+    'One swing every': 'Un golpe cada',
+    'with any · a better one hits more': 'con cualquiera · uno mejor golpea más',
+    'A swing': 'Un golpe',
+    '{name}, {needs}, {n} coins': '{name}, {needs}, {n} monedas',
+    // (what a thing is made of: "5 Copper Ore, 1 Coal", the number before each name; two to four of them)
+    '{n} {a}, {n2} {b}': '{n} × {a}, {n2} × {b}',
+    '{n} {a}, {n2} {b}, {n3} {c}': '{n} × {a}, {n2} × {b}, {n3} × {c}',
+    '{n} {a}, {n2} {b}, {n3} {c}, {n4} {d}': '{n} × {a}, {n2} × {b}, {n3} × {c}, {n4} × {d}',
+    '{n} Rails': '{n} × Vías',                                   // (the tool shed makes 20 at a time)
+    'Everybody has it': 'Todos lo tienen',
+    'The order board and the cart': 'Los pedidos y la carreta',
+    '{n} orders': '{n} pedidos',
+    'a day, sized by your Mining level · one free reroll a day, then': 'al día, según tu nivel de Minería · un cambio gratis al día, luego',
+    'An order pays': 'Un pedido paga el',
+    'of what it takes is worth, and Mining XP · from level': 'de lo que vale lo que pide, y XP de Minería · desde el nivel',
+    'a pack now and then': 'un sobre de vez en cuando',
+    'The cart buys any material for': 'La carreta compra cualquier material por el',
+    'of its worth': 'de su valor',
 };

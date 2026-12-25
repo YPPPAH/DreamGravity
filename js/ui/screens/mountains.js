@@ -15,6 +15,7 @@ import { mineXpFloat } from '../xpfloat.js';
 import { workScreen, workSlot, workNeeds, affordableN } from '../work.js';
 import { lockTag } from '../locks.js';
 import { offFor } from '../../data/features.js';
+import { t } from '../../lang/index.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
 
@@ -35,7 +36,8 @@ const smeltSt = { pick: null, n: 1, just: null };      // (the thing picked and 
 export function smelterScreen(ui) {
     const known = (s, id) => !!s.index[id] || heldOf(s, id) > 0;
     return workScreen(ui, {
-        st: smeltSt, cls: 'mtn-smelter', verb: () => 'Smelt', most: M().smeltMost, none: 'Bring ore and coal from the mine.',
+        // (the verb: 'Smelt' alone is a fish's name, js/lang/es/names.js)
+        st: smeltSt, cls: 'mtn-smelter', verb: () => t('Smelt', null, 'smelter'), most: M().smeltMost, none: 'Bring ore and coal from the mine.',
         ids: (s) => Object.keys(M().smelt).filter((id) => Object.keys(M().smelt[id]).every((k) => known(s, k))),
         price: smeltPrice,
         // (the moment plays first: the move draws the window anew)
@@ -82,12 +84,13 @@ function pickIns(s, id) {
     const before = pickBefore(id), has = pickHeld(s, before) ? 1 : 0;
     return [workSlot(!!has, pickCard(before, `${has}/1`)), ...workNeeds(s, pickPrice(id).needs)];
 }
-/** The button's words for a pickaxe: In use, Owned (it went into the one in use), Locked (its Mining level), or Make with its coins. */
+/** The button's words for a pickaxe: In use, Owned (it went into the one in use), Locked (its Mining level), or Make with its coins.
+ *  (Owned and Locked said of a pickaxe: in Spanish not as of a card or a rod) */
 function pickVerb(s, id) {
     if (pickOf(s).id === id) return 'In use';
-    if (pickHeld(s, id)) return 'Owned';
-    if (!pickLevelOk(s, id)) return 'Locked';
-    return ['Make', h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(pickPrice(id).coins))];
+    if (pickHeld(s, id)) return t('Owned', null, 'pick');
+    if (!pickLevelOk(s, id)) return t('Locked', null, 'pick');
+    return [t('Make', null, 'shed'), h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(pickPrice(id).coins))];
 }
 
 /** A card of the shed's: a supply (x held) or a pickaxe (x1: the one in use). */
@@ -101,7 +104,7 @@ const shedSt = { pick: null, n: 1, just: null };
 export function toolshedScreen(ui) {
     return workScreen(ui, {
         st: shedSt, cls: 'mtn-shed', none: '',
-        verb: (s, id) => (isPick(id) ? pickVerb(s, id) : 'Make'),
+        verb: (s, id) => (isPick(id) ? pickVerb(s, id) : t('Make', null, 'shed')),     // ('Make' alone: other places' own words)
         most: (id) => (isPick(id) ? 1 : M().kitMost),
         ids: () => [...KIT_KINDS, ...(offFor({ type: 'pickMake' }) ? [] : PICKS)],         // (the pickaxes' switch off: their rack hidden)
         rows: () => [KIT_KINDS, ...(offFor({ type: 'pickMake' }) ? [] : [PICKS])],
@@ -131,7 +134,8 @@ export function ordersScreen(ui) {
             h('div', { class: 'mtn-order-list' }, list.map((o) => {
                 const ok = Object.entries(o.needs).every(([id, n]) => heldOf(s, id) >= n);
                 return h('div', { class: `mtn-order ${o.pack ? 'has-pack' : ''} ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim(), data: { slot: String(o.slot) } },
-                    h('div', { class: 'mtn-order-head' }, h('b', null, o.name), o.done ? h('span', { class: 'mtn-order-done' }, 'Delivered') : null),
+                    // (who asks: a trade, said as a person; 'Jeweler' alone is the Plaza's shop)
+                    h('div', { class: 'mtn-order-head' }, h('b', null, t(o.name, null, 'order')), o.done ? h('span', { class: 'mtn-order-done' }, 'Delivered') : null),
                     needsEl(s, o.needs),
                     h('div', { class: 'mtn-order-pay' },
                         h('span', null, coins(o.coins)), h('span', null, icon('mxp', 'Mining XP'), ` +${num(o.xp)}`),
@@ -163,7 +167,7 @@ export function cartScreen(ui) {
                     h('div', { class: 'shop-item' }, cardEl({ id, n: 0, q: {}, xp: 0 }, { badge: `x${num(s.stacks[id])}` }),
                         h('div', { class: 'shop-under' },
                             button(['Sell 1', ...coins(scrapPrice(id))], () => { ui.act({ type: 'scrapSell', id, n: 1 }); }),
-                            s.stacks[id] > 1 ? button(['Sell', ...coins(scrapPrice(id) * most(id))], () => { ui.act({ type: 'scrapSell', id, n: most(id) }); }, { cls: 'btn--go' }) : null))))),
+                            s.stacks[id] > 1 ? button([t('Sell', null, 'cart'), ...coins(scrapPrice(id) * most(id))], () => { ui.act({ type: 'scrapSell', id, n: most(id) }); }, { cls: 'btn--go' }) : null))))),
             ] : h('p', { class: 'plain' }, 'No materials yet: dig some in the mine.')),
     };
 }

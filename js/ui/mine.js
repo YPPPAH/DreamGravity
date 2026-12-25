@@ -26,7 +26,7 @@ import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, 
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
 import { pickOf, swingHits, pickUnits, pickHard, pickFor } from '../game/pickaxes.js';
 import { rollRelic } from '../game/boots.js';
-import { h, pix, icon, num, duration, button } from './dom.js';
+import { h, pix, icon, num, duration, button, setText } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
 import { lockTag } from './locks.js';
@@ -656,7 +656,7 @@ export function createMine({ ui, store, world, lobby }) {
                 h('span', { class: 'mine-hud-floor', title: `Floor ${floor}` }, h('span', { class: 'mine-hud-shaft', 'aria-hidden': 'true' }), `Floor ${floor}`),
                 h('span', { class: 'mine-hud-time' }));
         }
-        hud.lastChild.textContent = `New mine in ${duration(Math.max(0, next))}`;
+        setText(hud.lastChild, `New mine in ${duration(Math.max(0, next))}`);
     }
     // the dark, drawn at a quarter size (its light falls in steps of four pixels): every lamp cuts a ring of light out of it,
     // the hero's, every other player's, and the lanterns of the start cavern (LANTERNS: the floor's)
