@@ -9,7 +9,7 @@ import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { openPack, packOdds } from '../js/game/packs.js';
-import { grassWild, fallingPct, bossById, bossLoot } from '../js/game/forest.js';
+import { grassWild, fallingPct, bossById, bossLoot, nightPack, nightPackOdds, dayPackOf } from '../js/game/forest.js';
 import { rollCatch } from '../js/game/fishing.js';
 import { rollShake, crackGeode } from '../js/game/forage.js';
 import { giftOf } from '../js/game/pets.js';
@@ -78,14 +78,20 @@ export const SOURCES = [
         roll: ({ base, i }) => { const w = grassWild(base, i, ring); return w ? [[cardKey(w.id), 1]] : [['nothing', 1]]; },
     })),
     {
-        group: 'Forest', id: 'forest.win', name: 'A won Forest fight', per: 'win', opts: { gap: [[0, 'Even fight'], [5, '5 levels above it'], [10, '10 above'], [20, '20 above']], ring: RINGS.map((n, r) => [r, n]) },
-        note: 'Coins come with every win. The Material is the beaten creature\'s element\'s. Being above the wild creature lowers the chances; being below does not raise them.',
+        group: 'Forest', id: 'forest.win', name: 'A won Forest fight', per: 'win',
+        opts: { gap: [[0, 'Even fight'], [5, '5 levels above it'], [10, '10 above'], [20, '20 above']], ring: RINGS.map((n, r) => [r, n]), when: [['day', 'By day'], ['night', 'At night']],
+            level: [[30, 'Player level 30+'], [20, 'Player level 20 to 29'], [10, 'Player level 10 to 19'], [5, 'Player level 5 to 9']] },
+        note: 'Coins come with every win. The Material is the beaten creature\'s element\'s. Being above the wild creature lowers the chances; being below does not raise them. '
+            + `At night the pack chance is ${T.night.life.forest.packPct}% of the day's, and the pack one of the creature packs by the night's odds of the creature's band (night.life.forest.packOdds): a pack the Shop does not sell yet at the player's level gives its share to the band's day pack (by day the level changes nothing).`,
         exact: (o) => {
-            const F = T.forest, over = Number(o.gap), [lo, hi] = F.rings[Number(o.ring)].levels;
-            const packOf = (lvl) => F.packs.find((p) => lvl < p.below).pack;
+            const F = T.forest, over = Number(o.gap), [lo, hi] = F.rings[Number(o.ring)].levels, night = o.when === 'night';
             const packs = {};
-            for (let l = lo; l <= hi; l++) packs[packOf(l)] = (packs[packOf(l)] || 0) + 1 / (hi - lo + 1);
-            const pack = fallingPct(F.pack, over);
+            for (let l = lo; l <= hi; l++) {
+                const odds = night ? nightPackOdds(dayPackOf(l), Number(o.level)) : [[dayPackOf(l), 1]];
+                const all = odds.reduce((a, [, w]) => a + w, 0);
+                for (const [id, w] of odds) packs[id] = (packs[id] || 0) + w / all / (hi - lo + 1);
+            }
+            const pack = fallingPct(night ? nightPack() : F.pack, over);
             return [
                 { key: 'coins', pct: 100, avg: F.coinBase + F.coinPerLevel * (lo + hi) / 2 },
                 { key: 'material', label: 'A Material (the creature\'s element)', rarity: 'junk', pct: fallingPct(F.junk, over) },

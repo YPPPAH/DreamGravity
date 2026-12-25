@@ -2195,3 +2195,17 @@ revoke all on function public.lend_set(uuid, text, text, jsonb, timestamptz), pu
     public.lend_win(text, uuid, text, text, int), public.lend_mine(uuid) from public, anon, authenticated;
 grant execute on function public.lend_set(uuid, text, text, jsonb, timestamptz), public.lend_list(timestamptz, int), public.lend_get(text, timestamptz),
     public.lend_win(text, uuid, text, text, int), public.lend_mine(uuid) to service_role;
+
+-- ---------------------------------------------------------------- market fee at least 1 coin, prices from 2 (0.47.x)
+-- The owner's word (2026-12-25, balance B25): the Market's fee of a sale is floor(price x 1%) as before, but at least 1
+-- coin, so a piece of 2 to 199 coins pays 1, 200 to 299 pays 2, and so on (js/game/trade.js feeOf); and nothing is put
+-- up for less than 2 coins (T.trade.least: the server's rules refuse it before it comes here, js/game/ops.js tradeList
+-- and bazaarOrder). A sale at 1 coin (put up before) pays no fee, so its seller is never left with nothing. Only
+-- market_fee is made again: market_buy, market_sweep and bazaar_trade (above) already take it off. Safe to run again.
+-- (Keep the 1 here the same as T.trade.fee: tests/balance-1224.test.js reads it.)
+create or replace function public.market_fee(p_price bigint) returns bigint
+language sql immutable set search_path = public as $$
+    select case when p_price is null or p_price <= 1 then 0 else greatest(1, floor(p_price::numeric * 1 / 100))::bigint end;
+$$;
+revoke all on function public.market_fee(bigint) from public, anon, authenticated;
+grant execute on function public.market_fee(bigint) to service_role;

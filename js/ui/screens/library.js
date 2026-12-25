@@ -373,10 +373,15 @@ function nightPart() {
     const dust = Object.keys(L.moths.dust).map(Number);
     const owls = [...new Set(Object.keys(L.forest.pool).flatMap((t) => nightPool(t)))];
     const flyOdds = 100 - Object.values(L.fireflies.odds).reduce((a, b) => a + b, 0);
+    // a Forest win's pack at night, by the wild creature's band (js/game/forest.js nightPackOdds), its day pack first
+    const bands = T.forest.packs.map((p, i, all) => [p.pack, i ? all[i - 1].below : 1, p.below]).filter(([day]) => L.forest.packOdds?.[day]);
     return part('At night',
         h('ul', { class: 'facts' },
             fact(icon('moon', ''), big(`${T.night.from}:00 – ${String(T.night.to).padStart(2, '0')}:00`), 'Paris time'),
             fact(big('Forest'), ...owls.slice(0, 4).map(art), `+${owls.length - 4} · packs`, big(times(L.forest.packPct))),
+            ...bands.map(([day, lo, below]) => fact(big(`Wild Lv ${lo}${Number.isFinite(below) ? `–${below - 1}` : '+'}`),
+                h('span', { class: 'wiki-odds' }, ...Object.entries(L.forest.packOdds[day]).map(([id, w]) => h('span', { class: 'wiki-packpair', title: packName(id) }, packImg(id, 'wiki-fishpack'), `${w}%`))))),
+            bands.length ? fact(icon('lock', ''), 'Not in the Shop yet: the first pack') : null,
             fact(big('Fishing'), ...[...nightFish('lake'), ...nightFish('river')].slice(0, 4).map(art), '· rare fish', big(times(L.fish.rarePct)), '· night fish', big(`x${L.fish.weight}`)),
             fact(big('Plaza'), pix('assets/plaza/firefly.png', '', 'wiki-night-fly'), `${L.fireflies.slots.plaza} fireflies · walk into them`),
             fact(h('span', { class: 'wiki-odds' }, ...TIERS.map((t) => tag(t, `${tierName(t)} ${pctText(L.fireflies.odds[t])}`)), h('span', { class: 'odds-tag' }, `Nothing ${+flyOdds.toFixed(2)}%`))),

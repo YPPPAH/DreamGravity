@@ -183,7 +183,10 @@ test('the Lucky Pack: 3 cards of any kind, a bit better than the Advanced Pack, 
             assert.ok(['uncommon', 'rare', 'superior', 'epic'].includes(d.rarity), d.rarity);
         }
     }
-    assert.ok(Math.abs(kinds.creature / 9000 - 0.5) < 0.03 && Math.abs(kinds.equipment / 9000 - 0.25) < 0.03 && Math.abs(kinds.blessing / 9000 - 0.25) < 0.03, JSON.stringify(kinds));
+    // (by `any`'s weights: creatures 4 in 6 since 2026-12-25, B24)
+    const any = T.packs.lucky.any, all = any.creature + any.equipment + any.blessing;
+    assert.deepEqual(any, { creature: 4, equipment: 1, blessing: 1 });
+    assert.ok(['creature', 'equipment', 'blessing'].every((k) => Math.abs(kinds[k] / 9000 - any[k] / all) < 0.03), JSON.stringify(kinds));
     assert.ok(tiers['creature:epic'] > 0 && tiers['equipment:rare'] > 0 && tiers['blessing:uncommon'] > 0, JSON.stringify(tiers));
     assert.ok(Object.keys(RARITY).length);
 });

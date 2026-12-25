@@ -12,9 +12,10 @@ export const town = {
     // a row of the order asks for this much Market worth of its material: 150 junk, 15 uncommon, 4 rare, 2 epic
     rowWorth: { junk: 3000, uncommon: 1500, rare: 800, epic: 2000 },
     // a piece is worth its Market worth / pointWorth points (junk 1, uncommon 5, rare 10, epic 50): the plaque counts
-    // points, and a player shares the marks once they gave `least` points in the week
+    // points, and a player shares the marks once they gave `least` points in the week (40: about a tenth of a week's
+    // order of 415 points, still under half of an even share with four givers; it was 15, the owner's pick 2026-12-25, B19)
     pointWorth: 20,
-    least: 15,
+    least: 40,
     // the marks, at this share (%) of the whole order filled (each row counted by its worth, up to what it asks), and what
     // each pays everybody who gave `least` points; the lot's picture has a stage for each (tools/art/townlot.py)
     marks: [

@@ -13,7 +13,7 @@ const PICS = {
     hut: 'river/fisherhut-1', fishshop: 'lake/fishshop', museum: 'plaza/museum', feed: 'icon/xp',
     'shake.tree': 'world/wood-tree-0', 'shake.bush': 'world/wood-bush-0', 'shake.rock': 'world/wood-rock', firefly: 'icon/moon', moonleaf: 'art/moonleaf',
     'fish.lake': 'map/lake', 'fish.river': 'map/river', fishing: 'icon/rod', run: 'map/river', otters: 'river/otterhouse', dam: 'river/dam', chest: 'river/chest',
-    bottle: 'icon/bottle', forest: 'map/forest', boss: 'icon/elder', pet: 'icon/heart', trip: 'world/signpost', night: 'plaza/nightshop-open',
+    bottle: 'icon/bottle', forest: 'map/forest', 'forest.night': 'map/forest', boss: 'icon/elder', pet: 'icon/heart', trip: 'world/signpost', night: 'plaza/nightshop-open',
     event: 'plaza/eventshop', 'track.fishing': 'icon/fxp', 'track.player': 'icon/pxp', start: 'icon/star', shop: 'world/cottage', cave: 'world/cave',
     daily: 'cave/sign', advent: 'icon/gift-0', 'log.lake': 'map/lake', 'log.river': 'map/river', book: 'plaza/library', giant: 'map/giant',
     boards: 'boards/medal-1', deep: 'cave/deepmat', luck: 'icon/luck', wheel: 'plaza/casino',

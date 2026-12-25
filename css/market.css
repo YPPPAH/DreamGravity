@@ -191,6 +191,11 @@
 .mk-fields .mk-quick { margin: 0; }
 .mk-field.is-out { background: transparent; box-shadow: 0 0 0 2px #6a4a2a; }      /* (the total: read, not typed) */
 .mk-total { display: flex; align-items: center; justify-content: flex-end; }
+/* what the Market keeps of a sale, by its "You get" (js/ui/screens/market.js feeTag): a small paper tag in the stall's
+   red, its share (-1%) or, under 100 coins, the coin it keeps */
+.mk-fee-at { display: flex; align-items: center; min-width: 0; }
+.mk-fields .mk-fee { display: inline-flex; align-items: center; gap: 3px; min-width: 0; padding: 1px 6px 2px; --c: #f6ecd8; color: #a8281c; white-space: nowrap; }
+.mk-fields .mk-fee .ico { height: 13px; }
 /* the Bazaar's two prices on a Buy tab tile: words right, prices left, lined up */
 .mk-bz-rows { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 4px 6px; }
 .mk-bz-rows > :nth-child(even) { justify-self: start; }
