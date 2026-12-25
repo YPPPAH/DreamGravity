@@ -317,7 +317,9 @@ export const gateOpen = (lay, hits) => lay.gate !== null && broken(lay, hits, la
 // `veins`: crystal veins broken at night; `down`: the deepest floor this player climbed down to, by day: { day: floor })
 // (`got`: the cells taken, by mine: the day for the first floor, 'day/floor' for one below: gotKey)
 // (`pick`: the best pickaxe held, the one used: js/game/pickaxes.js)
-export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: 'wooden' });
+// (`log`: the cards found in the mine, how many of each: the Mine log; `today`: { d, cells, xp }, the blocks broken and
+// the Mining XP got on the day d, for the leaderboard: js/game/minelog.js)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: 'wooden', log: {}, today: null });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
@@ -457,10 +459,15 @@ export function cleanMining(m) {
         && list(b.rolls, (r) => Number.isInteger(r) && r >= 0) && list(b.done, (d) => typeof d === 'boolean')
         && b.rolls.length === b.ids.length && b.done.length === b.ids.length && whole(b.rerolls) === b.rerolls
         ? { day: b.day, level: b.level, ids: [...b.ids], rolls: [...b.rolls], done: [...b.done], rerolls: b.rerolls } : null;
+    const log = {};
+    for (const [id, n] of Object.entries(o.log && typeof o.log === 'object' && !Array.isArray(o.log) ? o.log : {}).slice(0, 200)) if (/^[a-z][a-z0-9_]{0,40}$/.test(id) && whole(n) > 0) log[id] = n;
+    const t = o.today;
+    const today = t && typeof t === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(t.d) ? { d: t.d, cells: whole(t.cells), xp: whole(t.xp) } : null;
     return {
         xp: whole(o.xp), at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
         got, cells: whole(o.cells), hits: whole(o.hits), found,
         kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put), veins: whole(o.veins), down,
         pick: typeof o.pick === 'string' && Object.hasOwn(T.pickaxes.tiers, o.pick) ? o.pick : 'wooden',
+        log, today,
     };
 }

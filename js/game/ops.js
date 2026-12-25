@@ -54,6 +54,7 @@ import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rero
 import { pickPrice, pickWhy } from './pickaxes.js';
 import { rollRelic } from './boots.js';
 import { claimTreasures, withFortune, rockXp, fossilXp } from './minetreasure.js';
+import { logFinds, countBlock, gainMiningXp } from './minelog.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
@@ -2338,6 +2339,7 @@ function run(s, op, ctx) {
             const claimed = Array.isArray(op.claims) && op.claims.length > 0;
             const fortune = claimed ? treasurePct(s, 'fortunePct', ctx.now) : 0, fossil = claimed ? treasurePct(s, 'mineXpPct', ctx.now) : 0;
             const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
+            logFinds(s, dug.map((t) => t.id));                     // (the Mine log: js/game/minelog.js)
             for (const c of Array.isArray(op.claims) ? op.claims : []) {
                 const [day, cell, n, broke, at = 1] = Array.isArray(c) ? c : [];
                 if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n) || !isFloor(at)) continue;
@@ -2355,7 +2357,8 @@ function run(s, op, ctx) {
                 // (a relic besides the loot: the Swift Boots in a chest, one more pair each time, js/game/boots.js)
                 const relic = rollRelic(s.seed, day, cell, kind, at, s.items);
                 if (relic) s.items[relic] = T.items[relic].stack ? (s.items[relic] || 0) + 1 : 1;
-                s.mining.cells++;
+                countBlock(s, ctx.dateKey);                                  // (for good and for the day: the leaderboard)
+                logFinds(s, r.cards);
                 s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
                 xp += rockXp(xpOf(kind, at), fossil, s.seed, day, cell, at);
                 // (a glowing vein: only the hit that broke it, at night, and only one of that night's veins; the first floor's)
@@ -2366,6 +2369,7 @@ function run(s, op, ctx) {
                 if (vein) {
                     const v = rollVein(s.seed, day, cell);
                     glow = mintIds(s, v.cards, null, ['mine-vein', day, cell], ctx.now);
+                    logFinds(s, v.cards);
                     s.coins += v.coins;
                     coins += v.coins;
                     for (const [pack, k] of Object.entries(v.packs)) { s.packs[pack] = (s.packs[pack] || 0) + k; packs[pack] = (packs[pack] || 0) + k; }
@@ -2381,7 +2385,7 @@ function run(s, op, ctx) {
             // (the day's orders kept as drawn before this XP: they were drawn at the level the player saw them at, and must
             // not change when it goes up)
             if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
-            s.mining.xp += xp;
+            gainMiningXp(s, xp, ctx.dateKey);
             const now = miningInfo(s.mining.xp);
             return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}), xp, finds, level: now.level, levelUp: now.level > was };
         }
@@ -2469,7 +2473,7 @@ function run(s, op, ctx) {
             s.mining.orders = { ...b, done: b.done.map((d, k) => d || k === op.slot) };
             s.coins += o.coins;
             const was = miningInfo(s.mining.xp).level;
-            s.mining.xp += o.xp;
+            gainMiningXp(s, o.xp, ctx.dateKey);
             if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
             s.mining.filled++;
             const lv = miningInfo(s.mining.xp).level;
@@ -2640,7 +2644,7 @@ function run(s, op, ctx) {
             else if (got.kind === 'luck') s.luck = { paid: 1, ...s.luck, xp: Math.max(0, Math.floor(s.luck?.xp) || 0) + got.xp };
             else if (got.kind === 'mining') {
                 const was = miningInfo(s.mining.xp).level;
-                s.mining.xp += got.xp;
+                gainMiningXp(s, got.xp, ctx.dateKey);
                 const lv = miningInfo(s.mining.xp).level;
                 Object.assign(out, { level: lv, levelUp: lv > was ? lv : null });
             }

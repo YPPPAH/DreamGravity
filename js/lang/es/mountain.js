@@ -10,6 +10,7 @@ export const FILES = [
     'js/data/mine.js', 'js/data/mine2.js', 'js/data/mountains.js', 'js/data/tuning/boots.js', 'js/data/tuning/mining.js',
     'js/data/tuning/pickaxes.js', 'js/game/boots.js', 'js/game/mine.js', 'js/game/minework.js', 'js/game/pickaxes.js',
     'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js', 'js/game/minetreasure.js',
+    'js/game/minelog.js', 'js/ui/screens/minelog.js',
 ];
 export const OPS = ['DOWN_HIDDEN', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'orderFill', 'orderReroll', 'scrapSell'];
 export const STRICT = true;
@@ -341,4 +342,18 @@ export default {
     'a pack now and then': 'un sobre de vez en cuando',
     'The cart buys any material for': 'La carreta compra cualquier material por el',
     'of its worth': 'de su valor',
+    // the Mine log and the mine's leaderboard (js/ui/screens/minelog.js; a block: un bloque)
+    'Mine log {n}/{n2}': 'Registro de la mina {n}/{n2}',
+    'Every find from the mine': 'Todo lo hallado en la mina',
+    'Mining leaderboard': 'Ranking de minería',
+    'Top miners': 'Mejores mineros',
+    'The top miners': 'Los mejores mineros',
+    'Most blocks broken': 'Más bloques rotos',
+    'Blocks broken today': 'Bloques rotos hoy',
+    'Blocks broken in all': 'Bloques rotos en total',
+    'Mining XP got today': 'XP de minería ganada hoy',
+    'Mining XP in all': 'XP de minería en total',
+    'At midnight UTC everyone starts again from 0': 'A medianoche UTC todos empiezan de nuevo desde 0',
+    'Dig in the mine today to be on it': 'Cava en la mina hoy para aparecer',
+    'Dig in the mine to be on it': 'Cava en la mina para aparecer',
 };

@@ -6,6 +6,7 @@ import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
 import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
 import { deepRanks } from '../js/game/deep.js';
+import { MINE_BOARDS, mineRanks } from '../js/game/minelog.js';
 import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
 import { nextBid, afterFee } from '../js/game/trade.js';
@@ -371,6 +372,28 @@ export function memoryDb(store) {
             const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
             return Object.entries(db.casinoPrizes).filter(([d]) => d >= from && d <= day)
                 .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place, of]) => ({ day: d, board, place, of: of ?? null }))));
+        },
+        // the mine's leaderboard (js/game/minelog.js; as tools/supabase/schema.sql mine_board): one row a player ({ date, name,
+        // day: that date's { cells, xp } or null, ever: all time's })
+        async mineBoardSet(user, e) {
+            const db = read();
+            (db.mineBoard ||= {})[user] = { date: e.date, name: e.name, day: e.day || null, ever: e.ever || null };
+            store.set(db);
+        },
+        // the first n rows of each tab, of the day `date` (`day`) and of all time (`ever`), and where `user` stands on each
+        async mineBoardTop(user, n, date) {
+            const all = Object.entries(read().mineBoard || {});
+            const out = {};
+            for (const when of ['day', 'ever']) {
+                const rows = all.filter(([, r]) => r[when] && (when === 'ever' || r.date === date)).map(([u, r]) => ({ user: u, name: r.name, ...r[when] }));
+                out[when] = { mine: {} };
+                for (const tab of Object.keys(MINE_BOARDS)) {
+                    const ranked = mineRanks(rows, tab);
+                    out[when][tab] = ranked.slice(0, n).map(({ user: u, ...r }) => ({ ...r, me: u === user }));
+                    out[when].mine[tab] = ranked.find((r) => r.user === user)?.k ?? null;
+                }
+            }
+            return out;
         },
         // the Deep's leaderboard (js/game/deep.js): one row a player, of the week it was last written in
         // ({ week, name, stage, at }; `ever`: { stage, at } the deepest of any week)

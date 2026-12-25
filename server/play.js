@@ -78,6 +78,7 @@ import { eventAt, giftKey, slotsOf, GIFT_SCENES, furious } from '../js/game/even
 import { dayStats, everStats } from '../js/game/fishing.js';
 import { workingOtter, basketOf } from '../js/game/river.js';
 import { weekKey, deepRow } from '../js/game/deep.js';
+import { mineStats } from '../js/game/minelog.js';
 import { ALL_SLOTS, SHAKE_SCENES, shakeKey, respawnFor } from '../js/game/forage.js';
 import { LUCK, luckOf, casinoStats } from '../js/game/casino.js';
 import { listingOf, upFor, swapSide, swapEmpty, swapShelf, friendHandle } from '../js/game/trade.js';
@@ -445,6 +446,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         const statsBefore = JSON.stringify([dayStats(save, ctx.dateKey), everStats(save)]);
         const casinoBefore = JSON.stringify(casinoStats(save, ctx.dateKey));
+        const mineBefore = JSON.stringify(mineStats(save, ctx.dateKey));
         const deepBefore = JSON.stringify(deepRow(save, now));
         const otterBefore = JSON.stringify(otterRow(save, now));
         const results = [];
@@ -769,6 +771,12 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (verified && casino.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino) !== casinoBefore)) {
                 await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
             }
+            // the mine's leaderboard (js/game/minelog.js): the blocks a confirmed player broke and the Mining XP they got,
+            // today and of all time, when it changed (no prizes: nothing to wait for)
+            const mined = mineStats(save, ctx.dateKey);
+            if (verified && mined.ever && JSON.stringify(mined) !== mineBefore) {
+                await quiet(() => db.mineBoardSet(user, { name, date: ctx.dateKey, day: mined.day, ever: mined.ever }));
+            }
             // the Deep: how deep a confirmed player got this week, when it changed (once this week's prizes were looked for)
             const deep = deepRow(save, now);
             if (verified && deep && save.deep.boardWeek === week && (deepNew || JSON.stringify(deep) !== deepBefore)) {
@@ -831,7 +839,7 @@ function mailTooMany(user, type, now, mail) {
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'bingoLook', 'giantLook', 'mineLook',
+const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'mineBoardLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'bingoLook', 'giantLook', 'mineLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop', 'switchLook', 'lendLook']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -863,6 +871,10 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
         }
         case 'casinoBoardLook': {           // (the casino's leaderboard: the day's and of all time)
             const top = await quiet(() => db.casinoTop(user, T.casino.board.top, dateKey));
+            return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
+        }
+        case 'mineBoardLook': {             // (the mine's leaderboard: the day's and of all time)
+            const top = await quiet(() => db.mineBoardTop(user, T.mining.board.top, dateKey));
             return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
         }
         case 'deepLook': {                  // (the Deep's leaderboard: this week's)

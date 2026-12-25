@@ -41,6 +41,7 @@ import { clockAt } from './night.js';
 import { fishShopScreen, fishLogScreen, fishMasteryScreen, fishBoardScreen } from './screens/fishing.js';
 import { mailScreen } from './screens/mail.js';
 import { smelterScreen, toolshedScreen, ordersScreen, cartScreen, geodesScreen } from './screens/mountains.js';
+import { mineLogScreen, mineBoardScreen, minelogStatus } from './screens/minelog.js';
 import { boardOrders } from '../game/minework.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
 import { basketOf, damNext } from '../game/river.js';
@@ -106,6 +107,8 @@ export const PLACES = {
     orders: { title: 'Order board', screen: ordersScreen },
     cart: { title: 'Cart', screen: cartScreen },
     geodes: { title: 'Geode cutter', screen: geodesScreen },
+    minelog: { title: 'Mine log', screen: mineLogScreen },
+    mineboard: { title: 'Mining leaderboard', screen: mineBoardScreen },
     fishlog: { title: 'Fish log', screen: fishLogScreen },
     fishboard: { title: 'Fishing leaderboard', screen: fishBoardScreen },
     mail: { title: 'Mailbox', screen: mailScreen },
@@ -211,6 +214,8 @@ export function worldInfo(save, { verified = true } = {}) {
         orders: { status: (() => { const left = boardOrders(save, dateKey()).filter((o) => !o.done).length; return left ? `${left} to deliver` : 'All delivered today'; })() },
         cart: { status: 'Sells any material' },
         geodes: { status: heldOf(save, 'geode') ? `${num(heldOf(save, 'geode'))} geodes to open` : 'Opens geodes' },
+        minelog: { status: minelogStatus(save) },
+        mineboard: { status: 'Top miners' },
         // the Lake
         rod: { status: `Fishing level ${masteryLevel(save.fishing.xp)}` },
         fishshop: { status: 'Bait, rods, fish sold' },

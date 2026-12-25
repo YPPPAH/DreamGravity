@@ -1752,6 +1752,54 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.mine_mine(uuid, text[], jsonb) from public, anon, authenticated;
 grant execute on function public.mine_mine(uuid, text[], jsonb) to service_role;
+
+-- The mine's leaderboard, by the mine (js/game/minelog.js). Written and read only by the "play" function. No prizes.
+-- One row a player: `day` (UTC) and that day's numbers (d_*: null when they did not mine that day), and those of all
+-- time (e_*): the blocks broken by their hits, and the Mining XP got (of all time: their Mining level). Safe to run again.
+create table if not exists public.mine_board (
+    user_id    uuid primary key references auth.users (id) on delete cascade,
+    name       text not null check (char_length(name) <= 40),
+    day        text not null default '',
+    d_cells    bigint,
+    d_xp       bigint,
+    e_cells    bigint not null default 0,
+    e_xp       bigint not null default 0,
+    updated_at timestamptz not null default now()
+);
+alter table public.mine_board enable row level security;
+revoke all on public.mine_board from anon, authenticated;
+grant select, insert, update, delete on public.mine_board to service_role;
+
+-- One set of tabs: of the day p_day, or of all time (p_ever). The first p_n rows of each tab ({ name, cells, xp, me, k }:
+-- k its place, rows even sharing one; a tab lists only the rows with some of its number), and where p_user stands on each.
+-- (The orders are js/game/minelog.js MINE_BOARDS.)
+create or replace function public.mine_tabs(p_user uuid, p_n int, p_day text, p_ever boolean) returns jsonb
+language sql stable security definer set search_path = public as $$
+    with b as (
+        select user_id, name,
+               case when p_ever then e_cells else coalesce(d_cells, 0) end as cells,
+               case when p_ever then e_xp else coalesce(d_xp, 0) end as xp
+        from public.mine_board
+        where p_ever or day = p_day
+    ), c as (
+        select *, row_number() over (order by cells desc, user_id) as n, rank() over (order by cells desc) as k from b where cells > 0
+    ), x as (
+        select *, row_number() over (order by xp desc, user_id) as n, rank() over (order by xp desc) as k from b where xp > 0
+    )
+    select jsonb_build_object(
+        'blocks', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'cells', cells, 'xp', xp, 'me', user_id = p_user, 'k', k) order by n) from c where n <= p_n), '[]'::jsonb),
+        'level', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'cells', cells, 'xp', xp, 'me', user_id = p_user, 'k', k) order by n) from x where n <= p_n), '[]'::jsonb),
+        'mine', jsonb_build_object('blocks', (select k from c where user_id = p_user), 'level', (select k from x where user_id = p_user)));
+$$;
+revoke all on function public.mine_tabs(uuid, int, text, boolean) from public, anon, authenticated;
+grant execute on function public.mine_tabs(uuid, int, text, boolean) to service_role;
+
+create or replace function public.mine_board_top(p_user uuid, p_n int, p_day text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object('day', public.mine_tabs(p_user, p_n, p_day, false), 'ever', public.mine_tabs(p_user, p_n, p_day, true));
+$$;
+revoke all on function public.mine_board_top(uuid, int, text) from public, anon, authenticated;
+grant execute on function public.mine_board_top(uuid, int, text) to service_role;
 -- ---------------------------------------------------------------- town projects
 -- The Plaza's lot (js/game/town.js): one order a week, the same for everybody, filled by everybody's gifts. town_gives: how
 -- many of a material each player gave in a week (`name`: as they were called then, for the plaque). Written and read only

@@ -5,13 +5,18 @@ import { h } from '../dom.js';
 import { fishBoardScreen } from './fishing.js';
 import { casinoBoardScreen } from './casinoboard.js';
 import { deepScreen } from './deep.js';
+import { mineBoardScreen } from './minelog.js';
+import { featureOn } from '../../data/features.js';
 
+// (`on`: a board shown only while its feature is: the mine's, while the Mountains are switched on)
 const BOARDS = {
     fish: { name: 'Fishing', place: 'fishboard', screen: fishBoardScreen },
     casino: { name: 'Casino', place: 'casinoboard', screen: casinoBoardScreen },
     deep: { name: 'Deepest', place: 'deepboard', screen: (ui) => deepScreen(ui, { boardOnly: true }) },
+    mine: { name: 'Mining', place: 'mineboard', screen: mineBoardScreen, on: () => featureOn('mountains') },
 };
-const boardOf = (route) => (BOARDS[route[1]] ? route[1] : 'fish');
+const shown = () => Object.keys(BOARDS).filter((k) => !BOARDS[k].on || BOARDS[k].on());
+const boardOf = (route) => (shown().includes(route[1]) ? route[1] : 'fish');
 /** The place of the board a #/ranks address shows (seen there: its own place's pinned note goes, js/ui/main.js). */
 export const ranksPlace = (route) => BOARDS[boardOf(route)].place;
 
@@ -24,5 +29,5 @@ export function ranksScreen(ui) {
     });
     const screen = b.screen(inner);
     const tab = (k) => h('button', { type: 'button', class: `seg-b ${k === id ? 'is-on' : ''}`, 'aria-pressed': String(k === id), onClick: () => ui.go(`ranks/${k}`) }, BOARDS[k].name);
-    return { ...screen, el: h('section', { class: 'screen ranks' }, h('div', { class: 'seg ranks-tabs' }, Object.keys(BOARDS).map(tab)), screen.el) };
+    return { ...screen, el: h('section', { class: 'screen ranks' }, h('div', { class: 'seg ranks-tabs' }, shown().map(tab)), screen.el) };
 }

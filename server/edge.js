@@ -192,6 +192,14 @@ function database(admin) {
         async casinoPrizes(user, day) {
             return must(await admin.rpc('casino_prizes_due', { p_user: user, p_day: day }));
         },
+        // the mine's leaderboard (tools/supabase/schema.sql mine_board)
+        async mineBoardSet(user, e) {
+            must(await admin.from('mine_board').upsert({ user_id: user, name: e.name, day: e.date,
+                d_cells: e.day?.cells ?? null, d_xp: e.day?.xp ?? null, e_cells: e.ever?.cells || 0, e_xp: e.ever?.xp || 0, updated_at: new Date().toISOString() }));
+        },
+        async mineBoardTop(user, n, day) {
+            return must(await admin.rpc('mine_board_top', { p_user: user, p_n: n, p_day: day }));
+        },
         // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
         async deepSet(user, e) {
             must(await admin.from('deep_board').upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), ...(e.ever?.stage ? { e_stage: e.ever.stage, e_ms: Math.round(e.ever.at) } : {}), updated_at: new Date().toISOString() }));

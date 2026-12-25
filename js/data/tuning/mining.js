@@ -131,6 +131,9 @@ export const mining = {
     // Mining XP: level L to L + 1 takes xpBase + xpStep x (L - 1), up to maxLevel. With no lamp the pace is the
     // digging: about 5,000 XP an hour near the way in (more deeper), 221,000 to level 50: some 40-50 hours of it.
     xpBase: 200, xpStep: 180, maxLevel: 50,
+    // The leaderboard by the mine (js/game/minelog.js): the first `top` rows of each tab, of the day and of all time; no
+    // prizes. (As many as the fishing one shows: mine.)
+    board: { top: 20 },
 
     // ---- what the mined things are for (the user, 2026-12-23: "item sinks"; their numbers: 5 ore + 1 coal an ingot, the
     // same for glass and brick, bronze 2 + 2 + 1; the rest mine: they asked for more rails and a wider blast)
