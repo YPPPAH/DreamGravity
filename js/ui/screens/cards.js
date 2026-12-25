@@ -314,10 +314,12 @@ function rulesOf(def, card) {
                         // (the mine's: js/game/minetreasure.js)
                         : b.fortunePct ? `${b.fortunePct}% chance of extra drops from each rock you break` : b.mineXpPct ? `${b.mineXpPct}% more Mining XP`
                             : `your creatures heal ${b.healPct}% of their health every turn`;
-        const lake = def.source === 'water', mine = def.source === 'mine';
+        // (the Lake's and the River's are fished up, the mine's dug up; the others shaken out of a stone, a tree or a bush)
+        const fished = def.source === 'water' || def.source === 'river';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
-        return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
-            h('p', { class: 'plain' }, lake ? 'A treasure fished up from the Lake.' : mine ? 'A treasure dug up in the mine.' : `A treasure shaken out of ${from}.`),
+        const told = { water: 'A treasure fished up from the Lake.', river: 'A treasure fished up from the River.', mine: 'A treasure dug up in the mine.' }[def.source] || `A treasure shaken out of ${from}.`;
+        return [card?.by ? h('p', { class: 'plain treasure-by' }, fished ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
+            h('p', { class: 'plain' }, told),
             h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];
     }
     if (def.kind !== 'creature') {

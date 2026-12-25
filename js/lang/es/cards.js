@@ -184,6 +184,7 @@ export default {
     'Fished up by ': 'Pescado por ',
     'Found by ': 'Encontrado por ',
     'A treasure fished up from the Lake.': 'Un tesoro pescado en el Lago.',
+    'A treasure fished up from the River.': 'Un tesoro pescado en el Río.',
     'A treasure shaken out of {from}.': 'Un tesoro que salió de {from}.',
     'While you hold one: {gives}.': 'Mientras tengas uno: {gives}.',
     'Counts this much more on a creature of its own element': 'Cuenta esto de más en una criatura de su mismo elemento',
