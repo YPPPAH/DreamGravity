@@ -1,0 +1,84 @@
+/* The loading screen's "Dawn on the road" (its markup: tools/art/loading_road.html; its pictures: tools/art/loading_road.py,
+   assets/loading/road/). The hero walks on the spot toward the Outpost far ahead while the land slides by in layers:
+   the far mountains slowest, the middle hills, then the road with its fence and signpost. Whole at step 1; the sun
+   rises a little at steps 2 and 3, the sky brightens a touch each time (the last stars go), and at 3 the gate opens.
+   --s: screen pixels to an art pixel. --g: where the road's front edge is (the say line sits under it). A layer's
+   `bottom` is --g plus the height (in art pixels) of its picture's lowest row: Y in tools/art/loading_road.py. */
+.loading[data-scene="road"] {
+    --s: 3; --gap: 34px; --g: round(down, calc(14% + var(--gap)), 1px); --mid: round(down, 50%, 1px);
+    background: #2a2d5e;
+}
+@media (max-height: 520px) { .loading[data-scene="road"] { --s: 2; --gap: 30px; } }                     /* a phone on its side */
+@media (min-width: 700px) and (min-height: 760px) { .loading[data-scene="road"] { --s: 4; } }            /* tablets, desktops */
+@media (min-width: 1800px) and (min-height: 1000px) { .loading[data-scene="road"] { --s: 5; } }
+@media (min-width: 2400px) and (min-height: 1300px) { .loading[data-scene="road"] { --s: 6; } }
+@supports not (width: round(down, 1px, 1px)) { .loading[data-scene="road"] { --g: calc(14% + var(--gap)); --mid: 50%; } }   /* (an older browser) */
+.loading[data-scene="road"] .loading-scene--road { display: block; }
+.loading[data-scene="road"] .loading-scene--road div { position: absolute; image-rendering: pixelated; }
+/* (the snowman's own pieces, if still in the markup, are not this scene's) */
+.loading[data-scene="road"] :is(.loading-snow, .loading-ground, .loading-stage) { display: none; }
+
+/* the sky: the dawn's bands, and over them the brighter morning's, seen more at each step */
+.loading[data-scene="road"] .road-sky { left: 0; right: 0; top: 0; bottom: calc(var(--g) + var(--s) * 21px);
+    background: url(../assets/loading/road/sky.png) 0 100% / calc(var(--s) * 480px) calc(var(--s) * 226px) repeat-x, #2a2d5e; }
+.loading[data-scene="road"] .road-sky--day { opacity: 0; transition: opacity 1.2s steps(4);
+    background: url(../assets/loading/road/sky-day.png) 0 100% / calc(var(--s) * 480px) calc(var(--s) * 226px) repeat-x, #36427c; }
+.loading[data-scene="road"][data-step="2"] .road-sky--day { opacity: .5; }
+.loading[data-scene="road"][data-step="3"] .road-sky--day { opacity: 1; }
+.loading[data-scene="road"] .road-sun { left: calc(var(--mid) - var(--s) * 59px); bottom: calc(var(--g) + var(--s) * 65px);
+    width: calc(var(--s) * 31px); height: calc(var(--s) * 31px); background: url(../assets/loading/road/sun.png) 0 0 / 100% 100%;
+    transition: transform 1.2s steps(4); }
+.loading[data-scene="road"][data-step="2"] .road-sun { transform: translateY(calc(var(--s) * -4px)); }
+.loading[data-scene="road"][data-step="3"] .road-sun { transform: translateY(calc(var(--s) * -8px)); }
+
+/* the wide layers: each as wide as the screen and one picture more, slid left one art pixel a step, a whole picture a round */
+.loading[data-scene="road"] :is(.road-clouds, .road-mountains, .road-hills, .road-near, .road-fore) { left: 0; width: calc(100% + var(--s) * var(--w) * 1px);
+    background-size: calc(var(--s) * var(--w) * 1px) calc(var(--s) * var(--h) * 1px); background-repeat: repeat-x; }
+@keyframes road-slide { to { transform: translateX(calc(var(--s) * var(--w) * -1px)); } }
+.loading[data-scene="road"] .road-clouds { --w: 520; --h: 112; bottom: calc(var(--g) + var(--s) * 95px); height: calc(var(--s) * 112px);
+    background-image: url(../assets/loading/road/clouds.png); animation: road-slide 520s steps(520) infinite; }
+.loading[data-scene="road"] .road-mountains { --w: 320; --h: 58; bottom: calc(var(--g) + var(--s) * 23px); height: calc(var(--s) * 58px);
+    background-image: url(../assets/loading/road/mountains.png); animation: road-slide 160s steps(320) infinite; }
+.loading[data-scene="road"] .road-hills { --w: 256; --h: 46; bottom: calc(var(--g) + var(--s) * 11px); height: calc(var(--s) * 46px);
+    background-image: url(../assets/loading/road/hills.png); animation: road-slide 38.4s steps(256) infinite; }
+/* the road and both its verges; under the picture, on a tall screen, the near grass goes on in its darkest green */
+.loading[data-scene="road"] .road-near { --w: 360; --h: 89; bottom: 0; height: calc(var(--g) + var(--s) * 43px);
+    background: url(../assets/loading/road/near.png) 0 0 / calc(var(--s) * 360px) calc(var(--s) * 89px) repeat-x,
+        linear-gradient(#3a7637, #3a7637) 0 calc(var(--s) * 89px) / 100% 100% no-repeat;
+    animation: road-slide 18s steps(360) infinite; }
+/* tall grass right in front, at the screen's foot: nearest, so fastest (two art pixels a step) */
+.loading[data-scene="road"] .road-fore { --w: 300; --h: 22; bottom: 0; height: calc(var(--s) * 22px);
+    background-image: url(../assets/loading/road/fore.png); animation: road-slide 7.5s steps(150) infinite; }
+
+/* the Outpost, far ahead: it stays where it is (its banner waves, its chimney smokes); at step 3 its gate opens */
+.loading[data-scene="road"] .road-outpost { left: calc(var(--mid) + var(--s) * 2px); bottom: calc(var(--g) + var(--s) * 35px);
+    width: calc(var(--s) * 56px); height: calc(var(--s) * 38px); overflow: hidden; }
+.loading[data-scene="road"] .road-outpost-in { left: 0; top: 0; width: 400%; height: 100%;
+    background: url(../assets/loading/road/outpost.png) 0 0 / 100% 100%; animation: road-frames 1.6s steps(4) infinite; }
+.loading[data-scene="road"] .road-gate { left: calc(var(--s) * 24px); top: calc(var(--s) * 18px); width: calc(var(--s) * 8px); height: calc(var(--s) * 13px);
+    background: url(../assets/loading/road/gate-open.png) 0 0 / 100% 100%; opacity: 0; transition: opacity .6s steps(2); }
+.loading[data-scene="road"][data-step="3"] .road-gate { opacity: 1; }
+@keyframes road-frames { to { transform: translateX(-100%); } }
+
+/* the hero, walking on the spot (js/ui/hero.js's four walking frames) */
+.loading[data-scene="road"] .road-hero { left: calc(var(--mid) - var(--s) * 33px); bottom: calc(var(--g) + var(--s) * 1px);
+    width: calc(var(--s) * 22px); height: calc(var(--s) * 34px); overflow: hidden; }
+.loading[data-scene="road"] .road-hero-in { left: 0; top: 0; width: 400%; height: 100%;
+    background: url(../assets/loading/road/hero.png) 0 0 / 100% 100%; animation: road-frames .6s steps(4) infinite; }
+
+/* a small flock crossing to the right now and then, ahead of the hero (on screen from the start) */
+.loading[data-scene="road"] .road-birds { left: 0; bottom: calc(var(--g) + var(--s) * 89px); width: calc(var(--s) * 28px); height: calc(var(--s) * 16px);
+    background: url(../assets/loading/road/birds.png) 0 0 / 200% 100%;
+    animation: road-fly 60s steps(600) -8s infinite, road-flap .5s steps(2) infinite; }
+@keyframes road-fly { from { transform: translateX(calc(var(--s) * -40px)); } to { transform: translateX(calc(var(--s) * 560px)); } }
+@keyframes road-flap { to { background-position: calc(var(--s) * -56px) 0; } }
+
+/* the title in the sky, the say line on the grass under the road */
+.loading[data-scene="road"] .loading-title { color: #fff1c8; text-shadow: 4px 4px 0 #1c1838; }
+.loading[data-scene="road"] .loading-say { color: #fff1c8; text-shadow: 2px 2px 0 #16301c; }
+
+@media (prefers-reduced-motion: reduce) {
+    .loading[data-scene="road"] .loading-scene--road div { animation: none; transition: none; }
+    .loading[data-scene="road"] .road-birds { transform: translateX(calc(var(--s) * 40px)); }
+    .loading[data-scene="road"] .road-hero-in { transform: translateX(-25%); }          /* (standing: the second frame) */
+}
