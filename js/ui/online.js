@@ -3,7 +3,7 @@
 // A name opens that player's profile; Go takes this player to the same place, when they may be there (js/ui/scenes.js
 // sceneOpen: by level, the River by fishing level, the casino's upper floor with the casino...).
 // Only for a signed-in player (one with an email): a guest sees no button.
-import { h, icon } from './dom.js';
+import { h, icon, setText } from './dom.js';
 import { heroPicture } from './hero.js';
 import { placeName } from './profile.js';
 import { sceneOpen } from './scenes.js';
@@ -43,8 +43,9 @@ export function createOnline({ lobby, me, here, save, go, profile, allowed }) {
         return h('div', { class: `online-row${mine ? ' is-me' : ''}`, data: { player: mine ? 'me' : p.key } },
             face(p.look, p.hat),
             h('span', { class: 'online-who' },
-                mine ? h('b', null, p.name, h('span', { class: 'online-you' }, ' (you)'))
-                    : h('button', { type: 'button', class: 'online-name', onClick: () => { show(false); profile(p); } }, p.name),
+                // (a name as its player wrote it: never translated)
+                mine ? h('b', { translate: 'no' }, p.name, h('span', { class: 'online-you' }, ' (you)'))
+                    : h('button', { type: 'button', class: 'online-name', translate: 'no', onClick: () => { show(false); profile(p); } }, p.name),
                 h('span', { class: 'online-where' }, there && !mine ? 'Here, in ' : 'In ', placeName(p.room), p.afk ? h('span', { class: 'online-afk' }, 'AFK') : null)),
             can ? h('button', { type: 'button', class: 'btn btn--go online-go', onClick: () => { show(false); go(p.room); } }, 'Go') : null);
     }
@@ -56,7 +57,7 @@ export function createOnline({ lobby, me, here, save, go, profile, allowed }) {
         const others = lobby.everyone;
         count.textContent = String(others.length + 1);
         if (!open) return;
-        head.textContent = `Online ${others.length + 1}`;
+        setText(head, `Online ${others.length + 1}`);
         // the ones in the same place first, then by place, then by name
         const h0 = here();
         others.sort((a, b) => (b.room === h0) - (a.room === h0) || a.room.localeCompare(b.room) || a.name.localeCompare(b.name));

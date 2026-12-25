@@ -79,7 +79,7 @@ export function bingoInfo() {
 }
 
 /** A face stamped on a square: the first one's head and shoulders, in a gold ring. */
-const face = (f) => h('span', { class: `bingo-face ${f.me ? 'is-me' : ''}`.trim(), title: f.name }, heroPicture(wearing(f.look, f.hat)));
+const face = (f) => h('span', { class: `bingo-face ${f.me ? 'is-me' : ''}`.trim(), title: f.name, translate: 'no' }, heroPicture(wearing(f.look, f.hat)));      // (its title: the player's name)
 
 /** What a line pays, in pictures: coins, a pack, Stardust. */
 const pays = (p) => h('span', { class: 'bingo-prize' }, h('span', { class: 'bingo-pay' }, icon('coin', 'Coins'), ` ${num(p.coins)}`),

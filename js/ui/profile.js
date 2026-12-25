@@ -11,6 +11,7 @@ import { h, button, icon, num, pix } from './dom.js';
 import { cardEl } from './card.js';
 import { heroPicture } from './hero.js';
 import { plateEl, plateSrc, badgesOn } from './badges.js';
+import { LANG } from '../lang/index.js';
 
 let menuEl = null;
 let menuOff = null;
@@ -26,18 +27,19 @@ export function closeMenu() {
 /**
  * A small menu at (x, y) on the screen: [{ label, run }]. An item may also have a picture (`pic`: its src), a note on
  * its right (`note`; `ok`: drawn green) and be shut (`off`: shown, not pressed; no `run`: a line that only says).
- * A press anywhere else, Escape, or the window changing closes it.
+ * A press anywhere else, Escape, or the window changing closes it. `asIs`: the label is a player's name, kept as they wrote it.
  */
-export function openMenu(x, y, items, label = 'Player', cls = '') {
+export function openMenu(x, y, items, label = 'Player', cls = '', { asIs = false } = {}) {
     closeMenu();
     const off = new AbortController();
     menuOff = off;
-    menuEl = h('div', { class: `pmenu ${cls}`.trim(), role: 'menu', 'aria-label': label },
-        h('p', { class: 'pmenu-head' }, label),
+    menuEl = h('div', { class: `pmenu ${cls}`.trim(), role: 'menu', 'aria-label': asIs ? null : label },
+        h('p', { class: 'pmenu-head', translate: asIs ? 'no' : null }, label),
         // (an item may be a small heading, { head }, and have a `kind` that styles it: 'unlock' or 'cost')
         items.map((it) => it.head ? h('p', { class: `pmenu-sub ${it.kind ? `pmenu-sub--${it.kind}` : ''}`.trim(), role: 'presentation' }, it.head) : h('button', { type: 'button', class: `pmenu-item ${it.pic || it.note != null ? 'has-pic' : ''} ${it.go ? 'is-go' : ''} ${it.kind ? `pmenu-item--${it.kind}` : ''}`.trim(), role: 'menuitem', disabled: !!it.off || !it.run, onClick: () => { closeMenu(); it.run(); } },
             it.pic ? pix(it.pic, '', 'pmenu-pic') : null, h('span', { class: 'pmenu-label' }, it.label),
             it.note != null ? h('span', { class: `pmenu-note ${it.ok ? 'is-ok' : ''} ${it.kind === 'cost' && !it.ok ? 'is-short' : ''}`.trim() }, it.note) : null)));
+    if (asIs) menuEl.setAttribute('aria-label', label);
     document.body.append(menuEl);
     const box = menuEl.getBoundingClientRect();
     menuEl.style.left = `${Math.max(4, Math.min(x, innerWidth - box.width - 4))}px`;
@@ -55,7 +57,8 @@ export function openMenu(x, y, items, label = 'Player', cls = '') {
 }
 
 export const placeName = (id) => (id === 'library' ? 'the Library' : id === 'casino' || id === 'casinoup' ? 'the Casino' : id === 'cave' ? 'the Cave' : id === 'clothes' || id === 'clothesback' ? 'the Clothes shop' : id === 'petshop' ? 'the Pet shop' : id === 'smithy' ? 'the Blacksmith' : id === 'jeweler' ? 'the Jeweler' : id === 'magicroom' ? 'the Magic shop' : id === 'museum' ? 'the Museum' : id === 'hollow' ? WORLDMAP.places.hollow.name : `the ${WORLDMAP.places[id]?.name || id}`);
-const since = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+// (the day in the player's language: '14 Dec 2026', '14 dic 2026')
+const since = (ms) => new Date(ms).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 /** A card of theirs keeps the card itself, for its sheet on a right click (js/ui/cardmenu.js). */
 const looked = (el, card, links = null) => { el.look = { card, links }; el.classList.add('has-look'); return el; };
 const section = (title, ...kids) => h('section', { class: 'prof-part' }, h('h3', { class: 'prof-title' }, title), ...kids);
@@ -76,7 +79,7 @@ export function sheetView(p, where = null, own = null) {
         h('header', { class: 'prof-head' },
             h('div', { class: 'prof-outfit' }, heroPicture(look)),
             h('div', { class: 'prof-who' },
-                h('h2', { class: 'prof-name' }, plateEl(p.w, 'prof-worn'), p.name),
+                h('h2', { class: 'prof-name', translate: 'no' }, plateEl(p.w, 'prof-worn'), p.name),        // (the name as its player wrote it)
                 h('p', { class: 'prof-line' }, h('span', { class: 'prof-lv' }, `LV ${num(p.lv)}`), ` Stage ${num(p.st)}`),
                 p.since ? h('p', { class: 'prof-soft' }, `Playing since ${since(p.since)}`) : null,
                 where ? h('p', { class: 'prof-soft' }, `In ${placeName(where.room)}`, where.afk ? h('span', { class: 'prof-afk' }, 'AFK') : null) : null)),

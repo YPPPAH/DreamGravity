@@ -1,8 +1,9 @@
 // The owner's polls, as a player has them (js/game/polls.js): asked of the server a little after the game opens, every
 // few minutes while it is open, and when the mailbox opens. They are drawn as letters in it (js/ui/screens/mail.js).
 import { POLL, pollOpen, pollShares, pollWaits } from '../game/polls.js';
-import { h, button, duration, num } from './dom.js';
+import { h, duration, num } from './dom.js';
 import { now, TEST } from './platform.js';
+import { tr, said, LANG } from '../lang/index.js';
 
 const LOOK_MS = 5 * 60000;
 const FIRST_MS = TEST ? 500 : 5000;          // (the game's own first requests go before it)
@@ -115,15 +116,17 @@ export function pollLetter(ui, p) {
     };
     return h('div', { class: `panel mail-letter poll ${pollWaits(p, t) ? 'is-new' : ''}`.trim(), data: { kind: 'poll', poll: p.id } },
         h('div', { class: 'poll-body' },
-            h('p', { class: 'poll-q' }, p.q),
+            // (the owner's question and answers, and what the player wrote: their own words, never translated)
+            h('p', { class: 'poll-q', translate: 'no' }, p.q),
             box,
-            !ask && p.note ? h('p', { class: 'poll-mine' }, 'You wrote: ', h('q', null, p.note)) : null,
-            ask ? h('div', { class: `poll-answers ${p.options.length > 6 ? 'is-many' : ''}`.trim(), role: 'group', 'aria-label': 'Your answer' }, p.options.map((o, i) => button(o, (e) => vote(i, e), { cls: `poll-answer ${i === p.pick ? 'is-mine' : ''}`.trim() })))
+            !ask && p.note ? h('p', { class: 'poll-mine' }, 'You wrote: ', h('q', { translate: 'no' }, p.note)) : null,
+            ask ? h('div', { class: `poll-answers ${p.options.length > 6 ? 'is-many' : ''}`.trim(), role: 'group', 'aria-label': 'Your answer' }, p.options.map((o, i) => h('button', { type: 'button', class: `btn poll-answer ${i === p.pick ? 'is-mine' : ''}`.trim(), translate: 'no', onClick: (e) => vote(i, e) }, o)))
                 : h('ul', { class: 'poll-result' }, p.options.map((o, i) => h('li', { class: i === p.pick ? 'is-mine' : '' },
-                    h('i', { class: 'poll-bar', style: { width: `${share[i]}%` } }), h('span', null, o, i === p.pick ? h('small', null, ' Your vote') : null), h('b', null, `${share[i]}%`)))),
-            h('p', { class: 'poll-foot' }, [ask && p.pick == null ? 'Nobody sees who picked what' : `${num(all)} ${all === 1 ? 'vote' : 'votes'}`, open ? (p.ends ? `closes in ${left(p.ends - t)}` : null) : 'closed'].filter(Boolean).join(' · '))),
+                    h('i', { class: 'poll-bar', style: { width: `${share[i]}%` } }), h('span', { translate: 'no' }, o, i === p.pick ? h('small', null, ' Your vote') : null), h('b', null, `${share[i]}%`)))),
+            // (each part in the player's language, then put together)
+            h('p', { class: 'poll-foot' }, said([ask && p.pick == null ? 'Nobody sees who picked what' : `${num(all)} ${all === 1 ? 'vote' : 'votes'}`, open ? (p.ends ? `closes in ${left(p.ends - t)}` : null) : 'closed'].filter(Boolean).map((x) => tr(x)).join(' · ')))),
         h('div', { class: 'mail-side' },
-            h('div', { class: 'mail-top' }, pollWaits(p, t) ? h('span', { class: 'mail-new' }, 'Vote') : null, h('span', { class: 'mail-when' }, new Date(p.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))),
+            h('div', { class: 'mail-top' }, pollWaits(p, t) ? h('span', { class: 'mail-new' }, 'Vote') : null, h('span', { class: 'mail-when' }, said(new Date(p.at).toLocaleDateString(LANG === 'en' ? undefined : LANG, { day: 'numeric', month: 'short' })))),      // (in the player's language: '24 dic')
             open && !ask ? h('button', { type: 'button', class: 'poll-again', onClick: () => { changing.add(p.id); ui.refresh(); } }, 'Change') : null,
             h('button', { type: 'button', class: 'btn msg-del', 'aria-label': 'Delete this poll', onClick: () => ui.polls.drop(ui, p) }, 'Delete')));
 }
