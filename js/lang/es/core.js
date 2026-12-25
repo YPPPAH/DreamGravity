@@ -413,6 +413,7 @@ export default {
     'The beaver dam': 'El dique de los castores',
     'The drying shed': 'El secadero',
     'Giving to the Museum': 'Donar al Museo',
+    'The visitors': 'Los visitantes',
     'Crafting at the Forge': 'Fabricar en la Forja',
     'Upgrades at the Forge': 'Mejoras en la Forja',
 

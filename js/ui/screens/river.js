@@ -201,8 +201,8 @@ const moment = (f) => new Promise((done) => setTimeout(() => done(f()), matchMed
 const shedSt = { pick: null, n: 1, just: null };
 /** The drying shed, as a work window (js/ui/work.js): the wood that goes in (held/needed), the shed, the wood it
  *  comes off as, at once; how many and Dry; below, what each wood comes off as, to pick (as every work window shows
- *  what it makes: the owner's ask, 2026-12-25), the wood that goes in small under it (two woods dry into a Log), the
- *  ones the shed does not dry yet locked; (upgraded outside, at the sawhorse: js/ui/riverups.js). */
+ *  what it makes; no picture of the wood that goes in under it: the owner's asks, 2026-12-25), the ones the shed does
+ *  not dry yet locked; (upgraded outside, at the sawhorse: js/ui/riverups.js). */
 export function shedScreen(ui) {
     const S = R().shed;
     const dried = (s, wood) => { const to = S.dry[wood].to; return workThing(s, to, heldOf(s, to) ? `x${num(heldOf(s, to))}` : ''); };
@@ -213,11 +213,7 @@ export function shedScreen(ui) {
         ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${num(u.need)}`))]; },
         can: shedCan,
         card: dried,
-        pickCard: (s, wood) => {
-            const c = dried(s, wood);
-            return h('span', { class: 'shed-pick' }, shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up),
-                h('span', { class: 'shed-from', title: CARDS[wood].name }, pix(`assets/art/${wood}.png`, CARDS[wood].name)));
-        },
+        pickCard: (s, wood) => { const c = dried(s, wood); return shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up); },
         work: (s, wood, hot) => h('div', { class: `work-pic shed-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The drying shed' }),
         verb: (s, wood) => (shedKnows(s, wood) ? 'Dry' : 'Locked'),
         go: (wood, n) => moment(() => ui.ask({ type: 'dry', wood, n })),

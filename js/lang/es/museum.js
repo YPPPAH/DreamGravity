@@ -1,9 +1,9 @@
-// Spanish: the Museum: its wings, the dragon, the Hall of Firsts.
+// Spanish: the Museum: its wings, the dragon, the Hall of Firsts, the visitors.
 // Part B: fill it in (the steps are in js/lang/es/index.js). Follow the glossary in js/lang/es/core.js.
 import { MUSEUM } from '../../data/museum.js';
 
 export const FILES = ['js/ui/museum.js', 'js/data/museum.js', 'js/game/museum.js', 'js/data/tuning/museum.js'];
-export const OPS = ['museumGive', 'museumClaim', 'museumFirst'];
+export const OPS = ['museumGive', 'museumWish', 'museumClaim', 'museumFirst'];
 export const STRICT = true;
 
 /** Texts the scanner finds that are code: the room's props are drawn when the player's museum has a find ('m:minnow',
@@ -11,13 +11,23 @@ export const STRICT = true;
 export const KEEP = MUSEUM.props.map((p) => p.when).filter(Boolean);
 
 export default {
-    // ---- the moves' messages (js/game/ops.js museumGive, museumClaim, museumFirst)
+    // ---- the moves' messages (js/game/ops.js museumGive, museumWish, museumClaim, museumFirst)
+    'There is no such visitor.': 'No existe ese visitante.',
+    'This visitor has had a find from you today. Come back tomorrow.': 'Este visitante ya recibió un hallazgo tuyo hoy. Vuelve mañana.',
     'The museum opens at level {n}.': 'El Museo abre en el nivel {n}.',
     'The museum does not take that.': 'El Museo no acepta eso.',
     '{name} is in your museum already.': '{name} ya está en tu Museo.',
     'That card is not yours.': 'Esa carta no es tuya.',
     'No spare {name}: one that is locked, in a team, out on an expedition or with stars is kept.': 'Ninguna copia libre de {name}: se guardan las bloqueadas, en una formación, de expedición o con estrellas.',
     'The dragon holds nothing for you yet.': 'El dragón aún no guarda nada para ti.',
+    // ---- the visitors (js/ui/museum.js visitor; the room's places: js/data/museum.js)
+    'Visitor': 'Visitante',
+    'Thanked you today': 'Hoy ya te dio las gracias',
+    'Wants a {name}': 'Quiere: {name}',
+    "I'd love a {name} for my own collection!": '¡Me encantaría esto para mi colección: {name}!',
+    "Thank you! Come back tomorrow, I'll want something else.": '¡Gracias! Vuelve mañana: querré otra cosa.',
+    'Give one': 'Dar uno',
+    'Oh, wonderful! Thank you!': '¡Oh, maravilloso! ¡Gracias!',
     'The museum does not have that from you.': 'El Museo no tiene eso de tu parte.',
 
     // ---- the plates over its things (js/ui/museum.js museumInfo)

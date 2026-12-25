@@ -5,26 +5,30 @@
 //   the dragon       its bones go up as the whole museum fills; it holds what every gift pays (the same, more as it
 //                    fills) till the player claims it there: nothing is paid at once
 //   Hall of Firsts   who gave each thing first, of everybody (the server's)
+//   three visitors   each wants one find a day, and looks new every day; what they pay, the dragon holds too
 // What is given shows in the room (world.setWhen): each fish, stone and gem over its place; the cases fill by quarters.
 import { T } from '../data/tuning.js';
 import { MUSEUM, MUSEUM_CASES } from '../data/museum.js';
-import { WINGS, WING_THINGS, BONES, THINGS, given, givenIn, bonesOf, wingDone, caseLevel,
+import { WINGS, WING_THINGS, BONES, THINGS, given, givenIn, bonesOf, wingDone, caseLevel, wishesOf, wishDone, visitorLook,
     isItem, thingName, giftPay, nextPay, spareOf, spareCopies, holds, dragonHeld, dragonHolds } from '../game/museum.js';
-import { isStack, uidOf, cardLevel } from '../game/cards.js';
+import { heldOf, isStack, uidOf, cardLevel } from '../game/cards.js';
 import { cardEl } from './card.js';
 import { busyUids } from '../game/ops.js';
 import { h, icon, num, pix, button } from './dom.js';
 import { t } from '../lang/index.js';
 import { dustIcon } from './screens/magic.js';
 import { heroPicture } from './hero.js';
+import { now } from './platform.js';
 
 export const MUSEUM_ROOMS = ['museum'];
 const FACE = 'buns.auburn.fair.waistcoat.black.none.leather.roundglasses.none.none';   // the curator (as drawn: tools/art/museumart.py KEEPER)
+const VISITORS = ['visitor', 'visitor2', 'visitor3'];          // (their places: the nth wants the nth find of the day)
 const AWAY = 24;                                                 // art pixels from a place at which its panel closes
 const WING_AT = { lake_tank: 'lake', river_tank: 'river', stone_desk: 'stones', gem_case: 'gems', ...Object.fromEntries(MUSEUM_CASES.map((w) => [`${w}_case`, w])) };
 const WING_NAME = { lake: 'Lake fish', river: 'River fish', stones: 'Stones', gems: 'Gems', creatures: 'Creatures', equipment: 'Equipment', blessings: 'Blessings', nature: 'Nature', curios: 'Curios' };
-const THINGS_AT = [...Object.keys(WING_AT), 'curator', 'dragon', 'hall_firsts'];
+const THINGS_AT = [...Object.keys(WING_AT), 'curator', 'dragon', 'hall_firsts', ...VISITORS];
 const ASK_MS = 30000;
+const dateKey = () => new Date(now()).toISOString().slice(0, 10);
 /** A thing's picture: its card's, a boost's icon, a dish's drawing. */
 export function thingPic(id, cls = 'mu-art') {
     if (!isItem(id)) return pix(`assets/art/${id}.png`, thingName(id), cls);
@@ -57,6 +61,13 @@ export function museumInfo(save) {
     out.curator = { status: `${save.museum.given.length} of ${THINGS.length} given` };
     out.dragon = waits ? { status: `${bonesOf(save)} of ${BONES} bones. Rewards to claim`, plate: { mark: 'alert' } } : { status: `${bonesOf(save)} of ${BONES} bones` };
     out.hall_firsts = { status: 'Who gave each thing first' };
+    const day = dateKey(), wishes = wishesOf(day);
+    VISITORS.forEach((place, i) => {
+        const wish = wishes[i];
+        if (!wish) return;
+        out[place] = wishDone(save, day, i) ? { status: 'Thanked you today' }
+            : { status: `Wants a ${thingName(wish)}`, plate: heldOf(save, wish) > 0 ? { mark: 'alert' } : null };
+    });
     return out;
 }
 
@@ -74,6 +85,12 @@ export function createMuseum({ ui, store, world, onChange }) {
         for (const w of MUSEUM_CASES) { const lv = caseLevel(s, w); if (lv) keys.add(`m:${w}-${lv}`); }
         keys.add(`m:bones${bonesOf(s)}`);
         world().setWhen(keys);
+        // the visitors of the day, each at their place, looking the way they do today
+        const day = dateKey();
+        world().setGuests?.(VISITORS.slice(0, wishesOf(day).length).map((place, i) => {
+            const p = MUSEUM.places[place];
+            return { key: place, look: visitorLook(day, i), x: p.at[0] + Math.floor(p.size[0] / 2), y: p.base, face: 'down' };
+        }));
     }
     function hush() { clearInterval(talk); talk = 0; shown = null; world().setPanel(null); }
     /** A panel that stays while the hero stands by `place`. */
@@ -192,11 +209,31 @@ export function createMuseum({ ui, store, world, onChange }) {
             body), 'hall_firsts');
     }
 
+    // ------------------------------------------------------------ the visitors: one find a day each (what it pays, the dragon
+    // holds: it shows under, as in a wing's panel)
+    function visitor(place, said = null) {
+        const s = save(), day = dateKey(), i = VISITORS.indexOf(place), id = wishesOf(day)[i];
+        if (!id) return;
+        const have = heldOf(s, id), done = wishDone(s, day, i);
+        const pay = rewards(T.museum.wish.coins, T.museum.wish.dust);
+        panel(h('div', { class: 'tailor mu', role: 'dialog', 'aria-label': 'Visitor' },
+            says(said || (done ? 'Thank you! Come back tomorrow, I\'ll want something else.' : `I'd love a ${thingName(id)} for my own collection!`), visitorLook(day, i)),
+            done ? null : h('div', { class: 'mu-wish' }, thingPic(id), h('span', null, h('b', null, thingName(id)), h('i', null, `You have ${num(have)}`)), pay,
+                button('Give one', () => {
+                    const out = ui.act({ type: 'museumWish', n: i });
+                    if (!out) return;
+                    onChange();
+                    visitor(place, 'Oh, wonderful! Thank you!');
+                }, { cls: have ? 'btn--go' : '', disabled: !have })),
+            dragonHolds(s) ? h('div', { class: 'mu-next mu-next--held' }, h('span', null, 'To claim at the dragon'), heldPics(dragonHeld(s))) : null), place);
+    }
+
     function open(place) {
         if (WING_AT[place]) wing(place);
         else if (place === 'curator') curator();
         else if (place === 'dragon') dragon();
         else if (place === 'hall_firsts') firsts();
+        else if (VISITORS.includes(place)) visitor(place);
         else return false;
         return true;
     }

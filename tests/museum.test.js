@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { MUSEUM, MUSEUM_DRAWN, MUSEUM_CASES, MUSEUM_LEVELS } from '../js/data/museum.js';
-import { THINGS, WINGS, WING_THINGS, BONES, bonesOf, giftPay, wingOf, spareCopy, caseLevel, dragonHeld, dragonHolds } from '../js/game/museum.js';
+import { THINGS, WINGS, WING_THINGS, BONES, bonesOf, giftPay, wingOf, spareCopy, caseLevel, dragonHeld, dragonHolds, wishesOf, wishDone, visitorLook } from '../js/game/museum.js';
+import { isLook } from '../js/game/profile.js';
 import { newSave, migrate, startOver } from '../js/game/save.js';
 import { applyOp, busyUids } from '../js/game/ops.js';
 import { SWITCHES, setLiveOff, offFor } from '../js/data/features.js';
@@ -14,6 +15,7 @@ import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
 const T0 = Date.parse('2026-12-21T10:00:00Z');
+const HOUR = 3600 * 1000;
 const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 function ready(level = T.player.unlocks.museum) {
     const s = newSave(5, T0);
@@ -161,18 +163,64 @@ test('the dragon\'s stack in a save: cleaned when loaded, and gone with a start-
     assert.deepEqual(fresh.museum.held, { coins: 0, dust: 0 });
 });
 
-test('no visitors left: a save from when they stood there still loads, without them', () => {
-    const day = ctxAt(T0).dateKey;
-    assert.equal(T.museum.wish, undefined);
-    assert.deepEqual(Object.keys(MUSEUM.places).filter((id) => /visitor/.test(id)), []);
-    assert.ok(!SWITCHES.some((w) => w.id === 'museumwish'));
-    assert.throws(() => applyOp(ready(), { type: 'museumWish', n: 0 }, ctxAt(T0)), /unknown op/);
-    // (their fields in an old save: `wish` with the day and the visitors given to, or a day alone when there was one)
-    for (const wish of [{ day, done: [1, 0, 2] }, day]) {
-        const old = JSON.parse(JSON.stringify(ready()));
-        old.museum = { given: [WING_THINGS.lake[0]], firsts: [], wish, box: 5 };
-        assert.deepEqual(migrate(old).museum, { given: [WING_THINGS.lake[0]], firsts: [], held: { coins: 0, dust: 0 } });
+test('the visitors: each wants a different find a day, the same for everybody; each once a day; a new look each day; the dragon holds their pay', () => {
+    const day = ctxAt(T0).dateKey, next = ctxAt(T0 + 24 * HOUR).dateKey;
+    const wishes = wishesOf(day);
+    assert.equal(wishes.length, T.museum.wish.visitors);
+    assert.equal(new Set(wishes).size, wishes.length);
+    assert.deepEqual(wishesOf(day), wishes);
+    for (const id of wishes) assert.ok(T.museum.wish.rarities.includes(CARDS[id].rarity));
+    for (let i = 0; i < wishes.length; i++) {
+        assert.ok(isLook(visitorLook(day, i)), visitorLook(day, i));
+        assert.equal(visitorLook(day, i), visitorLook(day, i));
+        assert.ok(MUSEUM.places[['visitor', 'visitor2', 'visitor3'][i]], 'their places in the room');
     }
+    assert.ok([0, 1, 2].some((i) => visitorLook(day, i) !== visitorLook(next, i)), 'new looks the next day');
+    let s = ready();
+    const coins = s.coins, dust = s.dust, W = T.museum.wish;
+    const r = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0));
+    s = r.save;
+    assert.deepEqual([s.stacks[wishes[1]], s.museum.given.length], [1, 0], 'one taken, not into the museum');
+    assert.deepEqual([s.coins, s.dust], [coins, dust], 'nothing paid at once');
+    assert.deepEqual(s.museum.held, { coins: W.coins, dust: W.dust }, 'the dragon holds it');
+    assert.deepEqual(r.result, { find: wishes[1], coins: W.coins, dust: W.dust, held: { coins: W.coins, dust: W.dust } });
+    assert.ok(wishDone(s, day, 1) && !wishDone(s, day, 0));
+    assert.throws(() => applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + HOUR)), /tomorrow/);
+    s = applyOp(s, { type: 'museumWish', n: 0 }, ctxAt(T0 + HOUR)).save;
+    s = give(s, WING_THINGS.gems[0]).save;
+    s = applyOp(s, { type: 'museumWish', n: 2 }, ctxAt(T0 + HOUR)).save;
+    assert.deepEqual(s.museum.wish, { day, done: [1, 0, 2] });
+    assert.deepEqual(s.museum.held, { coins: 3 * W.coins + giftPay(1).coins, dust: 3 * W.dust + giftPay(1).dust }, 'with a gift\'s, on one stack');
+    assert.throws(() => applyOp(s, { type: 'museumWish', n: 3 }, ctxAt(T0)), /no such visitor/);
+    assert.throws(() => applyOp(s, { type: 'museumWish' }, ctxAt(T0)), /no such visitor/);
+    assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).museum.wish, s.museum.wish, 'kept through a reload');
+    const got = applyOp(s, { type: 'museumClaim' }, ctxAt(T0 + 2 * HOUR));
+    assert.deepEqual([got.save.coins - coins, got.save.dust - dust], [3 * W.coins + giftPay(1).coins, 3 * W.dust + giftPay(1).dust], 'claimed at the dragon');
+    const t = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + 24 * HOUR)).save;
+    assert.deepEqual(t.museum.wish, { day: next, done: [1] });
+    // a visitor wants nothing of one who does not have it
+    const none = ready();
+    for (const id of wishes) delete none.stacks[id];
+    assert.throws(() => applyOp(none, { type: 'museumWish', n: 0 }, ctxAt(T0)), /Not enough/);
+});
+
+test('the visitors in a save: one of when there was one visitor, and one of when they were out by mistake (0.47.102 to 0.47.125), still load', () => {
+    const day = ctxAt(T0).dateKey;
+    // a day alone: when there was one visitor, the first had theirs that day
+    const old = JSON.parse(JSON.stringify(ready()));
+    old.museum = { given: [], wish: day, box: 5 };
+    assert.deepEqual(migrate(old).museum, { given: [], firsts: [], wish: { day, done: [0] }, held: { coins: 0, dust: 0 } });
+    // no `wish` at all, something held: none given yet, the stack kept
+    const out = JSON.parse(JSON.stringify(ready()));
+    out.museum = { given: [WING_THINGS.lake[0]], firsts: [], held: { coins: 40, dust: 1 } };
+    assert.deepEqual(migrate(out).museum, { given: [WING_THINGS.lake[0]], firsts: [], wish: { day: '', done: [] }, held: { coins: 40, dust: 1 } });
+    // bad fields cleaned: a visitor who is not there, a day that is not one
+    const bad = JSON.parse(JSON.stringify(ready()));
+    bad.museum = { given: [], firsts: [], wish: { day, done: [0, 7, -1, 'x', 0] } };
+    assert.deepEqual(migrate(bad).museum.wish, { day, done: [0] });
+    bad.museum.wish = { day: 'soon', done: [1] };
+    assert.deepEqual(migrate(bad).museum.wish, { day: '', done: [] });
+    assert.ok(SWITCHES.some((w) => w.id === 'museumwish' && w.parent === 'museum'), 'their own switch, under the museum\'s');
 });
 
 test('the museum switched off by the owner: no gift is taken, but what the dragon holds is still paid', (t) => {
@@ -180,12 +228,13 @@ test('the museum switched off by the owner: no gift is taken, but what the drago
     const s = give(ready(), WING_THINGS.lake[0]).save;
     setLiveOff(['museum']);
     assert.equal(offFor({ type: 'museumGive' })?.id, 'museum');
+    assert.equal(offFor({ type: 'museumWish' })?.id, 'museum');
     assert.equal(offFor({ type: 'museumClaim' }), null);
     assert.throws(() => give(s, WING_THINGS.lake[1]), /temporarily unavailable/);
     assert.deepEqual(applyOp(s, { type: 'museumClaim' }, ctxAt(T0)).result, giftPay(1));
 });
 
-test('the server: a gift held, then claimed (the move is let through); the old visitors\' move refused', async () => {
+test('the server: a gift and a visitor\'s find held, then claimed (the moves are let through)', async () => {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
@@ -201,11 +250,19 @@ test('the server: a gift held, then claimed (the move is let through); the old v
     assert.equal(given.body.results[0].error, undefined);
     assert.deepEqual(given.body.save.museum.held, giftPay(1));
     const coins = given.body.save.coins, dust = given.body.save.dust;
-    assert.equal((await send([{ type: 'museumWish', n: 0 }], T0 + 1500)).body.results[0].error, 'That move is not allowed.');
+    // a visitor's find: let through, its pay on the same stack
+    const wish = wishesOf(ctxAt(T0 + 1500).dateKey)[0], w = structuredClone(store.get());
+    w.saves.ana.data.stacks[wish] = (w.saves.ana.data.stacks[wish] || 0) + 1;
+    store.set(w);
+    const wished = await send([{ type: 'museumWish', n: 0 }], T0 + 1500);
+    assert.equal(wished.body.results[0].error, undefined);
+    const both = { coins: giftPay(1).coins + T.museum.wish.coins, dust: giftPay(1).dust + T.museum.wish.dust };
+    assert.deepEqual(wished.body.save.museum.held, both);
+    assert.deepEqual([wished.body.save.coins, wished.body.save.dust], [coins, dust], 'nothing paid at once');
     const got = await send([{ type: 'museumClaim' }], T0 + 2000);
     assert.equal(got.body.results[0].error, undefined);
-    assert.deepEqual(got.body.results[0].result, giftPay(1));
-    assert.deepEqual([got.body.save.coins - coins, got.body.save.dust - dust], [giftPay(1).coins, giftPay(1).dust]);
+    assert.deepEqual(got.body.results[0].result, both);
+    assert.deepEqual([got.body.save.coins - coins, got.body.save.dust - dust], [both.coins, both.dust]);
     assert.deepEqual(got.body.save.museum.held, { coins: 0, dust: 0 });
     assert.match((await send([{ type: 'museumClaim' }], T0 + 3000)).body.results[0].error, /holds nothing/);
 });

@@ -16,7 +16,7 @@ import { presentDay, presentOpened, presentPacks } from './present.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
-import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld } from './museum.js';
+import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld, wishesOf, wishDone } from './museum.js';
 import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
 import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
 
@@ -1981,6 +1981,22 @@ function run(s, op, ctx) {
             s.dust += held.dust;
             s.museum.held = { coins: 0, dust: 0 };
             return { coins: held.coins, dust: held.dust };
+        }
+        // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them (not to the museum),
+        // for coins and a little Stardust, which the dragon holds till they are claimed there, as a gift's pay is. Each
+        // visitor once a day.
+        case 'museumWish': {
+            if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
+            const wishes = wishesOf(ctx.dateKey);
+            if (!Number.isInteger(op.n) || op.n < 0 || op.n >= wishes.length) throw new Error('There is no such visitor.');
+            if (wishDone(s, ctx.dateKey, op.n)) throw new Error('This visitor has had a find from you today. Come back tomorrow.');
+            const id = wishes[op.n];
+            takeStack(s, id);
+            const done = s.museum.wish.day === ctx.dateKey ? s.museum.wish.done : [];
+            s.museum.wish = { day: ctx.dateKey, done: [...done, op.n] };
+            const W = T.museum.wish, held = dragonHeld(s);
+            s.museum.held = { coins: held.coins + W.coins, dust: held.dust + W.dust };
+            return { find: id, coins: W.coins, dust: W.dust, held: { ...s.museum.held } };
         }
         // (made by the server only: the player was the first of everybody to give `find` (the Hall of Firsts). Its prize
         // comes by letter, one letter for all such gifts until it is claimed.)

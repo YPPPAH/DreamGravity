@@ -88,7 +88,7 @@ export function newSave(seed, now) {
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
         deep: newDeep(),                 // the Cave's weekly Deep (js/game/deep.js)
-        museum: newMuseum(),             // the museum on the Plaza: what was given, and what the dragon holds to claim (js/game/museum.js)
+        museum: newMuseum(),             // the museum on the Plaza: what was given, the visitors' finds of the day, and what the dragon holds to claim (js/game/museum.js)
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
                                          // (and night life's own that night: leaf, moths, stars: js/game/nightlife.js)
@@ -497,10 +497,13 @@ export function validate(save) {
         // (a save from before the all-time tab has no best: the week it last played is its deepest known)
         if (save.deep.cleared > save.deep.best) { save.deep.best = save.deep.cleared; save.deep.bestAt = save.deep.at; }
     }
-    // the museum (js/game/museum.js): things given once each; what the dragon holds for the player, their gifts' pay
-    // till they claim it. (A save of when visitors stood there: what they were given, `wish`, is left out.)
+    // the museum (js/game/museum.js): things given once each; the day visitors were last given finds, and which of them;
+    // what the dragon holds for the player, their gifts' pay till they claim it. (A save of 0.47.102 to 0.47.125, when
+    // the visitors were out by mistake, has no `wish`: none given yet.)
     {
         const m = isObj(save.museum) ? save.museum : {};
+        const w = isObj(m.wish) ? m.wish : { day: m.wish, done: [0] };          // (a day alone: when there was one visitor)
+        const day = typeof w.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : '';
         const k = isObj(m.held) ? m.held : {};
         const amount = (n) => (Number.isInteger(n) && n > 0 && n <= 1e12 ? n : 0);
         save.museum = {
@@ -509,6 +512,7 @@ export function validate(save) {
             // names some of them too)
             firsts: [...new Set([...(Array.isArray(m.firsts) ? m.firsts : []),
                 ...(Array.isArray(save.letters) ? save.letters : []).flatMap((l) => (l?.kind === 'museumFirst' && Array.isArray(l.finds) ? l.finds : []))])].filter((id) => THINGS.includes(id)),
+            wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] },
             held: { coins: amount(k.coins), dust: amount(k.dust) },
         };
     }

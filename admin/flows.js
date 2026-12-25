@@ -12,7 +12,7 @@ import { TIER, empty, esc, num } from './view.js';
 const PICS = {
     forge: 'world/forge', anvil: 'smithy/work/anvil-1', grind: 'smithy/work/grind-0', furnace: 'smithy/work/forge-1', magic: 'plaza/magicshop',
     jeweler: 'plaza/jeweler', campfire: 'riverwork/campfire-1', shed: 'riverwork/dryshed-1', petfood: 'plaza/petshop', geode: 'art/geode',
-    hut: 'river/fisherhut-1', fishshop: 'lake/fishshop', museum: 'plaza/museum', feed: 'icon/xp',
+    hut: 'river/fisherhut-1', fishshop: 'lake/fishshop', museum: 'plaza/museum', wish: 'icon/people', feed: 'icon/xp',
     'shake.tree': 'world/wood-tree-0', 'shake.bush': 'world/wood-bush-0', 'shake.rock': 'world/wood-rock', firefly: 'icon/moon', moonleaf: 'art/moonleaf',
     'fish.lake': 'map/lake', 'fish.river': 'map/river', fishing: 'icon/rod', run: 'map/river', otters: 'river/otterhouse', dam: 'river/dam', chest: 'river/chest',
     bottle: 'icon/bottle', forest: 'map/forest', 'forest.night': 'map/forest', boss: 'icon/elder', pet: 'icon/heart', trip: 'world/signpost', night: 'plaza/nightshop-open',
