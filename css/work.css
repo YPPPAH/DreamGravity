@@ -39,6 +39,11 @@
 /* a blessing on a card this small: what it does fills the box in two lines, so the word Blessing under it is left out
    (as an equipment's numbers fill theirs) */
 .work-pick .card[data-kind='blessing'] .card-line--soft { display: none; }
+/* two rows of numbers (a design's attack and health) in a box this small: the icons no taller than the numbers, so the
+   second row is not cut off (it was, under the 14px icons of the bigger cards) */
+.work-pick .card .card-stats { font-size: 10px; }
+.work-pick .card .card-stat .ico { height: 9px; }
+.work-pick .card[data-kind='equipment'] .card-stats + .card-stats + .card-line { display: none; }  /* (the word Equipment: no room) */
 .work-pick.is-ok, .work-pick.is-on, .work-pick:hover { opacity: 1; }
 .work-pick .card { pointer-events: none; }
 .work-pick.is-on { transform: translateY(-4px);
