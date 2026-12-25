@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"caaa14f552e5efad2493d18fbb9b2c614d7b17a29fb95a5c803cdc3f78387ad3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"27f526c2e564924b17d3f5ba04874edef04780322f5b9f8837b1f2a0c374001f","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1043,8 +1043,65 @@ var mining = {
   kitMost: 99,
   thingsMost: 3e3,
   // the geode cutter by the mine opens a Geode for `coins` (nowhere else: the user's ask; the price mine, about half
-  // of what one is worth opened)
-  geodeCut: { coins: 200 },
+  // of what one is worth opened), its odds T.forage.geode. The Small Geode (a Mining level's reward: `track`) for its
+  // own `coins`, by its own `odds` (gem: one of T.forage.gems; uncommon / junk: an Uncommon or a common stone's find),
+  // from the same pools (js/game/forage.js crackGeode). (Its price and odds mine, 2026-12-25.)
+  geodeCut: { coins: 200, small_geode: { coins: 50, odds: { gem: 8, uncommon: 42, junk: 50 } } },
+  // What each Mining level gives as it is reached (js/game/minelog.js gainMiningXp, the one place every Mining XP
+  // goes through: rocks, veins, orders, stars): `packs` (pack id: how many) and `cards` (materials, onto their
+  // counts). The page shows it at the 'Mining level' stand (js/ui/screens/mininglevel.js). (The owner's ask,
+  // 2026-12-25: "mining level maybe some lower grade geodes some minerals and some packs"; every number here mine.)
+  track: {
+    2: { cards: { small_geode: 1 } },
+    3: { cards: { copper_ore: 5 } },
+    4: { cards: { small_geode: 2 } },
+    5: { packs: { materials: 1 } },
+    6: { cards: { tin_ore: 5 } },
+    7: { cards: { small_geode: 2 } },
+    8: { cards: { iron_ore: 4 } },
+    9: { cards: { small_geode: 3 } },
+    10: { packs: { materials_advanced: 1 }, cards: { small_geode: 3 } },
+    11: { cards: { quartz: 3 } },
+    12: { cards: { small_geode: 3 } },
+    13: { cards: { gold_nugget: 3 } },
+    14: { cards: { small_geode: 3 } },
+    15: { packs: { beginner: 1, materials: 1 } },
+    16: { cards: { silver_ore: 4 } },
+    17: { cards: { small_geode: 4 } },
+    18: { cards: { fluorite: 3 } },
+    19: { cards: { small_geode: 4 } },
+    20: { packs: { advanced: 1 }, cards: { small_geode: 4 } },
+    21: { cards: { obsidian_shard: 4 } },
+    22: { cards: { small_geode: 4 } },
+    23: { cards: { anthracite: 6 } },
+    24: { cards: { small_geode: 5 } },
+    25: { packs: { materials_advanced: 2 } },
+    26: { cards: { iron_ore: 8 } },
+    27: { cards: { small_geode: 5 } },
+    28: { cards: { gold_nugget: 5 } },
+    29: { cards: { small_geode: 5 } },
+    30: { packs: { advanced: 1, mutated: 1 }, cards: { small_geode: 5 } },
+    31: { cards: { silver_ore: 6 } },
+    32: { cards: { small_geode: 6 } },
+    33: { cards: { fluorite: 5 } },
+    34: { cards: { small_geode: 6 } },
+    35: { packs: { mutated_beginner: 1, materials_advanced: 1 } },
+    36: { cards: { obsidian_shard: 6 } },
+    37: { cards: { small_geode: 6 } },
+    38: { cards: { quartz: 6 } },
+    39: { cards: { small_geode: 7 } },
+    40: { packs: { epic: 1 }, cards: { small_geode: 7 } },
+    41: { cards: { mithril_ore: 1 } },
+    42: { cards: { small_geode: 7 } },
+    43: { cards: { gold_nugget: 8 } },
+    44: { cards: { small_geode: 8 } },
+    45: { packs: { advanced: 2, mutated_advanced: 1 } },
+    46: { cards: { mithril_ore: 2 } },
+    47: { cards: { small_geode: 8 } },
+    48: { cards: { fluorite: 8 } },
+    49: { cards: { small_geode: 10 } },
+    50: { packs: { epic: 1, mutated_advanced: 2 }, cards: { small_geode: 10 } }
+  },
   // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
   // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
   // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of
@@ -3804,6 +3861,8 @@ var LIST = [
   deep2("metal", "rare")("silver_ore", "Silver Ore"),
   deep2("gem", "rare")("fluorite", "Fluorite"),
   deep2("metal", "epic")("mithril_ore", "Mithril Ore"),
+  // a Mining level's reward (T.mining.track), cracked at the geode cutter as the Geode is: in no rock, pack or merchant
+  deep2("stone", "uncommon")("small_geode", "Small Geode"),
   made("gem", "epic")("jewel_crown", "Jewelled Crown"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
   treasure("meteorite_fragment", "Meteorite Shard", 1e6, "rock", "stone"),
@@ -4277,6 +4336,14 @@ var feedXpOf = (card) => Math.max(0, card.xp - (card.cx || 0));
 var isStack = (id) => CARDS[id]?.kind === "material" || CARDS[id]?.kind === "fish";
 var heldOf = (save, id) => save.stacks?.[id] || 0;
 var knowsCard = (save, id) => !!CARDS[id] && (!!save.index?.[id] || heldOf(save, id) > 0 || Object.values(save.cards || {}).some((c) => c.id === id));
+function putStack(s, card, now) {
+  s.stacks[card.id] = heldOf(s, card.id) + 1;
+  const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
+  const isNew = ix.n === 0;
+  ix.n++;
+  if (card.g > 0) ix.g = Math.max(ix.g || 0, card.g);
+  return { uid: null, id: card.id, isNew, ...card.g > 0 ? { g: card.g } : {} };
+}
 function takeStack(s, id, n = 1) {
   if (!(n > 0) || heldOf(s, id) < n) throw new Error(`Not enough ${CARDS[id]?.name || id}.`);
   s.stacks[id] -= n;
@@ -5752,13 +5819,19 @@ function rollWater(rng, pool = "water") {
   const tier = rollTier(rng, F().water) || "junk";
   return rng.pick(POOLS[pool][tier].length ? POOLS[pool][tier] : POOLS[pool].junk);
 }
-function crackGeode(seed, no) {
-  const rng = makeRng(hashSeed(seed, "geode", no));
-  const g = F().geode;
+function crackGeode(seed, no, odds = F().geode, key = "geode") {
+  const rng = makeRng(hashSeed(seed, key, no));
   const kinds = ["gem", "uncommon", "junk"];
-  const kind = kinds[rng.weighted(kinds.map((k) => g[k]))];
+  const kind = kinds[rng.weighted(kinds.map((k) => odds[k] || 0))];
   if (kind === "gem") return { id: rng.pick(F().gems), gem: true };
   return { id: rng.pick(POOLS.rock[kind]), gem: false };
+}
+function geodeCutOf(id) {
+  const cut = T.mining?.geodeCut;
+  if (!cut) return null;
+  if (id === "geode") return { id, coins: cut.coins, odds: F().geode, counter: "geode" };
+  if (id === "small_geode" && cut.small_geode) return { id, coins: cut.small_geode.coins, odds: cut.small_geode.odds, counter: "smallGeode" };
+  return null;
 }
 
 // js/data/river-spots.js
@@ -6661,6 +6734,7 @@ function miningInfo(xp) {
   const max = level >= M().maxLevel;
   return { level, into: max ? 0 : left, need: max ? 0 : miningXpFor(level), max };
 }
+var miningTrackBetween = (from, to) => Object.entries(M().track || {}).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to).sort((a, b) => a.level - b.level);
 var rollFinds = (seed, day, cell, kind, floor = 1) => rollLoot(makeRng(floor > 1 ? hashSeed(seed, "mine", day, cell, floor) : hashSeed(seed, "mine", day, cell)), M().loot[kind]);
 function soilPick(rng) {
   const ids = Object.keys(M().soil);
@@ -7022,7 +7096,8 @@ var COUNTS = {
   dust: (s) => s.counters?.dusted,
   trips: (s) => s.counters?.expedition,
   found: (s) => Object.keys(s.index || {}).length,
-  geode: (s) => s.counters?.geode,
+  geode: (s) => (s.counters?.geode || 0) + (s.counters?.smallGeode || 0),
+  // (a Small Geode cracked counts too)
   chips: (s) => s.casino?.ever?.bet,
   deep: { weekly: (s, week) => deepNow(s, week).cleared },
   bottle: (s) => s.river?.bottles,
@@ -7719,7 +7794,7 @@ function validate(save) {
     else delete save.lend;
   }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
-  for (const key of ["star", "dusted", "forestWon"]) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
+  for (const key of ["star", "dusted", "forestWon", "smallGeode"]) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
   delete save.counters.bought;
   {
     const sh = cleanShop(save.shop);
@@ -9561,10 +9636,17 @@ function countBlock(s, dateKey) {
   s.mining.cells++;
   today(s, dateKey).cells++;
 }
-function gainMiningXp(s, xp, dateKey) {
-  if (!(xp > 0)) return;
+function gainMiningXp(s, xp, dateKey, now = 0) {
+  if (!(xp > 0)) return [];
+  const was = miningInfo(s.mining.xp).level;
   s.mining.xp += xp;
   today(s, dateKey).xp += xp;
+  const paid = miningTrackBetween(was, miningInfo(s.mining.xp).level);
+  for (const r of paid) {
+    for (const [pack, n] of Object.entries(r.packs || {})) s.packs[pack] = (s.packs[pack] || 0) + n;
+    for (const [id, n] of Object.entries(r.cards || {})) for (let k = 0; k < n; k++) putStack(s, { id }, now);
+  }
+  return paid;
 }
 function mineStats(save, dateKey) {
   const m = save?.mining, t = m?.today;
@@ -9762,12 +9844,7 @@ function addCards(s, cards2, now) {
   return cards2.map((card) => {
     if (isStack(card.id)) {
       if (CARDS[card.id]?.kind === "fish") keepCaught(s);
-      s.stacks[card.id] = heldOf(s, card.id) + 1;
-      const ix2 = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
-      const isNew2 = ix2.n === 0;
-      ix2.n++;
-      if (card.g > 0) ix2.g = Math.max(ix2.g || 0, card.g);
-      return { uid: null, id: card.id, isNew: isNew2, ...card.g > 0 ? { g: card.g } : {} };
+      return putStack(s, card, now);
     }
     const uid = uidOf(card);
     if (s.cards[uid]) throw new Error("That card number is already in your collection.");
@@ -9877,6 +9954,12 @@ function farmRun(s, span = [0, 0]) {
   }
   return out;
 }
+function geodeNext(save, op) {
+  const cut = geodeCutOf(op.id ?? "geode");
+  if (!cut) return null;
+  const no = save.counters?.[cut.counter] || 0;
+  return { cut, no, got: crackGeode(save.seed, no, cut.odds, cut.id) };
+}
 function mintPlan(save, op, now = 0) {
   return countsOf2(save, op, now).filter((count) => !isStack(count));
 }
@@ -9949,7 +10032,10 @@ function countsOf2(save, op, now) {
     const times = Number.isInteger(op.times) && offer ? Math.max(1, Math.min(op.times, offer.limit)) : 1;
     return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k, diceSeed(save, op))).filter(Boolean).map((id) => countOf(id)) : [];
   }
-  if (op.type === "openGeode") return heldOf(save, "geode") ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
+  if (op.type === "openGeode") {
+    const g = geodeNext(save, op);
+    return g && heldOf(save, g.cut.id) ? [countOf(g.got.id)] : [];
+  }
   if (op.type === "mineHit") return claimTreasures(save, op).map((t) => countOf(t.id));
   return [];
 }
@@ -11912,9 +11998,9 @@ function run2(s, op, ctx) {
       const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);
       for (const k of Object.keys(s.mining.got)) if (!days.includes(k.slice(0, 10))) delete s.mining.got[k];
       if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
-      gainMiningXp(s, xp, ctx.dateKey);
+      const rewards = gainMiningXp(s, xp, ctx.dateKey, ctx.now);
       const now = miningInfo(s.mining.xp);
-      return { used, done: [...done, ...blasted], ...op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}, xp, finds, level: now.level, levelUp: now.level > was };
+      return { used, done: [...done, ...blasted], ...op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}, xp, finds, level: now.level, levelUp: now.level > was, ...rewards.length ? { rewards } : {} };
     }
     // ---- what the mined things are for (js/game/minework.js; the menus: js/ui/screens/mountains.js)
     // Smelted at the Mountains' smelter: ore (sand, clay) and coal into `n` ingots (glass, bricks), counts like any material.
@@ -12000,11 +12086,11 @@ function run2(s, op, ctx) {
       s.mining.orders = { ...b, done: b.done.map((d, k) => d || k === op.slot) };
       s.coins += o.coins;
       const was = miningInfo(s.mining.xp).level;
-      gainMiningXp(s, o.xp, ctx.dateKey);
+      const rewards = gainMiningXp(s, o.xp, ctx.dateKey, ctx.now);
       if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
       s.mining.filled++;
       const lv = miningInfo(s.mining.xp).level;
-      return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was };
+      return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, ...rewards.length ? { rewards } : {} };
     }
     // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
     case "orderReroll": {
@@ -12038,19 +12124,19 @@ function run2(s, op, ctx) {
     // (at the geode cutter in the Mountains, for coins)
     case "openGeode": {
       sceneCheck(s, "mountains");
-      if (!heldOf(s, "geode")) throw new Error("You have no Geode.");
-      const price = T.mining.geodeCut.coins;
+      const g = geodeNext(s, op);
+      if (!g) throw new Error("The geode cutter cracks no such thing.");
+      if (!heldOf(s, g.cut.id)) throw new Error(g.cut.id === "geode" ? "You have no Geode." : "You have no Small Geode.");
+      const price = g.cut.coins;
       if (s.coins < price) throw new Error(`The geode cutter asks ${price} coins.`);
       s.coins -= price;
-      const no = s.counters.geode || 0;
-      const got = crackGeode(s.seed, no);
-      s.counters.geode = no + 1;
-      takeStack(s, "geode");
-      const rng = makeRng(hashSeed(s.seed, "geode-mint", no));
+      s.counters[g.cut.counter] = g.no + 1;
+      takeStack(s, g.cut.id);
+      const rng = makeRng(hashSeed(s.seed, `${g.cut.id}-mint`, g.no));
       const giver = serialGiver(s.serials, op.serials || null);
-      const made2 = mint(got.id, rng, giver.next(countOf(got.id)), ctx.now);
+      const made2 = mint(g.got.id, rng, giver.next(countOf(g.got.id)), ctx.now);
       s.serials = giver.counters;
-      return { gem: got.gem, coins: price, cards: addCards(s, [made2], ctx.now) };
+      return { id: g.cut.id, gem: g.got.gem, coins: price, cards: addCards(s, [made2], ctx.now) };
     }
     case "pickGift": {
       const ev = eventAt(ctx.now);
@@ -12170,9 +12256,9 @@ function run2(s, op, ctx) {
       else if (got.kind === "luck") s.luck = { paid: 1, ...s.luck, xp: Math.max(0, Math.floor(s.luck?.xp) || 0) + got.xp };
       else if (got.kind === "mining") {
         const was = miningInfo(s.mining.xp).level;
-        gainMiningXp(s, got.xp, ctx.dateKey);
+        const rewards = gainMiningXp(s, got.xp, ctx.dateKey, ctx.now);
         const lv = miningInfo(s.mining.xp).level;
-        Object.assign(out, { level: lv, levelUp: lv > was ? lv : null });
+        Object.assign(out, { level: lv, levelUp: lv > was ? lv : null, ...rewards.length ? { rewards } : {} });
       } else if (got.kind === "fishing") {
         const ids = trackIds(s, got.xp);
         const m = gainMastery(s, got.xp);
@@ -13083,7 +13169,7 @@ var MOVES = {
   leafPick: ["spot"],
   mothCatch: ["scene", "lamp"],
   starCatch: ["star"],
-  openGeode: ["uid"],
+  openGeode: ["uid", "id"],
   merchantTrade: ["visit", "offer", "cards", "times"],
   casinoBuy: ["n"],
   casinoCash: ["n"],

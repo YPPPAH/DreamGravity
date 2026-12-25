@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"9ef35db082e7b42a9025a0b2dfebd933ab25a18ea53d047d3c2699941231ca3c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"e785ddfee81a4138da04f5aa4a3806dc3ffc0b776ca41eccbe88baacd9f97640","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1043,8 +1043,65 @@ var mining = {
   kitMost: 99,
   thingsMost: 3e3,
   // the geode cutter by the mine opens a Geode for `coins` (nowhere else: the user's ask; the price mine, about half
-  // of what one is worth opened)
-  geodeCut: { coins: 200 },
+  // of what one is worth opened), its odds T.forage.geode. The Small Geode (a Mining level's reward: `track`) for its
+  // own `coins`, by its own `odds` (gem: one of T.forage.gems; uncommon / junk: an Uncommon or a common stone's find),
+  // from the same pools (js/game/forage.js crackGeode). (Its price and odds mine, 2026-12-25.)
+  geodeCut: { coins: 200, small_geode: { coins: 50, odds: { gem: 8, uncommon: 42, junk: 50 } } },
+  // What each Mining level gives as it is reached (js/game/minelog.js gainMiningXp, the one place every Mining XP
+  // goes through: rocks, veins, orders, stars): `packs` (pack id: how many) and `cards` (materials, onto their
+  // counts). The page shows it at the 'Mining level' stand (js/ui/screens/mininglevel.js). (The owner's ask,
+  // 2026-12-25: "mining level maybe some lower grade geodes some minerals and some packs"; every number here mine.)
+  track: {
+    2: { cards: { small_geode: 1 } },
+    3: { cards: { copper_ore: 5 } },
+    4: { cards: { small_geode: 2 } },
+    5: { packs: { materials: 1 } },
+    6: { cards: { tin_ore: 5 } },
+    7: { cards: { small_geode: 2 } },
+    8: { cards: { iron_ore: 4 } },
+    9: { cards: { small_geode: 3 } },
+    10: { packs: { materials_advanced: 1 }, cards: { small_geode: 3 } },
+    11: { cards: { quartz: 3 } },
+    12: { cards: { small_geode: 3 } },
+    13: { cards: { gold_nugget: 3 } },
+    14: { cards: { small_geode: 3 } },
+    15: { packs: { beginner: 1, materials: 1 } },
+    16: { cards: { silver_ore: 4 } },
+    17: { cards: { small_geode: 4 } },
+    18: { cards: { fluorite: 3 } },
+    19: { cards: { small_geode: 4 } },
+    20: { packs: { advanced: 1 }, cards: { small_geode: 4 } },
+    21: { cards: { obsidian_shard: 4 } },
+    22: { cards: { small_geode: 4 } },
+    23: { cards: { anthracite: 6 } },
+    24: { cards: { small_geode: 5 } },
+    25: { packs: { materials_advanced: 2 } },
+    26: { cards: { iron_ore: 8 } },
+    27: { cards: { small_geode: 5 } },
+    28: { cards: { gold_nugget: 5 } },
+    29: { cards: { small_geode: 5 } },
+    30: { packs: { advanced: 1, mutated: 1 }, cards: { small_geode: 5 } },
+    31: { cards: { silver_ore: 6 } },
+    32: { cards: { small_geode: 6 } },
+    33: { cards: { fluorite: 5 } },
+    34: { cards: { small_geode: 6 } },
+    35: { packs: { mutated_beginner: 1, materials_advanced: 1 } },
+    36: { cards: { obsidian_shard: 6 } },
+    37: { cards: { small_geode: 6 } },
+    38: { cards: { quartz: 6 } },
+    39: { cards: { small_geode: 7 } },
+    40: { packs: { epic: 1 }, cards: { small_geode: 7 } },
+    41: { cards: { mithril_ore: 1 } },
+    42: { cards: { small_geode: 7 } },
+    43: { cards: { gold_nugget: 8 } },
+    44: { cards: { small_geode: 8 } },
+    45: { packs: { advanced: 2, mutated_advanced: 1 } },
+    46: { cards: { mithril_ore: 2 } },
+    47: { cards: { small_geode: 8 } },
+    48: { cards: { fluorite: 8 } },
+    49: { cards: { small_geode: 10 } },
+    50: { packs: { epic: 1, mutated_advanced: 2 }, cards: { small_geode: 10 } }
+  },
   // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
   // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
   // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of
@@ -3592,6 +3649,8 @@ var LIST = [
   deep2("metal", "rare")("silver_ore", "Silver Ore"),
   deep2("gem", "rare")("fluorite", "Fluorite"),
   deep2("metal", "epic")("mithril_ore", "Mithril Ore"),
+  // a Mining level's reward (T.mining.track), cracked at the geode cutter as the Geode is: in no rock, pack or merchant
+  deep2("stone", "uncommon")("small_geode", "Small Geode"),
   made("gem", "epic")("jewel_crown", "Jewelled Crown"),
   // treasures shaken out of the world (one shake in a million, as at the Lake)
   treasure("meteorite_fragment", "Meteorite Shard", 1e6, "rock", "stone"),
