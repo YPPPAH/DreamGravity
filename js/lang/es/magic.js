@@ -6,12 +6,10 @@ export const STRICT = true;
 
 export default {
     // ---- the moves' messages (js/game/ops.js magicDust, magicStar)
-    'The Magic shop opens at level {n}.': 'La Tienda de magia abre en el nivel {n}.',
     'Choose at least one creature.': 'Elige al menos una criatura.',
     '{n} at once at most.': 'Como mucho {n} a la vez.',
     'Only creatures turn into Stardust.': 'Solo las criaturas se convierten en Polvo estelar.',
     'A locked card is kept. Unlock it first.': 'Una carta bloqueada se guarda. Desbloquéala primero.',
-    'That is in a team or out on an expedition. Take it out first.': 'Está en una formación o de expedición. Sácala primero.',
     'A creature with stars is kept.': 'Una criatura con estrellas se guarda.',
     'Only creatures get stars.': 'Solo las criaturas reciben estrellas.',
     'You need {n} more Stardust.': 'Te faltan {n} de Polvo estelar.',
