@@ -1,0 +1,93 @@
+// The loading screen's scenes (tools/loading-scenes.mjs puts them in index.html): each scene's markup and style sheet
+// as the rules ask (pictures as CSS backgrounds, every rule under its own data-scene, its pictures small), and the
+// lines that pick one: at random, the snowman only in winter, ?scene= to see one.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+import { SCENES, SEASONAL, build } from '../tools/loading-scenes.mjs';
+
+const root = new URL('..', import.meta.url);
+const read = (f) => readFileSync(new URL(f, root), 'utf8');
+
+test('index.html has every loading scene, as tools/loading-scenes.mjs puts them', () => {
+    const html = read('index.html');
+    assert.equal(build(html), html, 'run: node tools/loading-scenes.mjs');
+    assert.ok(SCENES.includes('snow') && SCENES.length >= 2);
+    for (const s of Object.keys(SEASONAL)) assert.ok(SCENES.includes(s));
+});
+
+/** A selector list split at its own commas (not those inside :is(...) and the like). */
+function splitTop(list) {
+    const out = [];
+    let depth = 0, cur = '';
+    for (const ch of list) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+}
+/** The top-level selectors of a style sheet (those in @media too; none of @keyframes'). */
+function selectors(css) {
+    const out = [];
+    const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    let depth = 0, frames = -1, buf = '';
+    for (const ch of text) {
+        if (ch === '{') {
+            const head = buf.trim();
+            if (/^@keyframes/.test(head)) frames = depth;
+            else if (!head.startsWith('@') && frames < 0) out.push(...splitTop(head));
+            depth++;
+            buf = '';
+        } else if (ch === '}') {
+            depth--;
+            if (frames === depth) frames = -1;
+            buf = '';
+        } else if (ch === ';' && depth > 0) buf = '';
+        else buf += ch;
+    }
+    return out;
+}
+
+test('each scene: one element of its own, pictures as backgrounds only, every rule its own, its pictures there and small', () => {
+    for (const s of SCENES) {
+        const frag = read(`tools/art/loading_${s}.html`).trim();
+        assert.ok(frag.startsWith(`<div class="loading-scene loading-scene--${s}" aria-hidden="true">`), `${s}: one .loading-scene--${s}`);
+        assert.doesNotMatch(frag, /<img|<script|style=/, `${s}: no picture fetched unless shown, no script`);
+        if (s === 'snow') continue;                       // (the snowman's rules: css/loading.css)
+        const css = read(`css/loading-${s}.css`);
+        for (const sel of selectors(css)) assert.ok(sel.includes(`.loading[data-scene="${s}"]`), `${s}: "${sel}" is not under its own scene`);
+        let bytes = 0;
+        for (const [, url] of css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
+            if (url.startsWith('data:')) continue;
+            const file = new URL(url, new URL('css/', root));
+            assert.ok(existsSync(file), `${s}: ${url} is there`);
+        }
+        const dir = new URL(`assets/loading/${s}/`, root);
+        for (const f of readdirSync(dir)) bytes += statSync(new URL(f, dir)).size;
+        assert.ok(bytes < 100 * 1024, `${s}: its pictures are ${bytes} bytes`);
+    }
+});
+
+test('the scene picked as the page opens: at random, the snowman only in winter, ?scene= shows the one asked for', () => {
+    const html = read('index.html');
+    const code = html.match(/<!-- loading scenes -->\s*<script>([\s\S]*?)<\/script>/)[1];
+    const pick = (iso, search = '') => {
+        const el = { dataset: {} };
+        const RealDate = Date;
+        const FakeDate = class extends RealDate { constructor(...a) { super(...(a.length ? a : [iso])); } };
+        vm.runInNewContext(code, { document: { currentScript: { parentNode: el } }, location: { search }, URLSearchParams, Date: FakeDate, Math });
+        return el.dataset.scene;
+    };
+    const seen = (iso) => new Set(Array.from({ length: 400 }, () => pick(iso)));
+    const summer = seen('2026-07-01T12:00:00Z'), winter = seen('2026-12-25T12:00:00Z');
+    assert.ok(!summer.has('snow'), 'no snowman in July');
+    for (const s of SCENES.filter((x) => x !== 'snow')) assert.ok(summer.has(s) && winter.has(s), `${s} comes up`);
+    assert.ok(winter.has('snow'), 'the snowman in winter');
+    assert.ok(seen('2027-01-18T12:00:00Z').has('snow') && !seen('2027-01-19T12:00:00Z').has('snow'), 'to the winter\'s last day');
+    assert.equal(pick('2026-07-01T12:00:00Z', '?scene=snow'), 'snow', 'asked for: shown in any season');
+    assert.equal(pick('2026-12-25T12:00:00Z', '?loading=slow&scene=lake'), 'lake');
+    assert.ok(SCENES.includes(pick('2026-12-25T12:00:00Z', '?scene=nonsense')));
+});
