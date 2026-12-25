@@ -1,0 +1,163 @@
+/* A loading screen: night fishing on the Lake (tools/art/loading_lake.html, its pictures tools/art/loading_lake.py).
+   A calm lake under a big moon, the hero in a rowing boat fishing, the moon's light shimmering on the water, a dock
+   with a lantern, reeds and fireflies along the near shore; now and then a fish jumps. Step 2: a bite (the float
+   dips, the rod bends, "!"); step 3: a shooting star.
+   Drawn at 1x and scaled by --s (whole numbers). Places are given in art pixels from the middle of the screen (x)
+   and from --hz, the line where the far shore meets the water (y). */
+.loading[data-scene="lake"] {
+    --s: 3;
+    --p: calc(var(--s) * 1px);              /* one art pixel */
+    --hz: 52%;                              /* the far shore's waterline, from the top */
+    --moon-x: -26; --moon-y: -50;           /* the moon's middle (its light on the water under it, behind the boat's stern) */
+    --boat-x: -6; --boat-y: 46;             /* the middle of the boat's hull, its waterline */
+    --dock-x: -48; --dock-y: 60;            /* the dock's end, its waterline */
+    --fish-x: 46; --fish-y: 20;             /* where the fish comes out of the water */
+    --star-x: 70; --star-y: -136;           /* step 3: where the shooting star's head sets out (clear of the title) ... */
+    --star-dx: -110; --star-dy: 18;         /* ... and how far it flies */
+    background: #121733;
+}
+/* a phone on its side: smaller, the moon low over the far firs (clear of the title) */
+@media (max-height: 540px) and (orientation: landscape) {
+    .loading[data-scene="lake"] { --s: 2; --hz: 50%; --moon-x: -26; --moon-y: -26; --boat-y: 36; --dock-y: 46; --fish-y: 16;
+        --star-x: 200; --star-y: -60; --star-dx: -70; --star-dy: 20; }
+}
+@media (max-width: 340px) and (orientation: portrait) { .loading[data-scene="lake"] { --s: 2; } }
+/* a tablet upright */
+@media (min-width: 600px) and (min-height: 900px) and (orientation: portrait) { .loading[data-scene="lake"] { --s: 4; } }
+/* a computer's screen */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+    .loading[data-scene="lake"] { --s: 4; --hz: 50%; --moon-x: -28; --moon-y: -36; --boat-y: 38; --dock-y: 50; --fish-y: 18;
+        --star-x: 150; --star-y: -86; --star-dx: -96; --star-dy: 36; }
+}
+@media (min-width: 1600px) and (min-height: 960px) and (orientation: landscape) { .loading[data-scene="lake"] { --s: 5; } }
+
+.loading[data-scene="lake"] .loading-scene--lake { display: block; background: #121733; }   /* (opaque: covers what is before it) */
+.loading[data-scene="lake"] .loading-scene--lake > i {
+    position: absolute; display: block; image-rendering: pixelated;
+}
+
+/* the sky: its colours toward the far shore, the stars, a few twinkling (four looks, one under another, in turn) */
+.loading[data-scene="lake"] .ll-sky {
+    left: 0; right: 0; top: calc(var(--hz) - 120 * var(--p)); height: calc(120 * var(--p));
+    background: url(../assets/loading/lake/sky.png) 0 0 / calc(8 * var(--p)) calc(120 * var(--p)) repeat-x;
+}
+.loading[data-scene="lake"] .ll-stars {
+    left: 0; right: 0; top: 0; bottom: calc(100% - var(--hz));
+    background: url(../assets/loading/lake/stars.png) 50% 100% / calc(163 * var(--p)) calc(120 * var(--p)) repeat;
+}
+.loading[data-scene="lake"] .ll-twinkle {
+    left: 0; right: 0; top: calc(var(--hz) - 120 * var(--p)); height: calc(120 * var(--p));
+    background: url(../assets/loading/lake/twinkle.png) 50% 0 / calc(229 * var(--p)) calc(480 * var(--p)) repeat-x;
+    animation: ll-twinkle 2.4s steps(4) infinite;
+}
+@keyframes ll-twinkle { to { background-position-y: calc(-480 * var(--p)); } }
+.loading[data-scene="lake"] .ll-moon {
+    left: calc(50% + (var(--moon-x) - 32) * var(--p)); top: calc(var(--hz) + (var(--moon-y) - 32) * var(--p));
+    width: calc(64 * var(--p)); height: calc(64 * var(--p));
+    background: url(../assets/loading/lake/moon.png) 0 0 / 100% 100% no-repeat;
+}
+/* step 3: a shooting star (the game's, nightlife.py) down to the left across the sky, now and again */
+.loading[data-scene="lake"] .ll-star {
+    left: calc(50% + (var(--star-x) - 5) * var(--p)); top: calc(var(--hz) + (var(--star-y) - 16) * var(--p));
+    width: calc(45 * var(--p)); height: calc(22 * var(--p)); opacity: 0;
+    background: url(../assets/loading/lake/star.png) 0 0 / calc(90 * var(--p)) calc(22 * var(--p)) no-repeat;
+}
+.loading[data-scene="lake"][data-step="3"] .ll-star { animation: ll-shoot 3.2s infinite, ll-glint .24s steps(2) infinite; }
+@keyframes ll-shoot {
+    0% { transform: translate(0, 0); opacity: 0; animation-timing-function: steps(48); }
+    6% { opacity: 1; }
+    34% { opacity: 1; }
+    40% { transform: translate(calc(var(--star-dx) * var(--p)), calc(var(--star-dy) * var(--p))); opacity: 0; }
+    100% { transform: translate(calc(var(--star-dx) * var(--p)), calc(var(--star-dy) * var(--p))); opacity: 0; }
+}
+@keyframes ll-glint { to { background-position-x: calc(-90 * var(--p)); } }
+
+/* the lake: its colours toward us; the far shore and its reflection over it */
+.loading[data-scene="lake"] .ll-water {
+    left: 0; right: 0; top: var(--hz); bottom: 0;
+    background: #141a3b url(../assets/loading/lake/water.png) 50% 0 / calc(128 * var(--p)) calc(112 * var(--p)) repeat-x;
+}
+.loading[data-scene="lake"] .ll-shore {
+    left: 0; right: 0; top: calc(var(--hz) - 34 * var(--p)); height: calc(52 * var(--p));
+    background: url(../assets/loading/lake/shore.png) 50% 0 / calc(192 * var(--p)) calc(52 * var(--p)) repeat-x;
+}
+/* mist lying on the water along the far shore */
+.loading[data-scene="lake"] .ll-mist {
+    left: 0; right: 0; top: calc(var(--hz) - 7 * var(--p)); height: calc(12 * var(--p));
+    background: url(../assets/loading/lake/mist.png) 50% 0 / calc(211 * var(--p)) calc(12 * var(--p)) repeat-x;
+}
+/* the moon's light on the water under it: four frames in turn, its lines shimmering */
+.loading[data-scene="lake"] .ll-path {
+    left: calc(50% + (var(--moon-x) - 26) * var(--p)); top: calc(var(--hz) + 1 * var(--p));
+    width: calc(52 * var(--p)); height: calc(96 * var(--p));
+    background: url(../assets/loading/lake/path.png) 0 0 / calc(208 * var(--p)) calc(96 * var(--p)) no-repeat;
+    animation: ll-path 1.6s steps(4) infinite;
+}
+@keyframes ll-path { to { background-position-x: calc(-208 * var(--p)); } }
+/* a fish jumps, now and then (frame 1 is the water still) */
+.loading[data-scene="lake"] .ll-fish {
+    left: calc(50% + (var(--fish-x) - 13) * var(--p)); top: calc(var(--hz) + (var(--fish-y) - 19) * var(--p));
+    width: calc(26 * var(--p)); height: calc(24 * var(--p));
+    background: url(../assets/loading/lake/fish.png) 0 0 / calc(260 * var(--p)) calc(24 * var(--p)) no-repeat;
+    animation: ll-fish 6.5s step-end infinite;
+}
+@keyframes ll-fish {
+    0%, 70% { background-position-x: 0; }
+    71.5% { background-position-x: calc(-26 * var(--p)); }
+    73% { background-position-x: calc(-52 * var(--p)); }
+    74.5% { background-position-x: calc(-78 * var(--p)); }
+    76% { background-position-x: calc(-104 * var(--p)); }
+    77.5% { background-position-x: calc(-130 * var(--p)); }
+    79% { background-position-x: calc(-156 * var(--p)); }
+    80.5% { background-position-x: calc(-182 * var(--p)); }
+    83% { background-position-x: calc(-208 * var(--p)); }
+    86% { background-position-x: calc(-234 * var(--p)); }
+    90% { background-position-x: 0; }
+}
+/* the dock from the left, its lantern at the end; the lantern's light, flickering */
+.loading[data-scene="lake"] .ll-dock {
+    left: calc(50% + (var(--dock-x) - 240) * var(--p)); top: calc(var(--hz) + (var(--dock-y) - 42) * var(--p));
+    width: calc(252 * var(--p)); height: calc(50 * var(--p));
+    background: url(../assets/loading/lake/dock.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="lake"] .ll-glow {
+    left: calc(50% + (var(--dock-x) - 23) * var(--p)); top: calc(var(--hz) + (var(--dock-y) - 43) * var(--p));
+    width: calc(52 * var(--p)); height: calc(70 * var(--p));
+    background: url(../assets/loading/lake/glow.png) 0 0 / 100% 100% no-repeat;
+    animation: ll-flicker 2.2s steps(1) infinite;
+}
+@keyframes ll-flicker { 0% { opacity: .8; } 18% { opacity: 1; } 31% { opacity: .65; } 47% { opacity: .95; } 63% { opacity: .75; } 80% { opacity: 1; } }
+/* the hero in the boat: rocking, the float bobbing (four frames); from step 2 a bite */
+.loading[data-scene="lake"] .ll-boat {
+    left: calc(50% + (var(--boat-x) - 27) * var(--p)); top: calc(var(--hz) + (var(--boat-y) - 34) * var(--p));
+    width: calc(80 * var(--p)); height: calc(46 * var(--p));
+    background: url(../assets/loading/lake/boat.png) 0 0 / calc(320 * var(--p)) calc(46 * var(--p)) no-repeat;
+    animation: ll-frames4b 2.8s steps(4) infinite;
+}
+@keyframes ll-frames4b { to { background-position-x: calc(-320 * var(--p)); } }
+.loading[data-scene="lake"]:is([data-step="2"], [data-step="3"]) .ll-boat {
+    background-image: url(../assets/loading/lake/bite.png); animation-duration: 1s;
+}
+/* the near shore: reeds and cattails, fireflies drifting over them (four frames, one under another) */
+.loading[data-scene="lake"] .ll-reeds {
+    left: 0; right: 0; bottom: 0; height: calc(50 * var(--p));
+    background: url(../assets/loading/lake/reeds.png) 50% 100% / calc(176 * var(--p)) calc(50 * var(--p)) repeat-x;
+}
+.loading[data-scene="lake"] .ll-flies {
+    left: 0; right: 0; bottom: calc(26 * var(--p)); height: calc(24 * var(--p));
+    background: url(../assets/loading/lake/flies.png) 50% 0 / calc(214 * var(--p)) calc(96 * var(--p)) repeat-x;
+    animation: ll-flies 1.6s steps(4) infinite, ll-drift 7s steps(6) infinite alternate;
+}
+@keyframes ll-flies { to { background-position-y: calc(-96 * var(--p)); } }
+@keyframes ll-drift { to { transform: translate(calc(6 * var(--p)), calc(-4 * var(--p))); } }
+
+/* the title and the line under it, light on the night */
+.loading[data-scene="lake"] .loading-title { color: #fff1c8; text-shadow: 4px 4px 0 #0a0d22; }
+.loading[data-scene="lake"] .loading-say {
+    color: #fff1c8; text-shadow: 2px 2px 0 #0a0d22, -2px 0 0 #0a0d22, 2px 0 0 #0a0d22, 0 -2px 0 #0a0d22, 0 2px 0 #0a0d22;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading[data-scene="lake"] .loading-scene--lake > i { animation: none !important; }
+    .loading[data-scene="lake"] .ll-star { opacity: 0; }
+}
