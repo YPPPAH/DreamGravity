@@ -59,6 +59,8 @@ export const SWITCHES = [
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
+    // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)
+    { id: 'badges', name: 'Badges by the name', are: true, covers: [], ops: (op) => op.type === 'wearBadge' },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
     // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
     // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).

@@ -49,6 +49,7 @@ import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, 
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
+import { BADGES } from './sheet.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -1565,6 +1566,7 @@ function run(s, op, ctx) {
             const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
             const loot = giantLoot(share);
             if (!loot) return { week, share };
+            keepBadge(s, 'giant');                                   // (kept for good: the badge, js/game/sheet.js)
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'giantWon', week, share: Math.round(share * 1000) / 1000, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
             return { week, share, ...loot };
         }
@@ -1717,6 +1719,16 @@ function run(s, op, ctx) {
             }
             s.profile = next;
             return {};
+        }
+        // A badge worn by the name, for everybody to see (js/game/sheet.js BADGES; js/ui/badges.js): one the player has
+        // (`badge`: its id), or none (null). It shows while they have it (sheet.js wornBadge).
+        case 'wearBadge': {
+            if (op.badge === null) { delete s.badge; return { badge: null }; }
+            const b = BADGES.find((x) => x.id === op.badge);
+            if (!b) throw new Error('There is no such badge.');
+            if (!b.has(s)) throw new Error('That badge is not yours yet.');
+            s.badge = b.id;
+            return { badge: b.id };
         }
         // Hats, capes, tops, hairstyles, hair dyes, boots and accessories bought at the clothes shop (js/ui/clothes.js), for coins:
         // all of `items` or none, one of each kind at most, and only what is on its stands (js/game/stock.js), at what it costs
@@ -1927,6 +1939,7 @@ function run(s, op, ctx) {
                 paid.push({ mark: m.id, ...prize });
             }
             s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
+            if (due >= T.town.marks.length) keepBadge(s, 'town-gold');          // (kept for good: the badge, js/game/sheet.js)
             return { week: t.week, paid, letter: !!op.letter };
         }
         // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)

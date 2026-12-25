@@ -411,6 +411,8 @@ export function validate(save) {
         .map(([id, b]) => [id, { from: b.from, until: b.until }]));
     save.closet = [...new Set(Array.isArray(save.closet) ? save.closet : [])].filter((id) => typeof id === 'string' && kindOf(id) !== null && !Object.hasOwn(HAT_NEEDS, id));
     save.hat = Object.hasOwn(HAT_NAMES, save.hat ?? '') && (save.closet.includes(save.hat) || Object.hasOwn(HAT_NEEDS, save.hat)) ? save.hat : null;      // (the crown: kept, shown only while its treasure is held)
+    // the badge worn by the name (js/game/sheet.js BADGES, the wearBadge move): an id, or none; shown only while the player has it
+    if (save.badge !== undefined && !(typeof save.badge === 'string' && /^[a-z0-9-]{1,32}$/.test(save.badge))) delete save.badge;
     // the outfits (none before 0.47.0: a save from before has the free ones, empty): a look each, or null
     const { free, most } = T.clothes.outfits;
     save.outfitSlots = Number.isInteger(save.outfitSlots) ? Math.min(most, Math.max(free, save.outfitSlots)) : free;
@@ -658,6 +660,7 @@ export function migrate(raw, extra = {}) {
 export function startOver(old, fresh, also = [], firsts = []) {
     const s = structuredClone(fresh);
     if (old?.profile) s.profile = old.profile;
+    if (typeof old?.badge === 'string') s.badge = old.badge;          // (the badge worn: it shows again once the new game has it)
     s.fishing.won = [...(old?.fishing?.won || [])];
     s.fishing.boardDay = old?.fishing?.boardDay || '';
     s.casino.won = [...(old?.casino?.won || [])];

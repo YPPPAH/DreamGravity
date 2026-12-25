@@ -114,6 +114,7 @@ const MOVES = {
     dismissAway: [],
     setting: ['key', 'value'],
     setProfile: ['name', 'look', 'hat'],
+    wearBadge: ['badge'],                // (a badge worn by the name: js/game/sheet.js BADGES)
     clothesBuy: ['items'], outfitSave: ['slot', 'look', 'hat'], outfitBuy: [],
     petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe', 'n', 'fish'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: ['meal'], petPat: [],
     forestBuddy: ['uid'],

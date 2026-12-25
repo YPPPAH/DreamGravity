@@ -68,7 +68,7 @@ import { showLuck, luckUpText } from './screens/luck.js';
 import { luckLevelInfo, luckXp, luckPrize, luckOff } from '../game/luck.js';
 import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
 import { openMenu, openProfile, closeMenu } from './profile.js';
-import { sheetOf, cleanSheet } from '../game/sheet.js';
+import { sheetOf, cleanSheet, wornBadge } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
 import { loadingStep, loadingPause } from './loading.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
@@ -380,6 +380,8 @@ function start(save, backend) {
     const goOn = kept && SCENES[kept.scene] && Array.isArray(kept.xy) && sceneOpen(save, kept.scene) ? kept : null;
     if (goOn) sceneId = goOn.scene;
     let visited = null;                       // the place last walked up to (a walk-in room's bench: its panel)
+    /** What others see of the player (profileOf), and the badge they wear by their name (js/ui/badges.js). */
+    const meNow = () => ({ ...profileOf(store.save, now()), badge: wornBadge(store.save) });
     const makeWorld = (from = null, at = null) => createWorld({
         // (somebody who came through a door stands at that door, not where the others start)
         scene: { ...SCENES[sceneId], spawn: at || arrival(SCENES[sceneId], from) },
@@ -434,12 +436,13 @@ function start(save, backend) {
                 ...(why === 'level' ? { off: true, note: `LV ${unlockLevel('swap')}` } : {}) }];
             openMenu(x, y, [{ label: 'Profile', run: () => {
                 if (other) openProfile(ui, name, () => lobby.profile(key), { room: other.room ?? sceneId, afk: other.afk });
-                else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false });
+                // (one's own: a badge of theirs tapped is worn by their name, js/ui/badges.js)
+                else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false }, { wear: (id) => !!ui.act({ type: 'wearBadge', badge: id }) });
             } }, ...(other ? [...trading, greet('wave'), greet('heart')] : [])], name);
         },
         snow: SEASON === 'winter' && outdoors(),          // (no snow falls indoors)
         night: outdoors() && isNight(now()),
-        me: profileOf(store.save, now()),
+        me: meNow(),
         onAnimal: () => petCare.tap(),
         onAnimalMenu: (x, y) => petCare.menu(x, y),
     });
@@ -559,7 +562,7 @@ function start(save, backend) {
         key: publicKey(backend.user().id, randomSeed()),
         seat: seatTag(backend.user().id),          // (an older opening of this account, left away somewhere, is no second character)
         seatClock: now,
-        me: () => ({ ...profileOf(store.save, now()), pet: forest?.pet || null, rod: lakeFish.on || riverFish.on ? rodOf(store.save).id : null }),
+        me: () => ({ ...meNow(), pet: forest?.pet || null, rod: lakeFish.on || riverFish.on ? rodOf(store.save).id : null }),
         sheet: () => sheetOf(store.save),          // (what this player's profile shows another who asks)
         at: [world.hero.x, world.hero.y],
         size: WORLD_SIZE,
@@ -594,7 +597,7 @@ function start(save, backend) {
     trade = createLiveTrade({ ui, store, lobby, now });
     ui.trade = trade;
     // the chat, at the bottom left (js/ui/chat.js): everybody online hears it
-    chat = createChat({ lobby, world: () => world, me: () => profileOf(store.save, now()), twoTabs: () => store.save.settings?.chat === 'two' });
+    chat = createChat({ lobby, world: () => world, me: meNow, twoTabs: () => store.save.settings?.chat === 'two' });
     // ---- who is online, and where (js/ui/online.js)
     online = createOnline({ lobby, me: () => profileOf(store.save, now()), here: () => sceneId, save: () => store.save, go: (id) => { if (sceneOpen(store.save, id)) travel(id); },
         profile: (p) => openProfile(ui, p.name, () => lobby.profile(p.key), { room: p.room, afk: p.afk }), allowed: () => !!backend.user() && !backend.user().guest });
@@ -697,9 +700,9 @@ function start(save, backend) {
     }
 
     /** The player's name or cloak changed (by choice, or because the server put the game back in step). */
-    let wearing = JSON.stringify(profileOf(store.save, now()));
+    let wearing = JSON.stringify(meNow());
     function dressed() {
-        const mine = profileOf(store.save, now());
+        const mine = meNow();
         if (JSON.stringify(mine) === wearing) return;
         wearing = JSON.stringify(mine);
         world.setMe(petShop.over(clothes.over(mine)));
@@ -1232,7 +1235,7 @@ function start(save, backend) {
 
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
-        if (op.type === 'switches') { shutOut(); return; }
+        if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); return; }       // (and badges switched off or on: js/ui/badges.js)
         header();
         mailNote();
         marketNote();
