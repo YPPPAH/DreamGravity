@@ -6,7 +6,7 @@
 // when the player did a square. A square done and a line paid are told (a toast), as the server's answer brings them.
 import { T } from '../data/tuning.js';
 import { featureOn } from '../data/features.js';
-import { bingoCard, progressOf, linePrize, lineName, boardOf, LINES, FULL, SIDE } from '../game/bingo.js';
+import { bingoCard, progressOf, linePrize, lineName, lineBoard, LINES, FULL, SIDE } from '../game/bingo.js';
 import { builtTown } from '../game/townbuilt.js';
 import { weekKey } from '../game/deep.js';
 import { h, icon, num, pix } from './dom.js';
@@ -64,7 +64,7 @@ export function createBingo({ ui, store, looks }) {
             const card = bingoCard(b.week);
             for (const q of did) ui.toast(`Bingo square done: ${T.bingo.tasks[card[q]].name}!`);
             for (const l of paid) {
-                const sent = (store.save.letters || []).some((x) => x.kind === 'bingoLine' && x.held && x.week === b.week && x.board === boardOf(l));
+                const sent = (store.save.letters || []).some((x) => x.kind === 'bingoLine' && x.held && x.week === b.week && x.board === lineBoard(l));
                 ui.toast(`Bingo! ${lineName(l)}: ${sent ? 'a letter in your mailbox' : prizeWords(linePrize(l))}`);
             }
             if (did.length) setTimeout(() => ask(store), 0);

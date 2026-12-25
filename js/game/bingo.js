@@ -108,7 +108,7 @@ export function linesOf(done) {
 }
 
 /** A line's name (its letter's `board`: 'line0'... 'line9', 'card'). */
-export const boardOf = (line) => (line === FULL ? 'card' : `line${line}`);
+export const lineBoard = (line) => (line === FULL ? 'card' : `line${line}`);
 export const lineOfBoard = (board) => (board === 'card' ? FULL : Number(String(board || '').replace('line', '')));
 export const lineName = (line) => (line === FULL ? 'The whole card' : line < SIDE ? `Row ${line + 1}` : line < 2 * SIDE ? `Column ${line - SIDE + 1}` : 'A diagonal');
 

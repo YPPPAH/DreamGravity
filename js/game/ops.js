@@ -18,7 +18,7 @@ import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld } from './museum.js';
 import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
-import { bingoWeek, bingoPay, linePrize, squaresOf, boardOf } from './bingo.js';
+import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -2012,7 +2012,7 @@ function run(s, op, ctx) {
             for (const line of r.due) {
                 const prize = linePrize(line);
                 // (`board`: which line, so each letter of the same moment is claimed on its own: claimLetter)
-                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'bingoLine', board: boardOf(line), week: op.week, ...prize, read: false, held: true }]);
+                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'bingoLine', board: lineBoard(line), week: op.week, ...prize, read: false, held: true }]);
                 else {
                     s.coins += prize.coins;
                     s.dust += prize.dust;
