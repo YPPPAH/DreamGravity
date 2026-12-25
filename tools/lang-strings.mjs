@@ -165,6 +165,7 @@ export function proseText(text) {
     if (/^[a-z-]+\([^)]*\)(?:\s+[a-z-]+\([^)]*\))*$/.test(t)) return false;                 // css functions ('translate(2px)')
     if (/^(?:steps|cubic-bezier|rgba?|hsla?|linear-gradient|radial-gradient|url|var|calc|drop-shadow)\(/.test(t)) return false;
     if (/^[\w-]+=[\w-]*$/.test(t)) return false;                                         // a query ('a=1')
+    if (/^[0-9a-f]{16,}$/i.test(t)) return false;                                       // a fingerprint (js/data/build.js FILES: a hash starting with a digit read as words)
     return true;
 }
 
