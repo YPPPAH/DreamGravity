@@ -47,7 +47,7 @@ export function dropsPart(c) {
     const sum = tiers.length > 1 ? `<p class="quiet">On average a ${esc(src.per)}: ${tiers.map(([r, n]) => `${tier(r)} <b>${n >= 0.1 ? +n.toFixed(2) : +n.toPrecision(2)}</b>`).join(' · ')}</p>` : '';
     const body = !t ? `<div class="work" role="status"><span>Working it out: ${src.tries.toLocaleString('en-US')} tries with the game's own rules</span><div class="track"><i class="busy"></i></div></div>`
         : rows.length ? grid(`drops-${src.id}`, { by: 'pct', first: 40, cls: 'drops', find: rows.length > 20 ? 'Find' : '', text: (r) => r.label, list: rows, cols: [
-            { k: 'label', n: 'What', by: (r) => r.label, show: (r) => `<span class="lab">${r.card ? art(r.card) : r.pack ? packPic(r.pack) : '<i class="art"></i>'}<span>${esc(r.label)}${r.rarity ? tier(r.rarity) : ''}</span></span>` },
+            { k: 'label', n: 'What', by: (r) => r.label, show: (r) => `<span class="lab">${r.card ? art(r.card) : r.pack ? packPic(r.pack) : r.item ? `<img class="art" src="assets/art/gear-${esc(r.item)}.png" alt="" loading="lazy">` : '<i class="art"></i>'}<span>${esc(r.label)}${r.rarity ? tier(r.rarity) : ''}</span></span>` },
             { k: 'pct', n: `Chance a ${esc(src.per)}`, show: (r) => `<b>${share(r.pct)}</b>` },
             { k: 'in', n: 'About', hide: true, by: (r) => r.pct, show: (r) => oneIn(r.pct) },
             { k: 'avg', n: 'How many', by: (r) => r.avg || 1, show: (r) => (r.avg && Math.abs(r.avg - 1) > 0.005 ? `${+r.avg.toFixed(r.avg >= 100 ? 0 : 1)} on average` : '1') },

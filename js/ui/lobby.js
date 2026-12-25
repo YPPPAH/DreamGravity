@@ -14,8 +14,9 @@
 //                 knows. ONE player answers: each waits a moment that depends on its place among the
 //                 keys, and stays quiet when an answer that has it right was given meanwhile. So a
 //                 newcomer costs one message, not one per player.
-//   'go'          { k, x, y, n, r, s }: player k walks (r: runs) to (x, y) in place s. One per tap; every
-//                 browser finds the way and plays the walk itself. (The place goes with it: presence may be
+//   'go'          { k, x, y, n, r, s, f }: player k walks (r: runs) to (x, y) in place s. One per tap; every
+//                 browser finds the way and plays the walk itself (f: so many times as fast as anyone, the Swift
+//                 Boots worn; none: 1). (The place goes with it: presence may be
 //                 written only a few times per half minute, and a player changing places fast is not left
 //                 walking in the place they left.)
 //   'did'         { k, w }: something to show over k's head for a moment (a pack opened, a boss beaten).
@@ -178,6 +179,8 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
     }
     const isKey = (k) => typeof k === 'string' && /^[0-9a-z-]{4,40}$/i.test(k);
     const isMine = (pos) => pos.n === mine.n && pos.x === mine.x && pos.y === mine.y;
+    /** How much faster than anyone a player walks, as said with their walk (the Swift Boots: js/ui/boots.js): 1 to 2. */
+    const paceOf = (f) => (typeof f === 'number' && f > 1 && f <= 2 ? Math.round(f * 100) / 100 : 1);
 
     /** Takes a position for a player if it is newer than what is known. @returns whether it changed anything */
     function place(k, pos, run, where = null) {
@@ -192,7 +195,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             return false;
         }
         if (pos.n <= p.n) return false;
-        Object.assign(p, { x: pos.x, y: pos.y, n: pos.n, run });
+        Object.assign(p, { x: pos.x, y: pos.y, n: pos.n, run, pace: pos.pace || 1 });
         // the place said with the move (a newer word than a presence record written before it: see onPresence)
         if (where) { p.room = where; p.roomN = pos.n; }
         return true;
@@ -237,7 +240,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
         const wait = goAt + GO_GAP - now();
         if (wait > 0) { cancelGo = later(sendGo, wait); return; }
         goAt = now();
-        link.send('go', { k: key, x: mine.x, y: mine.y, n: mine.n, r: mine.run ? 1 : 0, s: room });
+        link.send('go', { k: key, x: mine.x, y: mine.y, n: mine.n, r: mine.run ? 1 : 0, s: room, ...(mine.pace > 1 ? { f: mine.pace } : {}) });
     }
 
     function tellAll() {
@@ -373,6 +376,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
                 if (!isMine(pos)) heal(pos.n);
                 return;
             }
+            if (event === 'go') pos.pace = paceOf(payload.f);
             const moved = place(payload.k, pos, event === 'go' && payload.r === 1, placeOf(payload.s));
             if (event === 'hi') answerSoon(payload.k);
             if (moved) onChange();
@@ -473,12 +477,12 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             was?.close();
             onChange();
         },
-        /** This player walks (or is put) somewhere. */
-        go(x, y, run = false) {
+        /** This player walks (or is put) somewhere (`pace`: so many times as fast as anyone: the Swift Boots worn). */
+        go(x, y, run = false, pace = 1) {
             x = Math.round(x);
             y = Math.round(y);
             if (x === mine.x && y === mine.y && !!run === mine.run) return;
-            mine = { x, y, n: mine.n + 1, run: !!run };
+            mine = { x, y, n: mine.n + 1, run: !!run, pace: paceOf(pace) };
             sendGo();
         },
         /** This player's name or cloak changed. */
@@ -589,7 +593,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             bossAt = now();
             link.send('boss', fell ? { k: key, w: 1, g: 1 } : { k: key, g: 1 });
         },
-        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura, drink, animal, badge }] */
+        /** Everybody else who is here: [{ key, name, look, x, y, n, run, pace, afk, pet, hat, rod, aura, drink, animal, badge }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, roomN: _n, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** Everybody else online, wherever they are: [{ key, name, look, hat, room, afk }] */
         get everyone() { return [...players.values()].map((p) => ({ key: p.key, name: p.name, look: p.look, hat: p.hat, room: p.room ?? HOME, afk: p.awayAt > 0 && p.awayAt >= p.n })); },

@@ -1,5 +1,6 @@
 // The chest: the cards you own, your squad, and your items: packs waiting to be opened, and materials.
 import { compassOn, setCompassOn } from '../gifts.js';
+import { bootsOn, setBootsOn } from '../boots.js';
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf, isMaxLevel, valueOf } from '../../game/cards.js';
@@ -18,6 +19,11 @@ import { isOpen } from '../../game/player.js';
 import { featureOn } from '../../data/features.js';
 
 const TABS = { cards: 'chest', squad: 'chest/squad', items: 'chest/items' };
+// a relic's switch (kept on this device): whether it is on, turning it, and what its tag says
+const RELIC_SWITCH = {
+    compass: [compassOn, setCompassOn, (on) => (on ? 'Gift Compass on: the arrow to the nearest gift is shown. Tap to hide it' : 'Gift Compass off. Tap to show the arrow to the nearest gift')],
+    boots: [bootsOn, setBootsOn, (on) => (on ? `Swift Boots on: you walk ${T.items.boots.walkPct}% faster. Tap to take them off` : 'Swift Boots off. Tap to put them on')],
+};
 const isMaterial = (card) => ['material', 'fish', 'treasure'].includes(CARDS[card.id].kind);      // (fish and treasures lie here too)
 
 /** Hot Cocoa: which creature drinks it. */
@@ -105,19 +111,22 @@ function usables(ui) {
         ...ids.map((id) => ({ kind: T.items[id].relic ? 'relic' : 'use', name: T.items[id].name, rarity: T.items[id].rarity || 'basic', n: s.items[id], el: (() => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
-            // (a relic is kept: it works by itself; the compass's arrow can be turned off and on)
+            // (a relic is kept: it works by itself; the compass's arrow and the boots can be turned off and on)
             if (def.relic) {
-                const label = () => (compassOn() ? 'Gift Compass on: the arrow to the nearest gift is shown. Tap to hide it' : 'Gift Compass off. Tap to show the arrow to the nearest gift');
-                const sw = tag(compassOn() ? 'On' : 'Off', compassOn(), () => {
-                    setCompassOn(!compassOn());
-                    sw.textContent = compassOn() ? 'On' : 'Off';
-                    sw.classList.toggle('is-on', compassOn());
-                    sw.setAttribute('aria-pressed', String(compassOn()));
+                const card = gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) });
+                if (!RELIC_SWITCH[id]) return h('div', { class: 'usable', data: { item: id } }, card);
+                const [isOn, setOn, words] = RELIC_SWITCH[id];
+                const label = () => words(isOn());
+                const sw = tag(isOn() ? 'On' : 'Off', isOn(), () => {
+                    setOn(!isOn());
+                    sw.textContent = isOn() ? 'On' : 'Off';
+                    sw.classList.toggle('is-on', isOn());
+                    sw.setAttribute('aria-pressed', String(isOn()));
                     sw.title = label();
                     sw.setAttribute('aria-label', label());
                 }, label());
                 sw.classList.add('relic-switch');
-                return tagged({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), sw);
+                return tagged({ item: id }, card, sw);
             }
             // (no button under it: pressed, the card opens what it does, and the button to use it is there)
             // (nothing under it either: while one runs, the time left is a tag on its corner)

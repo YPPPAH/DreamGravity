@@ -80,6 +80,7 @@ import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } fro
 import { featureOn, offSwitch, offWords } from '../data/features.js';
 import { cardMenu } from './cardmenu.js';
 import { keepCssInStep } from './clock.js';
+import { heroPace } from './boots.js';
 
 /** The mailbox with letters in it, for a notice (a strip of 4 frames). */
 const MAIL_PIC = `assets/world/mailbox-full${SEASON === 'winter' ? '-winter' : ''}.png`;
@@ -423,7 +424,7 @@ function start(save, backend) {
             if (pointed?.id === id) unpoint();
         },
         onFenced: () => ui.toast('Finish the fight first.'),
-        onGo: (x, y, run) => lobby.go(x, y, run),
+        onGo: (x, y, run) => lobby.go(x, y, run, heroPace(store.save)),       // (how fast: the Swift Boots worn, js/ui/boots.js)
         // in an event, a tap on another player throws a snowball at them (once a second at most)
         onPlayer: (key) => {
             if (!eventAt(now())) return false;
@@ -453,6 +454,7 @@ function start(save, backend) {
         me: meNow(),
         onAnimal: () => petCare.tap(),
         onAnimalMenu: (x, y) => petCare.menu(x, y),
+        pace: () => heroPace(store.save),
     });
     dressBuilt();                             // (the town's buildings standing, as the server said them so far: js/ui/townbuilt.js)
     let world = makeWorld(null, goOn?.xy && clearOf(sceneId, goOn.xy));

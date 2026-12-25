@@ -81,12 +81,13 @@ function picture(src, frames = 1, ms = 0) {
  * @param {boolean} [o.snow]   snow falls over it (winter, outdoors)
  * @param {(key: string) => boolean} [o.onPlayer]   another player was tapped: true when that was used (a snowball thrown)
  * @param {(key: string, x: number, y: number) => void} [o.onMenu]   a player was right-clicked (or pressed long): their key ('me': the hero), where on the screen
+ * @param {() => number} [o.pace]   how much faster the hero walks everywhere now (the Swift Boots: js/ui/boots.js), asked at each step
  */
 /** The winter snow's three layers, far to near: a tile's width and height (px), and how long it takes to drift one
  *  tile right and to fall one (ms; 0: no drift). Its pictures: tools/art/snowfall.py. */
 const SNOW = [[223, 241, 0, 10000], [283, 307, 20000, 6667], [353, 379, 20000, 6667]];
 
-export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null, onAnimalMenu = () => {} }) {
+export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo = () => {}, onPlayer = () => false, onMenu = () => {}, snow = false, night = false, me = { name: '', look: PLAIN_LOOK }, onAnimal: tapAnimal = null, onAnimalMenu = () => {}, pace = () => 1 }) {
     const art = (name) => `assets/${S.dir || 'world'}/${name}.png`;
     const off = new AbortController();            // ends everything this world listens to outside itself (see stop)
     const grid = makeGrid(S);
@@ -98,7 +99,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let blocked = null;
     // how much faster the hero walks where they are (the mine's rails: js/ui/mine.js setFaster): (x, y) => a factor
     let faster = null;
-    const paceAt = (a) => (a === hero && faster ? faster(a.x, a.y) || 1 : 1);
+    // ... times how much faster they walk everywhere (`pace`: the Swift Boots). Another player walks as fast as they said
+    // with their walk (`a.pace`, js/ui/lobby.js), so that their figure keeps up with them
+    const paceAt = (a) => (a === hero ? (faster ? faster(a.x, a.y) || 1 : 1) * pace() : a.pace || 1);
     const freeAt = (x, y) => inRing(x, y) && !blocked?.(x, y);
     const walk = { ...grid, open: (cx, cy) => grid.open(cx, cy) && freeAt(...grid.centre(cx, cy)), openAt: (x, y) => grid.openAt(x, y) && freeAt(x, y) };
     const [W, H] = S.size;
@@ -472,7 +475,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 else {
                     // a jagged edge (a river's bank) catches both slides: turn a little either way, up to
                     // almost square to the way pressed, and go along it rather than stop dead
-                    const d = SPEED * dt;
+                    const d = SPEED * paceAt(a) * dt;
                     const base = Math.atan2(dy, dx);
                     for (const turn of [.4, -.4, .8, -.8, 1.2, -1.2, 1.5, -1.5]) {
                         const tx = a.x + Math.cos(base + turn) * d;
@@ -589,6 +592,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             o.fishing = fishing;
             o.at = [p.x, p.y];
             const a = o.actor;
+            a.pace = p.pace > 0 ? p.pace : 1;               // (as fast as they walk: the Swift Boots worn, js/ui/lobby.js)
             send(a, at, p.run, () => { a.run = false; settle(a, p.x, p.y); });
         }
         for (const [key, o] of others) {
@@ -1499,7 +1503,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 if (m.moving) { m.moving = false; if (!a.moving) { m.dir = a.dir; m.flip = a.flip; } drawAnimal(a); restAnimal(a); }
                 continue;
             }
-            const go = Math.min(d, SPEED * 1.2 * dt + (d > 50 ? d - 50 : 0));       // (never left far behind)
+            const go = Math.min(d, SPEED * 1.2 * paceAt(a) * dt + (d > 50 ? d - 50 : 0));       // (never left far behind: as fast as its player, and a little more)
             const [dx, dy] = [(tx - m.x) / d * go, (ty - m.y) / d * go];
             m.x += dx;
             m.y += dy;
@@ -1590,7 +1594,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const [tx, ty] = [a.x + back[0], a.y + back[1]];
             const d = Math.hypot(tx - b.x, ty - b.y);
             if (d < 0.6) continue;
-            const go = Math.min(d, SPEED * 1.15 * dt + (d > 60 ? d - 60 : 0));       // never left far behind
+            const go = Math.min(d, SPEED * 1.15 * paceAt(a) * dt + (d > 60 ? d - 60 : 0));       // never left far behind (as fast as its player, and a little more)
             b.x += (tx - b.x) / d * go;
             b.y += (ty - b.y) / d * go;
             placePet(a);
@@ -1613,7 +1617,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function arrivingIn() {
         let d = 0, x = hero.x, y = hero.y;
         for (const [tx, ty] of hero.path) { d += Math.hypot(tx - x, ty - y); x = tx; y = ty; }
-        return d / (SPEED * (hero.run ? RUN : 1)) * 1000;
+        return d / (SPEED * (hero.run ? RUN : 1) * pace()) * 1000;
     }
 
     /**

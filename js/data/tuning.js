@@ -36,6 +36,7 @@ import { giant } from './tuning/giant.js';
 import { lend } from './tuning/lend.js';
 import { luck, luckyPack } from './tuning/luck.js';
 import { playerTrack } from './tuning/level.js';
+import { boots } from './tuning/boots.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -148,13 +149,14 @@ export const T = {
     // counts in every fight the player's cards have meanwhile, the Farm included: `dmgPct` more damage,
     // `coinPct` more coins, `xpPct` more XP (the cards' and the player's own). A `relic` is not used up:
     // it is kept for good, one at most, and does its work by itself (the Gift Compass points the way to
-    // the nearest gift, js/ui/gifts.js).
+    // the nearest gift, js/ui/gifts.js; the Swift Boots walk faster, js/ui/boots.js).
     items: {
         cocoa: { name: 'Hot Cocoa', rarity: 'basic', levels: 2 },
         fury: { name: 'Fury', rarity: 'uncommon', ms: 30 * 60 * 1000, dmgPct: 20 },
         luck: { name: 'Lucky Charm', rarity: 'uncommon', ms: 30 * 60 * 1000, coinPct: 100 },
         study: { name: 'Study Lamp', rarity: 'uncommon', ms: 30 * 60 * 1000, xpPct: 100 },
         compass: { name: 'Gift Compass', rarity: 'event', relic: true },
+        boots,              // (the Swift Boots: a relic from the mine's chests, js/data/tuning/boots.js)
         ...dishes,
     },
     fishing,

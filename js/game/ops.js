@@ -52,6 +52,7 @@ import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter, veinsOf, rollVein } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
 import { pickPrice, pickWhy } from './pickaxes.js';
+import { rollRelic } from './boots.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
@@ -2299,6 +2300,9 @@ function run(s, op, ctx) {
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
                 const cards = mintIds(s, r.cards, null, ['mine', day, cell], ctx.now);
+                // (a relic besides the loot, only while the player has none: the Swift Boots in a chest, js/game/boots.js)
+                const relic = rollRelic(s.seed, day, cell, kind, s.items);
+                if (relic) s.items[relic] = 1;
                 s.mining.cells++;
                 s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
                 xp += T.mining.xp[kind] || 0;
@@ -2316,7 +2320,7 @@ function run(s, op, ctx) {
                     s.mining.veins = (s.mining.veins || 0) + 1;
                     xp += T.mining.veins.xp;
                 }
-                finds.push({ day, cell, kind, cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}) });
+                finds.push({ day, cell, kind, cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}), ...(relic ? { item: relic } : {}) });
             }
             // (only the last mines' cells are kept: an older one's finds can no longer be claimed)
             const days = Object.keys(s.mining.got).sort().reverse();

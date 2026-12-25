@@ -12,10 +12,11 @@
 // - At night the night's crystal veins glow (veinsOf): drawn over their rock, seen and not, each with a little light of
 //   its own in the dark. One broken is sent at once: its crystal is told when the server says it was this player's hit.
 import { MINE } from '../data/mine.js';
-import { T } from '../data/tuning.js';
+import { T, RARITY } from '../data/tuning.js';
 import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS, veinsOf, veinNight } from '../game/mine.js';
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
 import { pickOf, swingHits } from '../game/pickaxes.js';
+import { rollRelic } from '../game/boots.js';
 import { h, pix, icon, num, duration, button } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
@@ -429,7 +430,8 @@ export function createMine({ ui, store, world, lobby }) {
         shown.add(cell);
         foretold.add(cell);
         const r = rollFinds(save.seed, day, cell, lay.kinds[cell]);
-        const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs };
+        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], save.items);       // (a chest's Swift Boots, while not had: js/game/boots.js)
+        const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs, ...(item ? { item } : {}) };
         popOut(cell, f);
         tell([f]);
         ui.xpComing?.('mine', T.mining.xp[lay.kinds[cell]] || 0);   // (its Mining XP too: the server counts it with the next hits sent)
@@ -455,7 +457,7 @@ export function createMine({ ui, store, world, lobby }) {
         const [cx, cy] = cellXY(cell);
         const from = [cx * CELL + 8, cy * CELL + 8];
         const me = world().hero;
-        const pics = [...f.cards.map((c) => `assets/art/${c.id}.png`), ...(f.coins ? ['coin'] : []), ...Object.keys(f.packs || {}).map(() => 'pack')].slice(0, 6);
+        const pics = [...(f.item ? [`assets/art/gear-${f.item}.png`] : []), ...f.cards.map((c) => `assets/art/${c.id}.png`), ...(f.coins ? ['coin'] : []), ...Object.keys(f.packs || {}).map(() => 'pack')].slice(0, 6);
         pics.forEach((src, k) => {
             const el = h('span', { class: `mine-drop ${src.startsWith('assets/') ? 'is-card' : ''}`.trim(), 'aria-hidden': 'true', style: {
                 '--jx': Math.round((k - (pics.length - 1) / 2) * 7 + (Math.random() - 0.5) * 4), '--jy': -20 - Math.round(Math.random() * 6),
@@ -481,12 +483,16 @@ export function createMine({ ui, store, world, lobby }) {
         const count = {};
         let coins = 0;
         const packs = {};
+        const items = [];
         for (const f of finds) {
             for (const c of f.cards) count[c.id] = (count[c.id] || 0) + 1;
             coins += f.coins || 0;
             for (const [pack, n] of Object.entries(f.packs || {})) packs[pack] = (packs[pack] || 0) + n;
+            if (f.item && T.items[f.item]) items.push(f.item);
         }
-        const more = [];
+        // (a relic, told as a card is: its picture, its name in its rarity's colour; then the coins and the packs)
+        const more = items.map((id) => h('span', null, pix(`assets/art/gear-${id}.png`, '', 'chat-pic'), ' ',
+            h('b', { class: 'chat-find', style: { color: RARITY[T.items[id].rarity]?.colors?.tag || 'inherit' }, title: RARITY[T.items[id].rarity]?.name || '' }, T.items[id].name)));
         if (coins) more.push(h('span', null, icon('coin', ''), ` ${num(coins)} coins`));
         for (const [pack, n] of Object.entries(packs)) more.push(h('b', null, `${n > 1 ? `${n} ` : ''}${T.packs[pack]?.name || pack}`));
         const cards = Object.entries(count).map(([id, n]) => ({ id, count: n }));
