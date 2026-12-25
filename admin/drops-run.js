@@ -3,6 +3,7 @@
 import { FILES } from '../js/data/build.js';
 import { SOURCES, optsOf, labelOf } from './drops.js';
 import { art, empty, esc, grid, packPic, switcher, tier } from './view.js';
+import { packCameFrom } from './flows.js';
 
 const KEY = 'dreamgravity.stats.drops';
 let kept = {};
@@ -57,6 +58,7 @@ export function dropsPart(c) {
     ${switcher('Which', 'dsrc', list.map((s) => [s.id, esc(s.name)]), src.id)}
     ${Object.entries(src.opts || {}).map(([k, l]) => switcher(k, `d_${k}`, l.map(([v, n]) => [v, esc(n)]), o[k])).join('')}
     ${src.note ? `<p class="quiet">${esc(src.note)}</p>` : ''}
+    ${src.id.startsWith('pack.') ? packCameFrom(src.id.slice(5)) : ''}
     ${sum}${body}
     ${src.rare ? src.rare().map((l) => `<p class="quiet">${esc(l)}</p>`).join('') : ''}
     <p class="quiet">${t?.n ? `Found by doing it ${t.n.toLocaleString('en-US')} times, so a chance under 0.1% is only roughly right. ` : src.exact ? 'Read straight from the game\'s numbers. ' : ''}A row's chance is in how many of 100 tries it comes at least once; a pack's cards are counted together.</p>`;

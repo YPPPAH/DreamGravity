@@ -154,6 +154,7 @@ a.tile{color:inherit;text-decoration:none}a.tile:hover{background:var(--hi)}
 .lab small{color:var(--soft);font-size:13px;font-weight:400}
 .card .lab small{display:block}
 small.tier{display:flex;align-items:center;gap:6px;margin-top:3px}small.tier .sw{height:10px}
+p.quiet small.tier{display:inline-flex;margin:0 4px 0 6px;vertical-align:baseline}     /* (in a line of words: a pack's averages in Drop chances) */
 .places .lab .ic{width:26px;height:24px;object-fit:contain;flex:none}
 .cards td{padding-block:4px}.cards td:first-child,.fights td:first-child{white-space:normal;min-width:130px}
 .row [data-who]{text-align:left;overflow-wrap:anywhere}
@@ -246,7 +247,7 @@ dialog h4{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--gold)}dialo
 .fl .dust{display:inline-block;width:12px;height:12px;margin-right:2px;background:radial-gradient(circle,#fff6c8 0 18%,transparent 19%),#c9a0ff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
 .fl .any{display:inline-grid;place-items:center;box-shadow:inset 0 -3px 0 var(--t)}.fl .any.q{width:22px;height:22px;background:var(--line);color:var(--t);font-weight:700}
 .fl small{grid-column:2;font-size:12px;line-height:1.25;color:var(--soft)}
-dialog h5{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--soft)}
+dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--soft)}
 .via{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 7px 3px 3px;background:var(--panel);font-size:13px;color:var(--plain)}
 .chip .pl{width:28px;height:22px;object-fit:contain}.chip .pl.tiny{width:14px;height:14px;margin:0 7px}.chip .pl.pk{width:17px}.chip .mini{width:12px;height:16px}
