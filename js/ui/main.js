@@ -215,7 +215,7 @@ function start(save, backend) {
     const xpList = createXpList({ button: levelBtn, act: (op) => ui.act(op), save: () => barSave(), own: { luck: luckBtn }, rows: () => {
         const bar = barSave();
         return [
-            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui), always: true },
+            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui) },
             ...((bar.fishing?.xp || 0) > 0 || isOpen(bar, 'lake') ? [{ key: 'fish', pic: 'fxp', name: 'Fishing', info: masteryInfo(bar.fishing?.xp || 0) }] : []),
             ...(featureOn('mountains') && ((bar.mining?.xp || 0) > 0 || isOpen(bar, 'mountains')) ? [{ key: 'mine', pic: 'mxp', name: 'Mining', info: miningInfo(bar.mining?.xp || 0) }] : []),
             ...(luckOff() ? [] : [{ key: 'luck', pic: 'luck', name: 'Luck', info: luckLevelInfo(luckXp(bar)), open: () => showLuck(ui, dateKey()) }]),
