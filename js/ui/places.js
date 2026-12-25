@@ -17,7 +17,6 @@ import { shopDeal } from '../game/shop.js';
 import { chestScreen } from './screens/chest.js';
 import { bookScreen, forgeBookScreen, materialBookScreen, MATERIAL_IDS } from './screens/cards.js';
 import { forgeScreen } from './screens/forge.js';
-import { altarScreen, cauldronScreen, fontScreen } from './screens/magic.js';
 import { wikiScreen, orbScreen } from './screens/library.js';
 import { farmScreen } from './screens/play.js';
 import { squadScreen } from './screens/squad.js';
@@ -70,11 +69,7 @@ import { WORLDMAP } from '../data/worldmap.js';
 export const PLACES = {
     shop: { title: 'Shop', screen: shopScreen },
     forge: { title: 'Forge', screen: forgeScreen },
-    // (the Magic shop: the Plaza's tower leads into its room, where each table is a menu of its own)
-    magic: { title: 'Star altar', screen: altarScreen },          // (an address of before the tables were apart: the altar)
-    altar: { title: 'Star altar', screen: altarScreen },
-    cauldron: { title: 'Cauldron', screen: cauldronScreen },
-    font: { title: 'Blessing font', screen: fontScreen },
+    // (the Magic shop: the Plaza's tower leads into its room, where each table opens its panel there and then: js/ui/magictables.js)
     tent: { title: 'Camp', screen: squadScreen },
     deepboard: { title: 'The Deep', screen: deepScreen },        // (the Cave's weekly season, its room's sign: js/game/deep.js)             // (the Cave's camp: the squad, its teams and what each carries)
     trips: { title: 'Expeditions', screen: tripsScreen },

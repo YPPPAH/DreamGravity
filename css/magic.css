@@ -1,115 +1,143 @@
-/* The Magic shop (js/ui/screens/magic.js): three tables, each a menu of its own in its own magic: the star altar a
-   night sky of gold stars, the cauldron a green brew that bubbles, the blessing font clear water that shimmers. */
+/* The Magic shop (js/ui/magictables.js): its three tables' panels in the work layout (css/work.css), each in its own
+   colours: the star altar's gold, the cauldron's green, the blessing font's cyan; Stardust's own icon. */
 /* Stardust, drawn: a lilac four-pointed sparkle with a gold heart */
 .dust-ico { display: inline-block; width: 18px; height: 18px; flex: none; background: radial-gradient(circle, #fff6c8 0 18%, transparent 19%), #c9a0ff;
     clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); vertical-align: -3px; }
 .mg-pay { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; background: var(--bg); box-shadow: 0 0 0 2px #5fd85a; font-family: var(--read); font-weight: 800; font-size: 17px; }
 .mg-pay.is-short { box-shadow: 0 0 0 2px #ff8a8a; color: #ff8a8a; }
 .mg-pay .ico { height: 20px; }
-.mg-hero > .mg-pay { position: relative; box-shadow: 0 0 0 2px var(--mg-trim); color: var(--text); background: rgba(0, 0, 0, .35); }
-.mg-copy img { height: 22px; image-rendering: pixelated; }
-.mg-pays { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px; }
-.mg-star { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
-@media (max-width: 560px) { .mg-star { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .mg-star .up-step, .mg-pays, .mg-star .row { justify-content: center; } }
-.mg-stage { position: relative; }
-.mg-stage.is-win .card { filter: drop-shadow(0 0 10px #c9a0ff); }
-.mg-burst { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font: 700 24px/1 var(--pixel); color: #ffd24a; text-shadow: 2px 2px 0 #0d0f1f, -2px 2px 0 #0d0f1f, 2px -2px 0 #0d0f1f, -2px -2px 0 #0d0f1f; white-space: nowrap; animation: mg-burst .9s steps(6) forwards; }
-@keyframes mg-burst { 0% { transform: translate(-50%, -30%) scale(1.5); } 30% { transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -80%); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .mg-burst { animation: none; } }
-.mg-now { margin: 4px 0 0; color: var(--soft); }
-.mg-quick .chip { box-shadow: inset 0 -3px 0 var(--c, transparent); }
-.mg-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 0; background: var(--mg-deep, var(--bg)); box-shadow: 0 -2px 0 var(--mg-trim, transparent); }
-.mg-sum { display: inline-flex; align-items: center; gap: 6px; font: 700 18px/1 var(--read); color: var(--text); }
 
-/* ---- each table's colours: its trim, its glow, the deep of its panel */
-.placepanel[data-place="altar"], .placepanel[data-place="magic"], .magic--altar { --mg-trim: #e8c26a; --mg-glow: #b48cff; --mg-deep: #160f32; --mg-head: #3a2a78; --mg-hi: #6a50b8; }
-.placepanel[data-place="cauldron"], .magic--cauldron { --mg-trim: #8fe05a; --mg-glow: #5adc8a; --mg-deep: #0c2116; --mg-head: #1f4a2a; --mg-hi: #3a7a46; }
-.placepanel[data-place="font"], .magic--font { --mg-trim: #9ae8ff; --mg-glow: #6ad0ff; --mg-deep: #0a1e33; --mg-head: #164a6a; --mg-hi: #2f7aa0; }
-.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) {
-    border-color: var(--mg-head);
-    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim), inset 0 0 0 4px var(--line), 0 0 22px color-mix(in srgb, var(--mg-glow) 45%, transparent), 0 10px 0 rgba(0, 0, 0, .45);
+/* ---- the tables' panels: the tower's stone behind (assets/magicroom/work/wall.png, tools/art/magicwork.py), the table's
+   name on a banner of deep purple edged in its colour, the table up close on the room's warm flags, the price and the
+   button on a purple plate with gold stars, the button in the table's colours; the cards on a rack below, the picked
+   ones lifted in gold. Hard pixel edges, no blurred glows. */
+.tailor.magic-work { --mgw-trim: #e8c26a; --mgw-hi: #6a50b8; --mgw-head: #3a2a78; --mgw-deep: #160f32;
+    --work-pick: #ffd24a; --work-line: #120f1c; --work-ink: #f4ecff;
+    display: block; width: min(100% - 28px, 880px); max-height: calc(100% - 28px); padding: 0 12px 12px; box-sizing: border-box; overflow-y: auto;
+    font: 600 16px/1.45 var(--read);
+    background: linear-gradient(rgba(18, 15, 28, .45), rgba(18, 15, 28, 0) 45%), url(../assets/magicroom/work/wall.png) 0 0 / 48px 36px #6c6288;
+    image-rendering: pixelated; box-shadow: 0 0 0 2px #120f1c, 0 0 0 5px var(--mgw-trim), 0 0 0 7px #120f1c, 0 10px 0 7px rgba(0, 0, 0, .4); }
+.magic-work[data-at="cauldron"] { --mgw-trim: #8fe05a; --mgw-hi: #3a7a46; --mgw-head: #1f4a2a; --mgw-deep: #0c2116; }
+.magic-work[data-at="font"] { --mgw-trim: #9ae8ff; --mgw-hi: #2f7aa0; --mgw-head: #164a6a; --mgw-deep: #0a1e33; }
+.magic-work .btn { font-family: var(--pixel); font-weight: 700; }
+/* (the pictures of the moments, fetched before they are first shown) */
+.magic-work::after { content: url(../assets/magicroom/work/altar-hot-1.png) url(../assets/magicroom/work/altar-hot-2.png) url(../assets/magicroom/work/altar-hot-3.png)
+    url(../assets/magicroom/work/cauldron-hot-1.png) url(../assets/magicroom/work/cauldron-hot-2.png) url(../assets/magicroom/work/cauldron-hot-3.png)
+    url(../assets/magicroom/work/font-hot-1.png) url(../assets/magicroom/work/font-hot-2.png) url(../assets/magicroom/work/font-hot-3.png);
+    position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.magic-work .panel-x { position: relative; top: 6px; margin: 0 -4px 0 8px; background: #24163f; color: #ffe7a0; box-shadow: 0 0 0 2px #120f1c; }
+.mgw-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 0 -12px 10px; padding: 4px 12px;
+    background: linear-gradient(#563a8f, #3b2566 70%, #24163f); box-shadow: inset 0 2px 0 #7a5cb8, inset 0 -3px 0 var(--mgw-trim), inset 0 -5px 0 #120f1c; }
+.mgw-title { font: 700 18px var(--pixel); letter-spacing: .08em; color: #ffe7a0; text-shadow: 2px 2px 0 #120f1c; text-transform: uppercase; }
+.mgw-bar .mg-held { padding: 4px 10px; font-size: 16px; color: #fff6d8; background: rgba(18, 15, 28, .55); box-shadow: 0 0 0 2px #120f1c, inset 0 0 0 2px var(--mgw-trim); }
+.magic-work .work-row { margin-bottom: 12px;
+    background: linear-gradient(transparent calc(100% - 18px), #ae988a calc(100% - 18px) calc(100% - 16px), #9a8478 calc(100% - 16px) calc(100% - 5px), #5e4a46 calc(100% - 5px)),
+        repeating-linear-gradient(90deg, transparent 0 38px, #5e4a46 38px 40px) 0 100% / 100% 14px no-repeat; }
+.magic-work .work-row--none { padding-bottom: 22px; }
+.magic-work .work-arrow { border-left-color: var(--mgw-trim); }
+.magic-work .card.card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.magic-work .work-in, .magic-work .work-out { grid-template-columns: repeat(var(--n, 1), max-content); justify-content: center; }
+.magic-work .work-need { position: relative; }
+/* the table up close: its frames swapped (steps: hard cuts, no blur); its moment played once through */
+.mgw-pic { width: clamp(170px, 22vw, 240px); }
+.mgw-pic--altar { background-image: url(../assets/magicroom/work/altar-1.png); animation: mgw-altar .88s steps(1) infinite; }
+@keyframes mgw-altar { 0% { background-image: url(../assets/magicroom/work/altar-1.png); } 25% { background-image: url(../assets/magicroom/work/altar-2.png); }
+    50% { background-image: url(../assets/magicroom/work/altar-3.png); } 75% { background-image: url(../assets/magicroom/work/altar-4.png); } }
+.mgw-pic--altar.is-hot { animation: mgw-altar-hot .9s steps(1) both; }
+@keyframes mgw-altar-hot { 0% { background-image: url(../assets/magicroom/work/altar-hot-1.png); } 33% { background-image: url(../assets/magicroom/work/altar-hot-2.png); }
+    66%, 100% { background-image: url(../assets/magicroom/work/altar-hot-3.png); } }
+.mgw-pic--cauldron { background-image: url(../assets/magicroom/work/cauldron-1.png); animation: mgw-cauldron .72s steps(1) infinite; }
+@keyframes mgw-cauldron { 0% { background-image: url(../assets/magicroom/work/cauldron-1.png); } 25% { background-image: url(../assets/magicroom/work/cauldron-2.png); }
+    50% { background-image: url(../assets/magicroom/work/cauldron-3.png); } 75% { background-image: url(../assets/magicroom/work/cauldron-4.png); } }
+.mgw-pic--cauldron.is-hot { animation: mgw-cauldron-hot .9s steps(1) both; }
+@keyframes mgw-cauldron-hot { 0% { background-image: url(../assets/magicroom/work/cauldron-hot-1.png); } 33% { background-image: url(../assets/magicroom/work/cauldron-hot-2.png); }
+    66%, 100% { background-image: url(../assets/magicroom/work/cauldron-hot-3.png); } }
+.mgw-pic--font { background-image: url(../assets/magicroom/work/font-1.png); animation: mgw-font .96s steps(1) infinite; }
+@keyframes mgw-font { 0% { background-image: url(../assets/magicroom/work/font-1.png); } 25% { background-image: url(../assets/magicroom/work/font-2.png); }
+    50% { background-image: url(../assets/magicroom/work/font-3.png); } 75% { background-image: url(../assets/magicroom/work/font-4.png); } }
+.mgw-pic--font.is-hot { animation: mgw-font-hot .9s steps(1) both; }
+@keyframes mgw-font-hot { 0% { background-image: url(../assets/magicroom/work/font-hot-1.png); } 33% { background-image: url(../assets/magicroom/work/font-hot-2.png); }
+    66%, 100% { background-image: url(../assets/magicroom/work/font-hot-3.png); } }
+/* a card wanted and none held (a star's copy, a material), or nothing chosen yet: a card's place, empty, saying which */
+.mgw-want { display: grid; place-items: center; width: 112px; aspect-ratio: 5 / 7; padding: 8px; box-sizing: border-box; text-align: center;
+    font: 700 13px/1.3 var(--read); color: #ff9a9a; background: rgba(18, 15, 28, .55); box-shadow: inset 0 0 0 2px #4e4668, 0 0 0 2px #120f1c; }
+.magic-work[data-at="cauldron"] .mgw-want { color: #e4dcf4; }
+/* the cauldron's: the creatures chosen, a few as a pile and how many; the Stardust they make */
+.mgw-pile { display: grid; justify-items: start; padding: 0 12px 0 0; }
+.mgw-pile > .card { grid-area: 1 / 1; }
+.mgw-pile > .card:nth-child(2) { transform: translate(6px, -6px); }
+.mgw-pile > .card:nth-child(3) { transform: translate(12px, -12px); }
+.mgw-pile > .work-count { position: absolute; right: -8px; bottom: -6px; min-width: 0; padding: 0 4px; background: #24163f; box-shadow: 0 0 0 2px #120f1c; }
+.mgw-dust { display: grid; place-items: center; align-content: center; gap: 8px; width: 112px; aspect-ratio: 5 / 7; box-sizing: border-box;
+    background: rgba(18, 15, 28, .55); box-shadow: inset 0 0 0 2px #4e4668, 0 0 0 2px #120f1c; }
+.mgw-dust .dust-ico { width: 48px; height: 48px; }
+.mgw-dust b { font: 700 20px var(--pixel); color: #fff6d8; text-shadow: 2px 2px 0 #120f1c; }
+.mgw-dust.is-win { animation: work-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+/* the Forge Charm at the font: a card among what goes in, grey until tapped, then lifted in gold (as at the anvil) */
+.magic-work .mgw-charm { all: unset; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; opacity: .55; }
+.magic-work .mgw-charm.is-on { opacity: 1; filter: drop-shadow(2px 0 0 #ffd24a) drop-shadow(-2px 0 0 #ffd24a) drop-shadow(0 2px 0 #ffd24a) drop-shadow(0 -2px 0 #ffd24a); }
+.magic-work .mgw-charm:disabled { cursor: default; opacity: .35; }
+.magic-work .mgw-charm:focus-visible { outline: 2px solid #ffd24a; }
+.magic-work .mgw-charm i { margin-top: 4px; font: 700 12px var(--pixel); font-style: normal; color: #f4ecff; text-shadow: 1px 1px 0 #120f1c; }
+.magic-work .mgw-charm.is-on i { color: #ffd24a; }
+.magic-work .mgw-charm .card { pointer-events: none; }
+/* out: the burst over the card; a miss shaken and dimmed */
+.mgw-card { position: relative; }
+.mgw-card.is-win .card { animation: mgw-glow 1.2s ease-out; }
+.mgw-card.is-fail .card { animation: mgw-shake .4s; }
+@keyframes mgw-glow { from { filter: brightness(2); } to { filter: none; } }
+@keyframes mgw-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.mgw-burst { position: absolute; left: 0; right: 0; top: 38%; text-align: center; font: 700 20px var(--pixel); color: #ffe07a; text-shadow: 2px 2px 0 #120f1c; }
+.mgw-card.is-fail .mgw-burst { font-size: 15px; color: #ff9a9a; }
+.mgw-burst.is-two { font-size: 16px; color: #9dffb0; }
+.magic-work .work-out.is-missed .card { opacity: .6; }
+/* the plate: deep purple, gold stars; the price, the cap it gives or the chance, the button */
+.magic-work .work-go { padding: 0 4px; border: 12px solid transparent; border-image: url(../assets/magicroom/work/plate.png) 6 fill / 12px; background: none; box-shadow: none; }
+.mgw-pay { display: inline-flex; align-items: center; gap: 5px; font: 700 18px var(--pixel); color: #fff6d8; text-shadow: 2px 2px 0 #120f1c; }
+.mgw-pay.is-short { color: #ff9a9a; }
+.mgw-pay img { width: 18px; height: 18px; }
+.mgw-step { display: inline-flex; align-items: center; gap: 6px; font: 700 15px var(--pixel); color: #b4ff8a; text-shadow: 2px 2px 0 #120f1c; }
+.mgw-chance, .mgw-count { margin: 0; font: 700 16px var(--read); color: #b4ff8a; text-shadow: 2px 2px 0 #120f1c; }
+.mgw-count { color: #f4ecff; }
+.magic-work .work-go .btn--go { background: linear-gradient(var(--mgw-hi), var(--mgw-head)); color: #fff6d8; text-shadow: 1px 1px 0 var(--mgw-deep);
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .2), 0 0 0 2px #120f1c, 0 0 0 4px var(--mgw-trim); }
+.magic-work .work-go .btn--go:not(:disabled):hover { filter: brightness(1.15); }
+.magic-work .work-go .btn--go:disabled { background: #3a3450; color: #8a84a0; text-shadow: none; box-shadow: inset 0 -3px 0 #24203a, 0 0 0 2px #120f1c; }
+/* the cauldron's quick picks: every spare one of a rarity, or none */
+.mgw-quick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.mgw-quick .chip { background: #24163f; color: #f4ecff; box-shadow: 0 0 0 2px #120f1c, inset 0 0 0 2px #563a8f, inset 0 -4px 0 var(--c, transparent); }
+.mgw-quick .chip:not(:disabled):hover { box-shadow: 0 0 0 2px #120f1c, inset 0 0 0 2px var(--mgw-trim), inset 0 -4px 0 var(--c, transparent); }
+.mgw-none { color: #f4ecff; text-align: center; text-shadow: 2px 2px 0 #120f1c; }
+.mgw-none p { margin: 0; }
+.mgw-more { font-size: 14px; color: #d8d0ea; }
+/* the rack: one row of the cards, sliding sideways; on the cauldron's, what each would make */
+.magic-work .work-picks { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; margin-top: 12px; padding: 14px 8px 8px;
+    background: linear-gradient(#a98ae0, #563a8f 3px, #24163f) 0 0 / 100% 6px no-repeat, rgba(18, 15, 28, .55); scrollbar-color: #a98ae0 #24163f; }
+.magic-work .work-pick { position: relative; flex: none; }
+.magic-work .work-pick:first-child { margin-left: auto; }
+.magic-work .work-pick:last-child { margin-right: auto; }
+.magic-work .work-pick .card.card--tile { --u: 1.5px; --f-big: 11px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+.magic-work .work-pick:disabled { cursor: default; }
+.mgw-tag { position: absolute; top: -6px; right: -2px; display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; font: 700 11px var(--pixel); color: #fff6d8;
+    background: #24163f; box-shadow: 0 0 0 2px #120f1c; pointer-events: none; }
+.mgw-tag .dust-ico { width: 11px; height: 11px; vertical-align: 0; }
+@media (max-width: 640px) {
+    .tailor.magic-work { bottom: 122px; max-height: calc(100% - 292px); min-height: 0; padding: 0 8px 8px; font-size: 14px; }   /* (under the buttons at the right) */
+    .mgw-bar { margin: 0 -8px 8px; min-height: 38px; }
+    .mgw-title { font-size: 15px; }
+    .magic-work .card.card--tile { --u: 1.5px; --f-big: 10px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; }
+    .magic-work .work-pick .card.card--tile { --u: 1px; }
+    .magic-work .work-row { row-gap: 10px; }
+    .mgw-pic { width: 140px; }
+    .mgw-want, .mgw-dust { width: 84px; font-size: 11px; }
+    .mgw-dust .dust-ico { width: 34px; height: 34px; }
+    .magic-work .work-go { gap: 8px; }
+    .mgw-burst { font-size: 14px; }
+    .mgw-burst.is-two, .mgw-card.is-fail .mgw-burst { font-size: 12px; }
 }
-.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) .placehead {
-    background: var(--mg-head) repeating-linear-gradient(90deg, transparent 0 14px, rgba(255, 255, 255, .06) 14px 16px);
-    box-shadow: inset 0 2px 0 var(--mg-hi), inset 0 -3px 0 var(--mg-trim);
-}
-.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) .placehead-title { color: #fff6d8; text-shadow: 2px 2px 0 var(--mg-deep), 0 0 10px var(--mg-glow); }
-.placepanel:is([data-place="altar"], [data-place="magic"], [data-place="cauldron"], [data-place="font"]) .place-close { background: var(--mg-deep); }
-/* the altar: a night sky, gold and white stars */
-.placepanel:is([data-place="altar"], [data-place="magic"]) {
-    background:
-        radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 58px 50px,
-        radial-gradient(circle, #ffe7a0 0 1px, transparent 1.5px) 29px 21px / 80px 66px,
-        radial-gradient(ellipse at 50% 0, rgba(180, 140, 255, .25), transparent 60%),
-        linear-gradient(#120c2a, #22184a 65%, #3a2668);
-}
-/* the cauldron: a dark green brew, its glow from below, bubbles in it */
-.placepanel[data-place="cauldron"] {
-    background:
-        radial-gradient(circle, rgba(143, 224, 90, .22) 0 3px, transparent 3.5px) 0 0 / 46px 58px,
-        radial-gradient(circle, rgba(90, 220, 138, .16) 0 2px, transparent 2.5px) 23px 30px / 64px 70px,
-        radial-gradient(ellipse at 50% 100%, rgba(90, 220, 138, .3), transparent 65%),
-        linear-gradient(#08150e, #10301c 70%, #1a4a28);
-}
-/* the font: clear water, light falling through it */
-.placepanel[data-place="font"] {
-    background:
-        repeating-linear-gradient(115deg, transparent 0 38px, rgba(154, 232, 255, .06) 38px 52px),
-        radial-gradient(circle, rgba(255, 255, 255, .5) 0 1px, transparent 1.5px) 10px 6px / 70px 60px,
-        radial-gradient(ellipse at 50% 0, rgba(154, 232, 255, .3), transparent 60%),
-        linear-gradient(#0a1e33, #123a5a 65%, #1d5a7a);
-}
-/* the head of each table: what it does, the Stardust held, over sparkles of its own */
-.mg-hero {
-    position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 14px 16px;
-    background: linear-gradient(180deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .45)), var(--mg-deep);
-    box-shadow: inset 0 0 0 2px var(--mg-trim), inset 0 0 0 4px rgba(0, 0, 0, .6), inset 0 0 24px color-mix(in srgb, var(--mg-glow) 40%, transparent);
-}
-/* (pixel corners in the trim's colour) */
-.mg-hero::before, .mg-hero::after { content: ''; position: absolute; left: 0; right: 0; height: 8px; pointer-events: none;
-    background: linear-gradient(90deg, var(--mg-trim) 0 8px, transparent 8px calc(100% - 8px), var(--mg-trim) calc(100% - 8px)); }
-.mg-hero::before { top: 0; }
-.mg-hero::after { bottom: 0; }
-.mg-hero-line { position: relative; flex: 1 1 220px; margin: 0; font: 700 16px/1.35 var(--read); color: #fff6d8; text-shadow: 1px 1px 0 #000, 0 0 8px var(--mg-glow); }
-.mg-sparks { position: absolute; inset: 0; pointer-events: none; }
-.mg-sparks i { position: absolute; width: 4px; height: 4px; background: var(--mg-trim); box-shadow: 0 0 6px var(--mg-glow); opacity: 0; }
-.mg-sparks i:nth-child(1) { left: 8%; top: 22%; animation-delay: 0s; }
-.mg-sparks i:nth-child(2) { left: 26%; top: 70%; animation-delay: .7s; }
-.mg-sparks i:nth-child(3) { left: 47%; top: 18%; animation-delay: 1.3s; }
-.mg-sparks i:nth-child(4) { left: 63%; top: 74%; animation-delay: .4s; }
-.mg-sparks i:nth-child(5) { left: 80%; top: 30%; animation-delay: 1.8s; }
-.mg-sparks i:nth-child(6) { left: 92%; top: 62%; animation-delay: 1s; }
-/* the altar's: stars that twinkle, a cross of pixels */
-.mg-hero--altar .mg-sparks i { background: #fff6c8; animation: mg-twinkle 2.2s steps(4) infinite; }
-.mg-hero--altar .mg-sparks i::before, .mg-hero--altar .mg-sparks i::after { content: ''; position: absolute; background: inherit; }
-.mg-hero--altar .mg-sparks i::before { left: -4px; top: 0; width: 12px; height: 4px; opacity: .6; }
-.mg-hero--altar .mg-sparks i::after { left: 0; top: -4px; width: 4px; height: 12px; opacity: .6; }
-@keyframes mg-twinkle { 0%, 100% { opacity: 0; transform: scale(.5); } 40% { opacity: 1; transform: scale(1); } 70% { opacity: .4; } }
-/* the cauldron's: bubbles rising and popping */
-.mg-hero--cauldron .mg-sparks i { width: 6px; height: 6px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 2px var(--mg-trim), 0 0 6px var(--mg-glow); top: auto; bottom: -8px; animation: mg-bubble 2.6s linear infinite; }
-@keyframes mg-bubble { 0% { opacity: 0; transform: translateY(0) scale(.6); } 15% { opacity: 1; } 85% { opacity: .9; transform: translateY(-58px) scale(1); } 100% { opacity: 0; transform: translateY(-64px) scale(1.6); } }
-/* the font's: drops of light that fall and shimmer */
-.mg-hero--font .mg-sparks i { width: 3px; height: 8px; background: linear-gradient(#fff, var(--mg-trim)); top: -10px; animation: mg-drop 2.4s ease-in infinite; }
-@keyframes mg-drop { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 80% { opacity: .8; } 100% { opacity: 0; transform: translateY(70px); } }
-@media (prefers-reduced-motion: reduce) { .mg-sparks i { animation: none !important; opacity: .6; } }
-/* the tables' buttons in their own magic: chips of the panel's dark in the trim's colour, the big one lit by it */
-.magic .chip { background: color-mix(in srgb, var(--mg-deep) 80%, #000); color: #e8e0f4; box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px color-mix(in srgb, var(--mg-trim) 45%, transparent); }
-.magic .chip:hover { box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim); }
-.magic .chip.is-on { background: var(--mg-head); color: #fff6d8; box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim), 0 0 10px color-mix(in srgb, var(--mg-glow) 60%, transparent); }
-.magic .mg-quick .chip { box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px color-mix(in srgb, var(--mg-trim) 45%, transparent), inset 0 -4px 0 var(--c, transparent); }
-.magic .mg-bar .btn, .mg-star .mg-go {
-    background: linear-gradient(var(--mg-hi), var(--mg-head)); color: #fff6d8; text-shadow: 1px 1px 0 var(--mg-deep), 0 0 8px var(--mg-glow);
-    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .2), 0 0 0 2px var(--line), 0 0 0 4px var(--mg-trim), 0 0 16px color-mix(in srgb, var(--mg-glow) 70%, transparent);
-}
-.magic .mg-bar .btn:not(:disabled):hover, .mg-star .mg-go:not(:disabled):hover { filter: brightness(1.15); }
-.magic .mg-bar .btn:disabled, .mg-star .mg-go:disabled {
-    background: color-mix(in srgb, var(--mg-deep) 85%, #000); color: color-mix(in srgb, var(--mg-trim) 45%, #6a6880); text-shadow: none;
-    box-shadow: 0 0 0 2px var(--line), 0 0 0 4px color-mix(in srgb, var(--mg-trim) 35%, transparent);
-}
-/* the sheets the tables open over the page (a star at the altar, a blessing's upgrade at the font): in their colours */
-.mg-sheet--altar { --mg-trim: #e8c26a; --mg-glow: #b48cff; --mg-deep: #160f32; --mg-head: #3a2a78; --mg-hi: #6a50b8;
-    background: radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 58px 50px, radial-gradient(circle, #ffe7a0 0 1px, transparent 1.5px) 29px 21px / 80px 66px,
-        radial-gradient(ellipse at 50% 0, rgba(180, 140, 255, .25), transparent 60%), linear-gradient(#120c2a, #22184a 65%, #3a2668); }
+@media (prefers-reduced-motion: reduce) { .mgw-pic, .mgw-pic.is-hot, .mgw-card .card, .mgw-dust.is-win { animation: none !important; } }
+
+/* the Forge's upgrade sheet when a blessing is upgraded at the Magic shop (js/ui/screens/forge.js openUpgrade, at 'magic') */
 .mg-sheet--font { --mg-trim: #9ae8ff; --mg-glow: #6ad0ff; --mg-deep: #0a1e33; --mg-head: #164a6a; --mg-hi: #2f7aa0;
     background: repeating-linear-gradient(115deg, transparent 0 38px, rgba(154, 232, 255, .06) 38px 52px), radial-gradient(ellipse at 50% 0, rgba(154, 232, 255, .3), transparent 60%),
         linear-gradient(#0a1e33, #123a5a 65%, #1d5a7a); }
@@ -124,5 +152,3 @@
     box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .2), 0 0 0 2px var(--line), 0 0 0 4px var(--mg-trim), 0 0 16px color-mix(in srgb, var(--mg-glow) 70%, transparent); }
 .upgrade--font .btn--go:disabled { background: color-mix(in srgb, var(--mg-deep) 85%, #000); color: color-mix(in srgb, var(--mg-trim) 45%, #6a6880); text-shadow: none;
     box-shadow: 0 0 0 2px var(--line), 0 0 0 4px color-mix(in srgb, var(--mg-trim) 35%, transparent); }
-.magic .panel--call { background: color-mix(in srgb, var(--mg-deep) 70%, #000); box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--mg-trim); }
-.magic .panel--call .head { color: #fff6d8; text-shadow: 0 0 8px var(--mg-glow); }

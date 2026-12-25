@@ -1,6 +1,6 @@
 // Spanish: the Magic shop: the star altar, the cauldron, the blessing font.
 // Part B: fill it in (the steps are in js/lang/es/index.js). Follow the glossary in js/lang/es/core.js.
-export const FILES = ['js/ui/screens/magic.js', 'js/data/magicroom.js', 'js/game/magic.js', 'js/data/tuning/magic.js'];
+export const FILES = ['js/ui/screens/magic.js', 'js/ui/magictables.js', 'js/data/magicroom.js', 'js/game/magic.js', 'js/data/tuning/magic.js'];
 export const OPS = ['magicDust', 'magicStar'];
 export const STRICT = true;
 
@@ -16,27 +16,22 @@ export default {
     'This star also takes another {name}.': 'Esta estrella también pide otra copia de {name}.',
     'That copy is in a team or out on an expedition. Take it out first.': 'Esa copia está en una formación o de expedición. Sácala primero.',
 
-    // ---- the star altar: a creature's next star
+    // ---- the star altar's panel (js/ui/magictables.js): a creature's next star
     'Star {n}!': '¡Estrella {n}!',
-    'Level {n} of {n2}': 'Nivel {n} de {n2}',
-    'Takes a spare {name} (#{n})': 'Pide una copia libre de {name} (#{n})',
-    'Takes another {name}, not locked, in no team': 'Pide otra copia de {name}, sin bloquear y fuera de formación',
+    'Another {name}': 'Otra copia de {name}',
     'Add a star': 'Añadir estrella',
-    'No creatures yet': 'Aún no hay criaturas',
 
-    // ---- the cauldron: spare creatures into Stardust
+    // ---- the cauldron's panel: spare creatures into Stardust
     'No spare creatures': 'No hay criaturas libres',
     'Creatures in a team, out on an expedition, locked or with stars are kept.': 'Se guardan las criaturas en una formación, de expedición, bloqueadas o con estrellas.',
+    'Spare creatures': 'Criaturas libres',
     'Turn into Stardust': 'Hacer Polvo estelar',
-    'give': 'dan',
-    'Turn {n} creature into Stardust? They are gone for good.': '¿Hacer Polvo estelar con {n} criatura? Desaparece para siempre.',
-    'Turn {n} creatures into Stardust? They are gone for good.': '¿Hacer Polvo estelar con {n} criaturas? Desaparecen para siempre.',
+    'Turn {n} creature into Stardust?': '¿Hacer Polvo estelar con {n} criatura?',
+    'Turn {n} creatures into Stardust?': '¿Hacer Polvo estelar con {n} criaturas?',
     'Turn them': 'Hacerlo',
     'All {rarity}': '{rarity}: todas',
     'None': 'Ninguna',
 
-    // ---- what each table says at its top
-    'Lay a star on a creature: one level more it can reach.': 'Pon una estrella a una criatura: podrá subir un nivel más.',
-    'Spare creatures go in. Stardust comes out.': 'Entran criaturas que sobran. Sale Polvo estelar.',
-    'Dip a blessing in the font to make it stronger.': 'Sumerge una bendición en la pila para hacerla más fuerte.',
+    // ---- the blessing font's panel: upgrades, as at the anvil
+    'Dip!': '¡Sumerge!',
 };

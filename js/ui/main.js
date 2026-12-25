@@ -31,6 +31,7 @@ import { createClothes, isStand, CLOTHES_ROOMS } from './clothes.js';
 import { createPetCare } from './petcare.js';
 import { createPetShop, isPetThing, PETSHOP_ROOMS } from './petshop.js';
 import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
+import { createMagic, isMagicThing, MAGIC_ROOMS } from './magictables.js';
 import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
 import { createMuseum, isMuseumThing, MUSEUM_ROOMS } from './museum.js';
 import { createPurse } from './purse.js';
@@ -423,6 +424,7 @@ function start(save, backend) {
             else if (CLOTHES_ROOMS.includes(sceneId) && clothes.visit(id)) { if (!isStand(id) || hasNote(id)) firstVisit(id); }     // (the clothes shop: tried on and paid there and then, no menu)
             else if (PETSHOP_ROOMS.includes(sceneId) && petShop.visit(id)) { if (!isPetThing(id) || hasNote(id)) firstVisit(id); }    // (the pet shop: the same)
             else if (SMITHY_ROOMS.includes(sceneId) && smithy.visit(id)) { if (!isSmithThing(id) || hasNote(id)) firstVisit(id); }    // (the blacksmith: the same)
+            else if (MAGIC_ROOMS.includes(sceneId) && magic.visit(id)) { if (!isMagicThing(id) || hasNote(id)) firstVisit(id); }      // (the Magic shop's tables: the same)
             else if (JEWELER_ROOMS.includes(sceneId) && jeweler.visit(id)) { if (!isJewelThing(id) || hasNote(id)) firstVisit(id); }  // (the jeweler: the same)
             else if (MUSEUM_ROOMS.includes(sceneId) && museum.visit(id)) { if (!isMuseumThing(id) || hasNote(id)) firstVisit(id); }  // (the museum: the same)
             else ui.go(id);
@@ -522,6 +524,7 @@ function start(save, backend) {
             clothes.setHere(CLOTHES_ROOMS.includes(id));
             petShop.setHere(PETSHOP_ROOMS.includes(id));
             smithy.setHere(SMITHY_ROOMS.includes(id));
+            magic.setHere(MAGIC_ROOMS.includes(id));
             jeweler.setHere(JEWELER_ROOMS.includes(id));
             museum.setHere(MUSEUM_ROOMS.includes(id));
             lakeFish.setHere(id === 'lake');
@@ -583,6 +586,7 @@ function start(save, backend) {
     holdUi = ui;
     const petShop = createPetShop({ ui, store, world: () => world, onChange: shopChanged });
     const smithy = createSmithy({ ui, store, world: () => world, onChange: shopChanged });
+    const magic = createMagic({ ui, store, world: () => world, onChange: shopChanged });
     const jeweler = createJeweler({ ui, store, world: () => world, onChange: shopChanged });
     const museum = createMuseum({ ui, store, world: () => world, onChange: shopChanged });
     const lakeFish = createFishing({ ui, store, world: () => world, water: 'lake', onFish: () => lobby.refresh() });
@@ -663,6 +667,7 @@ function start(save, backend) {
     clothes.setHere(CLOTHES_ROOMS.includes(sceneId));
     petShop.setHere(PETSHOP_ROOMS.includes(sceneId));
     smithy.setHere(SMITHY_ROOMS.includes(sceneId));
+    magic.setHere(MAGIC_ROOMS.includes(sceneId));
     jeweler.setHere(JEWELER_ROOMS.includes(sceneId));
     museum.setHere(MUSEUM_ROOMS.includes(sceneId));
     // the River's water running by, for the eye only
@@ -841,7 +846,7 @@ function start(save, backend) {
     function placesNow(sparkle = true) {
         const info = worldInfo(store.save, { verified: !!ui.cloud?.user()?.verified });
         if (sparkle) for (const [id, p] of Object.entries(SCENES[sceneId].places)) {
-            if (!p.soon && sceneId !== 'cave' && sceneId !== 'deep' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id) && !isJewelThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
+            if (!p.soon && sceneId !== 'cave' && sceneId !== 'deep' && isOpen(store.save, id) && !store.save.seen.includes(id) && !isStand(id) && !isPetThing(id) && !isSmithThing(id) && !isMagicThing(id) && !isJewelThing(id)) info[id] = { ...info[id], plate: { mark: 'new' } };      // (nothing sparkles in the Cave: its labels say it all)
         }
         if (info.mail && ui.polls?.fresh) info.mail = { status: 'A question for you', plate: { mark: 'alert' } };
         else if (info.mail && ui.feedback?.fresh) info.mail = { status: 'An answer for you', plate: { mark: 'alert' } };
