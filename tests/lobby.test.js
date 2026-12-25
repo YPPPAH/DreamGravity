@@ -636,3 +636,34 @@ test('a trade\'s message goes to the one player it is for, from a player here; a
     net.forge('tr', { k: cho.key, t: ben.key, i: 'cccc.1', w: 'rdy', r: null });
     assert.equal(got.ben.filter(([k]) => k === cho.key).length, 41, 'heard again after a while');
 });
+
+test('a walk says how fast it goes (the Swift Boots worn), so the others\' figure keeps up; an odd pace is not taken', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const ana = player(clock, net, 'Ana');
+    const ben = player(clock, net, 'Ben', [80, 87]);
+    ana.lobby.join();
+    ben.lobby.join();
+    clock.pass(5000);
+    const seen = () => ana.lobby.players.find((p) => p.key === ben.key);
+    assert.equal(seen().pace, 1, 'as anyone till said');
+    ben.lobby.go(160, 150, false, 1.25);
+    assert.deepEqual([ana.at(ben), seen().pace], [[160, 150], 1.25]);
+    clock.pass(1000);
+    ben.lobby.go(170, 150);
+    clock.pass(1000);
+    assert.deepEqual([ana.at(ben), seen().pace], [[170, 150], 1], 'the boots taken off: as anyone again');
+    ben.lobby.go(180, 150, true, 1.25);
+    clock.pass(1000);
+    assert.deepEqual([seen().pace, seen().run], [1.25, true]);
+    // forged (no honest walk says so): faster than any boots, slower than anyone, or not a number: as anyone
+    net.forgePresence({ aaaa1111: [{ name: 'Zed', look: 'teal', x: 50, y: 60, n: 1 }] });
+    const zed = () => ana.lobby.players.find((p) => p.key === 'aaaa1111');
+    let n = 1;
+    net.forge('go', { k: 'aaaa1111', x: 60, y: 60, n: ++n, f: 1.5 });
+    assert.equal(zed().pace, 1.5);
+    for (const f of [3, 0.5, -1, '1.25', null, Infinity]) {
+        net.forge('go', { k: 'aaaa1111', x: 60 + n, y: 60, n: ++n, f });
+        assert.equal(zed().pace, 1, String(f));
+    }
+});

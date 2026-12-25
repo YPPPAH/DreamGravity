@@ -342,7 +342,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             const animal = readPetWord(best.meta.p) ? best.meta.p : null;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, pace: 1, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run, heard.where);

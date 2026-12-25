@@ -4,12 +4,14 @@
 // The Swift Boots (js/game/boots.js): a relic among the things in T.items (kept for good, one at most, never used up),
 // found in the mine's chests. Worn, the player walks `walkPct` % faster on every map (js/ui/world.js); they take them
 // off and put them on again in the chest's Items, under Relics (kept on their device: js/ui/boots.js).
-// `mine`: in how many of a hundred rocks of a kind (T.mining.hp) one lies, besides that rock's loot (T.mining.loot),
-// only while the player does not have them: once they do, chests give their loot alone.
+// `mine`: in how many of a hundred rocks of a kind (T.mining.hp) one lies, on every floor, besides that rock's loot
+// (T.mining.loot), for the player whose hit breaks it, only while they do not have them: once they do, chests give
+// their loot alone.
 // (The owner asked for boots from the mine's chests that walk a bit faster, 2026-12-25. The name, the rarity, 25% and
-// 10 chests of a hundred are mine. The 10: about a week's finds for a player who mines most days. A day's mine hides
-// 14-20 caves, 45% of them with a chest: 7.8 chests on average (2-14), half of them past halfway in. A player digging
-// the day's mine alone at the swings' pace (0.55 s) finds 1 to 2.6 of them in half an hour and 2 to 4.7 in an hour, by
-// how much they go looking (simulated over 40 days with the Wooden Pickaxe); friends digging the same mine share them.
-// About 2 a day, 5 days a week: 10 chests a week, so 1 in 10.)
+// 10 chests of a hundred are mine. The 10: about a week's finds for a player who mines most days. A day's first floor
+// hides 14-20 caves, 45% of them with a chest: 7.9 chests on average (2-14), half of them past halfway in; the second
+// floor about 13. A player digging the first floor alone (simulated over 30 days, with the hardness) finds 1 to 2 in
+// half an hour with the Wooden Pickaxe, 1.2 to 3.3 with the Copper one, 1.4 to 4.8 in an hour, by how much they go
+// looking; the second floor, 0.5 to 2 in half an hour with the Iron one. About 2 a day, 5 days a week: 10 chests a
+// week, so 1 in 10 (half the players have them within 7 chests, nine in ten within 22).)
 export const boots = { name: 'Swift Boots', rarity: 'epic', relic: true, walkPct: 25, mine: { chest: 10 } };

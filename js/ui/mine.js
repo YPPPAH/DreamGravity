@@ -75,6 +75,7 @@ export function createMine({ ui, store, world, lobby }) {
     let sendTimer = 0, lookTimer = 0, sending = null, lastSent = 0;
     const shown = new Set();               // cells whose finds were told already (at the break, before the server answers)
     const foretold = new Set();            // cells broken here and told at the break, not yet said so by the server
+    const ahead = new Map();               // relics told at a break, not yet in the save (id -> cell): not told twice
     let closing = false;                   // (the page is about to load again: what is waiting is sent, nothing asked after)
     const NONE = new Set();
     let night = null, veins = NONE;        // the night now (null by day) and its crystal veins in this mine
@@ -515,7 +516,8 @@ export function createMine({ ui, store, world, lobby }) {
         shown.add(cell);
         foretold.add(cell);
         const r = rollFinds(save.seed, day, cell, lay.kinds[cell], floor);
-        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], floor, save.items);       // (a chest's Swift Boots, while not had: js/game/boots.js)
+        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], floor, { ...save.items, ...Object.fromEntries([...ahead.keys()].map((id) => [id, 1])) });   // (a chest's Swift Boots, while not had: js/game/boots.js)
+        if (item) ahead.set(item, cell);
         const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs, ...(item ? { item } : {}) };
         popOut(cell, f);
         tell([f]);
@@ -528,6 +530,7 @@ export function createMine({ ui, store, world, lobby }) {
         let xp = 0, n = 0;
         for (const i of cells) {
             foretold.delete(i);
+            for (const [id, c] of ahead) if (c === i) ahead.delete(id);       // (given: in the save now; or not given)
             if (got.has(i)) continue;
             shown.delete(i);
             xp += xpOf(lay.kinds[i], floor);
@@ -633,7 +636,7 @@ export function createMine({ ui, store, world, lobby }) {
         day = d;
         lay = mineLayout(d, floor);
         nightNow();
-        told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); foretold.clear(); things.clear(); pend.clear(); syncThings(); standUp();
+        told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); foretold.clear(); ahead.clear(); things.clear(); pend.clear(); syncThings(); standUp();
         stopDig();
         draw();
     }
