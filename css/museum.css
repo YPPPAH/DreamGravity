@@ -1,6 +1,8 @@
 /* The museum's panels (js/ui/museum.js): a wing's finds, the curator, the dragon, the Hall of Firsts, the visitor, the coin box. */
 .thing.prop[hidden] { display: none; }              /* (a find not given yet: world.setWhen) */
 .tailor.mu { display: block; width: min(100% - 28px, 640px); max-height: calc(100% - 40px); overflow-y: auto; padding: 12px 14px; font: 600 15px/1.45 var(--read); }
+/* (on a phone, over the chat's button: css/clothes.css; its top under the bell and Write-to-us buttons, its X and heading clear of them and of the top bar) */
+@media (max-width: 640px) { .tailor.mu { max-height: calc(100% - 196px); padding: 8px 10px; } }
 .mu .btn, .mu-head b { font-family: var(--pixel); font-weight: 700; }
 .mu-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
 .mu-head b { color: #ffe07a; font-size: 16px; }

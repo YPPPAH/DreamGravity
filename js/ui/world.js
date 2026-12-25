@@ -30,6 +30,7 @@ const IDLE_MS = 560;                    // how long one standing frame shows
 const DUEL_MS = 3200;                   // how long one pair spars in the training ring
 const NEAR = 13;                        // this close to a place's spot counts as standing at it
 const PLATE_PX = 36;                    // screen pixels kept free above the top places for their name plates
+const CORNER = [58, 106];                // screen pixels at the top right of the view: the bell and Write-to-us buttons (css/river.css .inbox, css/feedback.css .msg)
 const SLACK = 2;                        // a tap this many art pixels beside a place's picture still counts
 const KEY_TELL_MS = 700;                // walking with the keys, the others are told where the hero is this often
 const MOMENT_MS = 3200;                 // how long a picture stays over a player's head
@@ -724,28 +725,47 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
     /**
      * Each note moved in from the sides of the view (of the world, where the world is narrower), its arrow still on
-     * its place; and two notes that would then cover each other: the higher one's goes up over the lower one's.
+     * its place (over the place's plate, where one shows); and two notes that would then cover each other: the higher
+     * one's goes up over the lower one's. None for a place wholly out of the view's sides (it would stand on whatever
+     * is at the edge: a monster, a plate), but the green one of what to do next; and none under the bell and Write-to-us buttons at the top right (moved left
+     * of them). The second hunt, 2026-12-25.
      */
     function fitNotes() {
         const ARROW = 9;                 // (css/notes.css: the gap the arrow fills, in screen pixels)
         const lo = Math.max(across[0], 0) + 2 / k, hi = Math.min(across[0] + across[1], W) - 2 / k;
+        // the bell and Write-to-us buttons (css/river.css .inbox, css/feedback.css .msg: 40 px wide, 14 px in, down to 102 px)
+        const col = { x0: seen[0] + seen[2] - CORNER[0] / k, y1: seen[1] + CORNER[1] / k };
+        const GAP = 2 / k;               // (between two notes, one over the other)
         const boxes = [];
         for (const [id, n] of notes) {
             const p = places[id];
             if (!p || !n.w) continue;
+            // (but a new player's green note, the next thing to do, stays: it shows the way)
+            const out = n.tone !== 'now' && (p.at[0] + p.size[0] < across[0] || p.at[0] > across[0] + across[1]);
+            if (out !== !!n.out) { n.out = out; n.el.hidden = out; }
+            if (out) continue;
             const mid = p.at[0] + p.size[0] / 2, half = n.w / k / 2, ht = n.h / k;
             const shift = Math.max(0, lo - (mid - half)) - Math.max(0, mid + half - hi);
-            const top = n.below ? p.base + ARROW / k : p.at[1] - ARROW / k - ht;
+            const over = p.plateH ? Math.min(p.at[1], p.over[1] - (p.plateH + 2) / k) : p.at[1];
+            const top = n.below ? p.base + ARROW / k : over - ARROW / k - ht;
             boxes.push({ n, p, shift, x0: mid - half + shift, x1: mid + half + shift, y0: top, y1: top + ht });
         }
         boxes.sort((a, b) => b.y1 - a.y1);
+        const clear = (b) => {
+            if (b.y0 >= col.y1 || b.y1 <= seen[1] || b.x1 <= col.x0) return;       // (one above the view: not seen anyway)
+            const left = b.x1 - col.x0;
+            b.x0 -= left; b.x1 -= left; b.shift -= left;
+        };
         const put = [];
         for (const b of boxes) {
+            clear(b);
             for (let i = 0; !b.n.below && i < 8; i++) {
-                const o = put.find((o) => o.x0 < b.x1 + 1 && b.x0 < o.x1 + 1 && o.y0 < b.y1 + 1 && b.y0 < o.y1 + 1);
+                // (the same gap looked for as is left: a note just moved over another is not found on it again)
+                const o = put.find((o) => o.x0 < b.x1 + 1 && b.x0 < o.x1 + 1 && o.y0 - GAP < b.y1 - 0.001 && b.y0 < o.y1 + GAP);
                 if (!o) break;
-                const up = b.y1 - (o.y0 - 2 / k);
+                const up = b.y1 - (o.y0 - GAP);
                 b.y0 -= up; b.y1 -= up;
+                clear(b);
             }
             put.push(b);
             const { n } = b, shift = Math.round(b.shift * k), y = n.below ? b.p.base : Math.round((b.y1 + ARROW / k) * 100) / 100;
@@ -845,6 +865,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function placeNotes() {
         for (const [id, n] of notes) {
             const p = places[id];
+            n.el.hidden = n.out = false;           // (measured shown: fitNotes hides it again if its place is out of view)
             n.el.classList.remove('is-below');
             n.el.style.setProperty('--y', Math.round(p.at[1]));
             if (n.el.getBoundingClientRect().top < world.getBoundingClientRect().top + 2) {
@@ -853,6 +874,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             }
             n.w = n.el.offsetWidth;
             n.h = n.el.offsetHeight;
+            if (p.plateH !== undefined && !p.label.classList.contains('is-bare') && !p.label.classList.contains('place-label--inside')) p.plateH = p.label.offsetHeight;
             n.below = n.el.classList.contains('is-below');
             n.shift = n.y = null;
         }
@@ -1793,6 +1815,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
          * opening instead of over it.
          */
         update(info) {
+            let plates = false;
             for (const p of Object.values(places)) {
                 const now = info[p.id] || {};
                 if (now.name && now.name !== p.name) {          // (a stand whose thing changes with the date: js/ui/clothes.js)
@@ -1826,7 +1849,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 const m = MARKS[plate?.mark];
                 p.label.dataset.mark = m ? plate.mark : '';
                 p.mark.replaceChildren(...(m ? [h('span', { class: 'strip', style: { '--w': m.size[0], '--h': m.size[1] } }, picture(`assets/icon/mark-${plate.mark}.png`, m.frames, m.ms))] : []));
+                p.plateH = plate && !inside ? p.label.offsetHeight : 0;
+                if (notes.has(p.id)) plates = true;
             }
+            if (plates) fitNotes();          // (a note over a place whose plate came, went or grew: over the plate)
         },
         setRing,
         setNotes,
@@ -1913,6 +1939,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         fence(f) {
             fenced = f ? { at: [...f.at], r: [...f.r] } : null;
             ringEl.hidden = !fenced || !!f.hidden;
+            box.classList.toggle('is-fight', !!fenced);          // (the pinned notes away meanwhile: css/notes.css)
             if (fenced) {
                 drawRing(fenced);
                 // somebody standing outside (should not happen: fights start inside) is brought in
