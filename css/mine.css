@@ -100,6 +100,9 @@
 .mtn-order-pay .ico { height: 16px; width: auto; vertical-align: -3px; }
 .mtn-order-head b { font-family: var(--pixel); font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: #4a2a16; }
 .mtn-order .cook-need { opacity: .6; }
+/* an order of one card: that card as big as two's are, not grown to fill the order, so it is as tall as the others (the
+   owner, 2026-12-25; css/river.css .cook-need sizes them by how many there are, --n) */
+.mtn-order .cook-need .card.card--tile { --u: clamp(2px, calc((100cqw - (max(var(--n, 2), 2) - 1) * 4px - 4px) / (max(var(--n, 2), 2) * 56)), var(--cap, 3px)); }
 .mtn-order .cook-need.is-ok { opacity: 1; }
 .mtn-order-pay { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; font-weight: 700; color: #4a2a16; }
 .mtn-order-pack { display: inline-flex; gap: 6px; align-items: center; }

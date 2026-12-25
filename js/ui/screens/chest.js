@@ -12,6 +12,10 @@ import { itemLines } from './event.js';
 import { mineView, openCard, chips } from './cards.js';
 import { squadScreen } from './squad.js';
 import { openPacks, packImg, packName } from './packs.js';
+import { pickCard } from './mountains.js';
+import { pickOf } from '../../game/pickaxes.js';
+import { isOpen } from '../../game/player.js';
+import { featureOn } from '../../data/features.js';
 
 const TABS = { cards: 'chest', squad: 'chest/squad', items: 'chest/items' };
 const isMaterial = (card) => ['material', 'fish', 'treasure'].includes(CARDS[card.id].kind);      // (fish and treasures lie here too)
@@ -80,7 +84,7 @@ function openItem(ui, id) {
 
 /**
  * The things to use (T.items) and the bait: each with how many, what it does, and a button to use one.
- * @returns {{ kind: 'relic'|'use'|'bait', name: string, rarity: string, n: number, el: Element }[]}
+ * @returns {{ kind: 'tool'|'relic'|'use'|'bait', name: string, rarity: string, n: number, el: Element }[]}
  */
 function usables(ui) {
     const s = ui.store.save;
@@ -92,7 +96,12 @@ function usables(ui) {
     // (a relic's switch and a bait's choice: a tag on the card's corner, nothing under it)
     const tagged = (data, card, tag) => h('div', { class: 'usable usable--tagged', data }, card, tag);
     const tag = (text, on, onClick, label) => h('button', { type: 'button', class: `usable-tag ${on ? 'is-on' : ''}`.trim(), onClick, 'aria-pressed': String(on), 'aria-label': label, title: label }, text);
+    // the pickaxe in use (js/game/pickaxes.js): a slot of its own, first, tagged as the bait on the hook is (the owner,
+    // 2026-12-25); once the Mountains are open to the player
+    const pick = featureOn('mountains') && isOpen(s, 'mountains') ? pickOf(s).id : null;
     return [
+        ...(pick ? [{ kind: 'tool', name: T.pickaxes.tiers[pick].name, rarity: T.pickaxes.tiers[pick].rarity, n: 1,
+            el: tagged({ pick }, pickCard(pick), h('span', { class: 'usable-tag is-on', title: `${T.pickaxes.tiers[pick].name}: in use` }, 'In use')) }] : []),
         ...ids.map((id) => ({ kind: T.items[id].relic ? 'relic' : 'use', name: T.items[id].name, rarity: T.items[id].rarity || 'basic', n: s.items[id], el: (() => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
@@ -141,7 +150,7 @@ function usables(ui) {
 
 // what the Items tab shows (kept between openings): a kind, and an order
 const itemsShown = { kind: 'all', sort: 'rarity' };
-const ITEM_KINDS = [['pack', 'Packs'], ['treasure', 'Treasures'], ['relic', 'Relics'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait'], ['map', 'Maps'], ['otter', 'Otters']];
+const ITEM_KINDS = [['tool', 'Tools'], ['pack', 'Packs'], ['treasure', 'Treasures'], ['relic', 'Relics'], ['material', 'Materials'], ['fish', 'Fish'], ['use', 'Boosts'], ['bait', 'Bait'], ['map', 'Maps'], ['otter', 'Otters']];
 const ITEM_SORTS = [['rarity', 'Rarity'], ['most', 'Most'], ['name', 'Name']];
 const PACK_ORDER = Object.keys(T.packs);
 // packs, plainest to rarest (for the Rarity order: the rarest first)
@@ -182,7 +191,8 @@ function itemsView(ui) {
         most: (a, b) => b.n - a.n || a.name.localeCompare(b.name),
         name: (a, b) => a.name.localeCompare(b.name),
     }[itemsShown.sort];
-    const shown = all.filter((x) => itemsShown.kind === 'all' || x.kind === itemsShown.kind).sort(order);
+    const pinned = (a, b) => (b.kind === 'tool') - (a.kind === 'tool');          // (the pickaxe in use first, whatever the order)
+    const shown = all.filter((x) => itemsShown.kind === 'all' || x.kind === itemsShown.kind).sort((a, b) => pinned(a, b) || order(a, b));
     const set = (key) => (v) => { itemsShown[key] = v; ui.refresh(); };
     const count = (k) => all.filter((x) => k === 'all' || x.kind === k).reduce((a, x) => a + x.n, 0);
     const label = (k, name) => [name, h('span', { class: 'chip-n' }, num(count(k)))];
