@@ -12,13 +12,16 @@ export const jeweler = {
     polishMost: 99,                             // at one go
     // a piece of jewellery: coins and cards. Dear, as worn it is a bonus for good (the user's word: "make it expensive";
     // the numbers mine: 30,000 coins for a +3% piece, 80,000 for a +5% one)
+    // `shut`: what a jewel takes in place of its Gold Ingot while the Mountains are shut (js/data/features.js
+    // mountains, or the owner's live switch): the ingot is smelted only there, so till they open a jewel takes the Gold
+    // Nuggets it took before (js/game/jeweler.js jewelPrice). Once they open, the ingot (the owner's ask, 2026-12-24).
     jewels: {
-        quartz_bracelet: { coins: 30000, needs: { cut_quartz: 2, gold_ingot: 1 } },
-        amber_amulet: { coins: 30000, needs: { cut_amber: 2, gold_ingot: 1 } },
-        ruby_ring: { coins: 80000, needs: { cut_ruby: 1, gold_ingot: 1 } },
-        sapphire_pendant: { coins: 80000, needs: { cut_sapphire: 1, gold_ingot: 1 } },
-        emerald_brooch: { coins: 80000, needs: { cut_emerald: 1, gold_ingot: 1 } },
-        amethyst_studs: { coins: 80000, needs: { cut_amethyst: 1, gold_ingot: 1 } },
+        quartz_bracelet: { coins: 30000, needs: { cut_quartz: 2, gold_ingot: 1 }, shut: { gold_nugget: 3 } },
+        amber_amulet: { coins: 30000, needs: { cut_amber: 2, gold_ingot: 1 }, shut: { gold_nugget: 3 } },
+        ruby_ring: { coins: 80000, needs: { cut_ruby: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
+        sapphire_pendant: { coins: 80000, needs: { cut_sapphire: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
+        emerald_brooch: { coins: 80000, needs: { cut_emerald: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
+        amethyst_studs: { coins: 80000, needs: { cut_amethyst: 1, gold_ingot: 1 }, shut: { gold_nugget: 5 } },
     },
     // the piece worn (one at a time, while it is held): the % more it gives, like a treasure's (T.fishing.treasureBonus keys,
     // js/game/event.js treasurePct). The cheap two less. (Mine: the user chose "wear one, small bonus".) The Jewelled Crown is

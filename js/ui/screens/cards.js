@@ -1,6 +1,7 @@
 // Cards: the list of what you own (in the chest), the two indexes in the Library (every creature, with
 // its golden and rainbow variations; every equipment, blessing and material), a card's details, and feeding.
 import { T, RARITY } from '../../data/tuning.js';
+import { featureOn } from '../../data/features.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf, knowsCard } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
@@ -297,7 +298,8 @@ function rulesOf(def, card) {
     if (def.id === T.upgrade.charm) return [h('p', { class: 'plain' }, `Used up on an upgrade at the Forge: +${T.upgrade.charmPct}% chance.`)];
     if (def.id === 'geode') {
         const g = T.forage.geode;
-        return [h('p', { class: 'plain' }, `Shaken out of a stone, or dug up in the mine. The geode cutter in the Mountains opens it for ${num(T.mining.geodeCut.coins)} coins:`),
+        // (while the Mountains are shut: opened from here, for nothing, as before them: js/game/ops.js openGeode)
+        return [h('p', { class: 'plain' }, featureOn('mountains') ? `Shaken out of a stone, or dug up in the mine. The geode cutter in the Mountains opens it for ${num(T.mining.geodeCut.coins)} coins:` : 'Shaken out of a stone. Open it:'),
             h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
     }
     if (def.id === 'small_geode' && T.mining.geodeCut.small_geode) {
@@ -389,7 +391,8 @@ export function openCard(ui, uid) {
                     ...rulesText(def, card),
                     artVote(ui, def, draw),
                     h('div', { class: 'row' },
-                        button('Close', () => close(), { cls: 'btn--go' }))));
+                        opensHere(def) && stack ? button('Open', () => openGeode(ui, close), { cls: 'btn--go' }) : null,
+                        button('Close', () => close(), opensHere(def) && stack ? {} : { cls: 'btn--go' }))));
             return;
         }
         const lv = levelInfo(card.xp);
@@ -506,6 +509,20 @@ function artVote(ui, def, draw) {
 const feedView = { element: 'all', kind: 'all', sort: 'low' };
 const FEED_KINDS = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
 const FEED_SORTS = ['low', 'quality', 'level', 'newest'];
+
+/** A Geode opens from its card while the Mountains are shut (their geode cutter out of reach: js/game/ops.js openGeode). */
+const opensHere = (def) => def.id === 'geode' && !featureOn('mountains');
+
+/** Opens a Geode (js/game/forage.js crackGeode): what came of it is shown in its place. */
+async function openGeode(ui, close) {
+    const r = await ui.ask({ type: 'openGeode' });
+    if (!r) return;
+    const made = r.cards?.[0] && gotCard(ui.store.save, r.cards[0]);
+    close();
+    if (!made) return;
+    ui.toast(r.gem ? `A gem: ${CARDS[made.id].name}!` : `It broke into ${CARDS[made.id].name}.`);
+    openCard(ui, r.cards[0].uid || made.id);
+}
 
 function openFeed(ui, targetUid, after) {
     const s = ui.store.save;

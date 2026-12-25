@@ -160,7 +160,8 @@ export function createSmithy({ ui, store, world, onChange }) {
     function grind(uid = picked.grind, result = null) {
         const s = save(), all = gear();
         const plain = all.find((c) => !isPerfect(c));                // (first shown: one that may be ground)
-        const card = pickOf('grind', all, uid || (plain ? uidOf(plain) : null));
+        // (the card kept from before only while it is still held: one smelted at the furnace since falls back to `plain`)
+        const card = pickOf('grind', all, uid && s.cards[uid] ? uid : (plain ? uidOf(plain) : null));
         if (!card) { room('grind', 'Grindstone', none('grind', 'You have no equipment yet.')); return; }
         uid = uidOf(card);
         const price = rerollPrice(card), st = payState(s, price);

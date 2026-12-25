@@ -90,6 +90,8 @@
 .ranks-tabs .seg-b { background: #5a3a22; color: #e8c8a0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3); }
 .ranks-tabs .seg-b:hover:not(.is-on) { color: #fff0d8; }
 .ranks-tabs .seg-b.is-on { background: #8a5a30; color: #ffe79a; box-shadow: inset 0 3px 0 #ffd24a, inset 0 -3px 0 rgba(0, 0, 0, .2); }
+/* (four tabs once the Mountains' Mining is one: on a narrow phone, smaller, so that MINING / MINERÍA fits too) */
+@media (max-width: 380px) { .ranks-tabs .seg-b { font-size: 13px; padding: 0 2px; } }
 
 /* ---- the Plaza's leaderboards window itself: a trophy board, dark walnut planks in a gold trim, the title in gold
    (as the Deep's own window, above); the casino's board spreads as wide as the others here */

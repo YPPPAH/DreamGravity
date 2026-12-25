@@ -17,6 +17,22 @@ const ALL = Object.values(CARDS).filter((c) => c.kind === 'creature').length;
 const VARY = Object.values(CARDS).filter((c) => c.kind === 'creature' && c.rarity !== 'event').length;
 
 const SIZES = { phone: { width: 390, height: 844, scale: 2 }, desktop: { width: 1280, height: 800, scale: 1 } };
+/** What two reload snapshots ([coins, card uids, progress]) differ in, in a few words (the reload check's message). */
+function snapDiff(a, b) {
+    const [ca, ua, pa] = JSON.parse(a), [cb, ub, pb] = JSON.parse(b);
+    const out = [];
+    if (ca !== cb) out.push(`coins ${ca} -> ${cb}`);
+    const sa = new Set(ua), sb = new Set(ub);
+    const lost = ua.filter((u) => !sb.has(u)), got = ub.filter((u) => !sa.has(u));
+    if (lost.length) out.push(`cards gone ${lost.slice(0, 6).join(' ')}${lost.length > 6 ? ` (+${lost.length - 6})` : ''}`);
+    if (got.length) out.push(`cards new ${got.slice(0, 6).join(' ')}${got.length > 6 ? ` (+${got.length - 6})` : ''}`);
+    for (const k of new Set([...Object.keys(pa || {}), ...Object.keys(pb || {})])) {
+        const x = JSON.stringify(pa?.[k]), y = JSON.stringify(pb?.[k]);
+        if (x !== y) out.push(`progress.${k} ${String(x).slice(0, 80)} -> ${String(y).slice(0, 80)}`);
+    }
+    return out.join('; ') || 'the same';
+}
+
 /** Opens a pack held in the chest (open in `pg`): from its Items tab, the first pack there. */
 async function openHeld(pg) {
     await pg.locator('.chest .seg-b', { hasText: /^Items/ }).first().click();
@@ -2076,11 +2092,13 @@ async function walk(name) {
     await click('Settings');
     await page.waitForSelector('.placepanel[data-place="settings"]');
     await shot('settings');
-    const snapshot = await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])');
+    const snapOf = () => dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])');
+    const snapshot = await snapOf();
     await dg('__dg.store.sync()');
     await page.reload({ waitUntil: 'load' });
     await page.waitForSelector('.worldview');
-    check(await dg('JSON.stringify([__dg.store.save.coins, Object.keys(__dg.store.save.cards).sort(), __dg.store.save.progress])') === snapshot, 'the game should survive a reload');
+    const reloaded = await snapOf();
+    check(reloaded === snapshot, `the game should survive a reload (${snapDiff(snapshot, reloaded)})`);
     check(await page.locator('.placepanel[data-place="settings"]').count() === 1, 'a reload should come back to the menu that was open');
     await shot('after-reload');
 

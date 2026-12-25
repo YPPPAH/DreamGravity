@@ -66,7 +66,7 @@ export default {
     // cards: where they come from
     'Made at the Smelter': 'Hecho en la Fundición',
     'From the deep mine': 'De la mina profunda',
-    'Opened in the Mountains': 'Se abre en las Montañas',
+    'Open in the Mountains': 'Se abre en las Montañas',            // (a card's line: short, to fit a desktop tile)
     "Made at the Mountains' smelter": 'Hecho en la fundición de las Montañas',
     "Dug up on the mine's second floor": 'Desenterrado en el segundo piso de la mina',
     'Shaken out of a stone, or dug up in the mine. The geode cutter in the Mountains opens it for {n} coins:': 'Sale al sacudir una piedra, o se desentierra en la mina. El cortador de geodas de las Montañas la abre por {n} monedas:',
@@ -251,6 +251,7 @@ export default {
     'Opened by the geode cutter in the Mountains, for': 'La abre el cortador de geodas de las Montañas, por',
     // (its Mining level part: what the levels give in all, T.mining.track)
     'Levels give': 'Los niveles dan',
+    'and': 'y',                                   // (between the two counts of the line above: a text node of its own)
     '{n} packs': '{n} sobres',
     '· the Mining level stand shows them': '· todos, en el puesto del nivel de minería',
     'Dirt': 'Tierra suelta',

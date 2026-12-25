@@ -1,5 +1,6 @@
 // What a card is used in and where it comes from (js/game/uses.js): known recipes and sources found, and the chances it
 // tells played out with the game's own dice.
+import { jewelPrice } from '../js/game/jeweler.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { usesOf, dropsOf, packFrom, drawnPct, rarityName, mealName } from '../js/game/uses.js';
@@ -25,6 +26,9 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
     assert.deepEqual(gives(totem), ['elemental_totem']);
     assert.deepEqual(totem.with.map((x) => x.card || 'coins').sort(), ['coins', 'driftwood', 'feather', 'pebble']);
     for (const at of ['forge', 'anvil', 'magic']) assert.ok(usesOf('charcoal').some((r) => r.at === at && r.gives[0].elements?.includes('fire')), at);
+    // (a common material fits a card of every element too: the Elemental Totem at the Forge; but the one blessing of every
+    // element is the Yule Blessing, an event's, which takes Candy Canes only: no 'any' at the Magic shop)
+    assert.deepEqual(['forge', 'anvil', 'magic'].map((at) => use('charcoal', at).some((r) => r.gives[0].elements?.includes('any'))), [true, true, false]);
     // candy canes: the six winter recipes, and two at the grindstone for an event piece
     assert.deepEqual(use('candy_cane', 'forge').filter((r) => !r.gives[0].gear).map((r) => [gives(r)[0], r.n]).sort(), [['frost_stag', 16], ['ginger_golem', 8], ['holly_robin', 10], ['peppermint_blade', 6], ['yule_blessing', 6], ['yule_boar', 12]]);
     assert.deepEqual(use('candy_cane', 'grind').map((r) => [r.n, r.gives[0].reroll]), [[2, 'event']]);
@@ -36,8 +40,8 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
     // willow twigs: the campfire's skewers; gold nuggets: the grindstone (Superior), every piece of jewellery
     assert.ok(use('willow_twig', 'campfire').some((r) => gives(r)[0] === 'fish_skewer'));
     assert.deepEqual(use('gold_nugget', 'grind').map((r) => r.gives[0].reroll), ['superior']);
-    // (the jewellery's gold: nuggets, or on the Mountains' branch gold ingots)
-    const gold = Object.keys(T.jeweler.jewels.ruby_ring.needs).find((x) => x.startsWith('gold'));
+    // (the jewellery's gold: nuggets while the Mountains are shut, gold ingots once they open: js/game/jeweler.js jewelPrice)
+    const gold = Object.keys(jewelPrice('ruby_ring').needs).find((x) => x.startsWith('gold'));
     assert.deepEqual(use(gold, 'jeweler').map((r) => gives(r)[0]).sort(), Object.keys(T.jeweler.jewels).sort());
     assert.deepEqual(use('quartz', 'jeweler').map((r) => gives(r)[0]), ['cut_quartz']);
     assert.ok(use('honeycomb', 'petfood').some((r) => gives(r)[0] === 'honey_treat'));

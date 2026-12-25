@@ -14,7 +14,7 @@ import { unitOf, isStack, gotCard, heldOf } from '../js/game/cards.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
 import { memoryDb, heldCards } from '../server/memory-db.js';
-import { setFeature } from '../js/data/features.js';
+import { setFeature, featureOn } from '../js/data/features.js';
 
 const NOW = Date.UTC(2027, 2, 10, 12);
 const ctx = (now = NOW) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
@@ -113,6 +113,20 @@ test('the shake move: first come gets what falls out, onto its count (a material
     }
     assert.equal(s.counters.shake, shakeSlots('forest', 'rock'));
     assert.ok(got > 5, String(got));
+});
+
+test('while the Mountains are shut, a Geode opens from its card for nothing, as before them, by the same draw', () => {
+    const was = featureOn('mountains');
+    setFeature('mountains', false);
+    try {
+        const s = newSave(4, NOW);
+        give(s, 'geode');
+        s.coins = 0;
+        const out = applyOp(s, { type: 'openGeode' }, ctx());               // (no level asked, no coins)
+        assert.deepEqual([out.save.coins, out.result.coins, out.save.stacks.geode, out.save.counters.geode], [0, 0, undefined, 1]);
+        assert.equal(out.result.cards[0].id, crackGeode(s.seed, 0).id, 'the cutter\'s odds and count of draws');
+        assert.throws(() => applyOp(out.save, { type: 'openGeode' }, ctx()), /no Geode/);
+    } finally { setFeature('mountains', was); }
 });
 
 test('a Geode opens into a gem a third of the time, else it breaks into a lesser rock material; it is used up', () => {

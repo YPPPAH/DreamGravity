@@ -30,17 +30,18 @@ export const isMagicThing = (place) => TABLES.includes(place);
 /** @param {{ ui: object, store: object, world: () => object, onChange: () => void }} opts */
 export function createMagic({ ui, store, world, onChange }) {
     let here = false;
-    let talk = 0, shown = null, busy = false;
+    let talk = 0, shown = null, shownEl = null, busy = false;
     let charm = false;                           // a Forge Charm to be used on the next dip
     const picked = { altar: null, font: null };  // the card picked at each, kept while in the room
     const chosen = new Set();                    // the cauldron's: the creatures to go in
     const save = () => store.save;
 
-    function hush() { clearInterval(talk); talk = 0; shown = null; world().setPanel(null); }
+    function hush() { clearInterval(talk); talk = 0; shown = null; shownEl = null; world().setPanel(null); }
     /** A panel that stays while the hero stands by `place`. */
     function panel(el, place) {
         world().setPanel(el, hush);
         shown = place;
+        shownEl = el;
         clearInterval(talk);
         const [x, y] = MAGICROOM.places[place].spot;
         talk = setInterval(() => { const me = world().hero; if (!here || Math.hypot(me.x - x, me.y - y) > AWAY) hush(); }, 200);
@@ -149,20 +150,14 @@ export function createMagic({ ui, store, world, onChange }) {
         await moment('altar');
         busy = false;
         onChange();
-        if (here && shown === 'altar') altar(uid, r ? true : null);
+        if (here && shown === 'altar') altar(uid, r ? true : null); else redraw();
     }
 
     // ------------------------------------------------------------ the cauldron
-    function cauldron(result = null) {
+    /** The cauldron's top row: the chosen ones in (the first few as cards, how many in all), the pot, the Stardust out. */
+    function cauldronRow(result = null) {
         const s = save();
-        const list = spare().sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
-        for (const uid of [...chosen]) if (!list.some(([u]) => u === uid)) chosen.delete(uid);
-        if (!list.length && !result) {
-            room('cauldron', none('cauldron', 'No spare creatures', 'Creatures in a team, out on an expedition, locked or with stars are kept.'));
-            return;
-        }
         const dust = [...chosen].reduce((n, uid) => n + dustOf(s.cards[uid]), 0);
-        // in: the chosen ones, the first few as cards and how many in all
         const first = [...chosen].slice(0, 3);
         const ins = first.length
             ? [h('div', { class: 'work-need is-ok mgw-pile', style: { '--k': first.length } }, first.map((uid) => cardEl(s.cards[uid])),
@@ -171,19 +166,46 @@ export function createMagic({ ui, store, world, onChange }) {
         const outs = result
             ? [h('div', { class: 'work-need is-ok mgw-dust is-win' }, dustIcon(), h('b', null, `+${num(result)}`))]
             : [h('div', { class: `work-need mgw-dust${chosen.size ? ' is-ok' : ''}` }, dustIcon(), h('b', null, `+${num(dust)}`))];
+        return row(ins, picOf('cauldron', busy), outs, result ? 'is-new' : '');
+    }
+    const cauldronPlate = () => plate(h('b', { class: 'mgw-count' }, `${num(chosen.size)}/${num(T.magic.dustMost)}`),
+        button('Turn into Stardust', () => brew(), { cls: 'btn--go btn--big', disabled: !chosen.size || busy }));
+    function cauldron(result = null) {
+        const list = spare().sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
+        for (const uid of [...chosen]) if (!list.some(([u]) => u === uid)) chosen.delete(uid);
+        if (!list.length && !result) {
+            room('cauldron', none('cauldron', 'No spare creatures', 'Creatures in a team, out on an expedition, locked or with stars are kept.'));
+            return;
+        }
         const rarities = [...new Set(list.map(([, c]) => CARDS[c.id].rarity))].sort((a, b) => RARITY[a].valuePct - RARITY[b].valuePct);
-        const pickAll = (r) => { for (const [uid, c] of list) if (CARDS[c.id].rarity === r && chosen.size < T.magic.dustMost) chosen.add(uid); cauldron(); };
+        const pickAll = (r) => { for (const [uid, c] of list) if (CARDS[c.id].rarity === r && chosen.size < T.magic.dustMost) chosen.add(uid); choiceChanged(); };
         room('cauldron',
-            row(ins, picOf('cauldron', busy), outs, result ? 'is-new' : ''),
-            plate(h('b', { class: 'mgw-count' }, `${num(chosen.size)}/${num(T.magic.dustMost)}`),
-                button('Turn into Stardust', () => brew(), { cls: 'btn--go btn--big', disabled: !chosen.size || busy })),
+            cauldronRow(result),
+            cauldronPlate(),
             list.length ? h('div', { class: 'mgw-quick' },
                 rarities.map((r) => h('button', { type: 'button', class: 'chip', style: { '--c': RARITY[r].colors.tag }, disabled: busy, onClick: () => pickAll(r) }, `All ${RARITY[r].name}`)),
-                h('button', { type: 'button', class: 'chip', disabled: busy || !chosen.size, onClick: () => { chosen.clear(); cauldron(); } }, 'None')) : null,
+                h('button', { type: 'button', class: 'chip mgw-clear', disabled: busy || !chosen.size, onClick: () => { chosen.clear(); choiceChanged(); } }, 'None')) : null,
             list.length ? picks(list.map(([, c]) => c), chosen, (uid) => {
                 if (chosen.has(uid)) chosen.delete(uid); else if (chosen.size < T.magic.dustMost) chosen.add(uid);
-                cauldron();
+                choiceChanged();
             }) : null);
+    }
+    /** The cauldron's choice changed (a creature tapped, All, None): the panel brought up to it where it is, its rack
+     *  kept as it is (where it was slid to, the panel's own scroll on a phone, and no card drawn again). */
+    function choiceChanged() {
+        const el = shown === 'cauldron' && shownEl?.isConnected ? shownEl : null;
+        const top = el?.querySelector(':scope > .work-row'), go = el?.querySelector(':scope > .work-go');
+        // (drawn whole again if a chosen one has gone meanwhile, sold at the Market, say: the rack without it)
+        if (!top || !go || [...chosen].some((uid) => !save().cards[uid])) { cauldron(); return; }
+        top.replaceWith(cauldronRow());
+        go.replaceWith(cauldronPlate());
+        const clear = el.querySelector('.mgw-clear');
+        if (clear) clear.disabled = busy || !chosen.size;
+        for (const b of el.querySelectorAll('.mgw-rack .work-pick')) {
+            const on = chosen.has(b.dataset.uid);
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', String(on));
+        }
     }
     async function brew() {
         if (busy || !chosen.size) return;
@@ -199,7 +221,7 @@ export function createMagic({ ui, store, world, onChange }) {
         await moment('cauldron');
         busy = false;
         onChange();
-        if (here && shown === 'cauldron') cauldron(r ? dust : null);
+        if (here && shown === 'cauldron') cauldron(r ? dust : null); else redraw();
     }
 
     // ------------------------------------------------------------ the blessing font: upgrades, as at the anvil
@@ -239,7 +261,12 @@ export function createMagic({ ui, store, world, onChange }) {
         const [out] = await Promise.all([ui.ask({ type: 'upgrade', uid, at: 'magic', ...(charm ? { charm: true } : {}) }), moment('font')]);
         busy = false;
         onChange();
-        if (here && shown === 'font') font(uid, out);
+        if (here && shown === 'font') font(uid, out); else redraw();
+    }
+    /** The table shown drawn again (one walked up to while another's moment played was drawn with it all held). */
+    function redraw() {
+        if (!here) return;
+        if (shown === 'altar') altar(); else if (shown === 'cauldron') cauldron(); else if (shown === 'font') font();
     }
 
     return {

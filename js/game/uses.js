@@ -19,6 +19,7 @@
 // water opens (the Lake 1, the River T.fishing.river.mastery), an even Forest fight. tests/uses.test.js plays the
 // game's own dice to check them.
 import { T, RARITY } from '../data/tuning.js';
+import { jewelPrice } from './jeweler.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { isStack, statKeys } from './cards.js';
 import { POOLS, TREASURES_OF, TIERS, geodeCutOf } from './forage.js';
@@ -149,11 +150,18 @@ function walkUses() {
     }
     // an upgrade try takes a material of the item's element (any of them for one of every element: js/game/ops.js
     // upgradeMaterial): at the Forge and the anvil for equipment, at the Magic shop for blessings; a Forge Charm on top is a better chance
+    // (an element only where a card of that kind and element takes such a material: an event's card takes its own, below;
+    // the one blessing of every element, the Yule Blessing, is an event's)
     const els = [...T.elements, 'any'];
+    const kindEls = (gear) => els.filter((e) => CARD_IDS.some((c) => CARDS[c].kind === gear && CARDS[c].element === e && CARDS[c].rarity !== 'event'));
+    const gearEls = Object.fromEntries(UPGRADES.map(([, , gear]) => [gear, kindEls(gear)]));
     for (const id of CARD_IDS) {
         if (CARDS[id].kind !== 'material') continue;
         const fits = els.filter((e) => upgradeMaterial({ stacks: { [id]: 1 } }, e)?.id === id);
-        if (fits.length) for (const [at, place, gear] of UPGRADES) add(id, { at, place, n: 1, gives: [{ gear, elements: fits }], note: 'a try' });
+        for (const [at, place, gear] of UPGRADES) {
+            const el = fits.filter((e) => gearEls[gear].includes(e));
+            if (el.length) add(id, { at, place, n: 1, gives: [{ gear, elements: el }], note: 'a try' });
+        }
     }
     // (an event's material: a try for its event's own cards, which take no other: js/game/cards.js upgradeCost)
     for (const id of CARD_IDS) {
@@ -188,8 +196,10 @@ function walkUses() {
     }
     // the jeweler: a gem polished, jewellery made
     for (const [cut, p] of Object.entries(T.jeweler.polish)) add(p.from, { at: 'jeweler', place: 'Jeweler', n: 1, with: [{ coins: p.coins }], gives: [{ card: cut, n: 1 }] });
-    for (const [jewel, j] of Object.entries(T.jeweler.jewels)) for (const [id, n] of Object.entries(j.needs)) {
-        add(id, { at: 'jeweler', place: 'Jeweler', n, with: [...others(j.needs, id), { coins: j.coins }], gives: [{ card: jewel, n: 1 }] });
+    // (the jewels as they are now: with Gold Nuggets in place of the ingot while the Mountains are shut, jewelPrice)
+    for (const jewel of Object.keys(T.jeweler.jewels)) {
+        const j = jewelPrice(jewel);
+        for (const [id, n] of Object.entries(j.needs)) add(id, { at: 'jeweler', place: 'Jeweler', n, with: [...others(j.needs, id), { coins: j.coins }], gives: [{ card: jewel, n: 1 }] });
     }
     // the town's projects: each week's order asks one material of each row (js/game/town.js townOrder); three years of
     // weeks see every one of them
@@ -274,7 +284,7 @@ function walkDrops() {
     // made: at the Forge, the jeweler, the drying shed
     for (const r of Object.values(T.recipes)) add(r.makes, { at: 'forge', place: 'Forge', from: [...others(r.needs), ...(r.coins ? [{ coins: r.coins }] : [])], note: r.event ? `${T.event[r.event]?.name || r.event} only` : '' });
     for (const [cut, p] of Object.entries(T.jeweler.polish)) add(cut, { at: 'jeweler', place: 'Jeweler', from: [{ card: p.from, n: 1 }, { coins: p.coins }] });
-    for (const [jewel, j] of Object.entries(T.jeweler.jewels)) add(jewel, { at: 'jeweler', place: 'Jeweler', from: [...others(j.needs), { coins: j.coins }] });
+    for (const jewel of Object.keys(T.jeweler.jewels)) { const j = jewelPrice(jewel); add(jewel, { at: 'jeweler', place: 'Jeweler', from: [...others(j.needs), { coins: j.coins }] }); }
     for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.to, { at: 'shed', place: 'Drying shed', from: [{ card: wood, n: d.n }] });
     // the Mountains: smelted; a rock of the mine given way (each kind's finds: js/game/mine.js rollLoot); a crystal vein at night
     if (T.mining) {

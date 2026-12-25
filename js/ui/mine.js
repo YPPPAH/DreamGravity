@@ -215,11 +215,17 @@ export function createMine({ ui, store, world, lobby }) {
         stopDig();
         world().goTo(at, () => climbDown(next), mid);
     }
+    /** This player's hits all sent and answered: one sending on its way waited for, then those still waiting sent (a
+     *  move that needs the rock as broken goes after them: down the shaft, a thing put on the floor, a blast). */
+    async function settle() {
+        if (sending) await send();
+        if (waitSw.size) await send();
+    }
     async function climbDown(next) {
         if (goingDown || !here) return;
         goingDown = true;
         try {
-            if (waitSw.size || sending) await send();
+            await settle();
             let r = null;
             try { [r] = await store.request([{ type: 'mineDown', floor: next, day }]); } catch { r = { error: 'The server could not be reached.' }; }
             if (r?.error) { ui.toast(r.error); return; }
@@ -301,7 +307,7 @@ export function createMine({ ui, store, world, lobby }) {
         const { kind, cells } = putting;
         putting.kind = null; putting.cells = []; putting.timer = 0;
         if (!kind || !cells.length) return;
-        if (waitSw.size || sending) await send();
+        await settle();
         const d = day, f = floor, at = loadNo;
         let r = null;
         try { [r] = await store.request([{ type: 'minePut', kind, cells, day: d, ...onFloor(f) }]); } catch { r = { error: 'The server could not be reached.' }; }
@@ -316,7 +322,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (blasting || haveOf('dynamite') <= 0) return;
         blasting = true;
         drawKit();
-        if (waitSw.size || sending) await send();
+        await settle();
         const [cx, cy] = cellXY(i);
         boom(cx * CELL + 8, cy * CELL + 8);
         const d = day, f = floor, at = loadNo;
@@ -378,7 +384,9 @@ export function createMine({ ui, store, world, lobby }) {
         const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
         if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return false;
         const i = cy * COLS + cx;
-        if (i === lay.gate && floorAt(lay, hits, i) && reached.has(i)) { downAt(i); return true; }   // (the shaft down)
+        // (the shaft down; its picture stands 4 px above its cell, over the rock above: a tap there is on it too, shaftShow)
+        const onShaft = i === lay.gate || (lay.gate !== null && i === lay.gate - COLS && y - cy * CELL >= CELL - 4);
+        if (onShaft && floorAt(lay, hits, lay.gate) && reached.has(lay.gate)) { downAt(lay.gate); return true; }
         if (tool && tool !== 'dynamite') {                              // (a supply in hand: put it down on the floor)
             if (reached.has(i) && canPut(lay, hits, all, i, reached)) { putAt(i); return true; }
             if (reached.has(i)) return false;

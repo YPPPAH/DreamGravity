@@ -78,7 +78,7 @@ export default {
     '+{n}% coins': '+{n}% monedas',
     '+{n}% rare fish': '+{n}% peces raros',
     'Auto rod {n}% faster': 'Caña auto +{n}% rápida',          // (short: it fits on the card's line, at a tile's size)
-    '+{n}% fish coins': '+{n}% monedas por peces',
+    '+{n}% fish coins': '+{n}% monedas por pez',              // (the Ancient Coin's line: short, to fit a card's one line)
     '+{n}% rare finds': '+{n}% hallazgos raros',
     'Heals {n}% a turn': 'Cura {n}% por turno',
     '+{n}% health': '+{n}% vida',
