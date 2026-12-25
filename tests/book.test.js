@@ -12,6 +12,7 @@ import { applyOp } from '../js/game/ops.js';
 import { rowIds, tabRarities, familyIds, bookDue, BOOK_TABS, FAMILY_IDS } from '../js/game/book.js';
 import { sheetOf, cleanSheet, BADGES, BADGE_GROUPS } from '../js/game/sheet.js';
 import { worldInfo, alertsByScene } from '../js/ui/places.js';
+import { now as clockNow, shiftClock } from '../js/ui/platform.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
@@ -107,7 +108,11 @@ test('a whole family page waits for its Claim, which pays its Stardust once and 
     for (const b of BADGES.filter((x) => x.group === 'Families')) assert.ok(existsSync(new URL(`../assets/icon/${b.icon}.png`, import.meta.url)), b.icon);
 });
 
-test('a Claim waiting: the alert mark over the Library and over its Index lectern, one waiting on the world map', () => {
+test('a Claim waiting: the alert mark over the Library and over its Index lectern, one waiting on the world map', (t) => {
+    // (on a day in June: on Christmas Day the present in front of the tree waits on the Plaza too, js/game/present.js)
+    const by = Date.parse('2026-06-15T12:00:00Z') - clockNow();
+    shiftClock(by);
+    t.after(() => shiftClock(-by));
     const s = newSave(5, NOW);
     let info = worldInfo(s);
     assert.ok(!info.library.plate && !info.book.plate, 'nothing to claim: no mark');

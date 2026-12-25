@@ -56,7 +56,6 @@ test('each scene: one element of its own, pictures as backgrounds only, every ru
         const frag = read(`tools/art/loading_${s}.html`).trim();
         assert.ok(frag.startsWith(`<div class="loading-scene loading-scene--${s}" aria-hidden="true">`), `${s}: one .loading-scene--${s}`);
         assert.doesNotMatch(frag, /<img|<script|style=/, `${s}: no picture fetched unless shown, no script`);
-        if (s === 'snow') continue;                       // (the snowman's rules: css/loading.css)
         const css = read(`css/loading-${s}.css`);
         for (const sel of selectors(css)) assert.ok(sel.includes(`.loading[data-scene="${s}"]`), `${s}: "${sel}" is not under its own scene`);
         let bytes = 0;

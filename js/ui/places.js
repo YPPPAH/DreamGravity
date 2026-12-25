@@ -55,6 +55,8 @@ import { smithInfo } from './smithy.js';
 import { jewelInfo } from './jeweler.js';
 import { museumInfo } from './museum.js';
 import { townScreen, townInfo } from './town.js';
+import { presentScreen } from './screens/present.js';
+import { presentReady, presentShownOpen } from '../game/present.js';
 import { featureOn } from '../data/features.js';
 import { SCENES, sceneOpen } from './scenes.js';
 import { WORLDMAP } from '../data/worldmap.js';
@@ -82,6 +84,7 @@ export const PLACES = {
     farm: { title: 'Farm', screen: farmScreen },
     map: { title: 'World map', screen: mapScreen },
     advent: { title: 'Advent', screen: adventScreen },
+    present: { title: 'Christmas present', screen: presentScreen },
     camp: { title: 'Camp', screen: campScreen },
     event: { title: 'Event Shop', screen: eventScreen },
     nightshop: { title: 'Night market', screen: nightMarketScreen },
@@ -225,6 +228,11 @@ export function worldInfo(save, { verified = true } = {}) {
             : { status: `Busy: ${timeLeft(damNext(save) - now())}`, plate: { text: timeLeft(damNext(save) - now()) } },
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
+        // the big present in front of the tree (js/game/present.js): the alert mark on Christmas Day until it is opened;
+        // drawn open once opened, or once its day has gone by (`sprite`: js/ui/world.js update)
+        present: { ...(presentReady(save, dateKey()) ? { status: 'Open it', plate: { mark: 'alert' } }
+            : { status: presentShownOpen(save, dateKey()) ? 'Opened' : `Opens on ${T.present.day} December` }),
+            sprite: presentShownOpen(save, dateKey()) ? 'present-open' : 'present' },
     };
     Object.assign(info, casinoInfo(save, verified), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);

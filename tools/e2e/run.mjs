@@ -271,16 +271,17 @@ async function walk(name) {
     await tab('Squad');
     await tab('Cards');
     await page.waitForSelector('.placepanel[data-place="chest"] .grid');
-    // the top bar: the coins alone; the ">" before them opens every currency, a ticked one shows in the bar too
+    // the top bar: the coins alone; the ">" before them opens every currency, a ticked one shows in the bar too (`.purse`
+    // not `.xps`: the level's list of XPs, js/ui/xplist.js, is dressed as the currencies' one)
     check(await page.locator('header.top .wallet--packs').isHidden(), 'the top bar should show only the coins at first');
     await page.locator('header.top .purse-btn').click();
-    await page.waitForSelector('.purse:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'the arrow before the coins should open every currency'));
-    check((await page.locator('.purse').innerText()).includes('Packs to open') && (await page.locator('.purse').innerText()).includes('Stardust'), 'the currencies should be listed there');
+    await page.waitForSelector('.purse:not(.xps):not([hidden])', { timeout: 3000 }).catch(() => check(false, 'the arrow before the coins should open every currency'));
+    check((await page.locator('.purse:not(.xps)').innerText()).includes('Packs to open') && (await page.locator('.purse:not(.xps)').innerText()).includes('Stardust'), 'the currencies should be listed there');
     await page.locator('.purse-row', { hasText: 'Packs to open' }).locator('input').check();
     await page.waitForSelector('header.top .wallet--packs:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'a ticked currency should show in the bar'));
     check(await page.locator('header.top .wallet--packs').evaluate((el) => el.tagName) === 'SPAN', 'the packs in the top bar only show how many: they open nothing');
     await page.locator('header.top .purse-btn').click();
-    await page.waitForSelector('.purse', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the arrow should close the list again'));
+    await page.waitForSelector('.purse:not(.xps)', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the arrow should close the list again'));
     await page.goBack();
     await page.waitForSelector('.placewrap', { state: 'hidden' });
     check(await page.evaluate(() => location.hash) === '' || await page.evaluate(() => location.hash) === '#/', 'one step back from a menu should be the world');
@@ -1295,8 +1296,8 @@ async function walk(name) {
     await page.waitForTimeout(400);
     await shot('museum');
     { const broken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'))); check(!broken.length, `every picture of the museum should load (${broken.join(', ')})`); }
-    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'blessings_case,creatures_case,curator,curios_case,door,dragon,equipment_case,gem_case,hall_firsts,lake_tank,nature_case,river_tank,stone_desk,visitor,visitor2,visitor3', 'the museum should have its things');
-    check(await page.locator('.world .actor--guest').count() === 3, `its three visitors should stand there, drawn in the day's looks (${await page.locator('.world .actor--guest').count()})`);
+    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'blessings_case,creatures_case,curator,curios_case,door,dragon,equipment_case,gem_case,hall_firsts,lake_tank,nature_case,river_tank,stone_desk', 'the museum should have its things');
+    check(await page.locator('.world .actor--guest').count() === 0, `no visitors should stand there: they were taken out (${await page.locator('.world .actor--guest').count()})`);
     await dg('__dg.world.visit("curator")');
     await page.waitForSelector('.tailor.mu', { timeout: 8000 }).catch(() => check(false, 'the curator should open her panel'));
     await page.waitForFunction(() => !('curator' in window.__dg.world.notes), null, { timeout: 5000 }).catch(() => check(false, 'the curator used, her note should go'));
@@ -1357,7 +1358,7 @@ async function walk(name) {
         check(flakes >= 250, `taking gifts should have given snowflakes (${flakes})`);
         await page.locator('header.top .purse-btn').click();
         await page.locator('.purse-row', { hasText: 'Packs to open' }).waitFor({ timeout: 3000 });
-        const eventRow = page.locator('.purse-row').nth(3);           // (coins, Stardust, chips, then the event's)
+        const eventRow = page.locator('.purse:not(.xps) .purse-row').nth(3);           // (coins, Stardust, chips, then the event's)
         check((await eventRow.locator('.purse-n').innerText()).replace(/\D/g, '') === String(flakes), 'the currencies list should show them');
         await eventRow.locator('input').check();
         await page.locator('header.top .purse-btn').click();
@@ -2249,7 +2250,7 @@ async function walk(name) {
     await go('nightshop');
     const stall = await page.evaluate(() => ({ n: document.querySelectorAll('.nightmarket .offer').length, ids: [...document.querySelectorAll('.nightmarket .offer')].map((el) => el.dataset.item), top: document.querySelector('.nightmarket .event-ends')?.innerText || '', coins: !!document.querySelector('.nightmarket .event-have') }));
     const tonight = await page.evaluate(async () => { const n = await import('./js/game/night.js'); return n.marketOffers(n.nightKey(window.__dg.now())).map((o) => o.id); });
-    check(stall.n >= 1 && stall.n <= 5 && [...stall.ids].sort().join() === [...tonight].sort().join() && /^Closes in \d/.test(stall.top) && !stall.coins, `the night market should sell tonight's one to five things and say when it closes (${JSON.stringify(stall)})`);
+    check(stall.n >= 1 && stall.n <= 5 && [...stall.ids].sort().join() === [...tonight].sort().join() && !stall.top && !stall.coins, `the night market should sell tonight's one to five things, with no clock over them (${JSON.stringify(stall)})`);
     await shot('nightmarket');
     const buyable = page.locator('.nightmarket .offer .btn--go').first();
     check(await buyable.count() === 1 || stall.n === 0, 'with 70,000 coins one should be able to buy at the night market');

@@ -44,10 +44,8 @@ export function nightMarketScreen(ui) {
     };
     const offers = marketOffers(key);
     return {
+        // (no clock over the offers: the owner took the "Closes in" line out, 2026-12-25; the coins are on the bar at the top)
         el: h('section', { class: 'screen event nightmarket' },
-            h('div', { class: 'event-top' },
-                // (only how long it stays open: the coins are on the bar at the top)
-                h('span', { class: 'event-ends', title: `Closes at ${clockAt(nightTurn(t))}` }, `Closes in ${duration(nightTurn(t) - t)}`)),
             h('div', { class: 'offers' }, offers.map((o) => ({ o, gone: marketLeft(s, t, o) <= 0 })).sort((a, b) => a.gone - b.gone).map(({ o }) => offerEl(o)))),
     };
 }

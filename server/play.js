@@ -87,7 +87,8 @@ import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen } from '../js/game/mine.js';
 import { DOWN_HIDDEN } from '../js/game/ops.js';
-import { hitTimes, canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { swingHits } from '../js/game/pickaxes.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
@@ -98,6 +99,7 @@ const MOVES = {
     openPack: ['pack'],
     buyPack: ['pack'],
     openAdvent: ['day'],
+    openPresent: [],
     setSquad: ['slot', 'role', 'uid'],
     autoSquad: [],
     setTeam: ['team'],
@@ -116,6 +118,7 @@ const MOVES = {
     dismissAway: [],
     setting: ['key', 'value'],
     setProfile: ['name', 'look', 'hat'],
+    wearBadge: ['badge'],                // (a badge worn by the name: js/game/sheet.js BADGES)
     clothesBuy: ['items'], outfitSave: ['slot', 'look', 'hat'], outfitBuy: [],
     petBuy: ['pet'], petTagBuy: ['tag'], petFoodBuy: ['n'], petFoodMake: ['recipe', 'n', 'fish'], petFollow: ['pet'], petTag: ['pet', 'tag'], petFeed: ['meal'], petPat: [],
     forestBuddy: ['uid'],
@@ -135,7 +138,7 @@ const MOVES = {
     upgrade: ['uid', 'charm', 'at'],
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
-    museumGive: ['find', 'uid'], museumWish: ['n'],
+    museumGive: ['find', 'uid'], museumClaim: [],
     townGive: ['items'],
     giantHit: [],
     fishCast: ['water', 'at'],
@@ -149,6 +152,7 @@ const MOVES = {
     shake: ['scene', 'kind', 'slot', 'gen'],
     mineHit: ['hits', 'blast', 'day', 'floor'],
     minePut: ['kind', 'cells', 'day', 'floor'], mineDown: ['floor', 'day'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot', 'id'], orderReroll: ['slot', 'id'], scrapSell: ['id', 'n'],
+    pickMake: ['pick'],                 // (a pickaxe made at the tool shed: js/game/pickaxes.js)
     // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
     leafPick: ['spot'], mothCatch: ['scene', 'lamp'], starCatch: ['star'],
     openGeode: ['uid'],
@@ -246,17 +250,20 @@ function clean(op) {
 // instance, so they cost the database next to nothing. Every answer says which are off ({ off }): an open page sends a
 // player out of what was switched off, at their next request or look.
 const SWITCH_MS = 15 * 1000;
+// (a page asking for them on purpose, `switchLook`: as the game is looked at again, or a minute's check with nothing else
+// to ask: read again unless read this moment, so a switch turned in the admin page counts at once: the owner, 2026-12-25)
+const SWITCH_FRESH_MS = 2 * 1000;
 let switchRead = { at: -Infinity, off: [] };
 /** For the tests: the switches are read again at the next request. */
 export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [] }; };
-async function switchesNow(db, now) {
-    if (now - switchRead.at < SWITCH_MS && now >= switchRead.at) return switchRead.off;
+async function switchesNow(db, now, fresh = false) {
+    if (now - switchRead.at < (fresh ? SWITCH_FRESH_MS : SWITCH_MS) && now >= switchRead.at) return switchRead.off;
     try { switchRead = { at: now, off: (await db.switchesOff?.()) || [] }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
     return switchRead.off;
 }
 
 export async function play(args) {
-    const off = await switchesNow(args.db, args.now);
+    const off = await switchesNow(args.db, args.now, Array.isArray(args.ops) && args.ops.some((o) => o?.type === 'switchLook'));
     setLiveOff(off);
     const out = await playMoves(args);
     if (out.status === 200 && out.body) out.body.off = off;
@@ -723,7 +730,7 @@ function mailTooMany(user, type, now, mail) {
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'giantLook', 'mineLook',
-    'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
+    'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop', 'switchLook']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -736,6 +743,8 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     mail.looks = (mail.looks || 0) + 1;
     if (mail.looks > LOOK_MOST || (raw.type === 'feedbackSend' && (mail.sent = (mail.sent || 0) + 1) > 1)) return { error: TOO_MANY };
     switch (raw.type) {
+        case 'switchLook':                  // (the owner's switches: every answer says which are off, { off }: play above)
+            return { result: {} };
         case 'boardLook': {                 // (the fishing leaderboard)
             const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
             return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };
@@ -851,7 +860,7 @@ const VEIN_LATE_MS = 30 * 1000;
 async function mineDig(save, user, op, db, now, ctx) {
     const floor = op.floor ?? 1;
     if (!isFloor(floor)) throw new Error('There is no such floor in the mine.');
-    const hits = cleanHits(op.hits || [], floor);
+    const hits = cleanHits(op.hits || [], 40, floor);
     if (!hits) throw new Error('That is not a way to dig.');
     const blast = op.blast ?? null;
     if (blast !== null && !Number.isInteger(blast)) throw new Error('That is not a way to dig.');
@@ -883,11 +892,13 @@ async function mineDig(save, user, op, db, now, ctx) {
         const want = Math.min(n, left);
         if (want < 1) break;
         if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
-        const times = hitTimes(things, cell, lay.g);                // (beside a support a swing counts more)
-        const r = await db.mineHit(user, mineKey(day, floor), cell, want * times, hpAt(lay, cell), mineKey(days.at(-1)));
+        // (what a swing counts on the rock, in quarter hits: the player's pickaxe, more beside a support; asked for no
+        // more than the rock still takes, as the database would count it)
+        const each = swingHits(save, things, cell, lay.g), hp = hpAt(lay, cell);
+        const r = await db.mineHit(user, mineKey(day, floor), cell, Math.min(want * each, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
         state.set(cell, r.hits);
-        if (r.hits >= hpAt(lay, cell)) reached = reachedFloor(lay, state);
-        if (r.used) { const sw = Math.ceil(r.used / times); done.push([cell, r.used]); left -= sw; swings += sw; }
+        if (r.hits >= hp) reached = reachedFloor(lay, state);
+        if (r.used) { const sw = Math.ceil(r.used / each); done.push([cell, r.used]); left -= sw; swings += sw; }
         glowed(cell, r);
     }
     op.done = done;

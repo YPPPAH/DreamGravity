@@ -472,7 +472,8 @@ export const PLAZA = {
                 "jeweler": {"name": "Jeweler", "sprite": "jeweler-snow", "at": [460, 102], "size": [48, 58], "base": 159, "spot": [484, 165], "face": "up", "label": [484, 101], "to": "jeweler"},
                 "clothes": {"name": "Clothes shop", "sprite": "clothes-snow", "at": [466, 166], "size": [48, 58], "base": 223, "spot": [490, 229], "face": "up", "label": [490, 165], "to": "clothes"},
                 "nightshop": {"name": "Night market", "sprite": "nightshop-snow", "at": [460, 230], "size": [48, 58], "base": 287, "spot": [484, 293], "face": "up", "label": [484, 229], "night": "nightshop-open-snow"},
-                "advent": {"name": "Advent", "sprite": "tree", "at": [317, 144], "size": [46, 72], "base": 215, "spot": [340, 228], "face": "up", "label": [340, 143], "frames": 2, "ms": 520}
+                "advent": {"name": "Advent", "sprite": "tree", "at": [317, 144], "size": [46, 72], "base": 215, "spot": [340, 228], "face": "up", "label": [340, 143], "frames": 2, "ms": 520},
+                "present": {"name": "Christmas present", "sprite": "present", "at": [340, 194], "size": [28, 26], "base": 219, "spot": [356, 230], "face": "up", "label": [354, 194], "opened": "present-open"}
             },
             "props": [
                 {"sprite": "streetlamp-snow", "at": [265, 116], "size": [15, 45], "base": 160},

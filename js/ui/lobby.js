@@ -5,7 +5,8 @@
 //
 // How it talks, over one channel all players share (a `link`, see js/ui/cloud.js):
 //   presence      who is here. Each player keeps one small record there: { name, look, x, y, n }, and
-//                 z: 1 while the player is away from the game (AFK). The server allows only a few
+//                 z: 1 while the player is away from the game (AFK); the look carries the badge worn by
+//                 the name, if any (wornLook, below). The server allows only a few
 //                 changes of it per half minute, so it is written when a player arrives, when their
 //                 name or cloak changes and when they go away or come back, never for walking.
 //   'hi'          { k, x, y, n, s }: "I am player k, at (x, y) in place s. Where is everybody?" Said once on arriving.
@@ -51,7 +52,7 @@ import { T } from '../data/tuning.js';
 import { hashSeed } from '../game/rng.js';
 import { cleanName, isLook, PLAIN_LOOK } from '../game/profile.js';
 import { BUILD } from '../data/build.js';
-import { cleanSheet } from '../game/sheet.js';
+import { cleanSheet, isBadge } from '../game/sheet.js';
 import { readPetWord } from '../game/pets.js';
 
 export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight', 'wave', 'heart', 'gem'];      // what can be shown over a head (wave, heart: the player menu; gem: a find in the mine)
@@ -72,6 +73,18 @@ const PROFILE_GAP = 1000;               // a player's profile asked for, or sent
 const CHAT_GAP = 1500;                  // a line every 1.5 s at most (said: more are not sent)
 const HEARD_GAP = CHAT_GAP / 2;         // (heard: lines from one player closer than this are a flood, dropped; less than the
                                         //  gap a line is said at, so one late on the way and the next on time both arrive)
+
+// The badge a player wears by their name (js/game/sheet.js wornBadge) rides on their look's word, after a '~'
+// ('pony.ginger.light.cream.grey.teal~cave-boss'), so that the presence record takes no key more (RECORD_KEYS). (A game
+// of before reads such a word as no look, and draws the plain one, till it loads the newer build: onBuild.)
+const WORN = '~';
+/** A look's word with the badge worn after it (none: the word as it is). */
+export const wornLook = (look, badge) => (badge ? `${look}${WORN}${badge}` : look);
+/** What a record's look says: { look (PLAIN_LOOK when it is none), badge (a badge's id, or null) }. */
+export function readWorn(word) {
+    const [look, badge] = typeof word === 'string' ? word.split(WORN, 2) : [];
+    return { look: isLook(look) ? look : PLAIN_LOOK, badge: isBadge(badge) ? badge : null };
+}
 
 /** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
 export const cleanChat = (m) => (typeof m === 'string' ? m.replace(/[\p{Cc}\u2028\u2029]/gu, ' ').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX) : '');
@@ -209,9 +222,9 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             return;
         }
         tracks.push(t);
-        const { name, look, pet, hat, rod, aura, drink, animal } = me();
+        const { name, look, pet, hat, rod, aura, drink, animal, badge } = me();
         if (seat && !seatAt) seatAt = Math.max(1, Math.floor(seatClock()));
-        const record = { name, look, x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), ...(animal ? { p: animal } : {}), v: BUILD };
+        const record = { name, look: wornLook(look, badge), x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), ...(animal ? { p: animal } : {}), v: BUILD };
         // which opening this is, while the record has room for it (the channel takes RECORD_KEYS keys at most)
         if (seat && Object.keys(record).length < RECORD_KEYS) record.o = `${seat}.${seatAt.toString(36)}`;
         link.track(record);
@@ -301,7 +314,8 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             here.add(k);
             if (Number.isInteger(best.meta.v) && best.meta.v > newest) newest = best.meta.v;
             const name = nameOf(best.meta.name);
-            const look = isLook(best.meta.look) ? best.meta.look : PLAIN_LOOK;
+            // the look, and the badge worn by the name with it (one there is, or none)
+            const { look, badge } = readWorn(best.meta.look);
             // away since the move this record was written at (0: not away)
             const awayAt = best.meta.z === 1 ? best.pos.n : 0;
             // an older opening of an account that is open again somewhere else, and away: left out (its page goes too)
@@ -325,7 +339,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             const animal = readPetWord(best.meta.p) ? best.meta.p : null;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod, aura, drink, animal });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run, heard.where);
@@ -341,6 +355,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
                 p.aura = aura;
                 p.drink = drink;
                 p.animal = animal;
+                p.badge = badge;
                 place(k, best.pos, false);
             }
         }
@@ -395,7 +410,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             const m = cleanChat(payload.m);
             if (!p || !m || now() - (heardAt.get(payload.k) ?? -Infinity) < HEARD_GAP) return;
             heardAt.set(payload.k, now());
-            onChat({ key: payload.k, name: p.name, here: p.room === room }, m);
+            onChat({ key: payload.k, name: p.name, here: p.room === room, badge: p.badge || null }, m);
         } else if (event === 'pa') {
             // someone here asks for this player's profile: sent to them alone (to = their key), once a second at most
             if (payload.t !== key || !players.has(payload.k) || now() - (sentTo.get(payload.k) ?? -Infinity) < PROFILE_GAP) return;
@@ -574,7 +589,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             bossAt = now();
             link.send('boss', fell ? { k: key, w: 1, g: 1 } : { k: key, g: 1 });
         },
-        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura, drink, animal }] */
+        /** Everybody else who is here: [{ key, name, look, x, y, n, run, afk, pet, hat, rod, aura, drink, animal, badge }] */
         get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, roomN: _n, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** Everybody else online, wherever they are: [{ key, name, look, hat, room, afk }] */
         get everyone() { return [...players.values()].map((p) => ({ key: p.key, name: p.name, look: p.look, hat: p.hat, room: p.room ?? HOME, afk: p.awayAt > 0 && p.awayAt >= p.n })); },

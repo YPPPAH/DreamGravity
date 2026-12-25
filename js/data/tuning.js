@@ -12,7 +12,7 @@ import { dishes } from './tuning/river.js';
 import { trade, market } from './tuning/market.js';
 import { swap } from './tuning/swap.js';
 import { night } from './tuning/night.js';
-import { event, advent } from './tuning/event.js';
+import { event, advent, present } from './tuning/event.js';
 import { forage } from './tuning/forage.js';
 import { merchants } from './tuning/merchants.js';
 import { casino } from './tuning/casino.js';
@@ -26,6 +26,7 @@ import { museum } from './tuning/museum.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 import { mining } from './tuning/mining.js';
+import { pickaxes } from './tuning/pickaxes.js';
 import { recipes } from './tuning/forge.js';
 import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
@@ -176,6 +177,7 @@ export const T = {
     letters: { keep: 30 },
     forage,
     mining,
+    pickaxes,
     merchants,
     casino,
     clothes,
@@ -188,6 +190,7 @@ export const T = {
     museum,
     town,
     advent,
+    present,
 
     stage: {
         start: 0.88,         // stage 1 is a little weaker than fresh cards: a new squad has no equipment yet

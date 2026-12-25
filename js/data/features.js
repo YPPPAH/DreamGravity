@@ -45,7 +45,7 @@ export const SWITCHES = [
     { id: 'lake', name: 'Fishing at the Lake', covers: ['lake'], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'lake' },
     { id: 'river', name: 'The River', covers: ['river'], ops: (op, save) => ((/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|dry|buildRod|buyOtterRod)/.test(op.type) },
     { id: 'deep', name: 'The Deep', covers: ['deep'], ops: (op) => op.type === 'startBattle' && op.mode === 'deep' },
-    { id: 'museum', name: 'The Museum', covers: ['museum'], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
+    { id: 'museum', name: 'The Museum', covers: ['museum'], ops: (op) => op.type === 'museumGive' },        // (what the dragon holds is still paid: museumClaim)
     { id: 'magic', name: 'The Magic tower', covers: ['magic', 'magicroom'], ops: (op) => /^magic/.test(op.type) || (op.type === 'upgrade' && upgradeAt(op) === 'magic') },
     { id: 'smithy', name: 'The Blacksmith', covers: ['smithy'], ops: (op) => /^smith/.test(op.type) || (op.type === 'upgrade' && upgradeAt(op) === 'anvil') },
     { id: 'jeweler', name: 'The Jeweler', covers: ['jeweler'], ops: (op) => /^jewel/.test(op.type) },
@@ -54,7 +54,7 @@ export const SWITCHES = [
     { id: 'nightshop', name: 'The Night market', covers: ['nightshop'], ops: (op) => op.type === 'nightBuy' },
     { id: 'forge', name: 'The Forge', covers: ['forge'], ops: (op) => op.type === 'craft' || (op.type === 'upgrade' && upgradeAt(op) === 'forge') },
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
-    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
+    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
     { id: 'town', name: 'Town projects', covers: ['town'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot: js/game/town.js; marks reached are still paid)
     // (trading with another player: no trade made or taken while it is off; an offer still waiting can be taken back or
@@ -63,6 +63,8 @@ export const SWITCHES = [
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
+    // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)
+    { id: 'badges', name: 'Badges by the name', are: true, covers: [], ops: (op) => op.type === 'wearBadge' },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
     // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
     // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
@@ -115,7 +117,6 @@ export const SWITCHES = [
     ]),
     ...benches('museum', [
         ['museumgive', 'Giving to the Museum', ['lake_tank', 'river_tank', 'stone_desk', 'gem_case', 'creatures_case', 'equipment_case', 'blessings_case', 'nature_case', 'curios_case'], (op) => op.type === 'museumGive'],
-        ['museumwish', 'The visitors', ['visitor', 'visitor2', 'visitor3'], (op) => op.type === 'museumWish', true],
     ]),
     // (the Mountains: the mine and the stands by it; the geode cutter's is a move of the whole game's, there. The mine's
     // floors below the first are a bench of their own: the way down and every move on them, js/game/mine.js)
@@ -124,6 +125,7 @@ export const SWITCHES = [
         ['minedeep', 'The mine\u2019s lower floor', [], deepOp],
         ['minesmelter', 'The smelter', ['smelter'], (op) => op.type === 'smelt'],
         ['minetoolshed', 'The tool shed', ['toolshed'], (op) => op.type === 'kitMake'],
+        ['minepicks', 'Pickaxes at the tool shed', [], (op) => op.type === 'pickMake', true],      // (their rack in the shed's window, hidden while off: the pickaxes held still dig)
         ['mineorders', 'The order board', ['orders'], (op) => /^order(Fill|Reroll)$/.test(op.type)],
         ['minecart', 'The cart', ['cart'], (op) => op.type === 'scrapSell'],
         ['minegeodes', 'The geode cutter', ['geodes'], (op) => op.type === 'openGeode'],

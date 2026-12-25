@@ -111,6 +111,9 @@ the good side of every chance (at most +1 at the casino), a Lucky Pack each leve
   currency, a shop and edition cards each).
 - **Limited Exotic creatures (idea 13): not yet.** The game has not got far enough for hard-play-only numbered
   creatures (#7/25); come back to it when players reach the end of what is there.
+- **Champions' statues on the Plaza (round 2, I17, 2026-12-25): "don't do it but keep the idea".** Each week's
+  winners (the Deep, the Giant, the town, fishing) would stand on the Plaza as stone statues of their hero, kept by
+  the server (SQL). Not built; the owner keeps it for later.
 
 ## Forge recipes: what the first step leaves out (2026-12-24)
 

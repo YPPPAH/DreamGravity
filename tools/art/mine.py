@@ -571,13 +571,11 @@ def build(root, sheets):
         for x in range(tile.w):
             r, g_, b, _ = tile.p[y][x]
             tile.p[y][x] = (round(r * .08 + 6 * .92), round(g_ * .08 + 4 * .92), round(b * .08 + 12 * .92), 255)
-    pick = Img(13, 18)
-    mineart.pickaxe(pick, 6, 17)
-    pick = outline(pick)
-    pick, _ = fit(pick)
     places2, props2 = deep_scene()
-    wanted = {'ground.png': ground, 'front.png': Img(1, 1), 'tile.png': tile, 'tiles.png': atlas.image(), 'pick.png': pick,
+    wanted = {'ground.png': ground, 'front.png': Img(1, 1), 'tile.png': tile, 'tiles.png': atlas.image(),
               'ground2.png': Img(W2, H2, minedeep.DEEP_FLOOR[2]), 'shaft.png': minedeep.shaft()}
+    import pickaxes
+    wanted.update(pickaxes.pictures())               # the hero's swing (pick-*) and the top line's mark (pickaxe-*) of each pickaxe
     for p in list(places.values()) + props + list(places2.values()) + props2:
         wanted[f'{p["sprite"]}.png'] = p['img']
     import minekit

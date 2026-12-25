@@ -59,9 +59,14 @@ export const SIZE = G1.size;
 
 /** Whether a kind of cell is rock that can be dug (not floor, not the border). */
 export const isRock = (kind) => Object.prototype.hasOwnProperty.call(M().hp, kind);
-/** How many hits a kind of cell takes on a floor (Infinity: never gives way; 0: floor). */
-export const hpOf = (kind, floor = 1) => (isRock(kind) ? M().hp[kind] * (floor > 1 ? M().floors[floor]?.hp || 1 : 1) : kind === 'wall' ? Infinity : 0);
-/** How many hits a cell of a floor's layout takes. */
+/** The rock counts in quarter hits: a swing of the Wooden Pickaxe counts UNIT of them (one hit), a better pickaxe more
+ *  (js/game/pickaxes.js: a Copper Pickaxe's 1.25 hits are 5). All whole numbers, the same on the page and the server:
+ *  nothing is rounded away, and nobody's dice decide a swing. */
+export const UNIT = 4;
+/** How much a kind of cell takes on a floor, in quarter hits (T.mining.hp x UNIT, times the floor's `hp` below the
+ *  first; Infinity: never gives way; 0: floor). */
+export const hpOf = (kind, floor = 1) => (isRock(kind) ? M().hp[kind] * UNIT * (floor > 1 ? M().floors[floor]?.hp || 1 : 1) : kind === 'wall' ? Infinity : 0);
+/** How much a cell of a floor's layout takes, in quarter hits. */
 export const hpAt = (lay, i) => hpOf(lay.kinds[i], lay.floor);
 /** The Mining XP for a rock of a kind given way on a floor. */
 export const xpOf = (kind, floor = 1) => (M().xp[kind] || 0) * (floor > 1 ? M().floors[floor]?.xp || 1 : 1);
@@ -249,7 +254,7 @@ export function mineLayout(day, floor = 1) {
 export const gateOf = (day, floor = 1) => mineLayout(day, floor).gate;
 
 // ------------------------------------------------------------------ the shared state of a day's mine
-// `hits` is a Map of cell -> everybody's hits on it so far (what the server says, mineLook).
+// `hits` is a Map of cell -> everybody's hits on it so far, in quarter hits (UNIT; what the server says, mineLook).
 /** Whether a cell has given way. */
 export const broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpAt(lay, i);
 /** Whether a cell is floor now: open from the start, or given way. */
@@ -295,7 +300,8 @@ export const gateOpen = (lay, hits) => lay.gate !== null && broken(lay, hits, la
 // filled, `scrapped`: coins from the scrap cart, `smelted` and `put`: things made at the smelter, things put down in the mine;
 // `veins`: crystal veins broken at night; `down`: the deepest floor this player climbed down to, by day: { day: floor })
 // (`got`: the cells taken, by mine: the day for the first floor, 'day/floor' for one below: gotKey)
-export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {} });
+// (`pick`: the best pickaxe held, the one used: js/game/pickaxes.js)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: 'wooden' });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
@@ -304,9 +310,10 @@ export function hitsAllowed(m, now) {
     return Math.max(0, Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack));
 }
 /** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
- *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey. */
-export const MINE_V = 4;
-/** The key a day's floor is kept under in the database: '2026-12-25v4' (the first floor), '2026-12-25v402' (floor 2:
+ *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey.
+ *  (4: the hits counted in quarters, UNIT, for the pickaxes; 5: the way down hidden in the first floor, the floors below) */
+export const MINE_V = 5;
+/** The key a day's floor is kept under in the database: '2026-12-25v5' (the first floor), '2026-12-25v502' (floor 2:
  *  digits only, as the tables take; it sorts after its day's first floor, so it is kept as long). */
 export const mineKey = (day, floor = 1) => `${day}v${MINE_V}${floor > 1 ? String(floor).padStart(2, '0') : ''}`;
 /** A database key back to its day and floor: { day, floor }, or null when it is another layout's. */
@@ -392,15 +399,16 @@ export function veinsOf(day, night) {
  *  their own, by their save's seed, the day and the cell, as rollFinds). */
 export const rollVein = (seed, day, cell) => rollLoot(makeRng(hashSeed(seed, 'mine-vein', day, cell)), M().veins.loot);
 
-/** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to 40, at most 60 of them (cells of the floor's grid). */
-export function cleanHits(list, floor = 1) {
+/** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to `most` (swings: 40), at most 60 of them, cells of the
+ *  floor's grid. (What the server counted on the rock is in quarter hits: up to a cell's hpOf.) */
+export function cleanHits(list, most = 40, floor = 1) {
     if (!Array.isArray(list) || list.length > 60 || !isFloor(floor)) return null;
     const size = geoOf(floor).size;
     const out = [];
     for (const h of list) {
         if (!Array.isArray(h) || h.length !== 2) return null;
         const [cell, n] = h;
-        if (!Number.isInteger(cell) || cell < 0 || cell >= size || !Number.isInteger(n) || n < 1 || n > 40) return null;
+        if (!Number.isInteger(cell) || cell < 0 || cell >= size || !Number.isInteger(n) || n < 1 || n > most) return null;
         out.push([cell, n]);
     }
     return out;
@@ -436,5 +444,6 @@ export function cleanMining(m) {
         xp: whole(o.xp), at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
         got, cells: whole(o.cells), hits: whole(o.hits), found,
         kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put), veins: whole(o.veins), down,
+        pick: typeof o.pick === 'string' && Object.hasOwn(T.pickaxes.tiers, o.pick) ? o.pick : 'wooden',
     };
 }

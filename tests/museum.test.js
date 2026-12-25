@@ -4,17 +4,16 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { MUSEUM, MUSEUM_DRAWN, MUSEUM_CASES, MUSEUM_LEVELS } from '../js/data/museum.js';
-import { THINGS, WINGS, WING_THINGS, BONES, bonesOf, wishesOf, wishDone, visitorLook, giftPay, wingOf, spareCopy, caseLevel } from '../js/game/museum.js';
-import { isLook } from '../js/game/profile.js';
-import { newSave, migrate } from '../js/game/save.js';
+import { THINGS, WINGS, WING_THINGS, BONES, bonesOf, giftPay, wingOf, spareCopy, caseLevel, dragonHeld, dragonHolds } from '../js/game/museum.js';
+import { newSave, migrate, startOver } from '../js/game/save.js';
 import { applyOp, busyUids } from '../js/game/ops.js';
+import { SWITCHES, setLiveOff, offFor } from '../js/data/features.js';
 import { playerXpFor } from '../js/game/player.js';
 import { uidOf } from '../js/game/cards.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
 const T0 = Date.parse('2026-12-21T10:00:00Z');
-const HOUR = 3600 * 1000;
 const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 function ready(level = T.player.unlocks.museum) {
     const s = newSave(5, T0);
@@ -42,7 +41,7 @@ test('the room: each fish, stone and gem drawn has its picture, each case its qu
     for (const w of MUSEUM_CASES) assert.ok(MUSEUM.places[`${w}_case`], w);
 });
 
-test('a fish given: one taken, kept for good, its reward; not twice; shut before its level', () => {
+test('a fish given: one taken, kept for good, its reward held by the dragon; not twice; shut before its level', () => {
     let s = ready();
     const id = WING_THINGS.lake[0], coins = s.coins, dust = s.dust;
     const r = give(s, id);
@@ -50,7 +49,8 @@ test('a fish given: one taken, kept for good, its reward; not twice; shut before
     assert.equal(s.stacks[id], 1);
     assert.deepEqual(s.museum.given, [id]);
     assert.deepEqual([r.result.coins, r.result.dust], [giftPay(1).coins, giftPay(1).dust]);
-    assert.deepEqual([s.coins - coins, s.dust - dust], [giftPay(1).coins, giftPay(1).dust]);
+    assert.deepEqual([s.coins - coins, s.dust - dust], [0, 0], 'nothing paid at once');
+    assert.deepEqual(s.museum.held, giftPay(1), 'the dragon holds it');
     assert.ok(giftPay(1).coins > 0);
     assert.throws(() => give(s, id), /already/);
     assert.throws(() => give(s, 'sunken_crown'), /does not take/);
@@ -109,36 +109,105 @@ test('the cases fill by quarters, full only when all is given; the dragon grows 
     assert.equal(bonesOf(s), 1);
 });
 
-test('the visitors: each wants a different find a day, the same for everybody; each once a day; a new look each day', () => {
-    const day = ctxAt(T0).dateKey, next = ctxAt(T0 + 24 * 3600 * 1000).dateKey;
-    const wishes = wishesOf(day);
-    assert.equal(wishes.length, T.museum.wish.visitors);
-    assert.equal(new Set(wishes).size, wishes.length);
-    assert.deepEqual(wishesOf(day), wishes);
-    for (const id of wishes) assert.ok(T.museum.wish.rarities.includes(CARDS[id].rarity));
-    for (let i = 0; i < wishes.length; i++) {
-        assert.ok(isLook(visitorLook(day, i)), visitorLook(day, i));
-        assert.equal(visitorLook(day, i), visitorLook(day, i));
-    }
-    assert.ok([0, 1, 2].some((i) => visitorLook(day, i) !== visitorLook(next, i)), 'new looks the next day');
+test('a gift pays nothing at once: its rewards stack on the dragon, gift after gift', () => {
     let s = ready();
-    const coins = s.coins;
-    s = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0)).save;
-    assert.deepEqual([s.stacks[wishes[1]], s.coins - coins, s.museum.given.length], [1, T.museum.wish.coins, 0]);
-    assert.ok(wishDone(s, day, 1) && !wishDone(s, day, 0));
-    assert.throws(() => applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + HOUR)), /tomorrow/);
-    s = applyOp(s, { type: 'museumWish', n: 0 }, ctxAt(T0 + HOUR)).save;
-    s = applyOp(s, { type: 'museumWish', n: 2 }, ctxAt(T0 + HOUR)).save;
-    assert.deepEqual(s.museum.wish, { day, done: [1, 0, 2] });
-    assert.throws(() => applyOp(s, { type: 'museumWish', n: 3 }, ctxAt(T0)), /no such visitor/);
-    assert.throws(() => applyOp(s, { type: 'museumWish' }, ctxAt(T0)), /no such visitor/);
-    assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).museum.wish, s.museum.wish, 'kept through a reload');
-    const t = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + 24 * HOUR)).save;
-    assert.deepEqual(t.museum.wish, { day: next, done: [1] });
-    // a save of when there was one visitor: that day, the first had theirs
-    const old = JSON.parse(JSON.stringify(s));
-    old.museum = { given: [], wish: day, box: 5 };
-    assert.deepEqual(migrate(old).museum, { given: [], firsts: [], wish: { day, done: [0] } });
+    const coins = s.coins, dust = s.dust;
+    assert.deepEqual(s.museum.held, { coins: 0, dust: 0 }, 'a new save: nothing held');
+    assert.equal(dragonHolds(s), false);
+    const [a, b, c] = WING_THINGS.lake;
+    s = give(s, a).save;
+    s = give(s, b).save;
+    const r = give(s, c);
+    s = r.save;
+    const want = { coins: giftPay(1).coins + giftPay(2).coins + giftPay(3).coins, dust: giftPay(1).dust + giftPay(2).dust + giftPay(3).dust };
+    assert.deepEqual([s.coins, s.dust], [coins, dust], 'no coins nor Stardust yet');
+    assert.deepEqual(s.museum.held, want);
+    assert.deepEqual(dragonHeld(s), want);
+    assert.deepEqual(r.result, { find: c, coins: giftPay(3).coins, dust: giftPay(3).dust, held: want }, 'each pays what it paid before');
+    assert.ok(dragonHolds(s));
+    assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).museum.held, want, 'kept through a reload');
+});
+
+test('a claim pays all the dragon holds, once, and empties it; with nothing held it is refused', () => {
+    let s = ready();
+    assert.throws(() => applyOp(s, { type: 'museumClaim' }, ctxAt(T0)), /holds nothing/, 'nothing given yet');
+    s = give(give(s, WING_THINGS.lake[0]).save, WING_THINGS.gems[0]).save;
+    const held = { ...s.museum.held }, coins = s.coins, dust = s.dust;
+    const r = applyOp(s, { type: 'museumClaim' }, ctxAt(T0 + 1000));
+    s = r.save;
+    assert.deepEqual(r.result, held);
+    assert.deepEqual([s.coins - coins, s.dust - dust], [held.coins, held.dust]);
+    assert.deepEqual(s.museum.held, { coins: 0, dust: 0 });
+    assert.equal(dragonHolds(s), false);
+    assert.throws(() => applyOp(s, { type: 'museumClaim' }, ctxAt(T0 + 2000)), /holds nothing/, 'paid once');
+    // the next gift starts a new stack
+    s = give(s, WING_THINGS.lake[1]).save;
+    assert.deepEqual(s.museum.held, giftPay(3));
+    // a save below the museum's level is refused, whatever it holds
+    const low = ready(T.player.unlocks.museum - 1);
+    low.museum.held = { coins: 50, dust: 1 };
+    assert.throws(() => applyOp(low, { type: 'museumClaim' }, ctxAt(T0)), /opens at level/);
+});
+
+test('the dragon\'s stack in a save: cleaned when loaded, and gone with a start-over (the old game\'s coins are)', () => {
+    const s = ready();
+    s.museum.held = { coins: 120, dust: 3 };
+    for (const [bad, want] of [[{ coins: -5, dust: 1.5 }, { coins: 0, dust: 0 }], ['lots', { coins: 0, dust: 0 }], [{ coins: 7 }, { coins: 7, dust: 0 }]]) {
+        const t = JSON.parse(JSON.stringify(s));
+        t.museum.held = bad;
+        assert.deepEqual(migrate(t).museum.held, want, JSON.stringify(bad));
+    }
+    const fresh = startOver(s, newSave(9, T0 + 1000));
+    assert.deepEqual(fresh.museum.held, { coins: 0, dust: 0 });
+});
+
+test('no visitors left: a save from when they stood there still loads, without them', () => {
+    const day = ctxAt(T0).dateKey;
+    assert.equal(T.museum.wish, undefined);
+    assert.deepEqual(Object.keys(MUSEUM.places).filter((id) => /visitor/.test(id)), []);
+    assert.ok(!SWITCHES.some((w) => w.id === 'museumwish'));
+    assert.throws(() => applyOp(ready(), { type: 'museumWish', n: 0 }, ctxAt(T0)), /unknown op/);
+    // (their fields in an old save: `wish` with the day and the visitors given to, or a day alone when there was one)
+    for (const wish of [{ day, done: [1, 0, 2] }, day]) {
+        const old = JSON.parse(JSON.stringify(ready()));
+        old.museum = { given: [WING_THINGS.lake[0]], firsts: [], wish, box: 5 };
+        assert.deepEqual(migrate(old).museum, { given: [WING_THINGS.lake[0]], firsts: [], held: { coins: 0, dust: 0 } });
+    }
+});
+
+test('the museum switched off by the owner: no gift is taken, but what the dragon holds is still paid', (t) => {
+    t.after(() => setLiveOff([]));
+    const s = give(ready(), WING_THINGS.lake[0]).save;
+    setLiveOff(['museum']);
+    assert.equal(offFor({ type: 'museumGive' })?.id, 'museum');
+    assert.equal(offFor({ type: 'museumClaim' }), null);
+    assert.throws(() => give(s, WING_THINGS.lake[1]), /temporarily unavailable/);
+    assert.deepEqual(applyOp(s, { type: 'museumClaim' }, ctxAt(T0)).result, giftPay(1));
+});
+
+test('the server: a gift held, then claimed (the move is let through); the old visitors\' move refused', async () => {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    let seeds = 300;
+    const send = (ops, now) => play({ user: 'ana', verified: true, ops, db, now, seed: () => seeds++ });
+    const id = WING_THINGS.gems[0];
+    await send([], T0);
+    const v = structuredClone(store.get());
+    v.saves.ana.data.player.xp = playerXpFor(T.player.unlocks.museum);
+    v.saves.ana.data.stacks[id] = 1;
+    store.set(v);
+    const given = await send([{ type: 'museumGive', find: id }], T0 + 1000);
+    assert.equal(given.body.results[0].error, undefined);
+    assert.deepEqual(given.body.save.museum.held, giftPay(1));
+    const coins = given.body.save.coins, dust = given.body.save.dust;
+    assert.equal((await send([{ type: 'museumWish', n: 0 }], T0 + 1500)).body.results[0].error, 'That move is not allowed.');
+    const got = await send([{ type: 'museumClaim' }], T0 + 2000);
+    assert.equal(got.body.results[0].error, undefined);
+    assert.deepEqual(got.body.results[0].result, giftPay(1));
+    assert.deepEqual([got.body.save.coins - coins, got.body.save.dust - dust], [giftPay(1).coins, giftPay(1).dust]);
+    assert.deepEqual(got.body.save.museum.held, { coins: 0, dust: 0 });
+    assert.match((await send([{ type: 'museumClaim' }], T0 + 3000)).body.results[0].error, /holds nothing/);
 });
 
 test('the Hall of Firsts: the first confirmed player to give a thing is named, never replaced', async () => {

@@ -1064,7 +1064,8 @@ def main():
     pics = []
     import river_gear                               # (the River's: drawn in a file of their own)
     import mine_gear                                # (and the mine's)
-    every = {**CARDS, **river_gear.CARDS, **mine_gear.CARDS}
+    import pickaxes                                 # (and the tool shed's pickaxes)
+    every = {**CARDS, **river_gear.CARDS, **mine_gear.CARDS, **pickaxes.CARDS}
     for cid, fn in every.items():
         img = fn()
         if (img.w, img.h) != (48, 36) or not img.opaque():

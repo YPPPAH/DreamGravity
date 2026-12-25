@@ -22,6 +22,7 @@ import { PETS, PET_FRAME, PET_FEET, PET_POSES, PET_VIEWS } from '../data/pets.js
 import { readPetWord } from '../game/pets.js';
 import { petSheet, petFrame, petMark } from './pets.js';
 import { GIANT_ID, GIANT_SIZE } from '../game/giant.js';
+import { shownBadge, plateSrc } from './badges.js';
 
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
@@ -307,8 +308,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const named = h('span', { class: 'nametag-name' }, name);
         // away from the game: "AFK" and three z's that drift up, one after another
         const afk = h('span', { class: 'nametag-afk', hidden: true }, 'AFK ', h('span', { class: 'zzz' }, h('i', null, 'z'), h('i', null, 'z'), h('i', null, 'z')));
-        const tag = h('span', { class: `nametag nametag--${kind}` }, said, afk, named);
-        const actor = { el, clip, sheet, tag, said, afk, named, look: actorLook, tall: isTall(actorLook), x, y, dir: 'down', flip: false, away: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null, saidTimer: 0 };
+        // the badge worn by the name (js/ui/badges.js): its plate, left of it
+        const badge = h('img', { class: 'pix nametag-badge', alt: '', draggable: 'false', hidden: true });
+        const tag = h('span', { class: `nametag nametag--${kind}` }, said, afk, h('span', { class: 'nametag-row' }, badge, named));
+        const actor = { el, clip, sheet, tag, said, afk, named, badge, badgeId: null, look: actorLook, tall: isTall(actorLook), x, y, dir: 'down', flip: false, away: false, path: [], moving: false, run: false, frame: 0, frameAt: 0, onArrive: null, saidTimer: 0 };
         el.classList.toggle('is-tall', actor.tall);
         things.append(el);
         tags.append(tag);
@@ -327,6 +330,17 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         a.el.remove();
         a.tag.remove();
         actors.splice(actors.indexOf(a), 1);
+    }
+
+    /** The badge an actor wears by their name (an id: js/game/sheet.js BADGES), or none: its plate shows left of the name. */
+    function setBadge(a, id) {
+        id = shownBadge(id);
+        if (a.badgeId === id) return;
+        a.badgeId = id;
+        a.badge.hidden = !id;
+        if (id) a.badge.src = plateSrc(id);
+        else a.badge.removeAttribute('src');
+        a.tag.classList.toggle('has-badge', !!id);
     }
 
     function dress(a, name, actorLook) {
@@ -499,6 +513,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const hero = makeActor(wearing(me.look, me.hat), S.spawn, me.name, 'me');
     setAura(hero, me.aura);
     setDrink(hero, me.drink);
+    setBadge(hero, me.badge);
 
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
@@ -558,6 +573,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 setAnimal(o.actor, p.animal);
                 setAura(o.actor, p.aura);
                 setDrink(o.actor, p.drink);
+                setBadge(o.actor, p.badge);
                 continue;
             }
             dress(o.actor, p.name, wearing(p.look, p.hat));
@@ -566,6 +582,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             setAnimal(o.actor, p.animal);
             setAura(o.actor, p.aura);
             setDrink(o.actor, p.drink);
+            setBadge(o.actor, p.badge);
             // (one who starts fishing where they were drawn a step aside steps back onto their spot, by their rod)
             if (o.n === p.n && o.fishing === fishing) continue;
             o.n = p.n;
@@ -627,7 +644,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }, { signal: off.signal });
 
     // ------------------------------------------------------------ people of a room who stay at their place
-    // (the museum's visitors: no name over them, a look the room chooses; they do not walk)
+    // (no name over them, a look the room chooses; they do not walk. Unused since the museum's visitors were taken out,
+    // 2026-12-25: kept for a room that wants such people)
     const guests = new Map();            // key -> actor
     /** [{ key, look, x, y, face }]: who stands where (x, y: their feet); anyone left out goes. */
     function setGuests(list) {
@@ -1830,6 +1848,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                     p.btn.setAttribute('aria-label', text ? `${p.name}. ${text}` : p.name);
                 }
                 if ((now.own || '') !== (p.btn.dataset.own || '')) p.btn.dataset.own = now.own || '';   // (a tick on the player's own thing: css/clothes.css)
+                // (a picture that follows the save: the Christmas present, drawn open once opened: js/ui/places.js)
+                if (now.sprite && now.sprite !== p.sprite) {
+                    p.sprite = now.sprite;
+                    if (openPlace !== p.id || !p.open) p.img.src = art(now.sprite);
+                }
                 const plate = now.plate || null;
                 const shown = JSON.stringify(plate);
                 if (shown === p.shown) continue;
@@ -2033,8 +2056,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             tell(Math.round(hero.x), Math.round(hero.y));
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
-        /** The player's own name, cloak or hat changed. */
-        setMe({ name, look, hat, aura, drink, animal }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); },
+        /** The player's own name, cloak or hat changed (`badge`: the badge worn by the name; left as it is when not said). */
+        setMe({ name, look, hat, aura, drink, animal, badge }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); if (badge !== undefined) setBadge(hero, badge); },
         /** What the hero carries in hand while shopping ('basket'), or null. */
         setCarry(kind) { setCarry(hero, kind); },
         /** What a tap on the hero's own pet does. */
@@ -2062,7 +2085,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** Turns the hero to look a way ('up', 'down', 'left', 'right'). */
         face(dir) { turn(hero, dir); draw(hero); },
         /** The other players as they are drawn: [{ key, name, look, x, y, moving, afk }] */
-        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away, pet: a.pet?.id || null, facing: a.dir === 'side' ? (a.flip ? 'left' : 'right') : a.dir })); },
+        get players() { return [...others].map(([key, { actor: a }]) => ({ key, name: a.named.textContent, look: a.look, x: a.x, y: a.y, moving: a.moving, afk: a.away, pet: a.pet?.id || null, facing: a.dir === 'side' ? (a.flip ? 'left' : 'right') : a.dir, badge: a.badgeId })); },
         /** The hero's sheet (its cloak, and hat), for the walk-through. */
         get wearing() { return hero.look; },
         stop() {

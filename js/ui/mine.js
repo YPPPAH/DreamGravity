@@ -14,7 +14,8 @@
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
 import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS, veinsOf, veinNight } from '../game/mine.js';
-import { hitTimes, litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
+import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
+import { pickOf, swingHits } from '../game/pickaxes.js';
 import { h, pix, icon, num, duration, button } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
@@ -340,7 +341,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (!canHit(lay, hits, d.cell, reached)) { stopDig(); return; }
         lastSwing = performance.now();
         const vein = glowing(d.cell);
-        waiting.set(d.cell, (waiting.get(d.cell) || 0) + hitTimes(all, d.cell));
+        waiting.set(d.cell, (waiting.get(d.cell) || 0) + swingHits(store.save, all, d.cell));     // (in quarter hits: the pickaxe's, more by a support)
         waitSw.set(d.cell, (waitSw.get(d.cell) || 0) + 1);
         const [cx, cy] = cellXY(d.cell);
         showSwing(d.at, [cx * CELL + 8, cy * CELL + 8]);
@@ -363,7 +364,7 @@ export function createMine({ ui, store, world, lobby }) {
     }
     function showSwing(at, to) {
         if (!pickEl) {
-            pickEl = h('span', { class: 'mine-pick', 'aria-hidden': 'true' }, pix('assets/mine/pick.png', ''));
+            pickEl = h('span', { class: 'mine-pick', 'aria-hidden': 'true' }, pix(`assets/mine/pick-${pickOf(store.save).id}.png`, ''));     // (the pickaxe held: its head's metal)
             world().pin([at[0], at[1] - 8], pickEl, { under: at[1] + 2 });
         }
         pickEl.classList.toggle('is-left', to[0] < at[0] - 2);
@@ -533,10 +534,16 @@ export function createMine({ ui, store, world, lobby }) {
 
     // ---------------------------------------------------------------- what is round it: the light, the level
     // (the Mining level and its XP are in the top bar: js/ui/xps.js; here only when the mine is made anew)
+    // (and the pickaxe dug with: its little picture at the line's start, what it counts on hover)
     function drawHud() {
         if (!hud) return;
         const next = new Date(`${day}T00:00:00Z`).getTime() + DAY_MS - now();
-        hud.textContent = `New mine in ${duration(Math.max(0, next))}`;
+        const p = pickOf(store.save);
+        if (hud.dataset.pick !== p.id) {
+            hud.dataset.pick = p.id;
+            hud.replaceChildren(h('span', { class: 'mine-hud-pick', title: `${p.name}: hits x${p.power}` }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name)), h('span', { class: 'mine-hud-time' }));
+        }
+        hud.lastChild.textContent = `New mine in ${duration(Math.max(0, next))}`;
     }
     // the dark, drawn at a quarter size (its light falls in steps of four pixels): every lamp cuts a ring of light out of it,
     // the hero's, every other player's, and the lanterns of the start cavern
