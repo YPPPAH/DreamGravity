@@ -77,7 +77,7 @@ export default {
     // ---- a card (js/ui/card.js)
     '+{n}% coins': '+{n}% monedas',
     '+{n}% rare fish': '+{n}% peces raros',
-    'Auto rod {n}% faster': 'Caña auto {n}% más rápida',
+    'Auto rod {n}% faster': 'Caña auto +{n}% rápida',          // (short: it fits on the card's line, at a tile's size)
     '+{n}% fish coins': '+{n}% monedas por peces',
     '+{n}% rare finds': '+{n}% hallazgos raros',
     'Heals {n}% a turn': 'Cura {n}% por turno',
