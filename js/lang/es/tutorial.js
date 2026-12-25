@@ -97,7 +97,7 @@ export default {
     'Claim your rewards here': 'Reclama aquí tus premios',
     'Hall of Firsts': 'Salón de los Primeros',
     'Who gave each thing first': 'Quién donó primero cada cosa',
-    'Keeper': 'Cuidador',
+    'Keeper': 'Cuidadora',                  // (the pet shop's keeper, drawn as a woman)
     'Try a pet from its pen, pay here': 'Prueba una mascota de su corral, paga aquí',
     'Mixing table': 'Mesa de mezclas',
     'Make pet food': 'Prepara comida de mascota',
