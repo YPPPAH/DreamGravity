@@ -715,8 +715,8 @@ function run(s, op, ctx) {
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
         }
-        // The big present in front of the Christmas tree (js/game/present.js): Christmas Day only, once a year, for every
-        // level: every pack the game has, T.present.each of each, to the chest.
+        // The big present in front of the Christmas tree (js/game/present.js): Christmas Day or the day after, once a year,
+        // for every level: every pack the game has, T.present.each of each, to the chest.
         case 'openPresent': {
             const d = presentDay(ctx.dateKey);
             if (!d || !d.day) throw new Error(`The present opens on ${T.present.day} December.`);

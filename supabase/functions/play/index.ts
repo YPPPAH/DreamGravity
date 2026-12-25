@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"cfcea294c8790640c82c9456f3c93363351248297fcc040e4b526fca24d05008","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"a5180e502fbcabf90fe8eae7f94917cdf0b622319d3edfe556ee41439097e367","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -409,7 +409,7 @@ var advent = {
   days: 24,
   packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 }
 };
-var present = { month: 12, day: 25, each: 5 };
+var present = { month: 12, day: 25, days: 2, each: 5 };
 
 // js/data/tuning/forage.js
 var forage = {
@@ -7525,9 +7525,9 @@ function presentDay(dateKey) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
   if (!m) return null;
   const year = Number(m[1]), month = Number(m[2]), date = Number(m[3]);
-  const { month: pm, day: pd } = T.present;
-  if (month === pm && date === pd) return { year, day: true, after: false };
-  if (month > pm || month === pm && date > pd) return { year, day: false, after: true };
+  const { month: pm, day: pd, days = 1 } = T.present;
+  if (month === pm && date >= pd && date < pd + days) return { year, day: true, after: false };
+  if (month > pm || month === pm && date >= pd + days) return { year, day: false, after: true };
   return month <= 6 ? { year: year - 1, day: false, after: true } : { year, day: false, after: false };
 }
 var presentPacks = () => Object.keys(T.packs).map((id) => [id, T.present.each]);
@@ -9193,8 +9193,8 @@ function run2(s, op, ctx) {
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
     }
-    // The big present in front of the Christmas tree (js/game/present.js): Christmas Day only, once a year, for every
-    // level: every pack the game has, T.present.each of each, to the chest.
+    // The big present in front of the Christmas tree (js/game/present.js): Christmas Day or the day after, once a year,
+    // for every level: every pack the game has, T.present.each of each, to the chest.
     case "openPresent": {
       const d = presentDay(ctx.dateKey);
       if (!d || !d.day) throw new Error(`The present opens on ${T.present.day} December.`);

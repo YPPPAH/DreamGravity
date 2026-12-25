@@ -200,18 +200,24 @@ const moment = (f) => new Promise((done) => setTimeout(() => done(f()), matchMed
 
 const shedSt = { pick: null, n: 1, just: null };
 /** The drying shed, as a work window (js/ui/work.js): the wood that goes in (held/needed), the shed, the wood it
- *  comes off as, at once; how many and Dry; the woods to pick below, the ones the shed does not dry yet locked; (upgraded
- *  outside, at the sawhorse: js/ui/riverups.js). */
+ *  comes off as, at once; how many and Dry; below, what each wood comes off as, to pick (as every work window shows
+ *  what it makes: the owner's ask, 2026-12-25), the wood that goes in small under it (two woods dry into a Log), the
+ *  ones the shed does not dry yet locked; (upgraded outside, at the sawhorse: js/ui/riverups.js). */
 export function shedScreen(ui) {
     const S = R().shed;
+    const dried = (s, wood) => { const to = S.dry[wood].to; return workThing(s, to, heldOf(s, to) ? `x${num(heldOf(s, to))}` : ''); };
     const screen = workScreen(ui, {
         st: shedSt, cls: 'river-shed river-work', most: S.most,
         ids: () => Object.keys(S.dry),
         before: (s) => overRow(...s.river.shed.map((r, i) => leftTile(workThing(s, S.dry[r.wood].to, 'Dry!'), async () => { await ui.ask({ type: 'shedTake', rack: i }); }))),
         ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${num(u.need)}`))]; },
         can: shedCan,
-        card: (s, wood) => { const to = S.dry[wood].to; return workThing(s, to, heldOf(s, to) ? `x${num(heldOf(s, to))}` : ''); },
-        pickCard: (s, wood) => { const c = workThing(s, wood, heldOf(s, wood) ? `x${num(heldOf(s, wood))}` : ''); return shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up); },
+        card: dried,
+        pickCard: (s, wood) => {
+            const c = dried(s, wood);
+            return h('span', { class: 'shed-pick' }, shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up),
+                h('span', { class: 'shed-from', title: CARDS[wood].name }, pix(`assets/art/${wood}.png`, CARDS[wood].name)));
+        },
         work: (s, wood, hot) => h('div', { class: `work-pic shed-pic ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The drying shed' }),
         verb: (s, wood) => (shedKnows(s, wood) ? 'Dry' : 'Locked'),
         go: (wood, n) => moment(() => ui.ask({ type: 'dry', wood, n })),

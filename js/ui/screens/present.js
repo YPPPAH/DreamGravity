@@ -1,6 +1,6 @@
 // The big present in front of the Plaza's Christmas tree (js/game/present.js): what it holds, every pack the game has,
 // T.present.each of each, shown as the Index's rows show what they give (a pack's picture and its count), and one Claim on
-// Christmas Day. On the other days the button says when (the owner's ask, 2026-12-25).
+// Christmas Day or the day after (T.present.days). On the other days the button says when (the owner's ask, 2026-12-25).
 import { T } from '../../data/tuning.js';
 import { presentDay, presentPacks, presentOpened } from '../../game/present.js';
 import { h, button } from '../dom.js';
