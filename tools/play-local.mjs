@@ -230,7 +230,7 @@ const LEVEL = `
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('level'); ask.delete('mastery'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

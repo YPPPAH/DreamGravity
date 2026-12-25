@@ -5,7 +5,8 @@ import { CARDS } from '../data/cards.js';
 import { uidOf } from '../game/cards.js';
 import { squadUids } from '../game/ops.js';
 import { returnsAt } from '../game/expeditions.js';
-import { h, button, duration } from './dom.js';
+import { h, button, duration, setText } from './dom.js';
+import { t, tr } from '../lang/index.js';
 import { now } from './platform.js';
 import { socket, pickCard } from './card.js';
 import { filteredGrid } from './screens/cards.js';
@@ -36,7 +37,7 @@ export function loadoutState(s, l, chosen = null) {
 }
 
 /** "Out · 12 min", or "Back" once it can be collected. */
-const outText = (trip, left) => (returnsAt(trip) - now() > 0 ? `Out · ${left(returnsAt(trip) - now())}` : 'Back');
+const outText = (trip, left) => (returnsAt(trip) - now() > 0 ? `Out · ${left(returnsAt(trip) - now())}` : t('Back', null, 'returned'));
 
 /** The loadout a trip out is shown on: the first that holds all its creatures (-1: none does). */
 export const loadoutOfTrip = (s, e) => s.loadouts.findIndex((l) => e.cards.length && e.cards.every((uid) => l.includes(uid)));
@@ -82,10 +83,10 @@ export function loadoutRows(ui, { chosen = null, onChoose = null, noSlot = false
         const st = loadoutState(s, l, chosen);
         const name = `Loadout ${i + 1}`;
         const tag = h('span', { class: `lo-tag lo-tag--${st.kind}` }, st.kind === 'out' ? outText(st.trip, left) : st.label);
-        if (st.kind === 'out') timers.push(() => { tag.textContent = outText(st.trip, left); });
+        if (st.kind === 'out') timers.push(() => { setText(tag, outText(st.trip, left)); });
         const socks = h('span', { class: 'exp-socks' }, Array.from({ length: T.expedition.maxCards }, (_, k) => {
             const el = socket(s.cards[l[k]] || null, 'creature');
-            if (st.marks[k]) { el.classList.add(`sock--${st.marks[k]}`); el.title += st.marks[k] === 'out' ? ' (out on an expedition)' : ' (in your squad)'; }
+            if (st.marks[k]) { el.classList.add(`sock--${st.marks[k]}`); el.title += tr(st.marks[k] === 'out' ? ' (out on an expedition)' : ' (in your squad)'); }
             return el;
         }));
         const choose = onChoose && st.can.length && !noSlot;
@@ -121,7 +122,7 @@ export function editLoadout(ui, no) {
     const markOf = (uid) => {
         if (chosen.has(uid)) return ['Chosen', 'chosen'];
         const e = away.get(uid);
-        if (e) return [returnsAt(e) > now() ? `Out · ${duration(returnsAt(e) - now())}` : 'Back', 'out'];
+        if (e) return [returnsAt(e) > now() ? `Out · ${duration(returnsAt(e) - now())}` : t('Back', null, 'returned'), 'out'];
         if (squad.has(uid)) return ['In squad', 'squad'];
         const other = s.loadouts.map((l, i) => (i !== no && l.includes(uid) ? `Loadout ${i + 1}` : null)).filter(Boolean);
         return other.length ? [other.join(', '), 'other'] : null;
@@ -136,7 +137,7 @@ export function editLoadout(ui, no) {
     const save = button('Save', () => { if (ui.act({ type: 'setLoadout', no, cards: [...chosen] })) close(); }, { cls: 'btn--go' });
     const body = h('div', { class: 'pick' });
     const update = () => {
-        count.textContent = `${chosen.size} of ${most} chosen`;
+        setText(count, `${chosen.size} of ${most} chosen`);
         for (const el of body.querySelectorAll('.pick-card[data-uid]')) {
             el.classList.toggle('is-on', chosen.has(el.dataset.uid));
             el.setAttribute('aria-pressed', String(chosen.has(el.dataset.uid)));

@@ -6,7 +6,8 @@ import { uidOf, isMaxLevel, valueOf } from '../../game/cards.js';
 import { boostOn } from '../../game/event.js';
 import { now } from '../platform.js';
 import { squadValue } from '../../game/ops.js';
-import { h, button, num, icon, duration } from '../dom.js';
+import { h, button, num, icon, duration, setText } from '../dom.js';
+import { tr } from '../../lang/index.js';
 import { cardEl, gearEl } from '../card.js';
 import { itemLines } from './event.js';
 import { mineView, openCard, chips } from './cards.js';
@@ -101,11 +102,11 @@ function usables(ui) {
                 const label = () => (compassOn() ? 'Gift Compass on: the arrow to the nearest gift is shown. Tap to hide it' : 'Gift Compass off. Tap to show the arrow to the nearest gift');
                 const sw = tag(compassOn() ? 'On' : 'Off', compassOn(), () => {
                     setCompassOn(!compassOn());
-                    sw.textContent = compassOn() ? 'On' : 'Off';
+                    setText(sw, compassOn() ? 'On' : 'Off');
                     sw.classList.toggle('is-on', compassOn());
                     sw.setAttribute('aria-pressed', String(compassOn()));
-                    sw.title = label();
-                    sw.setAttribute('aria-label', label());
+                    sw.title = tr(label());
+                    sw.setAttribute('aria-label', tr(label()));
                 }, label());
                 sw.classList.add('relic-switch');
                 return tagged({ item: id }, gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) }), sw);

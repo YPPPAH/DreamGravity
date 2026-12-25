@@ -3,6 +3,7 @@
 import { T } from '../data/tuning.js';
 import { STATUSES } from '../data/statuses.js';
 import { h, pix, icon, num, wait } from './dom.js';
+import { t as say, tr } from '../lang/index.js';         // (t: a tile, here)
 
 const STEP = { action: 420, damage: 330, heal: 260, shield: 220, status: 220, death: 380, skip: 420, trigger: 160, evade: 120, round: 200 };
 
@@ -10,7 +11,7 @@ const STEP = { action: 420, damage: 330, heal: 260, shield: 220, status: 220, de
 export const replayMs = (events) => events.reduce((sum, e) => sum + (STEP[e.t] || 0), 0);
 
 export function unitLabel(u) {
-    return u.side === 0 ? u.name : `Enemy ${u.name}`;
+    return u.side === 0 ? u.name : say('Enemy {name}', { name: u.name });
 }
 
 /**
@@ -55,13 +56,13 @@ export function createBoard(initial, { onPick = null, under = null } = {}) {
         t.pips.replaceChildren();
         for (let i = 0; i < t.cost; i++) t.pips.append(h('span', { class: `pip ${i < charge ? 'is-full' : ''}` }));
         t.pips.classList.toggle('is-ready', charge >= t.cost);
-        t.pips.setAttribute('aria-label', charge >= t.cost ? 'Ability ready' : `Ability ready in ${t.cost - charge} turns`);
+        t.pips.setAttribute('aria-label', tr(charge >= t.cost ? 'Ability ready' : `Ability ready in ${t.cost - charge} turns`));
     }
     function setStatuses(t, list) {
         t.st.replaceChildren();
         for (const s of list) {
             const def = STATUSES[s.id];
-            t.st.append(h('span', { class: `st ${def.bad ? 'st--bad' : 'st--good'}`, data: { id: s.id }, title: `${def.name}: ${def.text.replace('{power}', s.power)}` },
+            t.st.append(h('span', { class: `st ${def.bad ? 'st--bad' : 'st--good'}`, data: { id: s.id }, title: say('{status}: {text}', { status: def.name, text: say(def.text, { power: s.power }) }) },
                 icon(def.icon, def.name), h('span', { class: 'st-n' }, s.turns)));
         }
     }
@@ -112,9 +113,9 @@ export function createBoard(initial, { onPick = null, under = null } = {}) {
                     break;
                 case 'charge': setCharge(t, e.charge); break;
                 case 'action':
-                    log(e.type === 'attack'
-                        ? `${unitLabel(unit(e.unit))} attacks ${unitLabel(unit(e.target))}.`
-                        : `${unitLabel(unit(e.unit))} uses ${e.name}${e.target == null ? '' : ` on ${unitLabel(unit(e.target))}`}.`);
+                    log(e.type === 'attack' ? say('{who} attacks {target}.', { who: unitLabel(unit(e.unit)), target: unitLabel(unit(e.target)) })
+                        : e.target == null ? say('{who} uses {move}.', { who: unitLabel(unit(e.unit)), move: e.name })
+                            : say('{who} uses {move} on {target}.', { who: unitLabel(unit(e.unit)), move: e.name, target: unitLabel(unit(e.target)) }));
                     flash(t, t.side === 0 ? 'is-acting-up' : 'is-acting-down', 400 / speed);
                     await pause('action');
                     break;
@@ -146,12 +147,12 @@ export function createBoard(initial, { onPick = null, under = null } = {}) {
                     break;
                 case 'evade': float(t, e.pct ? `-${e.pct}%` : 'Dodged', 'float--note'); await pause('evade'); break;
                 case 'trigger': float(t, e.name, 'float--note'); await pause('trigger'); break;
-                case 'skip': log(`${unitLabel(unit(e.unit))} is stunned and loses the turn.`); float(t, 'Stunned', 'float--bad'); await pause('skip'); break;
+                case 'skip': log(say('{who} is stunned and loses the turn.', { who: unitLabel(unit(e.unit)) })); float(t, 'Stunned', 'float--bad'); await pause('skip'); break;
                 case 'death':
                     t.el.classList.add('is-down');
                     t.st.replaceChildren();
                     setShield(t, 0);
-                    log(`${unitLabel(unit(e.unit))} is down.`);
+                    log(say('{who} is down.', { who: unitLabel(unit(e.unit)) }));
                     await pause('death');
                     break;
                 default: break;

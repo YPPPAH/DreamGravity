@@ -10,7 +10,8 @@ import { autoAction } from '../../game/ai.js';
 import { beatenBy, moveLine } from '../../game/describe.js';
 import { upcoming } from '../../game/preview.js';
 import { stageInfo } from '../../game/stages.js';
-import { h, button, fill, icon, num, pix, wait } from '../dom.js';
+import { h, button, fill, icon, num, pix, wait, setText } from '../dom.js';
+import { t } from '../../lang/index.js';
 import { unitLabel } from '../board.js';
 import { createArena } from '../arena.js';
 import { elementIcons } from '../elements.js';
@@ -63,7 +64,7 @@ export function runBattle(ui, { world, foes, mine }) {
     }
 
     function head(moved = false) {
-        roundEl.textContent = `Round ${state.round}`;
+        setText(roundEl, `Round ${state.round}`);
         drawStrip(moved);
     }
 
@@ -106,11 +107,12 @@ export function runBattle(ui, { world, foes, mine }) {
                 () => { if (mode === 'ability' && none) act({ type: 'ability', target: null }); else set('ability')(); },
                 { on: mode === 'ability', disabled: !canAbility }),
             autoAllowed ? button('Auto', () => { auto = true; step(); }, { cls: 'btn--quiet' }) : null);
-        const hint = mode === 'ability' && none ? `${u.ability.name} needs no target: use it, or choose Attack.`
-                : mode === 'ability' ? `Tap an enemy to use ${u.ability.name} on it.`
-                    : `${u.name}'s turn: tap an enemy to attack it${canAbility ? `, or choose ${u.ability.name}` : ''}.`;
+        const hint = mode === 'ability' && none ? t('{ability} needs no target: use it, or choose Attack.', { ability: u.ability.name })
+                : mode === 'ability' ? t('Tap an enemy to use {ability} on it.', { ability: u.ability.name })
+                    : canAbility ? t("{name}'s turn: tap an enemy to attack it, or choose {ability}.", { name: u.name, ability: u.ability.name })
+                        : t("{name}'s turn: tap an enemy to attack it.", { name: u.name });
         fill(info, h('p', { class: 'battle-hint' }, hint),
-            mode === 'ability' && none ? button(`Use ${u.ability.name}`, () => act({ type: 'ability', target: null }), { cls: 'btn--go' }) : null);
+            mode === 'ability' && none ? button(t('Use {ability}', { ability: u.ability.name }), () => act({ type: 'ability', target: null }), { cls: 'btn--go' }) : null);
     }
 
     function pick(id) {

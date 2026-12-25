@@ -16,6 +16,7 @@ import { squadUnits } from '../game/ops.js';
 import { creatureText } from '../game/describe.js';
 import { CARDS } from '../data/cards.js';
 import { h, button, icon, num, pix } from './dom.js';
+import { t as say } from '../lang/index.js';
 import { dateKey, now } from './platform.js';
 import { runBattle } from './screens/battle.js';
 import { helperGone, takenName } from './lend.js';
@@ -59,9 +60,9 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         // and the sign's words
         world().setWords([
             ...(fighting ? [] : [{ key: 'stage', at: CAVE.words.stage, head: 'Stage', text: num(next().n) }]),
-            { key: 'hunt', at: CAVE.words.hunt, head: 'Daily', text: 'Hunt', cls: `world-words--sign ${huntOpen() ? '' : 'is-done'}`.trim() },
+            { key: 'hunt', at: CAVE.words.hunt, head: say('Daily', null, 'sign'), text: say('Hunt', null, 'sign'), cls: `world-words--sign ${huntOpen() ? '' : 'is-done'}`.trim() },
             // today's hunt won: a stamp across the sign until it comes back at midnight
-            ...(huntOpen() ? [] : [{ key: 'huntDone', at: CAVE.words.hunt, text: 'Done', cls: 'world-words--stamp' }]),
+            ...(huntOpen() ? [] : [{ key: 'huntDone', at: CAVE.words.hunt, text: say('Done', null, 'stamp'), cls: 'world-words--stamp' }]),
         ]);
     }
 
@@ -73,7 +74,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
         world().setCreatures(list, () => fight('deep'), (key) => monster(list.find((c) => c.key === key)?.unit));
         world().setWords([
             ...(fighting ? [] : [{ key: 'stage', at: CAVE.words.stage, head: deepInfo(n).boss ? 'Boss' : 'Deep', text: num(n) }]),
-            { key: 'hunt', at: CAVE.words.hunt, head: 'This', text: 'Week', cls: 'world-words--sign' },
+            { key: 'hunt', at: CAVE.words.hunt, head: say('This', null, 'sign'), text: say('Week', null, 'sign'), cls: 'world-words--sign' },
         ]);
     }
 
@@ -85,7 +86,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
             h('div', { class: 'foe-row' },
                 h('span', { class: 'foe-pic foe-pic--big' }, pix(`assets/mini/${u.cardId}.png`, '')),
                 h('span', { class: 'foe-text' },
-                    h('b', { class: 'foe-name' }, `${u.elder ? 'Boss ' : ''}${u.name}`, h('span', { class: 'soft' }, ` Lv ${u.level}`)),
+                    h('b', { class: 'foe-name' }, u.elder ? say('Boss {name}', { name: u.name }) : u.name, h('span', { class: 'soft' }, ` Lv ${u.level}`)),
                     h('span', { class: 'foe-stats' }, icon(`el-${u.element}`, T.elementNames[u.element]), ` ${T.elementNames[u.element]}  `, icon('hp', 'Health'), num(u.maxHp), '  ', icon('dmg', 'Damage'), num(u.dmg)))),
             h('p', { class: 'plain' }, h('strong', null, `${u.ability.name}: `), t.ability.text),
             ...u.passives.map((p) => h('p', { class: 'plain' }, h('strong', null, `${p.name}: `), t.passive && p.name === t.passive.name ? t.passive.text : 'Always on.')),

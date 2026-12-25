@@ -1,8 +1,15 @@
 // Small helpers for building page elements without a framework.
+// Every text they put on the page is in the player's language (js/lang/index.js tr): the code writes English. An
+// element given translate: 'no' keeps its text and title as they are (a player's name, a chat line, typed text).
+import { tr, TRANSLATING } from '../lang/index.js';
+
+// (the attributes a person reads)
+const SAID = new Set(['title', 'aria-label', 'placeholder', 'alt']);
 
 /** h('div', { class: 'x', onClick: fn }, child, 'text', [more]) */
 export function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
+    const say = TRANSLATING && attrs?.translate !== 'no';
     for (const [key, value] of Object.entries(attrs || {})) {
         if (value == null || value === false) continue;
         if (key === 'class') el.className = value;
@@ -10,18 +17,24 @@ export function h(tag, attrs, ...kids) {
         else if (key === 'data') Object.assign(el.dataset, value);
         else if (key.startsWith('on')) el.addEventListener(key.slice(2).toLowerCase(), value);
         else if (value === true) el.setAttribute(key, '');
-        else el.setAttribute(key, value);
+        else el.setAttribute(key, say && SAID.has(key) ? tr(String(value)) : value);
     }
     append(el, kids);
     return el;
 }
 
 export function append(el, kids) {
+    const say = TRANSLATING && el.getAttribute?.('translate') !== 'no';
     for (const kid of kids.flat(Infinity)) {
         if (kid == null || kid === false || kid === '') continue;
-        el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+        el.append(kid.nodeType ? kid : document.createTextNode(say ? tr(String(kid)) : String(kid)));
     }
     return el;
+}
+
+/** Sets an element's text, in the player's language (as h() does): for the places that would set textContent. */
+export function setText(el, text) {
+    el.textContent = TRANSLATING && el.getAttribute?.('translate') !== 'no' ? tr(String(text)) : text;
 }
 
 /** A pixel-art image: never smoothed, never draggable. */

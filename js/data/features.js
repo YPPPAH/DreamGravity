@@ -76,6 +76,9 @@ export const SWITCHES = [
     // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
     { id: 'buildings', name: 'Town buildings', covers: [], ops: () => false, start: 'off' },
     { id: 'bingo', name: 'Town bingo', covers: ['townhall'], ops: () => false, start: 'off' },
+    // (the game in another language than English, js/lang/index.js: while off every page is in English, whatever was chosen,
+    // and the Settings have no Language row. No move of its own, no SQL: a page sees it at the server's next answer)
+    { id: 'lang', name: 'Languages', are: true, covers: [], ops: () => false },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
     // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
     // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
