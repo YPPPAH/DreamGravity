@@ -129,7 +129,8 @@ test('supplies in the shared mine: put on dug floor once a cell; a support doubl
     assert.equal(hitTimes(new Map([[floor[0], 'support']]), cell), 2);
     const hit = (await send('ben', [{ type: 'mineHit', hits: [[cell, 1]] }], NOW + 60e3)).body.results[0];
     assert.ok(!hit.error, hit.error);
-    assert.deepEqual(hit.result.done, [[cell, Math.min(2 * UNIT, hpOf(lay.kinds[cell]))]], 'two hits, in quarter hits');
+    assert.equal(lay.kinds[cell], 'dirt', '(as soft as a Wooden Pickaxe: its swing in full)');
+    assert.deepEqual(hit.result.done, [[cell, Math.min(2 * UNIT, hpOf(lay.kinds[cell]))]], 'two hits, in eighths');
     assert.equal(hit.result.used, 1);
     // dynamite on rock beside the floor: the rock round it gives way, its finds to the thrower; one stick used
     const target = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i, reached) && i !== cell && Math.abs(i - cell) > 2 * COLS);

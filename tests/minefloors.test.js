@@ -11,8 +11,9 @@ import { MINE } from '../js/data/mine.js';
 import { MINE2 } from '../js/data/mine2.js';
 import {
     COLS, ROWS, SIZE, UNIT, mineLayout, gateOf, geoOf, lastFloor, isRock, hpOf, hpAt, xpOf, canHit, floorAt, sides, reachedFloor, depthOf, cellXY,
-    ORE_KINDS, DEEP_KINDS, ALL_ORES, mineKey, keyOf, gotKey, wentDown, cleanMining, newMining, miningXpFor, miningInfo, MINE_V,
+    ORE_KINDS, DEEP_KINDS, ALL_ORES, mineKey, keyOf, gotKey, wentDown, cleanMining, newMining, miningXpFor, miningInfo, MINE_V, HIT_MOST, hardOf, floorMore,
 } from '../js/game/mine.js';
+import { pickUnits, swingsFor } from '../js/game/pickaxes.js';
 import { canPut, hitTimes } from '../js/game/minework.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -117,16 +118,18 @@ test('floor 2: twice the first floor\'s room, its start in the middle where the 
     assert.notDeepEqual(mineLayout('2027-03-10', 2).kinds, mineLayout('2027-03-11', 2).kinds, 'a new one every day');
 });
 
-test('floor 2: its rock takes twice the hits and gives twice the XP; about twice the ore, of every kind, copper and tin too, and ores of its own', () => {
-    const F = T.mining.floors[2];
-    assert.deepEqual([F.hp, F.xp], [2, 2]);
+test('floor 2: its rock takes twice the hits, is one harder and gives twice the XP; about twice the ore, of every kind, copper and tin too, and ores of its own', () => {
+    // (each floor down from the one above: x2 the hits, +1 hardness, the owner's; x2 the XP, mine; so a third would too)
+    assert.deepEqual(T.mining.deeper, { hp: 2, hard: 1, xp: 2 });
+    assert.deepEqual(floorMore(3), { hp: 4, hard: 2, xp: 4 });
     for (const k of ['dirt', 'stone', 'hard', ...ORE_KINDS, ...DEEP_KINDS]) {
         assert.equal(hpOf(k, 2), 2 * hpOf(k, 1), k);
         assert.equal(hpOf(k, 1), T.mining.hp[k] * UNIT, k);
+        assert.equal(hardOf(k, 2), hardOf(k, 1) + 1, k);
         assert.equal(xpOf(k, 2), 2 * T.mining.xp[k], k);
-        // (the database takes no more than 200 a hit: a stick of dynamite asks for all a rock still takes at once)
-        assert.ok(hpOf(k, 2) <= 200, `${k}: ${hpOf(k, 2)}`);
     }
+    // (more than the database counts at a call, some: asked in turns, the server's hitRock)
+    assert.ok(hpOf('mithril', 2) > HIT_MOST && hpOf('mithril', 2) <= 2 * HIT_MOST);
     const lay = mineLayout(DAY, 2);
     const i = lay.kinds.findIndex((k) => k === 'stone');
     assert.equal(hpAt(lay, i), 2 * hpOf('stone'));
@@ -214,19 +217,19 @@ test('the climb down: from Mining level 10, from the floor above, only once the 
     } finally { setLiveOff([]); }
 });
 
-/** A play server with players at the Mountains' level (`users`: each one's Mining level), and the first floor dug from
- *  its way in to under the gate, the gate itself whole. */
+/** A play server with players at the Mountains' level (`users`: each one's [Mining level, pickaxe]), and the first floor
+ *  dug from its way in to under the gate, the gate itself whole. */
 async function world(users) {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
     let seeds = 700;
     const send = (user, ops, now = NOW) => play({ user, ops, db, now, seed: () => seeds++ });
-    for (const [user, level] of Object.entries(users)) {
+    for (const [user, [level, pick]] of Object.entries(users)) {
         await send(user, []);
         const v = structuredClone(value);
         v.saves[user].data.player = { xp: playerXpFor(unlockLevel('mountains')) };
-        v.saves[user].data.mining = { ...newMining(), xp: xpAt(level) };
+        v.saves[user].data.mining = { ...newMining(), xp: xpAt(level), pick };
         store.set(v);
     }
     const lay = mineLayout(DAY);
@@ -239,11 +242,11 @@ async function world(users) {
     while (y > gy + 1) { y--; dig(y * COLS + x); }
     while (x !== gx) { x += Math.sign(gx - x); dig(y * COLS + x); }
     store.set(v);
-    return { send, get: () => value, db, lay };
+    return { send, get: () => value, set: (fn) => { const v = structuredClone(value); fn(v); store.set(v); }, db, lay };
 }
 
 test('the server: the climb down is refused till somebody breaks the way down, then open to everybody of Mining 10 that day', async () => {
-    const w = await world({ ana: 10, ben: 10, cat: 9 });
+    const w = await world({ ana: [10, 'bronze'], ben: [10, 'bronze'], cat: [9, 'bronze'], dan: [12, 'wooden'] });
     const lay = w.lay;
     const res = async (user, op, now = NOW) => (await w.send(user, [op], now)).body.results[0];
     // not found yet: refused, and nothing in the save
@@ -253,8 +256,13 @@ test('the server: the climb down is refused till somebody breaks the way down, t
     // a page can not say it is open
     const lie = await res('ben', { type: 'mineDown', floor: 2, day: DAY, open: true });
     assert.match(lie.error || '', /hidden/);
-    // ana breaks the gate (as any hard rock: its hits, a Wooden Pickaxe's)
-    const swings = hpAt(lay, lay.gate) / UNIT;
+    // dan's Wooden Pickaxe does nothing on it (it is hard rock: two harder), and nothing is charged
+    const wood = await res('dan', { type: 'mineHit', hits: [[lay.gate, 5]], day: DAY });
+    assert.ok(!wood.error, wood.error);
+    assert.deepEqual([wood.result.used, wood.result.done], [0, []]);
+    // ana breaks the gate (as any hard rock: its hits, a Bronze Pickaxe's, as hard as it)
+    const swings = swingsFor('bronze', 'gate');
+    assert.equal(swings, Math.ceil(hpAt(lay, lay.gate) / pickUnits('bronze')));
     const hit = await res('ana', { type: 'mineHit', hits: [[lay.gate, swings]], day: DAY });
     assert.ok(!hit.error, hit.error);
     assert.equal(hit.result.finds.length, 1, 'its finds: the hard rock\'s, to her');
@@ -274,7 +282,7 @@ test('the server: the climb down is refused till somebody breaks the way down, t
 });
 
 test('the server: floor 2 is its own shared rock, twice as hard; its finds and XP (x2) to the one whose hit breaks a rock', async () => {
-    const w = await world({ ana: 10, ben: 10 });
+    const w = await world({ ana: [10, 'bronze'], ben: [10, 'copper'] });
     const lay = w.lay;
     const res = async (user, op, now = NOW) => (await w.send(user, [op], now)).body.results[0];
     // before the climb down: floor 2's rock is not hit
@@ -285,22 +293,28 @@ test('the server: floor 2 is its own shared rock, twice as hard; its finds and X
     const no = await res('ana', { type: 'mineHit', hits: [[cell, 3]], day: DAY, floor: 2 });
     assert.match(no.error || '', /hidden/);
     // the gate broken (by ana), both climb down
-    await res('ana', { type: 'mineHit', hits: [[lay.gate, hpAt(lay, lay.gate) / UNIT]], day: DAY });
+    await res('ana', { type: 'mineHit', hits: [[lay.gate, swingsFor('bronze', 'gate')]], day: DAY });
     for (const u of ['ana', 'ben']) assert.ok(!(await res(u, { type: 'mineDown', floor: 2, day: DAY }, NOW + 500)).error);
-    // a stone below takes twice a stone's hits: ben gives all but one swing, ana breaks it
-    const swings = hpAt(l2, cell) / UNIT;
-    assert.equal(swings, 2 * T.mining.hp.stone);
-    const b = await res('ben', { type: 'mineHit', hits: [[cell, swings - 1]], day: DAY, floor: 2 }, NOW + 60e3);
+    // a stone below takes twice a stone's hits and is one harder (2): ben's Copper Pickaxe (1) counts half a swing, ana's
+    // Bronze one (2) in full; ben gives 9 swings, ana breaks it
+    assert.equal(hpAt(l2, cell), 2 * hpOf('stone'));
+    assert.equal(hardOf('stone', 2), 2);
+    const half = pickUnits('copper') / 2;
+    const b = await res('ben', { type: 'mineHit', hits: [[cell, 9]], day: DAY, floor: 2 }, NOW + 60e3);
     assert.ok(!b.error, b.error);
-    assert.equal(b.result.used, swings - 1);
+    assert.equal(b.result.used, 9);
+    assert.deepEqual(b.result.done, [[cell, 9 * half]], 'copper on floor 2\'s stone: x2 the swings');
     assert.deepEqual(b.result.finds, []);
+    const swings = 10;                       // (the rest of it, in Bronze swings, rounded up: what the look shows below)
     // floor 1 does not see floor 2's hits; floor 2's look does
     const look1 = (await res('ben', { type: 'mineLook' }, NOW + 61e3)).result;
-    assert.ok(!look1.cells.some(([i, n]) => i === cell && n === (swings - 1) * UNIT) || lay.kinds[cell] === 'open');
+    assert.ok(!look1.cells.some(([i, n]) => i === cell && n === 9 * half) || lay.kinds[cell] === 'open');
     const look2 = (await res('ben', { type: 'mineLook', floor: 2 }, NOW + 61e3)).result;
-    assert.deepEqual(look2, { day: DAY, floor: 2, cells: [[cell, (swings - 1) * UNIT]], things: [] });
-    const a = await res('ana', { type: 'mineHit', hits: [[cell, 5]], day: DAY, floor: 2 }, NOW + 62e3);
-    assert.equal(a.result.used, 1);
+    assert.deepEqual(look2, { day: DAY, floor: 2, cells: [[cell, 9 * half]], things: [] });
+    const left = hpAt(l2, cell) - 9 * half;
+    const a = await res('ana', { type: 'mineHit', hits: [[cell, swings]], day: DAY, floor: 2 }, NOW + 62e3);
+    assert.equal(a.result.used, Math.ceil(left / pickUnits('bronze')), 'only the swings it took');
+    assert.deepEqual(a.result.done, [[cell, left]]);
     assert.equal(a.result.finds.length, 1);
     assert.deepEqual([a.result.finds[0].floor, a.result.finds[0].cell], [2, cell]);
     assert.equal(a.result.xp, 2 * T.mining.xp.stone, 'twice a stone\'s XP');
@@ -342,4 +356,47 @@ test('the scenes: floor 2 is a room of its own, opened by the Mining level, the 
     assert.equal(placeName('mine2'), 'the mine, floor 2');
     // the first floor's scene is as it was: its way out at the bottom
     assert.deepEqual(MINE.exit, G1.exit);
+});
+
+test('the server: a rock that takes more than the database counts at a call (a floor below\'s) is asked for in turns, by swings and by dynamite', async () => {
+    const w = await world({ ana: [30, 'obsidian'] });
+    const asks = [];
+    const hit = w.db.mineHit;
+    w.db.mineHit = (user, day, cell, n, hp, oldest) => { asks.push(n); return hit(user, day, cell, n, hp, oldest); };
+    const res = async (op, now) => (await w.send('ana', [op], now)).body.results[0];
+    await res({ type: 'mineHit', hits: [[w.lay.gate, swingsFor('obsidian', 'gate')]], day: DAY }, NOW);
+    assert.ok(!(await res({ type: 'mineDown', floor: 2, day: DAY }, NOW + 500)).error);
+    // the way dug from the rope to the nearest mithril and the nearest gem
+    const l2 = mineLayout(DAY, 2), start = reachedFloor(l2, new Map());
+    const back = new Map([...start].map((i) => [i, null])), todo = [...start], order = [];
+    while (todo.length) {
+        const i = todo.shift();
+        order.push(i);
+        for (const j of sides(i, G2)) if (!back.has(j) && l2.kinds[j] !== 'wall') { back.set(j, i); todo.push(j); }
+    }
+    const mithril = order.find((i) => l2.kinds[i] === 'mithril'), gem = order.find((i) => l2.kinds[i] === 'gem' && i !== mithril);
+    w.set((v) => {
+        const m = v.mine[mineKey(DAY, 2)] ||= { cells: {}, by: {} };
+        for (const cell of [mithril, gem]) for (let i = back.get(cell); i !== null && !start.has(i); i = back.get(i)) if (isRock(l2.kinds[i])) m.cells[i] = { hits: hpAt(l2, i), hp: hpAt(l2, i) };
+        v.saves.ana.data.mining.kit = { dynamite: 1 };
+        v.saves.ana.data.mining.at = NOW - 3600e3;
+    });
+    // 12 swings of an Obsidian Pickaxe (5, as hard as mithril below): 288, asked as 200 and 88
+    asks.length = 0;
+    const a = await res({ type: 'mineHit', hits: [[mithril, 12]], day: DAY, floor: 2 }, NOW + 60e3);
+    assert.ok(!a.error, a.error);
+    assert.equal(hpAt(l2, mithril), 288);
+    assert.deepEqual(a.result.done, [[mithril, 288]]);
+    assert.equal(a.result.used, 12);
+    assert.deepEqual(asks, [200, 88]);
+    assert.deepEqual(a.result.finds.map((f) => [f.cell, f.floor, f.kind]), [[mithril, 2, 'mithril']]);
+    assert.ok(w.get().saves.ana.data.stacks.mithril_ore >= 1, 'Mithril Ore found');
+    // dynamite on the gem (256): every rock round it breaks at once, each asked 200 at most
+    asks.length = 0;
+    const b = await res({ type: 'mineHit', hits: [], blast: gem, day: DAY, floor: 2 }, NOW + 70e3);
+    assert.ok(!b.error, b.error);
+    assert.ok(b.result.blasted.includes(gem));
+    assert.equal(w.get().mine[mineKey(DAY, 2)].cells[gem].hits, hpAt(l2, gem));
+    assert.ok(asks.length > 1 && asks.every((n) => n >= 1 && n <= HIT_MOST), JSON.stringify(asks));
+    assert.ok(asks.includes(200) && asks.includes(256 - 200), 'the gem in two turns');
 });

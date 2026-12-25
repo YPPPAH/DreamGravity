@@ -13,6 +13,8 @@
 
 .mine-chip.world-pin { width: calc(1 * var(--px)); height: calc(1 * var(--px)); background: #c8c0d8; box-shadow: calc(1 * var(--px)) 0 #5a546a; pointer-events: none; animation: mine-chip 450ms ease-out forwards; }
 @keyframes mine-chip { to { transform: translate(calc(var(--dx) * var(--px)), calc(var(--dy) * var(--px) + 6 * var(--px))); opacity: 0; } }
+/* a swing on rock too hard for the pickaxe: bright sparks glance off it (the clink), nothing chips */
+.mine-chip.is-spark.world-pin { background: #fff4c0; box-shadow: 0 0 0 calc(.5 * var(--px)) #f0a830; animation-duration: 320ms; }
 
 /* a find jumps out of the broken rock, hangs a moment, then flies to the character */
 .mine-drop.world-pin { width: calc(12 * var(--px)); height: calc(12 * var(--px)); pointer-events: none; transform: translate(-50%, -50%) scale(.3);

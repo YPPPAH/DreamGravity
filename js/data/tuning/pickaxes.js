@@ -3,8 +3,10 @@
 // Pickaxes (js/game/pickaxes.js): made at the Mountains' tool shed, one from the one before (an upgrade, not a pile: the
 // pickaxe before goes into the new one). Everybody starts with the Wooden Pickaxe. The best one held is the one used, by
 // itself: each swing counts `power` hits on the rock (the swings' pace is the same: T.mining.hitMs). The rock counts in
-// quarter hits (js/game/mine.js UNIT), so a power is a whole number of quarters: 1, 1.25, 1.5... A support beside the
-// rock still counts every swing twice over (T.mining.kit.support.times): 2.5 with a Copper Pickaxe.
+// eighths of a hit (js/game/mine.js UNIT), so a power is a whole number of eighths, and so is half of it: 1, 1.25,
+// 1.5... A support beside the rock still counts every swing twice over (T.mining.kit.support.times): 2.5 with a Copper
+// Pickaxe. `hardness`: the rock it breaks in full; one harder, a swing counts half; harder still, nothing
+// (T.mining.hardness: the owner's rule, 2026-12-25; the numbers the lead's).
 // `level`: the Mining level it is made from; `needs`: the cards it takes (made at the smelter, found in the mine, logs
 // from the Forest's trees); `coins`: what it costs besides. `rarity`: its card's frame.
 // (Every number is mine, a first go, sized on a player digging an hour a day: Copper on the first day, Bronze on the
@@ -12,12 +14,13 @@
 // the second week, Obsidian in the third. The owner will play it and say.)
 export const pickaxes = {
     tiers: {
-        wooden: { name: 'Wooden Pickaxe', rarity: 'common', power: 1, level: 1 },
-        copper: { name: 'Copper Pickaxe', rarity: 'basic', power: 1.25, level: 3, coins: 100, needs: { copper_ingot: 3, wood_log: 2 } },
-        bronze: { name: 'Bronze Pickaxe', rarity: 'uncommon', power: 1.5, level: 6, coins: 500, needs: { bronze_ingot: 3, wood_log: 3 } },
-        iron: { name: 'Iron Pickaxe', rarity: 'rare', power: 2, level: 10, coins: 2000, needs: { iron_ingot: 8, wood_log: 4 } },
-        gold: { name: 'Gold Pickaxe', rarity: 'superior', power: 2.5, level: 20, coins: 10000, needs: { gold_ingot: 5, iron_ingot: 6 } },
-        // (the top one takes the second floor's rarest ore too: Mithril Ore, found nowhere else, in its outer reaches)
-        obsidian: { name: 'Obsidian Pickaxe', rarity: 'epic', power: 3, level: 30, coins: 25000, needs: { obsidian_shard: 40, gold_ingot: 5, quartz: 15, mithril_ore: 5 } },
+        wooden: { name: 'Wooden Pickaxe', rarity: 'common', power: 1, hardness: 0, level: 1 },
+        copper: { name: 'Copper Pickaxe', rarity: 'basic', power: 1.25, hardness: 1, level: 3, coins: 100, needs: { copper_ingot: 3, wood_log: 2 } },
+        bronze: { name: 'Bronze Pickaxe', rarity: 'uncommon', power: 1.5, hardness: 2, level: 6, coins: 500, needs: { bronze_ingot: 3, wood_log: 3 } },
+        iron: { name: 'Iron Pickaxe', rarity: 'rare', power: 2, hardness: 3, level: 10, coins: 2000, needs: { iron_ingot: 8, wood_log: 4 } },
+        gold: { name: 'Gold Pickaxe', rarity: 'superior', power: 2.5, hardness: 4, level: 20, coins: 10000, needs: { gold_ingot: 5, iron_ingot: 6 } },
+        // (the top one takes the second floor's rarest ore too: Mithril Ore, found nowhere else, in its outer reaches; a
+        // Gold Pickaxe breaks it, at half its pace there)
+        obsidian: { name: 'Obsidian Pickaxe', rarity: 'epic', power: 3, hardness: 5, level: 30, coins: 25000, needs: { obsidian_shard: 40, gold_ingot: 5, quartz: 15, mithril_ore: 5 } },
     },
 };

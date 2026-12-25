@@ -16,8 +16,11 @@
 //   everybody that day, and a player of the floor's Mining level (T.mining.floors) climbs down. A floor below
 //   (js/data/mine2.js: a bigger room) is laid out the same way, from the day and its number, and dug together the same
 //   way; the player arrives in a small cavern in its middle, where a rope hangs back up and out of the mine. Its rock
-//   takes more hits and gives more XP, and holds ores of its own. Each floor's cells are numbered on its own grid: a
-//   floor's layout carries its grid (`g`: geoOf) and every rule here reads it from there.
+//   takes more hits, is harder and gives more XP (T.mining.deeper), and holds ores of its own. Each floor's cells are
+//   numbered on its own grid: a floor's layout carries its grid (`g`: geoOf) and every rule here reads it from there.
+// - Hardness (the owner, 2026-12-25): every rock has one (T.mining.hardness, more a floor down), every pickaxe too. A
+//   swing on rock one harder than the pickaxe counts half; two or more harder, nothing (hardCut; js/game/pickaxes.js
+//   swingHits). The rock's hits never depend on who swings: only what a swing counts does.
 import { T } from '../data/tuning.js';
 import { MINE } from '../data/mine.js';
 import { MINE2 } from '../data/mine2.js';
@@ -29,8 +32,11 @@ const M = () => T.mining;
 export const lastFloor = () => 1 + Object.keys(M().floors || {}).length;
 /** Whether `f` is a floor of the mine. */
 export const isFloor = (f) => Number.isInteger(f) && f >= 1 && f <= lastFloor();
-/** A floor's numbers (T.mining.floors; the first floor's are T.mining's own): { level, hp, xp, bands, caverns, ... }. */
-export const floorTune = (f) => (f > 1 ? { ...M().floors[f] } : { level: 1, hp: 1, xp: 1, bands: M().bands, caverns: M().caverns, pockets: M().pockets, finds: M().finds, findsFrom: M().findsFrom, ores: M().ores, gate: M().gate });
+/** What a floor's rock takes more than the first's, is harder and gives (T.mining.deeper: each floor down from the one
+ *  above): { hp: times its hits, hard: more hardness, xp: times its XP }. */
+export const floorMore = (f) => ({ hp: M().deeper.hp ** (f - 1), hard: M().deeper.hard * (f - 1), xp: M().deeper.xp ** (f - 1) });
+/** A floor's numbers (T.mining.floors; the first floor's are T.mining's own): { level, hp, hard, xp, bands, caverns, ... }. */
+export const floorTune = (f) => ({ ...(f > 1 ? M().floors[f] : { level: 1, bands: M().bands, caverns: M().caverns, pockets: M().pockets, finds: M().finds, findsFrom: M().findsFrom, ores: M().ores, gate: M().gate }), ...floorMore(f) });
 /** The picture a floor is laid out on: the first's, or the floors' below (one picture for all of them). */
 export const floorScene = (f) => (f > 1 ? MINE2 : MINE);
 
@@ -59,17 +65,27 @@ export const SIZE = G1.size;
 
 /** Whether a kind of cell is rock that can be dug (not floor, not the border). */
 export const isRock = (kind) => Object.prototype.hasOwnProperty.call(M().hp, kind);
-/** The rock counts in quarter hits: a swing of the Wooden Pickaxe counts UNIT of them (one hit), a better pickaxe more
- *  (js/game/pickaxes.js: a Copper Pickaxe's 1.25 hits are 5). All whole numbers, the same on the page and the server:
- *  nothing is rounded away, and nobody's dice decide a swing. */
-export const UNIT = 4;
-/** How much a kind of cell takes on a floor, in quarter hits (T.mining.hp x UNIT, times the floor's `hp` below the
- *  first; Infinity: never gives way; 0: floor). */
-export const hpOf = (kind, floor = 1) => (isRock(kind) ? M().hp[kind] * UNIT * (floor > 1 ? M().floors[floor]?.hp || 1 : 1) : kind === 'wall' ? Infinity : 0);
-/** How much a cell of a floor's layout takes, in quarter hits. */
+/** The rock counts in eighths of a hit: a swing of the Wooden Pickaxe counts UNIT of them (one hit), a better pickaxe
+ *  more (js/game/pickaxes.js: a Copper Pickaxe's 1.25 hits are 10), half of it on rock one harder (a Copper
+ *  Pickaxe's: 5). All whole numbers, the same on the page and the server: nothing is rounded away, and nobody's dice
+ *  decide a swing. */
+export const UNIT = 8;
+/** The most the database counts on a cell at one call (tools/supabase/schema.sql mine_hit): more is asked in turns. */
+export const HIT_MOST = 200;
+/** How much a kind of cell takes on a floor, in eighths of a hit (T.mining.hp x UNIT, x T.mining.deeper.hp a floor
+ *  down; Infinity: never gives way; 0: floor). The same whoever hits it. */
+export const hpOf = (kind, floor = 1) => (isRock(kind) ? M().hp[kind] * UNIT * floorMore(floor).hp : kind === 'wall' ? Infinity : 0);
+/** How much a cell of a floor's layout takes, in eighths of a hit. */
 export const hpAt = (lay, i) => hpOf(lay.kinds[i], lay.floor);
 /** The Mining XP for a rock of a kind given way on a floor. */
-export const xpOf = (kind, floor = 1) => (M().xp[kind] || 0) * (floor > 1 ? M().floors[floor]?.xp || 1 : 1);
+export const xpOf = (kind, floor = 1) => (M().xp[kind] || 0) * floorMore(floor).xp;
+/** How hard a kind of rock is on a floor (T.mining.hardness, + T.mining.deeper.hard a floor down; not rock: Infinity). */
+export const hardOf = (kind, floor = 1) => (isRock(kind) ? M().hardness[kind] + floorMore(floor).hard : Infinity);
+/** How hard a cell of a floor's layout is. */
+export const hardAt = (lay, i) => hardOf(lay.kinds[i], lay.floor);
+/** What a swing counting `units` counts on rock of hardness `rock` with a pickaxe of hardness `pick`: all of it on rock
+ *  as hard or softer, half on rock one harder (the units are even: UNIT), nothing on rock harder still. */
+export const hardCut = (units, pick, rock) => (rock <= pick ? units : rock === pick + 1 ? Math.floor(units / 2) : 0);
 export const ORE_KINDS = ['coal', 'copper', 'tin', 'iron', 'gold', 'quartz', 'obsidian', 'gem'];
 /** The ores found on the floors below only. */
 export const DEEP_KINDS = ['anthracite', 'silver', 'fluorite', 'mithril'];
@@ -254,7 +270,7 @@ export function mineLayout(day, floor = 1) {
 export const gateOf = (day, floor = 1) => mineLayout(day, floor).gate;
 
 // ------------------------------------------------------------------ the shared state of a day's mine
-// `hits` is a Map of cell -> everybody's hits on it so far, in quarter hits (UNIT; what the server says, mineLook).
+// `hits` is a Map of cell -> everybody's hits on it so far, in eighths of a hit (UNIT; what the server says, mineLook).
 /** Whether a cell has given way. */
 export const broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpAt(lay, i);
 /** Whether a cell is floor now: open from the start, or given way. */
@@ -311,7 +327,8 @@ export function hitsAllowed(m, now) {
 }
 /** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
  *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey.
- *  (4: the hits counted in quarters, UNIT, for the pickaxes; 5: the way down hidden in the first floor, the floors below) */
+ *  (4: the hits counted in quarters, UNIT, for the pickaxes; 5: the way down hidden in the first floor, the floors below,
+ *  and the hits counted in eighths for the hardness) */
 export const MINE_V = 5;
 /** The key a day's floor is kept under in the database: '2026-12-25v5' (the first floor), '2026-12-25v502' (floor 2:
  *  digits only, as the tables take; it sorts after its day's first floor, so it is kept as long). */
@@ -400,7 +417,7 @@ export function veinsOf(day, night) {
 export const rollVein = (seed, day, cell) => rollLoot(makeRng(hashSeed(seed, 'mine-vein', day, cell)), M().veins.loot);
 
 /** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to `most` (swings: 40), at most 60 of them, cells of the
- *  floor's grid. (What the server counted on the rock is in quarter hits: up to a cell's hpOf.) */
+ *  floor's grid. (What the server counted on the rock is in eighths of a hit: up to a cell's hpOf.) */
 export function cleanHits(list, most = 40, floor = 1) {
     if (!Array.isArray(list) || list.length > 60 || !isFloor(floor)) return null;
     const size = geoOf(floor).size;

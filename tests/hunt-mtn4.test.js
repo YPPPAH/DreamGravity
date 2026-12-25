@@ -75,7 +75,7 @@ async function world() {
 const hittable = (day) => {
     const lay = mineLayout(day);
     const reached = reachedFloor(lay, new Map());
-    return lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i, reached) && hpOf(lay.kinds[i]) > UNIT);      // (more than a swing: quarter hits)
+    return lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i, reached) && hpOf(lay.kinds[i]) > UNIT);      // (more than a swing: eighths)
 };
 
 test('mine hits carry their day: yesterday\'s just after midnight go on yesterday\'s rock, later ones nowhere', async () => {

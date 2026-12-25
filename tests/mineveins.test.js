@@ -6,6 +6,7 @@ import { T } from '../js/data/tuning.js';
 import { setFeature } from '../js/data/features.js';
 import { CARDS } from '../js/data/cards.js';
 import { mineLayout, veinsOf, veinNight, rollVein, rollFinds, round8, depthOf, cellXY, sides, reachedFloor, isRock, hpOf, mineKey, MINE_V, UNIT } from '../js/game/mine.js';
+import { swingsFor } from '../js/game/pickaxes.js';
 import { nightKey } from '../js/game/night.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -116,6 +117,7 @@ test('the server: by day a vein is a plain rock; at night the hit that breaks it
         await send(user, [], NOON);
         const v = structuredClone(value);
         v.saves[user].data.player = { xp: playerXpFor(unlockLevel('mountains')) };
+        v.saves[user].data.mining.pick = 'bronze';                // (a vein is stone or hard rock: a Bronze Pickaxe breaks both in full)
         store.set(v);
     }
     const night = veinNight(EVENING);
@@ -126,13 +128,13 @@ test('the server: by day a vein is a plain rock; at night the hit that breaks it
     store.set(v);
     const lay = mineLayout(DAY);
     // by day: one of tonight's veins broken is a plain rock
-    const hp1 = hpOf(lay.kinds[byDay]) / UNIT;                   // (in swings of a Wooden Pickaxe: the rock counts quarter hits)
+    const hp1 = swingsFor('bronze', lay.kinds[byDay]);          // (in swings of a Bronze Pickaxe)
     const d = (await send('ana', [{ type: 'mineHit', hits: [[byDay, hp1]], day: DAY }], NOON)).body.results[0];
     assert.ok(!d.error, d.error);
     assert.equal(d.result.finds.length, 1);
     assert.equal(d.result.finds[0].glow, undefined, 'by day: no crystal');
     // at night: ben gives most of its hits, ana breaks it
-    const hp = hpOf(lay.kinds[atNight]) / UNIT;
+    const hp = swingsFor('bronze', lay.kinds[atNight]);
     const b = (await send('ben', [{ type: 'mineHit', hits: [[atNight, hp - 1]], day: DAY }], EVENING)).body.results[0];
     assert.ok(!b.error, b.error);
     assert.equal(b.result.finds.length, 0, 'not given way yet');

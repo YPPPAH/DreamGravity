@@ -85,7 +85,7 @@ import { defaultProfile } from '../js/game/profile.js';
 import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
-import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen } from '../js/game/mine.js';
+import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen, HIT_MOST } from '../js/game/mine.js';
 import { DOWN_HIDDEN } from '../js/game/ops.js';
 import { canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
 import { swingHits } from '../js/game/pickaxes.js';
@@ -892,10 +892,11 @@ async function mineDig(save, user, op, db, now, ctx) {
         const want = Math.min(n, left);
         if (want < 1) break;
         if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
-        // (what a swing counts on the rock, in quarter hits: the player's pickaxe, more beside a support; asked for no
-        // more than the rock still takes, as the database would count it)
-        const each = swingHits(save, things, cell, lay.g), hp = hpAt(lay, cell);
-        const r = await db.mineHit(user, mineKey(day, floor), cell, Math.min(want * each, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
+        // (what a swing counts on the rock, in eighths of a hit: the player's pickaxe, half on rock one harder, more
+        // beside a support; asked for no more than the rock still takes, as the database would count it)
+        const each = swingHits(save, things, cell, lay), hp = hpAt(lay, cell);
+        if (!each) continue;                                        // (too hard for the pickaxe: no swing counted, none charged)
+        const r = await hitRock(db, user, mineKey(day, floor), cell, Math.min(want * each, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
         state.set(cell, r.hits);
         if (r.hits >= hp) reached = reachedFloor(lay, state);
         if (r.used) { const sw = Math.ceil(r.used / each); done.push([cell, r.used]); left -= sw; swings += sw; }
@@ -911,7 +912,7 @@ async function mineDig(save, user, op, db, now, ctx) {
         const blasted = [];
         for (const cell of blastCells(lay, state, blast)) {
             const hp = hpAt(lay, cell);
-            const r = await db.mineHit(user, mineKey(day, floor), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
+            const r = await hitRock(db, user, mineKey(day, floor), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
             state.set(cell, r.hits);
             if (r.used) blasted.push([cell, r.used]);
             glowed(cell, r);
@@ -925,6 +926,20 @@ async function mineDig(save, user, op, db, now, ctx) {
     const got = Object.fromEntries(keys.map(([d, f]) => [mineKey(d, f), save.mining?.got?.[gotKey(d, f)] || []]));
     op.claims = (await db.mineMine(user, keys.map(([d, f]) => mineKey(d, f)), got))
         .map(([key, ...rest]) => { const k = keyOf(key); return k ? [k.day, ...rest.slice(0, 3), k.floor] : null; }).filter(Boolean);
+}
+
+/** `n` (1 or more) hits on a cell of the shared rock (in eighths), asked of the database HIT_MOST at a time (a floor
+ *  below's rock can take more at once than mine_hit counts at a call): { hits, used, broke } as one call's. */
+async function hitRock(db, user, key, cell, n, hp, oldest) {
+    let r = null, used = 0;
+    for (let left = n; left > 0;) {
+        const ask = Math.min(left, HIT_MOST);
+        r = await db.mineHit(user, key, cell, ask, hp, oldest);
+        used += r.used;
+        left -= ask;
+        if (r.used < ask || r.broke) break;                         // (the rock took no more)
+    }
+    return { hits: r.hits, used, broke: r.broke };
 }
 
 /** A mineDown move: down the shaft of the floor above (`op.floor` - 1) to `op.floor`, if anybody broke that floor's way

@@ -17,12 +17,14 @@
 //   floor below: js/ui/scenes.js FLOORS), or says the Mining level it takes (the padlock, as other locks). A floor below
 //   is drawn and dug as the first is, on its own grid (`g`) and in its own colours (js/data/mine2.js); the rope in its
 //   middle is the way out. A new day there sends the player back up: the shaft is somewhere else in the new mine.
+// - Hardness: rock two or more harder than the pickaxe held is drawn a little darker; a tap on it swings nothing (no
+//   swing, no pace spent): its sparks fly off with a clink, and a toast names the least pickaxe that breaks it.
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
 import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY as xyOf, sides as sidesOf, round8 as roundOf, depthOf, ALL_ORES, FIND_KINDS, veinsOf, veinNight,
-    geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo } from '../game/mine.js';
+    geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt, hardCut } from '../game/mine.js';
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
-import { pickOf, swingHits } from '../game/pickaxes.js';
+import { pickOf, swingHits, pickUnits, pickHard, pickFor } from '../game/pickaxes.js';
 import { h, pix, icon, num, duration, button } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
@@ -90,8 +92,12 @@ export function createMine({ ui, store, world, lobby }) {
 
     // ---------------------------------------------------------------- the rock, drawn
     let reached = new Set();               // the floor reached from the way in, as drawn (reachedFloor)
+    let pickNow = null;                    // the pickaxe held, as drawn: { id }
+    /** Rock the pickaxe held does not break at all (two or more harder than it). */
+    const tooHard = (i) => isRock(lay.kinds[i]) && !hardCut(pickUnits(pickNow.id), pickHard(pickNow.id), hardAt(lay, i));
     function draw() {
         if (lay) reached = reachedFloor(lay, hits);
+        pickNow = pickOf(store.save);
         if (!pen || !lay || !tiles?.complete) return;
         pen.clearRect(0, 0, canvas.width, canvas.height);
         for (let i = 0; i < COLS * ROWS; i++) cellDraw(i);
@@ -107,6 +113,7 @@ export function createMine({ ui, store, world, lobby }) {
     /** Draws a few cells again (one hit: its cracks), not the whole mine. */
     function redraw(cells) {
         if (!pen || !lay || !tiles?.complete) return;
+        pickNow = pickOf(store.save);
         for (const i of cells) { const [cx, cy] = cellXY(i); pen.clearRect(cx * CELL, cy * CELL, CELL, CELL); cellDraw(i); }
     }
     const put = (name, dx, dy, sx = 0, sy = 0, w = null, hh = null) => {
@@ -157,6 +164,8 @@ export function createMine({ ui, store, world, lobby }) {
             const f = t / hpAt(lay, i);
             put(`crack-${f < 0.4 ? 0 : f < 0.75 ? 1 : 2}`, x, y);
         }
+        // (too hard for the pickaxe held: a little darker)
+        if (!glow && tooHard(i)) { pen.fillStyle = 'rgba(6, 4, 12, .34)'; pen.fillRect(x, y, CELL, CELL); }
         // the rock seen furthest off (not beside a tunnel) lies in half dark (not a vein: it glows)
         if (!glow && !round8(i).some((j) => stand(j))) { pen.fillStyle = 'rgba(6, 4, 12, .42)'; pen.fillRect(x, y, CELL, CELL); }
         // its edges where it meets the floor: lit along the top, a dark line on the sides
@@ -373,8 +382,21 @@ export function createMine({ ui, store, world, lobby }) {
         if (!isRock(lay.kinds[i]) && !floorAt(lay, hits, i)) return true;     // (the border: nothing to do)
         if (!seen(i) || floorAt(lay, hits, i)) { world().bubble?.([x, y], [h('span', null, 'Dig your way there first.')], { lost: true }); return true; }
         if (!canHit(lay, hits, i, reached)) return true;
+        if (!swingHits(store.save, all, i, lay)) { stopDig(); clink(i); return true; }       // (too hard: no swing at all)
         startDig(i);
         return true;
+    }
+    /** A rock too hard for the pickaxe held: its sparks fly with a clink, and the least pickaxe that breaks it is said. */
+    function clink(i) {
+        const [cx, cy] = cellXY(i);
+        const at = [cx * CELL + 8, cy * CELL + 12];
+        for (let k = 0; k < 4; k++) {
+            const spark = h('span', { class: 'mine-chip is-spark', style: { '--dx': Math.round((k - 1.5) * 5), '--dy': -6 - (k % 2) * 4 } });
+            const off = world().pin(at, spark, { under: 100000 });
+            setTimeout(off, 450);
+        }
+        const need = pickFor(hardAt(lay, i));
+        ui.toast(need ? `Too hard: needs a ${T.pickaxes.tiers[need].name}` : 'Too hard for any pickaxe.');
     }
     function startDig(i) {
         if (dig?.cell === i) return;                            // (tapping the rock being dug again: no extra swing)
@@ -400,9 +422,11 @@ export function createMine({ ui, store, world, lobby }) {
         const me = world().hero;
         if (me.moving || Math.hypot(me.x - d.at[0], me.y - d.at[1]) > 6) { stopDig(); return; }      // (walked off)
         if (!canHit(lay, hits, d.cell, reached)) { stopDig(); return; }
+        const each = swingHits(store.save, all, d.cell, lay);       // (in eighths: the pickaxe's, half on rock one harder, more by a support)
+        if (!each) { stopDig(); clink(d.cell); return; }
         lastSwing = performance.now();
         const vein = glowing(d.cell);
-        waiting.set(d.cell, (waiting.get(d.cell) || 0) + swingHits(store.save, all, d.cell, g));     // (in quarter hits: the pickaxe's, more by a support)
+        waiting.set(d.cell, (waiting.get(d.cell) || 0) + each);
         waitSw.set(d.cell, (waitSw.get(d.cell) || 0) + 1);
         const [cx, cy] = cellXY(d.cell);
         showSwing(d.at, [cx * CELL + 8, cy * CELL + 8]);
@@ -619,7 +643,7 @@ export function createMine({ ui, store, world, lobby }) {
             hud.dataset.pick = p.id;
             hud.dataset.floor = String(floor);
             // (the floor: a little shaft and its number, before the time)
-            hud.replaceChildren(h('span', { class: 'mine-hud-pick', title: `${p.name}: hits x${p.power}` }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name)),
+            hud.replaceChildren(h('span', { class: 'mine-hud-pick', title: `${p.name}: hits x${p.power}, hardness ${p.hardness}` }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name)),
                 h('span', { class: 'mine-hud-floor', title: `Floor ${floor}` }, h('span', { class: 'mine-hud-shaft', 'aria-hidden': 'true' }), `Floor ${floor}`),
                 h('span', { class: 'mine-hud-time' }));
         }

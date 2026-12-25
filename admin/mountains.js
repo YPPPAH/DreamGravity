@@ -3,10 +3,10 @@
 // prices, the smelter's and the tool shed's recipes (js/game/minework.js, T.mining). It only shows things.
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
-import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf, lastFloor } from '../js/game/mine.js';
+import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf, lastFloor, ROCK_KINDS, DEEP_KINDS, hardOf } from '../js/game/mine.js';
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo, UNIT } from '../js/game/mine.js';
-import { PICK_IDS, pickBefore, pickPrice } from '../js/game/pickaxes.js';
+import { PICK_IDS, pickBefore, pickPrice, swingsFor } from '../js/game/pickaxes.js';
 import { art, empty, esc, few, num, packPic, shortDay } from './view.js';
 
 const pctOf = (n) => `${few(n * 100)}%`;
@@ -76,7 +76,7 @@ export function mineDaysPart(c) {
     return `${floors.map((f) => `<p>${sizeSay(days.filter((d) => d.floor === f))}</p>`).join('')}
     <div class="scroll"><table><thead><tr><th>Day</th><th>Floor</th><th>Players</th><th>Rocks broken</th><th>Of its rock</th><th>Deepest</th><th>Highest row</th><th>Way down</th><th>Ore</th><th>Finds</th><th>Hits</th><th>Things put down</th></tr></thead><tbody>${days.map((d) =>
         `<tr><td>${shortDay(d.day)}</td><td>${d.floor}</td><td>${num(d.players)}</td><td>${num(d.broken.length)}</td><td>${pctOf(d.share)}</td><td>${pctOf(d.deep)}</td><td>${d.broken.length && d.floor === 1 ? `${d.g.rows - d.top} of ${d.g.rows}` : '–'}</td><td>${d.floor < lastFloor() ? (d.gate ? 'Found' : 'Not found') : '–'}</td><td>${num(d.ore)}</td><td>${num(d.finds)}</td><td>${num(Math.round(d.hits / UNIT))}</td><td>${num(d.things)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="quiet">Deepest: how far the furthest rock broken is from the way in (a floor below: from the rope in its middle), 100% at the far end. Way down: the hidden rock in the first floor's top rows, broken that day (from Mining level ${T.mining.floors[2].level} the floor below is open). Hits: as a Wooden Pickaxe's (the rock counts quarter hits; a floor below's takes x${T.mining.floors[2].hp}). A day is kept here in short once it is two days old.</p>`;
+    <p class="quiet">Deepest: how far the furthest rock broken is from the way in (a floor below: from the rope in its middle), 100% at the far end. Way down: the hidden rock in the first floor's top rows, broken that day (from Mining level ${T.mining.floors[2].level} the floor below is open). Hits: in whole hits, a Wooden Pickaxe's full swing each (the rock counts eighths; a floor below's takes x${T.mining.deeper.hp} a floor). A day is kept here in short once it is two days old.</p>`;
 }
 
 export function mineMapPart(c) {
@@ -126,13 +126,24 @@ export function recipesPart() {
 
 export function picksPart() {
     const P = T.pickaxes.tiers;
-    return `<p>Made at the tool shed, each from the one before it (it goes into the new one). The best one held is the one dug with: a swing counts its hits on the rock, x${T.mining.kit.support.times} beside a support. The swings' pace is the same for all.</p>
-    <div class="scroll"><table><thead><tr><th>Pickaxe</th><th>Mining level</th><th>A swing</th><th>Takes</th><th>Coins</th></tr></thead><tbody>${PICK_IDS.map((id) => {
+    return `<p>Made at the tool shed, each from the one before it (it goes into the new one). The best one held is the one dug with: a swing counts its hits on the rock, x${T.mining.kit.support.times} beside a support; on rock one harder than it, half; harder still, nothing. The swings' pace is the same for all.</p>
+    <div class="scroll"><table><thead><tr><th>Pickaxe</th><th>Mining level</th><th>A swing</th><th>Hardness</th><th>Takes</th><th>Coins</th></tr></thead><tbody>${PICK_IDS.map((id) => {
         const p = P[id], price = pickPrice(id);
-        return `<tr><td><span class="lab"><img class="art" src="assets/art/gear-pick_${id}.png" alt="">${esc(p.name)}</span></td><td>${num(p.level)}</td><td>${p.power} ${p.power === 1 ? 'hit' : 'hits'} (${num(Math.round(p.power * UNIT))} quarters)</td><td>${price ? `<span class="lab">1 ${esc(P[pickBefore(id)].name)}</span> ${needsText(price.needs)}` : 'Everybody has it'}</td><td>${price ? num(price.coins) : '–'}</td></tr>`;
+        return `<tr><td><span class="lab"><img class="art" src="assets/art/gear-pick_${id}.png" alt="">${esc(p.name)}</span></td><td>${num(p.level)}</td><td>${p.power} ${p.power === 1 ? 'hit' : 'hits'} (${num(Math.round(p.power * UNIT))} eighths)</td><td>${num(p.hardness)}</td><td>${price ? `<span class="lab">1 ${esc(P[pickBefore(id)].name)}</span> ${needsText(price.needs)}` : 'Everybody has it'}</td><td>${price ? num(price.coins) : '–'}</td></tr>`;
     }).join('')}</tbody></table></div>`;
+}
+
+/** Whether a kind of rock lies on a floor: the lower floors' ores below only, a way down on a floor with one below it. */
+const lies = (kind, f) => (DEEP_KINDS.includes(kind) ? f > 1 : kind === 'gate' ? f < lastFloor() : true);
+export function hardPart() {
+    const D = T.mining.deeper, floors = Array.from({ length: lastFloor() }, (_, k) => k + 1);
+    const short = (id) => esc(T.pickaxes.tiers[id].name.replace(/ Pickaxe$/, ''));
+    return `<p>Hardness, the owner's rule: a rock as hard as the pickaxe or softer takes its swings in full; one harder, each counts half (twice the swings); two or more harder, a swing does nothing (the page does not swing, the server counts none, the toast names the least pickaxe that breaks it). A floor down: every rock x${D.hp} the hits and +${D.hard} hardness, x${D.xp} the XP. Below: the swings that break a rock alone, without a support (a support halves them); –: that pickaxe does not break it; blank: not on that floor.</p>
+    <div class="scroll"><table><thead><tr><th rowspan="2">Rock</th>${floors.map((f) => `<th colspan="${1 + PICK_IDS.length}">Floor ${f}</th>`).join('')}</tr>
+    <tr>${floors.map(() => `<th>Hardness</th>${PICK_IDS.map((id) => `<th>${short(id)} (${T.pickaxes.tiers[id].hardness})</th>`).join('')}`).join('')}</tr></thead><tbody>${ROCK_KINDS.map((k) =>
+        `<tr><td>${esc(k)}</td>${floors.map((f) => (lies(k, f) ? `<td>${num(hardOf(k, f))}</td>${PICK_IDS.map((id) => { const n = swingsFor(id, k, f); return `<td>${n === Infinity ? '–' : num(n)}</td>`; }).join('')}` : `<td></td>${PICK_IDS.map(() => '<td></td>').join('')}`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 /** The Mountains' parts, for admin/parts.js CATS. */
 export const MOUNTAIN_PARTS = [['The mine, day by day', 12, mineDaysPart], ['What was dug', 12, mineMapPart], ['Who mines', 12, minersPart],
-    ['Order board: every order', 12, ordersPart], ['Smelter and tool shed', 12, recipesPart], ['Pickaxes', 12, picksPart], ['Cart: what it pays', 6, scrapPart]];
+    ['Order board: every order', 12, ordersPart], ['Smelter and tool shed', 12, recipesPart], ['Pickaxes', 12, picksPart], ['Hardness: the swings a rock takes', 12, hardPart], ['Cart: what it pays', 6, scrapPart]];

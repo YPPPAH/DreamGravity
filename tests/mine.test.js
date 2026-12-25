@@ -145,8 +145,9 @@ test('the server: two players dig a cell together, the one whose hit breaks it g
         store.set(v);
     }
     const lay = mineLayout(DAY);
-    const cell = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i) && hpOf(lay.kinds[i]) >= 3 * UNIT);
-    const hp = hpOf(lay.kinds[cell]), swings = hp / UNIT;           // (the rock counts quarter hits; a Wooden Pickaxe's swing is UNIT)
+    // (dirt: as soft as a Wooden Pickaxe, whose swing counts in full, UNIT eighths; the rock counts eighths)
+    const cell = lay.kinds.findIndex((k, i) => k === 'dirt' && canHit(lay, new Map(), i) && hpOf(k) >= 3 * UNIT);
+    const hp = hpOf(lay.kinds[cell]), swings = hp / UNIT;
     const a = (await send('ana', [{ type: 'mineHit', hits: [[cell, swings - 2]] }])).body.results[0];
     assert.ok(!a.error, a.error);
     assert.equal(a.result.used, swings - 2);

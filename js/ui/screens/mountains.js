@@ -70,8 +70,9 @@ export function kitSays(kind) {
 }
 export const kitCard = (s, kind, count) => gearEl({ id: kind, name: KIT_NAMES[kind], rarity: M().kit[kind].rarity, lines: kitLines(kind), count });
 
-/** A pickaxe as a card (as the supplies): its picture (its head of its metal), its rarity, what a swing counts. */
-export const pickLines = (id) => [`Hits x${T.pickaxes.tiers[id].power}`, 'Every swing'];
+/** A pickaxe as a card (as the supplies): its picture (its head of its metal), its rarity, what a swing counts and its
+ *  hardness (the rock it breaks in full: T.mining.hardness). */
+export const pickLines = (id) => [`Hits x${T.pickaxes.tiers[id].power}`, `Hardness ${T.pickaxes.tiers[id].hardness}`];
 export const pickCard = (id, count = '') => { const p = T.pickaxes.tiers[id]; return gearEl({ id: `pick_${id}`, name: p.name, rarity: p.rarity, lines: pickLines(id), count }); };
 const PICKS = PICK_IDS.slice(1);                       // (the ones made: the Wooden Pickaxe is everybody's)
 const isPick = (id) => PICKS.includes(id);

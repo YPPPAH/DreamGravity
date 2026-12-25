@@ -5,8 +5,9 @@
 // together. Its stone is shared: a hit by anyone counts on a cell, and when a cell gives way, the player whose hit broke
 // it gets what was in it and its Mining XP (the owner, 2026-12-25: "the last hitter gets the rewards", the XP too).
 // `hp`: how many hits each kind of cell takes; `loot`: what it gives, each [id, in how many of a hundred, how many] (a
-// material, `coins` [least, most], or a pack); `xp`: Mining XP for a cell given way (each hit also gives `xpHit`). The
-// floors below the first take and give more of each (`floors`). No lamp nor energy: a player digs as long as they like (the user, 2026-12-23: no time gates).
+// material, `coins` [least, most], or a pack); `xp`: Mining XP for a cell given way (each hit also gives `xpHit`);
+// `hardness`: how hard it is, against the pickaxe's (`deeper` and `hardness` below). The floors below the first take
+// and give more of each (`deeper`, `floors`). No lamp nor energy: a player digs as long as they like (the user, 2026-12-23: no time gates).
 // `hitMs`: a swing takes this long; the server takes no more hits than that pace allows (`slack` more, at most
 // `burst` at once after a pause). (The numbers are mine, a first go: the user will play it and say.)
 export const mining = {
@@ -27,6 +28,18 @@ export const mining = {
         geode: 20, fossil: 20, chest: 15, crystal: 30,
         gate: 40,
         silver: 20, anthracite: 10, fluorite: 24, mithril: 50,
+    },
+    // Hardness (the owner, 2026-12-25: "a hardness multiplies the hits taken for bigger hardness"): every rock has one,
+    // every pickaxe too (T.pickaxes.tiers). A rock as hard as the pickaxe or softer: a swing counts in full; one harder:
+    // half (it takes twice the swings); two or more harder: a swing does nothing (the page does not swing; the server
+    // counts none). These are the first floor's; a floor below adds `deeper.hard` a floor. (The owner's rule; the
+    // numbers the lead's, the lower floor's own ores mine: 3 to Rare, Epic mithril 4, so a Gold Pickaxe still breaks it.)
+    hardness: {
+        dirt: 0, stone: 1, hard: 2,
+        coal: 1, copper: 1, tin: 1, iron: 2, gold: 2, quartz: 2, obsidian: 3, gem: 3,
+        chest: 0, geode: 1, fossil: 1, crystal: 2,
+        gate: 2,                                          // (as the hard rock round it)
+        anthracite: 3, silver: 3, fluorite: 3, mithril: 4,
     },
     // (the user, 2026-12-23: mostly 1 of a basic material; a second now and then)
     loot: {
@@ -81,14 +94,18 @@ export const mining = {
     // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
     // broken, the shaft under it shows to everybody that day.
     gate: { rows: [2, 9], side: 4 },
-    // Each floor below, by its number: the Mining level it is open from (`level`); every rock takes `hp` times its hits
-    // (T.mining.hp) and gives `xp` times its XP; laid out as the first floor is (bands, caverns, pockets, finds, ores: by
-    // how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at the corners). Its picture:
-    // js/data/mine2.js (twice the first floor's room). A floor with one below it has its own `gate` (the deepest has none).
+    // Every floor down from the one above (the owner, 2026-12-25: "every floor is x2 as hard as the one before and has +1
+    // hardness"): its rock takes `hp` times the hits of the floor above's and is `hard` harder; its XP `xp` times (mine).
+    // So floor f: hits x hp^(f-1), hardness + hard x (f-1), XP x xp^(f-1).
+    deeper: { hp: 2, hard: 1, xp: 2 },
+    // Each floor below, by its number: the Mining level it is open from (`level`), laid out as the first floor is (bands,
+    // caverns, pockets, finds, ores: by how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at
+    // the corners). Its picture: js/data/mine2.js (twice the first floor's room). A floor with one below it has its own
+    // `gate` (the deepest has none).
     // (Floor 2: about twice the first floor's ore, of every kind, copper and tin too, more of the rarer ones; the numbers mine.)
     floors: {
         2: {
-            level: 10, hp: 2, xp: 2,
+            level: 10,
             bands: [{ to: 0.25, dirt: 0.22, hard: 0.12 }, { to: 0.55, dirt: 0.05, hard: 0.35 }, { to: 1.01, dirt: 0, hard: 0.62 }],
             caverns: [24, 32],
             pockets: { count: 330, size: [3, 9], keep: 0.4, from: 0.05 },

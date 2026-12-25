@@ -123,7 +123,7 @@ export const SOURCES = [
     { group: 'Shaking', id: 'geode', name: 'Cracking a Geode', tries: 20000, per: 'geode', roll: ({ base, i }) => [[cardKey(crackGeode(base, i).id), 1]] },
     // the mine at the Mountains
     { group: 'Mining', id: 'mine.rock', name: 'A rock of the mine, broken', tries: 20000, per: 'rock broken', opts: { kind: ROCK_KINDS.map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)} (${T.mining.hp[k]} hits)`]) },
-        note: `Only the player whose hit breaks it gets this, and its Mining XP: ${ROCK_KINDS.map((k) => `${k} ${T.mining.xp[k]}`).join(', ')}. On a floor below: XP x${T.mining.floors[2].xp}, its rock x${T.mining.floors[2].hp} hits; anthracite, silver, fluorite and mithril lie there only, and the gate is the first floor's way down.`,
+        note: `Only the player whose hit breaks it gets this, and its Mining XP: ${ROCK_KINDS.map((k) => `${k} ${T.mining.xp[k]}`).join(', ')}. A floor down: XP x${T.mining.deeper.xp}, its rock x${T.mining.deeper.hp} the hits and +${T.mining.deeper.hard} hardness (the Mountains tab: the swings each pickaxe takes); anthracite, silver, fluorite and mithril lie below only, and the gate is the first floor's way down.`,
         roll: ({ base, i, o }) => { const r = rollFinds(base, 'drops', i, o.kind); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n])]; } },
     { group: 'Mining', id: 'mine.vein', name: 'A crystal vein, broken at night', tries: 20000, per: 'vein broken',
         note: `${T.mining.veins.count} rocks glow in the mine each night. Only the hit that breaks one gets this, besides the rock's own finds. Mining XP: ${T.mining.veins.xp} more.`,
