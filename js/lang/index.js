@@ -205,6 +205,8 @@ function byTemplate(s, depth) {
         const values = {};
         let ok = true;
         tp.names.forEach((name, i) => {
+            // (a weak template glues words: a value of its with no word is a wrong cut, "+1" as a rarity in "Pack, +1 Pack")
+            if (tp.weak && !/^n\d*$/.test(name) && !WORD.test(caught[i + 1])) { ok = false; return; }
             const v = PLAIN.has(name) ? caught[i + 1] : known(caught[i + 1], depth + 1);
             if (v === null) { if (tp.weak) ok = false; else values[name] = caught[i + 1]; } else values[name] = v;
         });
