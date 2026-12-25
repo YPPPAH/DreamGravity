@@ -1,7 +1,8 @@
 // The game's words in the player's language. The code is written in English; another language is a dictionary keyed
 // by the English text (js/lang/<lang>/, one file an area of the game), loaded before anything is drawn (startLang in
-// js/ui/main.js). Page only: nothing the server runs imports it (tools/build-server.mjs bundles server/, js/game and
-// js/data; js/game/describe.js is page-only). Without a page (Node, a worker, the admin page) it stays English.
+// js/ui/main.js). Page only: nothing the server runs imports it (tools/build-server.mjs bundles what server/edge.js and
+// server/admin-edge.js import; tests/lang.test.js checks js/lang and js/game/describe.js are never among it). Without a
+// page (Node, a worker, the admin page) it stays English.
 //
 //   tr(text)        a finished English text in the language in use: an exact match, else a template ("You need
 //                   40 more coins." by 'You need {n} more coins.'), else as it was. js/ui/dom.js passes every text
@@ -9,6 +10,7 @@
 //   t(key, vars)    a text written in code: t('Level {n}!', { n }). English: the key with its values filled in.
 //   t(key, vars, ctx)  the same English with another meaning: its key in the dictionary is 'ctx::English'
 //                   (t('Wave', null, 'greet'): 'greet::Wave', the greeting; 'Wave' alone is a blessing's).
+//   said(text)      a text code put together from t() pieces (js/game/describe.js): kept as it is by h().
 //
 // A template's caught values are translated too when the dictionary has them (a card's name in a message), and a
 // list of them ("Forge, Plaza") one by one. A weak template, with under three letters of its own ('a {pack}',

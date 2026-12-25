@@ -148,6 +148,7 @@ export default {
     'Squad': 'Grupo',
     'Away': 'Fuera',
     'Show more ({n} left)': 'Ver más (quedan {n})',
+    'Show more (1 left)': 'Ver más (queda 1)',
     'It fights with {n}: the tenths only tell rolls apart': 'Combate con {n}: las décimas solo distinguen tiradas',
     'of {n}': 'de {n}',
     'of {n}%': 'de {n}%',

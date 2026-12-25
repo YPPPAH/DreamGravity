@@ -121,6 +121,7 @@ export default {
     '{n} h': '{n} h',
     '{n} h {n2} min': '{n} h {n2} min',
     '{n} min left': 'quedan {n} min',
+    '1 min left': 'queda 1 min',
     'Coins': 'Monedas',
     '{what}: {n}': '{what}: {n}',
     'Chips': 'Fichas',

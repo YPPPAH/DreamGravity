@@ -11,6 +11,8 @@
 //     and the Spanish keeps the same {names} in any order. A text made of pieces ('Stage ' + n + ', boss') needs a
 //     key for each whole line it can make ('Stage {n}', 'Stage {n}, boss'). Values caught are translated by
 //     themselves when the dictionary has them (card and place names): do not repeat them in your keys.
+//     Where English says one and many alike and Spanish does not ('1 ready', '3 ready'), add the one as an exact
+//     key ('1 ready': '1 listo'): an exact key wins over the template ('{n} ready': '{n} listos').
 //     A common word may already be in core.js: one key lives in one file only (the tests say so).
 //  4. Code that sets text itself (el.textContent = ...) uses setText(el, text) from js/ui/dom.js; a title set by
 //     hand, tr(text) from js/lang/index.js; a text written in code with values in it may use t('... {n}', { n }).

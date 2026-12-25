@@ -28,6 +28,7 @@ export default {
     'Coming soon': 'Próximamente',
     'Go there': 'Ir allí',
     '{n} ready': '{n} listos',
+    '1 ready': '1 listo',              // (one: English says it the same way, Spanish not: an exact key wins over the template)
 
     // ---- the places, by the names on their menus (js/ui/places.js) and in the world (js/data/outpost.js, js/ui/scenes.js)
     'Cave': 'Cueva',
@@ -83,6 +84,7 @@ export default {
     '1 pack to open': '1 sobre por abrir',
     '{n} packs to open': '{n} sobres por abrir',
     '{n} cards': '{n} cartas',
+    '1 cards': '1 carta',
     "Today's deal: {pack}": 'Oferta del día: {pack}',
     'Packs': 'Sobres',
     'Stage': 'Etapa',
@@ -94,6 +96,7 @@ export default {
     'Something can be made': 'Puedes fabricar algo',
     'Nothing to make yet': 'Nada que fabricar aún',
     '{n} new': '{n} nuevos',
+    '1 new': '1 nuevo',
     'No new mail': 'Sin correo nuevo',
     '{n} game won in stage {n2}': '{n} combate ganado en la etapa {n2}',
     '{n} games won in stage {n2}': '{n} combates ganados en la etapa {n2}',
