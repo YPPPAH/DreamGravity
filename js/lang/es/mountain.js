@@ -33,9 +33,8 @@ export default {
     'The geode cutter': 'El cortador de geodas',
     // the top bar's XP and the level sheet
     'Mining': 'Minería',
-    'Mining level': 'Nivel de Minería',
-    'Mining XP': 'XP de Minería',
-    'Fishing XP': 'XP de Pesca',
+    'Mining level': 'Nivel de minería',
+    'Mining XP': 'XP de minería',
     '{name} level: {n} of {n2} XP to level {n3}': 'Nivel de {name}: {n} de {n2} XP para el nivel {n3}',
     '{name} level: the highest': 'Nivel de {name}: el máximo',
     'Your level: the highest': 'Tu nivel: el máximo',
@@ -44,12 +43,12 @@ export default {
     'shown here': 'se muestra aquí',
     'shown outside the casino': 'se muestra fuera del casino',
     'The Mountains': 'Las Montañas',
-    'Mining level {n}!': '¡Nivel {n} de Minería!',
+    'Mining level {n}!': '¡Nivel {n} de minería!',
     // the Mountains' places, their plates and notes
     'Mine': 'Mina',
     'Mine log': 'Registro de la mina',
     'Leaderboard': 'Ranking',
-    'Opens at Mining level {n}': 'Abre en el nivel {n} de Minería',
+    'Opens at Mining level {n}': 'Abre en el nivel {n} de minería',
     'Smelter': 'Fundición',
     'Tool shed': 'Cobertizo',
     'Order board': 'Pedidos',
@@ -196,7 +195,7 @@ export default {
     'That goes on the dug floor, where nothing is yet.': 'Eso va en el suelo excavado, donde aún no hay nada.',
     'You have only {n} {name}. The tool shed makes them.': 'Solo tienes {n} × {name}. El cobertizo hace más.',
     'You have no {name}. The tool shed makes them.': 'No tienes {name}. El cobertizo hace más.',
-    'The way down opens at Mining level {n}.': 'La bajada abre en el nivel {n} de Minería.',
+    'The way down opens at Mining level {n}.': 'La bajada abre en el nivel {n} de minería.',
     'Climb down to the floor above it first.': 'Primero baja al piso de arriba.',
     'There is no such order.': 'Ese pedido no existe.',
     'The orders have changed. Look at the board again.': 'Los pedidos cambiaron. Míralos otra vez.',
@@ -206,8 +205,7 @@ export default {
     'The tool shed makes no such pickaxe.': 'El cobertizo no hace ese pico.',
     'You have the {name} or a better one.': 'Ya tienes el {name} o uno mejor.',
     'It is made from the {name}.': 'Se hace con el {name}.',
-    '{name}: Mining level {n} first.': '{name}: primero, nivel {n} de Minería.',
-    'You have {n} {name}.': 'Solo tienes {n} × {name}.',          // (more sold to the cart than held)
+    '{name}: Mining level {n} first.': '{name}: primero, nivel {n} de minería.',
     // (server/play.js: the shared rock's own refusals)
     'A new mine has opened: the dynamite is still yours.': 'Se abrió una mina nueva: la dinamita sigue siendo tuya.',
     'Dynamite goes on rock beside the floor you can reach.': 'La dinamita va en la roca junto al suelo al que llegas.',
@@ -224,7 +222,6 @@ export default {
     // js/game/ops.js openGeode (the forage area's move): at the geode cutter
     'The geode cutter asks {n} coins.': 'El cortador de geodas pide {n} monedas.',
     // js/ui/work.js (the forge area's, done later): the smelter's and the tool shed's button for the most there is
-    'Most ({n})': 'Máximo ({n})',
     // js/ui/profile.js placeName: where a player is
     'the mine, floor {n}': 'la mina, piso {n}',
     // js/ui/jeweler.js: what the jeweler's bench says when something is missing
@@ -287,7 +284,7 @@ export default {
     'Found by anybody:': 'Si alguien la encuentra:',
     'open for everybody': 'abierta para todos',
     'that day · climb down from': 'ese día · bajas desde el',
-    'Mining level {n}': 'nivel {n} de Minería',
+    'Mining level {n}': 'nivel {n} de minería',
     'A bigger mine · you start': 'Una mina más grande · empiezas',
     'in the middle': 'en el centro',
     '· a rope there is the way out': '· una cuerda allí es la salida',
@@ -303,7 +300,7 @@ export default {
     'Hardness': 'Dureza',
     'Finds': 'Hallazgos',
     'XP for every rock you break': 'XP por cada roca que rompes',
-    'The order board gives Mining XP too': 'Los pedidos también dan XP de Minería',
+    'The order board gives Mining XP too': 'Los pedidos también dan XP de minería',
     'Makes': 'Hace',
     'Of': 'Con',
     'The tool shed: supplies for the mine': 'El cobertizo: suministros para la mina',
@@ -326,9 +323,9 @@ export default {
     'Everybody has it': 'Todos lo tienen',
     'The order board and the cart': 'Los pedidos y la carreta',
     '{n} orders': '{n} pedidos',
-    'a day, sized by your Mining level · one free reroll a day, then': 'al día, según tu nivel de Minería · un cambio gratis al día, luego',
+    'a day, sized by your Mining level · one free reroll a day, then': 'al día, según tu nivel de minería · un cambio gratis al día, luego',
     'An order pays': 'Un pedido paga el',
-    'of what it takes is worth, and Mining XP · from level': 'de lo que vale lo que pide, y XP de Minería · desde el nivel',
+    'of what it takes is worth, and Mining XP · from level': 'de lo que vale lo que pide, y XP de minería · desde el nivel',
     'a pack now and then': 'un sobre de vez en cuando',
     'The cart buys any material for': 'La carreta compra cualquier material por el',
     'of its worth': 'de su valor',
