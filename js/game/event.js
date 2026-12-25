@@ -11,6 +11,7 @@ import { hashSeed, makeRng } from './rng.js';
 import { seasonSpan } from './season.js';
 import { petPct } from './pets.js';
 import { jewelPct } from './profile.js';
+import { underBuilt } from './townbuilt.js';
 
 /** The event that is on at `now`: { id, season, start, end, ...T.event[season] } or null. */
 export function eventAt(now) {
@@ -37,7 +38,9 @@ export function giftAt(event, scene, slot, gen) {
     const mine = GIFT_SPOTS[scene].filter((_, i) => i % n === slot);
     // two halves of the slot's spots, taken by turns: the next gift is never where the last one was
     const half = mine.filter((_, i) => i % 2 === gen % 2);
-    const from = half.length ? half : mine;
+    const near = half.length ? half : mine;
+    const clear = near.filter((p) => !underBuilt(scene, p));          // (none under a town building: js/game/townbuilt.js)
+    const from = clear.length ? clear : near;
     const rng = makeRng(hashSeed('gift', event.id, scene, slot, gen));
     const at = from[rng.int(from.length)];
     const [lo, hi] = event.gifts.flakes;

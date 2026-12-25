@@ -1,5 +1,5 @@
 // The owner's stats page (admin.html): asks the server for the numbers (link.js), draws the open heading's parts
-// (parts.js) and listens to the buttons. It changes nothing in the game but the polls (polls.js) and the switches (switches.js).
+// (parts.js) and listens to the buttons. It changes nothing in the game but the polls (polls.js), the switches (switches.js) and the town buildings (town.js).
 import { FILES } from '../js/data/build.js';
 import { openLink } from './link.js';
 import { people } from './numbers.js';
@@ -9,6 +9,7 @@ import { clothBox, fillPics } from './clothes.js';
 import { pollButtons } from './polls.js';
 import { msgButtons } from './feedback.js';
 import { switchButtons } from './switches.js';
+import { townButtons } from './town.js';
 import { fairJobs, fairAdd } from './fair.js';
 import { esc, findGrid, icon, openGrid, pressed, shortDay, sortGrid } from './view.js';
 
@@ -86,7 +87,7 @@ function draw() {
     if (id === 'power') playFair();
     if (id === 'polls' && !pollsAsked) { pollsAsked = true; polls.load(); }
     if (id === 'messages' && !msgsAsked) { msgsAsked = true; msgs.load(); }
-    if (id === 'switches' && !switchesAsked) { switchesAsked = true; switchesOf.load(); }
+    if (id === 'switches' && !switchesAsked) { switchesAsked = true; switchesOf.load(); townOf.load(); }
 }
 let msgsAsked = false;                      // (asked when their heading is opened, and with Refresh)
 const msgs = msgButtons({
@@ -106,6 +107,10 @@ let switchesAsked = false;                  // (asked when their heading is open
 const switchesOf = switchButtons({
     async ask(q) { ask ||= await openLink(); return ask(q); },
     draw() { if ($('#main') && open()[0] === 'switches') drawPart('Switches'); },
+});
+const townOf = townButtons({          // (the town buildings, in the switches' heading: admin/town.js)
+    async ask(q) { ask ||= await openLink(); return ask(q); },
+    draw() { if ($('#main') && open()[0] === 'switches') drawPart('Town buildings'); },
 });
 let pollsAsked = false;                     // (asked when their heading is opened, and with Refresh)
 const polls = pollButtons({

@@ -18,6 +18,7 @@ import { applyOp } from '../game/ops.js';
 import { withChanges } from '../game/cardrows.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
 import { setLiveOff } from '../data/features.js';
+import { setBuilt } from '../game/townbuilt.js';
 
 const ELSEWHERE = 'The game is open in another tab.';
 const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
@@ -48,11 +49,19 @@ export function createStore(initial, backend) {
     /** The owner's switches, as an answer said them (js/data/features.js): told on when they changed. */
     // (what this page heard last: in local play the server runs in the page and sets the same list itself)
     let heardOff = '[]';
+    let heardBuilt = '';                      // (and the town buildings standing: js/game/townbuilt.js)
     const switches = (body) => {
-        if (!Array.isArray(body?.off)) return;
-        const said = JSON.stringify([...body.off].sort());
-        setLiveOff(body.off);
-        if (said !== heardOff) { heardOff = said; tell({ type: 'switches' }, {}); }
+        if (Array.isArray(body?.off)) {
+            const said = JSON.stringify([...body.off].sort());
+            setLiveOff(body.off);
+            if (said !== heardOff) { heardOff = said; tell({ type: 'switches' }, {}); }
+        }
+        // (whether a building stands depends on its switch too: told after it)
+        if (Array.isArray(body?.built)) {
+            const said = JSON.stringify([...body.built].sort()) + heardOff;
+            setBuilt(body.built);
+            if (said !== heardBuilt) { heardBuilt = said; tell({ type: 'built' }, {}); }
+        }
     };
     const local = (op) => applyOp(save, op, { now: now(), dateKey: dateKey() });
     const cache = () => { store.storageOk = storeCache(backend.user()?.id, save); };

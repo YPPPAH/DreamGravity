@@ -216,6 +216,19 @@ function database(admin) {
         async townLook(week) {
             return must(await admin.rpc('town_look', { p_week: week })) || [];
         },
+        // town buildings and the town hall's bingo (tools/supabase/schema.sql: town_built, bingo_done)
+        async townBuilt() {
+            return must(await admin.from('town_built').select('id')).map((r) => r.id).sort();
+        },
+        async townBuild(id, week) {
+            return must(await admin.rpc('town_build', { p_id: id, p_week: week })) || [];
+        },
+        async bingoDo(user, name, look, hat, week, squares) {
+            return must(await admin.rpc('bingo_do', { p_user: user, p_name: name, p_look: look, p_hat: hat, p_week: week, p_squares: squares })) || [];
+        },
+        async bingoLook(week) {
+            return (must(await admin.rpc('bingo_look', { p_week: week })) || []).map((r) => [r[0], r[1], r[2], r[3], r[4], Number(r[5])]);
+        },
         // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
         async tradeAdd(l) {
             const rows = must(await admin.from('market_listings').insert({ seller: l.seller, name: l.name, count: l.count, n: l.card.n, card: l.card, card_id: l.id, kind: l.kind, rarity: l.rarity,

@@ -99,9 +99,10 @@ export function createXpList({ button, rows, act = () => null, save = () => ({})
         p.lv = i.level;
         return p.el;
     }
-    function refresh() {
+    // (`skip`: the XP the level box itself shows here, so it is not shown twice)
+    function refresh(skip = null) {
         const list = rows(), on = tickedXps(save());
-        const shown = list.filter((r) => !r.always && on.includes(r.key));
+        const shown = list.filter((r) => !r.always && on.includes(r.key) && r.key !== skip);
         const els = shown.map(plateOf);
         // (put in again only when which are shown changed: a plate taken out and put back under a press loses it)
         const keys = shown.map((r) => r.key).join();

@@ -30,6 +30,7 @@ const NOTES = {
     clothes: ['Clothes shop', 'A new look'],
     casino: ['Casino', 'Games for chips'],
     nightshop: ['Night market', 'Rare packs, at night'],
+    townhall: ['Town hall', 'A bingo card each week, for everybody'],       // (once a town project built it: js/ui/townbuilt.js)
     deep: ['The Deep', 'A new challenge each week'],
     deepboard: ['Deepest', 'Leaderboard: this week (prizes) and all time'],
     advent: ['Advent', 'A gift each day'],
