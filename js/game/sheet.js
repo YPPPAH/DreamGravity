@@ -18,7 +18,7 @@ import { profileOf, isLook, PLAIN_LOOK } from './profile.js';
 import { playerLevel } from './player.js';
 import { isPerfect, statKeys } from './cards.js';
 import { heartsOf } from './trade.js';
-import { masteryLevel, boardStats, FISH_IDS, TREASURE_IDS, setKey } from './fishing.js';
+import { masteryLevel, boardStats, FISH_IDS, setKey } from './fishing.js';
 import { FAMILY_IDS, hasCrest } from './book.js';
 import { FAMILIES } from '../data/families.js';
 import { liveOff } from '../data/features.js';
@@ -162,7 +162,8 @@ export function cleanSheet(raw) {
         },
         sq: (Array.isArray(raw.sq) ? raw.sq.slice(0, 3) : []).map((slot) => KINDS.map((kind, i) => cleanCard(Array.isArray(slot) ? slot[i] : null, kind))),
         tr: (Array.isArray(raw.tr) ? raw.tr.slice(0, 60) : []).map((t) => {
-            if (!t || !TREASURE_IDS.includes(t.id) || int(t.n, 1, 1e9) === null) return null;
+            // (every treasure: the Lake's, the River's and those shaken out; only the Lake's were kept before 0.47.121)
+            if (!t || CARDS[t.id]?.kind !== 'treasure' || int(t.n, 1, 1e9) === null) return null;
             const by = text(t.by, 40);
             return { id: t.id, n: t.n, ...(by ? { by } : {}) };
         }).filter(Boolean),

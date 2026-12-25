@@ -310,10 +310,11 @@ function rulesOf(def, card) {
             : b.rarePct ? `${b.rarePct}% more chance of rarer fish at the Lake` : b.dmgPct ? `${b.dmgPct}% more damage in every fight`
                 : b.sellPct ? `${b.sellPct}% more coins for fish sold` : b.foragePct ? `${b.foragePct}% more chance of rarer things shaken out`
                     : b.hpPct ? `${b.hpPct}% more health for your creatures` : b.autoPct ? `the rod fishing by itself catches ${b.autoPct}% faster` : `your creatures heal ${b.healPct}% of their health every turn`;
-        const lake = def.source === 'water';
+        // (the Lake's and the River's are fished up; the others shaken out of a stone, a tree or a bush)
+        const fished = def.source === 'water' || def.source === 'river';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
-        return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
-            h('p', { class: 'plain' }, lake ? 'A treasure fished up from the Lake.' : `A treasure shaken out of ${from}.`),
+        return [card?.by ? h('p', { class: 'plain treasure-by' }, fished ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
+            h('p', { class: 'plain' }, def.source === 'water' ? 'A treasure fished up from the Lake.' : def.source === 'river' ? 'A treasure fished up from the River.' : `A treasure shaken out of ${from}.`),
             h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];
     }
     if (def.kind !== 'creature') {

@@ -77,7 +77,7 @@ test('a sheet from elsewhere is believed no further than drawing it', () => {
         b: ['cave-boss', 'made-up', 'cave-boss'], col: { fire: 9999, water: -3, mud: 4 },
         s: { fights: 1e20, packs: '7', fish: 3, mastery: 0, best: 'tide_pearl' },
         sq: [[{ id: 'tide_pearl', n: 1, q: {}, xp: 0 }, { id: 'nope' }, null], [{ id: CREATURES_BY_ELEMENT.fire[0], n: 2, q: { atk: 900 }, xp: Infinity }], 'x', [], [], []],
-        tr: [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(90) }, { id: 'minnow', n: 1 }, { id: 'sunken_crown', n: 0 }],
+        tr: [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(90) }, { id: 'minnow', n: 1 }, { id: 'sunken_crown', n: 0 }, { id: 'golden_reel', n: 2 }, { id: 'meteorite_fragment', n: 5, by: 'C' }],
     });
     assert.equal([...p.name].length, T.profile.nameMax);
     assert.deepEqual([p.look, p.hat, p.lv, p.st, p.since], ['hood.brown.light.cream.grey.teal', undefined, 1, 0, 0]);
@@ -88,7 +88,8 @@ test('a sheet from elsewhere is believed no further than drawing it', () => {
     assert.equal(p.sq.length, 3, 'three slots at most');
     assert.deepEqual(p.sq[0], [null, null, null], 'a card of the wrong kind or no card is not drawn');
     assert.equal(p.sq[1][0], null, 'a card with broken XP is not drawn');
-    assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(40) }]);
+    // (every treasure: the River's and one shaken out too, not the Lake's alone: 0.47.121)
+    assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 3, by: 'B'.repeat(40) }, { id: 'golden_reel', n: 2 }, { id: 'meteorite_fragment', n: 5, by: 'C' }]);
 });
 
 test('a creature\'s stars come through the sheet, and earn its star mark a bronze, silver or gold crest at 5, 10 and 25', async () => {
