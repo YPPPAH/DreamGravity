@@ -7,7 +7,8 @@ import { farmXp } from '../../game/stages.js';
 import { coinsPerHour } from '../../game/idle.js';
 import { countOf, upgradeChance } from '../../game/cards.js';
 import { SHOP_PACKS, shopLevel } from '../../game/shop.js';
-import { h, icon, pix, num, fill, duration } from '../dom.js';
+import { h, icon, pix, num, fill, duration, setText } from '../dom.js';
+import { LANG, t, said } from '../../lang/index.js';
 import { designEl } from '../card.js';
 import { levelLine, levelFacts } from './level.js';
 import { luckLine, luckFacts } from './luck.js';
@@ -150,7 +151,7 @@ function idleTab(save) {
 }
 
 // ----------------------------------------------------------------- events
-const DAY = (m, d) => new Date(Date.UTC(2000, m - 1, d)).toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const DAY = (m, d) => new Date(Date.UTC(2000, m - 1, d)).toLocaleDateString(LANG, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 /** The events: when each comes, what it gives, its shop, and its cards (each event's balanced on its own). */
 function eventsTab(save) {
     const on = eventAt(now());
@@ -161,7 +162,7 @@ function eventsTab(save) {
         const [lo, hi] = ev.gifts.flakes;
         return part(`${ev.name}${on?.season === season ? ' (on now)' : ''}`,
             h('ul', { class: 'facts' },
-                fact('Every year,', big(`${DAY(...span.from)} – ${DAY(...span.to)}`)),
+                fact('Every year,', big(said(`${DAY(...span.from)} – ${DAY(...span.to)}`))),
                 fact(icon('gift-0', ''), 'A gift', big(`${lo}–${hi}`), icon('flake', ev.currency)),
                 fact('First come, first served. Back in', big(duration(ev.gifts.respawnMs))),
                 fact(icon('elder', ''), 'Forest boss', big(`+${ev.boss}`), icon('flake', ev.currency)),
@@ -210,7 +211,7 @@ function fishingTab() {
                 fact('Best catch on the leaderboard:', big('the day\'s heaviest fish')))),
         part('Rods',
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Level'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Zone'), h('th', null, 'Rare'), h('th', null, 'Auto'))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Level'), h('th', null, icon('coin', 'Coins')), h('th', null, 'Zone'), h('th', null, t('Rare', null, 'fish')), h('th', null, 'Auto'))),
                 h('tbody', null, Object.values(F.rods).map((r) => h('tr', null, h('td', null, r.name), h('td', null, num(r.mastery)), h('td', null, r.price ? num(r.price) : '-'), h('td', null, `+${r.zone}%`), h('td', null, `x${r.rare}`),
                     h('td', null, `${Math.floor(r.autoMs / 60000)}:${String((r.autoMs / 1000) % 60).padStart(2, '0')}`))))),
             h('ul', { class: 'facts' },
@@ -330,7 +331,7 @@ function riverTab() {
 
 // ------------------------------------------------------------------ foraging
 const MAP_NAMES = { forest: 'Forest', lake: 'Lake', outpost: 'Outpost', plaza: 'Plaza', river: 'River' };
-const KIND_NAMES = { tree: 'trees', bush: 'bushes', rock: 'stones' };
+const KIND_NAMES = { tree: '{n} trees', bush: '{n} bushes', rock: '{n} stones' };
 
 function foragingTab() {
     const F = T.forage;
@@ -339,7 +340,7 @@ function foragingTab() {
     return [
         part('Shake what sparkles',
             h('ul', { class: 'facts' },
-                ...Object.entries(F.slots).map(([scene, kinds]) => fact(big(MAP_NAMES[scene]), Object.entries(kinds).map(([k, n]) => `${n} ${KIND_NAMES[k]}`).join(' · '))),
+                ...Object.entries(F.slots).map(([scene, kinds]) => fact(big(MAP_NAMES[scene]), said(Object.entries(kinds).map(([k, n]) => t(KIND_NAMES[k], { n })).join(' · ')))),
                 fact('First to shake it gets it'),
                 fact('Back on another one, for everyone, after'),
                 // (sooner the more players are online: respawnFor)
@@ -430,7 +431,7 @@ export function orbScreen(ui) {
                     h('div', { class: 'grid' }, ids.map((id) => {
                         const card = designEl(CARDS[id], { found: !!save.index[id] });
                         // (an outline says "Not found yet", which here would be about this player: say whether anybody has it)
-                        if (!save.index[id]) card.querySelector('.card-line').textContent = all(id) ? 'Somebody has it' : 'Nobody yet';
+                        if (!save.index[id]) setText(card.querySelector('.card-line'), all(id) ? 'Somebody has it' : 'Nobody yet');
                         return h('div', { class: `orb-tile ${all(id) ? '' : 'is-none'}`.trim(), data: { card: id, found: all(id) ? '1' : '0' } },
                             card,
                             h('div', { class: 'orb-pips' },

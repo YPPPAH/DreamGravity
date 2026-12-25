@@ -7,7 +7,7 @@ import { T } from '../../data/tuning.js';
 import { FAMILY_OF } from '../../data/families.js';
 import { weekKey, weekEnds, weekFamily, deepNow, deepEnemies, deepInfo, deepDust } from '../../game/deep.js';
 import { familyText } from '../../game/describe.js';
-import { h, button, num, pix, duration } from '../dom.js';
+import { h, button, num, pix, duration, setText } from '../dom.js';
 import { packImg } from './packs.js';
 import { dustIcon } from './magic.js';
 import { now } from '../platform.js';
@@ -34,7 +34,7 @@ function weekClock() {
     const el = h('p', { class: 'deep-clock soft', title: 'On Monday at midnight UTC the first three get their prize, and the Deep starts over at stage 1' });
     const show = () => {
         const left = weekEnds(now()) - now(), days = Math.floor(left / 86400000);
-        el.textContent = `New week in ${days ? `${days} d ` : ''}${duration(left - days * 86400000 + 59999)}`;
+        setText(el, `New week in ${days ? `${days} d ` : ''}${duration(left - days * 86400000 + 59999)}`);
     };
     show();
     const timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); return; } show(); }, 15000);
