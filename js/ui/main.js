@@ -205,10 +205,12 @@ function start(save, backend) {
     const luckBar = h('span', { class: 'lvl-fill' });
     const luckBtn = h('button', { type: 'button', class: 'wallet wallet--btn luckp', 'aria-label': 'Luck level', onClick: () => showLuck(ui, dateKey()) },
         icon('luck', ''), luckN, h('span', { class: 'lvl-bar' }, luckBar));
-    const xpList = createXpList({ button: levelBtn, rows: () => {
+    // (each XP there but the player's own has a box to tick: a ticked one shows beside the level, in xpList.plates; Luck's
+    // on the clover above, which is shown only when ticked)
+    const xpList = createXpList({ button: levelBtn, act: (op) => ui.act(op), save: () => barSave(), own: { luck: luckBtn }, rows: () => {
         const bar = barSave();
         return [
-            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui) },
+            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui), always: true },
             ...((bar.fishing?.xp || 0) > 0 || isOpen(bar, 'lake') ? [{ key: 'fish', pic: 'fxp', name: 'Fishing', info: masteryInfo(bar.fishing?.xp || 0) }] : []),
             ...(featureOn('mountains') && ((bar.mining?.xp || 0) > 0 || isOpen(bar, 'mountains')) ? [{ key: 'mine', pic: 'mxp', name: 'Mining', info: miningInfo(bar.mining?.xp || 0) }] : []),
             ...(luckOff() ? [] : [{ key: 'luck', pic: 'luck', name: 'Luck', info: luckLevelInfo(luckXp(bar)), open: () => showLuck(ui, dateKey()) }]),
@@ -1117,7 +1119,7 @@ function start(save, backend) {
             brandBox,
             net,
             levelBtn,
-            luckBtn,
+            xpList.plates,
             purse.main,
             ...purse.extras,
             gear, purse.box, xpList.box),
