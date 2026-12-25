@@ -23,7 +23,8 @@ import { teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { cardEl } from '../card.js';
 import { rulesText, statChips, qualityBars } from './cards.js';
-import { h, button, icon, num, duration, fill } from '../dom.js';
+import { h, button, icon, num, duration, fill, setText } from '../dom.js';
+import { tr, t, said } from '../../lang/index.js';
 import { now } from '../platform.js';
 
 const TABS = { buy: 'Buy', sell: 'Sell', mine: 'Yours' };
@@ -99,7 +100,7 @@ const avgStats = (sold) => [stat('24h average', sold?.n1 ? coins(sold.d1) : none
     stat('7d average', sold?.n7 ? coins(sold.d7) : none(), sold?.n7 ? h('span', { class: 'mk-stat-sub' }, `${num(sold.n7)} sold`) : null)];
 /** A card as the Bazaar shows it: any one of them (they are alike). */
 const sample = (id) => ({ id, n: 0, q: {}, xp: 0, at: 0 });
-const kindLine = (def) => h('p', { class: 'mk-kind' }, [RARITY[def.rarity]?.name, MARKET_KINDS[marketKind(def.id)], def.element && def.element !== 'any' ? def.element[0].toUpperCase() + def.element.slice(1) : null].filter(Boolean).join(' · '));
+const kindLine = (def) => h('p', { class: 'mk-kind' }, said([RARITY[def.rarity]?.name, MARKET_KINDS[marketKind(def.id)], def.element && def.element !== 'any' ? def.element[0].toUpperCase() + def.element.slice(1) : null].filter(Boolean).map((x) => tr(x)).join(' · ')));
 /** The price an auction stands at: its top bid, or where it starts. */
 const standsAt = (l) => (l.auction && l.bid ? l.bid : l.price);
 
@@ -162,7 +163,7 @@ function searchBar(ui, tab, v, apply) {
     const count = () => v.kinds.size + v.rarities.size + v.elements.size + v.muts.size + (v.lo !== null) + (v.hi !== null) + (v.afford ? 1 : 0) + Object.keys(v.qmin).length;
     const toggle = h('button', { type: 'button', class: `mk-filters-b ${v.open ? 'is-on' : ''}` });
     const panel = h('div', { class: 'mk-panel' });
-    const drawToggle = () => { put(toggle, 'Filters', count() ? h('span', { class: 'mk-filters-n' }, String(count())) : null); toggle.classList.toggle('is-on', v.open); panel.hidden = !v.open; };
+    const drawToggle = () => { put(toggle, tr('Filters'), count() ? h('span', { class: 'mk-filters-n' }, String(count())) : null); toggle.classList.toggle('is-on', v.open); panel.hidden = !v.open; };
     toggle.addEventListener('click', () => { v.open = !v.open; drawToggle(); });
     const chips = (label, set, entries) => h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, label),
         h('div', { class: 'mk-chips' }, entries.map(([id, name]) => {
@@ -181,7 +182,7 @@ function searchBar(ui, tab, v, apply) {
         chips('Element', v.elements, MARKET_ELEMENTS.map((e) => [e, e[0].toUpperCase() + e.slice(1)])),
         chips('Variation', v.muts, [['plain', 'Plain'], ...Object.entries(T.mutations).map(([id, m]) => [id, m.name])]),
         h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, tab === 'sell' ? 'Value' : 'Price'),
-            h('div', { class: 'mk-chips' }, amountBox('lo', 'from'), h('span', { class: 'mk-dash' }, '-'), amountBox('hi', 'to'), tab === 'buy' ? afford : null)),
+            h('div', { class: 'mk-chips' }, amountBox('lo', t('from', null, 'price')), h('span', { class: 'mk-dash' }, '-'), amountBox('hi', t('to', null, 'price')), tab === 'buy' ? afford : null)),
         h('div', { class: 'mk-row' }, h('span', { class: 'mk-row-k' }, 'Quality'),
             h('div', { class: 'mk-chips' }, ...Object.entries(QUALITY_NAMES).map(([k, name]) => {
                 const el = h('input', { type: 'number', min: 0, max: 100, step: 1, inputmode: 'numeric', class: 'mk-num mk-num--q', placeholder: `${name} ≥`, value: v.qmin[k] ?? '', 'aria-label': `${name} at least` });
@@ -239,7 +240,7 @@ export function marketScreen(ui) {
                         h('span', { class: 'mk-bz-rows' },
                             h('span', { class: 'mk-bz-l' }, 'Buy'), e.ask != null ? coins(e.ask) : none('none'),
                             h('span', { class: 'mk-bz-l' }, 'Sell'), e.bid != null ? coins(e.bid) : none('no orders')),
-                        button('Trade', () => openBazaar(ui, e.item), { cls: 'btn--go mk-btn' })));
+                        button(t('Trade', null, 'bazaar'), () => openBazaar(ui, e.item), { cls: 'btn--go mk-btn' })));
             }
             if (tab === 'buy') {
                 const l = e.item;
@@ -410,7 +411,7 @@ function openListing(ui, first) {
                 h('div', { class: 'row' }, act),
                 same.length > 1 ? h('h3', { class: 'mk-h' }, `${def.name} up now · ${num(same.length)}`) : null,
                 same.length > 1 ? h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' },
-                    h('thead', null, h('tr', null, h('th', null, 'Price'), ...keys.map((k) => h('th', null, QUALITY_NAMES[k] || k)), h('th', null, ''), h('th', null, 'Left'))),
+                    h('thead', null, h('tr', null, h('th', null, 'Price'), ...keys.map((k) => h('th', null, QUALITY_NAMES[k] || k)), h('th', null, ''), h('th', null, t('Left', null, 'time')))),
                     h('tbody', null, same.map(row)))) : null),
                 h('div', { class: 'row' }, button('Close', () => close()))));
     };
@@ -463,16 +464,16 @@ function sell(ui, uids) {
     const show = (from) => {
         if (from !== priceBox) priceBox.value = price;
         if (from !== countN) countN.value = count;
-        priceK.textContent = auction ? 'Starting bid' : count > 1 ? 'Price each' : 'Price';
+        setText(priceK, auction ? 'Starting bid' : count > 1 ? 'Price each' : 'Price');
         priceHelp.replaceChildren(cheapest != null && cheapest > T.trade.least ? button('Cheapest -1', () => set(cheapest - 1), { cls: 'mk-quick' }) : button('Value', () => set(worth), { cls: 'mk-quick' }));
-        totalK.textContent = auction ? 'At least' : 'You get';
+        setText(totalK, auction ? 'At least' : 'You get');
         const total = afterFee(price) * count;
         totalN.value = num(total);
         totalN.textContent = num(total);
         fill(feeAt, feeTag([[price, count]]));
-        note.textContent = auction ? `The highest bid when its ${hours} hour${hours > 1 ? 's are' : ' is'} up wins it; no bid, it comes back.` : '';
+        setText(note, auction ? `The highest bid when its ${hours} hour${hours > 1 ? 's are' : ' is'} up wins it; no bid, it comes back.` : '');
         note.hidden = !auction;
-        goB.textContent = auction ? (count > 1 ? `Start ${count} auctions` : 'Start the auction') : count > 1 ? `Put ${count} up` : 'Put it up';
+        setText(goB, auction ? (count > 1 ? `Start ${count} auctions` : 'Start the auction') : count > 1 ? `Put ${count} up` : 'Put it up');
     };
     const set = (n, from) => { price = Math.min(T.trade.top, Math.max(T.trade.least, Math.round(n) || T.trade.least)); show(from); };
     const setCount = (n, from) => { count = Math.min(uids.length, Math.max(1, Math.floor(n) || 1)); show(from); };
@@ -603,11 +604,11 @@ function openBazaar(ui, item, start = 'buy') {
             }
             totalN.value = num(total);
             totalN.textContent = num(total);
-            totalK.textContent = selling ? 'You get' : 'Total';
+            setText(totalK, selling ? 'You get' : 'Total');
             fill(feeAt, fee);
-            summary.textContent = text.trim();
+            setText(summary, text.trim());
             summary.hidden = !summary.textContent;
-            goB.textContent = label;
+            setText(goB, label);
             goB.disabled = !can;
         };
         qtyBox.addEventListener('input', () => { if (qtyBox.value !== '') { qty = Math.max(1, Math.min(Math.floor(Number(qtyBox.value) || 1), Math.max(1, most))); sum(); } });

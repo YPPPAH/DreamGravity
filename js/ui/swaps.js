@@ -11,6 +11,10 @@ import { swapEmpty } from '../game/trade.js';
 import { h, button, icon, num } from './dom.js';
 import { cardEl } from './card.js';
 import { TEST } from './platform.js';
+import { LANG, said } from '../lang/index.js';
+
+/** The day an offer was made, short ("Dec 25"), in the language in use. */
+const dayOf = (at) => said(new Date(at).toLocaleDateString(LANG === 'en' ? undefined : LANG, { day: 'numeric', month: 'short' }));
 
 const FIRST_MS = TEST ? 900 : 7000;          // (the game's own first requests go before it)
 const AGAIN_MS = 20000;                      // the mailbox opened again this soon does not ask again
@@ -146,11 +150,11 @@ export function swapLetter(ui, o, { isNew = false } = {}) {
     };
     return h('div', { class: `panel mail-letter sw-letter ${isNew ? 'is-new' : ''}`.trim(), data: { kind: 'swapOffer', offer: o.id } },
         h('div', { class: 'sw-body' },
-            h('p', { class: 'sw-from' }, gift ? icon('heart', '') : null, h('b', null, o.from), h('span', { class: 'sw-kind' }, gift ? 'Gift' : 'Swap')),
+            h('p', { class: 'sw-from' }, gift ? icon('heart', '') : null, h('b', { translate: 'no' }, o.from), h('span', { class: 'sw-kind' }, gift ? 'Gift' : 'Swap')),
             h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You get'), sideRow(o.give)),
             gift ? null : h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You give'), sideRow(o.ask))),
         h('div', { class: 'mail-side' },
-            h('div', { class: 'mail-top' }, isNew ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, new Date(o.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))),
+            h('div', { class: 'mail-top' }, isNew ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, dayOf(o.at))),
             h('div', { class: 'sw-acts' },
                 button('Accept', (e) => act(e, (x) => ui.swaps.accept(x)), { cls: 'btn--go' }),
                 button('Decline', (e) => act(e, (x) => ui.swaps.decline(x))))));
@@ -162,11 +166,11 @@ export function swapWaiting(ui, o) {
     const gift = o.kind === 'gift' || swapEmpty(o.ask);
     return h('div', { class: 'panel mail-letter sw-mine', data: { kind: 'swapOut', offer: o.id } },
         h('div', { class: 'sw-body' },
-            h('p', { class: 'sw-from' }, gift ? icon('heart', '') : null, h('span', { class: 'sw-kind' }, 'To'), h('b', null, o.to)),
+            h('p', { class: 'sw-from' }, gift ? icon('heart', '') : null, h('span', { class: 'sw-kind' }, 'To'), h('b', { translate: 'no' }, o.to)),
             h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You give'), sideRow(o.give)),
             gift ? null : h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, `${o.to} gives`), sideRow(o.ask))),
         h('div', { class: 'mail-side' },
-            h('div', { class: 'mail-top' }, h('span', { class: 'mail-when' }, new Date(o.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))),
+            h('div', { class: 'mail-top' }, h('span', { class: 'mail-when' }, dayOf(o.at))),
             o.state === 'accepted' ? h('p', { class: 'sw-hint' }, 'Being taken')
                 : button('Take back', async (e) => { e.currentTarget.disabled = true; await ui.swaps.cancel(o); if (ui.route[0] === 'mail') ui.refresh(); })));
 }

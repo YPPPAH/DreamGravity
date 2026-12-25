@@ -8,7 +8,8 @@
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { POCKETS, WHEEL_ORDER, colourOf, rankOf, handTotal, hiloWins, hiloPot, ELEMENTS, houseCreature } from '../../game/casino.js';
-import { h, pix, num, wait, onHold } from '../dom.js';
+import { h, pix, num, wait, onHold, setText } from '../dom.js';
+import { tr, t } from '../../lang/index.js';
 import { now } from '../platform.js';
 import { bets, still, ART, noChips, addChip, keptBet, tooSmall, chipRack, at, pxTable, chipStack, chipsFor, chipOff, offWithRightClick, says } from './casino.js';
 
@@ -87,7 +88,7 @@ function betSpot(ui, game, x, y, betting) {
     const stack = chipStack(x, y + 2);
     const btn = at(h('button', { type: 'button', class: 'phit phit--ring', 'aria-label': 'Change the bet' }), x, y, 30, 20);
     const n = says(x, y - 14, 'ptext--small', 40);
-    const shown = () => { n.textContent = `Bet ${bets[game]}`; };
+    const shown = () => { setText(n, `Bet ${bets[game]}`); };
     const rack = chipRack(ui, (v) => { if (betting() && addChip(ui, game, v)) { shown(); stack.add(v); } }, () => ui.store.save.casino.chips - (betting() ? bets[game] : 0));
     btn.addEventListener('click', () => { if (betting() && bets[game]) { bets[game] = 0; shown(); stack.back(); rack.refresh(); } });
     const off = () => { if (betting() && bets[game]) { stack.off(chipOff(game)); shown(); rack.refresh(); } };
@@ -233,7 +234,7 @@ export function rouletteScreen(ui) {
     const won = says(118, 176, 'ptext--small', 56);
     const total = () => Object.values(layout).reduce((t, b) => t + b.n, 0);
     const shown = () => {
-        betN.textContent = `Bet ${num(total())}`;
+        setText(betN, `Bet ${num(total())}`);
         rack?.refresh();
         clearBtn.disabled = spinning || !total();
         spinBtn.disabled = spinning;
@@ -296,7 +297,7 @@ export function rouletteScreen(ui) {
         stacks.clear();
         shown();
     }
-    said.textContent = 'Place bets';
+    setText(said, 'Place bets');
     lay();
 
     async function spin() {
@@ -306,7 +307,7 @@ export function rouletteScreen(ui) {
         rack.enable(false);                 // (first: the rack and the top bar stay as they are, the bet off them)
         spinning = true;
         shown();
-        said.textContent = 'Spinning…';
+        setText(said, 'Spinning…');
         result.hidden = true;
         won.textContent = '';
         won.classList.remove('is-win');
@@ -326,7 +327,7 @@ export function rouletteScreen(ui) {
                 paint(turn, ball, 42.5);
             }
         } else await ask;
-        if (!out) { said.textContent = 'Place bets'; spinning = false; shown(); rack.enable(true); return; }
+        if (!out) { setText(said, 'Place bets'); spinning = false; shown(); rack.enable(true); return; }
         // the wheel slows, the ball runs the other way round to the pocket, drops, rattles and settles
         const pocket = WHEEL_ORDER.indexOf(out.number);
         const step = 360 / POCKETS;
@@ -351,7 +352,7 @@ export function rouletteScreen(ui) {
         result.textContent = `${out.number}`;
         result.dataset.colour = colourOf(out.number);
         result.hidden = false;
-        won.textContent = out.win ? `+${num(out.win)} chips!` : 'Not this time';
+        setText(won, out.win ? `+${num(out.win)} chips!` : 'Not this time');
         won.classList.toggle('is-win', !!out.win);
         await Promise.all([...stacks].map(([spot, st]) => settle(st, layout[spot]?.n || 0, out.wins[spot] || 0)));
         lay();
@@ -405,10 +406,10 @@ export function twentyOneScreen(ui) {
         dealer.add(left.up);
         dealer.add(null);
         totals(left.me, [left.up]);
-        said.textContent = 'Hit or stand?';
+        setText(said, 'Hit or stand?');
     } else {
         bet.ready();
-        said.textContent = 'Bet, then deal';
+        setText(said, 'Bet, then deal');
     }
     buttons();
 
@@ -421,7 +422,7 @@ export function twentyOneScreen(ui) {
         totals([], []);
         await Promise.all([mine.sweep(), dealer.sweep()]);
         const out = await ui.ask({ type: 'casinoDeal', bet: bets.twentyOne });
-        if (!out) { stage = 'bet'; buttons(); said.textContent = 'Bet, then deal'; return; }
+        if (!out) { stage = 'bet'; buttons(); setText(said, 'Bet, then deal'); return; }
         const up = out.natural ? out.dealer[0] : out.up;
         await mine.add(out.me[0]);
         await dealer.add(up);
@@ -430,7 +431,7 @@ export function twentyOneScreen(ui) {
         totals(out.me, [up]);
         if (out.done) return end(out);
         stage = 'play';
-        said.textContent = handTotal(out.me) === 21 ? '21!' : 'Hit or stand?';
+        setText(said, handTotal(out.me) === 21 ? '21!' : 'Hit or stand?');
         buttons();
     }
 
@@ -446,7 +447,7 @@ export function twentyOneScreen(ui) {
         }
         if (out.done) return end(out);
         stage = 'play';
-        said.textContent = 'Hit or stand?';
+        setText(said, 'Hit or stand?');
         buttons();
     }
 
@@ -455,7 +456,7 @@ export function twentyOneScreen(ui) {
         stage = 'asking';
         buttons();
         if (out.bust) {
-            said.textContent = 'Over 21!';
+            setText(said, 'Over 21!');
         } else {
             await turn(dealer.cards[1], out.dealer[1]);
             theirN.textContent = `${handTotal(out.dealer.slice(0, 2))}`;
@@ -466,9 +467,9 @@ export function twentyOneScreen(ui) {
             }
             const me = handTotal(out.me);
             const them = handTotal(out.dealer);
-            said.textContent = out.natural && out.win > bets.twentyOne ? `21 in two! +${num(out.win)}`
+            setText(said, out.natural && out.win > bets.twentyOne ? `21 in two! +${num(out.win)}`
                 : out.win > bets.twentyOne ? (them > 21 ? `Dealer bust! +${num(out.win)}` : `You win! +${num(out.win)}`)
-                    : out.win ? 'A tie: bet back' : `Dealer: ${them} to ${me}`;
+                    : out.win ? 'A tie: bet back' : `Dealer: ${them} to ${me}`);
         }
         said.classList.toggle('is-win', out.win > bets.twentyOne);
         await settle(bet.stack, bets.twentyOne, out.win);
@@ -516,9 +517,9 @@ export function hiloScreen(ui) {
             if (!guessing) continue;
             const wins = hiloWins(rankOf(hl.card), g);
             btn.disabled = !wins;
-            n.textContent = wins ? `pot ${num(hiloPot(hl.pot, rankOf(hl.card), g, hl.bet))}` : '-';
+            setText(n, wins ? `pot ${num(hiloPot(hl.pot, rankOf(hl.card), g, hl.bet))}` : '-');
         }
-        potN.textContent = hl ? `Pot ${num(hl.pot)}` : '';
+        setText(potN, hl ? `Pot ${num(hl.pot)}` : '');
         [...steps.children].forEach((s, i) => s.classList.toggle('is-on', !!hl && i < hl.n));
         show(steps, !!hl);
         show(takeBtn, !!guessing && hl.n >= 1);
@@ -543,10 +544,10 @@ export function hiloScreen(ui) {
         potStack.set(left.pot);
         top = cardAt(left.card, ...SHOWN);
         layer.append(top);
-        said.textContent = left.n ? 'Guess again, or take the pot' : 'Higher or lower?';
+        setText(said, left.n ? 'Guess again, or take the pot' : 'Higher or lower?');
     } else {
         bet.ready();
-        said.textContent = 'Bet, then turn a card up';
+        setText(said, 'Bet, then turn a card up');
     }
     draw();
 
@@ -557,12 +558,12 @@ export function hiloScreen(ui) {
         said.classList.remove('is-win');
         said.textContent = '';
         const out = await ui.ask({ type: 'casinoHiLo', bet: bets.hilo });
-        if (!out) { stage = 'bet'; draw(); said.textContent = 'Bet, then turn a card up'; return; }
+        if (!out) { stage = 'bet'; draw(); setText(said, 'Bet, then turn a card up'); return; }
         bet.stack.clear();                              // (the bet goes into the pot)
         potStack.set(bets.hilo);
         await turnUp(out.card);
         stage = 'guess';
-        said.textContent = 'Higher or lower?';
+        setText(said, 'Higher or lower?');
         draw();
     }
 
@@ -575,19 +576,19 @@ export function hiloScreen(ui) {
         if (!out) { stage = 'guess'; draw(); return; }
         await turnUp(out.card);
         if (!out.right) {
-            said.textContent = was != null && rankOf(out.card) === rankOf(was) ? 'The same: the pot is lost' : `${RANK_NAME(out.card)}: the pot is lost`;
+            setText(said, was != null && rankOf(out.card) === rankOf(was) ? 'The same: the pot is lost' : `${RANK_NAME(out.card)}: the pot is lost`);
             said.classList.remove('is-win');
             potN.textContent = '';
             await potStack.lose();
             return finish();
         }
         if (out.took) {
-            said.textContent = `Five right! +${num(out.took)}`;
+            setText(said, `Five right! +${num(out.took)}`);
             said.classList.add('is-win');
             await paid();
             return finish();
         }
-        said.textContent = 'Right! Again, or take it';
+        setText(said, 'Right! Again, or take it');
         stage = 'guess';
         draw();
         await potStack.set(out.pot);
@@ -599,7 +600,7 @@ export function hiloScreen(ui) {
         draw();
         const out = await ui.ask({ type: 'casinoHiLo', take: true });
         if (!out) { stage = 'guess'; draw(); return; }
-        said.textContent = `+${num(out.took)} chips!`;
+        setText(said, `+${num(out.took)} chips!`);
         said.classList.add('is-win');
         await paid();
         finish();
@@ -625,7 +626,7 @@ export function diceScreen(ui) {
     const D = C().dice;
     const dice = Object.fromEntries(Object.entries(DICE_AT).map(([who, spots]) => [who, spots.map(([x, y], i) => at(pix(`${ART}/die-${who === 'dealer' ? 'red-' : ''}${i ? 4 : 3}.png`, '', 'pdie'), x, y, 14, 14))]));
     const said = says(110, 172, 'ptext--small', 80);
-    said.textContent = 'Bet, then pick one';
+    setText(said, 'Bet, then pick one');
     let rolling = false;
     const bet = betSpot(ui, 'dice', 34, 172, () => !rolling);
     const calls = [['beat', 44, 'Bet on beating the dealer: pays 2.15 times'], ['doubles', 116, 'Bet on doubles: pays 5.5 times']].map(([on, x, label]) => at(h('button', { type: 'button', class: 'phit phit--oval', 'aria-label': label, onClick: () => roll(on) }), x, 133, 54, 24));
@@ -660,7 +661,7 @@ export function diceScreen(ui) {
             }
             const mine = out.me[0] + out.me[1];
             const theirs = out.dealer[0] + out.dealer[1];
-            said.textContent = out.win ? `+${num(out.win)} chips!` : on === 'beat' ? (mine === theirs ? `${mine} each: the house` : `${mine} to ${theirs}`) : 'No doubles';
+            setText(said, out.win ? `+${num(out.win)} chips!` : on === 'beat' ? (mine === theirs ? `${mine} each: the house` : `${mine} to ${theirs}`) : 'No doubles');
             said.classList.toggle('is-win', !!out.win);
             await settle(bet.stack, bets.dice, out.win);
             await bet.ready();
@@ -726,9 +727,9 @@ export function duelScreen(ui) {
         if (def) {
             mineArt.src = `assets/art/${def.id}.png`;
             els.mine.src = `assets/icon/el-${def.element}-lg.png`;
-            mineBtn.setAttribute('aria-label', `${def.name}${c.lend ? ', lent by the house' : ''}: choose another creature`);
+            mineBtn.setAttribute('aria-label', tr(`${def.name}${c.lend ? ', lent by the house' : ''}: choose another creature`));
         }
-        said.textContent = 'Tap yours to change';
+        setText(said, 'Tap yours to change');
         said.classList.remove('is-win');
     }
     const reset = () => {
@@ -782,7 +783,7 @@ export function duelScreen(ui) {
         picker.hidden = true;
         reset();
         said.classList.remove('is-win');
-        said.textContent = 'The dealer draws…';
+        setText(said, 'The dealer draws…');
         const out = await ui.ask({ type: 'casinoDuel', bet: bets.duel, ...duelPick });
         if (out) {
             const def = CARDS[out.theirs];
@@ -791,14 +792,14 @@ export function duelScreen(ui) {
             theirArt.hidden = false;
             els.theirs.src = `assets/icon/el-${out.element}-lg.png`;
             els.theirs.hidden = false;
-            nameN.textContent = def?.name || '';
+            setText(nameN, def?.name || '');
             if (!still()) await theirArt.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 140, easing: 'ease-out' }).finished;
             if (!still()) await wait(350);
             const mine = CARDS[out.mine];
             if (out.by === 'element') {
-                said.textContent = out.win ? `${NAME[mine.element]} beats ${NAME[out.element]}!` : `${NAME[out.element]} beats ${NAME[mine.element]}`;
+                setText(said, out.win ? `${NAME[mine.element]} beats ${NAME[out.element]}!` : `${NAME[out.element]} beats ${NAME[mine.element]}`);
             } else {
-                said.textContent = mine.element === out.element ? 'Same element: dice!' : 'Even: dice!';
+                setText(said, mine.element === out.element ? 'Same element: dice!' : 'Even: dice!');
                 if (!still()) await wait(500);
                 dice.forEach((d) => { d.hidden = false; });
                 if (!still()) {
@@ -815,7 +816,7 @@ export function duelScreen(ui) {
             (out.win ? [mineBtn] : [theirs, theirArt]).forEach((e) => e.classList.add('is-won'));
             (out.win ? [theirs, theirArt] : [mineBtn]).forEach((e) => e.classList.add('is-lost'));
             if (!still()) await wait(450);
-            if (out.win) { said.textContent = `+${num(out.win)} chips!`; said.classList.add('is-win'); }
+            if (out.win) { setText(said, `+${num(out.win)} chips!`); said.classList.add('is-win'); }
             await settle(bet.stack, bets.duel, out.win);
             await bet.ready();
         } else drawMine();
@@ -838,7 +839,7 @@ export function barScreen(ui) {
     const ids = Object.keys(B.drinks);
     const glasses = ids.map((id, i) => at(pix(`${ART}/drink-${id}.png`, '', 'pdrink'), DRINK_X[i], 93, 16, 22));
     const plates = ids.map((id, i) => at(h('button', { type: 'button', class: 'phit phit--plate pdrink-plate', onClick: () => order(id, i) },
-        h('b', null, B.drinks[id].name.split(' ')[1]), h('small', null, `${B.drinks[id].chips} chips`)), DRINK_X[i], 127, 32, 22));
+        h('b', null, t(B.drinks[id].name.split(' ')[1], null, 'drink')), h('small', null, `${B.drinks[id].chips} chips`)), DRINK_X[i], 127, 32, 22));
     const held = says(80, 160, 'ptext--gold', 120);
     const inHand = says(80, 173, 'ptext--small', 124);
     let pouring = false;
@@ -858,13 +859,13 @@ export function barScreen(ui) {
     }
     function draw() {
         const s = ui.store.save;
-        held.textContent = `${num(s.casino.chips)} chips`;
+        setText(held, `${num(s.casino.chips)} chips`);
         const d = s.casino.drink && s.casino.drink.until > now() ? s.casino.drink : null;
-        inHand.textContent = d ? `${B.drinks[d.id].name} in hand: ${minsLeft(d)} min` : 'In hand for 10 minutes';
+        setText(inHand, d ? `${B.drinks[d.id].name} in hand: ${minsLeft(d)} min` : 'In hand for 10 minutes');
         ids.forEach((id, i) => {
             plates[i].disabled = s.casino.chips < B.drinks[id].chips;
             plates[i].classList.toggle('is-on', d?.id === id);
-            plates[i].setAttribute('aria-label', `${B.drinks[id].name}, ${B.drinks[id].chips} chips`);
+            plates[i].setAttribute('aria-label', tr(`${B.drinks[id].name}, ${B.drinks[id].chips} chips`));
         });
     }
     draw();
