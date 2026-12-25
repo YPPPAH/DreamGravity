@@ -4,6 +4,7 @@
 import { T } from '../../data/tuning.js';
 import { luckLevelInfo, luckXp, levelPts, luckPrize, casinoLuckLeft } from '../../game/luck.js';
 import { h, icon, num, button } from '../dom.js';
+import { t, said } from '../../lang/index.js';
 import { packImg, packName } from './packs.js';
 
 const clover = () => icon('luck', 'Luck');
@@ -63,6 +64,6 @@ export function showLuck(ui, dateKey) {
 
 /** What a Luck level reached gave, for a toast: "Luck 10! +1 Lucky Pack, +1 Pack of Packs". */
 export function luckUpText(level, packs) {
-    const got = Object.entries(packs).map(([p, n]) => `+${n} ${packName(p)}`).join(', ');
-    return `Luck ${num(level)}! ${got}`;
+    const got = Object.entries(packs).map(([p, n]) => t('+{n} {pack}', { n, pack: packName(p) }, 'luck')).join(', ');
+    return t('Luck {n}! {list}', { n: num(level), list: said(got) });
 }

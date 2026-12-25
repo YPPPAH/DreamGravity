@@ -11,6 +11,7 @@ import { heldOf } from '../game/cards.js';
 import { catapultRows, weekKey } from '../game/giant.js';
 import { designEl } from './card.js';
 import { h, button, num, pix } from './dom.js';
+import { tr } from '../lang/index.js';
 import { now } from './platform.js';
 import { SCENES } from './scenes.js';
 
@@ -97,7 +98,7 @@ export function catapultScreen(ui) {
     const builders = h('div', { class: 'cat-builders' },
         h('b', { class: 'cat-builders-head' }, 'Builders'),
         c?.builders?.length ? h('ol', { class: 'cat-names' }, c.builders.map((x) => h('li', { class: x.me ? 'is-me' : '' },
-            h('span', { class: 'cat-name' }, x.name || 'Someone'), h('i', null, num(x.n)))))
+            h('span', { class: 'cat-name', translate: 'no' }, x.name || tr('Someone')), h('i', null, num(x.n)))))
             : h('p', { class: 'cat-none' }, c ? 'Nobody yet' : '\u2026'));
     return {
         el: h('section', { class: `screen catapult ${built ? 'is-built' : ''}`.trim() }, head, built ? null : h('div', { class: 'cat-rows' }, rows.map(row)), builders),

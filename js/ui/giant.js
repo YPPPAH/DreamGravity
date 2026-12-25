@@ -21,6 +21,7 @@ import { HOLLOW } from '../data/hollow.js';
 import { isOpen } from '../game/player.js';
 import { GIANT_ID, GIANT_NAME, GIANT_SIZE, giantFight, swingsLeft, weekKey } from '../game/giant.js';
 import { h, pix, num, icon } from './dom.js';
+import { t as say, tr } from '../lang/index.js';
 import { now } from './platform.js';
 import { awake, onWake } from './looks.js';
 import { SCENES } from './scenes.js';
@@ -82,7 +83,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     function standing() {
         if (!on() || !fresh() || seen.fell || busy) return [];
         const [x, y] = giantAt();
-        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x, y, level: T.giant.level, plate: `${swings()}/${T.giant.swings} swings` }];
+        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x, y, level: T.giant.level, plate: say('{n}/{n2} swings', { n: swings(), n2: T.giant.swings }) }];
     }
     /** What stands in the Forest for js/ui/forest.js: the Giant, while it is there. */
     const creatures = () => (giantScene() === 'forest' ? standing() : []);
@@ -201,7 +202,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         const hollow = inHollow();
         const at = hollow ? [gx + Math.max(-40, Math.min(40, (w.hero?.x ?? gx) - gx)) * 0.6, gy - 60] : [gx, gy - GIANT_SIZE[1] - 4];
         // (a swing together: a gold +25% with it, the friend's name on it)
-        const together = res.together ? h('span', { class: 'giant-together', title: res.friend ? `With ${res.friend}` : '' }, icon('people', ''), ` +${T.giant.together.pct}%`) : null;
+        const together = res.together ? h('span', { class: 'giant-together', title: res.friend ? say('With {player}', { player: res.friend }, 'giant') : '' }, icon('people', ''), ` +${T.giant.together.pct}%`) : null;
         if (res.fell) {
             lobby.say('boss');
             w.bubble(at, [h('span', null, 'Giant felled!'), h('span', null, `-${num(res.dealt)}`), together], { ms: 6000 });
@@ -271,7 +272,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         if (!show) return;
         mapMark.classList.toggle('is-down', seen.fell);
         mapMark.style.setProperty('--pct', seen.fell ? 0 : pct());
-        mapMark.title = seen.fell ? 'The Giant was felled' : `The Giant: ${pct()}% left`;
+        mapMark.title = tr(seen.fell ? 'The Giant was felled' : `The Giant: ${pct()}% left`);
     }
 
     // asked first a moment after the game is up, then by the timer

@@ -6,6 +6,7 @@ import { uidOf, gotCard } from '../../game/cards.js';
 import { squadUids } from '../../game/ops.js';
 import { tierOf, returnsAt, awayUids, oddsOf, luckOf } from '../../game/expeditions.js';
 import { h, button, duration } from '../dom.js';
+import { t as say, said } from '../../lang/index.js';
 import { now } from '../platform.js';
 import { cardEl, socket } from '../card.js';
 import { loadoutRows, loadoutOfTrip, againOps } from '../loadouts.js';
@@ -86,7 +87,7 @@ function expeditionsPart(ui) {
             const ms = returnsAt(e) - now();
             claim.hidden = ms > 0;
             time.hidden = ms <= 0;
-            time.textContent = `${timeLeft(ms)} left`;
+            time.textContent = say('{time} left', { time: timeLeft(ms) }, 'trip');
         };
         timers.push(update);
         update();
@@ -121,14 +122,14 @@ function expeditionsPart(ui) {
             free > 0 ? h('div', { class: 'exp-tiers', role: 'group', 'aria-label': 'How long' }, T.expedition.tiers.map((t) =>
                 h('button', { type: 'button', class: `chip chip--tall exp-tier ${t.id === pick.tier ? 'is-on' : ''}`, 'aria-pressed': String(t.id === pick.tier), onClick: () => { pick.tier = t.id; ui.refresh(); } },
                     // (on a phone only the first word: "Short", "Long", "Far")
-                    h('strong', { title: t.name }, t.name.split(' ')[0], h('span', { class: 'exp-more' }, t.name.slice(t.name.split(' ')[0].length))), h('span', { class: 'exp-info' }, `${duration(t.ms)} · `, h('span', { class: 'exp-rare' }, `x${t.rarePct / 100}`))))) : null,
+                    h('strong', { title: t.name }, say(t.name.split(' ')[0], null, 'trip'), h('span', { class: 'exp-more' }, t.name.includes(' ') ? said(` ${say(t.name.slice(t.name.indexOf(' ') + 1), null, 'trip')}`) : '')), h('span', { class: 'exp-info' }, say('{time} · ', { time: duration(t.ms) }, 'trip'), h('span', { class: 'exp-rare' }, `x${t.rarePct / 100}`))))) : null,
             // (no words on how: the length chips show the time and the Rare chance, a loadout is pressed, Send)
             free > 0 || back ? null : h('p', { class: 'plain exp-how' }, `All ${T.expedition.slots} expeditions are out: a loadout can go when one is back.`),
             loadouts.el,
             others.length ? h('div', { class: 'exps' }, others) : null,
             free > 0 ? h('div', { class: 'row send-bar exp-send' }, send,
                 h('span', { class: 'plain exp-count' }, `${pick.cards.size} of ${T.expedition.maxCards} chosen`,
-                    odds.length ? h('small', { class: 'exp-luck', title: 'The chance of a Rare item, for each creature chosen' }, `Rare ${odds.join(' · ')}`) : null)) : null),
+                    odds.length ? h('small', { class: 'exp-luck', title: 'The chance of a Rare item, for each creature chosen' }, say('Rare {odds}', { odds: odds.join(' · ') }, 'trip')) : null)) : null),
         onTick() { for (const update of timers) update(); },
     };
 }

@@ -5,6 +5,7 @@
 import { CARDS } from '../data/cards.js';
 import { hutWant } from '../game/river.js';
 import { h, pix, num } from './dom.js';
+import { tr } from '../lang/index.js';
 import { dateKey } from './platform.js';
 
 /**
@@ -33,7 +34,7 @@ export function createQuest({ ui, store, scene }) {
         if (el.dataset.shown === key) return;
         el.dataset.shown = key;
         el.classList.toggle('is-ready', ready);
-        el.setAttribute('aria-label', 'The old fisher\'s request: show the way to his hut');
+        el.setAttribute('aria-label', tr('The old fisher\'s request: show the way to his hut'));
         el.replaceChildren(
             h('b', { class: 'quest-title' }, 'Old fisher'),
             ...want.map((w) => {

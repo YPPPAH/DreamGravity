@@ -13,7 +13,8 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { masteryInfo, needleOf, rodOf, baitOf, kgText, runAt, inRun, dishOn, nightFish } from '../game/fishing.js';
 import { nightLife } from '../game/night.js';
-import { h, icon, pix, num } from './dom.js';
+import { h, icon, pix, num, setText } from './dom.js';
+import { tr } from '../lang/index.js';
 import { cardEl } from './card.js';
 import { SCENES } from './scenes.js';
 import { packImg, packName } from './screens/packs.js';
@@ -270,10 +271,10 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         const s = store.save;
         const b = baitOf(s);
         baitBtn.replaceChildren(...(b ? [icon(`bait-${b}`, T.fishing.bait[b].name), `${num(s.fishing.bait[b])}`] : [h('span', null, 'No bait')]));
-        baitBtn.title = b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : `No bait chosen (${LAKE ? 'the fishing shop by the pier' : 'the mill'} sells some). Tap to choose`;
+        baitBtn.title = tr(b ? `${T.fishing.bait[b].name}: rare fish x${T.fishing.bait[b].rare}. Tap for another` : `No bait chosen (${LAKE ? 'the fishing shop by the pier' : 'the mill'} sells some). Tap to choose`);
         const inside = !LAKE && float && inRun(s, float, now());
         runTag.hidden = !inside || auto;
-        if (inside) { runTag.textContent = dishOn(s, 'feast', now()) ? 'XP x3' : 'XP x1.5'; runTag.title = 'A fishing spot: more XP here'; }
+        if (inside) { setText(runTag, dishOn(s, 'feast', now()) ? 'XP x3' : 'XP x1.5'); runTag.title = tr('A fishing spot: more XP here'); }
         nightTag.hidden = !on || !nightLife(now());
         hud.classList.toggle('is-empty', hintEl.hidden && baitBtn.hidden && runTag.hidden && autoTag.hidden && nightTag.hidden);
     }
@@ -353,7 +354,7 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
         const count = () => {
             if (state !== 'hooked') { clearInterval(tick); return; }
             const s = Math.max(1, Math.ceil((ends - performance.now()) / 1000));
-            auto.textContent = `Or leave it: in ${s >= 60 ? 'a minute' : `${s} s`} the rod goes on by itself`;
+            setText(auto, `Or leave it: in ${s >= 60 ? 'a minute' : `${s} s`} the rod goes on by itself`);
         };
         const tick = setInterval(count, 250);
         count();
