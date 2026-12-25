@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b71f7f1be87a1c7e2a058330dafa2b3fefe88314ce2e24e8f8098ab21da5cc34","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"d389528e9245722c193e1b0613e740e7a1705ad7efd823ba101b9dcaf11e3b03","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4021,8 +4021,10 @@ function upgradeCost(card) {
   if (!isUpgradable(card) || to > T.upgrade.max) return null;
   const def = CARDS[card.id];
   const coins = Math.round(T.upgrade.coins * to * (T.upgrade.rarityTimes[def.rarity] ?? 1) / 5) * 5;
-  return { to, coins, element: def.element };
+  const material2 = def.rarity === "event" ? eventMaterialOf(def) : null;
+  return { to, coins, element: def.element, ...material2 ? { material: material2 } : {} };
 }
+var eventMaterialOf = (def) => Object.values(CARDS).find((c) => c.kind === "material" && c.rarity === "event" && c.edition === def.edition)?.id || null;
 function statsOf(card) {
   return Object.fromEntries(Object.entries(exactStatsOf(card)).map(([key, x]) => [key, whole(x)]));
 }
@@ -9063,7 +9065,8 @@ function forestXp(s, stage, wins, now, who = null) {
   }
   return got;
 }
-function upgradeMaterial(s, element) {
+function upgradeMaterial(s, element, material2 = null) {
+  if (material2) return heldOf(s, material2) >= 1 ? { id: material2 } : null;
   const ids = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === "material" && CARDS[id].rarity === "junk" && !CARDS[id].wild && (element === "any" || CARDS[id].element === element));
   if (!ids.length) return null;
   return { id: ids.sort((a, b) => heldOf(s, b) - heldOf(s, a) || (a < b ? -1 : 1))[0] };
@@ -9304,8 +9307,8 @@ function run2(s, op, ctx) {
       const cost = upgradeCost(card);
       if (!cost) throw new Error(["equipment", "blessing"].includes(CARDS[card.id].kind) ? "It is at its highest already." : "Only equipment and blessings are upgraded.");
       if (s.coins < cost.coins) throw new Error(`You need ${cost.coins - s.coins} more coins.`);
-      const mat = upgradeMaterial(s, cost.element);
-      if (!mat) throw new Error(cost.element === "any" ? "You need a material." : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
+      const mat = upgradeMaterial(s, cost.element, cost.material);
+      if (!mat) throw new Error(cost.material ? `Not enough ${CARDS[cost.material].name}.` : cost.element === "any" ? "You need a material." : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
       const charm = op.charm === true;
       if (charm && !heldOf(s, T.upgrade.charm)) throw new Error("You have no Forge Charm.");
       s.coins -= cost.coins;
@@ -10410,6 +10413,7 @@ function run2(s, op, ctx) {
       if (!card) throw new Error("You do not have that card.");
       const price = rerollPrice(card);
       if (!price) throw new Error("Only equipment is ground again.");
+      if (isPerfect(card)) throw new Error("A perfect card is not ground again.");
       const st = payState(s, price);
       if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(" and ")}.`);
       const charms = op.charm === true ? statKeys(card.id).length : 0;

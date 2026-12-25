@@ -326,7 +326,7 @@ export function createForest({ ui, world, lobby, onBeaten = () => {}, more = () 
             };
             if (w === world() && here) {
                 w.holdBuddy(true);
-                w.fence(ringRound([fx, fy], [hx, hy]));
+                w.fence({ ...ringRound([fx, fy], [hx, hy]), hidden: true });        // (no ring drawn, as in the Cave: the owner, 2026-12-25; the hero stands still meanwhile, the places stay held back)
                 try {
                     await playAt([fx, fy], side, res.seed, res.sides, tell);
                 } finally {

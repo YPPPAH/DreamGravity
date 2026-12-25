@@ -11,6 +11,7 @@ export const KEEP = [
 ];
 
 export default {
+    'A perfect card is not ground again.': 'Una carta perfecta no se vuelve a relanzar.',
     // ---- what the moves say (js/game/ops.js)
     'There is no such recipe.': 'Esa receta no existe.',
     'The Forge opens at level {n}.': 'La Forja abre en el nivel {n}.',

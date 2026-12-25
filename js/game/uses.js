@@ -151,6 +151,12 @@ function walkUses() {
         const fits = els.filter((e) => upgradeMaterial({ stacks: { [id]: 1 } }, e)?.id === id);
         if (fits.length) for (const [at, place, gear] of UPGRADES) add(id, { at, place, n: 1, gives: [{ gear, elements: fits }], note: 'a try' });
     }
+    // (an event's material: a try for its event's own cards, which take no other: js/game/cards.js upgradeCost)
+    for (const id of CARD_IDS) {
+        if (CARDS[id].kind !== 'material' || CARDS[id].rarity !== 'event') continue;
+        const kinds = new Set(CARD_IDS.filter((c) => CARDS[c].rarity === 'event' && CARDS[c].edition === CARDS[id].edition).map((c) => CARDS[c].kind));
+        for (const [at, place, gear] of UPGRADES) if (kinds.has(gear)) add(id, { at, place, n: 1, gives: [{ gear, elements: [] }], note: 'a try, its event\'s cards' });
+    }
     for (const [at, place, gear] of UPGRADES) add(T.upgrade.charm, { at, place, n: 1, gives: [{ charm: T.upgrade.charmPct, gear }], note: 'a try' });
     // the blacksmith: the grindstone rolls an equipment again for coins and a material by its rarity; the furnace melts one down
     const RR = T.smithy.reroll;

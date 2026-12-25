@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters, PRIZES_KEPT, CLAIMS_KEPT } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard, statKeys } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, knowsCard, statKeys, isPerfect } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -540,7 +540,8 @@ function forestXp(s, stage, wins, now, who = null) {
  * The material an upgrade uses: one of that element (any material for 'any'; never a foraged one: those have a type), the one held the most
  * of (even: by name). An event's material (a Candy Cane) is kept for its recipes. @returns { id } or null
  */
-export function upgradeMaterial(s, element) {
+export function upgradeMaterial(s, element, material = null) {
+    if (material) return heldOf(s, material) >= 1 ? { id: material } : null;          // (an event's card: its event's own material: upgradeCost)
     const ids = Object.keys(s.stacks || {}).filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild && (element === 'any' || CARDS[id].element === element));
     if (!ids.length) return null;
     // (the one held most; even: by name, so always the same)
@@ -833,8 +834,8 @@ function run(s, op, ctx) {
             const cost = upgradeCost(card);
             if (!cost) throw new Error(['equipment', 'blessing'].includes(CARDS[card.id].kind) ? 'It is at its highest already.' : 'Only equipment and blessings are upgraded.');
             if (s.coins < cost.coins) throw new Error(`You need ${cost.coins - s.coins} more coins.`);
-            const mat = upgradeMaterial(s, cost.element);
-            if (!mat) throw new Error(cost.element === 'any' ? 'You need a material.' : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
+            const mat = upgradeMaterial(s, cost.element, cost.material);
+            if (!mat) throw new Error(cost.material ? `Not enough ${CARDS[cost.material].name}.` : cost.element === 'any' ? 'You need a material.' : `You need a material of ${T.elementNames[cost.element].toLowerCase()}.`);
             const charm = op.charm === true;
             if (charm && !heldOf(s, T.upgrade.charm)) throw new Error('You have no Forge Charm.');
             s.coins -= cost.coins;
@@ -1905,6 +1906,8 @@ function run(s, op, ctx) {
             if (!card) throw new Error('You do not have that card.');
             const price = rerollPrice(card);
             if (!price) throw new Error('Only equipment is ground again.');
+            // (a perfect card, every stat at 100, could only come out worse: the owner, 2026-12-25)
+            if (isPerfect(card)) throw new Error('A perfect card is not ground again.');
             const st = payState(s, price);
             if (!st.ok) throw new Error(s.coins < price.coins ? `You need ${price.coins - s.coins} more coins.` : `It takes ${st.needs.map((n) => `${n.need} ${CARDS[n.id].name}`).join(' and ')}.`);
             // Forge Charms (op.charm): one for each of its stats, and no stat falls below what it was

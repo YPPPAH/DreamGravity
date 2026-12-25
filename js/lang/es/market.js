@@ -12,6 +12,9 @@ export const STRICT = true;
 export const KEEP = ['ah:{}', 'bz:{}', 'swap:{}', 'NFD'];        // ('NFD': how the search takes accents off, js/game/marketsearch.js)
 
 export default {
+    // (the Market's fee on a tag by "You get": js/ui/screens/market.js feeTag)
+    'Market fee {n}%': 'Comisión {n}%',
+    'Market fee': 'Comisión',
     // ---- words many screens share (the Market's, the merchants', the casino's)
     'Buy': 'Comprar',
     'Decline': 'Rechazar',

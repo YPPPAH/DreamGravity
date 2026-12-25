@@ -13,7 +13,7 @@ import { CARDS } from '../data/cards.js';
 import { SMITHY } from '../data/smithy.js';
 import { rerollPrice, payState, smeltOdds } from '../game/smithy.js';
 import { luckPts } from '../game/luck.js';
-import { uidOf, upgradeOf, upgradeCost, upgradeChance, statKeys, heldOf, qualityOf, gotCard } from '../game/cards.js';
+import { uidOf, upgradeOf, upgradeCost, upgradeChance, statKeys, heldOf, qualityOf, gotCard, isPerfect } from '../game/cards.js';
 import { upgradeMaterial, busyUids } from '../game/ops.js';
 import { h, icon, num, pix, button } from './dom.js';
 import { heroPicture } from './hero.js';
@@ -123,7 +123,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         if (!card) { room('anvil', 'The smith', none('anvil', 'You have no equipment yet.')); return; }
         uid = uidOf(card);
         const cost = upgradeCost(card);
-        const mat = cost ? upgradeMaterial(s, cost.element) : null;
+        const mat = cost ? upgradeMaterial(s, cost.element, cost.material) : null;
         const charms = heldOf(s, T.upgrade.charm);
         if (!charms) charm = false;
         const chance = cost ? Math.round(Math.min(100, upgradeChance(cost.to, charm, 'anvil', CARDS[card.id].rarity) + luckPts(s, 'upgrade'))) : 0;      // (a Luck level's on top)
@@ -136,6 +136,7 @@ export function createSmithy({ ui, store, world, onChange }) {
         room('anvil', 'The smith',
             row([workSlot(true, cardEl(card)),
                 cost ? (mat ? workSlot(heldOf(s, mat.id) >= 1, workThing(s, mat.id, `${num(heldOf(s, mat.id))}/1`))
+                    : cost.material ? workSlot(false, workThing(s, cost.material, '0/1'))          // (an event's card: its event's own material)
                     : workSlot(false, h('span', { class: 'smith-want' }, cost.element === 'any' ? 'a material' : `a ${T.elementNames[cost.element].toLowerCase()} material`))) : null,
                 cost && charms ? charmCard(s, charm, `${num(charms)}${charm ? '/1' : ''}`, `+${T.upgrade.charmPct}%`, () => { charm = !charm; upgrade(uid); },
                     { title: `${CARDS[T.upgrade.charm].name}: +${T.upgrade.charmPct}% (tap to use one)` }) : null],
@@ -158,14 +159,17 @@ export function createSmithy({ ui, store, world, onChange }) {
     // ------------------------------------------------------------ the grindstone
     function grind(uid = picked.grind, result = null) {
         const s = save(), all = gear();
-        const card = pickOf('grind', all, uid);
+        const plain = all.find((c) => !isPerfect(c));                // (first shown: one that may be ground)
+        const card = pickOf('grind', all, uid || (plain ? uidOf(plain) : null));
         if (!card) { room('grind', 'Grindstone', none('grind', 'You have no equipment yet.')); return; }
         uid = uidOf(card);
         const price = rerollPrice(card), st = payState(s, price);
         // Forge Charms: one for each stat, so that none falls below what it is (tapped to use them)
         const charmsHeld = heldOf(s, T.upgrade.charm), charmsNeed = statKeys(card.id).length;
         if (charmsHeld < charmsNeed) guard = false;
-        const ok = st.ok && (!guard || charmsHeld >= charmsNeed);
+        // (a perfect card, every stat at 100, is not ground again: it could only come out worse)
+        const perfect = isPerfect(card);
+        const ok = !perfect && st.ok && (!guard || charmsHeld >= charmsNeed);
         const stats = statKeys(card.id).map((key) => {
             const was = result?.from?.[key], q = card.q[key];
             const d = was === undefined ? 0 : q - was;
@@ -180,8 +184,8 @@ export function createSmithy({ ui, store, world, onChange }) {
             picOf('grind', busy),
             [h('div', { class: 'work-need is-ok smith-ground' }, h('div', { class: 'smith-card' }, cardEl(card)),
                 h('ul', { class: 'smith-stats', title: 'Stat quality (0–100%)' }, stats))], result ? 'is-new' : ''),
-            plate(price.coins ? coins(s.coins, price.coins) : null,
-                guard ? h('b', { class: 'smith-guard' }, 'No stat will fall.') : null,
+            plate(perfect ? h('b', { class: 'smith-chance' }, 'A perfect card') : price.coins ? coins(s.coins, price.coins) : null,
+                guard && !perfect ? h('b', { class: 'smith-guard' }, 'No stat will fall.') : null,
                 button('Grind', () => regrind(uid), { cls: 'btn--go btn--big', disabled: !ok || busy })),
             picks(all, uid, (id) => grind(id)));
     }
@@ -232,7 +236,6 @@ export function createSmithy({ ui, store, world, onChange }) {
         room('furnace', 'Furnace',
             row([workSlot(true, cardEl(card))], picOf('furnace'), [odds(CARDS[card.id].rarity)]),
             plate(button('Fire it up', () => startHeat(uid), { cls: 'btn--go btn--big' })),
-            h('p', { class: 'smith-gone' }, 'It is gone for good.'),
             picks(all, uid, (id) => furnace(id)));
     }
     function blow(ms = BLOW_MS) {
