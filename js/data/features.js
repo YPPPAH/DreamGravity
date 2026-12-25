@@ -21,6 +21,8 @@ export const featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
 // off, its places and scenes say "temporarily unavailable", a player in one is sent out of it (js/ui/main.js), and
 // its moves are refused (js/game/ops.js applyOp: the server and the page alike).
 // `covers`: the scenes and places (their ids) it shuts; `ops`: whether a move is one of it.
+// `start: 'off'`: a part that needs SQL of its own is off till the owner first switches it on (after running that SQL):
+// STARTS_OFF, below; the server counts it off till the `switches` table has a row with it on (server/play.js offNow).
 // (the water a fishing move is at: a cast says it; the rod by itself and the reel go by the save's auto water and cast)
 const water = (op, save) => {
     const w = op.water ?? (op.type === 'fishAuto' ? save?.fishing?.autoWater : op.type === 'fishReel' ? save?.fishing?.pending?.water : undefined);
@@ -57,6 +59,9 @@ export const SWITCHES = [
     // declined, its things come back)
     { id: 'swap', name: 'Trading', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
+    // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
+    // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+    { id: 'hollow', name: 'Giant\u2019s Hollow', covers: ['hollow', 'catapult'], ops: (op) => op.type === 'giantBuild', start: 'off' },
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
     // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)

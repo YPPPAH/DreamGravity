@@ -37,6 +37,7 @@ import river_props as rp
 import riverups as ru
 import fisherhut
 import rodbench
+import hollow
 
 W, H = 640, 800
 VIEW = (124, 200)                       # what a screen shows of it at least: the Plaza's scale
@@ -79,6 +80,7 @@ FISHBOARD_AT = (124, 388)               # the fishing leaderboard (the Lake's ow
 WORKSHOP_AT = (144, 216)                # the rod workshop, right of the chest
 OTTERS_AT = (90, 288)                   # the otters' house, south-west of the mill
 BASKET_AT = (136, 312)                  # by the otters' house, where they leave their catches
+HOLLOW_AT = (186, 634)                  # the way down to Giant's Hollow (tools/art/hollow.py gate): on the shore below the calm pool
 # room kept clear of the shore's trees and bushes round what stands by the mill
 SHORE_THINGS = ((RIVERLOG_AT, (32, 36)), (WORKSHOP_AT, (40, 34)), (OTTERS_AT, (44, 38)), (BASKET_AT, (16, 14)))
 RUN_YS = (92, 318, 506, 612, 700, 772)  # where the fish run may be, down the river's middle (js/data/river-spots.js)
@@ -165,6 +167,8 @@ PLACES = (
     # our left: the hero stands beside him, not in front), and the shed's sawhorse
     ('fireup', 'Cook', 'cook', FIREUP_AT, (FIREUP_AT[0] - 11, FIREUP_AT[1] + 23), 'right'),
     ('shedup', 'Shed upgrade', 'shedup', SHEDUP_AT, (SHEDUP_AT[0] + 13, SHEDUP_AT[1] + 26), 'up'),
+    # the stairs down to Giant's Hollow, the Moss Giant's valley (js/data/hollow.js): `to` it
+    ('hollow', "Giant's Hollow", 'hollowgate', HOLLOW_AT, (HOLLOW_AT[0] + 23, HOLLOW_AT[1] + 44), 'up'),
 )
 
 
@@ -773,12 +777,13 @@ def scene(snow, ground, way=frozenset()):
     draw = {'mill': lambda: mill(snow), 'chest': lambda: cold(chest()), 'exitmat': lambda: exitmat(ground, snow),
             'riverlog': lambda: fishlog(snow), 'fishboard': lambda: fishboard(snow), 'basket': lambda: cold(rp.basket(0)), 'otterhouse': lambda: rp.otter_house(snow), 'workshop': lambda: rp.workshop(snow), 'hut': lambda: rp.hut(snow),
             'campfire': lambda: rp.campfire(snow), 'dam': lambda: rp.dam(snow), 'shed': lambda: rp.shed(snow),
-            'cook': lambda: ru.cook(snow), 'shedup': lambda: ru.sawhorse(snow)}
+            'cook': lambda: ru.cook(snow), 'shedup': lambda: ru.sawhorse(snow), 'hollowgate': lambda: hollow.gate(snow)}
     places = {}
     for row in PLACES:
         pid, name, sprite, at, spot, face = row
         places[pid] = placed((pid, name, sprite + tag, at, spot, face), draw[sprite]())
     places['chest'].update(open=f'chest-open{tag}', open_img=cold(chest(True)))
+    places['hollow']['to'] = 'hollow'
     places['fishboard'].update(img=boardlights.gooseneck(places['fishboard']['img'], 8))     # (a reading lamp over it)
     places['riverlog'].update(img=boardlights.eave_light(places['riverlog']['img'], 10, 8, 23))     # (a brass light under its eave, as the casino board's)
     props = []
@@ -965,7 +970,8 @@ HEADER = """\
 // stepping stones between them. It is read like the Lake (js/data/lake.js): `dir`, `view` (the view
 // follows the character), and `seasons` (by the date: js/game/season.js), each with its own ground, top
 // layer, tile, places and props. The places: `mill` (the River's fishing shop), `chest` (the outpost's
-// chest) and `map` (the way out, at the bottom of the path: it opens the world map). `bank`: the middles of
+// chest), `map` (the way out, at the bottom of the path: it opens the world map) and `hollow` (the stairs down
+// to Giant's Hollow, below the calm pool: `to` the scene it leads to, js/data/hollow.js). `bank`: the middles of
 // the squares one can fish from, anywhere along the water and on the stepping stones. `flow`: the lanes the
 // current runs down (js/ui/riverlife.js), a point every `step` pixels; the calm `pool` (middle, radii), the
 // stepping `stones` and the waterwheel's foot (`wheel`), where the water breaks white.
@@ -987,6 +993,8 @@ def _place(p):
         entry['open'] = p['open']
     if p.get('around'):
         entry['around'] = True
+    if p.get('to'):
+        entry['to'] = p['to']
     return entry
 
 

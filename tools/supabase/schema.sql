@@ -2292,3 +2292,110 @@ begin
 end $$;
 revoke all on function public.bingo_do(uuid, text, text, text, text, int[]) from public, anon, authenticated;
 grant execute on function public.bingo_do(uuid, text, text, text, text, int[]) to service_role;
+
+-- ================================================================ Giant's Hollow: the Giant's own map (the switch 'hollow')
+-- (a block of its own, safe to run again. Run it before switching 'hollow' on, on the stats page: till then the switch is
+-- off and the Giant stands in the Forest, as before.) In the Hollow (js/game/giant.js):
+--   swings together: a swing within T.giant.together.ms of another player's last swing at the same Giant hits harder. The
+--     "play" function reads each player's last swing (giant_hits.at, noted by giant_hit) with giant_look.
+--   the catapult, built together, a new one each week: giant_parts holds how many of a material each player gave a week (as
+--     town_gives); giant_build adds a player's pieces, each row only up to what it still asks; giant_look also answers them
+--     (`parts`), and giant_hit deletes the catapults of the weeks no longer kept, as it does the Giants.
+-- giant_hit and giant_look are made again below as above, with those additions.
+alter table public.giant_hits add column if not exists at timestamptz;
+
+create table if not exists public.giant_parts (
+    week    text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the Giant's week: its Monday, js/game/deep.js weekKey)
+    user_id uuid not null references auth.users (id) on delete cascade,
+    item    text not null check (item ~ '^[a-z0-9_]{1,40}$'),
+    name    text not null default '' check (char_length(name) <= 40),
+    n       int not null default 0 check (n >= 0),
+    at      timestamptz not null default now(),
+    primary key (week, user_id, item)
+);
+alter table public.giant_parts enable row level security;
+revoke all on public.giant_parts from anon, authenticated;
+grant select, insert, update, delete on public.giant_parts to service_role;
+
+-- A week's catapult, every player's pieces, as [[user, name, item, n], ...].
+create or replace function public.giant_parts_look(p_week text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_array(g.user_id, g.name, g.item, g.n) order by g.user_id, g.item), '[]'::jsonb)
+    from public.giant_parts g where g.week = p_week and g.n > 0;
+$$;
+revoke all on function public.giant_parts_look(text) from public, anon, authenticated;
+grant execute on function public.giant_parts_look(text) to service_role;
+
+-- A player's pieces given to a week's catapult (p_gives: { item: n }), each only as many as its row still asks (p_caps:
+-- { item: need }, from the server's rules): one at a time for a week (two players giving the last pieces at once cannot both
+-- have them). Returns { used: { item: n }, rows: giant_parts_look(p_week) }.
+create or replace function public.giant_build(p_user uuid, p_name text, p_week text, p_gives jsonb, p_caps jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    g record;
+    had int;
+    k int;
+    used jsonb := '{}'::jsonb;
+begin
+    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or jsonb_typeof(p_gives) <> 'object' or jsonb_typeof(p_caps) <> 'object' then
+        raise exception 'giant_build: not a gift';
+    end if;
+    perform pg_advisory_xact_lock(hashtext('giant_build:' || p_week));
+    for g in select key as item, value from jsonb_each(p_gives) loop
+        if jsonb_typeof(g.value) <> 'number' or (g.value)::text !~ '^[0-9]{1,6}$' or not (p_caps ? g.item) then
+            raise exception 'giant_build: not a gift';
+        end if;
+        select coalesce(sum(n), 0) into had from public.giant_parts where week = p_week and item = g.item;
+        k := greatest(0, least((g.value)::text::int, (p_caps ->> g.item)::int - had));
+        if k > 0 then
+            insert into public.giant_parts (week, user_id, item, name, n, at) values (p_week, p_user, g.item, left(coalesce(p_name, ''), 40), k, now())
+                on conflict (week, user_id, item) do update set n = public.giant_parts.n + k, name = excluded.name, at = now();
+            used := used || jsonb_build_object(g.item, k);
+        end if;
+    end loop;
+    update public.giant_parts set name = left(coalesce(p_name, ''), 40) where week = p_week and user_id = p_user and name <> left(coalesce(p_name, ''), 40);
+    return jsonb_build_object('used', used, 'rows', public.giant_parts_look(p_week));
+end $$;
+revoke all on function public.giant_build(uuid, text, text, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.giant_build(uuid, text, text, jsonb, jsonb) to service_role;
+
+-- As above (the Giant), and: the swing's time is noted (`at`), and the catapults of the weeks no longer kept go too.
+create or replace function public.giant_hit(p_user uuid, p_week text, p_name text, p_n bigint, p_hp bigint, p_now timestamptz, p_oldest text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    d bigint;
+    hp bigint;
+    f timestamptz;
+    u bigint;
+begin
+    if p_n < 0 or p_hp < 1 or p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+        raise exception 'giant_hit: not a hit';
+    end if;
+    delete from public.giant_weeks where week < p_oldest;
+    delete from public.giant_parts where week < p_oldest;
+    insert into public.giant_weeks (week, hp) values (p_week, p_hp) on conflict (week) do nothing;
+    select w.dealt, w.hp, w.fell_at into d, hp, f from public.giant_weeks w where w.week = p_week for update;
+    u := case when f is null then greatest(0, least(p_n, hp - d)) else 0 end;
+    update public.giant_weeks set dealt = d + u, fell_at = case when f is null and d + u >= hp then p_now else f end where week = p_week;
+    insert into public.giant_hits (week, user_id, name, n, swings, at) values (p_week, p_user, left(coalesce(p_name, ''), 40), u, 1, p_now)
+        on conflict (week, user_id) do update set n = public.giant_hits.n + u, swings = public.giant_hits.swings + 1, name = excluded.name, at = excluded.at;
+    return jsonb_build_object('dealt', d + u, 'used', u, 'fell', f is null and d + u >= hp, 'hp', hp);
+end $$;
+revoke all on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) from public, anon, authenticated;
+grant execute on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) to service_role;
+
+-- As above (the Giant), and: each player's last swing (ms, or null) as the fourth of their `by` row, and the week's
+-- catapult (`parts`: giant_parts_look).
+create or replace function public.giant_look(p_week text, p_prev text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object(
+        'hp', (select w.hp from public.giant_weeks w where w.week = p_week),
+        'dealt', coalesce((select w.dealt from public.giant_weeks w where w.week = p_week), 0),
+        'fell', (select floor(extract(epoch from w.fell_at) * 1000)::bigint from public.giant_weeks w where w.week = p_week),
+        'before', (select count(*) from public.giant_hits h where h.week = p_prev),
+        'by', coalesce((select jsonb_agg(jsonb_build_array(h.user_id, h.name, h.n, floor(extract(epoch from h.at) * 1000)::bigint) order by h.n desc)
+            from public.giant_hits h where h.week = p_week), '[]'::jsonb),
+        'parts', public.giant_parts_look(p_week));
+$$;
+revoke all on function public.giant_look(text, text) from public, anon, authenticated;
+grant execute on function public.giant_look(text, text) to service_role;

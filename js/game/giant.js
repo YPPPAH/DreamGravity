@@ -13,9 +13,11 @@
 //   done    the weeks settled: paid, escaped, or swung at too little (the newest few)
 //   lookAt  when the server last looked whether its week's Giant fell (ms)
 import { T } from '../data/tuning.js';
+import { CARDS } from '../data/cards.js';
 import { createBattle, applyAction } from './battle.js';
 import { autoAction } from './ai.js';
 import { weekKey, weekEnds } from './deep.js';
+import { worthOf } from './town.js';
 
 const G = () => T.giant;
 const DAY = 24 * 3600 * 1000;
@@ -100,3 +102,84 @@ export function giantLoot(share) {
         packs: { ...(band?.packs || {}) },
     };
 }
+
+// ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map under the River (js/ui/giant.js,
+// js/ui/hollow.js). Two things more there, both the server's to count (giant_parts, giant_hits.at:
+// tools/supabase/schema.sql "Giant's Hollow"):
+//   the catapult: built together, a new one each week. Everybody gives materials into the same counts (each row up to
+//     what it asks); built, every swing at that week's Giant fires it once: a boulder, after the squad's fight.
+//   swings together: a swing within T.giant.together.ms of another player's last swing at the same Giant hits harder.
+
+/** The catapult's rows (T.giant.catapult.rows): [{ id, need }], only materials the game has. */
+export const catapultRows = () => G().catapult.rows.filter((r) => CARDS[r.id] && Number.isInteger(r.need) && r.need > 0);
+
+/**
+ * How a week's catapult stands, from the server's rows ([[user, name, item, n]]: every player's pieces given that week):
+ * { rows: [{ id, need, got, mine }], built, stage (its picture: 0 a build site .. 3 built), pct (0..100 of its worth, as
+ * the town's: js/game/town.js worthOf), builders: [{ name, n, me }] (pieces given, the most first; no account named) }.
+ */
+export function catapultState(rows, user = null) {
+    const order = catapultRows();
+    const asked = new Set(order.map((r) => r.id));
+    const got = {}, mine = {}, by = new Map();
+    for (const row of Array.isArray(rows) ? rows : []) {
+        if (!Array.isArray(row)) continue;
+        const [who, name, item, n] = row;
+        if (!asked.has(item) || !(Number.isInteger(n) && n > 0)) continue;
+        const me = user != null && who === user;
+        got[item] = (got[item] || 0) + n;
+        if (me) mine[item] = (mine[item] || 0) + n;
+        const b = by.get(who) || { name: '', n: 0, me };
+        b.n += n;
+        if (typeof name === 'string' && name) b.name = name;
+        by.set(who, b);
+    }
+    let all = 0, have = 0;
+    const list = order.map((r) => {
+        const g = Math.min(r.need, got[r.id] || 0);
+        all += r.need * worthOf(r.id);
+        have += g * worthOf(r.id);
+        return { id: r.id, need: r.need, got: g, mine: mine[r.id] || 0 };
+    });
+    const built = list.length > 0 && list.every((r) => r.got >= r.need);
+    const pct = built ? 100 : all ? Math.min(99, Math.floor((have * 100) / all)) : 0;
+    const stage = built ? 3 : G().catapult.stages.filter((at) => pct >= at).length;
+    const builders = [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 5);
+    return { rows: list, built, stage, pct, builders };
+}
+
+/**
+ * What a give to the catapult asks for: { id: n } with whole numbers from 1 to T.giant.catapult.most, and only its rows'
+ * materials. Throws a message for the player.
+ */
+export function catapultGives(items) {
+    if (!items || typeof items !== 'object' || Array.isArray(items)) throw new Error('Pick what to give.');
+    const rows = catapultRows();
+    const out = {};
+    for (const [id, n] of Object.entries(items)) {
+        if (!rows.some((r) => r.id === id)) throw new Error('The catapult does not take that.');
+        if (!Number.isInteger(n) || n < 0 || n > G().catapult.most) throw new Error('That is not a number to give.');
+        if (n) out[id] = n;
+    }
+    if (!Object.keys(out).length) throw new Error('Pick what to give.');
+    return out;
+}
+
+/** The boulder a built catapult throws after a swing that took `dealt` of the `left` the Giant had: no more than is left. */
+export const boulderOf = (left, dealt) => Math.max(0, Math.min(G().catapult.boulder, Math.round(left - dealt)));
+
+/**
+ * The swing this one comes together with: the latest of another player's last swings (`by`: [{ user, name, at }], `at` in
+ * ms) no longer than T.giant.together.ms before `now`. @returns { name, at } or null
+ */
+export function togetherWith(by, user, now) {
+    let best = null;
+    for (const x of Array.isArray(by) ? by : []) {
+        if (!x || x.user === user || !Number.isFinite(x.at) || x.at > now || now - x.at > G().together.ms) continue;
+        if (!best || x.at > best.at) best = x;
+    }
+    return best ? { name: typeof best.name === 'string' ? best.name : '', at: best.at } : null;
+}
+
+/** A battle unit of a swing together: its damage T.giant.together.pct% higher (as Fury's). */
+export const withTogether = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + G().together.pct) / 100) };

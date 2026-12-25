@@ -14,6 +14,7 @@ import { featureOn, offSwitch, offWords } from '../../data/features.js';
 import { mapNight } from '../night.js';
 import { lockTag, lockSay } from '../locks.js';
 import { alertsByScene } from '../places.js';
+import { giantScene } from '../giant.js';
 
 const MOST = 5;                         // screen pixels to an art pixel, at the most (a tall phone: the sea goes on under the land)
 const DRAG = 5;                         // how far the mouse moves, in screen pixels, before a press is a drag
@@ -22,6 +23,8 @@ const TAG = SEASON === 'winter' ? '-winter' : '';      // the land under snow in
 // (the game redraws an open menu when the save changes) looks there too, not back at the player's place
 let left = null;                        // { mid, at }
 const REDRAWN_MS = 1500;
+// (a place opened by another's level: Giant's Hollow with the Forest)
+const LOCK_AS = { hollow: 'forest' };
 
 export function mapScreen(ui) {
     const HERE = ui.scene;                  // the place the player is in
@@ -32,11 +35,11 @@ export function mapScreen(ui) {
     const waits = alertsByScene(ui.store.save, ui.placesNow?.());
     for (const [id, p] of Object.entries(M.places)) {
         const here = id === HERE;
-        const soon = !p.open || !featureOn(id);          // (not drawn as open yet, or switched off while it is built: js/data/features.js)
+        const soon = !p.open || !featureOn(id) || (id === 'hollow' && !featureOn('giant'));          // (not drawn as open yet, or switched off while it is built: js/data/features.js; the Hollow with its Giant)
         // the player's level has not opened it yet (the River: their fishing level)
-        const shut = !soon && (id === 'river' ? !riverOpen(ui.store.save) : !isOpen(ui.store.save, id));
+        const shut = !soon && (id === 'river' ? !riverOpen(ui.store.save) : !isOpen(ui.store.save, LOCK_AS[id] || id));
         // (what opens it: the padlock with the level, the hook padlock with the fishing level: js/ui/locks.js)
-        const lock = id === 'river' ? ['fishing', T.fishing.river.mastery] : ['level', unlockLevel(id)];
+        const lock = id === 'river' ? ['fishing', T.fishing.river.mastery] : ['level', unlockLevel(LOCK_AS[id] || id)];
         const off = offSwitch(id);                       // (switched off for a while by the owner)
         const say = () => { if (here) ui.go(''); else if (off) ui.toast(offWords(off)); else if (soon) ui.toast(`${p.name}: coming soon.`); else if (shut) ui.toast(`${p.name}: ${lockSay(...lock).toLowerCase()}.`); else ui.travel(id); };
         const wait = !here && !soon && !shut && !off ? waits[id]?.length || 0 : 0;
@@ -54,8 +57,9 @@ export function mapScreen(ui) {
             }, wait ? h('span', { class: 'map-wait' }, h('span', { class: 'strip' }, pix('assets/icon/mark-alert.png', ''))) : null,
             h('b', null, p.name), h('i', null, shut && !here && !off ? lockTag(...lock) : state)));
     }
-    // the weekly Giant's mark by the Forest, with its bar (js/ui/giant.js)
-    if (ui.giant && M.places.forest) land.append(ui.giant.mapMark(M.places.forest));
+    // the weekly Giant's mark by the place it stands in (the Forest, or its Hollow), with its bar (js/ui/giant.js)
+    const giantPlace = M.places[giantScene()] || M.places.forest;
+    if (ui.giant && giantPlace) land.append(ui.giant.mapMark(giantPlace));
     // at night (js/ui/main.js: the body's is-night) the land dark blue, and lit round the places open to the player
     if (document.body.classList.contains('is-night')) { land.classList.add('has-lights'); land.append(mapNight([W, H], lit)); }
     // the window onto the land: the whole window
