@@ -87,7 +87,6 @@ button.xps-what:hover b, button.xps-what:focus-visible b { text-decoration: unde
 .xps-row--luck .xps-fill { background: #3fc070; }
 .xps-row--mxp .xps-fill { background: #f09a4a; }
 .xps-n { grid-area: n; justify-self: end; margin-top: -1px; font-size: 11px; line-height: 1; color: #8a84a0; }
-.xps-go { width: 8px; height: 12px; justify-self: end; }
 /* a ticked XP beside the level (js/ui/xplist.js): its picture and level over a thin bar in its colour, as the Luck clover */
 .xps-plates { display: contents; }
 .xpp { position: relative; gap: 4px; padding: 0 6px 3px; color: #bfe0ff; --xpp: #5fb4ff; }
@@ -111,6 +110,9 @@ button.xps-what:hover b, button.xps-what:focus-visible b { text-decoration: unde
 .pixbox:hover { border-color: #9a90c0; }
 .pixbox:checked { background: #2a2238 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0c040' d='M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat; border-color: var(--gold); }
 .pixbox:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* ticked for good, in grey: the XP the level shows (js/ui/xplist.js) */
+.pixbox:disabled, .pixbox:disabled:hover { cursor: default; border-color: #4a4460; }
+.pixbox:disabled:checked { background: #1c1828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%238a84a0' d='M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat; border-color: #4a4460; }
 /* money got: "+N" fading down under its currency (js/ui/purse.js) */
 .purse-float { position: absolute; z-index: 45;              /* (under an open list: .purse is 46) */ transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 3px; pointer-events: none; white-space: nowrap;
     background: linear-gradient(#3a2c14, #24190a); border: 2px solid var(--gold); box-shadow: 0 2px 0 #0d0f1f, 0 0 12px rgba(255, 210, 90, .45);
