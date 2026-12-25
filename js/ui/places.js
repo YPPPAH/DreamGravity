@@ -185,8 +185,8 @@ export function worldInfo(save, { verified = true } = {}) {
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)
         ...jewelInfo(save),              // (the jeweler, and what is inside it)
-        // (by day: the moon padlock and the time it opens)
-        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: `Opens at night, at ${clockAt(nightTurn(now()))}`, plate: lockPlate('night', clockAt(nightTurn(now()))) },
+        // (no time over it, by day or by night: the owner's ask, 2026-12-25; a press by day says when it opens: js/ui/main.js)
+        nightshop: isNight(now()) ? { status: `Open, ${timeLeft(nightTurn(now()) - now())} left` } : { status: `Opens at night, at ${clockAt(nightTurn(now()))}` },
         // the Library's inside
         book: claims ? { status: `${found(save, CREATURES)}. ${claims} to claim`, plate: { mark: 'alert' } } : { status: found(save, CREATURES) },
         forgebook: { status: found(save, ITEMS) },
