@@ -3,6 +3,8 @@
 .world-note {
     --nb: #1c2040; --no: #0d0f1f; --nt: #ffd75e; --nx: #cfd3ea; --nh: rgba(255, 255, 255, .12);
 }
+/* (none during a fight, which they would cover; none for a place out of the view: js/ui/world.js fitNotes) */
+.worldbox.is-fight .world-note, .world-note.world-pin[hidden] { display: none; }
 .world-note.world-pin {
     z-index: 2500; pointer-events: none;
     transform: translate(-50%, calc(-100% - 9px));

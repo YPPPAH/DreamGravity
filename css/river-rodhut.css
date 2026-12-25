@@ -60,6 +60,8 @@
     box-shadow: inset 0 -3px 0 #9ad05a, inset 0 -6px 0 #3f6a2e, inset 0 -8px 0 #1e1a14;
 }
 .placepanel[data-place="hut"] .placehead-title { color: #f4f0d8; text-shadow: 2px 2px 0 #1e1a14; }
+/* (room for the green stripe under the title, which wraps on a phone: OLD FISHER'S / HUT) */
+.placepanel[data-place="hut"] .placehead { padding-bottom: 12px; }
 .placepanel[data-place="hut"] .place-close { background: #3a3226; color: #f4f0d8; }
 .river-hutwork { --work-pick: #c8f08a; --work-line: #1e1a14; --work-ink: #f4f0d8; }
 .river-hutwork .work-row { grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1.1fr);

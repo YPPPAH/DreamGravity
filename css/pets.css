@@ -87,7 +87,7 @@ button.animal { padding: 0; border: 0; background: none; font: inherit; color: i
 .mix-n { min-width: 30px; text-align: center; }
 .tailor .mix-make { margin-left: auto; min-height: 0; height: 38px; padding: 0 12px; white-space: nowrap; }
 @media (max-width: 640px) {
-    .tailor.mixer { bottom: 122px; max-height: calc(100% - 136px); padding: 8px; font-size: 14px; }
+    .tailor.mixer { bottom: 122px; max-height: calc(100% - 234px); padding: 8px; font-size: 14px; }   /* (as .tailor.smith: its top under the bell and Write-to-us buttons) */
     .mix-title b { font-size: 17px; }
     .mix-step { min-width: 28px; height: 28px; }
     .tailor .mix-make { height: 34px; }   /* (clear of the chat button) */

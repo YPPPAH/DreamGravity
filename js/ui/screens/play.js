@@ -25,7 +25,7 @@ function farm(ui) {
     const s = ui.store.save;
     if (!s.progress.cleared) {
         return { el: h('div', { class: 'panel' },
-            h('p', { class: 'plain' }, 'On the Farm, Auto replays a stage you have beaten, all the time, even with the game closed. Wins give XP and coins. Beat stage 1 on the Trail to open it.'),
+            h('p', { class: 'plain' }, 'On the Farm, Auto replays a stage you have beaten, all the time, even with the game closed. Wins give XP and coins. Beat stage 1 in the Cave to open it.'),
             button('To the cave', () => { ui.go(null); ui.travel('cave'); }, { cls: 'btn--go' })) };
     }
     const stage = s.farm.stage || s.progress.cleared;

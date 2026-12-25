@@ -229,6 +229,8 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .banners:empty { display: none; }
 /* (a menu open: the news waits, as it is in the bell's list too, and covers none of the menu's tabs) */
 .stage:has(> .placewrap:not([hidden])) > .banners { display: none; }
+/* (nor over a sheet, nor a walk-in room's panel, whose X it covered: the second hunt, 2026-12-25) */
+body:has(.overlays:not(:empty)) .banners, .stage:has(> .worldbox.has-panel) > .banners { display: none; }
 .notice {
     position: relative; display: flex; align-items: center; gap: 16px; width: min(640px, 100%); box-sizing: border-box; padding: 12px 44px 12px 12px;
     background: linear-gradient(180deg, #4a1420, #2a0c16); border: 3px solid #ff6a5a; box-shadow: 0 0 0 2px #0d0f1f, 0 0 24px rgba(255, 90, 70, .55), 0 8px 0 rgba(0, 0, 0, .45);

@@ -39,7 +39,7 @@
 .smith-stats li.is-down b { color: #ff8a7a; }
 .smith-was { color: #b8b0c8; }
 @media (max-width: 640px) {
-    .tailor.smith { bottom: 122px; max-height: calc(100% - 136px); padding: 8px; font-size: 14px; }   /* (clear of the chat button) */
+    .tailor.smith { bottom: 122px; max-height: calc(100% - 234px); padding: 8px; font-size: 14px; }   /* (clear of the chat button; its top under the bell and Write-to-us buttons, 112 px) */
     .smith-card .card.card--tile { --u: 2px; --f-big: 13px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
     .smith-grid { max-height: 190px; }
 }
