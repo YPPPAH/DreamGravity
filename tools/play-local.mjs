@@ -16,6 +16,9 @@
 //                                        and bait, and 20,000 coins
 //   http://localhost:8124/?coins=99999   at least that many coins
 //   http://localhost:8124/?luck=9        the Luck level 9, one XP short of 10 (its prizes up to 9 counted paid: js/game/luck.js)
+//   http://localhost:8124/?mining=10     the Mining level 10 (the mine's floor 2 opens at 10: js/data/tuning/mining.js floors)
+//   http://localhost:8124/?gate          today's way down from the mine's first floor broken open, as if a player had: its
+//                                        shaft shows in the top rows (to try floor 2: /?features=on&level=40&mining=10&gate)
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
@@ -99,7 +102,8 @@ const LEVEL = `
     const mastery = Number(ask.get('mastery'));
     const purse = Number(ask.get('coins'));
     const luckAt = Number(ask.get('luck'));
-    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    const miningAt = Number(ask.get('mining'));
+    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -110,6 +114,22 @@ const LEVEL = `
         if (luckAt > 0) {
             const { luckXpFor } = await import('./js/game/luck.js');
             save.luck = { xp: luckXpFor(Math.floor(luckAt) + 1) - 1, paid: Math.floor(luckAt) };
+        }
+        if (miningAt > 0) {
+            const { miningXpFor, miningInfo } = await import('./js/game/mine.js');
+            let xp = 0;
+            for (let l = 1; l < miningAt; l++) xp += miningXpFor(l);
+            save.mining = save.mining || {};
+            if (miningInfo(save.mining.xp || 0).level < miningAt) save.mining.xp = xp;
+        }
+        if (ask.has('gate')) {
+            // (the stand-in server's shared rock, server/memory-db.js mineHit: the way down's cell hit to its end today)
+            const { gateOf, hpOf, mineKey } = await import('./js/game/mine.js');
+            const day = new Date(Date.now()).toISOString().slice(0, 10), cell = gateOf(day, 1);
+            if (cell !== null) {
+                const m = ((cloud.db.mine ||= {})[mineKey(day, 1)] ||= { cells: {}, by: {} });
+                m.cells[cell] = { hits: hpOf('gate', 1), hp: hpOf('gate', 1) };
+            }
         }
         if (mastery > 0) {
             const { masteryXpFor, masteryLevel } = await import('./js/game/fishing.js');
@@ -230,7 +250,7 @@ const LEVEL = `
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }
