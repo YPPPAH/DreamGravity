@@ -156,8 +156,8 @@ ORDER = [
     'quartz_bracelet', 'amber_amulet', 'ruby_ring', 'sapphire_pendant', 'emerald_brooch', 'amethyst_studs', 'jewel_crown',
     # what the smelter makes from the mine's ore, coal, sand and clay (smelted.py)
     'copper_ingot', 'tin_ingot', 'iron_ingot', 'bronze_ingot', 'gold_ingot', 'glass', 'brick', 'silver_ingot', 'mithril_ingot',
-    # dug up on the mine's lower floor only (deepmine.py)
-    'anthracite', 'silver_ore', 'fluorite', 'mithril_ore',
+    # dug up on the mine's lower floor only (deepmine.py); the Small Geode a Mining level gives (deepmine.py too)
+    'anthracite', 'silver_ore', 'fluorite', 'mithril_ore', 'small_geode',
     # the mine's treasures: one rock broken in a million, on any floor (treasures.py); the Swift Boots of its chests (relics.py)
     'mountain_heart', 'dragon_fossil', 'swift_boots',
 ]

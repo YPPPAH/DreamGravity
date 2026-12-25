@@ -10,6 +10,9 @@ tiles (minedeep.py), a lantern's warm light from the upper left, the dug floor f
   Fluorite      a cluster of cubes, violet and green, banded inside, a faint violet glow (it is what fluoresces)
   Mithril Ore   the fantasy one (Epic): pale true-silver veins in the deep's blue-black stone, glowing
 
+And the Small Geode (Uncommon, a Mining level's reward: js/data/tuning/mining.js track), on the first floor's warmer
+stone and brown floor (deep(pal=FIRST)): a small rough geode cracked in two, a few pale crystals in its hollow.
+
 tools/art/build.py draws them with the other cards (CARDS). On its own, for a look:
     python3 tools/art/deepmine.py [sheet.png]     writes assets/art/<id>.png (and a contact sheet, if asked)
 """
@@ -46,36 +49,45 @@ def _warm(img, cx, cy, r, c, most=.5):
                 img.put(x, y, blend(img.get(x, y), c, min(k, most)))
 
 
-def deep(v=0, lamp=(2, 3), tint=None):
+# The two floors' walls and dug floors (deep()): the lower floor's cold dark rock (minedeep.py), and the first floor's
+# warmer stone over its brown floor (mine.py: ROCK, FLOOR), for what is not of one floor (a Mining level's Small Geode).
+DEEP = {'bands': ('#17151b', '#1d1b22', '#24212a'), 'tones': ('#1b1920', '#201e26', '#25222b', '#1e1c23', '#2a2630'),
+        'seam': '#0d0c11', 'edge': '#36323e', 'floor': '#26232a', 'lip': ('#3a3540', '#2e2a33'), 'grit': ('#1a181e', '#3c3842', '#48434e')}
+FIRST = {'bands': ('#24202c', '#2a2533', '#302a3a'), 'tones': ('#28232f', '#2e2836', '#342d3c', '#2b2632', '#3a3243'),
+         'seam': '#14111a', 'edge': '#4a4256', 'floor': '#382d26', 'lip': ('#5a4a3e', '#4a3c32'), 'grit': ('#271f1a', '#5a4a3e', '#6a5848')}
+
+
+def deep(v=0, lamp=(2, 3), tint=None, pal=DEEP):
     """The lower floor: a wall of cold dark rock in blocks, a lantern's warm light from the upper left, the floor from
-    y 28 with grit on it. `tint`: a glow of the subject's own laid on the wall behind it ((cx, cy, r, colour))."""
+    y 28 with grit on it. `tint`: a glow of the subject's own laid on the wall behind it ((cx, cy, r, colour)). `pal`:
+    FIRST for the first floor's warmer stone and brown floor."""
     img = px.Img(W, H)
-    img.bands([(0, '#17151b'), (9, '#1d1b22'), (19, '#24212a')])
+    img.bands([(0, pal['bands'][0]), (9, pal['bands'][1]), (19, pal['bands'][2])])
     r = lcg(400 + v * 17)
     seeds = [(next(r) * W, next(r) * 30 - 2) for _ in range(10)]
-    tones = ['#1b1920', '#201e26', '#25222b', '#1e1c23', '#2a2630']
+    tones = list(pal['tones'])
     for y in range(28):                                       # the wall's blocks: each its own tone, dark seams between
         for x in range(W):
             d = sorted((math.hypot(x + .5 - a, (y + .5 - b) * 1.25), k) for k, (a, b) in enumerate(seeds))
             base = img.get(x, y)
             if d[1][0] - d[0][0] < 1.0:
-                img.put(x, y, blend(base, hx('#0d0c11'), .7))
+                img.put(x, y, blend(base, hx(pal['seam']), .7))
             else:
                 img.put(x, y, blend(base, hx(tones[d[0][1] % len(tones)]), .55))
                 if d[1][0] - d[0][0] < 2.2 and (x + y) % 2 == 0:      # (the block's edge toward the light a shade lighter)
-                    img.put(x, y, blend(img.get(x, y), hx('#36323e'), .5))
+                    img.put(x, y, blend(img.get(x, y), hx(pal['edge']), .5))
     if tint:
         tx, ty, tr, tc = tint
         _warm(img, tx, ty, tr, tc, .55)
     _warm(img, lamp[0] + 3, lamp[1] + 6, 30, '#6a4a2e', .42)   # the lantern's light on the wall
-    img.rect(0, 28, W - 1, H - 1, '#26232a')                  # the dug floor
+    img.rect(0, 28, W - 1, H - 1, pal['floor'])               # the dug floor
     for x in range(W):
-        img.put(x, 28, '#3a3540' if (x * 5 + v) % 7 < 4 else '#2e2a33')
+        img.put(x, 28, pal['lip'][0] if (x * 5 + v) % 7 < 4 else pal['lip'][1])
         if (x + v) % 2 == 0:
-            img.put(x, 29, '#2e2a33')
+            img.put(x, 29, pal['lip'][1])
     for _ in range(20):                                       # grit
         x, y = int(next(r) * W), 29 + int(next(r) * 7)
-        img.put(x, y, ('#1a181e', '#3c3842', '#48434e')[int(next(r) * 3)])
+        img.put(x, y, pal['grit'][int(next(r) * 3)])
     _warm(img, lamp[0] + 3, 30, 18, '#5a4230', .3)
     # the lantern itself, hung at the upper left: its iron cap and hook, the warm glass
     lx, ly = lamp
@@ -339,11 +351,96 @@ def mithril_ore():
     return s
 
 
+# ---------------------------------------------------------------------------------------------------- Small Geode
+def _lumpy(ox, oy, rx, ry, k=1.0, ph=0.0, n=36):
+    """A rough round outline: an ellipse with bumps (higher waves than the Geode's: a rougher stone)."""
+    pts = []
+    for i in range(n):
+        a = i * 2 * math.pi / n
+        rr = 1 + k * (.07 * math.sin(3 * a + 1 + ph) + .05 * math.sin(5 * a + 2 * ph) + .04 * math.sin(9 * a + ph))
+        pts.append((ox + rx * rr * math.cos(a), oy + ry * rr * math.sin(a)))
+    return pts
+
+
+def small_geode():
+    """A Mining level's reward (js/data/tuning/mining.js track): a small, rough geode, cracked in two on the first floor's
+    floor. The half that faces us shows a small hollow with a few pale crystals, a thin pale band round it, and a thick
+    rind; the other half lies beside it, its rough outside up. (Smaller and rougher than the Geode, materials.py; its
+    crystals pale, not violet: a lower grade.)"""
+    s = deep(3, lamp=(2, 3), tint=(23, 20, 15, '#9a90c8'), pal=FIRST)
+    shadow(s, 22, 30.5, 11, '#1e1813')
+    shadow(s, 37, 31.5, 6, '#1e1813')
+    RIND = ('#6e655a', '#8a8072', '#463f37')                 # the rough outside: base, lit, shade
+    FACE = ('#948a7c', '#b0a696', '#6a6155')                 # the broken rind round the hollow
+    BAND = '#c4c0d6'
+    cx, cy = 22.0, 20.6
+    # the other half, lying to the right: its rough outside up, a sliver of its broken edge on its left
+    other = Sprite(48, 36, 0, 0, 1)
+    om = other.blob([_lumpy(37.2, 27.4, 6.2, 4.4, 1.3, 1.1)], *RIND, hd=1, ld=2)
+    edge = other.mask([_lumpy(33.0, 27.6, 2.2, 3.4, .6, .4)]) & om
+    other.fill(edge, FACE[0])
+    for x, y in edge:
+        if (x - 1, y) not in edge:
+            other.img.p[y][x] = col(FACE[2])
+        elif (x + 1, y) not in edge:
+            other.img.p[y][x] = col(BAND)
+    for x, y in ((37, 25), (40, 27), (35, 29), (39, 29), (36, 26)):                         # pits in the rind
+        if (x, y) in om and (x, y) not in edge:
+            other.img.put(x, y, col('#5e554b'))
+    other.outline(LINE)
+    # the half facing us: the rind's thickness below, its broken face, the band, the hollow
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob([_lumpy(cx, cy + 1.4, 9.8, 8.4, 1.4, .3)], *RIND, hd=1, ld=2)
+    face = sp.blob([_lumpy(cx, cy, 9.2, 7.7, 1.4, .3)], *FACE, hd=2, ld=1)
+    sp.blob([_lumpy(cx + .3, cy - .2, 6.3, 5.1, .9, 2.2)], BAND)
+    hrx, hry, hcx, hcy = 5.6, 4.5, cx + .3, cy - .2
+    hol = sp.mask([_lumpy(hcx, hcy, hrx, hry, .9, 2.2)])
+    seeds = []                                                                              # a few crystal points round the wall
+    for i in range(4):
+        a = i * 2 * math.pi / 4 + .6 + .25 * math.sin(i * 2.3)
+        seeds.append((hcx + hrx * .6 * math.cos(a), hcy + hry * .6 * math.sin(a)))
+    seeds.append((hcx + .4, hcy + .3))                                                      # and one deep inside
+    for x, y in hol:
+        fx, fy = x + .5, y + .5
+        ds = sorted((math.hypot(fx - a, fy - b), a, b) for a, b in seeds)
+        d0, sx, sy = ds[0]
+        deep_in = math.hypot((fx - hcx) / hrx, (fy - hcy) / hry) < .4
+        if ds[1][0] - d0 < .6:
+            c = '#2e2944' if deep_in else '#4a4468'                                          # seams between crystals
+        else:
+            dot = (fx - sx) * -.7 + (fy - sy) * -.7                                         # (lit from the upper left)
+            if d0 < .75 and not deep_in:
+                c = '#ffffff'
+            elif dot > 0:
+                c = '#aaa2c8' if deep_in else '#e2ddf2'
+            elif dot > -1.2:
+                c = '#7a729e' if deep_in else '#aaa2c8'
+            else:
+                c = '#57507c' if deep_in else '#7a729e'
+        sp.img.p[y][x] = col(c)
+    for x, y in ((14, 18), (29, 24), (16, 25), (28, 15), (19, 13), (25, 27), (13, 21)):      # the rind's pits and flecks
+        if (x, y) in face and sp.img.get(x, y) in (col(FACE[0]), col(FACE[1])):
+            sp.img.put(x, y, col('#8c8274' if (x + y) % 2 else '#d6ccbe'))
+    _lines(sp, ((14, 15, 16, 17), (30, 22, 28, 25)), FACE[2])                               # hairline cracks in the rind
+    sp.outline(LINE)
+    other.onto(s, 0, 0)
+    sp.onto(s, 0, 0)
+    chips = Sprite(48, 36, 0, 0, 1)                                                         # bits knocked off it
+    chips.blob([E(10.6, 30.4, 1.6, 1.1)], *RIND)
+    chips.blob([E(30.4, 31.2, 1.2, .9)], *FACE)
+    chips.outline(LINE)
+    chips.onto(s, 0, 0)
+    px.sparkle(s, 19, 15, hx('#ffffff'), hx('#c8c0ec'))
+    px.sparkle(s, 41, 10, hx('#f4f0ff'), hx('#9a90c8'))
+    return s
+
+
 PICTURES = {
     'anthracite': anthracite,
     'silver_ore': silver_ore,
     'fluorite': fluorite,
     'mithril_ore': mithril_ore,
+    'small_geode': small_geode,
 }
 CARDS = PICTURES
 

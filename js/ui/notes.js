@@ -68,6 +68,7 @@ const NOTES = {
     geodes: ['Geode cutter', 'Opens geodes for coins'],
     minelog: ['Mine log', 'Every find from the mine'],
     mineboard: ['Mining leaderboard', 'The top miners'],
+    picks: ['Mining level', 'What each level gives'],
     // the Library
     wiki: ['Wiki', 'How things work'],
     book: ['Index', 'Every creature found'],

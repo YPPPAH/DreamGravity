@@ -6,7 +6,7 @@ import { usesOf, dropsOf, packFrom, drawnPct, rarityName, mealName } from '../js
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
-import { rollShake, crackGeode, POOLS } from '../js/game/forage.js';
+import { rollShake, crackGeode, geodeCutOf, POOLS } from '../js/game/forage.js';
 import { rollCatch, rodOf } from '../js/game/fishing.js';
 import { damFind, chestOf, hutReward } from '../js/game/river.js';
 import { giftOf } from '../js/game/pets.js';
@@ -121,6 +121,8 @@ test('shaking trees, bushes and stones, and cracking a geode, give what the rows
     const N = 60000;
     for (const kind of ['tree', 'bush', 'rock']) check(`shake.${kind}`, count(N, (i) => rollShake(7, `s${kind}`, i, kind)?.id), N, POOLS[kind === 'rock' ? 'rock' : kind].junk.concat(...['uncommon', 'rare', 'epic'].map((t) => POOLS[kind][t])));
     check('geode', count(N, (i) => crackGeode(11, i).id), N);
+    const small = geodeCutOf('small_geode');
+    check('geode.small', count(N, (i) => crackGeode(11, i, small.odds, small.id).id), N);
 });
 
 test('a cast at the Lake and at the River, and the otters\' basket, give what the rows tell', () => {

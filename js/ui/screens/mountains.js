@@ -7,11 +7,13 @@ import { CARDS } from '../../data/cards.js';
 import { heldOf } from '../../game/cards.js';
 import { smeltPrice, kitPrice, affordable, kitOf, KIT_KINDS, KIT_NAMES, boardOrders, rerollCost, scrapPrice, blastSize } from '../../game/minework.js';
 import { PICK_IDS, pickOf, pickPrice, pickBefore, pickHeld, pickLevelOk, pickWhy } from '../../game/pickaxes.js';
+import { GEODES, geodeCutOf } from '../../game/forage.js';
 import { dateKey, now } from '../platform.js';
 import { designEl, cardEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
 import { mineXpFloat } from '../xpfloat.js';
+import { miningLevelToast } from '../levelup.js';
 import { workScreen, workSlot, workNeeds, affordableN } from '../work.js';
 import { lockTag } from '../locks.js';
 import { offFor } from '../../data/features.js';
@@ -144,7 +146,7 @@ export function ordersScreen(ui) {
                         button('Deliver', async () => {
                             const res = await ui.act({ type: 'orderFill', slot: o.slot, id: o.id });
                             if (!res || res.error) return;
-                            if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
+                            if (res.levelUp) ui.toast(miningLevelToast(res.level, res.rewards));
                             // (the Mining XP it paid floats up from its paper's pay, as the player's XP does under the level)
                             requestAnimationFrame(() => mineXpFloat(document.querySelector(`.mtn-order[data-slot="${o.slot}"]`), o.xp));
                         }, { cls: 'btn--go', disabled: !ok }),
@@ -173,20 +175,25 @@ export function cartScreen(ui) {
 }
 
 /** The geode cutter: a Geode on its stone in the middle, the one to open on its left (held/1), what came out of the
- *  last one on its right; Open, for its coins. Opening: the hammer comes down, the geode splits, out comes the card. */
+ *  last one on its right; Open, for its coins. Opening: the hammer comes down, the geode splits, out comes the card.
+ *  A Small Geode (a Mining level's) is cut the same way, at its own price: with both held, a rack under the plate picks
+ *  which (the furnace's picks, js/ui/work.js); the Geode first. */
 let geodeGot = null;           // { id, at }: what the last one held (shown on the right while the window is open)
 let geodeHit = 0;              // when the hammer came down (the window is drawn anew when the server answers: it stays split)
+let geodePick = null;          // the kind picked on the rack: kept while one of it is held
 export function geodesScreen(ui) {
     const el = h('section', { class: 'screen work mtn-geodes' });
     let busy = false;
     function draw() {
         const s = ui.store.save;
-        const price = M().geodeCut.coins;
-        const have = heldOf(s, 'geode');
+        const held = GEODES.filter((g) => heldOf(s, g) > 0 && geodeCutOf(g));
+        const id = held.includes(geodePick) ? geodePick : held[0] || 'geode';
+        const price = geodeCutOf(id).coins;
+        const have = heldOf(s, id);
         const can = have > 0 && s.coins >= price;
         const block = h('div', { class: `work-pic smelt-fire geode-block ${Date.now() - geodeHit < 600 ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'A geode on the cutting stone' });
         const ins = h('div', { class: 'work-in', style: { '--n': 1 } },
-            h('div', { class: `work-need ${have ? 'is-ok' : ''}`.trim() }, thing(s, 'geode', `${num(have)}/1`)));
+            h('div', { class: `work-need ${have ? 'is-ok' : ''}`.trim() }, thing(s, id, `${num(have)}/1`)));
         const just = geodeGot && Date.now() - geodeGot.at < 2500;
         const out = h('div', { class: `work-out ${just ? 'is-new' : ''}`.trim() },
             geodeGot ? h('div', { class: 'work-need is-ok' }, thing(s, geodeGot.id, `x${num(heldOf(s, geodeGot.id))}`)) : h('div', { class: 'geode-none' }, '?'));
@@ -196,7 +203,7 @@ export function geodesScreen(ui) {
             geodeHit = Date.now();
             block.classList.add('is-hot');
             const wait = new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650));
-            const r = await ui.ask({ type: 'openGeode' });
+            const r = await ui.ask(id === 'geode' ? { type: 'openGeode' } : { type: 'openGeode', id });
             await wait;
             busy = false;
             const card = r?.cards?.[0];
@@ -209,7 +216,12 @@ export function geodesScreen(ui) {
             h('div', { class: 'work-row' }, ins, h('i', { class: 'work-arrow', 'aria-hidden': 'true' }), block, h('i', { class: 'work-arrow', 'aria-hidden': 'true' }), out),
             h('div', { class: 'work-go' },
                 h('b', { class: 'work-count geode-price' }, coins(price)),
-                button('Open', go, { cls: 'btn--go btn--big', disabled: !can })));
+                button('Open', go, { cls: 'btn--go btn--big', disabled: !can })),
+            // (both kinds held: which one, x how many held)
+            ...(held.length > 1 ? [h('div', { class: 'work-picks' }, held.map((pid) => h('button', {
+                class: `work-pick ${pid === id ? 'is-on' : ''} ${s.coins >= geodeCutOf(pid).coins ? 'is-ok' : ''}`.trim(), type: 'button', 'aria-pressed': String(pid === id),
+                onclick: () => { if (busy || geodePick === pid) return; geodePick = pid; draw(); },
+            }, thing(s, pid, `x${num(heldOf(s, pid))}`))))] : []));
     }
     draw();
     // (it keeps itself up to date: a redraw made while the server answers would copy the find from before it, and be put

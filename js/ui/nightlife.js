@@ -12,6 +12,7 @@ import { cardEl } from './card.js';
 import { now } from './platform.js';
 import { walkAsk } from './walkask.js';
 import { packImg, packName } from './screens/packs.js';
+import { miningLevelParts } from './levelup.js';
 import { dustIcon } from './screens/magic.js';
 import { gotCard } from '../game/cards.js';
 import { nightLife } from '../game/night.js';
@@ -121,8 +122,8 @@ export function createNightLife({ ui, world }) {
         world().bubble(over, [h('span', { class: 'night-got', title: `+${num(g.xp)} ${name}` }, icon('star', ''), icon(ico, name), h('b', null, `+${num(g.xp)}`))]);
         if (g.levelUp) {
             const extra = (g.cards || []).map((c) => gotCard(store.save, c)).filter(Boolean);
-            setTimeout(() => world().bubble(over, [
-                h('span', null, `${g.kind === 'mining' ? 'Mining' : 'Fishing'} level ${g.levelUp}!`),
+            setTimeout(() => world().bubble(over, g.kind === 'mining' ? miningLevelParts(g.levelUp, g.rewards) : [
+                h('span', null, `Fishing level ${g.levelUp}!`),
                 ...(g.rewards || []).flatMap((x) => Object.entries(x.packs || {}).map(([p, n]) => h('span', { title: packName(p) }, packImg(p, 'loot-pack'), n > 1 ? `x${n}` : ''))),
                 ...extra.map((c) => h('span', { title: CARDS[c.id].name }, pix(`assets/art/${c.id}.png`, CARDS[c.id].name, 'loot-art'))),
                 ...(g.rewards || []).filter((x) => x.coins).map((x) => h('span', null, icon('coin', 'Coins'), ` +${num(x.coins)}`)),

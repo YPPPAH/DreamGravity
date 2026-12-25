@@ -10,7 +10,7 @@ export const FILES = [
     'js/data/mine.js', 'js/data/mine-deep.js', 'js/data/mountains.js', 'js/data/tuning/boots.js', 'js/data/tuning/mining.js',
     'js/data/tuning/pickaxes.js', 'js/game/boots.js', 'js/game/mine.js', 'js/game/minework.js', 'js/game/pickaxes.js',
     'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js', 'js/game/minetreasure.js',
-    'js/game/minelog.js', 'js/ui/screens/minelog.js',
+    'js/game/minelog.js', 'js/ui/screens/minelog.js', 'js/ui/screens/mininglevel.js', 'js/ui/levelup.js',
 ];
 export const OPS = ['DOWN_HIDDEN', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'orderFill', 'orderReroll', 'scrapSell'];
 export const STRICT = true;
@@ -84,6 +84,9 @@ export default {
     'Silver Ore': 'Mineral de Plata',
     'Fluorite': 'Fluorita',
     'Mithril Ore': 'Mineral de Mithril',
+    // the Small Geode (a Mining level's: T.mining.track), its page (js/ui/screens/cards.js)
+    'Small Geode': 'Geoda Pequeña',
+    'Given by Mining levels. The geode cutter in the Mountains opens it for {n} coins:': 'La dan los niveles de minería. El cortador de geodas de las Montañas la abre por {n} monedas:',
     // the mine's treasures (js/game/minetreasure.js): their names, what each gives while held (the card's line, js/ui/card.js;
     // its page, js/ui/screens/cards.js)
     'Heart of the Mountain': 'Corazón de la Montaña',
@@ -237,6 +240,8 @@ export default {
     'You shook out': 'Sacudiste y encontraste',
     // js/game/ops.js openGeode (the forage area's move): at the geode cutter
     'The geode cutter asks {n} coins.': 'El cortador de geodas pide {n} monedas.',
+    'The geode cutter cracks no such thing.': 'El cortador de geodas no abre eso.',
+    'You have no Small Geode.': 'No tienes ninguna Geoda Pequeña.',
     // js/ui/work.js (the forge area's, done later): the smelter's and the tool shed's button for the most there is
     // js/ui/profile.js placeName: where a player is
     'the mine, floor {n}': 'la mina, piso {n}',
@@ -244,6 +249,10 @@ export default {
     'Polished gems come from the wheel; gold ingots from the smelter in the Mountains.': 'Las gemas pulidas salen de la rueda; los lingotes de oro, de la fundición de las Montañas.',
     // js/ui/screens/library.js: the Library's wiki, its Mining tab (and the Geode's line in Foraging)
     'Opened by the geode cutter in the Mountains, for': 'La abre el cortador de geodas de las Montañas, por',
+    // (its Mining level part: what the levels give in all, T.mining.track)
+    'Levels give': 'Los niveles dan',
+    '{n} packs': '{n} sobres',
+    '· the Mining level stand shows them': '· todos, en el puesto del nivel de minería',
     'Dirt': 'Tierra suelta',
     'Hard rock': 'Roca dura',
     'Copper': 'Cobre',

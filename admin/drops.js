@@ -11,7 +11,7 @@ import { makeRng, hashSeed } from '../js/game/rng.js';
 import { openPack, packOdds } from '../js/game/packs.js';
 import { grassWild, fallingPct, bossById, bossLoot, nightPack, nightPackOdds, dayPackOf } from '../js/game/forest.js';
 import { rollCatch } from '../js/game/fishing.js';
-import { rollShake, crackGeode } from '../js/game/forage.js';
+import { rollShake, crackGeode, geodeCutOf } from '../js/game/forage.js';
 import { giftOf } from '../js/game/pets.js';
 import { rollSmelt } from '../js/game/smithy.js';
 import { expeditionLoot } from '../js/game/expeditions.js';
@@ -129,6 +129,8 @@ export const SOURCES = [
         rare: () => [treasureLine('shakes', T.forage.treasureIn)],
     })),
     { group: 'Shaking', id: 'geode', name: 'Cracking a Geode', tries: 20000, per: 'geode', roll: ({ base, i }) => [[cardKey(crackGeode(base, i).id), 1]] },
+    { group: 'Shaking', id: 'small_geode', name: 'Cracking a Small Geode', tries: 20000, per: 'geode', note: 'A Mining level\'s reward: cracked at the geode cutter.',
+        roll: ({ base, i }) => { const c = geodeCutOf('small_geode'); return [[cardKey(crackGeode(base, i, c.odds, c.id).id), 1]]; } },
     // the mine at the Mountains
     { group: 'Mining', id: 'mine.rock', name: 'A rock of the mine, broken', tries: 20000, per: 'rock broken', opts: { kind: ROCK_KINDS.map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)} (${T.mining.hp[k]} hits)`]) },
         note: `Only the player whose hit breaks it gets this, and its Mining XP: ${ROCK_KINDS.map((k) => `${k} ${T.mining.xp[k]}`).join(', ')}. A floor down: XP x${T.mining.deeper.xp}, its rock x${T.mining.deeper.hp} the hits and +${T.mining.deeper.hard} hardness (the Mountains tab: the swings each pickaxe takes); anthracite, silver, fluorite and mithril lie below only, and the gate is the first floor's way down.${ROCK_KINDS.filter((k) => bootsIn(k) > 0).map((k) => ` A ${k}, on every floor: the ${CARDS[BOOTS].name} too, in ${bootsIn(k)} of a hundred (a treasure card, numbered: one pair worn, the spare ones to trade).`).join('')}`,

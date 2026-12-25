@@ -161,7 +161,7 @@ const MOVES = {
     pickMake: ['pick'],                 // (a pickaxe made at the tool shed: js/game/pickaxes.js)
     // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
     leafPick: ['spot'], mothCatch: ['scene', 'lamp'], starCatch: ['star'],
-    openGeode: ['uid'],
+    openGeode: ['uid', 'id'],
     merchantTrade: ['visit', 'offer', 'cards', 'times'],
     casinoBuy: ['n'],
     casinoCash: ['n'],

@@ -300,6 +300,11 @@ function rulesOf(def, card) {
         return [h('p', { class: 'plain' }, `Shaken out of a stone, or dug up in the mine. The geode cutter in the Mountains opens it for ${num(T.mining.geodeCut.coins)} coins:`),
             h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
     }
+    if (def.id === 'small_geode' && T.mining.geodeCut.small_geode) {
+        const c = T.mining.geodeCut.small_geode, g = c.odds;
+        return [h('p', { class: 'plain' }, `Given by Mining levels. The geode cutter in the Mountains opens it for ${num(c.coins)} coins:`),
+            h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
+    }
     if (def.made) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${{ smelter: 'Made at the Mountains\' smelter', mine: 'Dug up on the mine\'s second floor' }[def.source] || 'Made at the Plaza\'s Jeweler'}.`)];
     if (def.kind === 'material' && def.wild) {
         const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake', river: 'Fished up at the River' }[def.source];

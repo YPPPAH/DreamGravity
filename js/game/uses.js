@@ -21,7 +21,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { isStack, statKeys } from './cards.js';
-import { POOLS, TREASURES_OF, TIERS } from './forage.js';
+import { POOLS, TREASURES_OF, TIERS, geodeCutOf } from './forage.js';
 import { fishOdds, poolOdds, fishOf, RUN_CREATURES, WATER_CREATURES } from './fishing.js';
 import { oddsOf as tripOdds } from './expeditions.js';
 import { smeltOdds } from './smithy.js';
@@ -244,6 +244,12 @@ function walkUses() {
         const g = T.forage.geode;
         add('geode', { at: 'geode', place: T.mining?.geodeCut ? 'Geode cutter' : 'Cracked open', n: 1, with: T.mining?.geodeCut ? [{ coins: T.mining.geodeCut.coins }] : [], gives: T.forage.gems.map((card) => ({ card })), or: true, note: `${Math.round((g.gem / (g.gem + g.uncommon + g.junk)) * 100)}% a gem, or a stone’s find` });
     }
+    // the Small Geode (a Mining level's), at the same cutter at its own price and odds
+    const small = CARDS.small_geode && geodeCutOf('small_geode');
+    if (small) {
+        const g = small.odds;
+        add('small_geode', { at: 'geode', place: 'Geode cutter', n: 1, with: [{ coins: small.coins }], gives: T.forage.gems.map((card) => ({ card })), or: true, note: `${Math.round((g.gem / (g.gem + g.uncommon + g.junk)) * 100)}% a gem, or a stone’s find` });
+    }
     // the Mountains (js/game/minework.js): the smelter, the tool shed's supplies, the order board (each order as it is
     // first given: its needs grow with the Mining level), the scrap cart
     if (T.mining) {
@@ -355,6 +361,13 @@ function walkDrops() {
     const GE = G.geode, ge = GE.gem + GE.uncommon + GE.junk;
     for (const id of G.gems) add(id, { at: 'geode', place: 'Geode', pct: (100 * GE.gem) / ge / G.gems.length, per: 'geode' });
     for (const k of ['uncommon', 'junk']) for (const id of POOLS.rock[k]) add(id, { at: 'geode', place: 'Geode', pct: (100 * GE[k]) / ge / POOLS.rock[k].length, per: 'geode' });
+    // and a Small Geode (the same pools, its own odds: T.mining.geodeCut)
+    const SG = CARDS.small_geode && geodeCutOf('small_geode');
+    if (SG) {
+        const o = SG.odds, so = o.gem + o.uncommon + o.junk;
+        for (const id of G.gems) add(id, { at: 'geode.small', place: CARDS.small_geode.name, pct: (100 * o.gem) / so / G.gems.length, per: 'geode' });
+        for (const k of ['uncommon', 'junk']) for (const id of POOLS.rock[k]) add(id, { at: 'geode.small', place: CARDS.small_geode.name, pct: (100 * o[k]) / so / POOLS.rock[k].length, per: 'geode' });
+    }
 
     // expeditions (js/game/expeditions.js expeditionLoot): half equipment, half blessings, of the creature's element, its
     // tier by the expedition (from the shortest to the longest), at luck 0
@@ -392,6 +405,7 @@ function walkDrops() {
     };
     track(F.track, 'track.fishing', 'Fishing levels');
     track(T.player.track, 'track.player', 'Player levels');
+    track(T.mining?.track, 'track.mining', 'Mining levels');
     // packs, the likeliest first
     for (const id of CARD_IDS) {
         const rows = Object.keys(T.packs).map((p) => ({ at: 'pack', pack: p, place: T.packs[p].name, pct: packChance(p, id), per: 'pack' })).filter((r) => r.pct > 0);
@@ -439,6 +453,7 @@ function walkPacks() {
     };
     track(F.track, 'track.fishing', 'Fishing levels');
     track(T.player.track, 'track.player', 'Player levels');
+    track(T.mining?.track, 'track.mining', 'Mining levels');
     // the Library's index; the town's marks; the Giant; the leaderboards (each place draws a pack of its band, js/game/prizes.js); Luck levels
     for (const [tab, rows] of Object.entries(T.book.rows)) for (const [r, x] of Object.entries(rows)) packsIn(x.packs, { at: 'book', place: 'Library index', note: `all ${tab ? `${T.mutations[tab].name} ` : ''}${rarityName(r)}` });
     for (const m of T.town.marks) packsIn(m.packs, { at: `mark.${m.id}`, place: `Town ${m.name}` });

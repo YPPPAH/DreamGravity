@@ -388,6 +388,8 @@ function lootText(kind, list = T.mining.loot[kind]) {
     }).join(' · ') + (bootsIn(kind) > 0 ? ` · ${CARDS[BOOTS].name} ${bootsIn(kind)}%` : '');
 }
 
+/** How many packs, or cards, a level track gives in all (`key`: 'packs' or 'cards'). */
+const trackSum = (track, key) => Object.values(track).reduce((n, r) => n + Object.values(r[key] || {}).reduce((a, b) => a + b, 0), 0);
 function miningTab() {
     const M = T.mining;
     const ores = (band) => Object.entries(band.kinds).sort((a, b) => b[1] - a[1]).map(([k]) => ROCK_NAMES[k]).join(', ');
@@ -432,7 +434,14 @@ function miningTab() {
             h('ul', { class: 'facts' },
                 fact('XP for every rock you break'),
                 fact('Level 2 takes', big(`${num(miningInfo(0).need)} XP`), `· then +${M.xpStep} a level, up to ${M.maxLevel}`),
-                fact('The order board gives Mining XP too'))),
+                fact('The order board gives Mining XP too'),
+                // (what the levels give, T.mining.track: all of it at the Mining level stand)
+                M.track ? fact('Levels give', big(`${num(trackSum(M.track, 'packs'))} packs`), 'and', big(`${num(trackSum(M.track, 'cards'))} materials`), '· the Mining level stand shows them') : null)),
+        // the Small Geode, a Mining level's: cracked at the geode cutter as the Geode is (the Foraging tab), at its own price and odds
+        CARDS.small_geode && M.geodeCut.small_geode ? part(CARDS.small_geode.name,
+            h('div', { class: 'wiki-odds' },
+                tag('epic', `Gem ${M.geodeCut.small_geode.odds.gem}%`), tag('uncommon', `Breaks: Uncommon stone ${M.geodeCut.small_geode.odds.uncommon}%`), tag('junk', `Breaks: common stone ${M.geodeCut.small_geode.odds.junk}%`)),
+            h('ul', { class: 'facts' }, fact('Opened by the geode cutter in the Mountains, for', ' ', icon('coin', 'Coins'), ' ', big(num(M.geodeCut.small_geode.coins))))) : null,
         part('The smelter',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, 'Makes'), h('th', null, 'Of'))),

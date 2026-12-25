@@ -81,6 +81,18 @@ export const isStack = (id) => CARDS[id]?.kind === 'material' || CARDS[id]?.kind
 export const heldOf = (save, id) => save.stacks?.[id] || 0;
 /** Has the player come across this design: found it once (the index), or holding it now. */
 export const knowsCard = (save, id) => !!CARDS[id] && (!!save.index?.[id] || heldOf(save, id) > 0 || Object.values(save.cards || {}).some((c) => c.id === id));
+/**
+ * One more of a stack design (a material or a fish: `card` { id, g? }) into the save and the index. @returns { uid: null,
+ * id, isNew, g? }. (A fish's caught counts are kept first by js/game/ops.js addCards, which hands every stack card here.)
+ */
+export function putStack(s, card, now) {
+    s.stacks[card.id] = heldOf(s, card.id) + 1;
+    const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
+    const isNew = ix.n === 0;
+    ix.n++;
+    if (card.g > 0) ix.g = Math.max(ix.g || 0, card.g);
+    return { uid: null, id: card.id, isNew, ...(card.g > 0 ? { g: card.g } : {}) };
+}
 /** Takes `n` of a stack design out of the save (all there, or an error). */
 export function takeStack(s, id, n = 1) {
     if (!(n > 0) || heldOf(s, id) < n) throw new Error(`Not enough ${CARDS[id]?.name || id}.`);

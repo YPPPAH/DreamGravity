@@ -120,15 +120,28 @@ export function rollWater(rng, pool = 'water') {
 
 /**
  * What opening Geode number `no` of a save gives: a gem (an Epic), or it breaks into a rock material
- * of a lower tier. @returns { id, gem: boolean }
+ * of a lower tier. Another kind of geode (geodeCutOf: the Small Geode) by its own `odds` ({ gem, uncommon, junk }) and
+ * its own draws (`key`: its id), from the same pools. @returns { id, gem: boolean }
  */
-export function crackGeode(seed, no) {
-    const rng = makeRng(hashSeed(seed, 'geode', no));
-    const g = F().geode;
+export function crackGeode(seed, no, odds = F().geode, key = 'geode') {
+    const rng = makeRng(hashSeed(seed, key, no));
     const kinds = ['gem', 'uncommon', 'junk'];
-    const kind = kinds[rng.weighted(kinds.map((k) => g[k]))];
+    const kind = kinds[rng.weighted(kinds.map((k) => odds[k] || 0))];
     if (kind === 'gem') return { id: rng.pick(F().gems), gem: true };
     return { id: rng.pick(POOLS.rock[kind]), gem: false };
+}
+/** What the geode cutter cracks (js/game/ops.js openGeode), the Geode first. */
+export const GEODES = ['geode', 'small_geode'];
+/**
+ * The geode cutter's price and odds for a kind (T.mining.geodeCut; the Geode's odds T.forage.geode), and the save's
+ * counter of those cracked (save.counters): { id, coins, odds, counter }, or null for what it does not crack.
+ */
+export function geodeCutOf(id) {
+    const cut = T.mining?.geodeCut;
+    if (!cut) return null;
+    if (id === 'geode') return { id, coins: cut.coins, odds: F().geode, counter: 'geode' };
+    if (id === 'small_geode' && cut.small_geode) return { id, coins: cut.small_geode.coins, odds: cut.small_geode.odds, counter: 'smallGeode' };
+    return null;
 }
 
 /** Text for a chance in %, as a decimal however small: 0.0001%. */
