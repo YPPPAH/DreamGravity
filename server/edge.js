@@ -61,6 +61,10 @@ function database(admin) {
         async switchesOff() {
             return must(await admin.from('switches').select('id').eq('off', true)).map((r) => r.id);
         },
+        // (the switches switched on again, or on for the first time: one that starts off is off until it is)
+        async switchesOn() {
+            return must(await admin.from('switches').select('id').eq('off', false)).map((r) => r.id);
+        },
         async forestSpots() {
             const rows = must(await admin.from('forest_spots').select('spot, gen, gone_at'));
             return Object.fromEntries(rows.map((r) => [r.spot, { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
@@ -343,6 +347,28 @@ function database(admin) {
         },
         async swapForget(user) {
             return must(await admin.rpc('swap_forget', { p_user: user }));
+        },
+        // helpers lent to friends (tools/supabase/schema.sql lend_helpers: server/lend.js)
+        async lendSet(user, { handle, name, helper, now }) {
+            must(await admin.rpc('lend_set', { p_user: user, p_handle: handle, p_name: name, p_helper: helper, p_now: iso(now) }));
+        },
+        async lendList(since, n) {
+            return (must(await admin.rpc('lend_list', { p_since: iso(since), p_n: n })) || [])
+                .map((r) => ({ user: r.user, handle: r.handle, name: r.name || '', helper: r.helper, week: r.week || '', wins: Number(r.wins) || 0 }));
+        },
+        async lendGet(handle, since) {
+            const r = must(await admin.rpc('lend_get', { p_handle: handle, p_since: iso(since) }));
+            if (!r) return null;
+            const cards = {};
+            for (const [uid, row] of Object.entries(r.cards || {})) cards[uid] = r.packed ? unpackCard(uid, row) : row;     // (save_cards' rows are packed)
+            return { user: r.user, name: r.name || '', helper: r.helper, cards };
+        },
+        async lendWin(handle, from, fromName, week, most) {
+            return must(await admin.rpc('lend_win', { p_handle: handle, p_from: from, p_from_name: fromName, p_week: week, p_most: most })) === true;
+        },
+        async lendMine(user) {
+            const r = must(await admin.rpc('lend_mine', { p_user: user })) || {};
+            return { total: Number(r.total) || 0, week: r.week || '', wins: Number(r.wins) || 0, by: Array.isArray(r.by) ? r.by : [], id: r.id ?? null };
         },
         async unlock(user, now) {
             // (only the lock that request took, `now` its start: once it ran out another request may have taken it)

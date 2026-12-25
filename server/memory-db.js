@@ -464,6 +464,9 @@ export function memoryDb(store) {
         async switchesOff() {
             return Object.entries(read().switches || {}).filter(([, w]) => w.off).map(([id]) => id);
         },
+        async switchesOn() {
+            return Object.entries(read().switches || {}).filter(([, w]) => !w.off).map(([id]) => id);
+        },
         async switchAdmin(user, id, off, now) {
             const db = read();
             if (!(db.owners || []).includes(user)) return null;
@@ -838,6 +841,51 @@ export function memoryDb(store) {
             for (const o of db.swaps || []) if (o.from === user && o.state === 'open') o.state = 'gone';
             store.set(db);
             return true;
+        },
+        // ---- helpers lent to friends (as tools/supabase/schema.sql lend_helpers, lend_set, lend_list, lend_get, lend_win and
+        // lend_mine): { user: { handle, name, helper, week, wins, total, by, at } }. A player is seen lately by their page's
+        // looks (seen) or by their helper changed.
+        async lendSet(user, { handle, name, helper, now }) {
+            const db = read();
+            const was = (db.lend ||= {})[user] || { week: '', wins: 0, total: 0, by: [] };
+            db.lend[user] = { ...was, handle, name: String(name || '').slice(0, 40), helper: helper ? structuredClone(helper) : null, at: now };
+            store.set(db);
+        },
+        async lendList(since, n) {
+            const db = read();
+            const at = (u, r) => Math.max(r.at, db.seen?.[u] ?? r.at);
+            return Object.entries(db.lend || {}).filter(([u, r]) => r.helper && at(u, r) >= since).sort((a, b) => at(b[0], b[1]) - at(a[0], a[1])).slice(0, n)
+                .map(([u, r]) => ({ user: u, handle: r.handle, name: r.name, helper: structuredClone(r.helper), week: r.week, wins: r.wins }));
+        },
+        async lendGet(handle, since) {
+            const db = read();
+            const [hit] = Object.entries(db.lend || {}).filter(([u, r]) => r.handle === handle && r.helper && Math.max(r.at, db.seen?.[u] ?? r.at) >= since).sort((a, b) => b[1].at - a[1].at);
+            if (!hit || !db.saves[hit[0]]) return null;
+            const [u, r] = hit;
+            const data = db.saves[u].data;
+            const cards = {};
+            for (const uid of [r.helper.uid, r.helper.e, r.helper.b].filter((x) => typeof x === 'string')) {
+                const row = 'cards' in data ? data.cards[uid] : db.saveCards?.[u]?.[uid] && unpackCard(uid, db.saveCards[u][uid]);
+                if (row) cards[uid] = structuredClone(row);
+            }
+            return { user: u, name: r.name, helper: structuredClone(r.helper), cards };
+        },
+        async lendWin(handle, from, fromName, week, most) {
+            const db = read();
+            const [hit] = Object.entries(db.lend || {}).filter(([, r]) => r.handle === handle).sort((a, b) => b[1].at - a[1].at);
+            if (!hit || hit[0] === from) return false;
+            const r = hit[1];
+            const same = r.week === week;
+            if (same && r.wins >= most) return false;
+            const name = String(fromName || '').slice(0, 40);
+            const by = (same ? r.by : []).filter((x) => x !== name);
+            Object.assign(r, { week, wins: same ? r.wins + 1 : 1, total: r.total + 1, by: name ? [...by, name].slice(-5) : by });
+            store.set(db);
+            return true;
+        },
+        async lendMine(user) {
+            const r = read().lend?.[user];
+            return r ? { total: r.total, week: r.week, wins: r.wins, by: [...r.by], id: r.helper?.cards?.[r.helper.uid]?.id ?? null } : { total: 0, week: '', wins: 0, by: [], id: null };
         },
         async unlock(user, now) {
             // (only the lock that request took: once it ran out another request may have taken it)
