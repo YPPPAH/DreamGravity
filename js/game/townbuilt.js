@@ -32,6 +32,7 @@ export function setBuilt(ids) {
     return true;
 }
 
-/** Whether point [x, y] of scene `scene` is under a building standing there (no gift is laid there: js/game/event.js). */
+/** Whether point [x, y] of scene `scene` is under a building standing there, or under the town lot where it went on
+ *  once the town hall stands on its plot (no gift is laid there: js/game/event.js). */
 export const underBuilt = (scene, [x, y]) => Object.entries(TOWN_BUILT).some(([id, b]) => b.scene === scene && builtTown(id)
-    && x >= b.cover[0] && x <= b.cover[2] && y >= b.cover[1] && y <= b.cover[3]);
+    && [b.cover, b.lot?.cover].some((c) => c && x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]));
