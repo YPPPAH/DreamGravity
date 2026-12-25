@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { T } from '../js/data/tuning.js';
 
 /** The scenes, by name: the snowman's first. */
-export const SCENES = ['snow', 'lake'];
+export const SCENES = ['snow', 'road', 'lake'];
 /** The scenes only shown in a season: the snowman in winter. */
 export const SEASONAL = { snow: 'winter' };
 
