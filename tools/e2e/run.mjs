@@ -271,16 +271,17 @@ async function walk(name) {
     await tab('Squad');
     await tab('Cards');
     await page.waitForSelector('.placepanel[data-place="chest"] .grid');
-    // the top bar: the coins alone; the ">" before them opens every currency, a ticked one shows in the bar too
+    // the top bar: the coins alone; the ">" before them opens every currency, a ticked one shows in the bar too (`.purse`
+    // not `.xps`: the level's list of XPs, js/ui/xplist.js, is dressed as the currencies' one)
     check(await page.locator('header.top .wallet--packs').isHidden(), 'the top bar should show only the coins at first');
     await page.locator('header.top .purse-btn').click();
-    await page.waitForSelector('.purse:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'the arrow before the coins should open every currency'));
-    check((await page.locator('.purse').innerText()).includes('Packs to open') && (await page.locator('.purse').innerText()).includes('Stardust'), 'the currencies should be listed there');
+    await page.waitForSelector('.purse:not(.xps):not([hidden])', { timeout: 3000 }).catch(() => check(false, 'the arrow before the coins should open every currency'));
+    check((await page.locator('.purse:not(.xps)').innerText()).includes('Packs to open') && (await page.locator('.purse:not(.xps)').innerText()).includes('Stardust'), 'the currencies should be listed there');
     await page.locator('.purse-row', { hasText: 'Packs to open' }).locator('input').check();
     await page.waitForSelector('header.top .wallet--packs:not([hidden])', { timeout: 3000 }).catch(() => check(false, 'a ticked currency should show in the bar'));
     check(await page.locator('header.top .wallet--packs').evaluate((el) => el.tagName) === 'SPAN', 'the packs in the top bar only show how many: they open nothing');
     await page.locator('header.top .purse-btn').click();
-    await page.waitForSelector('.purse', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the arrow should close the list again'));
+    await page.waitForSelector('.purse:not(.xps)', { state: 'hidden', timeout: 3000 }).catch(() => check(false, 'and the arrow should close the list again'));
     await page.goBack();
     await page.waitForSelector('.placewrap', { state: 'hidden' });
     check(await page.evaluate(() => location.hash) === '' || await page.evaluate(() => location.hash) === '#/', 'one step back from a menu should be the world');
@@ -1357,7 +1358,7 @@ async function walk(name) {
         check(flakes >= 250, `taking gifts should have given snowflakes (${flakes})`);
         await page.locator('header.top .purse-btn').click();
         await page.locator('.purse-row', { hasText: 'Packs to open' }).waitFor({ timeout: 3000 });
-        const eventRow = page.locator('.purse-row').nth(3);           // (coins, Stardust, chips, then the event's)
+        const eventRow = page.locator('.purse:not(.xps) .purse-row').nth(3);           // (coins, Stardust, chips, then the event's)
         check((await eventRow.locator('.purse-n').innerText()).replace(/\D/g, '') === String(flakes), 'the currencies list should show them');
         await eventRow.locator('input').check();
         await page.locator('header.top .purse-btn').click();
