@@ -67,10 +67,26 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 /* the money: a ">" before the coins opens every currency (js/ui/purse.js); the ones ticked there show in the bar too */
 .top { position: relative; }
 .purse-arrow { width: 12px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23201628' d='M0 0h2v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-2z'/%3E%3Cpath fill='%23f0c040' d='M1 1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z'/%3E%3Cpath fill='%23fff0a0' d='M1 1h1v1h-1zM1 2h1v1h-1z'/%3E%3C/svg%3E") center / contain no-repeat; image-rendering: pixelated; transition: transform .12s steps(2); }
-.purse-btn.is-open .purse-arrow { transform: rotate(90deg); }
+.purse-btn.is-open .purse-arrow, .lvl.is-open .purse-arrow { transform: rotate(90deg); }
 .purse { position: absolute; top: calc(100% + 2px); right: 8px; z-index: 42; width: min(300px, calc(100% - 16px)); padding: 8px 10px; background: var(--panel); border: 2px solid var(--panel-hi);
     box-shadow: 0 4px 0 #0d0f1f; font-family: var(--read); font-weight: 600; }
 .purse[hidden] { display: none; }
+/* every XP: the level's ">" lists them (js/ui/xplist.js), under the LV; a press on one with a sheet opens it */
+.purse.xps { right: auto; width: min(280px, calc(100% - 16px)); }
+.xps .xps-row { grid-template-columns: 24px minmax(0, 1fr) 12px; cursor: default; }
+.xps-what { all: unset; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'name lv' 'bar bar' 'n n'; gap: 3px 8px; align-items: baseline; min-width: 0; padding: 5px 0; }
+button.xps-what { cursor: pointer; }
+button.xps-what:hover b, button.xps-what:focus-visible b { text-decoration: underline; }
+.xps-row:has(button.xps-what) { cursor: pointer; }
+.xps-what b { grid-area: name; white-space: nowrap; font-weight: 400; color: #f1e6d2; }
+.xps-lv { grid-area: lv; justify-self: end; white-space: nowrap; font-family: var(--pixel); color: var(--gold); }
+.xps-bar { grid-area: bar; height: 6px; background: #14101e; border: 2px solid #3a3346; }
+.xps-fill { display: block; height: 100%; background: #5fb4ff; }
+.xps-row--fxp .xps-fill { background: #6ad85a; }
+.xps-row--luck .xps-fill { background: #3fc070; }
+.xps-row--mxp .xps-fill { background: #f09a4a; }
+.xps-n { grid-area: n; justify-self: end; margin-top: -1px; font-size: 11px; line-height: 1; color: #8a84a0; }
+.xps-go { width: 8px; height: 12px; justify-self: end; }
 .purse-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 44px; gap: 8px; align-items: center; min-height: 34px; cursor: pointer; }
 .purse-row + .purse-row { border-top: 1px solid var(--panel-hi); }
 .purse-pic { display: grid; place-items: center; }

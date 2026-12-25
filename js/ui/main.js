@@ -33,10 +33,11 @@ import { createSmithy, isSmithThing, SMITHY_ROOMS } from './smithy.js';
 import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
 import { createMuseum, isMuseumThing, MUSEUM_ROOMS } from './museum.js';
 import { createPurse } from './purse.js';
+import { createXpList } from './xplist.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
 import { isRiverUp, riverUpMenu } from './riverups.js';
-import { rodOf } from '../game/fishing.js';
+import { rodOf, masteryInfo } from '../game/fishing.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
 import { createGifts } from './gifts.js';
@@ -193,14 +194,22 @@ function start(save, backend) {
     // the player's own level: "LV 12" over a thin bar that fills towards the next one; a press shows what gives XP and what opens
     const levelN = h('span', { class: 'wallet-n' });
     const levelBar = h('span', { class: 'lvl-fill' });
-    // (a ">" before it, as the coins have: the owner's ask, 2026-12-25)
-    const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl', 'aria-haspopup': 'dialog', onClick: () => showLevel(ui) },
+    // (a ">" before it, as the coins have: it opens every XP, the player's own first, which opens the level sheet: js/ui/xplist.js)
+    const levelBtn = h('button', { type: 'button', class: 'wallet wallet--btn lvl' },
         h('span', { class: 'purse-arrow', 'aria-hidden': 'true' }), levelN, h('span', { class: 'lvl-bar' }, levelBar));
     // the Luck level beside it (js/game/luck.js): a clover and the level over a thin green bar; a press opens its sheet
     const luckN = h('span', { class: 'wallet-n' });
     const luckBar = h('span', { class: 'lvl-fill' });
     const luckBtn = h('button', { type: 'button', class: 'wallet wallet--btn luckp', 'aria-label': 'Luck level', onClick: () => showLuck(ui, dateKey()) },
         icon('luck', ''), luckN, h('span', { class: 'lvl-bar' }, luckBar));
+    const xpList = createXpList({ button: levelBtn, rows: () => {
+        const bar = barSave();
+        return [
+            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui) },
+            ...((bar.fishing?.xp || 0) > 0 || isOpen(bar, 'lake') ? [{ key: 'fish', pic: 'fxp', name: 'Fishing', info: masteryInfo(bar.fishing?.xp || 0) }] : []),
+            ...(luckOff() ? [] : [{ key: 'luck', pic: 'luck', name: 'Luck', info: luckLevelInfo(luckXp(bar)), open: () => showLuck(ui, dateKey()) }]),
+        ];
+    } });
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     // in the Deep: a button straight out of the Cave (to the Outpost, at the Cave's mouth), no walk back up
@@ -718,6 +727,7 @@ function start(save, backend) {
         luckN.textContent = num(lk.level);
         luckBar.style.width = `${Math.floor(lk.into * 100 / lk.need)}%`;
         luckBtn.title = `Luck ${num(lk.level)}: ${num(lk.into)} of ${num(lk.need)} XP to ${num(lk.level + 1)}`;
+        xpList.refresh();
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
@@ -1097,7 +1107,7 @@ function start(save, backend) {
             luckBtn,
             purse.main,
             ...purse.extras,
-            gear, purse.box),
+            gear, purse.box, xpList.box),
         h('main', { class: 'stage' }, world.el, placeWrap, banners, trade.el, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
 
