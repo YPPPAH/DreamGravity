@@ -18,6 +18,7 @@ import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld } from './museum.js';
 import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
+import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -479,6 +480,7 @@ function forestPaid(s, wild, unit, op, ctx) {
     const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
     const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
     if (!f.won) return out;
+    s.counters.forestWon = (s.counters.forestWon || 0) + 1;         // (the Forest's wins: a task of the town hall's bingo)
     s.serials = f.serials;
     out.coins = luck(s, f.coins, ctx.now);
     s.coins += out.coins;
@@ -638,6 +640,7 @@ export function applyOp(save, op, ctx = {}) {
     const pets = earnPets(s);                       // (and the special pets: js/game/pets.js)
     // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
     earnLuck(save, s, op, result, ctx);
+    bingoWeek(save, s, ctx.now);                    // (the town hall's bingo: a week's counts begin at its first move: js/game/bingo.js)
     const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
     const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(track.length ? { track } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
@@ -1998,6 +2001,33 @@ function run(s, op, ctx) {
             s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
             if (due >= T.town.marks.length) keepBadge(s, 'town-gold');          // (kept for good: the badge, js/game/sheet.js)
             return { week: t.week, paid, letter: !!op.letter };
+        }
+        // (made by the server only: server/play.js) The town hall's bingo (js/game/bingo.js): the squares of `week` the
+        // player did and told just now (`did`), and every square anybody did (`done`, the server's card): each line they
+        // fill pays the player, once they did a square of the week, by letter (`letter`: filled by others while they were
+        // away) or at once. `closed`: the week is over, and nothing more is looked for. (The week before: its `last`.)
+        case 'bingoLines': {
+            const b = s.bingo;
+            const old = !!b?.last && b.last.week === op.week;
+            if (!b || (b.week !== op.week && !old)) return { week: op.week, did: [], paid: [] };
+            const r = bingoPay(old ? b.last : b, { did: old ? [] : squaresOf(op.did), done: squaresOf(op.done), closed: op.closed === true || old });
+            const paid = [];
+            for (const line of r.due) {
+                const prize = linePrize(line);
+                // (`board`: which line, so each letter of the same moment is claimed on its own: claimLetter)
+                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'bingoLine', board: lineBoard(line), week: op.week, ...prize, read: false, held: true }]);
+                else {
+                    s.coins += prize.coins;
+                    s.dust += prize.dust;
+                    for (const [id, n] of Object.entries(prize.packs)) if (T.packs[id]) s.packs[id] = (s.packs[id] || 0) + n;
+                }
+                paid.push({ line, ...prize });
+            }
+            if (old) {
+                const { last, ...rest } = b;
+                s.bingo = rest;                              // (the week before: looked at once more, and done with)
+            } else s.bingo = { ...r.part, at: ctx.now };
+            return { week: op.week, did: old ? [] : squaresOf(op.did).filter((q) => !b.did.includes(q)), paid, letter: !!op.letter };
         }
         // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
         // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with

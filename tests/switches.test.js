@@ -13,6 +13,8 @@ import { SOURCES, rollSource, optsOf, labelOf } from '../admin/drops.js';
 import { T } from '../js/data/tuning.js';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
+// (the switches off till the owner first switches them on are in every answer too: tests/townbuilt.test.js)
+const own = (id) => !STARTS_OFF.includes(id);
 function game() {
     let value = { owners: ['owner'] };
     const db = memoryDb({ get: () => structuredClone(value), set: (v) => { value = structuredClone(v); } });

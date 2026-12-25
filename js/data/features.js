@@ -66,6 +66,13 @@ export const SWITCHES = [
     // (helpers lent to friends: js/game/lend.js. `start: 'off'`: off until the owner switches it on, once its SQL is run.
     // While off nothing is lent or taken, and a fight has no friend's helper; what a helper won is still paid)
     { id: 'lend', name: 'Helpers lent to friends', are: true, covers: [], ops: (op) => op.type === 'lendSet' || op.type === 'lendTake', start: 'off' },
+    // (`start: 'off'`: off until the owner switches it on on the stats page, a part whose SQL is run first: while the
+    // switches table has no row for it, the server counts it off. Town buildings: a project's building stands in town for
+    // good once a week of it reached its last mark (js/game/townbuilt.js); off, none stands, and none is looked for.
+    // Town bingo: the town hall's weekly card (js/game/bingo.js), once the town hall is built; it has no move of its own
+    // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
+    { id: 'buildings', name: 'Town buildings', covers: [], ops: () => false, start: 'off' },
+    { id: 'bingo', name: 'Town bingo', covers: ['townhall'], ops: () => false, start: 'off' },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
     // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
     // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
@@ -138,7 +145,7 @@ export const SWITCHES = [
 /** The switches that start off (`start: 'off'`, a feature whose SQL is to be run first): off until the owner switches them on
  * on the stats page (a row of the `switches` table with off false), when the server lists what is off (server/play.js). */
 export const STARTS_OFF = SWITCHES.filter((w) => w.start === 'off').map((w) => w.id);
-const LIVE = new Set();                  // the switches off now
+const LIVE = new Set(STARTS_OFF);        // the switches off now (those that start off, till the server says otherwise)
 let READ = false;                        // (whether the server said yet which are off: a page before its first answer does not know)
 /** Whether the switches off were told yet (by the server's answer on a page; on the server, by its own read). */
 export const switchesRead = () => READ;

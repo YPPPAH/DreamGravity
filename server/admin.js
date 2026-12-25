@@ -12,6 +12,7 @@ import { cleanPoll } from '../js/game/polls.js';
 import { cleanReply } from '../js/game/feedback.js';
 import { playerLevelInfo } from '../js/game/player.js';
 import { SWITCHES } from '../js/data/features.js';
+import { isBuilding } from '../js/game/townbuilt.js';
 
 /** The spans the page can ask for, in days. 0: since the game began. */
 export const SPANS = [1, 7, 30, 0];             // (1: the last 24 hours, by the hour)
@@ -103,6 +104,22 @@ export async function adminSwitches({ user, verified, sw, now, db }) {
     } else if (sw?.do !== 'list') return { status: 400, body: { error: 'Switches cannot do that.' } };
     const rows = await db.switchAdmin(user, id, off, now);
     return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)) } } : no;
+}
+
+/**
+ * Town buildings (js/game/townbuilt.js): { do: 'list' }, or { do: 'set', id, built } to build one for good (a test) or
+ * take it down again. The play function reads them within a minute (server/play.js builtNow).
+ * @returns body: { now, built: [{ id, week, at }] } (week: the week a town project built it; '' when set here)
+ */
+export async function adminTown({ user, verified, town, now, db }) {
+    if (!verified) return no;
+    let id = null, built = false;
+    if (town?.do === 'set') {
+        if (!isBuilding(town.id) || typeof town.built !== 'boolean') return { status: 400, body: { error: 'There is no such building.' } };
+        ({ id, built } = town);
+    } else if (town?.do !== 'list') return { status: 400, body: { error: 'Buildings cannot do that.' } };
+    const rows = await db.townBuiltAdmin(user, id, built, now);
+    return rows ? { status: 200, body: { now, built: rows } } : no;
 }
 
 /**

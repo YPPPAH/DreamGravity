@@ -460,6 +460,42 @@ export function memoryDb(store) {
         async townLook(week) {
             return townRows(read().town?.[week] || {});
         },
+        // ---- town buildings (as tools/supabase/schema.sql town_built, town_build, town_built_admin): { id: { week, at } }
+        async townBuilt() {
+            return Object.keys(read().townBuilt || {}).sort();
+        },
+        async townBuild(id, week) {
+            const db = read();
+            db.townBuilt ||= {};
+            if (!db.townBuilt[id]) { db.townBuilt[id] = { week, at: Date.now() }; store.set(db); }
+            return Object.keys(db.townBuilt).sort();
+        },
+        async townBuiltAdmin(user, id, built, now) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            db.townBuilt ||= {};
+            if (id && built) db.townBuilt[id] ||= { week: '', at: now };
+            if (id && !built) delete db.townBuilt[id];
+            if (id) store.set(db);
+            return Object.entries(db.townBuilt).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bid, b]) => ({ id: bid, week: b.week, at: b.at }));
+        },
+        // ---- the town hall's bingo (as bingo_done, bingo_look, bingo_do): { week: [[square, user, name, look, hat, at], ...] }
+        async bingoDo(user, name, look, hat, week, squares) {
+            const db = read();
+            db.bingo ||= {};
+            const rows = db.bingo[week] ||= [];
+            let at = Date.now();
+            for (const q of squares) {
+                if (!Number.isInteger(q) || q < 0 || q > 15 || rows.some((r) => r[0] === q && r[1] === user)) continue;
+                at = Math.max(at, ...rows.map((r) => r[5] + 1));          // (as clock_timestamp(): each later than the one before)
+                rows.push([q, user, String(name).slice(0, 40), String(look).slice(0, 200), String(hat).slice(0, 40), at]);
+            }
+            store.set(db);
+            return bingoRows(rows);
+        },
+        async bingoLook(week) {
+            return bingoRows(read().bingo?.[week] || []);
+        },
         // ---- the owner's switches (as tools/supabase/schema.sql switches, switch_admin): { id: { off, at } }
         async switchesOff() {
             return Object.entries(read().switches || {}).filter(([, w]) => w.off).map(([id]) => id);
@@ -929,6 +965,8 @@ export function heldCards(value, user) {
 }
 
 /** A week's town gifts as the database sends them: [[user, name, item, n]]. */
+/** A week's bingo squares done, as bingo_look gives them: by square, then the first first. */
+const bingoRows = (rows) => rows.map((r) => [...r]).sort((a, b) => a[0] - b[0] || a[5] - b[5] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
 function townRows(w) {
     return Object.entries(w).map(([key, r]) => {
         const [user, item] = key.split('|');

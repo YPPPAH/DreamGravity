@@ -2355,3 +2355,86 @@ language sql immutable set search_path = public as $$
 $$;
 revoke all on function public.market_fee(bigint) from public, anon, authenticated;
 grant execute on function public.market_fee(bigint) to service_role;
+
+-- ================================================================ town buildings and the town hall's bingo
+-- (a block of its own, safe to run again: it adds tables and functions and changes nothing above. Run it, then switch
+-- "Town buildings" and "Town bingo" on on the stats page: both are off till then.)
+--
+-- town_built: a town project's building, built for good, for everybody, the first time a week of it reached its last mark
+-- (js/game/townbuilt.js: the "play" function writes it, town_build, and reads the table every minute while the switch is
+-- on). The owner can build one, or take one down, for a test on the stats page (town_built_admin).
+create table if not exists public.town_built (
+    id   text primary key check (id ~ '^[a-z]{1,24}$'),                      -- (the project's id: js/data/tuning/town.js)
+    week text not null default '' check (week = '' or week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week it was built: '' set by the owner)
+    at   timestamptz not null default now()
+);
+alter table public.town_built enable row level security;
+revoke all on public.town_built from anon, authenticated;
+grant select, insert, update, delete on public.town_built to service_role;
+
+-- Built for good (nothing if it already is). Returns every building's id.
+create or replace function public.town_build(p_id text, p_week text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    insert into public.town_built (id, week) values (p_id, coalesce(p_week, '')) on conflict (id) do nothing;
+    return (select coalesce(jsonb_agg(id order by id), '[]'::jsonb) from public.town_built);
+end $$;
+revoke all on function public.town_build(text, text) from public, anon, authenticated;
+grant execute on function public.town_build(text, text) to service_role;
+
+-- The owner's: p_id null lists them; else builds that one (p_built true) or takes it down. Null for anybody but an owner.
+create or replace function public.town_built_admin(p_user uuid, p_id text, p_built boolean, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    if p_id is not null and coalesce(p_built, false) then
+        insert into public.town_built (id, week, at) values (p_id, '', p_now) on conflict (id) do nothing;
+    elsif p_id is not null then
+        delete from public.town_built where id = p_id;
+    end if;
+    return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'week', week, 'at', at) order by id), '[]'::jsonb) from public.town_built);
+end $$;
+revoke all on function public.town_built_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
+grant execute on function public.town_built_admin(uuid, text, boolean, timestamptz) to service_role;
+
+-- bingo_done: the squares of a week's card (js/game/bingo.js) each player did: the first of a square (at) puts their face on
+-- it (`name`, `look`, `hat`: as they were then). Written and read only by the "play" function.
+create table if not exists public.bingo_done (
+    week    text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week's Monday: js/game/deep.js weekKey)
+    square  int not null check (square between 0 and 15),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    name    text not null default '' check (char_length(name) <= 40),
+    look    text not null default '' check (char_length(look) <= 200),
+    hat     text not null default '' check (char_length(hat) <= 40),
+    at      timestamptz not null default clock_timestamp(),
+    primary key (week, square, user_id)
+);
+alter table public.bingo_done enable row level security;
+revoke all on public.bingo_done from anon, authenticated;
+grant select, insert, update, delete on public.bingo_done to service_role;
+
+-- A week's card, as [[square, user, name, look, hat, at (ms)], ...]: by square, its first first.
+create or replace function public.bingo_look(p_week text) returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_array(b.square, b.user_id, b.name, b.look, b.hat, floor(extract(epoch from b.at) * 1000)::bigint)
+        order by b.square, b.at, b.user_id), '[]'::jsonb)
+    from public.bingo_done b where b.week = p_week;
+$$;
+revoke all on function public.bingo_look(text) from public, anon, authenticated;
+grant execute on function public.bingo_look(text) to service_role;
+
+-- Squares a player did (each once: a square told again changes nothing, its first stays first). Returns bingo_look(p_week).
+create or replace function public.bingo_do(p_user uuid, p_name text, p_look text, p_hat text, p_week text, p_squares int[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or p_squares is null or cardinality(p_squares) > 16 then
+        raise exception 'bingo_do: not a square';
+    end if;
+    insert into public.bingo_done (week, square, user_id, name, look, hat)
+        select distinct p_week, q, p_user, left(coalesce(p_name, ''), 40), left(coalesce(p_look, ''), 200), left(coalesce(p_hat, ''), 40)
+        from unnest(p_squares) as q where q between 0 and 15
+        on conflict (week, square, user_id) do nothing;
+    return public.bingo_look(p_week);
+end $$;
+revoke all on function public.bingo_do(uuid, text, text, text, text, int[]) from public, anon, authenticated;
+grant execute on function public.bingo_do(uuid, text, text, text, text, int[]) to service_role;
