@@ -1,0 +1,143 @@
+/* A loading screen: a snowy night at the Outpost (tools/art/loading_snow.html, its pictures tools/art/loading_snow.py).
+   The shop behind with its window lit, smoke from its chimney and its Christmas lights blinking; the lantern post by
+   the path; snowy pines and firs round the clearing; the game's snowman in the middle, finished, and the hero beside it,
+   breathing clouds into the cold. Snow falls. Step 2: a robin flies in and sits on the snowman's hat; step 3: the
+   northern lights over the hills.
+   Drawn at 1x and scaled by --s (whole numbers). Places are given in art pixels (--p is one): across from the middle of
+   the screen, down from --gy, the line the snowman stands on (--hz, the horizon, is over it). What is on the stage is
+   placed in the stage picture's own pixels (the script prints where each of its layers goes). */
+.loading[data-scene="snow"] {
+    --s: 3;
+    --p: calc(var(--s) * 1px);
+    --gy: 70%;
+    --hz: calc(var(--gy) - 32 * var(--p));
+    /* how far the big pines on either side stand from the middle: in from the screen's edges, never on the shop */
+    --fx: clamp(calc(70 * var(--p)), calc(50vw - 40 * var(--p)), calc(112 * var(--p)));
+    background: #090d26;
+}
+/* a phone on its side: smaller, the clearing lower (the smoke clear of the title) */
+@media (max-height: 540px) and (orientation: landscape) { .loading[data-scene="snow"] { --s: 2; --gy: 77%; } }
+@media (max-width: 340px) and (orientation: portrait) { .loading[data-scene="snow"] { --s: 2; } }
+/* a tablet upright */
+@media (min-width: 600px) and (min-height: 900px) and (orientation: portrait) { .loading[data-scene="snow"] { --s: 4; } }
+/* a computer's screen */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) { .loading[data-scene="snow"] { --s: 4; --gy: 72%; } }
+@media (min-width: 1600px) and (min-height: 960px) and (orientation: landscape) { .loading[data-scene="snow"] { --s: 5; } }
+
+.loading[data-scene="snow"] .loading-scene--snow { display: block; background: #090d26; }   /* (opaque: covers what is before it) */
+.loading[data-scene="snow"] .loading-scene--snow i,
+.loading[data-scene="snow"] .ls-stage { position: absolute; display: block; image-rendering: pixelated; }
+
+/* the sky in bands down to the horizon, its stars, a few of them twinkling (four looks, one under another, in turn) */
+.loading[data-scene="snow"] .ls-sky { left: 0; right: 0; top: 0; height: var(--hz);
+    background: #090d26 url(../assets/loading/snow/sky.png) repeat-x 0 100% / calc(4 * var(--p)) calc(170 * var(--p)); }
+.loading[data-scene="snow"] .ls-stars { left: 0; right: 0; top: 0; height: var(--hz);
+    background: url(../assets/loading/snow/stars.png) repeat 50% 100% / calc(167 * var(--p)) calc(128 * var(--p)); }
+.loading[data-scene="snow"] .ls-twinkle { left: 0; right: 0; top: 0; height: var(--hz);
+    background: url(../assets/loading/snow/twinkle.png) repeat 50% 0 / calc(211 * var(--p)) calc(512 * var(--p));
+    animation: ls-twinkle 2.6s steps(4) infinite; }
+@keyframes ls-twinkle { to { background-position-y: calc(-512 * var(--p)); } }
+
+/* step 3: the northern lights over the hills (they come out, their curtains ripple, they drift along) */
+.loading[data-scene="snow"] .ls-aurora { left: 0; right: 0; top: calc(var(--hz) - 104 * var(--p)); height: calc(76 * var(--p)); opacity: 0;
+    background: url(../assets/loading/snow/aurora.png) repeat-x 50% 0 / calc(240 * var(--p)) calc(304 * var(--p)); }
+.loading[data-scene="snow"][data-step="3"] .ls-aurora {
+    animation: ls-aurora-in 2.4s steps(8) forwards, ls-ripple 2.4s steps(4) infinite, ls-drift 96s steps(240) infinite; }
+@keyframes ls-aurora-in { to { opacity: 1; } }
+@keyframes ls-ripple { to { background-position-y: calc(-304 * var(--p)); } }
+@keyframes ls-drift { from { background-position-x: 50%; } to { background-position-x: calc(50% - 240 * var(--p)); } }
+
+/* the far hills along the horizon; the snow from there down towards us */
+.loading[data-scene="snow"] .ls-hills { left: 0; right: 0; top: calc(var(--hz) - 64 * var(--p)); height: calc(64 * var(--p));
+    background: url(../assets/loading/snow/hills.png) repeat-x 50% 0 / calc(256 * var(--p)) calc(64 * var(--p)); }
+.loading[data-scene="snow"] .ls-ground { left: 0; right: 0; top: var(--hz); bottom: 0;
+    background: #35417b url(../assets/loading/snow/ground.png) repeat-x 50% 0 / calc(192 * var(--p)) calc(150 * var(--p)); }
+
+/* the snow falling: far off (behind the trees and the shop), and near (two sizes, over everything) */
+.loading[data-scene="snow"] .ls-fall { left: 0; right: 0; top: 0; bottom: 0; }
+.loading[data-scene="snow"] .ls-fall--far {
+    background: url(../assets/loading/snow/snow-1.png) 0 0 / calc(97 * var(--p)) calc(113 * var(--p));
+    animation: ls-fall-far 16s steps(113) infinite; }
+@keyframes ls-fall-far { to { background-position: 0 calc(113 * var(--p)); } }
+.loading[data-scene="snow"] .ls-fall--near { left: calc(-8 * var(--p)); right: calc(-8 * var(--p));
+    background: url(../assets/loading/snow/snow-2.png) 0 0 / calc(131 * var(--p)) calc(149 * var(--p)),
+        url(../assets/loading/snow/snow-3.png) calc(40 * var(--p)) calc(70 * var(--p)) / calc(173 * var(--p)) calc(191 * var(--p));
+    animation: ls-fall-near 13s steps(382) infinite, ls-sway 7s steps(4) infinite alternate; }
+@keyframes ls-fall-near { to { background-position: 0 calc(149 * var(--p)), calc(40 * var(--p)) calc(452 * var(--p)); } }
+@keyframes ls-sway { from { transform: translateX(calc(-3 * var(--p))); } to { transform: translateX(calc(3 * var(--p))); } }
+
+/* the big pines on either side, their feet a little behind the shop's */
+.loading[data-scene="snow"] .ls-trees { top: calc(var(--gy) - 210 * var(--p)); width: calc(150 * var(--p)); height: calc(190 * var(--p));
+    background: no-repeat 0 0 / 100% 100%; }
+.loading[data-scene="snow"] .ls-trees--l { left: calc(50% - var(--fx) - 128 * var(--p)); background-image: url(../assets/loading/snow/trees-l.png); }
+.loading[data-scene="snow"] .ls-trees--r { left: calc(50% + var(--fx) - 22 * var(--p)); background-image: url(../assets/loading/snow/trees-r.png); }
+
+/* the stage: the shop, the lantern, the snowman and the snow round them; the trees just behind it; what moves on it */
+.loading[data-scene="snow"] .ls-back { left: calc(50% - 120 * var(--p)); top: calc(var(--gy) - 190 * var(--p));
+    width: calc(240 * var(--p)); height: calc(170 * var(--p)); background: url(../assets/loading/snow/back.png) 0 0 / 100% 100%; }
+.loading[data-scene="snow"] .ls-stage { left: calc(50% - 120 * var(--p)); top: calc(var(--gy) - 84 * var(--p));
+    width: calc(240 * var(--p)); height: calc(112 * var(--p)); background: url(../assets/loading/snow/stage.png) 0 0 / 100% 100%; }
+/* the lantern's light, round its glass and on the snow, flickering a little */
+.loading[data-scene="snow"] .ls-glow { left: calc(37 * var(--p)); top: calc(24 * var(--p)); width: calc(76 * var(--p)); height: calc(78 * var(--p));
+    background: url(../assets/loading/snow/glow.png) 0 0 / 100% 100%; animation: ls-flicker 2.6s steps(1, end) infinite; }
+@keyframes ls-flicker { 0% { opacity: .85; } 17% { opacity: 1; } 34% { opacity: .78; } 52% { opacity: .95; } 70% { opacity: .82; } 86% { opacity: 1; } }
+/* the smoke from the chimney and the lights under the eaves, in one picture: twelve frames (the lights change every
+   third: lit by turns, as on the map) */
+.loading[data-scene="snow"] .ls-roof { left: calc(135 * var(--p)); top: calc(-34 * var(--p)); width: calc(56 * var(--p)); height: calc(77 * var(--p));
+    background: url(../assets/loading/snow/roof.png) 0 0 / calc(672 * var(--p)) calc(77 * var(--p)); animation: ls-roof 2.4s steps(12) infinite; }
+@keyframes ls-roof { to { background-position-x: calc(-672 * var(--p)); } }
+/* (a phone on its side: the smoke's thin top left off, clear of the title) */
+@media (max-height: 540px) and (orientation: landscape) {
+    .loading[data-scene="snow"] .ls-roof { top: calc(-16 * var(--p)); height: calc(59 * var(--p)); background-position-y: calc(-18 * var(--p)); }
+}
+/* the hero: standing (the game's idle, a beat a frame), a breath out into the cold, a blink */
+.loading[data-scene="snow"] .ls-hero { left: calc(82 * var(--p)); top: calc(57 * var(--p)); width: calc(30 * var(--p)); height: calc(32 * var(--p));
+    background: url(../assets/loading/snow/hero.png) 0 0 / calc(240 * var(--p)) 100%; animation: ls-hero 4.48s steps(8) infinite; }
+@keyframes ls-hero { to { background-position-x: calc(-240 * var(--p)); } }
+
+/* step 2: a robin flies in from the right and sits on the snowman's hat, bobbing now and then (frames: wings up, wings
+   down, sitting, bobbing) */
+.loading[data-scene="snow"] .ls-robin { left: calc(114 * var(--p)); top: calc(25 * var(--p)); width: calc(11 * var(--p)); height: calc(10 * var(--p));
+    background: url(../assets/loading/snow/robin.png) calc(-22 * var(--p)) 0 / calc(44 * var(--p)) 100%; visibility: hidden; }
+.loading[data-scene="snow"]:not([data-step="1"]) .ls-robin { visibility: visible;
+    animation: ls-fly 1.5s steps(1, end) both, ls-bob 3.2s steps(1, end) 1.5s infinite; }
+@keyframes ls-fly {
+    0% { transform: translate(calc(84 * var(--p)), calc(-40 * var(--p))); background-position-x: 0; opacity: 0; }
+    8% { transform: translate(calc(74 * var(--p)), calc(-38 * var(--p))); background-position-x: calc(-11 * var(--p)); opacity: 1; }
+    16% { transform: translate(calc(64 * var(--p)), calc(-37 * var(--p))); background-position-x: 0; }
+    24% { transform: translate(calc(54 * var(--p)), calc(-34 * var(--p))); background-position-x: calc(-11 * var(--p)); }
+    32% { transform: translate(calc(45 * var(--p)), calc(-30 * var(--p))); background-position-x: 0; }
+    40% { transform: translate(calc(36 * var(--p)), calc(-25 * var(--p))); background-position-x: calc(-11 * var(--p)); }
+    48% { transform: translate(calc(28 * var(--p)), calc(-20 * var(--p))); background-position-x: 0; }
+    56% { transform: translate(calc(20 * var(--p)), calc(-15 * var(--p))); background-position-x: calc(-11 * var(--p)); }
+    64% { transform: translate(calc(13 * var(--p)), calc(-10 * var(--p))); background-position-x: 0; }
+    72% { transform: translate(calc(7 * var(--p)), calc(-6 * var(--p))); background-position-x: calc(-11 * var(--p)); }
+    80% { transform: translate(calc(3 * var(--p)), calc(-3 * var(--p))); background-position-x: 0; }
+    88% { transform: translate(calc(1 * var(--p)), calc(-1 * var(--p))); background-position-x: calc(-11 * var(--p)); }
+    94%, 100% { transform: translate(0, 0); background-position-x: calc(-22 * var(--p)); opacity: 1; }
+}
+@keyframes ls-bob {
+    0%, 58% { background-position-x: calc(-22 * var(--p)); }
+    60%, 66% { background-position-x: calc(-33 * var(--p)); }
+    68%, 78% { background-position-x: calc(-22 * var(--p)); }
+    80%, 86% { background-position-x: calc(-33 * var(--p)); }
+    88%, 100% { background-position-x: calc(-22 * var(--p)); }
+}
+
+/* close to us in the bottom corners: drifts, a bush, dry stalks, out of every light */
+.loading[data-scene="snow"] .ls-fg { bottom: 0; width: calc(90 * var(--p)); height: calc(40 * var(--p)); }
+.loading[data-scene="snow"] .ls-fg--l { left: 0; background: url(../assets/loading/snow/fg-l.png) 0 0 / 100% 100%; }
+.loading[data-scene="snow"] .ls-fg--r { right: 0; background: url(../assets/loading/snow/fg-r.png) 0 0 / 100% 100%; }
+
+/* the title and the line under it, light on the night */
+.loading[data-scene="snow"] .loading-title { color: #fff1c8; text-shadow: 4px 4px 0 #0a0d22; }
+.loading[data-scene="snow"] .loading-say {
+    color: #fff1c8; text-shadow: 2px 2px 0 #0a0d22, -2px 0 0 #0a0d22, 2px 0 0 #0a0d22, 0 -2px 0 #0a0d22, 0 2px 0 #0a0d22;
+}
+
+/* no motion: everything as it stands (the robin, from step 2, already on the hat; the northern lights, at step 3, out) */
+@media (prefers-reduced-motion: reduce) {
+    .loading[data-scene="snow"] .loading-scene--snow i { animation: none !important; }
+    .loading[data-scene="snow"]:not([data-step="1"]) .ls-robin { transform: none; opacity: 1; }
+    .loading[data-scene="snow"][data-step="3"] .ls-aurora { opacity: 1; }
+}

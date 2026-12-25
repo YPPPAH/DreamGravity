@@ -1,9 +1,9 @@
 // The loading screen's scenes (index.html, drawn before any script runs; js/ui/loading.js moves it on a step at a
 // time). Each scene is drawn by tools/art/loading_<scene>.py into assets/loading/<scene>/, with its style sheet
 // css/loading-<scene>.css and its markup tools/art/loading_<scene>.html (one .loading-scene--<scene>, pictures as CSS
-// backgrounds only: the scenes not shown fetch nothing). The snowman's is css/loading.css's own. This puts them all in
-// index.html between its markers: the style sheets, the markup, and the few lines that pick one each time the page
-// opens: one at random, the snowman only in the game's winter (T.seasons.winter); ?scene=lake shows that one.
+// backgrounds only: the scenes not shown fetch nothing). This puts them all in index.html between its markers: the
+// style sheets, the markup, and the few lines that pick one each time the page opens: one at random, the snowman's
+// snowy night at the Outpost only in the game's winter (T.seasons.winter); ?scene=lake shows that one.
 //
 //   node tools/loading-scenes.mjs            writes index.html
 //   node tools/loading-scenes.mjs --check    only says whether index.html is up to date (tests/loading.test.js)
@@ -29,7 +29,7 @@ function between(text, name, inner) {
 
 /** index.html as it should be. */
 export function build(html) {
-    const links = SCENES.filter((s) => s !== 'snow').map((s) => `<link rel="stylesheet" href="css/loading-${s}.css">`);
+    const links = SCENES.map((s) => `<link rel="stylesheet" href="css/loading-${s}.css">`);
     const scenes = SCENES.map((s) => read(`tools/art/loading_${s}.html`).trim());
     // (in the first lines of the loading screen, so that the scene is chosen before anything of it is drawn)
     const seasons = Object.fromEntries(Object.entries(SEASONAL).map(([s, id]) => [s, [T.seasons[id].from, T.seasons[id].to]]));
