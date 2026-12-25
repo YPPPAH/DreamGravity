@@ -27,6 +27,7 @@ import { miningInfo, ROCK_KINDS, hardOf, floorMore } from '../../game/mine.js';
 import { KIT_KINDS, KIT_NAMES } from '../../game/minework.js';
 import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
 import { relicsIn } from '../../game/boots.js';
+import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
 import { GIANT_ID } from '../../game/giant.js';
 
@@ -418,6 +419,12 @@ function miningTab() {
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Hits'), h('th', null, 'Hardness'), h('th', null, 'XP'), h('th', null, 'Finds'))),
                 h('tbody', null, ROCK_KINDS.map((k) => h('tr', { data: { rock: k } }, h('td', null, ROCK_NAMES[k]), h('td', null, num(M.hp[k])), h('td', null, num(hardOf(k))), h('td', null, num(M.xp[k])), h('td', null, lootText(k))))))),
+        // the mine's treasures (js/game/minetreasure.js): in any rock broken, besides its finds; what each gives while held
+        part('Treasures',
+            h('div', { class: 'wiki-odds', data: { mine: 'treasure' } }, tag('treasure', `Treasure ${pctText(100 / M.treasureIn)}`)),
+            h('ul', { class: 'facts' },
+                fact('In any rock you break, on any floor · besides its finds'),
+                ...MINE_TREASURES.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)))))),
         part('Mining level',
             h('ul', { class: 'facts' },
                 fact('XP for every rock you break'),

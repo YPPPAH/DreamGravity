@@ -11,6 +11,7 @@ import { RARITY } from '../data/tuning.js';
 import { CHAT_MAX } from './lobby.js';
 import { is as keyIs } from './keys.js';
 import { plateEl } from './badges.js';
+import { t } from '../lang/index.js';
 
 const KEEP = 50;                 // lines kept in the panel
 /** When a line came, on the player's own clock: '21:04'. */
@@ -136,7 +137,8 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
         news({ name, id, n, water, mine = false }) {
             const card = CARDS[id];
             if (!card) return;
-            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : ' found ',
+            // (one dug up in the mine: "dug up", said of somebody: js/lang/es/mountain.js 'news::dug up')
+            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', null, name), water ? ' fished up ' : card.source === 'mine' ? [' ', t('dug up', null, 'news'), ' '] : ' found ',
                 pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), 'all', !mine);      // (to every tab: People and Drops alike)
         },
         /** This player's finds (a shake's, when the settings send them here; the mine's always): "You found" (or `verb`:

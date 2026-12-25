@@ -59,8 +59,8 @@ const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'w
 const riverFish = (id, name, rarity, price) => ({ ...fish(id, name, rarity, price), water: 'river' });
 // a creature of the River's fish run (`run`): hooked there only, never from a pack, a Forest fight or the Lake
 const runCreature = (...args) => ({ ...creature(...args), run: true });
-// a treasure (one find in a million): fished up at the Lake (source 'water'), or shaken out of a rock, a tree
-// or a bush. No stats; `price` is what it is worth (coins)
+// a treasure (one find in a million): fished up at the Lake (source 'water'), shaken out of a rock, a tree
+// or a bush, or dug up in the mine ('mine'). No stats; `price` is what it is worth (coins)
 // `type`: what it is (T.materialTypes), its badge in the card's corner
 const treasure = (id, name, price, source, type) => ({ id, kind: 'treasure', name, element: 'water', rarity: 'treasure', price, source, type, ...ranged({}) });
 // a card of an event: what it is, with the event it came from
@@ -787,6 +787,9 @@ const LIST = [
     treasure('golden_apple', 'Golden Apple', 1000000, 'tree', 'fruit'),
     treasure('moonbloom', 'Moonbloom', 1000000, 'bush', 'flower'),
     treasure('sunpetal', 'Sunpetal', 1000000, 'bush', 'flower'),
+    // the mine's treasures: any rock broken, one in a million (T.mining.treasureIn; js/game/minetreasure.js)
+    treasure('mountain_heart', 'Heart of the Mountain', 1000000, 'mine', 'gem'),
+    treasure('dragon_fossil', 'Dragon Fossil', 1000000, 'mine', 'stone'),
 
     // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
     // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that

@@ -1,10 +1,17 @@
 """The Lake's treasures: one cast in a million fishes one up (T.fishing.treasureIn). Drafted with
 tools/art/draft.mjs on 2026-12-07 as objects, so they are drawn with the names of items.py, and kept as drafted.
+
+The mine's two (one rock broken in a million, T.mining.treasureIn) are drawn by hand, in code, on the mine's own
+backdrop (deepmine.py deep: the cold dark rock, a lantern's light from the upper left), 2026-12-25:
+  Heart of the Mountain   a big rough crystal, red, glowing from inside, grown out of a cleft in dark rock
+  Dragon Fossil           a dragon's skull in profile, horned and fanged, lying in the hollow dug round it in a slab of rock
+Their subject alone (the crystal, the skull) is what their silhouette shows: the rock and the slab are pasted as backdrop.
 """
 import math  # noqa: F401 (the drawings use it)
 
 import os
 
+import deepmine
 import items as _items
 from px import Img, load_png
 
@@ -670,5 +677,243 @@ def golden_reel():
     return s
 
 
+# ---------------------------------------------------------------------------------------------- the mine's treasures
+_HEART = ('#2e0818', '#5c1028', '#901a36', '#c42c46', '#ee5260', '#ff9a8e', '#ffd8c4', '#fff6ea')     # dark to its glowing heart
+
+
+def _level(sp, mask, fn, ramp):
+    """Fills `mask` with ramp colours: fn(x, y) gives a level; a level near half-way between two is dithered."""
+    for x, y in mask:
+        lv = fn(x + .5, y + .5)
+        n = math.floor(lv)
+        f = lv - n
+        if f > .62 or (f > .38 and (x + y) % 2 == 0):
+            n += 1
+        sp.img.p[y][x] = col(ramp[max(0, min(len(ramp) - 1, n))])
+
+
+def _crystal_point(sp, base, tip, half, shoulder, ramp, core=None, glow=4.0, R=9.0, rough=()):
+    """A hexagonal crystal point from `base` (the middle of its foot) to `tip`, `half` wide each side of its axis, its
+    prism faces up to `shoulder` (0-1 of the way to the tip): a lit left face, a wide front, a shaded right face, and the
+    three faces of its point. `core`: where it glows from inside (0-1 along the axis), `glow` levels more there at most.
+    `rough`: chips broken off it. Returns `at(u, v)`, a point of it (u across, -1..1; v along, 0..1)."""
+    bx, by = base
+    tx, ty = tip
+    L = math.hypot(tx - bx, ty - by)
+    ax, ay = (tx - bx) / L, (ty - by) / L                 # along the axis (up)
+    nx, ny = -ay, ax                                       # across it (to the right)
+    if nx < 0:
+        nx, ny = -nx, -ny
+
+    def at(u, v):
+        return (bx + nx * u * half + ax * v * L, by + ny * u * half + ay * v * L)
+    sh = shoulder
+    faces = {
+        'left': [at(-1, -.05), at(-1, sh - .06), at(-.45, sh), at(-.45, -.05)],
+        'front': [at(-.45, -.05), at(-.45, sh), at(.45, sh), at(.45, -.05)],
+        'right': [at(.45, -.05), at(.45, sh), at(1, sh - .06), at(1, -.05)],
+        'pl': [at(-1, sh - .06), at(-.45, sh), at(.06, 1)],
+        'pf': [at(-.45, sh), at(.45, sh), at(.06, 1)],
+        'pr': [at(.45, sh), at(1, sh - .06), at(.06, 1)],
+    }
+    whole = sp.mask([[at(-1, -.05), at(-1, sh - .06), at(.06, 1), at(1, sh - .06), at(1, -.05)]])
+    for r in rough:
+        whole -= sp.mask([r])
+    light = {'left': 3.2, 'front': 2.1, 'right': 1.0, 'pl': 4.2, 'pf': 3.3, 'pr': 2.2}     # each face's own light
+    share = {'left': .55, 'front': 1.0, 'right': .5, 'pl': .5, 'pf': .8, 'pr': .4}       # how much of its heart's shows through
+    cx, cy = at(0, core) if core is not None else (0, 0)
+    taken = set()
+    for k in ('pl', 'pf', 'pr', 'left', 'front', 'right'):
+        mm = (sp.mask([faces[k]]) & whole) - taken
+        taken |= mm
+
+        def fn(x, y, lv=light[k], k_=share[k]):
+            return lv if core is None else lv + glow * k_ * max(0.0, 1 - math.hypot(x - cx, y - cy) / R) ** 1.2
+        _level(sp, mm, fn, ramp)
+    return at
+
+
+def _seg(a, b):
+    """The pixels of a line from a to b (points of floats)."""
+    x0, y0, x1, y1 = int(math.floor(a[0])), int(math.floor(a[1])), int(math.floor(b[0])), int(math.floor(b[1]))
+    out = []
+    dx, dy = abs(x1 - x0), -abs(y1 - y0)
+    sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+    err = dx + dy
+    while True:
+        if 0 <= x0 < 48 and 0 <= y0 < 36:
+            out.append((x0, y0))
+        if x0 == x1 and y0 == y1:
+            break
+        e2 = 2 * err
+        if e2 >= dy:
+            err += dy
+            x0 += sx
+        if e2 <= dx:
+            err += dx
+            y0 += sy
+    return out
+
+
+def _heart_crystal(sp):
+    """The big rough crystal: a hexagonal point leaning a little right, chipped, glowing from its heart."""
+    at = _crystal_point(sp, (22.6, 29.5), (26.4, 2.4), 8.2, .66, _HEART, core=.42, glow=4.2, R=10.5,
+                        rough=("31,13 34,14.6 33.6,11", "13,24 15,22.4 13.6,20"))
+    H = _HEART
+    # the edges between its faces: toward the light bright, turned from it dark
+    for (u0, v0), (u1, v1), c in (((-.45, -.05), (-.45, .66), H[5]), ((.45, -.05), (.45, .66), H[1]), ((-1, .6), (-.45, .66), H[6]),
+                                  ((-.45, .66), (.45, .66), H[5]), ((.45, .66), (1, .6), H[2]), ((-.45, .66), (.06, 1), H[7]),
+                                  ((.45, .66), (.06, 1), H[3])):
+        for x, y in _seg(at(u0, v0), at(u1, v1)):
+            if sp.img.p[y][x][3]:
+                sp.img.p[y][x] = col(c)
+    # cracks inside it, catching its light
+    for a, b in (((-.1, .5), (.2, .36)), ((.2, .36), (.05, .24)), ((.62, .5), (.8, .38))):
+        for x, y in _seg(at(*a), at(*b)):
+            if sp.img.p[y][x][3]:
+                sp.img.p[y][x] = col(H[6])
+
+
+def _outcrop(core):
+    """The dark rock the crystal grows out of: shoulders either side of a cleft, their tops lit from the upper left,
+    the cleft's sides red with the crystal's light, bits of the crystal in its face."""
+    b = Sprite(48, 36, 0, 0, 1)
+    whole = b.mask(["2.6,35.4 3.2,29 4.2,26.4 6.4,24.6 7.6,22.8 10,22.6 11.8,21.4 13.4,22.6 14.8,23.4 17.2,26.6 20.4,27.8 24.4,28.2 "
+                    "28.6,27.6 31.4,25.6 33,23.6 34.6,22.6 36,21 38.6,21.8 40.2,21.2 42.4,23.2 43.8,25.4 45.2,29.4 45.4,35.4"])
+    for shape, tone in ((None, '#34303c'),                                                                # its face
+                        ("2,30 4.8,25.4 8,22.8 11.8,21.8 14.8,23.4 13,25.8 8.4,26.8 4.4,30", '#575062'),  # the left shoulder's top
+                        ("34,22.4 37.6,21.2 41.2,22.4 43.8,25.4 46,28 41.6,26.6 37,25.8", '#4a4454'),     # the right one's
+                        ("14.8,23.4 17.2,26.6 20.4,27.8 19,30 15.4,28.4 13,25.8", '#7a3444'),            # the cleft's sides, in its light
+                        ("28.6,27.6 31.4,25.6 34,22.4 37,25.8 34.4,28.4 30.4,30", '#5e2c3c'),
+                        ("36,35.4 37.6,30 41.6,26.6 46,28 46,35.4", '#28242e')):                          # the right, away from the lantern
+        b.fill(whole if shape is None else b.mask([shape]) & whole, tone)
+    for x0, y0, x1, y1 in ((9, 27, 7, 31), (7, 31, 8, 34), (22, 29.4, 21, 32), (31, 30, 33, 34), (41, 27, 40, 30)):   # cracks
+        for x, y in _seg((x0, y0), (x1, y1)):
+            if (x, y) in whole:
+                b.img.p[y][x] = col('#1c1920')
+    for x, y in whole:                                                       # its top edge, red nearest the crystal's heart
+        if (x, y - 1) not in whole:
+            d = math.hypot(x + .5 - core[0], y + .5 - core[1])
+            b.img.p[y][x] = col('#d0566a' if d < 9 else '#a8404e' if d < 13 else '#6a6274' if x < 16 else '#5c5666')
+    for cx, cy, r in ((8.6, 29.4, 1.6), (12.6, 33, 1.2), (36.6, 31.4, 1.4)):    # bits of the crystal in it
+        for x, y in b.mask([[(cx - r, cy), (cx, cy - r * 1.3), (cx + r, cy), (cx, cy + r * 1.3)]]):
+            b.img.p[y][x] = col(_HEART[5] if (x + .5) < cx and (y + .5) < cy + .6 else _HEART[3])
+    b.outline(deepmine.LINE)
+    return b
+
+
+def mountain_heart():
+    s = deepmine.deep(1, tint=(25, 15, 25, '#5e1a30'))
+    deepmine._warm(s, 24, 31, 17, '#7a2234', .45)                          # its light on the floor before it
+    core = (24.6, 17.5)
+    small = Sprite(48, 36, 0, 0, 1)                                          # small crystals of it out of the right shoulder
+    for base, tip, half in (((37.6, 24), (41.6, 13.6), 2.5), ((40.8, 24.6), (44.4, 18.8), 1.7)):
+        _crystal_point(small, base, tip, half, .62, _HEART, core=.4, glow=2.6, R=5.5)
+    small.outline(deepmine.LINE)
+    small.onto(s, 0, 0)
+    sp = Sprite(48, 36, 0, 0, 1)
+    _heart_crystal(sp)
+    sp.outline(deepmine.LINE)
+    for y in range(36):                                                      # its light past its outline on the wall behind
+        for x in range(48):
+            if sp.img.p[y][x][3] or small.img.p[y][x][3]:
+                continue
+            if any(0 <= x + dx < 48 and 0 <= y + dy < 36 and sp.img.p[y + dy][x + dx][3] for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2)):
+                d = math.hypot(x + .5 - core[0], (y + .5 - core[1]) * .8)
+                if d < 13 and (x + y) % 2 == 0:
+                    s.put(x, y, '#8a2e40' if d < 10 else '#5e2232')
+    sp.onto(s, 0, 0)
+    s.paste(_outcrop(core).img)                                              # (the rock: backdrop, not its silhouette)
+    for x, y in ((24, 4), (19, 12), (18, 15)):                               # glints on its lit edges
+        s.put(x, y, '#ffffff')
+    sparkle(s, 25, 17, hx('#ffffff'), hx(_HEART[6]))                         # its heart
+    sparkle(s, 41, 7, hx('#ffffff'), hx(_HEART[5]))
+    sparkle(s, 12, 8, hx('#ffe8e0'), hx(_HEART[4]))
+    for x, y in ((15, 3), (35, 3), (45, 13), (3, 18), (31, 1)):             # motes of its light
+        s.put(x, y, _HEART[5] if (x + y) % 2 else _HEART[4])
+    return s
+
+
+_BONE = ('#e4d2ae', '#fff2d4', '#ae9670')                                    # body, lit, shade
+_HOLE = '#2c241c'
+_SLAB = {'face': '#7e7566', 'lit': '#9c927f', 'top': '#aca290', 'side': '#544c42', 'under': '#3e3832', 'dug': '#5a5145', 'dug_deep': '#463f36'}
+
+
+def _dragon_skull(sp):
+    """A dragon's skull in profile, facing left: a long low snout with fangs, the jaw a little open, a great slanted eye
+    socket under a heavy brow, a hole behind it, horns sweeping back and spikes at the back of the jaw."""
+    body, lit, shade = _BONE
+    for pts in ("30.6,11.4 33.8,8.4 37.6,6.6 41.4,5.8 44.2,6.4 41.4,7.4 38.4,9 35.6,11.4 33.4,13.6",     # the great horn
+                "34.4,14.4 37.6,12.8 41,12.2 43.8,12.8 41.2,13.8 38.4,15.4 36,17.4",                     # the lower one
+                "35,20.2 38.4,20.2 41.6,21.4 38.2,22 35.4,22.6",                                         # a spike at the cheek
+                "33.4,24 36.4,24.8 39.2,26.6 35.6,26.4 33,25.8"):                                        # and one at the jaw's end
+        sp.blob([pts], body, lit, shade, hd=1, ld=1)
+    # the skull: a long low snout, a bump over the nostril, the brow rising to the back of the head
+    sp.blob(["7.6,20.4 8.2,18.6 10.4,17.4 12.6,17.2 14.4,16 18.6,15 22.4,13.2 25.4,11.2 29,10 32.4,10.6 35.4,13 36.6,16.4 "
+             "36.4,20 34.4,22.2 29.6,21.6 24.6,21.4 18,21.6 12,21.8 8.6,21.6"], body, lit, shade, hd=1, ld=1)
+    # the lower jaw, a little open, deepest at the back
+    sp.blob(["9.6,23.6 14,23.2 20,23 26,23.2 31,23 34.6,23.4 35,25 32,26.6 26,26.2 19,25.4 13,25 10.4,24.8"], body, lit, shade, hd=1, ld=1)
+
+    def put(pts, c):
+        for x, y in pts:
+            sp.img.put(x, y, col(c))
+    put([(x, 22) for x in range(10, 34)], _HOLE)                                                        # the mouth's gap
+    put([(11, 22), (11, 23), (11, 24), (12, 22), (12, 23), (18, 22), (18, 23), (19, 22)], lit)          # two long fangs
+    put([(x, 22) for x in (14, 22, 25, 28, 31)], body)                                                  # and teeth behind
+    put([(x, 22) for x in (15, 21, 24, 27, 30)], shade)
+    put([(26, 14), (27, 14), (28, 14), (25, 15), (26, 15), (27, 15), (28, 15), (29, 15), (26, 16), (27, 16), (28, 16),
+         (29, 16), (27, 17), (28, 17)], _HOLE)                                                          # the eye socket, slanted
+    put([(27, 15)], '#4a3c2c')
+    put([(24, 13), (25, 13), (26, 12), (27, 12), (28, 12), (29, 12), (30, 13)], lit)                    # the brow's ridge over it
+    put([(25, 14), (29, 14), (30, 14)], shade)
+    put([(32, 16), (33, 16), (32, 17), (33, 17), (34, 17), (32, 18), (33, 18), (33, 19)], _HOLE)        # the hole behind it
+    put([(10, 18), (11, 18), (11, 19)], _HOLE)                                                          # the nostril
+    put([(13, 18), (14, 18), (15, 17), (16, 17), (17, 17), (18, 16), (19, 16)], shade)                  # the snout's ridge
+    put([(24, 19), (25, 19), (26, 19), (27, 19), (28, 20), (29, 20), (30, 20)], shade)                  # the cheek bone
+    put([(23, 18), (24, 18)], lit)
+    put([(20, 19), (21, 20), (16, 24), (17, 24)], shade)                                                # cracks in the old bone
+
+
+def dragon_fossil():
+    s = deepmine.deep(2, lamp=(-9, 3), tint=(24, 18, 24, '#3e3628'))       # (the lantern out of sight, to the left)
+    deepmine.shadow(s, 24, 33, 22, '#121014')
+    slab = Sprite(48, 36, 0, 0, 1)
+    # the slab: its underside under its face, the face lit at its top-left edge, broken edges
+    slab.blob(["3,28.6 6,30.4 18,30.8 30,30.4 43.6,29.8 45.4,27.6 45.2,30.4 42.8,32.6 30,33 18,33.4 6.4,33 3.4,31.2"], _SLAB['under'])
+    face = slab.blob(["2.6,9 5,6.4 9,5.6 14,6.2 19,4.8 26,5.4 31,4.4 37,5 42.6,6.6 45.2,9.6 45.6,16 44.8,22 45.4,27.6 43.6,29.8 "
+                      "30,30.4 18,30.8 6,30.4 3,28.6 2.2,22 3,15"], _SLAB['face'], _SLAB['top'], _SLAB['side'], hd=1, ld=1)
+    for y0, amp, ph, x0, x1 in ((9.6, .5, 0, 4, 30), (14.4, .6, 1.3, 30, 44), (26.6, .6, 2.1, 5, 41)):   # its layers (it was mud once)
+        for x in range(x0, x1):
+            y = int(round(y0 + amp * math.sin(x * .3 + ph)))
+            if (x, y) in face and (x + 1, y) in face and (x - 1, y) in face:
+                slab.img.p[y][x] = col('#71695b')
+    for x, y in ((8, 10), (20, 8), (40, 19), (6, 18), (33, 28), (15, 28), (42, 11)):                    # flecks in it
+        if (x, y) in face:
+            slab.img.p[y][x] = col(_SLAB['lit'])
+    sk = Sprite(48, 36, 0, 0, 1)
+    _dragon_skull(sk)
+    bone = {(x, y) for y in range(36) for x in range(48) if sk.img.p[y][x][3]}
+    # dug out round the bone: the hollow it lies in, deeper at its upper left edge, its lower right rim lit
+    hollow = {(x + dx, y + dy) for x, y in bone for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2) if abs(dx) + abs(dy) <= 3} & face
+    for x, y in hollow:
+        slab.img.p[y][x] = col(_SLAB['dug_deep'] if (x - 1, y - 1) in hollow and (x + 1, y + 1) not in hollow else _SLAB['dug'])
+    for x, y in hollow:
+        if (x + 1, y + 1) not in hollow and (x + 1, y + 1) in face:
+            slab.img.p[y + 1][x + 1] = col(_SLAB['lit'])
+    slab.outline(deepmine.LINE)
+    s.paste(slab.img)                                                        # (the slab: backdrop, not its silhouette)
+    deepmine._warm(s, -6, 6, 40, '#8a6a44', .22)                             # the lantern's warm light from the left
+    sk.outline('#2e261e')
+    sk.onto(s, 0, 0)
+    for x, y in ((24, 12), (31, 10), (37, 7)):                               # glints of the lantern on the bone
+        s.put(x, y, '#fffaf0')
+    sparkle(s, 8, 2, hx('#ffffff'), hx('#ffe8b0'))
+    sparkle(s, 46, 33, hx('#fff6e0'), hx('#c8b080'))
+    for x, y in ((20, 1), (34, 1), (1, 34)):
+        s.put(x, y, '#e8d8b0')
+    return s
+
+
 CARDS = {'golden_reel': golden_reel, 'sunken_crown': sunken_crown, 'tide_pearl': tide_pearl, 'drowned_idol': drowned_idol,
-         'meteorite_fragment': meteorite_fragment, 'ancient_coin': ancient_coin, 'golden_acorn': golden_acorn, 'golden_apple': golden_apple, 'moonbloom': moonbloom, 'sunpetal': sunpetal}
+         'meteorite_fragment': meteorite_fragment, 'ancient_coin': ancient_coin, 'golden_acorn': golden_acorn, 'golden_apple': golden_apple, 'moonbloom': moonbloom, 'sunpetal': sunpetal,
+         'mountain_heart': mountain_heart, 'dragon_fossil': dragon_fossil}

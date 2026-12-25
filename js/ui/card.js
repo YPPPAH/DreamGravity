@@ -6,14 +6,22 @@ import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidO
 import { h, append, pix, icon, num } from './dom.js';
 import { t, tr } from '../lang/index.js';
 import { abilityFace, passiveFace, blessingFace, blessingFaceAt, blessingRangeFace } from '../game/describe.js';
+import { treasureBonuses } from '../game/event.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
-/** What a treasure gives while held, short (T.fishing.treasureBonus): '+10% coins'. */
+/** What a treasure gives while held, short (T.fishing.treasureBonus, the mine's T.mining.treasureBonus): '+10% coins'. */
 export function treasureBonusText(id) {
-    const b = T.fishing.treasureBonus[id] || {};
+    const b = treasureBonuses()[id] || {};
     return b.coinPct ? `+${b.coinPct}% coins` : b.xpPct ? `+${b.xpPct}% XP` : b.rarePct ? `+${b.rarePct}% rare fish`
-        : b.autoPct ? `Auto rod ${b.autoPct}% faster` : b.dmgPct ? `+${b.dmgPct}% damage` : b.sellPct ? `+${b.sellPct}% fish coins` : b.foragePct ? `+${b.foragePct}% rare finds` : b.healPct ? `Heals ${b.healPct}% a turn` : b.hpPct ? `+${b.hpPct}% health` : '';
+        : b.autoPct ? `Auto rod ${b.autoPct}% faster` : b.dmgPct ? `+${b.dmgPct}% damage` : b.sellPct ? `+${b.sellPct}% fish coins` : b.foragePct ? `+${b.foragePct}% rare finds` : b.healPct ? `Heals ${b.healPct}% a turn` : b.hpPct ? `+${b.hpPct}% health`
+            : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : '';
+}
+/** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
+ *  smaller, as a skill's. */
+function bonusLine(id) {
+    const text = treasureBonusText(id);
+    return h('div', { class: `card-line card-line--soft ${text.length > 24 ? 'card-line--skill' : ''}`.trim() }, text);
 }
 
 /** Where a material found in the world comes from (js/game/forage.js), in a word or two; the Geode says what to do with it. */
@@ -134,7 +142,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         );
     } else if (def.kind === 'treasure') {
         // (and who found it, for good: js/game/ops.js keeps their name on the card)
-        append(body, [h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)),
+        append(body, [h('div', { class: 'card-line' }, 'Treasure'), bonusLine(def.id),
             card.by ? h('div', { class: 'card-line card-line--soft card-line--by', title: t('Found by {player}', { player: card.by }) }, t('Found by {player}', { player: card.by })) : null]);
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
@@ -259,7 +267,7 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
     } else if (def.kind === 'material') {
         body.append(h('div', { class: 'card-line' }, def.wild ? T.materialTypes[def.type] : 'Material'), h('div', { class: 'card-line card-line--soft' }, materialText(def)));
     } else if (def.kind === 'treasure') {
-        body.append(h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)));
+        body.append(h('div', { class: 'card-line' }, 'Treasure'), bonusLine(def.id));
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else {

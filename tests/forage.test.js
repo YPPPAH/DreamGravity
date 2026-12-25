@@ -337,5 +337,6 @@ test('every treasure is of a type too (what it is), though its badge is a crown 
     assert.deepEqual(Object.fromEntries(ids.map((id) => [id, CARDS[id].type])), {
         sunken_crown: 'metal', tide_pearl: 'gem', drowned_idol: 'magic', meteorite_fragment: 'stone', ancient_coin: 'metal',
         golden_acorn: 'fruit', golden_apple: 'fruit', moonbloom: 'flower', sunpetal: 'flower', golden_reel: 'metal',
+        mountain_heart: 'gem', dragon_fossil: 'stone',          // (the mine's: js/game/minetreasure.js)
     });
 });

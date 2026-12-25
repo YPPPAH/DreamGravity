@@ -118,14 +118,18 @@ export function boosted(n, id, share = 1, extra = 0) {
 let moveNow = null;
 export const setMoveNow = (t) => { moveNow = Number.isFinite(t) ? t : null; };
 
+/** What each treasure gives while held ({ id: { key: % } }): the Lake's and those shaken out (T.fishing.treasureBonus) and
+ *  the mine's (T.mining.treasureBonus: js/game/minetreasure.js). */
+export const treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...(T.mining?.treasureBonus || {}) });
+
 /**
- * The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (T.fishing.treasureBonus), and the tag
+ * The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (treasureBonuses), and the tag
  * of the pet following the player, while it is fed (js/game/pets.js petPct), and the jewel worn (js/game/profile.js jewelPct): at
  * `now`, the move's time by default.
  */
 export function treasurePct(save, key, now = moveNow ?? Date.now()) {
     const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
-    return Object.entries(T.fishing.treasureBonus).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
+    return Object.entries(treasureBonuses()).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
 }
 
 /**

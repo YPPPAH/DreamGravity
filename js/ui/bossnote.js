@@ -58,7 +58,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         setTimeout(gone, SHOW_MS);
     }
 
-    /** A treasure fished up or shaken out by someone: a gold banner with its picture, who and its number. */
+    /** A treasure fished up, shaken out or dug up by someone: a gold banner with its picture, who and its number. */
     function tellFind(f) {
         const card = CARDS[f.card];
         if (!card) return;
@@ -67,7 +67,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
             h('span', { class: 'notice-pic' }, pix(`assets/art/${f.card}.png`, '')),
             h('span', { class: 'notice-text' },
                 h('b', null, 'Treasure!'),
-                h('span', null, h('b', { translate: 'no' }, f.name), card.source === 'water' ? ' fished up' : ' found'),
+                h('span', null, h('b', { translate: 'no' }, f.name), card.source === 'water' ? ' fished up' : card.source === 'mine' ? [' ', t('dug up', null, 'news')] : ' found'),
                 h('span', { class: 'notice-find' }, `${card.name} #${f.n}`)),
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);
@@ -80,7 +80,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         // every find not yet seen goes with the notices, for a day: also one made while this player was away (no banner then)
         for (const f of (res?.finds || []).slice().reverse()) {
             const card = CARDS[f.card];
-            if (card && !told.has(f.id) && !f.me) onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_KEEP_MS });
+            if (card && !told.has(f.id) && !f.me) onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : card.source === 'mine' ? 'dug up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_KEEP_MS });
         }
         for (const f of res?.finds || []) told.add(f.id);          // (old ones too: never told later)
         keepTold(told);

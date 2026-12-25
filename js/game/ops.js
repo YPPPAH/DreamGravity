@@ -53,6 +53,7 @@ import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf,
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
 import { pickPrice, pickWhy } from './pickaxes.js';
 import { rollRelic } from './boots.js';
+import { claimTreasures, withFortune, rockXp, fossilXp } from './minetreasure.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
@@ -342,6 +343,8 @@ function countsOf(save, op, now) {
         return offer ? Array.from({ length: times }, (_, k) => cardGot(save, offer, k, diceSeed(save, op))).filter(Boolean).map((id) => countOf(id)) : [];
     }
     if (op.type === 'openGeode') return heldOf(save, 'geode') ? [countOf(crackGeode(save.seed, save.counters.geode || 0).id)] : [];
+    // (a treasure in a rock this player broke: js/game/minetreasure.js)
+    if (op.type === 'mineHit') return claimTreasures(save, op).map((t) => countOf(t.id));
     return [];
 }
 
@@ -435,6 +438,16 @@ function mintIds(s, ids, given, key, now) {
     const cards = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
     s.serials = giver.counters;
     return addCards(s, cards, now);
+}
+/** A treasure dug up in the mine (claimTreasures: { id, day, cell, floor }), numbered by `given` and keeping who found it,
+ *  as a shake's, added to the save. */
+function mintTreasure(s, t, given, now) {
+    const rng = makeRng(hashSeed(s.seed, 'mine-treasure', t.day, t.cell, t.floor));
+    const giver = serialGiver(s.serials, given);
+    const card = mint(t.id, rng, giver.next(countOf(t.id)), now);
+    card.by = profileOf(s).name;
+    s.serials = giver.counters;
+    return addCards(s, [card], now);
 }
 /** Fish and materials taken away ({ id: n }: wood on a rack, a dish's ingredients). */
 const takeUse = (s, use) => { for (const [id, n] of Object.entries(use)) takeStack(s, id, n); };
@@ -2299,6 +2312,13 @@ function run(s, op, ctx) {
             let xp = used * T.mining.xpHit;
             const finds = [];
             const veins = Array.isArray(op.veins) ? op.veins.filter((v) => Array.isArray(v) && v.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(v[1])) : [];
+            // the mine's treasures (js/game/minetreasure.js): what the ones held give, as the save was when the rocks broke (the
+            // page told their finds then): the Heart of the Mountain's Fortune (a rock's cards once more, now and then), the
+            // Dragon Fossil's Mining XP; and one in a rock this player broke, besides its finds, numbered as a shake's
+            // (`serials`, the server's), keeping who found it
+            const claimed = Array.isArray(op.claims) && op.claims.length > 0;
+            const fortune = claimed ? treasurePct(s, 'fortunePct', ctx.now) : 0, fossil = claimed ? treasurePct(s, 'mineXpPct', ctx.now) : 0;
+            const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
             for (const c of Array.isArray(op.claims) ? op.claims : []) {
                 const [day, cell, n, broke, at = 1] = Array.isArray(c) ? c : [];
                 if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n) || !isFloor(at)) continue;
@@ -2309,7 +2329,7 @@ function run(s, op, ctx) {
                 if (got.includes(cell)) continue;
                 got.push(cell);
                 if (!broke) continue;                                       // (a hit on it, not the one that broke it: nothing)
-                const r = rollFinds(s.seed, day, cell, kind, at);
+                const r = withFortune(rollFinds(s.seed, day, cell, kind, at), s.seed, day, cell, at, fortune);
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
                 const cards = mintIds(s, r.cards, null, at > 1 ? ['mine', day, cell, at] : ['mine', day, cell], ctx.now);
@@ -2318,7 +2338,7 @@ function run(s, op, ctx) {
                 if (relic) s.items[relic] = T.items[relic].stack ? (s.items[relic] || 0) + 1 : 1;
                 s.mining.cells++;
                 s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
-                xp += xpOf(kind, at);
+                xp += rockXp(xpOf(kind, at), fossil, s.seed, day, cell, at);
                 // (a glowing vein: only the hit that broke it, at night, and only one of that night's veins; the first floor's)
                 const vein = at === 1 ? veins.find(([d, night, i]) => d === day && i === cell && veinsOf(day, night).has(cell)) : null;
                 let glow = [];
@@ -2331,9 +2351,10 @@ function run(s, op, ctx) {
                     coins += v.coins;
                     for (const [pack, k] of Object.entries(v.packs)) { s.packs[pack] = (s.packs[pack] || 0) + k; packs[pack] = (packs[pack] || 0) + k; }
                     s.mining.veins = (s.mining.veins || 0) + 1;
-                    xp += T.mining.veins.xp;
+                    xp += fossilXp(T.mining.veins.xp, fossil, s.seed, 'vein', day, cell);
                 }
-                finds.push({ day, cell, kind, ...(at > 1 ? { floor: at } : {}), cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}), ...(relic ? { item: relic } : {}) });
+                const found = dug.filter((t) => t.day === day && t.cell === cell && t.floor === at).flatMap((t) => t.cards);
+                finds.push({ day, cell, kind, ...(at > 1 ? { floor: at } : {}), cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}), ...(relic ? { item: relic } : {}), ...(found.length ? { treasures: found } : {}) });
             }
             // (only the last mines' cells are kept, every floor of them: an older one's finds can no longer be claimed)
             const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);

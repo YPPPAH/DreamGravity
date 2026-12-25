@@ -9,7 +9,7 @@
 export const FILES = [
     'js/data/mine.js', 'js/data/mine2.js', 'js/data/mountains.js', 'js/data/tuning/boots.js', 'js/data/tuning/mining.js',
     'js/data/tuning/pickaxes.js', 'js/game/boots.js', 'js/game/mine.js', 'js/game/minework.js', 'js/game/pickaxes.js',
-    'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js',
+    'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js', 'js/game/minetreasure.js',
 ];
 export const OPS = ['DOWN_HIDDEN', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'orderFill', 'orderReroll', 'scrapSell'];
 export const STRICT = true;
@@ -83,6 +83,19 @@ export default {
     'Silver Ore': 'Mineral de Plata',
     'Fluorite': 'Fluorita',
     'Mithril Ore': 'Mineral de Mithril',
+    // the mine's treasures (js/game/minetreasure.js): their names, what each gives while held (the card's line, js/ui/card.js;
+    // its page, js/ui/screens/cards.js)
+    'Heart of the Mountain': 'Corazón de la Montaña',
+    'Dragon Fossil': 'Fósil de Dragón',
+    'Fortune: {n}% chance of extra drops': 'Fortuna: {n}% de probabilidad de botín extra',
+    '+{n}% Mining XP': '+{n}% XP de minería',
+    'A treasure dug up in the mine.': 'Un tesoro desenterrado en la mina.',
+    '{n}% chance of extra drops from each rock you break': '{n}% de probabilidad de botín extra en cada roca que rompes',
+    '{n}% more Mining XP': '{n}% más XP de minería',
+    // one dug up by somebody, told to everybody: the chat's news and the treasure's notice (js/ui/chat.js, js/ui/bossnote.js;
+    // 'dug up' alone is the chat's "You dug up", said to the player)
+    'news::dug up': 'desenterró',
+    '{player} dug up {card} #{n}': '{player} desenterró {card} #{n}',
     // the chest's Items: the pickaxe in use, the Swift Boots
     'Tools': 'Herramientas',
     '{name}: in use': '{name}: en uso',
@@ -298,6 +311,7 @@ export default {
     'Hits': 'Golpes',
     'Hardness': 'Dureza',
     'Finds': 'Hallazgos',
+    'In any rock you break, on any floor · besides its finds': 'En cualquier roca que rompas, en cualquier piso · además de sus hallazgos',
     'XP for every rock you break': 'XP por cada roca que rompes',
     'The order board gives Mining XP too': 'Los pedidos también dan XP de minería',
     'Makes': 'Hace',

@@ -12,6 +12,8 @@ import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { heldOf, coinsOf } from './cards.js';
 import { cellXY, isRock, broken, miningInfo, geoOf } from './mine.js';
+import { treasurePct } from './event.js';
+import { fossilXp } from './minetreasure.js';
 
 const M = () => T.mining;
 
@@ -136,10 +138,14 @@ export function boardOf(save, day) {
     for (let k = 0; k < O().count; k++) ids.push(drawOrder(save.seed, day, k, 0, level, ids));
     return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0 };
 }
-/** The day's orders as shown: [{ slot, id, name, needs, coins, xp, pack, done }]. */
+/** The day's orders as shown: [{ slot, id, name, needs, coins, xp, pack, done }] (the XP with the Dragon Fossil's more, when it
+ *  is held: js/game/minetreasure.js). */
 export function boardOrders(save, day) {
-    const b = boardOf(save, day);
-    return b.ids.map((id, slot) => ({ slot, ...orderAt(id, b.level), pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] }));
+    const b = boardOf(save, day), fossil = treasurePct(save, 'mineXpPct');
+    return b.ids.map((id, slot) => {
+        const o = orderAt(id, b.level);
+        return { slot, ...o, ...(o ? { xp: fossilXp(o.xp, fossil, save.seed, 'order', day, slot, b.rolls[slot]) } : {}), pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
+    });
 }
 /** What the next reroll costs (the first of a day is free). */
 export const rerollCost = (save, day) => (boardOf(save, day).rerolls ? O().reroll : 0);

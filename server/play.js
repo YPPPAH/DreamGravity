@@ -542,6 +542,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 // the cells this player hit that have given way (theirs, or anybody's hit): the move takes their finds
                 if ((op.type === 'mineHit' || op.type === 'minePut' || op.type === 'mineDown') && mineTooMany(mail, 'mineMoves')) throw new Error(TOO_MANY);
                 if (op.type === 'mineHit') await mineDig(save, user, op, db, now, ctx);
+                // a treasure in a rock this player broke (js/game/minetreasure.js): numbered for the whole game, as a shake's
+                // (asked for only when there is one: the move is tried first, as MINTS are)
+                if (op.type === 'mineHit') {
+                    const counts = mintPlan(save, op, now);
+                    if (counts.length) {
+                        applyOp(save, { ...op, serials: counts.map((_, i) => Number.MAX_SAFE_INTEGER - i) }, ctx);
+                        op.serials = await mintAll(db, user, counts);
+                    }
+                }
                 // down the shaft to a floor below: if anybody broke its way down today (the move checks the rest)
                 if (op.type === 'mineDown') await mineDownDo(save, op, db, ctx);
                 // supplies put down in the mine are everybody's: on reached floor, one a cell (the first to put one there)
@@ -693,6 +702,13 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 // a treasure fished up or shaken out: told to everybody, with who and its number
                 if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
                     for (const c of out.result?.cards || []) {
+                        const card = save.cards[c.uid];
+                        if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
+                    }
+                }
+                // one dug up in the mine, the same (a find's `treasures`)
+                if (op.type === 'mineHit') {
+                    for (const c of (out.result?.finds || []).flatMap((f) => f.treasures || [])) {
                         const card = save.cards[c.uid];
                         if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
                     }

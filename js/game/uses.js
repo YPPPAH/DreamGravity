@@ -37,6 +37,7 @@ import { townOrder, piecePay, pointsOf, weekKey } from './town.js';
 import { dustOf } from './magic.js';
 import { upgradeMaterial } from './ops.js';
 import { orderAt, scrapPrice } from './minework.js';
+import { MINE_TREASURES } from './minetreasure.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
@@ -265,6 +266,8 @@ function walkDrops() {
         for (const [kind, list] of Object.entries(T.mining.loot)) for (const [id, pct] of Object.entries(lootPcts(list))) rows.push([id, { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind }]);
         for (const [id, row] of rows.sort((a, b) => b[1].pct - a[1].pct)) add(id, row);
         for (const [id, pct] of Object.entries(lootPcts(T.mining.veins?.loot))) add(id, { at: 'vein', place: 'Crystal vein', pct, per: 'vein', note: 'at night' });
+        // a treasure: in any rock broken, on any floor, besides its finds (js/game/minetreasure.js)
+        for (const id of MINE_TREASURES) add(id, { at: 'mine', place: 'Mine', pct: 100 / T.mining.treasureIn / MINE_TREASURES.length, per: 'rock', note: 'Any rock, besides its finds' });
     }
     // the furnace: each material of a smelt by the equipment's rarity (the rarity that gives it most often)
     const best = {};

@@ -85,6 +85,17 @@ export const mining = {
     // for crystals to mine at night, 2026-12-24; the numbers mine.)
     veins: { count: 24, from: 0.1, loot: [['quartz', 100, 1], ['amethyst', 10, 1]], xp: 15 },
     // (veins glow on the first floor only)
+    // The mine's treasures (js/game/minetreasure.js; cards source 'mine', kind 'treasure'): any rock broken, of any
+    // kind, on any floor, holds one in `treasureIn` (as rare as the Lake's and those shaken out), for the player whose hit
+    // breaks it, besides its finds, on dice of their own; each of them as likely. What holding one gives, for good (one
+    // is enough, as T.fishing.treasureBonus): the Heart of the Mountain, Fortune: each rock the holder breaks gives its
+    // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
+    // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
+    treasureIn: 1000000,
+    treasureBonus: {
+        mountain_heart: { fortunePct: 10 },
+        dragon_fossil: { mineXpPct: 10 },
+    },
     // Finds of a cell broken after the day ended are still given for `keepDays` mines.
     keepDays: 2,
     // ---- the floors below (the owner, 2026-12-25: "a second floor entrance hidden in the top part of the floor where you

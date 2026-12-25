@@ -4,6 +4,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
 import { levelInfo, levelOf, statsOf, bonusPct, qualityOf, statKeys, isPerfect, isMaxLevel, maxLevelOf, hasLevels, hasStats, feedXpOf, valueOf, valueNowOf, coinsOf, exactStatsOf, bestExactOf, unitOf, uidOf, mutationOf, upgradeOf, gotCard, isStack, heldOf, knowsCard } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
+import { treasureBonuses } from '../../game/event.js';
 import { creatureText, attachmentText, familyText } from '../../game/describe.js';
 import { feedGain } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
@@ -305,15 +306,18 @@ function rulesOf(def, card) {
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the ${def.water === 'river' ? 'River' : 'Lake'}. It sells for ${def.price} coins.`)];
     if (def.kind === 'treasure') {
-        const b = T.fishing.treasureBonus[def.id] || {};
+        const b = treasureBonuses()[def.id] || {};
         const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm`
             : b.rarePct ? `${b.rarePct}% more chance of rarer fish at the Lake` : b.dmgPct ? `${b.dmgPct}% more damage in every fight`
                 : b.sellPct ? `${b.sellPct}% more coins for fish sold` : b.foragePct ? `${b.foragePct}% more chance of rarer things shaken out`
-                    : b.hpPct ? `${b.hpPct}% more health for your creatures` : b.autoPct ? `the rod fishing by itself catches ${b.autoPct}% faster` : `your creatures heal ${b.healPct}% of their health every turn`;
-        const lake = def.source === 'water';
+                    : b.hpPct ? `${b.hpPct}% more health for your creatures` : b.autoPct ? `the rod fishing by itself catches ${b.autoPct}% faster`
+                        // (the mine's: js/game/minetreasure.js)
+                        : b.fortunePct ? `${b.fortunePct}% chance of extra drops from each rock you break` : b.mineXpPct ? `${b.mineXpPct}% more Mining XP`
+                            : `your creatures heal ${b.healPct}% of their health every turn`;
+        const lake = def.source === 'water', mine = def.source === 'mine';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
-            h('p', { class: 'plain' }, lake ? 'A treasure fished up from the Lake.' : `A treasure shaken out of ${from}.`),
+            h('p', { class: 'plain' }, lake ? 'A treasure fished up from the Lake.' : mine ? 'A treasure dug up in the mine.' : `A treasure shaken out of ${from}.`),
             h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];
     }
     if (def.kind !== 'creature') {

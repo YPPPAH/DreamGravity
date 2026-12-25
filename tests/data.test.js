@@ -46,9 +46,10 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, five equipment and five blessings of each rarity to Rare, one material', () => {
-    assert.equal(CARD_IDS.length, 214 + 108 + 67 + 6 + 30 + 10 + 3 + 1 + 13 + 9 + 4, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, the jeweler\'s 6 polished gems and 7 jewels, the smelter\'s 9, and the 4 of the mine\'s floor below');
+    assert.equal(CARD_IDS.length, 214 + 108 + 67 + 6 + 30 + 10 + 3 + 1 + 13 + 9 + 4 + 2, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, the jeweler\'s 6 polished gems and 7 jewels, the smelter\'s 9, the 4 of the mine\'s floor below, and the mine\'s 2 treasures (js/game/minetreasure.js)');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].made).length, 13 + 9 + 4, 'the jeweler\'s, the smelter\'s and the floor below\'s (given only there)');
-    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine'), ['anthracite', 'silver_ore', 'fluorite', 'mithril_ore'], 'the mine\'s floor below: its own materials');
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine' && CARDS[id].kind !== 'treasure'), ['anthracite', 'silver_ore', 'fluorite', 'mithril_ore'], 'the mine\'s floor below: its own materials');
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine' && CARDS[id].kind === 'treasure'), ['mountain_heart', 'dragon_fossil'], 'and the mine\'s treasures');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');
@@ -196,7 +197,8 @@ test('every card is built only from known blocks', () => {
         }
     };
     for (const c of Object.values(CARDS)) {
-        assert.ok(c.name.length <= 16, `${c.name} is too long for the name bar`);
+        // (a treasure's name has its bar to itself, no numbers in it: the Heart of the Mountain's, the owner's name for it, fits)
+        assert.ok(c.name.length <= (c.kind === 'treasure' ? 21 : 16), `${c.name} is too long for the name bar`);
         if (c.wild) assert.ok(c.type in T.materialTypes && !('element' in c), `${c.id}: a foraged material has a type, not an element`);
         else assert.ok(T.elements.includes(c.element) || (c.element === 'any' && c.kind !== 'creature'), c.id);
         for (const [lo, hi] of Object.values(c.stats)) assert.ok(Number.isInteger(lo) && Number.isInteger(hi) && lo > 0 && hi >= lo, c.id);

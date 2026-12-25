@@ -158,6 +158,8 @@ ORDER = [
     'copper_ingot', 'tin_ingot', 'iron_ingot', 'bronze_ingot', 'gold_ingot', 'glass', 'brick', 'silver_ingot', 'mithril_ingot',
     # dug up on the mine's lower floor only (deepmine.py)
     'anthracite', 'silver_ore', 'fluorite', 'mithril_ore',
+    # the mine's treasures: one rock broken in a million, on any floor (treasures.py)
+    'mountain_heart', 'dragon_fossil',
 ]
 
 
