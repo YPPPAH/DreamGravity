@@ -80,7 +80,7 @@ export function swapScreen(ui) {
         const name = trade.name;
         const tag = (who) => (pressed(s, who) ? h('span', { class: 'tr-tag is-go' }, 'Trade') : isReady(s, who) ? h('span', { class: 'tr-tag' }, 'Ready') : null);
         const side = (who, kids) => h('div', { class: `panel tr-side ${isReady(s, who) ? 'is-ready' : ''}`.trim(), data: { side: who } },
-            h('p', { class: 'tr-who' }, h('b', null, who === 'me' ? 'You' : name), tag(who)), kids);
+            h('p', { class: 'tr-who' }, h('b', who === 'me' ? null : { translate: 'no' }, who === 'me' ? 'You' : name), tag(who)), kids);
         const mine = { cards: s.mine.cards.map((c) => ui.store.save.cards[uidOf(c)] || c), stacks: s.mine.stacks };
         const both = bothReady(s);
         const state = s.phase === 'swap' ? 'Trading...' : pressed(s, 'me') ? `Waiting for ${name}`

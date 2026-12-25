@@ -47,7 +47,6 @@ export default {
     // the Mountains' places, their plates and notes
     'Mine': 'Mina',
     'Mine log': 'Registro de la mina',
-    'Leaderboard': 'Ranking',
     'Opens at Mining level {n}': 'Abre en el nivel {n} de minería',
     'Smelter': 'Fundición',
     'Tool shed': 'Cobertizo',
@@ -322,7 +321,7 @@ export default {
     '{n} Rails': '{n} × Vías',                                   // (the tool shed makes 20 at a time)
     'Everybody has it': 'Todos lo tienen',
     'The order board and the cart': 'Los pedidos y la carreta',
-    '{n} orders': '{n} pedidos',
+    'mine::{n} orders': '{n} pedidos',
     'a day, sized by your Mining level · one free reroll a day, then': 'al día, según tu nivel de minería · un cambio gratis al día, luego',
     'An order pays': 'Un pedido paga el',
     'of what it takes is worth, and Mining XP · from level': 'de lo que vale lo que pide, y XP de minería · desde el nivel',

@@ -18,6 +18,7 @@ import { isOpen } from '../game/player.js';
 import { friendHandle } from '../game/trade.js';
 import { tradeStep, senderOf, offerMove, shelfHas, offerIs, sideEmpty } from '../game/livetrade.js';
 import { h, button } from './dom.js';
+import { t } from '../lang/index.js';
 
 const ROUTE = 'swap';                        // (the window's place in the address: js/ui/places.js)
 
@@ -59,8 +60,8 @@ export function createLiveTrade({ ui, store, lobby, now = Date.now }) {
         const bar = h('i', { class: 'trade-ask-bar' });
         bar.style.animationDuration = `${left}ms`;
         el.replaceChildren(st.phase === 'asked'
-            ? h('p', { class: 'trade-ask-text' }, h('b', null, theirName()), ' wants to trade')
-            : h('p', { class: 'trade-ask-text' }, 'Waiting for ', h('b', null, theirName())),
+            ? h('p', { class: 'trade-ask-text' }, h('b', { translate: 'no' }, theirName()), ' wants to trade')
+            : h('p', { class: 'trade-ask-text' }, 'Waiting for ', h('b', { translate: 'no' }, theirName())),
         h('div', { class: 'trade-ask-acts' }, ...(st.phase === 'asked'
             ? [button('Accept', () => apply({ do: 'answer', yes: true, h: myHandle(), now: now() }), { cls: 'btn--go' }), button('Decline', () => apply({ do: 'answer', yes: false, now: now() }))]
             : [button('Cancel', () => apply({ do: 'leave', now: now() }))])),
@@ -91,9 +92,9 @@ export function createLiveTrade({ ui, store, lobby, now = Date.now }) {
     }
 
     const TOLD = {
-        no: (n) => `${n} declined.`, busy: (n) => `${n} is trading with someone else.`, level: (n) => `${n} cannot trade yet.`,
+        no: (n) => t('{player} declined.', { player: n }, 'trade'), busy: (n) => `${n} is trading with someone else.`, level: (n) => `${n} cannot trade yet.`,
         email: (n) => `${n} cannot trade yet.`, off: () => 'Trading is closed for now.', late: (n) => `${n} did not answer.`,
-        cancelled: (n) => `${n} left the trade.`, gone: (n) => `${n} left.`, done: (n) => `Traded with ${n}.`,
+        cancelled: (n) => `${n} left the trade.`, gone: (n) => t('{player} left.', { player: n }, 'trade'), done: (n) => `Traded with ${n}.`,
         diff: () => 'Trade stopped: the cards were not as shown.', fail: () => 'The trade did not go through.',
         timeout: () => 'The trade took too long.',
     };

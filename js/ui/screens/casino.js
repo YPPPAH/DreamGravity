@@ -10,7 +10,8 @@
 import { T } from '../../data/tuning.js';
 import { canCash, freeSpin } from '../../game/casino.js';
 import { dateKey } from '../platform.js';
-import { h, pix, num, wait, onHold } from '../dom.js';
+import { h, pix, num, wait, onHold, setText } from '../dom.js';
+import { tr, t } from '../../lang/index.js';
 import { packName } from './packs.js';
 
 const C = () => T.casino;
@@ -52,7 +53,7 @@ export function chipOff(game) {
  */
 export function offWithRightClick(section, ring, off) {
     onHold(ring, off);
-    ring.title = 'A click takes the bet back, a right click one chip';
+    ring.title = tr('A click takes the bet back, a right click one chip');
     section.addEventListener('contextmenu', (e) => {
         if (!e.target.closest('.ptable')) return;
         e.preventDefault();                          // (no browser menu over the table)
@@ -315,17 +316,17 @@ export function cashierScreen(ui) {
         chipsN.textContent = num(s.casino.chips);
         coinsN.textContent = num(s.coins);
         fill.style.width = `${((cap - left) / cap) * 100}%`;
-        meterN.textContent = `${num(cap - left)} / ${num(cap)} cashed out today`;
+        setText(meterN, `${num(cap - left)} / ${num(cap)} cashed out today`);
         for (const { n, el } of buys) {
             el.disabled = s.coins < n * price;
             el.replaceChildren(h('b', null, num(n)), h('small', null, `${num(n * price)} coins`));
-            el.setAttribute('aria-label', `Buy ${n} chips for ${n * price} coins`);
+            el.setAttribute('aria-label', tr(`Buy ${n} chips for ${n * price} coins`));
         }
         for (const { n, el } of cashes) {
             const k = n ?? Math.min(s.casino.chips, left);
             el.disabled = !s.casino.chips || s.casino.chips < (n ?? 1) || left < (n ?? 1);
             el.replaceChildren(h('b', null, n ? num(n) : 'ALL'), h('small', null, `= ${num(k * price)} coins`));
-            el.setAttribute('aria-label', `Cash out ${n ? n : 'all'} chips`);
+            el.setAttribute('aria-label', tr(`Cash out ${n ? n : 'all'} chips`));
         }
     }
     draw();
@@ -347,10 +348,10 @@ export function slotsScreen(ui) {
     const S = C().slots;
     const look = MACHINES[ui.route[0]] || 'red';
     const SYMS = Object.keys(S.weight);
-    const reelSym = (sym) => pix(`assets/icon/${SYMBOL_ICON[sym]}.png`, sym, 'preel-sym');
+    const reelSym = (sym) => pix(`assets/icon/${SYMBOL_ICON[sym]}.png`, t(sym, null, 'slot'), 'preel-sym');
     const reels = REELS_X.map((x, i) => at(h('div', { class: 'preel' }, reelSym(SYMS[(i * 3 + 3) % SYMS.length])), x, 62, 30, 36));
     const said = says(80, 95, 'ptext--led', 100);
-    said.textContent = 'PULL';
+    setText(said, 'PULL');
     const lights = at(h('i', { class: 'plights', 'aria-hidden': 'true' }), 80, 18, 160, 36);
     const lever = at(h('button', { type: 'button', class: 'plever', 'aria-label': 'Pull the lever', onClick: () => go() }, pix(`${ART}/slot-lever.png`, '')), 150, 42, 10, 40);
     const spin = at(h('button', { type: 'button', class: 'phit', 'aria-label': 'Spin', onClick: () => go() }), 122, 166.5, 35, 17);
@@ -384,12 +385,12 @@ export function slotsScreen(ui) {
                 r.replaceChildren(reelSym(out.reels[i]));
                 if (!still()) await wait(260);
             }
-            said.textContent = out.win ? `WIN ${num(out.win)}` : 'NO LUCK';
+            setText(said, out.win ? `WIN ${num(out.win)}` : 'NO LUCK');
             said.classList.toggle('is-win', !!out.win);
             if (out.win) await payout.win(out.win);        // (the winnings drop in the tray, and come to the player)
         } else {
             reels.forEach((r) => r.classList.remove('is-spin'));
-            said.textContent = 'PULL';
+            setText(said, 'PULL');
         }
         await stack.set(bets.slots);
         spinning = false;
@@ -528,7 +529,7 @@ export function wheelScreen(ui) {
         if (!spinning) { lit ^= 1; paint(angle, lit, won); }
     }, 450);
     const said = says(80, 192, 'ptext--led', 128);
-    said.textContent = 'SPIN THE WHEEL';
+    setText(said, 'SPIN THE WHEEL');
     const guest = !ui.cloud.user()?.verified;
     if (!W.times.includes(bets.wheel)) bets.wheel = 1;
     // bet once, twice or five times over: the button says what the spin costs
@@ -574,10 +575,10 @@ export function wheelScreen(ui) {
             won = out.slice;
             paint(angle, lit, won);
             const n = out.times || 1;
-            said.textContent = out.prize.chips ? `+${num(out.prize.chips * n)} CHIPS!` : `${n > 1 ? `${n} x ` : ''}${packName(out.prize.pack)}!`;
+            setText(said, out.prize.chips ? `+${num(out.prize.chips * n)} CHIPS!` : `${n > 1 ? `${n} x ` : ''}${packName(out.prize.pack)}!`);
             said.classList.add('is-win');
             if (out.prize.chips) await payout.win(out.prize.chips * n);
-        } else said.textContent = 'SPIN THE WHEEL';
+        } else setText(said, 'SPIN THE WHEEL');
         spinning = false;
         ui.releaseWallet(hold);
         draw();
@@ -589,7 +590,7 @@ export function wheelScreen(ui) {
         const hasFree = !guest && freeSpin(ui.store.save, dateKey());
         freeBtn.classList.toggle('is-off', !hasFree);
         freeBtn.disabled = spinning;
-        freeBtn.title = guest ? 'For players with a confirmed email' : hasFree ? 'One free spin a day' : 'Used today';
+        freeBtn.title = tr(guest ? 'For players with a confirmed email' : hasFree ? 'One free spin a day' : 'Used today');
     }
     draw();
     const wrap = pxPicture(`${ART}/wheel-console.png`, [], payout.el, canvas, said, ...betBtns, spinBtn, freeBtn);
@@ -614,7 +615,7 @@ export function shellScreen(ui) {
     const gem = at(pix(`${ART}/table-gem.png`, '', 'pgem'), CUP_X[1], CUP_Y - 2, 14, 11);
     gem.hidden = true;
     const said = says(80, 126);
-    said.textContent = 'Bet, then shuffle';
+    setText(said, 'Bet, then shuffle');
     const stack = chipStack(50, 163);
     const betBtn = at(h('button', { type: 'button', class: 'phit phit--ring', 'aria-label': 'Change the bet' }), 50, 160, 36, 26);
     const shuffleBtn = at(h('button', { type: 'button', class: 'phit', 'aria-label': 'Shuffle' }), 110, 160, 54, 18);
@@ -642,7 +643,7 @@ export function shellScreen(ui) {
         stage = 'shuffling';
         shuffleBtn.disabled = true;
         rack.enable(false);
-        said.textContent = 'Watch the cups…';
+        setText(said, 'Watch the cups…');
         said.classList.remove('is-win');
         // the dealer swaps two cups at a time, any two, eight times: every cup moves
         const pairs = [[0, 2], [0, 1], [1, 2], [0, 2], [1, 2], [0, 1], [0, 2], [1, 2]];
@@ -666,7 +667,7 @@ export function shellScreen(ui) {
             }
         }
         stage = 'pick';
-        said.textContent = 'Where is the gem?';
+        setText(said, 'Where is the gem?');
         cups.forEach((c) => { c.disabled = false; });
     }
 
@@ -682,12 +683,12 @@ export function shellScreen(ui) {
             gem.hidden = false;
             if (!still()) await wait(450);
             cups[slotOf.indexOf(out.gem)].classList.add('is-up');
-            said.textContent = out.win ? `+${num(out.win)} chips!` : 'Not there.';
+            setText(said, out.win ? `+${num(out.win)} chips!` : 'Not there.');
             said.classList.toggle('is-win', !!out.win);
             await (out.win ? stack.win(out.win) : stack.lose());
             await showBet();                        // (the next bet, ready on the felt)
             rack.refresh();
-        } else said.textContent = 'Bet, then shuffle';
+        } else setText(said, 'Bet, then shuffle');
         stage = 'shown';
         shuffleBtn.disabled = false;
         rack.enable(true);
@@ -752,10 +753,10 @@ export function flipScreen(ui) {
         if (out) {
             await toss(out.side);
             if (!out.won) {
-                said.textContent = `${sideName(out.side)}. Lost ${num(out.lost)}.`;
+                setText(said, `${sideName(out.side)}. Lost ${num(out.lost)}.`);
                 await (again ? potStack.lose() : stack.lose());
             } else {
-                said.textContent = out.took ? `${sideName(out.side)}! +${num(out.took)} chips!` : `${sideName(out.side)}! Pot ${num(out.pot)}`;
+                setText(said, out.took ? `${sideName(out.side)}! +${num(out.took)} chips!` : `${sideName(out.side)}! Pot ${num(out.pot)}`);
                 said.classList.add('is-win');
                 if (!again) await stack.lose();                    // (the bet goes into the pot…)
                 if (out.took) await potStack.win(out.took);        // (…paid, and all of it to the player)
@@ -770,7 +771,7 @@ export function flipScreen(ui) {
         if (flipping || !ui.store.save.casino.flip) return;
         flipping = true;
         const out = await ui.ask({ type: 'casinoFlip', take: true });
-        if (out) { said.textContent = `+${num(out.took)} chips!`; said.classList.add('is-win'); await potStack.win(0); }
+        if (out) { setText(said, `+${num(out.took)} chips!`); said.classList.add('is-win'); await potStack.win(0); }
         flipping = false;
         drawn = '';                                   // (the chips moved away: stacked anew)
         draw();
@@ -781,7 +782,7 @@ export function flipScreen(ui) {
         const p = ui.store.save.casino.flip;
         calls.forEach((b) => { b.disabled = flipping; });
         doubles.forEach((d) => { d.textContent = p ? `x2 · ${num(Math.floor(p.pot * F.pays + 1e-9))}` : ''; });
-        potN.textContent = p ? `TAKE ${num(p.pot)}` : '';
+        setText(potN, p ? `TAKE ${num(p.pot)}` : '');
         steps.replaceChildren(...Array.from({ length: F.most }, (_, i) => h('i', { class: p && i < p.n ? 'is-on' : '' })));
         takeBtn.hidden = !p;
         takeBtn.disabled = flipping;
@@ -795,7 +796,7 @@ export function flipScreen(ui) {
             drawn = want;
             if (p) { stack.clear(); potStack.set(p.pot); } else { potStack.clear(); stack.set(bets.flip); }
         }
-        if (!said.textContent) said.textContent = p ? 'Take the pot, or call again' : 'Bet, then call a side';
+        if (!said.textContent) setText(said, p ? 'Take the pot, or call again' : 'Bet, then call a side');
     }
     // a chip from the rack onto the bet; a press on the bet takes it all back
     const rack = chipRack(ui, (v) => {

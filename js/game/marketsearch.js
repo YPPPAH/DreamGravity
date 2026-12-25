@@ -10,6 +10,14 @@
 // Everything typed must hold; within the panel's chips (js/ui/screens/market.js), any one chip of a row does.
 import { RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
+import { tr, LANG } from '../lang/index.js';
+
+/** Words as the search reads them: lower case, without accents ("dragon" finds "Dragón"). */
+export const plainWords = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** What a card's name is searched in: its English name and, in another language, the name shown too. */
+export const nameWords = (def) => { const shown = tr(def.name); return plainWords(shown === def.name ? def.name : `${def.name} ${shown}`); };
+/** A to Z by the names the player reads. */
+const byName = (a, b) => tr(CARDS[a.card.id].name).localeCompare(tr(CARDS[b.card.id].name), LANG);
 import { isStack } from './cards.js';
 
 /** The kinds the Market sorts cards into (gear: equipment and blessings), in the order shown. */
@@ -104,8 +112,8 @@ export function marketMatch(e, f, panel = {}) {
         const q = qualityOn(e.card, key);
         if (q === null || q < least) return false;
     }
-    const text = def.name.toLowerCase();
-    return f.words.every((w) => text.includes(w));
+    const text = nameWords(def);
+    return f.words.every((w) => text.includes(plainWords(w)));
 }
 
 /** A Bazaar card's book without some orders of it (`orders`: the player's own, each { side, price, left }): what
@@ -136,7 +144,7 @@ export const MARKET_SORTS = {
     quality: { name: 'Best quality', cmp: (a, b) => (qualityOn(b.card, 'avg') ?? -1) - (qualityOn(a.card, 'avg') ?? -1) || a.amount - b.amount },
     damage: { name: 'Best damage', cmp: (a, b) => (qualityOn(b.card, 'damage') ?? -1) - (qualityOn(a.card, 'damage') ?? -1) || a.amount - b.amount },
     health: { name: 'Best health', cmp: (a, b) => (qualityOn(b.card, 'health') ?? -1) - (qualityOn(a.card, 'health') ?? -1) || a.amount - b.amount },
-    name: { name: 'A to Z', cmp: (a, b) => CARDS[a.card.id].name.localeCompare(CARDS[b.card.id].name) || (a.card.n || 0) - (b.card.n || 0) },
+    name: { name: 'A to Z', cmp: (a, b) => byName(a, b) || (a.card.n || 0) - (b.card.n || 0) },
     ending: { name: 'Ending soon', buy: true, cmp: (a, b) => a.ends - b.ends },
     many: { name: 'Most quantity', cmp: (a, b) => (b.count ?? b.all?.length ?? 1) - (a.count ?? a.all?.length ?? 1) || MARKET_SORTS.type.cmp(a, b) },
 };
