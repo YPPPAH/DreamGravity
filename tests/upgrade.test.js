@@ -128,6 +128,28 @@ test('the material: of the item\'s element, the kind held most; an event materia
     assert.equal(upgradeMaterial(s, 'fire').id, charcoal);
 });
 
+test('an event\'s card is upgraded with its event\'s own material, the Candy Cane, and no other (the owner, 2026-12-25)', () => {
+    const s = smith({ mats: 5 });
+    s.player.xp = playerXpFor(Math.max(unlockLevel('forge'), unlockLevel('smithy'), unlockLevel('magic')));
+    const feather = CARD_IDS.find((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && CARDS[id].element === 'air');
+    s.stacks[feather] = 5;
+    s.cards['peppermint_blade#1'] = { id: 'peppermint_blade', n: 1, q: evenQuality('peppermint_blade', 50), xp: 0, at: NOW };
+    s.cards['yule_blessing#1'] = { id: 'yule_blessing', n: 1, q: evenQuality('yule_blessing', 50), xp: 0, at: NOW };
+    assert.equal(upgradeCost(s.cards['peppermint_blade#1']).material, 'candy_cane');
+    assert.equal(upgradeCost(s.cards['yule_blessing#1']).material, 'candy_cane');
+    assert.equal(upgradeCost(s.cards[`${sword}#1`]).material, undefined, 'any other card: a material of its element, as ever');
+    for (const [uid, at] of [['peppermint_blade#1', 'forge'], ['peppermint_blade#1', 'anvil'], ['yule_blessing#1', 'magic']]) {
+        assert.throws(() => op(s, { type: 'upgrade', uid, at }), /Candy Cane/, `${uid} at the ${at}: other materials are not taken`);
+    }
+    s.stacks.candy_cane = 3;
+    let t = op(s, { type: 'upgrade', uid: 'peppermint_blade#1' }).save;
+    t = op(t, { type: 'upgrade', uid: 'yule_blessing#1', at: 'magic' }).save;
+    assert.deepEqual([t.stacks.candy_cane, t.stacks[feather], t.stacks[charcoal]], [1, 5, 5], 'a Candy Cane a try, nothing else');
+    assert.deepEqual([upgradeOf(t.cards['peppermint_blade#1']), upgradeOf(t.cards['yule_blessing#1'])], [1, 1]);
+    assert.deepEqual(upgradeMaterial(t, 'any', 'candy_cane'), { id: 'candy_cane' });
+    assert.equal(upgradeMaterial({ stacks: {} }, 'any', 'candy_cane'), null);
+});
+
 test('feeding: only a creature is fed; an equipment can still be fed to one', () => {
     const s = smith();
     s.cards['ember_fox#1'] = { id: 'ember_fox', n: 1, q: evenQuality('ember_fox', 50), xp: 0, at: NOW };

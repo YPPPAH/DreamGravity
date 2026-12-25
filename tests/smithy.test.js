@@ -109,6 +109,17 @@ test('an event\'s equipment is ground for coins and Candy Canes', () => {
     assert.ok(uid);
 });
 
+test('a perfect card is not ground again: it could only come out worse (the owner, 2026-12-25)', () => {
+    const { s, uid } = withGear();
+    const card = s.cards[uid];
+    const perfect = { ...s, cards: { ...s.cards, [uid]: { ...card, q: Object.fromEntries(Object.keys(card.q).map((k) => [k, 100])) } } };
+    assert.throws(() => op(perfect, { type: 'smithReroll', uid }), /perfect/);
+    assert.throws(() => op(perfect, { type: 'smithReroll', uid, charm: true }), /perfect/, 'with Forge Charms neither');
+    // one stat short of it: ground as ever
+    const almost = { ...s, cards: { ...s.cards, [uid]: { ...card, q: Object.fromEntries(Object.keys(card.q).map((k, i) => [k, i ? 100 : 99])) } } };
+    assert.equal(op(almost, { type: 'smithReroll', uid }).save.coins, s.coins - rerollPrice(card).coins);
+});
+
 test('smelting: an equipment not in use is gone, materials from the pool come out, one more a hit', () => {
     const { s, uid, id } = withGear();
     const before = { ...s.stacks };

@@ -26,8 +26,10 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
     assert.deepEqual(totem.with.map((x) => x.card || 'coins').sort(), ['coins', 'driftwood', 'feather', 'pebble']);
     for (const at of ['forge', 'anvil', 'magic']) assert.ok(usesOf('charcoal').some((r) => r.at === at && r.gives[0].elements?.includes('fire')), at);
     // candy canes: the six winter recipes, and two at the grindstone for an event piece
-    assert.deepEqual(use('candy_cane', 'forge').map((r) => [gives(r)[0], r.n]).sort(), [['frost_stag', 16], ['ginger_golem', 8], ['holly_robin', 10], ['peppermint_blade', 6], ['yule_blessing', 6], ['yule_boar', 12]]);
+    assert.deepEqual(use('candy_cane', 'forge').filter((r) => !r.gives[0].gear).map((r) => [gives(r)[0], r.n]).sort(), [['frost_stag', 16], ['ginger_golem', 8], ['holly_robin', 10], ['peppermint_blade', 6], ['yule_blessing', 6], ['yule_boar', 12]]);
     assert.deepEqual(use('candy_cane', 'grind').map((r) => [r.n, r.gives[0].reroll]), [[2, 'event']]);
+    // and a try at upgrading its event's cards, which take no other material
+    assert.deepEqual(['forge', 'anvil', 'magic'].map((at) => use('candy_cane', at).filter((r) => r.gives[0].gear).map((r) => r.gives[0].gear)), [['equipment'], ['equipment'], ['blessing']]);
     // bark: dried into a log (three of it), the shed's first upgrade (ten), the town hall's order
     assert.deepEqual(use('bark', 'shed').map((r) => [r.n, gives(r)[0] || `up ${r.gives[0].up}`]), [[3, 'wood_log'], [10, 'up 1']]);
     assert.ok(use('bark', 'town.townhall').length === 1 && use('bark', 'town.townhall')[0].n > 0);

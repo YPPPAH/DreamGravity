@@ -194,8 +194,13 @@ export function upgradeCost(card) {
     if (!isUpgradable(card) || to > T.upgrade.max) return null;
     const def = CARDS[card.id];
     const coins = Math.round(T.upgrade.coins * to * (T.upgrade.rarityTimes[def.rarity] ?? 1) / 5) * 5;
-    return { to, coins, element: def.element };
+    // (an event's card takes its event's own material, the one of its edition (First Winter's: the Candy Cane), not any
+    // material: the owner, 2026-12-25; js/game/ops.js upgradeMaterial)
+    const material = def.rarity === 'event' ? eventMaterialOf(def) : null;
+    return { to, coins, element: def.element, ...(material ? { material } : {}) };
 }
+/** The material of an event card's event (of its edition), or null. */
+const eventMaterialOf = (def) => Object.values(CARDS).find((c) => c.kind === 'material' && c.rarity === 'event' && c.edition === def.edition)?.id || null;
 
 /** The card's stats at its current level, whole: what it fights with. Creatures and equipment grow 8% a level, blessings 2%. */
 export function statsOf(card) {

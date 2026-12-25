@@ -68,11 +68,12 @@ export function openUpgrade(ui, uid, { at = 'forge' } = {}) {
         const cost = upgradeCost(card);
         const charms = heldOf(s, T.upgrade.charm);                  // (Forge Charms: a count)
         if (!charms) charm = false;
-        const mat = cost ? upgradeMaterial(s, cost.element) : null;
+        const mat = cost ? upgradeMaterial(s, cost.element, cost.material) : null;
         const mats = cost && mat ? heldOf(s, mat.id) : 0;
+        const matId = mat?.id || cost?.material;                    // (an event's card: its event's own material, held or not)
         const pic = cardEl(card, { size: 'full', cls: fx ? `up-card up-card--${fx.ok ? 'win' : 'fail'}` : 'up-card' });
         const can = cost && s.coins >= cost.coins && mat && !busy;
-        const why = !cost ? null : s.coins < cost.coins ? 'Not enough coins' : !mat ? 'No material of its element' : null;
+        const why = !cost ? null : s.coins < cost.coins ? 'Not enough coins' : !mat ? (cost.material ? `Not enough ${CARDS[cost.material].name}.` : 'No material of its element') : null;
         fill(body,
             h('div', { class: 'up-stage' }, pic,
                 fx ? h('div', { class: `up-burst up-burst--${fx.ok ? 'win' : 'fail'}`, 'aria-live': 'polite' },
@@ -89,8 +90,8 @@ export function openUpgrade(ui, uid, { at = 'forge' } = {}) {
                         h('span', { class: 'up-chance-bar' }, h('i', { style: { width: pct(luckyChance(s, upgradeChance(cost.to, charm, at, CARDS[card.id].rarity))) } }))),
                     h('div', { class: 'up-cost' },
                         h('span', { class: `up-pay ${s.coins >= cost.coins ? '' : 'is-short'}`.trim() }, icon('coin', 'Coins'), ` ${num(cost.coins)}`),
-                        h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: mat ? CARDS[mat.id].name : 'A material of its element' },
-                            mat ? pix(`assets/art/${mat.id}.png`, CARDS[mat.id].name, 'up-mat')
+                        h('span', { class: `up-pay ${mat ? '' : 'is-short'}`.trim(), title: matId ? CARDS[matId].name : 'A material of its element' },
+                            matId ? pix(`assets/art/${matId}.png`, CARDS[matId].name, 'up-mat')
                                 : cost.element === 'any' ? 'any material' : icon(`el-${cost.element}-lg`, T.elementNames[cost.element]),
                             ` ${num(mats)}/1`),                   // (owned/needed, as everywhere)
                         // the Forge Charm, one more chip of the same kind: its picture and how many, tapped to use one
@@ -185,10 +186,11 @@ function upgradeWork(ui) {
                     fx.ok ? [h('b', null, `+${fx.to}`), h('span', { class: 'up-rays', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => h('i')))]
                         : [h('b', null, 'Failed')]) : null);
             if (!cost) return [it];
-            const mat = upgradeMaterial(s, cost.element);
+            const mat = upgradeMaterial(s, cost.element, cost.material);
             const charms = heldOf(s, T.upgrade.charm);              // (Forge Charms: a count)
             if (!charms) upSt.charm = false;
             const matSlot = mat ? workSlot(true, workThing(s, mat.id, `${num(heldOf(s, mat.id))}/1`))
+                : cost.material ? workSlot(false, workThing(s, cost.material, '0/1'))          // (an event's card: its event's own material)
                 : workSlot(false, h('div', { class: 'forge-nomat', title: cost.element === 'any' ? 'any material' : T.elementNames[cost.element] },
                     cost.element === 'any' ? '?' : icon(`el-${cost.element}-lg`, T.elementNames[cost.element]), h('span', null, '0/1')));
             matSlot.classList.add('forge-up-mat');
@@ -201,7 +203,7 @@ function upgradeWork(ui) {
         can: (s) => {
             const card = left(s);
             const cost = card && upgradeCost(card);
-            return cost && s.coins >= cost.coins && upgradeMaterial(s, cost.element) ? 1 : 0;
+            return cost && s.coins >= cost.coins && upgradeMaterial(s, cost.element, cost.material) ? 1 : 0;
         },
         card: (s) => {
             const card = left(s);
@@ -240,7 +242,7 @@ const craftLook = (s) => listed(s).map((id) => `${id}:${recipeState(s, id).needs
 function upLook(s) {
     const card = s.cards[upSt.uid];
     const cost = card && upgradeCost(card);
-    const mat = cost && upgradeMaterial(s, cost.element);
+    const mat = cost && upgradeMaterial(s, cost.element, cost.material);
     return JSON.stringify([card, s.coins, mat?.id, mat && heldOf(s, mat.id), heldOf(s, T.upgrade.charm)]);
 }
 const shape = (el) => el.outerHTML.replace(/--fit: [\d.]+;\s?/g, '').replace(/ style=""/g, '');

@@ -81,15 +81,16 @@ const value = (n) => h('span', { class: 'mk-value' }, h('span', { class: 'mk-val
 const left = (ends, t = now()) => (endless(ends, t) ? '' : ends > t ? duration(ends - t) : 'its time is up');      // (a price to buy it now: up for good, no time shown)
 /** A paper price tag under a card. */
 const tag = (mine, ...kids) => h('div', { class: `mk-tag ${mine ? 'mk-tag--mine' : ''}`.trim() }, ...kids);
-/** What the Market keeps of a sale, on a small tag by its "You get": its share (-1%: T.trade.fee); or, where its least fee
- *  (1 coin) is more than that share (a piece under 100 coins at 1%), the coins it keeps in all. `sold`: [[price, how many]].
- *  Null when it keeps nothing (the owner, 2026-12-25: "on the you get on the market draw the % the market takes"). */
+/** What the Market keeps of a sale, on a small tag by its "You get": "Market fee 1%" (T.trade.fee); or, where its least
+ *  fee (1 coin) is more than that share (a piece under 100 coins at 1%), the coins it keeps in all. `sold`: [[price, how many]].
+ *  Null when it keeps nothing (the owner, 2026-12-25: "on the you get on the market draw the % the market takes", then
+ *  "instead of -1% in red draw 'market fee 1%'"). */
 function feeTag(sold) {
     const taken = sold.reduce((a, [p, n]) => a + feeOf(p) * n, 0);
     if (!taken) return null;
     const least = sold.some(([p, n]) => n > 0 && feeIsLeast(p));
     return h('span', { class: 'odds-tag mk-fee', title: `The Market keeps ${num(taken)} coin${taken === 1 ? '' : 's'}${least ? ' (1 a piece at least)' : ''}` },
-        least ? [icon('coin', 'Coins'), `-${num(taken)}`] : `-${+(T.trade.fee * 100).toFixed(2)}%`);
+        least ? ['Market fee', icon('coin', 'Coins'), num(taken)] : `Market fee ${+(T.trade.fee * 100).toFixed(2)}%`);
 }
 /** A part of a card's sheet, marked: 'card' (what the card is) or 'market' (its prices and trading). */
 const part = (kind, ...kids) => h('div', { class: `mk-part mk-part--${kind}` },
