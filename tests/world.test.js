@@ -10,6 +10,7 @@ import { CASINOUP } from '../js/data/casinoup.js';
 import { CLOTHES } from '../js/data/clothes.js';
 import { LAKE } from '../js/data/lake.js';
 import { RIVER } from '../js/data/river.js';
+import { HOLLOW } from '../js/data/hollow.js';
 import { PLACES } from '../js/ui/places.js';
 import { PLAZA } from '../js/data/plaza.js';
 import { CAVE as C } from '../js/data/cave.js';
@@ -153,14 +154,16 @@ test('the outpost: every picture the data names is there', { skip: !existsSync(a
     }
 });
 
-test('the world map: nine places on the land, the Forest to the west with the lumberyard above it, the beach beyond them, the new places to the east, each with room for its name plate', () => {
+test('the world map: ten places on the land, the Forest to the west with the lumberyard above it, the beach beyond them, the new places to the east (Giant\'s Hollow below the River), each with room for its name plate', () => {
     const [W, H] = M.size;
-    assert.deepEqual(Object.keys(M.places), ['outpost', 'lake', 'plaza', 'neighborhood', 'forest', 'lumberyard', 'beach', 'mountains', 'river']);
-    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest', 'Lumberyard', 'Beach', 'Mountains', 'River']);
+    assert.deepEqual(Object.keys(M.places), ['outpost', 'lake', 'plaza', 'neighborhood', 'forest', 'lumberyard', 'beach', 'mountains', 'river', 'hollow']);
+    assert.deepEqual(Object.values(M.places).map((p) => p.name), ['Outpost', 'Lake', 'Plaza', 'Neighborhood', 'Forest', 'Lumberyard', 'Beach', 'Mountains', 'River', 'Giant\'s Hollow']);
     // the first five where they always were
     // (all 64 to the right of where they were before the shore was added at the left, for the beach)
     assert.deepEqual(['outpost', 'lake', 'plaza', 'neighborhood', 'forest'].map((id) => M.places[id].at), [[153, 19], [235, 17], [179, 78], [251, 71], [74, 57]]);
-    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest', 'mountains', 'river'], 'the places that can be gone to');
+    assert.deepEqual(Object.keys(M.places).filter((id) => M.places[id].open), ['outpost', 'lake', 'plaza', 'forest', 'mountains', 'river', 'hollow'], 'the places that can be gone to');
+    const below = (a, b) => M.places[a].at[1] >= M.places[b].at[1] + M.places[b].size[1];
+    assert.ok(below('hollow', 'river') && M.places.hollow.at[0] + M.places.hollow.size[0] > M.places.river.at[0], 'Giant\'s Hollow lies below the River');
     const list = Object.entries(M.places);
     // the Forest is in the woods west of the rest, and the beach on the shore beyond it, well apart from it
     const westOf = (a, b, gap = 0) => M.places[a].at[0] + M.places[a].size[0] + gap <= M.places[b].at[0];
@@ -268,6 +271,51 @@ test('the River: its own place on the world map, opened by fishing level, fished
     for (const [x, y] of RIVER.bank) assert.equal(RIVER.walk[Math.floor(y / c)][Math.floor(x / c)], '1', `bank square ${x},${y} is walkable`);
     assert.ok(RIVER.bank.length > 60, 'a long bank to fish from');
     for (const s of Object.values(RIVER.seasons)) for (const id of ['mill', 'chest', 'map']) assert.ok(s.places[id], `${id} in every season`);
+});
+
+test('Giant\'s Hollow: the Giant\'s valley under the River, its catapult, every place and every spot the Giant is fought from can be walked to', () => {
+    const grid = makeGrid(HOLLOW);
+    assert.deepEqual([grid.cols * HOLLOW.cell, grid.rows * HOLLOW.cell], HOLLOW.size);
+    assert.deepEqual(HOLLOW.view, PLAZA.view, 'seen at the scale of the Plaza, the view following the character');
+    assert.ok(grid.openAt(...HOLLOW.spawn), 'the character starts on open ground');
+    for (const [sid, s] of Object.entries(HOLLOW.seasons)) {
+        assert.deepEqual(Object.keys(s.places).sort(), ['catapult', 'map', 'river'], `${sid}: its places`);
+        const cat = s.places.catapult;
+        assert.equal(cat.stages.length, 4, `${sid}: the catapult is built in four stages`);
+        assert.equal(cat.sprite, cat.stages[0], `${sid}: a build site to start with`);
+        const pics = [s.ground, s.front, s.tile, ...s.props.map((p) => p.sprite), ...Object.values(s.places).map((p) => p.sprite), ...cat.stages, cat.fire];
+        for (const name of new Set(pics)) assert.ok(existsSync(asset(`hollow/${name}.png`)), `assets/hollow/${name}.png`);
+        assert.equal(s.places.river.to, 'river', `${sid}: the stairs lead up to the River`);
+        // nothing stands where the Giant is drawn (84 x 96, centred on its feet)
+        const [gx, gy] = HOLLOW.giant;
+        for (const t of [...s.props, ...Object.values(s.places)]) {
+            const apart = t.at[0] + t.size[0] <= gx - 42 || t.at[0] >= gx + 42 || t.at[1] + t.size[1] <= gy - 96 || t.at[1] > gy;
+            assert.ok(apart, `${sid}: ${t.sprite} stands clear of the Giant`);
+        }
+    }
+    for (const b of ['boulder', 'boulder-2']) assert.ok(existsSync(asset(`hollow/${b}.png`)), `assets/hollow/${b}.png`);
+    for (const [id, p] of Object.entries(HOLLOW.seasons.normal.places)) {
+        assert.ok(grid.openAt(...p.spot), `${id}: its spot is open`);
+        assert.ok(findPath(grid, HOLLOW.spawn, p.spot), `${id}: it can be walked to`);
+    }
+    // the squad's places beside the Giant, and where the hero walks up to it, either side
+    const [gx, gy] = HOLLOW.giant;
+    for (const [dx, dy] of [[-62, -14], [-72, 2], [-60, 18], [-58, 1], [58, 1]]) {
+        const at = [gx + dx, gy + dy];
+        assert.ok(grid.openAt(...at), `the Giant is fought from ${at}: open`);
+        assert.ok(findPath(grid, HOLLOW.spawn, at), `the Giant is fought from ${at}: it can be walked to`);
+    }
+    const [sx, sy] = HOLLOW.sling;
+    assert.ok(Math.hypot(sx - gx, sy - gy) <= 150, 'the catapult throws from near enough');
+    // the way down, at the River: in every season, open to walk to, leading here
+    const river = makeGrid(RIVER);
+    for (const [sid, s] of Object.entries(RIVER.seasons)) {
+        const way = s.places.hollow;
+        assert.ok(way, `${sid}: the River has its way down to the Hollow`);
+        assert.equal(way.to, 'hollow');
+        assert.ok(existsSync(asset(`river/${way.sprite}.png`)), `assets/river/${way.sprite}.png`);
+    }
+    assert.ok(findPath(river, RIVER.spawn, RIVER.seasons.normal.places.hollow.spot), 'the way down can be walked to from where the River starts');
 });
 
 test('a save can keep every place there is as opened (save.seen): with a list full, a place would sparkle for good', async () => {

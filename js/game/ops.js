@@ -55,6 +55,7 @@ import { pickPrice, pickWhy } from './pickaxes.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
+import { catapultGives, withTogether } from './giant.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -171,12 +172,16 @@ export const farmSidesAt = (save, now = null) => farmSides(save, now != null && 
 export const farmBoostsAt = (save, now) => ['fury', ...FIGHT_DISHES].filter((id) => boostOn(save, id, now)).join(',');
 
 // ---- the Giant (js/game/giant.js): the squad that swings at it, with Fury and the fight dishes running at `now`
-export const giantSquad = (save, now) => squadUnits(save).map((unit) => withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now))));
+// (`together`: a swing close after another player's, in Giant's Hollow: each creature's damage higher, js/game/giant.js withTogether)
+export const giantSquad = (save, now, together = false) => squadUnits(save).map((unit) => {
+    const u = withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now)));
+    return together ? withTogether(u) : u;
+});
 /** Throws when a save may not swing at the Giant at `ctx.now` (the server asks before it plays the swing). */
 export function giantCan(s, ctx) {
     noBattle(s);
     if (!featureOn('giant')) throw new Error('That is not open yet.');
-    if (!isOpen(s, 'forest')) throw new Error(`The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
+    if (!isOpen(s, 'forest')) throw new Error(featureOn('hollow') ? `Giant's Hollow opens at level ${unlockLevel('forest')}.` : `The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
     if (swingsLeft(s, ctx.dateKey) < 1) throw new Error('No swings left today. Come back tomorrow.');
     const g = giantOf(s);
     if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error('Last week\'s Giant is still being counted. Try again in a moment.');
@@ -355,7 +360,7 @@ function shakeRoll(save, op) {
 const starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), 'star', op.star)));
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
-const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains' };
+const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hollow: 'forest' };       // (Giant's Hollow: the Giant's map, open with the Forest)
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 function sceneCheck(s, scene) {
     if (typeof scene !== 'string') throw new Error('That is not open yet.');
@@ -1607,12 +1612,41 @@ function run(s, op, ctx) {
             const h = op.hit;
             const whole = (x) => Number.isSafeInteger(x) && x >= 0;
             if (!h || typeof h !== 'object' || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole) || h.left < 1) throw new Error('Only the server can swing at the Giant.');
+            // (in Giant's Hollow the server may add: `together`, the swing came close after another player's (`friend`: their
+            // name), its squad hitting harder; `boulder`, the built catapult's boulder after the fight, counted in `used`)
+            const together = h.together === true;
+            const boulder = Number.isSafeInteger(h.boulder) && h.boulder > 0 ? Math.min(h.boulder, T.giant.catapult.boulder) : 0;
             const g = giantOf(s);
             const day = ctx.dateKey;
-            const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now), left: h.left });
+            const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now, together), left: h.left });
             const used = Math.min(h.used, h.left);
             s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
-            return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt };
+            return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt,
+                together, friend: together && typeof h.friend === 'string' ? h.friend.slice(0, 40) : null, boulder };
+        }
+        // ---- the catapult in Giant's Hollow (js/game/giant.js): materials given into everybody's counts. Checked here first
+        // (what is asked, held), then the server gives them to the week's catapult, each row up to what it still asks, and
+        // makes the move again with what it took (`used`): only that leaves the save. Nothing is paid for it: built, it
+        // throws a boulder with every swing at that week's Giant.
+        case 'giantBuild': {
+            noBattle(s);
+            sceneCheck(s, 'hollow');
+            if (!featureOn('giant')) throw new Error('That is not open yet.');
+            const week = weekKey(ctx.now);
+            const asked = catapultGives(op.items);
+            for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+            if (op.used === undefined) return { week, asked };
+            const used = {};
+            let pieces = 0;
+            for (const [id, n] of Object.entries(op.used && typeof op.used === 'object' ? op.used : {})) {
+                if (!Object.hasOwn(asked, id) || !Number.isInteger(n) || n <= 0) continue;
+                const k = Math.min(n, asked[id]);
+                takeStack(s, id, k);
+                used[id] = k;
+                pieces += k;
+            }
+            if (!pieces) throw new Error('The catapult has all it needs of that.');
+            return { week, used, pieces };
         }
         // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
         // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)

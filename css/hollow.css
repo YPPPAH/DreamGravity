@@ -1,0 +1,108 @@
+/* Giant's Hollow (js/ui/hollow.js, js/ui/giant.js; the map: tools/art/hollow.py): the catapult's give window, the
+   "+25%" of a swing together under the Giant's bar, the boulder in the air and its thud.
+   The window reads as the town's board (css/town.css): the rows a card each with everybody's count, x n and Give.
+   It is dressed as the catapult's own yard: a head of lashed logs, a body of mossy flagstones (the Hollow's floor),
+   the builders' names carved into a slab of old stone. */
+.catapult { --cat-ink: #2a2418; --cat-wood: #8a5a32; --cat-wood-d: #5a3a1e; --cat-moss: #5f8a3a; --cat-moss-d: #3c5f28; --cat-stone: #6e7468; --cat-stone-d: #4a5048;
+    display: grid; gap: 14px; }
+
+/* ---- the window: its head lashed logs, its body flagstones with moss in the joints */
+.placepanel[data-place="catapult"] {
+    border-color: #2a1a10;
+    box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px #c8d2a8, inset 0 0 0 4px var(--line), 0 10px 0 rgba(0, 0, 0, .45);
+    background: repeating-linear-gradient(0deg, transparent 0 38px, #3c5f28 38px 40px),
+        repeating-linear-gradient(90deg, transparent 0 54px, #3c5f28 54px 56px), #5a6258;
+}
+.placepanel[data-place="catapult"] .placehead {
+    background: #8a5a32 repeating-linear-gradient(0deg, transparent 0 8px, #5a3a1e 8px 10px);
+    box-shadow: inset 0 2px 0 #b07a48, inset 0 -4px 0 #5a3a1e, inset 0 -6px 0 var(--line);
+    padding-bottom: 6px;
+}
+.placepanel[data-place="catapult"] .placehead-title { color: #fff6e0; text-shadow: 2px 2px 0 #2a1a10; }
+.placepanel[data-place="catapult"] .place-close { background: #2a1a10; }
+.placepanel[data-place="catapult"] .placebody { background: transparent; }
+.placepanel[data-place="catapult"] .placehead-icon { display: none; }
+
+/* ---- the head: the catapult as built so far, its bar, the boulder it throws */
+.cat-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 12px;
+    background: rgba(28, 34, 24, .82); box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px rgba(156, 206, 82, .35), 3px 3px 0 rgba(0, 0, 0, .3); }
+.cat-pic { display: grid; place-items: end center; width: 132px; height: 112px; }
+.cat-stage { width: auto; height: 100%; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
+.cat-side { display: grid; gap: 10px; }
+/* the bar: rope wound round, filling with gold */
+.cat-meter { position: relative; height: 24px; background: #2a2418 repeating-linear-gradient(90deg, transparent 0 10px, rgba(200, 170, 110, .18) 10px 12px);
+    box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #14120c; }
+.cat-meter-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%);
+    background: linear-gradient(#ffd76b, #d9a52c 60%, #8a5f12); box-shadow: inset 0 2px 0 #fff1b8, inset -2px 0 0 #6a4510; }
+.cat-meter-pct { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--pixel); font-size: 14px; font-weight: 400; color: #fff;
+    text-shadow: 1px 1px 0 var(--line), -1px -1px 0 var(--line), 1px -1px 0 var(--line), -1px 1px 0 var(--line); }
+.cat-head.is-built .cat-meter-fill { background: linear-gradient(#bfe87a, #7fb848 60%, #3c6a1e); box-shadow: inset 0 2px 0 #e4f8b8, inset -2px 0 0 #2a4a14; }
+/* what it throws: the boulder and its number, dim till it is built */
+.cat-boulder { display: flex; align-items: center; gap: 6px; justify-self: start; padding: 4px 10px 4px 6px; color: #e8dcc0;
+    background: rgba(13, 15, 31, .55); box-shadow: 0 0 0 2px var(--line); filter: saturate(.4) brightness(.8); }
+.cat-boulder.is-on { filter: none; box-shadow: 0 0 0 2px var(--line), 0 0 0 4px var(--gold); }
+.cat-rock { width: 24px; height: 24px; image-rendering: pixelated; }
+.cat-boulder b { font-family: var(--pixel); font-size: 16px; font-weight: 400; color: #ffd66b; text-shadow: 2px 2px 0 var(--line); }
+.cat-boulder i { font-style: normal; font-size: 13px; }
+
+/* ---- the rows: a card each on a flagstone, how many and Give beside it (as the town's) */
+.cat-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }          /* (its four rows two by two) */
+.cat-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px;
+    background: rgba(28, 34, 24, .88); box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px rgba(156, 206, 82, .3), 3px 3px 0 rgba(0, 0, 0, .3); }
+.cat-row.is-ok { box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px var(--gold), 3px 3px 0 rgba(0, 0, 0, .3); }
+.cat-row.is-full .cat-card { opacity: .7; }
+.cat-card { display: grid; gap: 4px; justify-items: stretch; }
+.cat-card .card.card--tile { --u: 1.75px; --uu: var(--u); --f-big: 12px; --f-name: 10px; --f-bar: 9px; --f-small: 10px; --f-meta: 9px; --f-tag: 8px; }
+.cat-bar { display: block; height: 8px; background: linear-gradient(90deg, #9cce52 calc(var(--p) * 100%), #14120c 0); box-shadow: 0 0 0 2px var(--line); }
+.cat-go { display: grid; gap: 8px; justify-items: center; }
+.cat-held { font-family: var(--pixel); font-size: 14px; color: #c8d2a8; }
+.cat-buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.catapult .work-count { font-size: 18px; min-width: 44px; }
+.cat-done { justify-self: center; padding: 4px 10px 3px; font-family: var(--pixel); font-size: 18px; font-weight: 400; color: #9fe07a; text-transform: uppercase; letter-spacing: 2px;
+    border: 3px solid #9fe07a; box-shadow: 0 0 0 2px var(--line), inset 0 0 0 2px var(--line); transform: rotate(-8deg); text-shadow: 2px 2px 0 var(--line); }
+
+/* ---- who built it: their names carved in a slab of the Hollow's old stone */
+.cat-builders { position: relative; padding: 8px 14px 10px;
+    background: linear-gradient(#8a9084, #6e7468 55%, #5a6056);
+    box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 #a8ae9e, inset 0 -3px 0 #3c4238, 4px 4px 0 rgba(0, 0, 0, .35); }
+.cat-builders::before { content: ''; position: absolute; left: 10px; top: -3px; width: 38px; height: 7px; background: #5f8a3a; box-shadow: 0 0 0 2px var(--line), 50px 4px 0 -1px #3c5f28; }
+.cat-builders-head { display: block; margin: 2px 0 6px; font-family: var(--pixel); font-size: 14px; font-weight: 400; text-transform: uppercase; letter-spacing: 2px;
+    text-align: center; color: #23281f; text-shadow: 0 1px 0 #b8beae; }
+.cat-names { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; counter-reset: cat; }
+.cat-names li { counter-increment: cat; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 24px; padding: 2px 6px;
+    color: #1c2018; font: 600 14px/1.2 var(--read); border-top: 1px solid rgba(28, 32, 24, .25); }
+.cat-names li:first-child { border-top: 0; }
+.cat-names li::before { content: counter(cat); justify-self: center; font-family: var(--pixel); font-size: 12px; font-weight: 400; color: #3a4034; }
+.cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-names i { font-style: normal; font-family: var(--pixel); font-size: 13px; color: #23281f; text-shadow: 0 1px 0 #b8beae; }
+.cat-names li.is-me { background: rgba(156, 206, 82, .3); box-shadow: inset 3px 0 0 #3c6a1e; }
+.cat-none { margin: 2px 0 4px; text-align: center; font: 600 13px var(--read); color: #23281f; }
+
+@media (max-width: 560px) {
+    .cat-head { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 8px; }
+    .cat-pic { width: 96px; height: 84px; }
+    .cat-rows { grid-template-columns: 1fr; }
+}
+
+/* ---- in the Hollow: the "+25%" of a swing together, under the Giant's bar (world.js setWords, `pct` the time left) */
+.world-words--together { display: grid; grid-template-columns: auto auto; align-items: center; gap: calc(var(--px) * 1.5); padding: calc(var(--px) * 1) calc(var(--px) * 2);
+    background: rgba(26, 16, 32, .82); box-shadow: 0 0 0 var(--px) #1a1020; animation: together-pulse 1s steps(2) infinite; }
+.world-words--together b { font-size: calc(var(--px) * 5); line-height: 1; color: #ffd66b; text-shadow: var(--px) var(--px) 0 #1a1020; }
+.world-words--together i { position: relative; min-width: calc(var(--px) * 9); font-style: normal; font-size: calc(var(--px) * 4); line-height: 1; color: #fff1c8; }
+/* (its time running down: a thin gold line under it) */
+.world-words--together::after { content: ''; position: absolute; left: 0; bottom: calc(var(--px) * -1); height: var(--px); width: calc(var(--pct, 100) * 1%); background: #ffd66b; }
+@keyframes together-pulse { 50% { box-shadow: 0 0 0 var(--px) #ffd66b; } }
+/* in a swing's bubble: the swing together */
+.giant-together { display: inline-flex; align-items: center; gap: 3px; font: 800 15px/1 var(--read); color: #8a5a10; }          /* (dark gold: on the bubble's cream) */
+.giant-together .ico { width: 16px; height: 16px; }
+
+/* ---- the catapult's boulder in the air, and its thud on the Giant */
+.hollow-boulder.world-pin { z-index: 4; pointer-events: none; }
+.hollow-boulder img { display: block; width: calc(var(--px) * 10); height: calc(var(--px) * 10); image-rendering: pixelated; filter: drop-shadow(0 calc(var(--px) * 3) 0 rgba(13, 15, 31, .35)); }
+.hollow-thud.world-pin { z-index: 4; display: inline-flex; align-items: center; gap: 3px; pointer-events: none; white-space: nowrap;
+    font: 800 20px/1 var(--read); color: #ffd66b; text-shadow: 2px 2px 0 #1a1020, -1px -1px 0 #1a1020, 1px -1px 0 #1a1020, -1px 1px 0 #1a1020;
+    animation: hollow-thud .9s steps(9) forwards; }
+.hollow-thud .ico { width: 18px; height: 18px; }
+@keyframes hollow-thud { 0% { transform: translate(-50%, -50%) scale(1.4); } 30% { transform: translate(-50%, -90%) scale(1); } 100% { transform: translate(-50%, -170%); opacity: 0; } }
+.wild.is-thud { animation: hollow-shake .5s steps(5); }
+@keyframes hollow-shake { 20% { translate: calc(var(--px) * -2) 0; } 40% { translate: calc(var(--px) * 2) 0; } 60% { translate: calc(var(--px) * -1) 0; } 80% { translate: var(--px) 0; } }

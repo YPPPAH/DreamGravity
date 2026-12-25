@@ -399,7 +399,7 @@ function start(save, backend) {
             const p = SCENES[sceneId].places[id];
             const shutNow = offSwitch(id) || (p?.to && offSwitch(p.to));                 // (switched off for a while by the owner)
             if (shutNow) ui.toast(offWords(shutNow));
-            else if (p?.soon || !featureOn(id)) ui.toast(`${p.name}: closed for now.`);       // (or switched off while it is built: js/data/features.js)
+            else if (p?.soon || !featureOn(id) || (p?.to === 'hollow' && !featureOn('giant'))) ui.toast(`${p.name}: closed for now.`);       // (or switched off while it is built: js/data/features.js; Giant's Hollow with its Giant)
             else if (!isOpen(store.save, id)) ui.toast(`${p.name}: opens at level ${unlockLevel(id)}.`);
             else if (id === 'nightshop' && !isNight(now())) ui.toast(`Night market: opens at night, at ${clockAt(nightTurn(now()))} (in ${duration(nightTurn(now()) - now())}).`);
             else if (p?.to) {                                     // (a menu's sparkle goes when it opens: render)
@@ -595,7 +595,7 @@ function start(save, backend) {
         onMoment: (key, what) => world.showMoment(key, what),
         onFight: (key, f) => forest?.onFight(key, f),
         onBoss: (beaten) => { forest?.onBoss(); if (beaten) bossNote?.look(); },
-        onGiant: (fell) => giant?.onLobby(fell),
+        onGiant: (fell, k) => giant?.onLobby(fell, lobby.players.find((p) => p.key === k)?.name || null),
         onGift: (k, g) => gifts?.onGift(k, g),
         onShake: (k, g) => forage?.onShake(k, g),
         onDig: (k, c) => mine?.onDig(c),
@@ -672,8 +672,8 @@ function start(save, backend) {
     bingo.check();
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
-    // ---- the weekly Giant in the Forest (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
-    giant = createGiant({ ui, world: () => world, lobby, here: () => sceneId === 'forest', redraw: () => forest.redraw(), inbox });
+    // ---- the weekly Giant in the Forest, or in its Hollow (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
+    giant = createGiant({ ui, world: () => world, lobby, scene: () => sceneId, redraw: () => forest.redraw(), inbox });
     ui.giant = giant;
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
         onFind: (f) => chat.news({ name: f.name, id: f.card, n: f.n, water: CARDS[f.card].source === 'water' }) });
@@ -1267,7 +1267,7 @@ function start(save, backend) {
 
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
-        if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); return; }       // (and badges switched off or on: js/ui/badges.js)
+        if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); giant.moved(); return; }       // (and badges switched off or on: js/ui/badges.js)
         if (op.type === 'built') { builtAnew(); return; }
         header();
         mailNote();

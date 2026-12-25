@@ -337,7 +337,8 @@ def build_map(sheets):
         wwhole.paste(wimg, x, y)
     wwhole.save(os.path.join(sheets, 'worldmap-winter.png'), 4)
     # a place that has left the map, or changed its name, leaves no picture behind
-    keep = {'ground.png', 'ground-winter.png'} | {f'{pid}{tag}.png' for pid in made['places'] for tag in ('', '-winter')}
+    # (giant.png is not a place: the weekly Giant's figure on the map, drawn by tools/art/giant.py, js/ui/giant.js)
+    keep = {'ground.png', 'ground-winter.png', 'giant.png'} | {f'{pid}{tag}.png' for pid in made['places'] for tag in ('', '-winter')}
     for name in sorted(os.listdir(os.path.join(ASSETS, 'map'))):
         if name.endswith('.png') and name not in keep:
             os.remove(os.path.join(ASSETS, 'map', name))
@@ -477,6 +478,8 @@ def main():
     hill = mountains.build(ROOT, SHEETS)               # the Mountains: its pictures and js/data/mountains.js
     import mine
     pit = mine.build(ROOT, SHEETS)                     # the mine under them: its floor, the rock's pieces and js/data/mine.js
+    import hollow
+    hole = hollow.build(ROOT, SHEETS)                  # Giant's Hollow, under the River: its pictures and js/data/hollow.js
     import gear
     gear.main()                                        # the fishing shop's bait and rods, drawn as cards: assets/art/gear-*.png
     import merchants
@@ -499,6 +502,7 @@ def main():
     print(wood)
     print(pier)
     print(stream)
+    print(hole)
     print(gifts)
     print(shakes)
     print(nights)
