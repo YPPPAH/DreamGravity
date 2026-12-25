@@ -1,9 +1,9 @@
 """The museum on the Plaza, inside: the Grand Hall (the drawings: museumart.py; the user's pick, 2026-12-21, with the
 treasure stands taken out). A bright marble hall under a glass vault: the back wall is an aquarium, the Lake's fish left of
 the middle column and the River's right of it; under the skylight a dragon's skeleton that gets a bone for every ten finds
-given; the stones in a glass desk on the left, the gems on lit shelves on the right; the keeper at her desk; the Hall of
-Firsts, a board of who gave each find first of everybody; three visitors who each want one find a day (drawn by the game,
-in a new look every day: their places here are clear).
+given (it holds what the player's gifts pay, till claimed there); the stones in a glass desk on the left, the gems on lit
+shelves on the right; the keeper at her desk; the Hall of Firsts, a board of who gave each find first of everybody. (The
+three visitors who stood here were taken out, the owner's ask of 2026-12-25.)
 
 What was given is not in the room's picture: each find has its own small picture (`when`: 'm:<id>'), cut out of the
 thing that holds it as it looks with that find in it, and shown over it once given (js/ui/museum.js); so do a wing
@@ -18,7 +18,6 @@ import sys
 
 from px import Img, blend
 from world import CELL, GOLD, GOLD_D, GOLD_L, cast, crop, ell, fit, hero_sheet, outline, paint, poly, rect, shade, shadow
-import herodata
 import museumart as A
 import museumplus as P
 
@@ -39,12 +38,11 @@ BOTTOM = ROOM[3] - 9
 AT = {
     'stones': (X0 + 41, 228), 'gems': (X1 - 40, 228), 'dragon': (MID, 242), 'keeper': (X0 + 43, 286),
     'nature': (X1 - 44, 318), 'creatures': (X0 + 46, 380), 'equipment': (X1 - 44, 408), 'blessings': (X0 + 46, 470), 'curios': (X1 - 44, 498),
-    'firsts': (X0 + 72, BOTTOM - 12), 'visitor': (X1 - 64, BOTTOM - 16), 'visitor2': (MID + 36, BOTTOM - 14), 'visitor3': (MID + 39, 275),
+    'firsts': (X0 + 72, BOTTOM - 12),
     'palm': (X0 + 23, BOTTOM), 'palm2': (X1 - 23, BOTTOM),
     # (along the runner, between the ways to the cases: busts and jars on stands)
     'bust': (MID - 34, 350), 'amphora': (MID - 34, 440), 'amphora2': (MID + 35, 375), 'bust2': (MID + 35, 465),
 }
-VISITORS = ('visitor', 'visitor2', 'visitor3')
 CASES = tuple(P.CASES)                         # the lower gallery's cases: nature, creatures, equipment, blessings, curios
 #          id         name              stands at                 faces
 PLACES = (
@@ -56,7 +54,6 @@ PLACES = (
     *((f'{k}_case', P.CASES[k]['name'], (AT[k][0], AT[k][1] + 8), 'up') for k in P.CASES),
     ('curator', 'Curator', (AT['keeper'][0], 294), 'up'),
     ('hall_firsts', 'Hall of Firsts', (AT['firsts'][0], AT['firsts'][1] + 8), 'up'),
-    *((v, 'Visitor', (AT[v][0], AT[v][1] + 8), 'up') for v in VISITORS),
     ('door', 'Door', (MID, ROOM[3] - 10), 'down'),
 )
 TO = {'door': 'plaza'}
@@ -98,12 +95,6 @@ def door_mat():
     return outline(im, '#2e0a1a')
 
 
-def visitor():
-    """Where a visitor stands: clear, as big as one (the game draws them, in a new look every day: js/ui/museum.js)."""
-    fig = herodata.figure(hair='short', hairc='black', skin='brown', top='teal', pants='grey', view='down')
-    return Img(fig.w + 2, fig.h + 2)
-
-
 def placed(pic, cx, foot):
     return (round(cx - pic.w / 2), foot - pic.h + 1)
 
@@ -140,7 +131,7 @@ def scene():
             if all(b.p[y][x] == bones[0].p[y][x] for b in bones):
                 common.p[y][x] = bones[0].p[y][x]
     for pid, key, pic in (('stone_desk', 'stones', A.stone_desk(set())), ('gem_case', 'gems', A.gem_case(set())), ('dragon', 'dragon', common),
-                          ('hall_firsts', 'firsts', firsts_board()), *((v, v, visitor()) for v in VISITORS)):
+                          ('hall_firsts', 'firsts', firsts_board())):
         pics[pid] = (pic, placed(pic, *AT[key]))
     for k in P.CASES:
         pics[f'{k}_case'] = (P.case(k, 0), placed(P.case(k, 0), *AT[k]))
@@ -156,7 +147,7 @@ def scene():
         img, at = pics[pid]
         frames, ms = STRIPS.get(pid, (1, 0))
         wide = img.w // frames
-        top = next((y for y, r in enumerate(img.p) if any(c[3] for c in r)), 0)          # (a visitor's: clear)
+        top = next((y for y, r in enumerate(img.p) if any(c[3] for c in r)), 0)
         base = at[1] if pid in UNDER else BACK_FOOT if pid in TANKS else at[1] + img.h - 1
         p = {'name': name, 'sprite': pid, 'img': img, 'at': at, 'size': (wide, img.h), 'base': base, 'spot': spot, 'face': face,
              'label': (at[0] + wide // 2, at[1] + top - 1 if pid not in TANKS else BACK_FOOT - 10)}

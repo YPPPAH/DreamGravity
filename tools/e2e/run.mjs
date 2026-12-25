@@ -1295,8 +1295,8 @@ async function walk(name) {
     await page.waitForTimeout(400);
     await shot('museum');
     { const broken = await page.evaluate(() => [...document.querySelectorAll('.world img')].filter((img) => img.complete && !img.naturalWidth).map((img) => img.getAttribute('src'))); check(!broken.length, `every picture of the museum should load (${broken.join(', ')})`); }
-    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'blessings_case,creatures_case,curator,curios_case,door,dragon,equipment_case,gem_case,hall_firsts,lake_tank,nature_case,river_tank,stone_desk,visitor,visitor2,visitor3', 'the museum should have its things');
-    check(await page.locator('.world .actor--guest').count() === 3, `its three visitors should stand there, drawn in the day's looks (${await page.locator('.world .actor--guest').count()})`);
+    check((await page.evaluate(() => [...document.querySelectorAll('.place')].map((el) => el.dataset.place).sort().join())) === 'blessings_case,creatures_case,curator,curios_case,door,dragon,equipment_case,gem_case,hall_firsts,lake_tank,nature_case,river_tank,stone_desk', 'the museum should have its things');
+    check(await page.locator('.world .actor--guest').count() === 0, `no visitors should stand there: they were taken out (${await page.locator('.world .actor--guest').count()})`);
     await dg('__dg.world.visit("curator")');
     await page.waitForSelector('.tailor.mu', { timeout: 8000 }).catch(() => check(false, 'the curator should open her panel'));
     await page.waitForFunction(() => !('curator' in window.__dg.world.notes), null, { timeout: 5000 }).catch(() => check(false, 'the curator used, her note should go'));
