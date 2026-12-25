@@ -71,9 +71,10 @@ button.version.has-news::after { content: 'NEW'; margin-left: 6px; padding: 0 4p
 .purse { position: absolute; top: calc(100% + 2px); right: 8px; z-index: 42; width: min(300px, calc(100% - 16px)); padding: 8px 10px; background: var(--panel); border: 2px solid var(--panel-hi);
     box-shadow: 0 4px 0 #0d0f1f; font-family: var(--read); font-weight: 600; }
 .purse[hidden] { display: none; }
-/* every XP: the level's ">" lists them (js/ui/xplist.js), under the LV; a press on one with a sheet opens it */
-.purse.xps { right: auto; width: min(280px, calc(100% - 16px)); }
-.xps .xps-row { grid-template-columns: 24px minmax(0, 1fr) 12px; cursor: default; }
+/* every XP: the level's ">" lists them (js/ui/xplist.js), under the LV; a press on one with a sheet opens it, a box ticks it into the bar */
+.purse.xps { right: auto; width: min(300px, calc(100% - 16px)); }
+.xps .xps-row { grid-template-columns: 24px minmax(0, 1fr) 12px 44px; cursor: default; }
+.xps label.xps-row { cursor: pointer; }
 .xps-what { all: unset; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'name lv' 'bar bar' 'n n'; gap: 3px 8px; align-items: baseline; min-width: 0; padding: 5px 0; }
 button.xps-what { cursor: pointer; }
 button.xps-what:hover b, button.xps-what:focus-visible b { text-decoration: underline; }
@@ -87,6 +88,17 @@ button.xps-what:hover b, button.xps-what:focus-visible b { text-decoration: unde
 .xps-row--mxp .xps-fill { background: #f09a4a; }
 .xps-n { grid-area: n; justify-self: end; margin-top: -1px; font-size: 11px; line-height: 1; color: #8a84a0; }
 .xps-go { width: 8px; height: 12px; justify-self: end; }
+/* a ticked XP beside the level (js/ui/xplist.js): its picture and level over a thin bar in its colour, as the Luck clover */
+.xps-plates { display: contents; }
+.xpp { position: relative; gap: 4px; padding: 0 6px 3px; color: #bfe0ff; --xpp: #5fb4ff; }
+.top .xpp .ico { height: 14px; width: auto; image-rendering: pixelated; }
+.xpp .lvl-fill { background: var(--xpp); transition: width .6s steps(12, end); }
+.xpp--fxp { color: #c8f5bf; --xpp: #6ad85a; }
+.xpp--mxp { color: #ffd9b0; --xpp: #f09a4a; }
+.xpp.is-up { animation: xpp-up .9s steps(6) 1; }
+@keyframes xpp-up { 0%, 60% { background: var(--xpp); color: var(--line); } }
+@media (prefers-reduced-motion: reduce) { .xpp.is-up { animation: none; } }
+@media (max-width: 480px) { .top .xpp { padding: 0 4px 3px; } }
 .purse-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 44px; gap: 8px; align-items: center; min-height: 34px; cursor: pointer; }
 .purse-row + .purse-row { border-top: 1px solid var(--panel-hi); }
 .purse-pic { display: grid; place-items: center; }

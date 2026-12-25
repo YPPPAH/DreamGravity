@@ -223,6 +223,8 @@ function clean(op) {
     const out = { type: op.type };
     for (const key of fields) if (op[key] !== undefined) out[key] = op[key];
     if (!plain(out)) return null;
+    // (the XPs ticked into the top bar beside the level, js/ui/xplist.js: the list's keys by commas, any XP's)
+    if (out.type === 'setting' && out.key === 'xps') return typeof out.value === 'string' && /^(?:[a-z]{1,8}(?:,[a-z]{1,8}){0,11})?$/.test(out.value) ? out : null;
     if (out.type === 'setting' && !((out.key === 'speed' && (out.value === 1 || out.value === 2)) || (out.key === 'finds' && ['card', 'line', 'chat'].includes(out.value)) || (out.key === 'chat' && (out.value === 'one' || out.value === 'two')) || (out.key === 'aura' && (out.value === 'on' || out.value === 'off'))
         || (out.key === 'wallet' && typeof out.value === 'string' && out.value.length <= 40 && (out.value === '' || out.value.split(',').every((k) => ['dust', 'chips', 'event', 'packs'].includes(k)))))) return null;
     return out;

@@ -434,6 +434,19 @@ async function walk(name) {
     await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Trading, Advent calendar, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
+    // the level's list: a box on each XP but the player's own (the level itself); a ticked one shows beside the level
+    // (never ticked: Luck's clover alone, as before the boxes came)
+    await page.locator('.top .lvl').click();
+    await page.waitForSelector('.xps:not([hidden])');
+    const xpTicks = () => page.evaluate(() => [...document.querySelectorAll('.xps .xps-row')].map((r) => `${r.dataset.xp}:${r.querySelector('.pixbox')?.checked ?? r.querySelector('.purse-always')?.textContent}`).join());
+    check(await xpTicks() === 'pxp:always,fish:false,luck:true' && await page.locator('.top .xps-plates .luckp').isVisible(), `every XP but the player's own should have a box, Luck ticked at first with its clover in the bar (${await xpTicks()})`);
+    await page.locator('.xps-row[data-xp="fish"] .pixbox').check();
+    await page.waitForSelector('.top .xps-plates .xpp[data-xp="fish"]', { timeout: 3000 }).catch(() => check(false, 'a ticked XP should show beside the level'));
+    await shot('xp-ticks');
+    await page.locator('.xps-row[data-xp="fish"] .pixbox').uncheck();
+    await page.waitForSelector('.top .xpp[data-xp="fish"]', { state: 'detached', timeout: 3000 }).catch(() => check(false, 'and go again when unticked'));
+    await page.locator('.top .lvl').click();
+    await page.waitForSelector('.xps', { state: 'hidden' });
     // the Forge makes things: the totem needs a material of each element, found once but none held now (the other recipes
     // stay hidden until all they take has been found, the winter's until Candy Canes are)
     await visit('forge');
