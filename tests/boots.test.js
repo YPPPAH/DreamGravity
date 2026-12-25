@@ -1,6 +1,7 @@
 // The Swift Boots (js/game/boots.js, their numbers js/data/tuning/boots.js): a relic in the mine's chests, on every
-// floor, for the player whose hit breaks the chest, only while they do not have them; worn, the hero walks 25% faster
-// (js/ui/boots.js: on or off, kept on the device). (The owner, 2026-12-25.)
+// floor, for the player whose hit breaks the chest, again and again (each pair counted); worn, the hero walks 25% faster,
+// one pair at a time (js/ui/boots.js: on or off, kept on the device). (The owner, 2026-12-25; 7 chests of a hundred,
+// more than one pair: the owner's ask the same day.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -31,10 +32,10 @@ const seedFor = (chests, from = 1, not = []) => {
 };
 const chestsOf = (lay) => lay.kinds.flatMap((k, i) => (k === 'chest' ? [i] : []));
 
-test('the Swift Boots: an epic relic, 25% faster, its card drawn; one in ten chests holds them, no other rock', () => {
+test('the Swift Boots: an epic relic, 25% faster, its card drawn; 7 chests of a hundred hold them, no other rock', () => {
     const b = T.items.boots;
-    assert.deepEqual([b.name, b.rarity, b.relic, b.walkPct], ['Swift Boots', 'epic', true, 25]);
-    assert.deepEqual(relicsIn('chest'), [['boots', 10]]);
+    assert.deepEqual([b.name, b.rarity, b.relic, b.stack, b.walkPct], ['Swift Boots', 'epic', true, true, 25]);
+    assert.deepEqual(relicsIn('chest'), [['boots', 7]]);
     for (const k of Object.keys(T.mining.hp).filter((x) => x !== 'chest')) assert.deepEqual(relicsIn(k), [], k);
     const png = readFileSync('assets/art/gear-boots.png');
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [48, 36], 'its card\'s picture');
@@ -42,7 +43,7 @@ test('the Swift Boots: an epic relic, 25% faster, its card drawn; one in ten che
     assert.ok(!T.mining.loot.chest.some(([id]) => /boots/.test(id)));
 });
 
-test('the drop: about one chest in ten, on either floor, the same roll every time; never to a player who has them', () => {
+test('the drop: about 7 chests in a hundred, on either floor, the same roll every time; had or not', () => {
     let n = 0, got = 0;
     const on1 = [], on2 = [];
     for (let seed = 1; seed <= 400; seed++) {
@@ -54,17 +55,17 @@ test('the drop: about one chest in ten, on either floor, the same roll every tim
                 n++;
                 if (r) got++;
                 (floor === 1 ? on1 : on2).push(!!r);
-                assert.equal(rollRelic(seed, DAY, cell, 'chest', floor, { boots: 1 }), null, 'had: not again');
+                assert.equal(rollRelic(seed, DAY, cell, 'chest', floor, { boots: 2 }), r, 'had: found again all the same');
                 assert.equal(rollRelic(seed, DAY, cell, 'stone', floor), null, 'only chests');
             }
         }
     }
-    assert.ok(got / n > 0.085 && got / n < 0.115, `${(got / n * 100).toFixed(1)}% of ${n} chests`);
+    assert.ok(got / n > 0.055 && got / n < 0.085, `${(got / n * 100).toFixed(1)}% of ${n} chests`);
     assert.notDeepEqual(on1, on2, 'the same cell a floor down: other dice');
     assert.equal(rollRelic(5, DAY, 130, 'chest', 1, { compass: 1 }) === null, rollRelic(5, DAY, 130, 'chest', 1) === null, 'another relic held changes nothing');
 });
 
-test('the move: the claim of a chest broken gives its loot and the boots, once; a chest helped on gives nothing', () => {
+test('the move: the claim of a chest broken gives its loot and the boots, a pair more each time; a chest helped on gives nothing', () => {
     const lay = mineLayout(DAY);
     const [a, b, c] = chestsOf(lay);
     let s = newSave(seedFor([[a, 1], [b, 1], [c, 1]]), NOW);
@@ -81,14 +82,14 @@ test('the move: the claim of a chest broken gives its loot and the boots, once; 
     assert.equal(r.save.items.boots, 1);
     assert.equal(r.save.coins, s.coins + loot.coins);
     s = r.save;
-    // another chest whose dice hold them: its loot alone now
+    // another chest whose dice hold them: a second pair, besides its loot
     r = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, b, hpAt(lay, b), true]] }, ctx());
     assert.equal(r.result.finds.length, 1);
-    assert.equal(r.result.finds[0].item, undefined);
-    assert.equal(r.save.items.boots, 1, 'one pair at most');
+    assert.equal(r.result.finds[0].item, 'boots');
+    assert.equal(r.save.items.boots, 2, 'a second pair');
     assert.equal(r.result.xp, xpOf('chest'));
     // kept: a save keeps them; they are not used up
-    assert.equal(validate(structuredClone(r.save)).items.boots, 1);
+    assert.equal(validate(structuredClone(r.save)).items.boots, 2);
     assert.throws(() => applyOp(r.save, { type: 'useItem', item: 'boots' }, ctx()), /kept, not used up/);
 });
 
@@ -107,6 +108,7 @@ test('walking: 25% faster with the boots held and worn; as anyone without them, 
     assert.equal(bootsPace({ items: { boots: 1 } }, true), 1.25);
     assert.equal(bootsPace({ items: { boots: 1 } }, false), 1);
     assert.equal(bootsPace({ items: {} }), 1);
+    assert.equal(bootsPace({ items: { boots: 3 } }), 1.25, 'one pair worn: three pairs are no faster');
     assert.equal(bootsPace({ items: { compass: 1 } }), 1);
     assert.equal(bootsPace(null), 1);
 });
@@ -167,7 +169,7 @@ async function world(users) {
     return { send, get: () => value, dig };
 }
 
-test('the server: the boots come with the chest as the page told them (the same dice), to the player whose hit breaks it, once', async () => {
+test('the server: the boots come with the chest as the page told them (the same dice), to the player whose hit breaks it, a pair each time', async () => {
     const lay = mineLayout(DAY);
     const [a, b] = chestsOf(lay);
     const anaSeed = seedFor([[a, 1], [b, 1]]), benSeed = seedFor([[a, 1]], anaSeed + 1);
@@ -192,12 +194,12 @@ test('the server: the boots come with the chest as the page told them (the same 
     const hb2 = await res('ben', { type: 'mineHit', hits: [], day: DAY }, NOW + 6e3);
     assert.deepEqual(hb2.result.finds, []);
     assert.ok(!(w.get().saves.ben.data.items?.boots > 0), 'not to the one who helped');
-    // the next chest whose dice hold them: its loot alone
+    // the next chest whose dice hold them: a second pair, as the page tells it too
     const hc = await res('ana', { type: 'mineHit', hits: [[b, swings]], day: DAY }, NOW + 60e3);
     assert.equal(hc.result.finds.length, 1);
-    assert.equal(hc.result.finds[0].item, undefined);
-    assert.equal(rollRelic(anaSeed, DAY, b, 'chest', 1, w.get().saves.ana.data.items), null, 'the page tells none either');
-    assert.equal(w.get().saves.ana.data.items.boots, 1);
+    assert.equal(hc.result.finds[0].item, 'boots');
+    assert.equal(rollRelic(anaSeed, DAY, b, 'chest', 1, w.get().saves.ana.data.items), 'boots', 'the page tells them too');
+    assert.equal(w.get().saves.ana.data.items.boots, 2);
 });
 
 test('the server: a chest on the floor below holds them too, on that floor\'s own dice', async () => {
@@ -220,7 +222,7 @@ test('the server: a chest on the floor below holds them too, on that floor\'s ow
     assert.equal(w.get().saves.cat.data.items.boots, 1);
 });
 
-test('the days\' mines: a player who breaks every chest of a week (no boots yet) finds them about once in ten', () => {
+test('the days\' mines: a player who breaks every chest of four weeks finds them in about 7 of a hundred', () => {
     let chests = 0, found = 0;
     for (const day of days(28)) {
         for (const floor of [1, 2]) {
@@ -229,5 +231,5 @@ test('the days\' mines: a player who breaks every chest of a week (no boots yet)
         }
     }
     assert.ok(chests > 400, `${chests} chests in 4 weeks`);
-    assert.ok(found / chests > 0.06 && found / chests < 0.14, `${found} of ${chests}`);
+    assert.ok(found / chests > 0.04 && found / chests < 0.10, `${found} of ${chests}`);
 });

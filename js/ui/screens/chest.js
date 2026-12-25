@@ -114,7 +114,8 @@ function usables(ui) {
             const running = def.ms && boostOn(s, id, t);
             // (a relic is kept: it works by itself; the compass's arrow and the boots can be turned off and on)
             if (def.relic) {
-                const card = gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def) });
+                // (more than one pair of the boots: counted on the card, as any item; one pair is worn)
+                const card = gearEl({ id, name: def.name, rarity: def.rarity, lines: itemLines(def), ...(def.stack && s.items[id] > 1 ? { count: `x${num(s.items[id])}` } : {}) });
                 if (!RELIC_SWITCH[id]) return h('div', { class: 'usable', data: { item: id } }, card);
                 const [isOn, setOn, words] = RELIC_SWITCH[id];
                 const label = () => words(isOn());

@@ -516,7 +516,7 @@ export function createMine({ ui, store, world, lobby }) {
         shown.add(cell);
         foretold.add(cell);
         const r = rollFinds(save.seed, day, cell, lay.kinds[cell], floor);
-        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], floor, { ...save.items, ...Object.fromEntries([...ahead.keys()].map((id) => [id, 1])) });   // (a chest's Swift Boots, while not had: js/game/boots.js)
+        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], floor, { ...save.items, ...Object.fromEntries([...ahead.keys()].map((id) => [id, 1])) });   // (a chest's Swift Boots: js/game/boots.js)
         if (item) ahead.set(item, cell);
         const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs, ...(item ? { item } : {}) };
         popOut(cell, f);

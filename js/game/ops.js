@@ -2313,9 +2313,9 @@ function run(s, op, ctx) {
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
                 const cards = mintIds(s, r.cards, null, at > 1 ? ['mine', day, cell, at] : ['mine', day, cell], ctx.now);
-                // (a relic besides the loot, only while the player has none: the Swift Boots in a chest, js/game/boots.js)
+                // (a relic besides the loot: the Swift Boots in a chest, one more pair each time, js/game/boots.js)
                 const relic = rollRelic(s.seed, day, cell, kind, at, s.items);
-                if (relic) s.items[relic] = 1;
+                if (relic) s.items[relic] = T.items[relic].stack ? (s.items[relic] || 0) + 1 : 1;
                 s.mining.cells++;
                 s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
                 xp += xpOf(kind, at);
