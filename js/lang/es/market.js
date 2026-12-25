@@ -14,15 +14,10 @@ export const KEEP = ['ah:{}', 'bz:{}', 'swap:{}'];
 export default {
     // ---- words many screens share (the Market's, the merchants', the casino's)
     'Buy': 'Comprar',
-    'Sell': 'Vender',
-    'Accept': 'Aceptar',
     'Decline': 'Rechazar',
     'Search': 'Buscar',
-    'Loading...': 'Cargando...',
-    'You': 'Tú',
     'Total': 'Total',
     'Price': 'Precio',
-    '{n} of {n2}': '{n} de {n2}',
     '{n} of them': 'Hay {n}',
 
     // ---- the search (js/game/marketsearch.js): kinds, pills, orders
@@ -193,7 +188,6 @@ export default {
     'That is not a fish or material.': 'Eso no es un pez ni un material.',
     'From 1 to {n} of one kind.': 'De 1 a {n} de un tipo.',
     // (fish and materials have no plural name: "3 × Lucio")
-    'You have {n} {name}.': 'Tienes {n} × {name}.',
     'From 1 to {n} at once.': 'De 1 a {n} a la vez.',
     'That is not traded at the Bazaar.': 'Eso no se vende en el Bazar.',
     'The Market opens at level {n}.': 'El Mercado abre en el nivel {n}.',
@@ -274,7 +268,6 @@ export default {
     'Both ready': 'Los dos listos',
     '{player} is ready': '{player}: listo',
     'Tap your cards below': 'Toca tus cartas de abajo',
-    'Nothing yet': 'Nada aún',
     ' Nothing: a gift': ' Nada: un regalo',
     '{n}/{n2} today': '{n}/{n2} hoy',
     'Nothing matches.': 'Nada coincide.',

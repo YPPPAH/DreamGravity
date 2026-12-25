@@ -115,18 +115,10 @@ export default {
     'Biggest win': 'Mayor premio',
     'Net won': 'Ganancia neta',
     'Total bet': 'Total apostado',
-    'Guests are not on it': 'Los invitados no salen',
-    'Add an email': 'Añadir un correo',
     'Play a game today to be on it': 'Juega hoy una partida para salir',
     'Play a game to be on it': 'Juega una partida para salir',
     'The first three when the day changes (midnight UTC): this, by letter (rows even share a place). Fewer than {n} on the tab: a smaller pack, half the chips': 'Los tres primeros cuando cambia el día (medianoche UTC): esto, por mensaje (los empates comparten puesto). Con menos de {n} en la pestaña: un sobre menor y la mitad de fichas',
-    'All time · no prizes': 'Histórico · sin premios',
     'Leaders': 'Líderes',
-    'Today': 'Hoy',
-    'All time': 'Histórico',
-    'The leaderboard cannot be read now.': 'Ahora no se puede leer el ranking.',
-    'Nobody yet today.': 'Nadie aún hoy.',
-    'Nobody yet.': 'Nadie aún.',
 
     // ---- roulette (js/ui/screens/casinoup.js)
     'The roulette wheel': 'La ruleta',
@@ -139,7 +131,6 @@ export default {
     'The least on a spin is {n} chips.': 'Lo mínimo en un giro son {n} fichas.',
     'Pick a chip on your rack, then tap the table to put it down.': 'Elige una ficha en tu bandeja y toca la mesa para ponerla.',
     'Spinning…': 'Girando…',
-    'Not this time': 'Esta vez no',
 
     // ---- Twenty-One
     'Deal': 'Repartir',

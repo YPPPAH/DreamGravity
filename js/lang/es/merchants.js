@@ -24,7 +24,6 @@ export default {
     // (under the merchant's name: "BUHONERO DE SOBRES / ¡está aquí, en la Plaza!")
     'is here in {place}!': '¡está aquí, en {place}!',
     'was seen in {place}.': 'apareció en {place}.',
-    'Hide this notice': 'Ocultar este aviso',
 
     // ---- the merchant's stall (js/ui/screens/merchant.js)
     'Packs, for coins. Some you will not find in any shop.': 'Sobres por monedas. Algunos no los encontrarás en ninguna tienda.',

@@ -5,7 +5,6 @@ import { T } from '../../data/tuning.js';
 import { casinoStats, GAME_NAMES } from '../../game/casino.js';
 import { dateKey, now } from '../platform.js';
 import { h, button, icon, num } from '../dom.js';
-import { tr } from '../../lang/index.js';
 import { packImg } from './packs.js';
 import { prizeClock, boardName } from './fishing.js';
 import { prizeFor, nextDayKey } from '../../game/prizes.js';
@@ -45,7 +44,7 @@ export function casinoBoardScreen(ui) {
     const mine = casinoStats(ui.store.save, dateKey())[when];
     const me = !board.data ? null : !board.data.verified
         ? h('div', { class: 'fb-you fb-guest' }, h('span', null, 'Guests are not on it'), button('Add an email', () => ui.go('settings'), { cls: 'btn--go' }))
-        : mineAt ? (!d[tab].some((r) => r.me) && mine ? h('div', { class: 'fb-you' }, row({ name: tr('You'), me: true, ...mine }, mineAt)) : null)
+        : mineAt ? (!d[tab].some((r) => r.me) && mine ? h('div', { class: 'fb-you' }, row({ name: 'You', me: true, ...mine }, mineAt)) : null)
             : h('div', { class: 'fb-you' }, h('span', null, when === 'day' ? 'Play a game today to be on it' : 'Play a game to be on it'));
     const go = (t, w) => ui.go(`casinoboard/${t}${w === 'ever' ? '/ever' : ''}`);
     const seg = (id) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => go(id, when) }, TABS[id]);
