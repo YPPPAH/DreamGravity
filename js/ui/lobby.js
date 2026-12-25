@@ -185,7 +185,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
         return true;
     }
     /** A place's name as said by another player (null: none said, or not one). */
-    const placeOf = (s) => (typeof s === 'string' && /^[a-z]{1,16}$/.test(s) ? s : null);
+    const placeOf = (s) => (typeof s === 'string' && /^[a-z][a-z0-9]{0,15}$/.test(s) ? s : null);       // (a mine's floor below: 'mine2')
 
     /**
      * Something on the channel puts this player where it is not. Only this player's own browser says
@@ -522,7 +522,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
         },
         /** Tells everybody in the mine of this player's hits: [[cell, everybody's hits on it as this player knows it]]. */
         dig(cells) {
-            if (live() && room === 'mine') link.send('dig', { k: key, c: cells.slice(0, 60) });
+            if (live() && /^mine\d*$/.test(room)) link.send('dig', { k: key, c: cells.slice(0, 60) });     // (each floor its own room)
         },
         /** Says a line in the chat, to everybody. @returns the line as sent, or '' (not live, too soon, or nothing to say) */
         chat(text) {

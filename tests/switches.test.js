@@ -72,6 +72,7 @@ test('a place\'s benches: each shut by itself, the rest of the place open; the p
         { type: 'damTap' }, { type: 'dry' }, { type: 'shedTake' }, { type: 'rackAdd' }, { type: 'museumGive' }, { type: 'museumWish' }, { type: 'craft' }, { type: 'upgrade', uid: 'u' },
         // (the Mountains)
         { type: 'mineHit' }, { type: 'minePut' }, { type: 'smelt' }, { type: 'kitMake' }, { type: 'orderFill' }, { type: 'orderReroll' }, { type: 'scrapSell' }, { type: 'openGeode' },
+        { type: 'mineDown', floor: 2 }, { type: 'mineHit', floor: 2 }, { type: 'minePut', floor: 2 },
     ];
     for (const w of benches) {
         const mine = MOVES.filter((op) => w.ops(op, null));

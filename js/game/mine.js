@@ -6,60 +6,103 @@
 //   caverns lie hidden in the rock, ore lies in pockets (few near the way in), and the rock is harder the further in.
 // - The hits are shared (the server keeps them: server/play.js mineHit): a cell gives way when everybody's hits on it
 //   reach its hp. A cell can only be hit from the floor beside it that is reached from the way in (reachedFloor).
-// - A cell's finds go to whoever broke it and to whoever gave it at least T.mining.share of its hits; each rolls their
-//   own (rollFinds), and gets Mining XP for it. There is no lamp nor energy: dig as long as you like.
+// - A cell's finds go to the player whose hit broke it (the owner, 2026-12-25: "the last hitter gets the rewards"), its
+//   Mining XP too: they roll their own (rollFinds). There is no lamp nor energy: dig as long as you like.
 // - At night a few plain rocks glow: crystal veins (veinsOf), picked from the day and the night alone. The hit that
 //   breaks one at night takes a crystal more (the server says whose hit that was: server/play.js mineDig); by day it is
 //   a plain rock. The layout itself is the same by night and by day.
+// - Floors: the first is under the Mountains' door (js/data/mine.js). One rock in the top part of each day's first floor
+//   is the way down (gateOf): it looks like the hard rock round it; once broken, the shaft under it is there for
+//   everybody that day, and a player of the floor's Mining level (T.mining.floors) climbs down. A floor below
+//   (js/data/mine2.js: a bigger room) is laid out the same way, from the day and its number, and dug together the same
+//   way; the player arrives in a small cavern in its middle, where a rope hangs back up and out of the mine. Its rock
+//   takes more hits and gives more XP, and holds ores of its own. Each floor's cells are numbered on its own grid: a
+//   floor's layout carries its grid (`g`: geoOf) and every rule here reads it from there.
 import { T } from '../data/tuning.js';
 import { MINE } from '../data/mine.js';
+import { MINE2 } from '../data/mine2.js';
 import { hashSeed, makeRng } from './rng.js';
 import { nightLife, nightKey } from './night.js';
 
 const M = () => T.mining;
-export const [COLS, ROWS, CELL] = MINE.grid;
-export const SIZE = COLS * ROWS;
+/** The deepest floor there is (each below the first in T.mining.floors, by number). */
+export const lastFloor = () => 1 + Object.keys(M().floors || {}).length;
+/** Whether `f` is a floor of the mine. */
+export const isFloor = (f) => Number.isInteger(f) && f >= 1 && f <= lastFloor();
+/** A floor's numbers (T.mining.floors; the first floor's are T.mining's own): { level, hp, xp, bands, caverns, ... }. */
+export const floorTune = (f) => (f > 1 ? { ...M().floors[f] } : { level: 1, hp: 1, xp: 1, bands: M().bands, caverns: M().caverns, pockets: M().pockets, finds: M().finds, findsFrom: M().findsFrom, ores: M().ores, gate: M().gate });
+/** The picture a floor is laid out on: the first's, or the floors' below (one picture for all of them). */
+export const floorScene = (f) => (f > 1 ? MINE2 : MINE);
+
+const geos = new Map();
+/**
+ * A floor's grid: { floor, cols, rows, cell, size, start (the cell the floor is reached from: the way in at the first
+ * floor's bottom, the rope's cell in the middle of one below), exit (the bottom row's open cells), rope, sx, sy, srx, sry
+ * (the start cavern's middle and half sizes, in cells), maxD (how far its furthest corner is from there) }.
+ */
+export function geoOf(floor = 1) {
+    if (geos.has(floor)) return geos.get(floor);
+    const S = floorScene(floor);
+    const [cols, rows, cell] = S.grid;
+    const [sx, sy, srx, sry] = S.start;
+    const maxD = Math.max(...[[0, 0], [cols, 0], [0, rows], [cols, rows]].map(([x, y]) => Math.hypot(x - sx, y - sy)));
+    const exit = S.exit || [];
+    const rope = exit.length ? null : Math.floor(sy) * cols + Math.floor(sx);
+    const g = { floor, cols, rows, cell, size: cols * rows, start: exit.length ? (rows - 1) * cols + exit[0] : rope, exit, rope, sx, sy, srx, sry, maxD };
+    geos.set(floor, g);
+    return g;
+}
+const G1 = geoOf(1);
+/** The first floor's grid: [columns, rows, a cell's size in pixels], and its cells. */
+export const [COLS, ROWS, CELL] = [G1.cols, G1.rows, G1.cell];
+export const SIZE = G1.size;
 
 /** Whether a kind of cell is rock that can be dug (not floor, not the border). */
 export const isRock = (kind) => Object.prototype.hasOwnProperty.call(M().hp, kind);
-/** How many hits a kind of cell takes (Infinity: never gives way; 0: floor). */
-export const hpOf = (kind) => (isRock(kind) ? M().hp[kind] : kind === 'wall' ? Infinity : 0);
+/** How many hits a kind of cell takes on a floor (Infinity: never gives way; 0: floor). */
+export const hpOf = (kind, floor = 1) => (isRock(kind) ? M().hp[kind] * (floor > 1 ? M().floors[floor]?.hp || 1 : 1) : kind === 'wall' ? Infinity : 0);
+/** How many hits a cell of a floor's layout takes. */
+export const hpAt = (lay, i) => hpOf(lay.kinds[i], lay.floor);
+/** The Mining XP for a rock of a kind given way on a floor. */
+export const xpOf = (kind, floor = 1) => (M().xp[kind] || 0) * (floor > 1 ? M().floors[floor]?.xp || 1 : 1);
 export const ORE_KINDS = ['coal', 'copper', 'tin', 'iron', 'gold', 'quartz', 'obsidian', 'gem'];
+/** The ores found on the floors below only. */
+export const DEEP_KINDS = ['anthracite', 'silver', 'fluorite', 'mithril'];
 export const FIND_KINDS = ['geode', 'fossil', 'chest', 'crystal'];
 export const BASE_KINDS = ['dirt', 'stone', 'hard'];
-/** Every kind of rock there is, the plain ones first (the Library's and the drop tables' order). */
-export const ROCK_KINDS = [...BASE_KINDS, ...ORE_KINDS, ...FIND_KINDS];
+/** Every kind of rock there is, the plain ones first (the Library's and the drop tables' order); the way down last. */
+export const ROCK_KINDS = [...BASE_KINDS, ...ORE_KINDS, ...DEEP_KINDS, ...FIND_KINDS, 'gate'];
+/** Ore of any floor, drawn as ore in the rock (js/ui/mine.js). */
+export const ALL_ORES = [...ORE_KINDS, ...DEEP_KINDS];
 
-const at = (cx, cy) => cy * COLS + cx;
-/** A cell's column and row. */
-export const cellXY = (i) => [i % COLS, Math.floor(i / COLS)];
+const at = (cx, cy, g = G1) => cy * g.cols + cx;
+/** A cell's column and row (on a floor's grid: the first floor's unless said). */
+export const cellXY = (i, g = G1) => [i % g.cols, Math.floor(i / g.cols)];
 /** The cells beside one (up, down, left, right), inside the grid. */
-export function sides(i) {
-    const [x, y] = cellXY(i);
+export function sides(i, g = G1) {
+    const [x, y] = cellXY(i, g);
     const out = [];
     if (x > 0) out.push(i - 1);
-    if (x < COLS - 1) out.push(i + 1);
-    if (y > 0) out.push(i - COLS);
-    if (y < ROWS - 1) out.push(i + COLS);
+    if (x < g.cols - 1) out.push(i + 1);
+    if (y > 0) out.push(i - g.cols);
+    if (y < g.rows - 1) out.push(i + g.cols);
     return out;
 }
 /** The eight cells round one. */
-export function round8(i) {
-    const [x, y] = cellXY(i);
+export function round8(i, g = G1) {
+    const [x, y] = cellXY(i, g);
     const out = [];
     for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
-            if ((dx || dy) && x + dx >= 0 && y + dy >= 0 && x + dx < COLS && y + dy < ROWS) out.push(at(x + dx, y + dy));
+            if ((dx || dy) && x + dx >= 0 && y + dy >= 0 && x + dx < g.cols && y + dy < g.rows) out.push(at(x + dx, y + dy, g));
         }
     }
     return out;
 }
 
-const [SX, SY, SRX, SRY] = MINE.start;
-const inStart = (cx, cy) => ((cx + 0.5 - SX) / SRX) ** 2 + ((cy + 0.5 - SY) / SRY) ** 2 <= 1;
-const MAX_D = Math.hypot(Math.max(SX, COLS - SX), SY);
-/** How far a cell is from the way in: 0 there, 1 at the far end. */
-export const depthOf = (cx, cy) => Math.min(1, Math.hypot(cx + 0.5 - SX, cy + 0.5 - SY) / MAX_D);
+const inStart = (cx, cy, g) => ((cx + 0.5 - g.sx) / g.srx) ** 2 + ((cy + 0.5 - g.sy) / g.sry) ** 2 <= 1;
+/** How far a cell is from where the floor is reached (the way in, the rope): 0 there, 1 at the far end. */
+export const depthOf = (cx, cy, g = G1) => Math.min(1, Math.hypot(cx + 0.5 - g.sx, cy + 0.5 - g.sy) / g.maxD);
 
 /** Smooth value noise over the cells (a value every `size` cells, eased between). */
 function vnoise(seed, x, y, size) {
@@ -73,18 +116,20 @@ function vnoise(seed, x, y, size) {
     return top + (bot - top) * fy;
 }
 
-/** The mine's walk grid (as every map's, js/ui/path.js): its border and the feet of what stands in it closed (the rock
+/** A floor's walk grid (as every map's, js/ui/path.js): its border and the feet of what stands in it closed (the rock
  * of the day closes more: js/ui/mine.js). */
 export function mineWalk(scene) {
     const { cell } = scene;
     const [w, h] = scene.size;
+    const [COLS, ROWS, CELL] = scene.grid;
+    const exit = scene.exit || [];
     const rows = [];
     for (let y = 0; y < h / cell; y++) {
         let row = '';
         for (let x = 0; x < w / cell; x++) {
             const px = x * cell + cell / 2, py = y * cell + cell / 2;
             const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
-            const border = cx === 0 || cx === COLS - 1 || cy === 0 || (cy === ROWS - 1 && !MINE.exit.includes(cx));
+            const border = cx === 0 || cx === COLS - 1 || cy === 0 || (cy === ROWS - 1 && !exit.includes(cx));
             const foot = scene.blocks.some(([x0, y0, x1, y1]) => px >= x0 && px <= x1 + 1 && py >= y0 && py <= y1 + 1);
             row += border || foot ? '0' : '1';
         }
@@ -95,25 +140,33 @@ export function mineWalk(scene) {
 
 const layouts = new Map();
 /**
- * The day's mine: { day, kinds } (`kinds[cell]`: 'open', 'wall' or a rock's kind), the same for everyone, worked out
- * from the day ('2026-12-23') alone.
+ * A day's mine, one floor of it: { day, floor, g, kinds, gate } (`kinds[cell]`: 'open', 'wall' or a rock's kind; `g` the
+ * floor's grid; `gate` the cell of the way down to the next floor, or null on the deepest), the same for everyone,
+ * worked out from the day ('2026-12-23') and the floor alone.
  */
-export function mineLayout(day) {
-    if (layouts.has(day)) return layouts.get(day);
-    const rng = makeRng(hashSeed('mine', day));
-    const nseed = hashSeed('mine-rock', day);
+export function mineLayout(day, floor = 1) {
+    const key = `${day}/${floor}`;
+    if (layouts.has(key)) return layouts.get(key);
+    const g = geoOf(floor), F = floorTune(floor);
+    const { cols: COLS, rows: ROWS, size: SIZE } = g;
+    const seeds = floor > 1 ? [day, floor] : [day];          // (the first floor's as it always was)
+    const rng = makeRng(hashSeed('mine', ...seeds));
+    const nseed = hashSeed('mine-rock', ...seeds);
+    const depth = (cx, cy) => depthOf(cx, cy, g);
+    const xy = (i) => cellXY(i, g);
+    const side = (i) => sides(i, g);
     const kinds = new Array(SIZE);
     const border = (cx, cy) => cx === 0 || cx === COLS - 1 || cy === 0 || cy === ROWS - 1;
     for (let cy = 0; cy < ROWS; cy++) {
         for (let cx = 0; cx < COLS; cx++) {
-            const i = at(cx, cy);
-            if (cy === ROWS - 1 && MINE.exit.includes(cx)) kinds[i] = 'open';
+            const i = at(cx, cy, g);
+            if (cy === ROWS - 1 && g.exit.includes(cx)) kinds[i] = 'open';
             else if (border(cx, cy)) kinds[i] = 'wall';
-            else if (inStart(cx, cy)) kinds[i] = 'open';
+            else if (inStart(cx, cy, g)) kinds[i] = 'open';
             else {
-                const d = depthOf(cx, cy);
+                const d = depth(cx, cy);
                 const v = vnoise(nseed, cx, cy, 6) * 0.7 + vnoise(nseed + 1, cx, cy, 2.5) * 0.3;
-                const band = M().bands.find((x) => d < x.to) || M().bands.at(-1);
+                const band = F.bands.find((x) => d < x.to) || F.bands.at(-1);
                 kinds[i] = v < band.dirt ? 'dirt' : v > 1 - band.hard ? 'hard' : 'stone';
             }
         }
@@ -124,9 +177,9 @@ export function mineLayout(day) {
 
     // caverns hidden in the rock: open floor, perhaps a chest in the middle, crystals on the rim of the deep ones
     const caves = [];
-    for (let n = span(M().caverns), tries = 0; caves.length < n && tries < 500; tries++) {
+    for (let n = span(F.caverns), tries = 0; caves.length < n && tries < 500; tries++) {
         const cx = 4 + rng.int(COLS - 8), cy = 3 + rng.int(ROWS - 10);
-        const d = depthOf(cx, cy);
+        const d = depth(cx, cy);
         if (d < 0.18 || caves.some((c) => Math.hypot(c.cx - cx, c.cy - cy) < 12)) continue;
         caves.push({ cx, cy, rx: 1.6 + rng.next() * 2.6, ry: 1.3 + rng.next() * 1.8, d });
     }
@@ -135,93 +188,114 @@ export function mineLayout(day) {
         for (let cy = Math.max(1, Math.floor(c.cy - c.ry - 2)); cy <= Math.min(ROWS - 2, Math.ceil(c.cy + c.ry + 2)); cy++) {
             for (let cx = Math.max(1, Math.floor(c.cx - c.rx - 2)); cx <= Math.min(COLS - 2, Math.ceil(c.cx + c.rx + 2)); cx++) {
                 const wob = vnoise(nseed + 7, cx, cy, 1.5) * 0.5;
-                if (((cx - c.cx) / c.rx) ** 2 + ((cy - c.cy) / c.ry) ** 2 <= 0.75 + wob) kinds[at(cx, cy)] = 'open';
-                else near.push(at(cx, cy));
+                if (((cx - c.cx) / c.rx) ** 2 + ((cy - c.cy) / c.ry) ** 2 <= 0.75 + wob) kinds[at(cx, cy, g)] = 'open';
+                else near.push(at(cx, cy, g));
             }
         }
-        if (rng.next() < 0.45) kinds[at(c.cx, c.cy)] = 'chest';
+        if (rng.next() < 0.45) kinds[at(c.cx, c.cy, g)] = 'chest';
         if (c.d > 0.55 && rng.next() < 0.7) {
-            const rim = near.filter((i) => rockAt(i) && sides(i).some((j) => kinds[j] === 'open'));
+            const rim = near.filter((i) => rockAt(i) && side(i).some((j) => kinds[j] === 'open'));
             for (let k = 0; k < 1 + rng.int(2) && rim.length; k++) kinds[rim.splice(rng.int(rim.length), 1)[0]] = 'crystal';
         }
     }
 
     // ore in pockets: a cluster of cells grown from one, of an ore found at that depth; few near the way in
-    const P = M().pockets;
+    const P = F.pockets;
     for (let k = 0; k < P.count; k++) {
         const cx = 1 + rng.int(COLS - 2), cy = 1 + rng.int(ROWS - 3);
-        const d = depthOf(cx, cy);
-        if (d < P.from || rng.next() > P.keep + (1 - P.keep) * d || !rockAt(at(cx, cy))) continue;
-        const band = M().ores.find((b) => d < b.to) || M().ores.at(-1);
+        const d = depth(cx, cy);
+        if (d < P.from || rng.next() > P.keep + (1 - P.keep) * d || !rockAt(at(cx, cy, g))) continue;
+        const band = F.ores.find((b) => d < b.to) || F.ores.at(-1);
         const names = Object.keys(band.kinds);
         const kind = names[rng.weighted(names.map((n) => band.kinds[n]))];
-        const cells = [at(cx, cy)];
+        const cells = [at(cx, cy, g)];
         kinds[cells[0]] = kind;
         for (let size = span(P.size), tries = 0; cells.length < size && tries < 40; tries++) {
-            const next = rng.pick(sides(rng.pick(cells)));
-            const [nx, ny] = cellXY(next);
-            if (inside(nx, ny) && rockAt(next) && depthOf(nx, ny) >= P.from) { kinds[next] = kind; cells.push(next); }
+            const next = rng.pick(side(rng.pick(cells)));
+            const [nx, ny] = xy(next);
+            if (inside(nx, ny) && rockAt(next) && depth(nx, ny) >= P.from) { kinds[next] = kind; cells.push(next); }
         }
     }
 
     // the hidden finds, alone in the rock
-    for (const [kind, n] of Object.entries(M().finds)) {
+    for (const [kind, n] of Object.entries(F.finds)) {
         for (let k = 0, tries = 0; k < n && tries < 400; tries++) {
             const cx = 1 + rng.int(COLS - 2), cy = 1 + rng.int(ROWS - 3);
-            if (depthOf(cx, cy) < M().findsFrom || !rockAt(at(cx, cy))) continue;
-            kinds[at(cx, cy)] = kind;
+            if (depth(cx, cy) < F.findsFrom || !rockAt(at(cx, cy, g))) continue;
+            kinds[at(cx, cy, g)] = kind;
             k++;
         }
     }
-    const out = { day, kinds };
-    layouts.set(day, out);
-    if (layouts.size > 4) layouts.delete(layouts.keys().next().value);
+
+    // the way down: one hard rock in the floor's far part, from its own rolls (the rest of the layout is as it was)
+    let gate = null;
+    if (floor < lastFloor() && F.gate) {
+        const grng = makeRng(hashSeed('mine-gate', day, floor));
+        const [r0, r1] = F.gate.rows, side0 = F.gate.side;
+        const fits = (i, ok) => { const [x, y] = xy(i); return y >= r0 && y <= r1 && x >= side0 && x < COLS - side0 && ok(kinds[i]); };
+        for (const ok of [(k) => k === 'hard', (k) => BASE_KINDS.includes(k)]) {
+            const list = [];
+            for (let i = 0; i < SIZE; i++) if (fits(i, ok)) list.push(i);
+            if (list.length) { gate = list[grng.int(list.length)]; break; }
+        }
+        if (gate !== null) kinds[gate] = 'gate';
+    }
+    const out = { day, floor, g, kinds, gate };
+    layouts.set(key, out);
+    if (layouts.size > 6) layouts.delete(layouts.keys().next().value);
     return out;
 }
+/** The cell of a day's floor that is the way down to the next, or null (the deepest floor). */
+export const gateOf = (day, floor = 1) => mineLayout(day, floor).gate;
 
 // ------------------------------------------------------------------ the shared state of a day's mine
 // `hits` is a Map of cell -> everybody's hits on it so far (what the server says, mineLook).
 /** Whether a cell has given way. */
-export const broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpOf(lay.kinds[i]);
+export const broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpAt(lay, i);
 /** Whether a cell is floor now: open from the start, or given way. */
 export const floorAt = (lay, hits, i) => lay.kinds[i] === 'open' || broken(lay, hits, i);
 /**
  * The floor reached from the way in (a Set of cells): the start cavern, what was dug from it, and a cavern once dug
- * into. A cavern nobody has broken into is not in it: it stays dark, and its rim can not be hit from inside it.
+ * into. A cavern nobody has broken into is not in it: it stays dark, and its rim can not be hit from inside it. The
+ * way down once broken is reached, but leads nowhere on this floor: it is a shaft, nobody stands in it.
  */
 export function reachedFloor(lay, hits) {
-    const start = (ROWS - 1) * COLS + MINE.exit[0];
-    const seen = new Set([start]);
-    const todo = [start];
+    const { g } = lay;
+    const seen = new Set([g.start]);
+    const todo = [g.start];
     while (todo.length) {
-        for (const j of sides(todo.pop())) if (!seen.has(j) && floorAt(lay, hits, j)) { seen.add(j); todo.push(j); }
+        for (const j of sides(todo.pop(), g)) if (!seen.has(j) && floorAt(lay, hits, j)) { seen.add(j); if (j !== lay.gate) todo.push(j); }
     }
     return seen;
 }
-/** Whether a cell can be hit now: rock not given way, beside reached floor. */
-export const canHit = (lay, hits, i, reached = reachedFloor(lay, hits)) => Number.isInteger(i) && i >= 0 && i < SIZE && isRock(lay.kinds[i])
-    && !broken(lay, hits, i) && sides(i).some((j) => reached.has(j));
+/** Whether a cell can be hit now: rock not given way, beside reached floor (not the shaft down: no standing in it). */
+export const canHit = (lay, hits, i, reached = reachedFloor(lay, hits)) => Number.isInteger(i) && i >= 0 && i < lay.g.size && isRock(lay.kinds[i])
+    && !broken(lay, hits, i) && sides(i, lay.g).some((j) => reached.has(j) && j !== lay.gate);
 /** Whether a cell has been seen: reached floor, or rock up to SEEN cells from it (all else is dark: ore further off is
  * found by digging towards what shows). */
 export const SEEN = 2;
 export function seenAt(lay, hits, i, reached = reachedFloor(lay, hits)) {
     if (reached.has(i)) return true;
-    const [x, y] = cellXY(i);
+    const { g } = lay;
+    const [x, y] = cellXY(i, g);
     for (let dy = -SEEN; dy <= SEEN; dy++) {
         for (let dx = -SEEN; dx <= SEEN; dx++) {
             const nx = x + dx, ny = y + dy;
-            if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && reached.has(at(nx, ny))) return true;
+            if (nx >= 0 && ny >= 0 && nx < g.cols && ny < g.rows && reached.has(at(nx, ny, g))) return true;
         }
     }
     return false;
 }
+/** Whether the way down of a day's floor is open: its gate broken (by anybody: then it is open to everybody). */
+export const gateOpen = (lay, hits) => lay.gate !== null && broken(lay, hits, lay.gate);
 
 // ------------------------------------------------------------------ the player's own: XP, finds
 // (`at`: when this player's last hits were counted: the server takes no more than a swing's pace since)
 // (`kit`: the supplies held, by kind; `orders`: the day's order board (js/game/minework.js boardOf); `filled`: orders
 // filled, `scrapped`: coins from the scrap cart, `smelted` and `put`: things made at the smelter, things put down in the mine;
-// `veins`: crystal veins broken at night)
-export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0 });
+// `veins`: crystal veins broken at night; `down`: the deepest floor this player climbed down to, by day: { day: floor })
+// (`got`: the cells taken, by mine: the day for the first floor, 'day/floor' for one below: gotKey)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {} });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
@@ -231,10 +305,27 @@ export function hitsAllowed(m, now) {
 }
 /** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
  *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey. */
-export const MINE_V = 3;
-export const mineKey = (day) => `${day}v${MINE_V}`;
-/** A database key back to its day, or null when it is another layout's. */
-export const dayOfKey = (key) => (typeof key === 'string' && key === mineKey(key.slice(0, 10)) ? key.slice(0, 10) : null);
+export const MINE_V = 4;
+/** The key a day's floor is kept under in the database: '2026-12-25v4' (the first floor), '2026-12-25v402' (floor 2:
+ *  digits only, as the tables take; it sorts after its day's first floor, so it is kept as long). */
+export const mineKey = (day, floor = 1) => `${day}v${MINE_V}${floor > 1 ? String(floor).padStart(2, '0') : ''}`;
+/** A database key back to its day and floor: { day, floor }, or null when it is another layout's. */
+export function keyOf(key) {
+    if (typeof key !== 'string') return null;
+    const day = key.slice(0, 10);
+    for (let f = 1; f <= lastFloor(); f++) if (key === mineKey(day, f)) return { day, floor: f };
+    return null;
+}
+/** Where a save keeps the cells of a day's floor it has taken (`got`): the day itself for the first floor. */
+export const gotKey = (day, floor = 1) => (floor > 1 ? `${day}/${floor}` : day);
+/** A `got` key back to its day and floor, or null. */
+export function readGotKey(k) {
+    const m = typeof k === 'string' && /^(\d{4}-\d{2}-\d{2})(?:\/(\d{1,2}))?$/.exec(k);
+    const floor = m ? (m[2] ? Number(m[2]) : 1) : 0;
+    return m && isFloor(floor) && (floor > 1 || !m[2]) ? { day: m[1], floor } : null;
+}
+/** Whether a player may dig a day's floor: the first, always; one below, once they climbed down to it that day. */
+export const wentDown = (m, day, floor) => floor === 1 || (Number.isInteger(m?.down?.[day]) && m.down[day] >= floor);
 
 /** The pace clock after `used` hits: moved on a swing's time for each, from no further back than a full burst (what is
  *  not used in one sending is kept for the next: a sending late or early loses no hits). */
@@ -251,14 +342,11 @@ export function miningInfo(xp) {
     return { level, into: max ? 0 : left, need: max ? 0 : miningXpFor(level), max };
 }
 
-/** Whether a player who gave `n` of a cell's hits (and broke it, or not) gets its finds. */
-export const earns = (kind, n, broke) => broke || n >= Math.ceil(hpOf(kind) * M().share);
-
 /**
  * What one player finds in a cell: { cards: [id], coins, packs: { pack: n } }. Each player rolls their own, by their
- * save's seed, the day and the cell (so the same claim always gives the same).
+ * save's seed, the day, the cell and its floor (so the same claim always gives the same).
  */
-export const rollFinds = (seed, day, cell, kind) => rollLoot(makeRng(hashSeed(seed, 'mine', day, cell)), M().loot[kind]);
+export const rollFinds = (seed, day, cell, kind, floor = 1) => rollLoot(makeRng(floor > 1 ? hashSeed(seed, 'mine', day, cell, floor) : hashSeed(seed, 'mine', day, cell)), M().loot[kind]);
 /** A list of loot ([id, in how many of a hundred, how many]: T.mining.loot's) rolled: { cards: [id], coins, packs }. */
 function rollLoot(rng, list) {
     const out = { cards: [], coins: 0, packs: {} };
@@ -304,14 +392,15 @@ export function veinsOf(day, night) {
  *  their own, by their save's seed, the day and the cell, as rollFinds). */
 export const rollVein = (seed, day, cell) => rollLoot(makeRng(hashSeed(seed, 'mine-vein', day, cell)), M().veins.loot);
 
-/** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to 40, at most 60 of them. */
-export function cleanHits(list) {
-    if (!Array.isArray(list) || list.length > 60) return null;
+/** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to 40, at most 60 of them (cells of the floor's grid). */
+export function cleanHits(list, floor = 1) {
+    if (!Array.isArray(list) || list.length > 60 || !isFloor(floor)) return null;
+    const size = geoOf(floor).size;
     const out = [];
     for (const h of list) {
         if (!Array.isArray(h) || h.length !== 2) return null;
         const [cell, n] = h;
-        if (!Number.isInteger(cell) || cell < 0 || cell >= SIZE || !Number.isInteger(n) || n < 1 || n > 40) return null;
+        if (!Number.isInteger(cell) || cell < 0 || cell >= size || !Number.isInteger(n) || n < 1 || n > 40) return null;
         out.push([cell, n]);
     }
     return out;
@@ -322,9 +411,16 @@ export function cleanMining(m) {
     const o = m && typeof m === 'object' && !Array.isArray(m) ? m : {};
     const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
     const got = {};
-    for (const [day, cells] of Object.entries(o.got && typeof o.got === 'object' ? o.got : {})) {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Array.isArray(cells)) got[day] = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < SIZE).slice(0, SIZE);
+    for (const [k, cells] of Object.entries(o.got && typeof o.got === 'object' ? o.got : {})) {
+        const at = readGotKey(k);
+        const size = at && geoOf(at.floor).size;
+        if (at && Array.isArray(cells)) got[k] = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < size).slice(0, size);
     }
+    const down = {};
+    for (const [day, f] of Object.entries(o.down && typeof o.down === 'object' && !Array.isArray(o.down) ? o.down : {})) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(day) && isFloor(f) && f > 1) down[day] = f;
+    }
+    for (const day of Object.keys(down).sort().reverse().slice(M().keepDays)) delete down[day];
     const found = {};
     for (const [k, n] of Object.entries(o.found && typeof o.found === 'object' ? o.found : {})) if (isRock(k) && whole(n)) found[k] = n;
     const kit = {};
@@ -339,6 +435,6 @@ export function cleanMining(m) {
     return {
         xp: whole(o.xp), at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
         got, cells: whole(o.cells), hits: whole(o.hits), found,
-        kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put), veins: whole(o.veins),
+        kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put), veins: whole(o.veins), down,
     };
 }

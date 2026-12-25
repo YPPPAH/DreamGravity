@@ -4,13 +4,14 @@
 //   fishing   a hook on it, "LV 30": the fishing level (the River, the rods and bait at the fish shops)
 //   up        an arrow up on it, "UP 2": the place's upgrade (the campfire's dishes, the drying shed's woods)
 //   night     a moon on it, the time: open at night only (the night market by day)
+//   mining    a pickaxe on it, "LV 10": the Mining level (the shaft down to the mine's lower floor)
 import { h } from './dom.js';
 
-export const LOCK_PIC = { level: 'lock', fishing: 'lock-fish', up: 'lock-up', night: 'lock-moon' };
+export const LOCK_PIC = { level: 'lock', fishing: 'lock-fish', up: 'lock-up', night: 'lock-moon', mining: 'lock-mine' };
 /** The few letters after the padlock. */
 export const lockWords = (kind, n) => (kind === 'up' ? `UP ${n}` : kind === 'night' ? String(n) : `LV ${n}`);
 /** The same said in words (a screen reader, the title on hover). */
-export const lockSay = (kind, n) => ({ level: `Opens at level ${n}`, fishing: `Opens at fishing level ${n}`, up: `Opens with upgrade ${n}`, night: `Opens at night, at ${n}` })[kind];
+export const lockSay = (kind, n) => ({ level: `Opens at level ${n}`, fishing: `Opens at fishing level ${n}`, up: `Opens with upgrade ${n}`, night: `Opens at night, at ${n}`, mining: `Opens at Mining level ${n}` })[kind];
 
 /** The padlock and its letters, as an element (in a button, a tag, a notice, over a card). */
 export function lockTag(kind, n, cls = '') {

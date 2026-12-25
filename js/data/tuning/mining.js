@@ -2,10 +2,11 @@
 // One file a feature, so that features built side by side do not change the same lines.
 
 // The mine at the Mountains (js/game/mine.js): one mine a day (`dayMs`), the same for every player, dug through
-// together. Its stone is shared: a hit by anyone counts on a cell, and when a cell gives way, everyone who hit it
-// gets what was in it. `hp`: how many hits each kind of cell takes; `loot`: what it gives, each [id, in how many of a
-// hundred, how many] (a material, `coins` [least, most], or a pack); `xp`: Mining XP for a cell given way (each hit
-// also gives `xpHit`). No lamp nor energy: a player digs as long as they like (the user, 2026-12-23: no time gates).
+// together. Its stone is shared: a hit by anyone counts on a cell, and when a cell gives way, the player whose hit broke
+// it gets what was in it and its Mining XP (the owner, 2026-12-25: "the last hitter gets the rewards", the XP too).
+// `hp`: how many hits each kind of cell takes; `loot`: what it gives, each [id, in how many of a hundred, how many] (a
+// material, `coins` [least, most], or a pack); `xp`: Mining XP for a cell given way (each hit also gives `xpHit`). The
+// floors below the first take and give more of each (`floors`). No lamp nor energy: a player digs as long as they like (the user, 2026-12-23: no time gates).
 // `hitMs`: a swing takes this long; the server takes no more hits than that pace allows (`slack` more, at most
 // `burst` at once after a pause). (The numbers are mine, a first go: the user will play it and say.)
 export const mining = {
@@ -17,11 +18,15 @@ export const mining = {
         dirt: 3, stone: 6, hard: 10,
         coal: 7, copper: 8, tin: 8, iron: 10, gold: 12, quartz: 12, obsidian: 14, gem: 16,
         geode: 9, fossil: 9, chest: 6, crystal: 12,
+        gate: 10,                                         // (the hidden way down: as the hard rock round it)
+        silver: 12, anthracite: 9, fluorite: 13, mithril: 18,     // (the lower floor's own ores, times its `hp` there)
     },
     xp: {
         dirt: 2, stone: 4, hard: 7,
         coal: 6, copper: 8, tin: 8, iron: 12, gold: 18, quartz: 18, obsidian: 22, gem: 40,
         geode: 20, fossil: 20, chest: 15, crystal: 30,
+        gate: 40,
+        silver: 20, anthracite: 10, fluorite: 24, mithril: 50,
     },
     // (the user, 2026-12-23: mostly 1 of a basic material; a second now and then)
     loot: {
@@ -40,6 +45,11 @@ export const mining = {
         fossil: [['fossil', 100, 1]],
         chest: [['coins', 100, [150, 450]], ['pack:materials', 22, 1], ['pack:materials_advanced', 5, 1], ['rune_stone', 6, 1]],
         crystal: [['gem', 100, 1], ['quartz', 60, 1]],
+        gate: [['cobblestone', 50, 1], ['flint', 15, 1], ['salt_crystals', 8, 1], ['lichen', 6, 1]],     // (hard rock's)
+        silver: [['silver_ore', 100, 1], ['silver_ore', 12, 1]],
+        anthracite: [['anthracite', 100, 1], ['anthracite', 20, 1]],
+        fluorite: [['fluorite', 100, 1], ['fluorite', 8, 1]],
+        mithril: [['mithril_ore', 100, 1]],
     },
     // the layout (js/game/mine.js mineLayout; its size in cells is the picture's, js/data/mine.js grid). `bands`: the rock
     // by how far in a cell is (0: the way in, 1: the far end), up to `to`. `caverns`: hidden caves. `pockets`: ore in
@@ -61,10 +71,35 @@ export const mining = {
     // (as `loot` above) and `xp` more Mining XP, besides the rock's own finds; by day it is a plain rock. (The owner asked
     // for crystals to mine at night, 2026-12-24; the numbers mine.)
     veins: { count: 24, from: 0.1, loot: [['quartz', 100, 1], ['amethyst', 10, 1]], xp: 15 },
-    // who gets a cell's finds: whoever broke it, and whoever gave it at least `share` of its hits (so up to 1 / share
-    // players get them: helping pays). Finds of a cell broken after the day ended are still given for `keepDays` mines.
-    share: 1 / 3,
+    // (veins glow on the first floor only)
+    // Finds of a cell broken after the day ended are still given for `keepDays` mines.
     keepDays: 2,
+    // ---- the floors below (the owner, 2026-12-25: "a second floor entrance hidden in the top part of the floor where you
+    // can go deep from level 10"; "more rarer ores and harder x2 harder stone ... the floor gate is in different place every
+    // day, on the lower floors you spawn on a bigger map at the center of it with like a rope to get back out of the mine")
+    // `gate`: the way down from the first floor, one rock of its hard rock in the rows `rows` (counted from the top), no
+    // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
+    // broken, the shaft under it shows to everybody that day.
+    gate: { rows: [2, 9], side: 4 },
+    // Each floor below, by its number: the Mining level it is open from (`level`); every rock takes `hp` times its hits
+    // (T.mining.hp) and gives `xp` times its XP; laid out as the first floor is (bands, caverns, pockets, finds, ores: by
+    // how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at the corners). Its picture:
+    // js/data/mine2.js (twice the first floor's room). A floor with one below it has its own `gate` (the deepest has none).
+    // (Floor 2: about twice the first floor's ore, of every kind, copper and tin too, more of the rarer ones; the numbers mine.)
+    floors: {
+        2: {
+            level: 10, hp: 2, xp: 2,
+            bands: [{ to: 0.25, dirt: 0.22, hard: 0.12 }, { to: 0.55, dirt: 0.05, hard: 0.35 }, { to: 1.01, dirt: 0, hard: 0.62 }],
+            caverns: [24, 32],
+            pockets: { count: 330, size: [3, 9], keep: 0.4, from: 0.05 },
+            finds: { geode: 20, fossil: 18 }, findsFrom: 0.12,
+            ores: [
+                { to: 0.3, kinds: { coal: 6, copper: 5, tin: 6, iron: 5, anthracite: 4, silver: 1 } },
+                { to: 0.6, kinds: { coal: 2, copper: 2.4, tin: 3.4, iron: 4.5, gold: 2, quartz: 3, anthracite: 2.5, silver: 2, fluorite: 2, obsidian: 1 } },
+                { to: 1.01, kinds: { iron: 1.5, gold: 3, quartz: 2, obsidian: 2.4, gem: 2.4, silver: 2, fluorite: 1.6, mithril: 1.2 } },
+            ],
+        },
+    },
     // Mining XP: level L to L + 1 takes xpBase + xpStep x (L - 1), up to maxLevel. With no lamp the pace is the
     // digging: about 5,000 XP an hour near the way in (more deeper), 221,000 to level 50: some 40-50 hours of it.
     xpBase: 200, xpStep: 180, maxLevel: 50,
@@ -80,6 +115,9 @@ export const mining = {
         gold_ingot: { gold_nugget: 10, coal: 3 },              // (epic: the user's numbers, 2026-12-24)
         glass: { sand: 5, coal: 1 },
         brick: { clay: 5, coal: 1 },
+        // (of the lower floor's finds: its ores burn with its own coal, anthracite; mithril takes fluorite to flow. Mine)
+        silver_ingot: { silver_ore: 5, anthracite: 1 },
+        mithril_ingot: { mithril_ore: 5, anthracite: 2, fluorite: 1 },
     },
     smeltMost: 99,
     // The tool shed's supplies, put down in the day's mine for everybody, gone with it: `needs` (cards), `makes` (how many),

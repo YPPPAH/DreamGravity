@@ -1,11 +1,12 @@
-"""The smelter's card pictures (48x36): five metal ingots, a pane of glass and bricks, made from the mine's ore, coal, sand
+"""The smelter's card pictures (48x36): seven metal ingots, a pane of glass and bricks, made from the mine's ore, coal, sand
 and clay (js/data/cards.js, smelted()).
 
 Drawn by hand, in code. An ingot is the classic cast bar: wider at the bottom than on top, seen from the front and a
 little above, its top lit, its front in the middle tone, its right end in shade (the light from the top left, as on the
 ore pictures in materials.py). The colours follow the ore each is smelted from: copper orange-red, tin pale silver-blue,
-iron dark blue-grey, bronze (copper and tin) warm brown-gold, gold bright yellow. Each lies on the smelter's stone bench,
-the furnace glowing behind it.
+iron dark blue-grey, bronze (copper and tin) warm brown-gold, gold bright yellow; of the lower floor's ore (deepmine.py)
+silver bright and white, mithril pale and sea-blue, glowing. Each lies on the smelter's stone bench, the furnace glowing
+behind it.
 
 tools/art/build.py draws them with the other cards (CARDS). On its own, for a look:
     python3 tools/art/smelted.py [sheet.png]     writes assets/art/<id>.png (and a contact sheet, if asked)
@@ -29,6 +30,9 @@ METALS = {
     'iron': ('#23272f', '#3c4252', '#5a6276', '#838da6', '#c6cee0'),
     'bronze': ('#47290f', '#76491f', '#a8743a', '#d4a45a', '#ffe7ac'),
     'gold': ('#6e4206', '#b0720e', '#e4a41c', '#ffd546', '#fffbe0'),
+    # (of the ore dug up on the mine's lower floor only: deepmine.py)
+    'silver': ('#3c3f4c', '#82879a', '#c6cad6', '#eef0f6', '#ffffff'),
+    'mithril': ('#1e4654', '#4a8aa0', '#8ed2e2', '#d0f6fc', '#ffffff'),
 }
 BRICK = ('#4a160e', '#7e2a18', '#b4482a', '#d8704a', '#f4a07a')
 GLASS = ('#2e6a6a', '#5aa6a2', '#a6e2d8', '#e4fff8')      # edge, body, light, shine
@@ -137,10 +141,19 @@ def ingot(metal):
     return img
 
 
-def stack(metal):
-    """Three bars: two side by side on the bench, one across them on top."""
+def stack(metal, aura=None):
+    """Three bars: two side by side on the bench, one across them on top. `aura`: a glow of the metal's own about them
+    (mithril's)."""
     img = bench()
     t = METALS[metal]
+    if aura:
+        for y in range(H):
+            for x in range(W):
+                d = math.hypot(x + .5 - 24, (y + .5 - 20) * 1.3) / 19
+                if d < 1:
+                    k = round((1 - d) * .6 * 5 + (.5 if (x + y) % 2 else 0)) / 5
+                    if k > 0:
+                        img.put(x, y, blend(img.get(x, y), hx(aura), min(k, .6)))
     shadow(img, 24, 31, 20)
     back = Sprite(48, 36, 0, 0, 1)
     bar(back, 4, 31.5, 18, 10, 7, 2.2, t)
@@ -157,6 +170,9 @@ def stack(metal):
     px.sparkle(img, 18, 10, hx('#ffffff'), hx(t[4]))
     px.sparkle(img, 7, 9, hx('#ffffff'), hx(t[3]))
     px.sparkle(img, 42, 13, hx('#ffffff'), hx(t[3]))
+    if aura:                                                  # motes of its light about it
+        for x, y in ((4, 16), (11, 4), (30, 3), (44, 7), (39, 20)):
+            img.put(x, y, t[3] if (x + y) % 2 else t[2])
     return img
 
 
@@ -222,6 +238,8 @@ PICTURES = {
     'iron_ingot': lambda: ingot('iron'),
     'bronze_ingot': lambda: stack('bronze'),
     'gold_ingot': lambda: stack('gold'),
+    'silver_ingot': lambda: stack('silver'),
+    'mithril_ingot': lambda: stack('mithril', aura='#2e7a8c'),
     'glass': glass,
     'brick': bricks,
 }

@@ -85,7 +85,8 @@ import { defaultProfile } from '../js/game/profile.js';
 import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
-import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits, mineKey, dayOfKey, veinsOf, veinNight } from '../js/game/mine.js';
+import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen } from '../js/game/mine.js';
+import { DOWN_HIDDEN } from '../js/game/ops.js';
 import { hitTimes, canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
 
@@ -146,8 +147,8 @@ const MOVES = {
     buyBait: ['bait', 'n', 'water'],
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
-    mineHit: ['hits', 'blast', 'day'],
-    minePut: ['kind', 'cells', 'day'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot', 'id'], orderReroll: ['slot', 'id'], scrapSell: ['id', 'n'],
+    mineHit: ['hits', 'blast', 'day', 'floor'],
+    minePut: ['kind', 'cells', 'day', 'floor'], mineDown: ['floor', 'day'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot', 'id'], orderReroll: ['slot', 'id'], scrapSell: ['id', 'n'],
     // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
     leafPick: ['spot'], mothCatch: ['scene', 'lamp'], starCatch: ['star'],
     openGeode: ['uid'],
@@ -483,8 +484,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 }
                 // the mine: the hits counted on the shared rock first (at a swing's pace, on cells beside floor), then
                 // the cells this player hit that have given way (theirs, or anybody's hit): the move takes their finds
-                if ((op.type === 'mineHit' || op.type === 'minePut') && mineTooMany(mail, 'mineMoves')) throw new Error(TOO_MANY);
+                if ((op.type === 'mineHit' || op.type === 'minePut' || op.type === 'mineDown') && mineTooMany(mail, 'mineMoves')) throw new Error(TOO_MANY);
                 if (op.type === 'mineHit') await mineDig(save, user, op, db, now, ctx);
+                // down the shaft to a floor below: if anybody broke its way down today (the move checks the rest)
+                if (op.type === 'mineDown') await mineDownDo(save, op, db, ctx);
                 // supplies put down in the mine are everybody's: on reached floor, one a cell (the first to put one there)
                 if (op.type === 'minePut') await minePutDo(save, user, op, db, ctx);
                 // a boss fight: the server says who was in it; only one of them takes its loot
@@ -811,7 +814,12 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
         case 'bossLook': return { result: await bossLook(db, now) };      // (anywhere: is a boss out? for the notice every player gets)
         case 'giftLook': return { result: await giftLook(db, now) };
         case 'shakeLook': return { result: await shakeLook(user, db, now, raw.scene, verified) };
-        case 'mineLook': { const m = await db.mineLook(mineKey(dateKey)); return { result: { day: dateKey, cells: m.hits, things: m.things } }; }      // (the mine: everybody's hits on today's rock, and what is put down in it)
+        case 'mineLook': {                  // (the mine: everybody's hits on today's rock of a floor, and what is put down in it)
+            const floor = raw.floor ?? 1;
+            if (!isFloor(floor)) return { error: 'There is no such floor in the mine.' };
+            const m = await db.mineLook(mineKey(dateKey, floor));
+            return { result: { day: dateKey, ...(floor > 1 ? { floor } : {}), cells: m.hits, things: m.things } };
+        }
         default: return { result: await forestLook(user, db, now) };     // (forestLook)
     }
 }
@@ -839,9 +847,11 @@ function mineDayOf(op, now, today) {
 const mineDays = (now) => Array.from({ length: T.mining.keepDays }, (_, k) => dateKeyOf(now - k * DAY_MS));
 // (a vein broken in the night's last moments, its hits sent just after: still the night's, this long into the day)
 const VEIN_LATE_MS = 30 * 1000;
-/** A mineHit move's hits put on the shared rock: `op.done` (the hits counted on each) and `op.claims` set. */
+/** A mineHit move's hits put on the shared rock of its floor: `op.done` (the hits counted on each) and `op.claims` set. */
 async function mineDig(save, user, op, db, now, ctx) {
-    const hits = cleanHits(op.hits || []);
+    const floor = op.floor ?? 1;
+    if (!isFloor(floor)) throw new Error('There is no such floor in the mine.');
+    const hits = cleanHits(op.hits || [], floor);
     if (!hits) throw new Error('That is not a way to dig.');
     const blast = op.blast ?? null;
     if (blast !== null && !Number.isInteger(blast)) throw new Error('That is not a way to dig.');
@@ -851,15 +861,17 @@ async function mineDig(save, user, op, db, now, ctx) {
     if (day !== ctx.dateKey && blast !== null) throw new Error('A new mine has opened: the dynamite is still yours.');
     if (!day) hits.length = 0;
     applyOp(save, { ...op, done: [], claims: [], swings: 0, blasted: blast === null ? null : [] }, ctx);   // (the player may be there at all; has the dynamite)
-    const lay = mineLayout(day || ctx.dateKey), days = mineDays(now);
-    const look = hits.length || blast !== null ? await db.mineLook(mineKey(day)) : { hits: [], things: [] };
+    // (a floor below: its rock is only hit by a player who climbed down to it that day)
+    if (floor > 1 && (hits.length || blast !== null) && !wentDown(save.mining, day, floor)) throw new Error(DOWN_HIDDEN);
+    const lay = mineLayout(day || ctx.dateKey, floor), days = mineDays(now);
+    const look = hits.length || blast !== null ? await db.mineLook(mineKey(day, floor)) : { hits: [], things: [] };
     const state = new Map(look.hits);
     const things = new Map(look.things.map(([c, code]) => [c, CODE_THING[code]]));
     let left = hitsAllowed(save.mining, now);                       // (no more than a swing's pace since the last hits)
     let reached = reachedFloor(lay, state);
     // the crystal veins glowing now (at night): one broken by this player's hit is theirs (`op.veins`, with its claim)
     const night = veinNight(now) || veinNight(now - VEIN_LATE_MS);
-    const glowing = day && night ? veinsOf(day, night) : new Set();
+    const glowing = day && night && floor === 1 ? veinsOf(day, night) : new Set();
     const veins = [];
     const glowed = (cell, r) => { if (r.broke && glowing.has(cell)) veins.push([day, night, cell]); };
     // (the dynamite's rock checked before any hit is written: a refused move must leave the shared rock as it was, or
@@ -871,10 +883,10 @@ async function mineDig(save, user, op, db, now, ctx) {
         const want = Math.min(n, left);
         if (want < 1) break;
         if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
-        const times = hitTimes(things, cell);                       // (beside a support a swing counts more)
-        const r = await db.mineHit(user, mineKey(day), cell, want * times, hpOf(lay.kinds[cell]), mineKey(days.at(-1)));
+        const times = hitTimes(things, cell, lay.g);                // (beside a support a swing counts more)
+        const r = await db.mineHit(user, mineKey(day, floor), cell, want * times, hpAt(lay, cell), mineKey(days.at(-1)));
         state.set(cell, r.hits);
-        if (r.hits >= hpOf(lay.kinds[cell])) reached = reachedFloor(lay, state);
+        if (r.hits >= hpAt(lay, cell)) reached = reachedFloor(lay, state);
         if (r.used) { const sw = Math.ceil(r.used / times); done.push([cell, r.used]); left -= sw; swings += sw; }
         glowed(cell, r);
     }
@@ -887,8 +899,8 @@ async function mineDig(save, user, op, db, now, ctx) {
     } else if (blast !== null) {
         const blasted = [];
         for (const cell of blastCells(lay, state, blast)) {
-            const hp = hpOf(lay.kinds[cell]);
-            const r = await db.mineHit(user, mineKey(day), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
+            const hp = hpAt(lay, cell);
+            const r = await db.mineHit(user, mineKey(day, floor), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
             state.set(cell, r.hits);
             if (r.used) blasted.push([cell, r.used]);
             glowed(cell, r);
@@ -896,10 +908,24 @@ async function mineDig(save, user, op, db, now, ctx) {
         op.blasted = blasted;
     }
     op.veins = veins;
-    // (the database keeps a day under its layout's key: back to plain days for the move)
+    // (the database keeps a day's floor under its layout's key: back to plain days and floors for the move)
     // (only the cells not taken yet are asked for: the rest would be sent for nothing, each time)
-    const got = Object.fromEntries(days.map((d) => [mineKey(d), save.mining?.got?.[d] || []]));
-    op.claims = (await db.mineMine(user, days.map(mineKey), got)).map(([key, ...rest]) => [dayOfKey(key), ...rest]).filter(([d]) => d);
+    const keys = days.flatMap((d) => Array.from({ length: lastFloor() }, (_, k) => [d, k + 1]));
+    const got = Object.fromEntries(keys.map(([d, f]) => [mineKey(d, f), save.mining?.got?.[gotKey(d, f)] || []]));
+    op.claims = (await db.mineMine(user, keys.map(([d, f]) => mineKey(d, f)), got))
+        .map(([key, ...rest]) => { const k = keyOf(key); return k ? [k.day, ...rest.slice(0, 3), k.floor] : null; }).filter(Boolean);
+}
+
+/** A mineDown move: down the shaft of the floor above (`op.floor` - 1) to `op.floor`, if anybody broke that floor's way
+ *  down today: `op.open` set (the move checks the Mining level and the floor above). */
+async function mineDownDo(save, op, db, ctx) {
+    if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error('A new mine has opened: its way down is somewhere else today.');
+    if (!isFloor(op.floor) || op.floor < 2) throw new Error('There is no such floor in the mine.');
+    applyOp(save, { ...op, open: true }, ctx);                      // (the level, the floor above: before the database is asked)
+    const above = mineLayout(ctx.dateKey, op.floor - 1);
+    const look = await db.mineLook(mineKey(ctx.dateKey, op.floor - 1));
+    if (!gateOpen(above, new Map(look.hits))) throw new Error(DOWN_HIDDEN);
+    op.open = true;
 }
 
 /** A minePut move's things put down on the shared floor: `op.put` set to the cells it went on (none: refused). */
@@ -907,14 +933,15 @@ async function minePutDo(save, user, op, db, ctx) {
     const cells = Array.isArray(op.cells) && op.cells.length >= 1 && op.cells.length <= 40 && op.cells.every(Number.isInteger) ? [...new Set(op.cells)] : null;
     if (!cells || !Object.hasOwn(THING_CODE, op.kind)) throw new Error('That cannot be put down.');
     if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error('A new mine has opened: what you put down is still yours.');      // (other cells there)
-    applyOp(save, { ...op, put: cells }, ctx);                      // (the player may be there, and has that many)
-    const day = ctx.dateKey, lay = mineLayout(day);
-    const look = await db.mineLook(mineKey(day));
+    applyOp(save, { ...op, put: cells }, ctx);                      // (the player may be there, and has that many; on a floor below, went down)
+    const floor = op.floor ?? 1;
+    const day = ctx.dateKey, lay = mineLayout(day, floor);
+    const look = await db.mineLook(mineKey(day, floor));
     const state = new Map(look.hits), things = new Map(look.things.map(([c, code]) => [c, CODE_THING[code]]));
     const reached = reachedFloor(lay, state);
     const ok = cells.filter((c) => canPut(lay, state, things, c, reached));
     if (!ok.length) throw new Error(cells.length > 1 ? 'Those go on the dug floor, one a cell.' : 'That goes on the dug floor, where nothing is yet.');
-    const put = await db.minePut(user, mineKey(day), ok, THING_CODE[op.kind], T.mining.thingsMost);
+    const put = await db.minePut(user, mineKey(day, floor), ok, THING_CODE[op.kind], T.mining.thingsMost);
     if (!put.length) throw new Error(things.size >= T.mining.thingsMost ? 'Today\'s mine is full of things.' : 'Somebody put something there first.');
     op.put = put;
 }

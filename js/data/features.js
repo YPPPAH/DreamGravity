@@ -31,6 +31,8 @@ const water = (op, save) => {
 const SHOP = ['buyRod', 'buyBait'];
 /** Where an upgrade is made (as js/game/ops.js reads it): the Forge, the blacksmith's anvil or the Magic shop. */
 const upgradeAt = (op) => (op.at === 'anvil' || op.at === 'magic' ? op.at : 'forge');
+/** A move down the mine's shaft, or on a floor below the first (js/game/mine.js): the 'minedeep' bench's. */
+const deepOp = (op) => op.type === 'mineDown' || (/^mine/.test(op.type) && Number.isInteger(op.floor) && op.floor > 1);
 /** A place's benches, each a switch of its own: [id, name, covers, ops, are]. */
 const benches = (parent, rows) => rows.map(([id, name, covers, ops, are = false]) => ({ id, name, covers, ops, parent, are }));
 // (the pet shop's pens and tags: their places are pen_<id>, tag_<id>, js/data/petshop.js)
@@ -115,9 +117,11 @@ export const SWITCHES = [
         ['museumgive', 'Giving to the Museum', ['lake_tank', 'river_tank', 'stone_desk', 'gem_case', 'creatures_case', 'equipment_case', 'blessings_case', 'nature_case', 'curios_case'], (op) => op.type === 'museumGive'],
         ['museumwish', 'The visitors', ['visitor', 'visitor2', 'visitor3'], (op) => op.type === 'museumWish', true],
     ]),
-    // (the Mountains: the mine and the stands by it; the geode cutter's is a move of the whole game's, there)
+    // (the Mountains: the mine and the stands by it; the geode cutter's is a move of the whole game's, there. The mine's
+    // floors below the first are a bench of their own: the way down and every move on them, js/game/mine.js)
     ...benches('mine', [
-        ['minedig', 'The mine', ['mine'], (op) => /^mine/.test(op.type)],
+        ['minedig', 'The mine', ['mine'], (op) => /^mine/.test(op.type) && !deepOp(op)],
+        ['minedeep', 'The mine\u2019s lower floor', [], deepOp],
         ['minesmelter', 'The smelter', ['smelter'], (op) => op.type === 'smelt'],
         ['minetoolshed', 'The tool shed', ['toolshed'], (op) => op.type === 'kitMake'],
         ['mineorders', 'The order board', ['orders'], (op) => /^order(Fill|Reroll)$/.test(op.type)],
