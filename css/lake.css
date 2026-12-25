@@ -10,8 +10,9 @@
 .fish-set-tick { color: #5fd85a; font-size: 16px; }
 .fish-cards { display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 8px; scroll-snap-type: x proximity; }
 .fish-cards > .card { scroll-snap-align: start; }
-/* (Epic and treasure frames reach past the card: amethysts, a ruby, coins; the row scrolls, so it clips: room for them) */
-.fish-row[data-rarity='epic'] .fish-cards, .fish-row[data-rarity='treasure'] .fish-cards { gap: 6px; padding: calc(7 * var(--u, 3px)) calc(6 * var(--u, 3px)) calc(6 * var(--u, 3px)); }      /* (Epic: close together, their corners may cross) */
+/* (Epic and treasure frames reach past the card: amethysts, a ruby, coins; the row scrolls, so it clips: room for them;
+   the Mine log's Relic row holds the Epic Swift Boots) */
+.fish-row[data-rarity='epic'] .fish-cards, .fish-row[data-rarity='relic'] .fish-cards, .fish-row[data-rarity='treasure'] .fish-cards { gap: 6px; padding: calc(7 * var(--u, 3px)) calc(6 * var(--u, 3px)) calc(6 * var(--u, 3px)); }      /* (Epic: close together, their corners may cross) */
 .fish-row[data-rarity='treasure'] .fish-cards { gap: calc(16 * var(--u, 3px) + 4px); }       /* (treasures: apart, their coins and stones clear of each other) */
 .fish-entry.is-unknown { opacity: .8; }
 /* the fish logs (the Lake's and the River's): each rarity's cards wrap onto more lines, nothing to scroll sideways */

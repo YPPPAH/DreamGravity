@@ -1,11 +1,13 @@
 // The Mountains' two boards by the mine (js/game/minelog.js).
 // The Mine log: every card the mine gives, as the fish log shows the Lake's fish: a row for each rarity, how many of each
-// were found in the mine, the ones not found yet as outlines.
+// were found in the mine, the ones not found yet as outlines. The Swift Boots on a row of their own, Relic, between
+// Epic and Treasure (the owner's ask, 2026-12-25).
 // The leaderboard: the most blocks broken and the Mining level (the most Mining XP), of the day and of all time, as the
 // fishing leaderboard; only players signed in with a confirmed email are on it. No prizes.
 import { RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { MINE_FINDS, loggedOf, mineStats } from '../../game/minelog.js';
+import { BOOTS } from '../../game/boots.js';
 import { miningInfo } from '../../game/mine.js';
 import { dateKey } from '../platform.js';
 import { designEl } from '../card.js';
@@ -16,22 +18,28 @@ import { prizeClock, boardName } from './fishing.js';
 /** "12/27": the mine's finds a save found. */
 export const minelogStatus = (save) => `${MINE_FINDS.filter((id) => loggedOf(save, id) > 0).length}/${MINE_FINDS.length}`;
 
+// The rows: the game's rarities in order, and the Relic row (the Swift Boots') right after Epic.
+const ROWS = (() => { const r = Object.keys(RARITY); r.splice(r.indexOf('epic') + 1, 0, 'relic'); return r; })();
+const rowOf = (id) => (id === BOOTS ? 'relic' : CARDS[id].rarity);
 // (a row's name as its cards' tags say it: a material of the lowest rarity reads Common, js/ui/card.js)
-const rowName = (r) => (r === 'junk' ? 'Common' : RARITY[r].name);
+const rowName = (r) => (r === 'junk' ? 'Common' : r === 'relic' ? 'Relic' : RARITY[r].name);
+// (the Relic row's tag: old bronze, apart from the Epic's lilac and the Treasure's gold: mine)
+const rowTag = (r) => (r === 'relic' ? '#e8a060' : RARITY[r].colors.tag);
 
-/** The Mine log: every find of the mine as a card, a row for each rarity (in the game's order); not found yet, its outline. */
+/** The Mine log: every find of the mine as a card, a row for each rarity (in the game's order, the Relic row after Epic);
+ *  not found yet, its outline. */
 export function mineLogScreen(ui) {
     const s = ui.store.save;
     const got = MINE_FINDS.filter((id) => loggedOf(s, id) > 0).length;
-    const rarities = Object.keys(RARITY).filter((r) => MINE_FINDS.some((id) => CARDS[id].rarity === r));
+    const rows = ROWS.filter((r) => MINE_FINDS.some((id) => rowOf(id) === r));
     return {
         el: h('section', { class: 'screen fishlog minelog' },
             h('h2', { class: 'head' }, `Mine log ${got}/${MINE_FINDS.length}`),
-            rarities.map((r) => {
-                const ids = MINE_FINDS.filter((id) => CARDS[id].rarity === r);
+            rows.map((r) => {
+                const ids = MINE_FINDS.filter((id) => rowOf(id) === r);
                 return h('div', { class: 'fish-row', data: { rarity: r } },
                     h('div', { class: 'fish-row-head' },
-                        h('span', { class: 'odds-tag fish-row-tag', style: { '--c': RARITY[r].colors.tag } }, rowName(r), ` ${ids.filter((id) => loggedOf(s, id) > 0).length}/${ids.length}`)),
+                        h('span', { class: 'odds-tag fish-row-tag', style: { '--c': rowTag(r) } }, rowName(r), ` ${ids.filter((id) => loggedOf(s, id) > 0).length}/${ids.length}`)),
                     h('div', { class: 'fish-cards' }, ids.map((id) => {
                         const n = loggedOf(s, id);
                         const el = designEl(CARDS[id], { found: n > 0, note: n ? `x${num(n)}` : '' });
