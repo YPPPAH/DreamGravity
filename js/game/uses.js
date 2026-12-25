@@ -51,7 +51,9 @@ const others = (needs, but = null) => Object.entries(needs || {}).filter(([x]) =
 /** What a merchant's trade takes or gives, as `with` / `gives` things (js/game/merchant.js poolOf). */
 const giveOf = (g) => [...(g.coins ? [{ coins: g.coins }] : []), ...(g.fish ? [{ fish: g.fish[0], n: g.fish[1] }] : []), ...(g.mat ? [{ mat: g.mat[0], n: g.mat[1] }] : []), ...(g.packs ? [{ pack: g.packs[0], n: g.packs[1] }] : [])];
 /** The mine's rock kinds by name (as the wiki's Mining tab, js/ui/screens/library.js). */
-const ROCK = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems', geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals' };
+const ROCK = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems', geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals',
+    // (the floor below's own ores, and the first floor's way down: js/game/mine.js)
+    anthracite: 'Anthracite, floor 2', silver: 'Silver, floor 2', fluorite: 'Fluorite, floor 2', mithril: 'Mithril, floor 2', gate: 'The way down' };
 /** A loot list's cards (js/game/mine.js rollLoot: each line rolled on its own; `gem` one of the gems): { id: in how many
  *  of a hundred at least one comes }. */
 function lootPcts(list) {

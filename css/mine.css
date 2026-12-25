@@ -38,6 +38,12 @@
 .mine-thing.world-pin { width: calc(16 * var(--px)); pointer-events: none; }
 .mine-thing > img { width: 100%; display: block; image-rendering: pixelated; }
 .mine-thing.is-new { opacity: .7; }
+/* the way down where its rock gave way (js/ui/mine.js shaftShow): the shaft's picture over its cell, the floor's taps under it */
+.mine-shaft.world-pin { width: calc(16 * var(--px)); height: calc(20 * var(--px)); pointer-events: none; }
+.mine-shaft > img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+/* the floor in the line at the top: a little shaft and its number */
+.mine-hud-floor { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+.mine-hud-shaft { width: 16px; height: 20px; flex: none; background: url(../assets/mine/shaft.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
 .mine-blast.world-pin { width: calc(48 * var(--px)); height: calc(48 * var(--px)); transform: translate(-50%, -50%); pointer-events: none; }
 .mine-blast > img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 

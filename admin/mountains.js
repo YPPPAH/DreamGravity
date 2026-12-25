@@ -3,7 +3,7 @@
 // prices, the smelter's and the tool shed's recipes (js/game/minework.js, T.mining). It only shows things.
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
-import { COLS, ROWS, SIZE, mineLayout, isRock, cellXY, depthOf, ORE_KINDS, FIND_KINDS, dayOfKey } from '../js/game/mine.js';
+import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf, lastFloor } from '../js/game/mine.js';
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo, UNIT } from '../js/game/mine.js';
 import { PICK_IDS, pickBefore, pickPrice } from '../js/game/pickaxes.js';
@@ -13,68 +13,79 @@ const pctOf = (n) => `${few(n * 100)}%`;
 const name = (id) => esc(CARDS[id]?.name || id);
 const needsText = (needs) => Object.entries(needs).map(([id, n]) => `<span class="lab">${art(id)}${num(n)} ${name(id)}</span>`).join(' ');
 
-/** The days of the mine dug under this layout (a key of an older MINE_V has other cells: left out, never drawn on this one). */
-export const mineRows = (c) => (c.b.mine || []).filter((row) => dayOfKey(row?.[0]));
-/** A day of the mine (stats_read `mine`: [key, broken 'cell,cell', hits, players, things]) worked out against its layout. */
+/** The days of the mine dug under this layout (a key of an older MINE_V has other cells: left out, never drawn on this one),
+ *  each floor's its own row: the newest day first, its first floor before the floors below. */
+export const mineRows = (c) => (c.b.mine || []).filter((row) => keyOf(row?.[0]))
+    .map((row) => [row, keyOf(row[0])]).sort(([, a], [, b]) => (a.day === b.day ? a.floor - b.floor : a.day < b.day ? 1 : -1)).map(([row]) => row);
+/** A day's floor of the mine (stats_read `mine`: [key, broken 'cell,cell', hits, players, things]) worked out against its
+ *  layout (`g`: its grid; `gate`: whether its way down was found). */
 export function dayOf([key, brokenText, hits, players, things]) {
-    const day = dayOfKey(key);
-    const lay = mineLayout(day);
-    const broken = String(brokenText || '').split(',').filter(Boolean).map(Number).filter((c) => Number.isInteger(c) && c >= 0 && c < SIZE);
+    const { day, floor } = keyOf(key);
+    const lay = mineLayout(day, floor), g = lay.g;
+    const broken = String(brokenText || '').split(',').filter(Boolean).map(Number).filter((c) => Number.isInteger(c) && c >= 0 && c < g.size);
     const rock = lay.kinds.filter((k) => isRock(k)).length;
-    let deep = 0, top = ROWS, ore = 0, finds = 0;
+    let deep = 0, top = g.rows, ore = 0, finds = 0;
     for (const c of broken) {
-        const [x, y] = cellXY(c);
-        deep = Math.max(deep, depthOf(x, y));
+        const [x, y] = cellXY(c, g);
+        deep = Math.max(deep, depthOf(x, y, g));
         top = Math.min(top, y);
-        if (ORE_KINDS.includes(lay.kinds[c])) ore++;
+        if (ALL_ORES.includes(lay.kinds[c])) ore++;
         if (FIND_KINDS.includes(lay.kinds[c])) finds++;
     }
-    return { key, day, lay, broken, rock, share: rock ? broken.length / rock : 0, deep, top, ore, finds, hits, players, things };
+    const gate = lay.gate !== null && broken.includes(lay.gate);
+    return { key, day, floor, g, lay, broken, rock, share: rock ? broken.length / rock : 0, deep, top, ore, finds, gate, hits, players, things };
 }
 
 /** A small picture of a day's mine: the rock (dark), ore and finds (coloured), the floor from the start (pale), what was dug (gold). */
 function mapPic(d) {
     if (typeof document === 'undefined') return '';
     const k = 3;
+    const { cols, rows, size } = d.g;
     const cv = document.createElement('canvas');
-    cv.width = COLS * k; cv.height = ROWS * k;
+    cv.width = cols * k; cv.height = rows * k;
     const g = cv.getContext('2d');
     const dug = new Set(d.broken);
-    const ORE = { coal: '#2b2b2b', copper: '#d07a3a', tin: '#a9b8c8', iron: '#8a6a5a', gold: '#f0c030', quartz: '#e8e8f0', obsidian: '#4a2a6a', gem: '#e04080' };
-    for (let i = 0; i < SIZE; i++) {
+    const ORE = { coal: '#2b2b2b', copper: '#d07a3a', tin: '#a9b8c8', iron: '#8a6a5a', gold: '#f0c030', quartz: '#e8e8f0', obsidian: '#4a2a6a', gem: '#e04080',
+        anthracite: '#16161e', silver: '#f4f6fa', fluorite: '#9a6ae0', mithril: '#7ae8f4', gate: '#ff5a3a' };
+    for (let i = 0; i < size; i++) {
         const kind = d.lay.kinds[i];
-        const [x, y] = cellXY(i);
-        g.fillStyle = dug.has(i) ? '#f3c95a' : kind === 'open' ? '#8a7a68' : kind === 'wall' ? '#0c0a10' : ORE[kind] || (FIND_KINDS.includes(kind) ? '#40d0c0' : kind === 'dirt' ? '#4a3a2c' : kind === 'stone' ? '#3a3844' : '#2a2834');
+        const [x, y] = cellXY(i, d.g);
+        g.fillStyle = i === d.lay.gate ? ORE.gate : dug.has(i) ? '#f3c95a' : kind === 'open' ? '#8a7a68' : kind === 'wall' ? '#0c0a10' : ORE[kind] || (FIND_KINDS.includes(kind) ? '#40d0c0' : kind === 'dirt' ? '#4a3a2c' : kind === 'stone' ? '#3a3844' : '#2a2834');
         g.fillRect(x * k, y * k, k, k);
     }
-    return `<img class="minemap" src="${cv.toDataURL()}" alt="The mine of ${esc(d.day)}: what was dug in gold" width="${COLS * k}" height="${ROWS * k}" style="image-rendering:pixelated;max-width:100%">`;
+    return `<img class="minemap" src="${cv.toDataURL()}" alt="The mine of ${esc(d.day)}, floor ${d.floor}: what was dug in gold" width="${cols * k}" height="${rows * k}" style="image-rendering:pixelated;max-width:100%">`;
 }
 
-/** Whether the mine's size fits how far players got: the busiest recent day says. */
+/** Whether the mine's size fits how far players got: the busiest recent day says (a floor's days). */
 function sizeSay(days) {
     if (!days.length) return 'No day dug yet.';
+    const { cols, rows, floor } = days[0].g;
     const best = days.reduce((a, d) => (d.share > a.share ? d : a), days[0]);
     const deepest = Math.max(...days.map((d) => d.deep));
     const say = best.share > 0.6 || deepest > 0.92 ? '<b>Players reach its limits</b>: a bigger mine (or harder rock further in) would give them room.'
         : best.share < 0.1 && deepest < 0.5 ? '<b>Plenty of room</b>: most of each day\'s mine is never dug. A smaller one would feel fuller.'
             : '<b>It fits</b>: the busiest day dug a good part of it, with rock left over.';
-    return `The mine is ${COLS} x ${ROWS} cells (${num(days[0].rock)} of them rock, the start at the bottom). The busiest day (${shortDay(best.day)}) dug ${pctOf(best.share)} of its rock; the deepest any day got is ${pctOf(deepest)} of the way to the far end. ${say}`;
+    const found = days.filter((d) => d.gate).length;
+    return `${floor > 1 ? `Floor ${floor}` : 'The mine'} is ${cols} x ${rows} cells (${num(days[0].rock)} of them rock, the start ${floor > 1 ? 'in the middle' : 'at the bottom'}). The busiest day (${shortDay(best.day)}) dug ${pctOf(best.share)} of its rock; the deepest any day got is ${pctOf(deepest)} of the way to the far end. ${say}${floor < lastFloor() ? ` Its way down was found on ${num(found)} of these ${num(days.length)} days.` : ''}`;
 }
 
 export function mineDaysPart(c) {
     const days = mineRows(c).map(dayOf);
     if (!days.length) return empty('Nobody has dug in the mine yet (or the database keeps no days: run the mine SQL).');
-    return `<p>${sizeSay(days)}</p>
-    <div class="scroll"><table><thead><tr><th>Day</th><th>Players</th><th>Rocks broken</th><th>Of its rock</th><th>Deepest</th><th>Highest row</th><th>Ore</th><th>Finds</th><th>Hits</th><th>Things put down</th></tr></thead><tbody>${days.map((d) =>
-        `<tr><td>${shortDay(d.day)}</td><td>${num(d.players)}</td><td>${num(d.broken.length)}</td><td>${pctOf(d.share)}</td><td>${pctOf(d.deep)}</td><td>${d.broken.length ? `${ROWS - d.top} of ${ROWS}` : '–'}</td><td>${num(d.ore)}</td><td>${num(d.finds)}</td><td>${num(Math.round(d.hits / UNIT))}</td><td>${num(d.things)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="quiet">Deepest: how far the furthest rock broken is from the way in, 100% at the far end. Hits: as a Wooden Pickaxe's (the rock counts quarter hits). A day is kept here in short once it is two days old.</p>`;
+    const floors = [...new Set(days.map((d) => d.floor))].sort((a, b) => a - b);
+    return `${floors.map((f) => `<p>${sizeSay(days.filter((d) => d.floor === f))}</p>`).join('')}
+    <div class="scroll"><table><thead><tr><th>Day</th><th>Floor</th><th>Players</th><th>Rocks broken</th><th>Of its rock</th><th>Deepest</th><th>Highest row</th><th>Way down</th><th>Ore</th><th>Finds</th><th>Hits</th><th>Things put down</th></tr></thead><tbody>${days.map((d) =>
+        `<tr><td>${shortDay(d.day)}</td><td>${d.floor}</td><td>${num(d.players)}</td><td>${num(d.broken.length)}</td><td>${pctOf(d.share)}</td><td>${pctOf(d.deep)}</td><td>${d.broken.length && d.floor === 1 ? `${d.g.rows - d.top} of ${d.g.rows}` : '–'}</td><td>${d.floor < lastFloor() ? (d.gate ? 'Found' : 'Not found') : '–'}</td><td>${num(d.ore)}</td><td>${num(d.finds)}</td><td>${num(Math.round(d.hits / UNIT))}</td><td>${num(d.things)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="quiet">Deepest: how far the furthest rock broken is from the way in (a floor below: from the rope in its middle), 100% at the far end. Way down: the hidden rock in the first floor's top rows, broken that day (from Mining level ${T.mining.floors[2].level} the floor below is open). Hits: as a Wooden Pickaxe's (the rock counts quarter hits; a floor below's takes x${T.mining.floors[2].hp}). A day is kept here in short once it is two days old.</p>`;
 }
 
 export function mineMapPart(c) {
-    const days = mineRows(c).slice(0, 3).map(dayOf);
+    const all = mineRows(c).map(dayOf);
+    // (the last three days of the first floor, the last two of each floor below)
+    const days = [...new Set(all.map((d) => d.floor))].flatMap((f) => all.filter((d) => d.floor === f).slice(0, f > 1 ? 2 : 3));
     if (!days.length) return empty('Nothing dug yet.');
-    return `<div class="minemaps" style="display:flex;gap:16px;flex-wrap:wrap">${days.map((d) => `<figure style="margin:0">${mapPic(d)}<figcaption>${shortDay(d.day)}: ${num(d.broken.length)} rocks by ${num(d.players)} ${d.players === 1 ? 'player' : 'players'}</figcaption></figure>`).join('')}</div>
-    <p class="quiet">Gold: dug. Pale: open from the start (the start cavern at the bottom, the hidden caverns). Coloured: ore and finds. Dark: rock.</p>`;
+    return `<div class="minemaps" style="display:flex;gap:16px;flex-wrap:wrap">${days.map((d) => `<figure style="margin:0">${mapPic(d)}<figcaption>${shortDay(d.day)}${d.floor > 1 ? `, floor ${d.floor}` : ''}: ${num(d.broken.length)} rocks by ${num(d.players)} ${d.players === 1 ? 'player' : 'players'}</figcaption></figure>`).join('')}</div>
+    <p class="quiet">Gold: dug. Pale: open from the start (the start cavern at the bottom, or in the middle of a floor below; the hidden caverns). Coloured: ore and finds. Red: the way down (a floor below: none). Dark: rock.</p>`;
 }
 
 export function minersPart(c) {
