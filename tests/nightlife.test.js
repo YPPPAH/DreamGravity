@@ -10,7 +10,7 @@ import { isNight, nightLife } from '../js/game/night.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
-import { grassWild, nightPool, forestFight, wildAt, SPOTS } from '../js/game/forest.js';
+import { grassWild, nightPool, forestFight, wildAt, SPOTS, nightPackOdds, dayPackOf } from '../js/game/forest.js';
 import { rollCatch, nightFish, waterOf } from '../js/game/fishing.js';
 import { ALL_SLOTS, SHAKE_KINDS, shakeAt, shakeSlots, shakeKey, rollShake, POOLS } from '../js/game/forage.js';
 import { setFeature } from '../js/data/features.js';
@@ -75,9 +75,10 @@ test('tall grass by day: exactly as before; at night: a creature of the night, o
     if (n.won) assert.equal(n.cards.filter((c) => c.uid).length, mintPlan(s, { type: 'forestGrass', ring: 1 }, NIGHT).length);
 });
 
-test('a win over a creature of the night: a pack twice as often, everything else as by day', () => {
+test('a win over a creature of the night: a pack twice as often, one of the night\'s packs (B18), everything else as by day', () => {
     const save = ready(3, 20);
     let day = 0, night = 0;
+    const kinds = new Set();
     for (let no = 0; no < 3000; no++) {
         const wild = wildAt(no % SPOTS.length, no);
         const unit = { cardId: 'x', name: 'Strong', element: 'fire', level: wild.level, dmg: 9999, maxHp: 99999, cost: 9, ability: CARDS.ember_fox.ability, passives: [] };
@@ -85,10 +86,14 @@ test('a win over a creature of the night: a pack twice as often, everything else
         const b = forestFight({ save, wild: { ...wild, night: true }, unit, no, serials: {}, now: 0 });
         assert.ok(a.won && b.won);
         assert.deepEqual([b.coins, b.junk, b.charm], [a.coins, a.junk, a.charm], 'coins, materials, charm: the same');
-        if (a.pack) assert.equal(b.pack, a.pack, 'a pack by day is one at night too');
+        if (a.pack) assert.ok(b.pack, 'a pack by day is a pack at night too');
+        if (a.pack) assert.equal(a.pack, dayPackOf(wild.level), 'by day: the band\'s pack, as before');
+        if (b.pack) assert.ok(nightPackOdds(dayPackOf(wild.level), 20).some(([id]) => id === b.pack), `${b.pack}: one of the night's packs of its band, at level 20`);
+        if (b.pack) kinds.add(b.pack);
         day += a.pack ? 1 : 0;
         night += b.pack ? 1 : 0;
     }
+    assert.ok(kinds.size >= 5, `the night's packs are of many kinds (${[...kinds]})`);
     const k = T.night.life.forest.packPct / 100;
     assert.ok(Math.abs(night / day - k) < 0.35, `${day} by day, ${night} at night`);
 });

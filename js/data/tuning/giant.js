@@ -9,12 +9,13 @@
 // Its health is set when the week's first swing comes: `hpPerPlayer` for each player who swung at the week before's
 // (`leastPlayers` at least), so a busy group gets a bigger Giant. A swing takes about 250 health with a squad of
 // level-10 Commons, 1,400 with level-30 Superiors, 3,700 with level-45 Epics (with some gear; played 300 times each).
-// So hpPerPlayer is some 15 swings of a level-30 squad: a group that uses two thirds of its 21 swings a week fells it
-// by Saturday; the first week (nobody the week before) is a small Giant, quickly felled.
+// So hpPerPlayer is some 11 swings of a level-30 squad: three of four friends, or two thirds of the swings, fell it (by
+// Saturday); the first week (nobody the week before) is a small Giant, quickly felled. (15,000 from 20,000: the owner's
+// pick, 2026-12-25, balance B16; a week's Giant keeps the health it got at its first swing.)
 export const giant = {
     swings: 3,
     rounds: 6,
-    hpPerPlayer: 20000,
+    hpPerPlayer: 15000,
     leastPlayers: 2,
     // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
     // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad

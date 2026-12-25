@@ -160,9 +160,11 @@ test('the week rolls over: a new project with empty counts; the week before\'s m
     await player('ben', lots(1000));
     const [a, b] = ORDER.rows;
     // ben gives enough to share; ana then reaches bronze, and he does not come back that week
-    await send('ben', [{ type: 'townGive', items: { [a.id]: 20 } }], T0 + 1000);
+    const enough = Math.ceil(T.town.least / pointsOf(a.id));
+    assert.ok(enough < a.need, 'his share fits in the first row');
+    await send('ben', [{ type: 'townGive', items: { [a.id]: enough } }], T0 + 1000);
     const bronze = Math.ceil(T.town.marks[0].at / 100 * ORDER.rows.reduce((x, r) => x + r.need * T.market.material[CARDS[r.id].rarity], 0) / T.market.material[CARDS[b.id].rarity]);
-    const r = await send('ana', [{ type: 'townGive', items: { [b.id]: Math.min(b.need, bronze), [a.id]: a.need - 20 } }], T0 + 2000);
+    const r = await send('ana', [{ type: 'townGive', items: { [b.id]: Math.min(b.need, bronze), [a.id]: a.need - enough } }], T0 + 2000);
     assert.equal(r.body.results[0].result.town.reached >= 1, true);
     const next = T0 + 7 * DAY + 1000;
     // the next week: another project, nothing given to it yet

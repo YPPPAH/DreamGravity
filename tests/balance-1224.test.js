@@ -17,15 +17,17 @@ test('B10 blessings: the shield-on-hit ones and the start/death blasts lower, Ph
     assert.ok(blessingFace(CARDS.bubble_blessing).includes(`${CARDS.bubble_blessing.stats.power[0]}% shield`));
 });
 
-test('B11 the player level track: levels 21-50, odd a Materials Pack, even an Advanced Pack, every fifth more', async () => {
+test('B11 the player level track: levels 21-50, odd an Advanced Materials Pack (B24), even an Advanced Pack, every fifth more', async () => {
     const { T } = await import('../js/data/tuning.js');
     const tr = T.player.track;
     assert.deepEqual(Object.keys(tr).map(Number), Array.from({ length: 30 }, (_, i) => 21 + i));
-    assert.deepEqual(tr[21].packs, { materials: 1 });
+    assert.deepEqual(tr[21].packs, { materials_advanced: 1 });
     assert.deepEqual(tr[22].packs, { advanced: 1 });
-    assert.deepEqual(tr[25].packs, { materials: 1, mutated_advanced: 1, pack_of_packs: 1 });
+    assert.deepEqual(tr[25].packs, { materials_advanced: 1, mutated_advanced: 1, pack_of_packs: 1 });
     assert.deepEqual(tr[30].packs, { advanced: 1, mutated_advanced: 1, pack_of_packs: 1 });
-    assert.deepEqual(tr[35].packs, { materials: 1, mutated_advanced: 1, pack_of_packs: 1, epic: 1 });
+    assert.deepEqual(tr[35].packs, { materials_advanced: 1, mutated_advanced: 1, pack_of_packs: 1, epic: 1 });
+    assert.deepEqual(tr[49].packs, { materials_advanced: 1 });
+    assert.ok(Object.values(tr).every((r) => !r.packs.materials), 'no plain Materials Pack on the track any more');
     assert.deepEqual(tr[50].packs, { advanced: 1, mutated_advanced: 1, pack_of_packs: 1, epic: 1 });
     for (const r of Object.values(tr)) for (const p of Object.keys(r.packs)) assert.ok(T.packs[p], p);
 });
@@ -50,7 +52,7 @@ test('B11 the track is paid once a level: on the move that reaches it, and all a
     gainPlayerXp(s, playerXpFor(22) - s.player.xp);
     r = op(s);
     assert.deepEqual(r.result.track.map((x) => x.level), [21, 22]);
-    assert.equal(r.save.packs.materials, (before.materials || 0) + 1);
+    assert.equal(r.save.packs.materials_advanced, (before.materials_advanced || 0) + 1);
     assert.equal(r.save.packs.advanced, (before.advanced || 0) + 1);
     assert.equal(r.save.player.paid, 22);
     const again = op(r.save);
@@ -62,7 +64,7 @@ test('B11 the track is paid once a level: on the move that reaches it, and all a
     old.player = { xp: playerXpFor(40) };
     const o = op(validate(JSON.parse(JSON.stringify(old))));
     assert.deepEqual(o.result.track.map((x) => x.level), Array.from({ length: 20 }, (_, i) => 21 + i));
-    assert.equal(o.save.packs.materials || 0, (old.packs.materials || 0) + 10);
+    assert.equal(o.save.packs.materials_advanced || 0, (old.packs.materials_advanced || 0) + 10);
     assert.equal(o.save.packs.advanced || 0, (old.packs.advanced || 0) + 10);
     assert.equal(o.save.packs.mutated_advanced || 0, (old.packs.mutated_advanced || 0) + 4);
     assert.equal(o.save.packs.pack_of_packs || 0, (old.packs.pack_of_packs || 0) + 4);
@@ -102,13 +104,14 @@ test('B13 Fury and Hunter\'s Stew, 5 points less each: Fury +20% damage, the Ste
     assert.equal(withDishes(withFury(u), ['hunters_stew']).dmg, 138);
 });
 
-test('B14 the Market fee: 1% of a sale, rounded down, in whole numbers as the database reckons it', async () => {
+test('B14 the Market fee: 1% of a sale, rounded down, at least 1 coin (B25), in whole numbers as the database reckons it', async () => {
     const { T } = await import('../js/data/tuning.js');
     const { feeOf, afterFee } = await import('../js/game/trade.js');
     assert.equal(T.trade.fee, 0.01);
-    for (const [price, fee] of [[1, 0], [99, 0], [100, 1], [199, 1], [250, 2], [700, 7], [5700, 57], [50_000, 500], [99_999_999, 999_999]]) {
+    // (a price of 1 was put up before prices started at 2: it pays none)
+    for (const [price, fee] of [[1, 0], [2, 1], [20, 1], [99, 1], [100, 1], [199, 1], [200, 2], [250, 2], [700, 7], [5700, 57], [50_000, 500], [99_999_999, 999_999]]) {
         assert.equal(feeOf(price), fee, `fee of ${price}`);
-        assert.equal(afterFee(price), price - Math.floor(price / 100), `${price}: price - floor(price x 1%)`);
+        assert.equal(afterFee(price), price - (price > 1 ? Math.max(1, Math.floor(price / 100)) : 0), `${price}: price - floor(price x 1%), 1 at least`);
     }
     // the SQL keeps the same 1 % (tools/supabase/schema.sql market_fee), and its last word on the three functions that
     // owe a seller coins takes it off
@@ -164,12 +167,12 @@ test('B14 the fee is taken on every path that pays a seller: bought now, an auct
     // the auction over at 700: 7 kept
     r = await send('ana', [], NOW + 2 * H);
     assert.equal(r.body.save.coins - at, 700 - 7, 'an auction won');
-    // sold at once to a buy order at 101 (1 kept each), and a sell order meeting a buy order at once at 99 (none kept: under 100)
+    // sold at once to a buy order at 101 (1 kept each), and a sell order meeting a buy order at once at 99 (1 kept: the least fee, B25)
     await send('ben', [{ type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 101, qty: 2 }, { type: 'bazaarOrder', item: 'pebble', side: 'buy', price: 99, qty: 1 }], NOW + 2 * H);
     r = await send('cat', [{ type: 'bazaarSell', item: 'pebble', qty: 2, least: 101 }], NOW + 2 * H);
     assert.equal(r.body.results[0].result.coins, 2 * 100, 'sold at once: 2 x (101 - 1)');
     assert.equal(r.body.save.coins, 200);
     r = await send('cat', [{ type: 'bazaarOrder', item: 'pebble', side: 'sell', price: 99, qty: 1 }], NOW + 2 * H);
-    assert.equal(r.body.results[0].result.coins, 99, 'a sell order filled at once: 99, no fee');
-    assert.equal(r.body.save.coins, 200 + 99);
+    assert.equal(r.body.results[0].result.coins, 98, 'a sell order filled at once: 99 less the least fee, 1');
+    assert.equal(r.body.save.coins, 200 + 98);
 });

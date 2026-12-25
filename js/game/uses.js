@@ -27,7 +27,7 @@ import { oddsOf as tripOdds } from './expeditions.js';
 import { smeltOdds } from './smithy.js';
 import { poolOf as tradesOf, MERCHANT_KINDS, MATS_OF, packCoins } from './merchant.js';
 import { PACK_OF_PACKS_POOL } from './packs.js';
-import { fallingPct, materialOf, MATERIALS } from './forest.js';
+import { fallingPct, materialOf, MATERIALS, nightPack, nightPackOdds } from './forest.js';
 import { adventOdds } from './advent.js';
 import { mutatedOf } from './stages.js';
 import { luckPrize } from './luck.js';
@@ -438,7 +438,16 @@ function walkPacks() {
     // the Forest: a win, by the wild creature's level; the boss
     const FO = T.forest;
     let lo = 1;
-    for (const p of FO.packs) { add(p.pack, { at: 'forest', place: 'Forest win', pct: fallingPct(FO.pack, 0), per: 'win', note: Number.isFinite(p.below) ? `wild level ${lo} to ${p.below - 1}` : `wild level ${lo}+` }); lo = p.below; }
+    for (const p of FO.packs) {
+        const wild = Number.isFinite(p.below) ? `wild level ${lo} to ${p.below - 1}` : `wild level ${lo}+`;
+        add(p.pack, { at: 'forest', place: 'Forest win', pct: fallingPct(FO.pack, 0), per: 'win', note: wild });
+        // at night (js/game/forest.js nightPackOdds): a pack of the band's odds, as from player level 30 (fewer kinds below it)
+        if (T.night.life?.forest.packOdds) {
+            const odds = nightPackOdds(p.pack, 99), all = sum(odds.map(([, w]) => w)), pct = fallingPct(nightPack(), 0);
+            for (const [id, w] of odds) add(id, { at: 'forest.night', place: 'Forest win at night', pct: (pct * w) / all, per: 'win', note: wild });
+        }
+        lo = p.below;
+    }
     add(FO.boss.pack, { at: 'boss', place: 'Forest boss', pct: 100 - FO.boss.rarerPct, per: 'win' });
     add(FO.boss.rarer, { at: 'boss', place: 'Forest boss', pct: FO.boss.rarerPct, per: 'win' });
     // the River: a bottle, the buried chest, the old fisher

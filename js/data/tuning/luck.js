@@ -23,8 +23,9 @@ export const luck = {
 // The Lucky Pack, given only by Luck levels: 3 cards of any kind (each a creature, an equipment or a blessing, by
 // `any`'s weights), a bit better than an Advanced Pack (uncommon 60, rare 30, superior 10). Equipment and blessings
 // have no Superior or Epic: theirs is Uncommon or Rare, by the same weights. `given: 'luck'`: no shop, merchant,
-// Pack of Packs or leaderboard prize has it.
+// Pack of Packs or leaderboard prize has it. Creatures 4 in 6 (the owner's pick 2026-12-25, B24; 2 in 4 before): worth
+// about 690 coins and 15 Stardust a pack, the Advanced Pack 655 and 19.
 export const luckyPack = {
-    name: 'Lucky Pack', price: null, given: 'luck', holds: { any: 3 }, any: { creature: 2, equipment: 1, blessing: 1 },
+    name: 'Lucky Pack', price: null, given: 'luck', holds: { any: 3 }, any: { creature: 4, equipment: 1, blessing: 1 },
     odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 },
 };
