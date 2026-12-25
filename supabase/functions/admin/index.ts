@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"f4cd2a0af624ef89f47104c2f4eb68491a9c097fd88a914d870982124d977a1a","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"71096872eb7afaf1939bd71310e5a07898ed32958a6e461de3d6281141e3961d","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -245,6 +245,7 @@ var fishing = {
 // js/data/tuning/market.js
 var trade = {
   top: 99999999,
+  least: 2,
   fee: 0.01,
   most: 0,
   days: 0,
@@ -277,27 +278,35 @@ var night = {
   // the night market: 1 to 5 things a night (`count`, by `countWeights`), each one of a kind and dear,
   // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
   // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.) The Epic things
-  // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week.
+  // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week. (The Pack of Packs and
+  // the two Superior cards 25% less than at first, the owner's pick 2026-12-25, B22: 9,000, 10,000 and 24,000 before.)
   market: {
     count: [1, 2, 3, 4, 5],
     countWeights: [1, 2, 3, 2, 1],
     pool: [
       { id: "mutated_epic", kind: "pack", pack: "mutated_epic", coins: 15e3, limit: 1, weight: 3 },
-      { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 9e3, limit: 1, weight: 2 },
+      { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 6750, limit: 1, weight: 2 },
       { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 2e4, limit: 1, weight: 2 },
       { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 35e3, limit: 1, weight: 1 },
       { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, limit: 1, weight: 2 },
       { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 },
       { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 6e3, limit: 1, weight: 2 },
       // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
-      { id: "golden_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "gold", coins: 1e4, limit: 1, weight: 2 },
-      { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 24e3, limit: 1, weight: 1 },
+      { id: "golden_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "gold", coins: 7500, limit: 1, weight: 2 },
+      { id: "rainbow_superior", kind: "card", pick: { kind: "creature", rarity: "superior" }, m: "rainbow", coins: 18e3, limit: 1, weight: 1 },
       { id: "hunters_stew", kind: "item", item: "hunters_stew", coins: 2500, limit: 1, weight: 2 }
     ]
   },
   // Night life (js/game/night.js nightLife): at night the outdoor maps change; by day nothing of this counts.
   // - forest: a creature out of the tall grass is one of `pool` (real animals of the night, by tier: its tier is
   //   drawn as by day), and the pack chance of a win is `packPct`% of the day's (pct, perLevel and min alike).
+  //   The pack a win gives is one of the creature packs, by `packOdds` (weights, a hundred in all) of the band the
+  //   wild creature's level is in, named by the band's day pack (T.forest.packs: under 12 starter, under 25 beginner,
+  //   then advanced): the day pack most often, better ones rarer the better they are, rarer in a lower band. A pack the
+  //   Shop does not sell yet at the player's level (T.shop.from; a mutated pack as its plain one) is left out, and its
+  //   share goes to the day pack (js/game/forest.js nightPackOdds). A band holds only its day pack and packs worth more
+  //   (coins and Stardust), so a night win is never a worse pack than by day. (The owner's word 2026-12-25, B18: "spread
+  //   the chance to all the creature packs, keeping in mind player level and wild creature level", not fewer packs.)
   // - fish: a fish hooked at the Lake or the River is rarer (`rarePct`% of the rarer kinds' weights, as a rod's
   //   x rare), and the fish of the night of its water (`lake`, `river`) weigh `weight` times the others of their rarity.
   //   (The rod by itself too; the otters' baskets fill over hours: not they.)
@@ -312,7 +321,12 @@ var night = {
         rare: ["smoke_panther", "blaze_tiger"],
         superior: ["crystal_pangolin", "opal_anteater", "lava_crocodile", "aurora_swan"]
       },
-      packPct: 200
+      packPct: 200,
+      packOdds: {
+        starter: { starter: 70, mutated: 8, beginner: 14, mutated_beginner: 3, advanced: 4, epic: 0.5, mutated_advanced: 0.3, mutated_epic: 0.2 },
+        beginner: { beginner: 78, mutated: 8, mutated_beginner: 5, advanced: 6, epic: 2, mutated_advanced: 0.7, mutated_epic: 0.3 },
+        advanced: { advanced: 70, mutated_beginner: 18, epic: 6, mutated_advanced: 4.5, mutated_epic: 1.5 }
+      }
     },
     fish: {
       rarePct: 125,
@@ -650,8 +664,11 @@ var magic = {
     dustBase: 5,
     dustGrow: 1.25,
     dustFrom: 20,
+    // and coins: `coins`, and `coinsPerDust` more for each Stardust it takes (the owner's pick 2026-12-25, B23: a star
+    // dearer as its cap climbs, so coins have something to go to). Cap 20 550, cap 30 970, cap 40 4,840, cap 45 13,740,
+    // cap 50 40,890 (it was 500 for every star)
     coins: 500,
-    // and this many coins, every star
+    coinsPerDust: 10,
     copyEvery: 5
     // every 5th star (the 5th, 10th, ...) also takes a copy of the same creature
   },
@@ -873,9 +890,10 @@ var town = {
   // a row of the order asks for this much Market worth of its material: 150 junk, 15 uncommon, 4 rare, 2 epic
   rowWorth: { junk: 3e3, uncommon: 1500, rare: 800, epic: 2e3 },
   // a piece is worth its Market worth / pointWorth points (junk 1, uncommon 5, rare 10, epic 50): the plaque counts
-  // points, and a player shares the marks once they gave `least` points in the week
+  // points, and a player shares the marks once they gave `least` points in the week (40: about a tenth of a week's
+  // order of 415 points, still under half of an even share with four givers; it was 15, the owner's pick 2026-12-25, B19)
   pointWorth: 20,
-  least: 15,
+  least: 40,
   // the marks, at this share (%) of the whole order filled (each row counted by its worth, up to what it asks), and what
   // each pays everybody who gave `least` points; the lot's picture has a stage for each (tools/art/townlot.py)
   marks: [
@@ -917,7 +935,7 @@ var shop = {
 var giant = {
   swings: 3,
   rounds: 6,
-  hpPerPlayer: 2e4,
+  hpPerPlayer: 15e3,
   leastPlayers: 2,
   // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
   // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
@@ -975,14 +993,14 @@ var luckyPack = {
   price: null,
   given: "luck",
   holds: { any: 3 },
-  any: { creature: 2, equipment: 1, blessing: 1 },
+  any: { creature: 4, equipment: 1, blessing: 1 },
   odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
 };
 
 // js/data/tuning/level.js
 var playerTrack = {};
 for (let lv = 21; lv <= 50; lv++) {
-  const packs = lv % 2 ? { materials: 1 } : { advanced: 1 };
+  const packs = lv % 2 ? { materials_advanced: 1 } : { advanced: 1 };
   if (lv % 5 === 0) Object.assign(packs, { mutated_advanced: 1, pack_of_packs: 1 });
   if (lv >= 35 && lv % 5 === 0) packs.epic = 1;
   playerTrack[lv] = { packs };
