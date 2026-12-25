@@ -699,24 +699,28 @@ async function walk(name) {
         });
         check(await page.locator('.detail .statchip .quality').count() === itemStats, `an item's details should show a quality for each of its stats (${itemStats})`);
         await click('Close');
-        // found items in the Forge index: an equipment shows one line per stat it has, and nothing for a stat it has not
+        // found items in the Forge index: an equipment shows one line per stat it has, and nothing for a stat it has not; a
+        // blessing, what it does with the range of its power (its one stat), never its short name (js/ui/card.js designEl)
         await menu('forgebook');
         await page.locator('.index .card:not(.card--hidden)').first().scrollIntoViewIfNeeded();
         await shot('forgebook-found');
         const found = await page.evaluate(async () => {
             const { CARDS } = await import('./js/data/cards.js');
+            const { blessingRangeFace } = await import('./js/game/describe.js');
             const defs = Object.values(CARDS);
             return {
                 // (what the Forge index holds: no creatures, fish or treasures, and no material found in the world: js/ui/places.js ITEMS)
                 want: Object.keys(window.__dg.store.save.index).filter((id) => !['creature', 'fish', 'treasure'].includes(CARDS[id].kind) && !CARDS[id].source).length,
                 cards: [...document.querySelectorAll('.index .card:not(.card--hidden)')].map((el) => {
                     const def = defs.find((d) => d.name === el.querySelector('.card-name-text').textContent);
-                    return { name: def.name, kind: def.kind, stats: Object.keys(def.base).length, lines: el.querySelectorAll('.card-body .card-stat').length, text: el.querySelector('.card-body').innerText.replace(/\n/g, ' / ') };
+                    return { name: def.name, kind: def.kind, stats: Object.keys(def.base).length, lines: el.querySelectorAll('.card-body .card-stat, .card-body .card-line--bless').length, text: el.querySelector('.card-body').innerText.replace(/\n/g, ' / '),
+                        face: el.querySelector('.card-line--bless')?.textContent ?? null, says: def.kind === 'blessing' ? blessingRangeFace(def) : null };
                 }),
             };
         });
         check(found.cards.length === found.want && found.want >= 1, `the Forge index should show the ${found.want} items found so far (${found.cards.length})`);
         check(found.cards.every((c) => c.lines === c.stats && !/null|undefined/.test(c.text)), `a found item should show each of its stats once and nothing else (${JSON.stringify(found.cards)})`);
+        check(found.cards.every((c) => c.face === c.says), `a found blessing should say what it does, with its range, and no other card should (${JSON.stringify(found.cards.filter((c) => c.face !== c.says))})`);
     }
 
     // ---- a right click on a creature in a battle opens nothing

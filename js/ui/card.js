@@ -4,7 +4,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack, maxLevelOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
-import { abilityFace, passiveFace, blessingFace } from '../game/describe.js';
+import { abilityFace, passiveFace, blessingFace, blessingFaceAt, blessingRangeFace } from '../game/describe.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
@@ -257,7 +257,8 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else {
-        body.append(h('div', { class: 'card-stats card-stats--text' }, h('span', { class: 'card-stat' }, `${def.short} ${range('power')}%`)), h('div', { class: 'card-line' }, 'Blessing'));
+        // what it does in a few words, with the range of its power, as a blessing held says it with its own (cardEl)
+        body.append(h('div', { class: 'card-line card-line--skill card-line--bless', title: def.short }, blessingRangeFace(def)), h('div', { class: 'card-line card-line--soft' }, 'Blessing'));
     }
     el.append(h('span', { class: 'card-value card-value--note' }, note), body);
     const variation = mutation ? `${T.mutations[mutation].name} ` : '';
@@ -268,8 +269,9 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
 }
 
 /**
- * What an equipment or blessing gives the creature that carries it, in a few words. `mark`: '(x1.5)' after it when
- * their elements match (left off where the match tag says it: matchTag).
+ * What an equipment or blessing gives the creature that carries it, in a few words (a blessing: what it does, as its
+ * card's face says it, at the power it has on this creature). `mark`: '(x1.5)' after it when their elements match
+ * (left off where the match tag says it: matchTag).
  */
 export function bonusText(card, creature = null, { mark = true } = {}) {
     const def = CARDS[card.id];
@@ -278,7 +280,7 @@ export function bonusText(card, creature = null, { mark = true } = {}) {
     const up = (n) => Math.floor(n * (match ? T.attach.matchPct : 100) / 100);
     const text = def.kind === 'equipment'
         ? [s.damage ? `+${up(s.damage)} damage` : '', s.health ? `+${up(s.health)} health` : ''].filter(Boolean).join(', ')
-        : `${def.short} ${up(s.power)}%`;
+        : blessingFaceAt(def, up(s.power));
     return match && mark ? `${text} (${matchText})` : text;
 }
 
