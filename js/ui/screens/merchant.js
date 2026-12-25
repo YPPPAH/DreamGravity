@@ -5,7 +5,8 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { offersOf, tradesLeft, heldOf } from '../../game/merchant.js';
 import { tierName } from '../../game/forage.js';
-import { h, button, icon, num, duration, fill } from '../dom.js';
+import { h, button, icon, num, duration, fill, setText } from '../dom.js';
+import { t } from '../../lang/index.js';
 import { now } from '../platform.js';
 import { packImg } from './packs.js';
 import { designEl, gearEl, cardEl, cardBack } from '../card.js';
@@ -37,7 +38,7 @@ function gotName(get) {
     if (get.card) return CARDS[get.card].name;
     if (get.coins) return `${num(get.coins)} coins`;
     if (get.mat) return `A random ${tierName(get.mat)} material`;
-    if (get.bait) return `${get.bait[1]} ${T.fishing.bait[get.bait[0]].name}`;
+    if (get.bait) return t('{n} {bait}', { n: get.bait[1], bait: T.fishing.bait[get.bait[0]].name }, 'bait');
     if (get.mystery) return 'A mystery pack';
     return '';
 }
@@ -207,12 +208,12 @@ export function merchantScreen(ui) {
         const timesRow = most > 1 ? h('div', { class: 'row merchant-times' }) : null;
         const go = () => { if (busy) return; if (offer.give.mat || offer.give.fish) pickMats(offer, times); else trade(offer, times); };
         const btn = left <= 0 ? button('Sold out', () => {}, { cls: 'offer-buy', disabled: true })
-            : button([h('span', { class: 'merchant-verb' }, swap ? 'Trade' : 'Buy'), h('small', { class: 'event-left' }, `${left} left`)], go,
+            : button([h('span', { class: 'merchant-verb' }, swap ? t('Trade', null, 'merchant') : 'Buy'), h('small', { class: 'event-left' }, t('{n} left', { n: left }, 'stock'))], go,
                 { cls: short ? 'offer-buy' : 'offer-buy btn--go', disabled: short, title: short ? 'You do not have enough' : `${swap ? 'Trade for' : 'Buy'}: ${gotName(offer.get)}` });
         const pickTimes = (k) => {
             times = k;
             for (const b of timesRow.children) b.classList.toggle('is-on', Number(b.dataset.k) === k);
-            btn.querySelector('.merchant-verb').textContent = `${swap ? 'Trade' : 'Buy'}${k > 1 ? ` x${k}` : ''}`;
+            setText(btn.querySelector('.merchant-verb'), k > 1 ? `${swap ? 'Trade' : 'Buy'} x${k}` : swap ? t('Trade', null, 'merchant') : 'Buy');
         };
         if (timesRow) {
             timesRow.append(...Array.from({ length: most }, (_, i) => h('button', { type: 'button', class: `merchant-x ${i === 0 ? 'is-on' : ''}`.trim(), data: { k: String(i + 1) }, onClick: () => pickTimes(i + 1) }, `x${i + 1}`)));
