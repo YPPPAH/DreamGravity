@@ -106,13 +106,11 @@ export default {
     'Put to work': 'A trabajar',
     'Buy the otters a rod first': 'Primero compra una caña para las nutrias',
     "The basket's catches go to you first": 'Primero recibes las capturas de la cesta',
-    'The basket held 1 catch.': 'La cesta tenía 1 captura.',
-    'The basket held {n} catches.': 'La cesta tenía {n} capturas.',
-    'The basket held 1 catch and {n} {pack}.': 'La cesta tenía 1 captura y {n} × {pack}.',
-    'The basket held {n} catches and {n2} {pack}.': 'La cesta tenía {n} capturas y {n2} × {pack}.',
-    'The basket held 1 catch and {n} {pack}, {n2} {pack2}.': 'La cesta tenía 1 captura, {n} × {pack} y {n2} × {pack2}.',
-    'The basket held {n} catches and {n2} {pack}, {n3} {pack2}.': 'La cesta tenía {n} capturas, {n2} × {pack} y {n3} × {pack2}.',
-    'The basket held {n} catches and {packs}': 'La cesta tenía {n} capturas y {packs}',      // (as the code writes it, before its full stop)
+    // (the basket emptied: js/ui/screens/river.js puts the line together from these, its packs each '{n} {pack}')
+    'The basket held 1 catch': 'La cesta tenía 1 captura',
+    'The basket held {n} catches': 'La cesta tenía {n} capturas',
+    'basket::{n} {pack}': '{n} × {pack}',
+    'basket::{held} and {packs}': '{held} y {packs}',
     // (a clock in a line: '2h 05m', as it is; not taken for a name and its mutation)
     '{n}h {n2}m': '{n}h {n2}m',
     'You have no otters yet.': 'Aún no tienes nutrias.',

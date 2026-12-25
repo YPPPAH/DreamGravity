@@ -13,7 +13,7 @@ import { workingOtter, basketOf, hutWant, hutReward, cookState, cookCan, cookKno
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, setText } from '../dom.js';
-import { t as say } from '../../lang/index.js';
+import { t as say, said } from '../../lang/index.js';
 import { heldOf } from '../../game/cards.js';
 import { packImg, packName } from './packs.js';
 import { itemLines } from './event.js';
@@ -48,12 +48,17 @@ function otters(ui) {
     const level = masteryLevel(s.fishing.xp);
     const nextRods = ROD_IDS.filter((id) => !T.fishing.rods[id].built && (!r.otterRod || ROD_IDS.indexOf(id) > ROD_IDS.indexOf(r.otterRod)));
     // (the window shuts, so you see the otter walk out of its house to the water, or back in)
-    const told = (x) => `The basket held ${num(x.n)} catch${x.n === 1 ? '' : 'es'}${Object.keys(x.packs || {}).length ? ` and ${Object.entries(x.packs).map(([p, n]) => `${n} ${packName(p)}`).join(', ')}` : ''}`;
+    // (put together from its pieces, each in the player's language: the packs' list as long as it comes)
+    const told = (x) => {
+        const held = x.n === 1 ? say('The basket held 1 catch') : say('The basket held {n} catches', { n: num(x.n) });
+        const packs = Object.entries(x.packs || {}).map(([p, n]) => say('{n} {pack}', { n, pack: packName(p) }, 'basket')).join(', ');
+        return packs ? say('{held} and {packs}', { held, packs: said(packs) }, 'basket') : held;
+    };
     // (stopping, or another otter put to work, takes what is in the basket first: nothing is lost)
     const emptied = async () => {
         if (!basketOf(ui.store.save, now()).n) return '';
         const x = await ui.ask({ type: 'otterBasket' });
-        return x ? `${told(x)}. ` : null;
+        return x ? `${said(`${told(x)}.`)} ` : null;
     };
     const work = async (no) => {
         const got = await emptied();
