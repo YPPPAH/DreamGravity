@@ -187,8 +187,6 @@ export default {
     'That is not a number to sell.': 'Esa cantidad no se puede vender.',
     'The tool shed makes no such thing.': 'El cobertizo no hace eso.',
     // (what it takes: each thing and how many, joined by "and": one to four of them)
-    'It takes {n} {name}.': 'Necesitas {n} × {name}.',
-    'It takes {n} {name} and {n2} {name2}.': 'Necesitas {n} × {name} y {n2} × {name2}.',
     'It takes {n} {name} and {n2} {name2} and {n3} {name3}.': 'Necesitas {n} × {name}, {n2} × {name2} y {n3} × {name3}.',
     'It takes {n} more {name}.': 'Te faltan {n} × {name}.',
     'It takes {n} more {name} and {n2} more {name2}.': 'Te faltan {n} × {name} y {n2} × {name2}.',
@@ -218,7 +216,6 @@ export default {
     'Those go on the dug floor, one a cell.': 'Van en el suelo excavado, uno por casilla.',
     "Today's mine is full of things.": 'La mina de hoy está llena de cosas.',
     'Somebody put something there first.': 'Alguien puso algo ahí antes que tú.',
-    '{n} coins': '{n} monedas',                                  // (the chat's line of finds; the wiki)
 
     // ---- texts of other areas' files that only this branch has (the mine's, so no one working on bugs can see them)
     // js/ui/chat.js's line of finds, as the mine and a shake say it ("You dug up", "You shook out": js/ui/forage.js)
