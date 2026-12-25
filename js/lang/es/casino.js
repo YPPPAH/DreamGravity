@@ -16,7 +16,6 @@ export const KEEP = ['translateY(-300%)', 'translateY(-500%)', 'translateY({}%)'
 
 export default {
     // ---- the rooms (js/data/casino.js, js/data/casinoup.js) and the games' names (js/game/casino.js GAME_NAMES)
-    'Door': 'Puerta',
     'Ground floor': 'Planta baja',
     'Leaderboard': 'Ranking',
     'Slots': 'Tragaperras',
@@ -204,7 +203,6 @@ export default {
     'A bet is {n} to {n2} chips.': 'Una apuesta es de {n} a {n2} fichas.',
     'You do not have that many chips.': 'No tienes tantas fichas.',
     'The casino opens at level {n}.': 'El casino abre en el nivel {n}.',
-    'There is no such leaderboard.': 'Ese ranking no existe.',
     'That is not a number of chips.': 'Eso no es un número de fichas.',
     'The bar does not serve that.': 'El bar no sirve eso.',
     '{name} costs {n} chips.': '{name} cuesta {n} fichas.',

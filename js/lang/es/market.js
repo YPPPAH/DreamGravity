@@ -22,7 +22,6 @@ export default {
     'You': 'Tú',
     'Total': 'Total',
     'Price': 'Precio',
-    '{n} coins': '{n} monedas',
     '{n} of {n2}': '{n} de {n2}',
     '{n} of them': 'Hay {n}',
 
@@ -270,8 +269,6 @@ export default {
     'Your cards': 'Tus cartas',
     '{n} cards at most.': 'Como máximo {n} cartas.',
     '{n} kinds at most.': 'Como máximo {n} tipos.',
-    'One less': 'Una menos',
-    'One more': 'Una más',
     'Trading...': 'Intercambiando...',
     'Waiting for {player}': 'Esperando a {player}',
     'Both ready': 'Los dos listos',
