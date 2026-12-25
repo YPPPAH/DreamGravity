@@ -2,8 +2,9 @@
 // (js/ui/purse.js): each with its picture, its level, a bar and how far to the next; a press on one with a sheet of its
 // own opens it (the player's level, Luck). Each has a box to tick, as the currencies have: a ticked XP shows in the bar
 // too, beside the level, on a plate of its own (its picture and level over a thin bar in its colour, as the Luck clover;
-// an XP may have its own plate already, as Luck has its clover). The player's own is always there, as the level itself:
-// its row says 'always'. The ticks are settings.xps, the rows' keys by commas, kept with the save on every device; never
+// an XP may have its own plate already, as Luck has its clover). The XP the level itself shows (the player's own; on the
+// Mountains branch the place's, js/ui/xps.js) has its box ticked in grey, not to be changed: it is in the bar already
+// (the owner's ask, 2026-12-25; it said 'always' on the player's own before). The ticks are settings.xps, the rows' keys by commas, kept with the save on every device; never
 // set, Luck alone is ticked (its clover was in the bar before the boxes came). Any row's key ticks the same way (the
 // Mountains' Mining too). The owner's asks: the list on 2026-12-25 (without boxes: on the 24th they had had the bar's
 // extra XP taken away), then, the same day, its boxes back.
@@ -28,8 +29,7 @@ export function xpsTicked(was, key, on, order) {
 
 /**
  * @param {{ button: HTMLElement, act: (op: object) => any, save: () => object, own?: { [key: string]: HTMLElement }, rows: () => { key: string, pic: string, name: string, info: { level: number, into: number, need: number, max?: boolean }, open?: (() => void) | null, always?: boolean }[] }} opts
- *   `button`: the top bar's level (its ">" is in it); `rows`: the XPs to list now, the player's own first (`always`: in
- *   the bar whatever is ticked, no box); `own`: the XPs with a plate of their own, by key (shown when ticked; the others'
+ *   `button`: the top bar's level (its ">" is in it); `rows`: the XPs to list now, the player's own first; `own`: the XPs with a plate of their own, by key (shown when ticked; the others'
  *   are made here); `save`: the save the bar shows (its ticks); `act`: sends a tick
  * @returns {{ box: HTMLElement, plates: HTMLElement, refresh: () => void, close: () => void }}  (`box`: to put in the
  *   top bar, as the purse's; `plates`: the ticked XPs' plates, to put beside the level)
@@ -59,7 +59,8 @@ export function createXpList({ button, rows, act = () => null, save = () => ({})
         const what = [h('b', null, r.name), h('span', { class: 'xps-lv' }, `LV ${num(r.info.level)}`),
             h('span', { class: 'xps-bar' }, h('span', { class: 'xps-fill', style: { width: `${share(r.info)}%` } })),
             h('span', { class: 'xps-n' }, r.info.max ? 'Max' : `${num(r.info.into)}/${num(r.info.need)}`)];
-        const tick = r.always ? h('i', { class: 'purse-always' }, 'always')
+        // (the XP the level shows: ticked, in grey, not to be changed)
+        const tick = r.key === here ? h('input', { type: 'checkbox', class: 'pixbox', checked: true, disabled: true, title: 'In the level', 'aria-label': `${r.name}: in the level` })
             : h('input', { type: 'checkbox', class: 'pixbox', checked: on.includes(r.key), title: 'Show in the bar', 'aria-label': `Show ${r.name} in the bar`,
                 onchange: (e) => act({ type: 'setting', key: 'xps', value: xpsTicked(on, r.key, e.target.checked, list.map((x) => x.key)) }) });
         // (a row with no sheet is the box's label, as a currency's: a press anywhere on it ticks)
@@ -71,9 +72,10 @@ export function createXpList({ button, rows, act = () => null, save = () => ({})
     }
     // (drawn again only when what it shows changed: the bar refreshes often, and rows made anew under a press eat its click)
     let drawn = '';
+    let here = 'pxp';                   // (the XP the level shows: refresh's `skip`, the player's own when none is given)
     function draw(list = rows(), on = tickedXps(save())) {
         if (box.hidden) return;
-        const key = JSON.stringify([list.map((r) => [r.key, r.info, !!r.open, !!r.always]), on]);
+        const key = JSON.stringify([list.map((r) => [r.key, r.info, !!r.open]), on, here]);
         if (key === drawn) return;
         drawn = key;
         box.replaceChildren(...list.map((r) => row(r, on, list)));
@@ -103,7 +105,8 @@ export function createXpList({ button, rows, act = () => null, save = () => ({})
     // (`skip`: the XP the level box itself shows here, so it is not shown twice)
     function refresh(skip = null) {
         const list = rows(), on = tickedXps(save());
-        const shown = list.filter((r) => !r.always && on.includes(r.key) && r.key !== skip);
+        here = skip || 'pxp';
+        const shown = list.filter((r) => on.includes(r.key) && r.key !== here);
         const els = shown.map(plateOf);
         // (put in again only when which are shown changed: a plate taken out and put back under a press loses it)
         const keys = shown.map((r) => r.key).join();

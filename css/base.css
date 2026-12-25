@@ -128,6 +128,9 @@ button.xps-what:hover b, button.xps-what:focus-visible b { text-decoration: unde
 .pixbox:disabled { cursor: default; border-color: #4a4458; }
 .pixbox:disabled:checked { background-color: #1e1a28; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23a09ab4' d='M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z'/%3E%3C/svg%3E"); }
 .pixbox:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* ticked for good, in grey: the XP the level shows (js/ui/xplist.js) */
+.pixbox:disabled, .pixbox:disabled:hover { cursor: default; border-color: #4a4460; }
+.pixbox:disabled:checked { background: #1c1828 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%238a84a0' d='M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat; border-color: #4a4460; }
 /* money got: "+N" fading down under its currency (js/ui/purse.js) */
 .purse-float { position: absolute; z-index: 45;              /* (under an open list: .purse is 46) */ transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 3px; pointer-events: none; white-space: nowrap;
     background: linear-gradient(#3a2c14, #24190a); border: 2px solid var(--gold); box-shadow: 0 2px 0 #0d0f1f, 0 0 12px rgba(255, 210, 90, .45);

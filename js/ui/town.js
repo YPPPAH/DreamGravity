@@ -151,7 +151,7 @@ export function townScreen(ui) {
         // (the first three wear the marks' medals, gold first; the rest a number)
         d?.top?.length ? h('ol', { class: 'town-givers' }, d.top.map((x, i) => h('li', { class: `town-giver town-giver--${i + 1} ${x.me ? 'is-me' : ''}`.trim() },
             i < 3 ? MARK_PIC(['gold', 'silver', 'bronze'][i], 'town-giver-medal') : h('b', { class: 'town-giver-k' }, `${i + 1}`),
-            h('span', { class: 'town-giver-name' }, x.name || 'Someone'), h('i', { class: 'town-giver-pts' }, num(x.pts)))))
+            h('span', { class: 'town-giver-name', translate: x.name ? 'no' : null }, x.name || 'Someone'), h('i', { class: 'town-giver-pts' }, num(x.pts)))))      // (a name as its player wrote it)
             : h('p', { class: 'town-none' }, d ? 'Nobody yet' : state.failed ? 'Cannot be read now.' : '…'));
     return {
         el: h('section', { class: 'screen town', data: { project: order.project } },

@@ -215,7 +215,7 @@ function start(save, backend) {
     const xpList = createXpList({ button: levelBtn, act: (op) => ui.act(op), save: () => barSave(), own: { luck: luckBtn }, rows: () => {
         const bar = barSave();
         return [
-            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui), always: true },
+            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui) },
             ...((bar.fishing?.xp || 0) > 0 || isOpen(bar, 'lake') ? [{ key: 'fish', pic: 'fxp', name: 'Fishing', info: masteryInfo(bar.fishing?.xp || 0) }] : []),
             ...(featureOn('mountains') && ((bar.mining?.xp || 0) > 0 || isOpen(bar, 'mountains')) ? [{ key: 'mine', pic: 'mxp', name: 'Mining', info: miningInfo(bar.mining?.xp || 0) }] : []),
             ...(luckOff() ? [] : [{ key: 'luck', pic: 'luck', name: 'Luck', info: luckLevelInfo(luckXp(bar)), open: () => showLuck(ui, dateKey()) }]),
@@ -452,7 +452,7 @@ function start(save, backend) {
                 if (other) openProfile(ui, name, () => lobby.profile(key), { room: other.room ?? sceneId, afk: other.afk });
                 // (one's own: a badge of theirs tapped is worn by their name, js/ui/badges.js)
                 else openProfile(ui, name, () => cleanSheet(sheetOf(store.save)), { room: sceneId, afk: false }, { wear: (id) => !!ui.act({ type: 'wearBadge', badge: id }) });
-            } }, ...(other ? [...trading, greet('wave'), greet('heart')] : [])], name);
+            } }, ...(other ? [...trading, greet('wave'), greet('heart')] : [])], name, '', { asIs: true });      // (its head: the player's name)
         },
         snow: SEASON === 'winter' && outdoors(),          // (no snow falls indoors)
         night: outdoors() && isNight(now()),

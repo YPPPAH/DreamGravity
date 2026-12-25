@@ -184,8 +184,8 @@ export default {
     '{name} {n}: the highest': '{name} {n}: el máximo',
     '{name} {n}: {into} of {need} XP to {n2}': '{name} {n}: {into} de {need} XP para el {n2}',
     '{name}: {n}. All your currencies': '{name}: {n}. Todas tus divisas',
-    'Show in the bar': 'Mostrar en la barra',
-    'Show {name} in the bar': 'Mostrar {name} en la barra',
+    'In the level': 'En el nivel',
+    '{name}: in the level': '{name}: en el nivel',
     'Leave the Cave': 'Salir de la Cueva',
     'Finish the fight first.': 'Termina el combate primero.',
     // the boosts running (bottom right)

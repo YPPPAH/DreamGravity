@@ -386,12 +386,14 @@ def main():
             arts[cid].save(os.path.join(ASSETS, 'art', f'{cid}.png'))
         sils[cid].save(os.path.join(ASSETS, 'sil', f'{cid}.png'))
     # a card that has left the list leaves no picture behind. (Only when every card was drawn: with
-    # --allow-missing a card that is not there may just not be drawn yet.)
+    # --allow-missing a card that is not there may just not be drawn yet.) Pictures drawn there by other scripts are
+    # kept (NOT_CARDS: the Giant's, tools/art/giant.py, was removed by every build since 0.47.110).
+    NOT_CARDS = {'moss_giant'}
     if not missing:
         for sub in ('art', 'sil', 'mini'):
             folder = os.path.join(ASSETS, sub)
             for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-                if name.endswith('.png') and name[:-4] not in cards:
+                if name.endswith('.png') and name[:-4] not in cards and name[:-4] not in NOT_CARDS:
                     os.remove(os.path.join(folder, name))
                     print(f'removed assets/{sub}/{name}: there is no card of that name any more')
 

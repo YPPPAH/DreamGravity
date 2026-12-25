@@ -51,6 +51,7 @@ import * as market from './market.js';
 import * as merchants from './merchants.js';
 import * as mountain from './mountain.js';
 import * as museum from './museum.js';
+import * as news from './news.js';
 import * as night from './night.js';
 import * as plaza from './plaza.js';
 import * as river from './river.js';
@@ -63,7 +64,7 @@ import * as trips from './trips.js';
 export const AREAS = {
     core, map, tutorial, loading, packs, cards, names, chest, battle,             // (part A)
     casino, deep, events, fishing, forage, forest, forge, library, luck, magic, mail, market, merchants, mountain, museum,
-    night, plaza, river, social, system, town, trips,
+    news, night, plaza, river, social, system, town, trips,
 };
 
 const all = {};

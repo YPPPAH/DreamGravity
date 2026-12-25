@@ -64,9 +64,9 @@ WALL_Y = 322 + DY                      # the south wall's foot
 GATE = (OX + 146, OX + 174)            # the gap in the south wall
 MAT_AT = (OX + 148, 307 + DY)          # where the way out lies, in the gate
 
-# under the left row's and the right row's last places (the Blacksmith, the Night market), a little out toward the side
-# lots so the tower's spire is clear of the Night market's door: x of the middle, y of the base line
-LOW_L, LOW_R = (SX + 23, 372), (SX + OW - 23, 372)
+# under the left row's and the right row's last places (the Blacksmith, the Night market), in line with the rows above
+# them (the owner, 2026-12-25: they stood a little out toward the side lots before): x of the middle, y of the base line
+LOW_L, LOW_R = (SX + 56, 372), (SX + OW - 56, 372)
 #        id        name            sprite      canvas at   stands at   faces    not built yet
 PLACES = (
     # the Library and the Magic shop (a wizard's tower, magicshop.py): at the foot of the two side rows, down by the south
@@ -102,6 +102,9 @@ SITES = {0: 'museum', 2: 'casino', 3: 'petshop', 4: 'smithy', 5: 'jeweler', 6: '
 SHOP_NAMES = {'museum': 'Museum', 'casino': 'Casino', 'petshop': 'Pet shop', 'smithy': 'Blacksmith', 'jeweler': 'Jeweler',
               'clothes': 'Clothes shop', 'nightshop': 'Night market'}
 OPENED = {'casino', 'nightshop', 'clothes', 'petshop', 'smithy', 'jeweler', 'museum'}
+# a shop used from its door rather than its middle: the night market's is on its right, and the Magic shop's spire
+# stands under its middle since the tower is in line with the row (the owner, 2026-12-25)
+DOOR_DX = {'nightshop': 13}
 # a shop with another picture for the night (js/game/night.js): <id>-open[-snow].png in shops/, as `night` in its place
 AT_NIGHT = {'nightshop'}
 SHOPS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shops')
@@ -1159,7 +1162,7 @@ def scene(snow):
         if i in SITES:
             sid = SITES[i]
             (ax, ay, w, h), base = slot_box(i)
-            row = (sid, SHOP_NAMES[sid], sid, (ax, ay), (ax + w // 2, base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
+            row = (sid, SHOP_NAMES[sid], sid, (ax, ay), (ax + w // 2 + DOOR_DX.get(sid, 0), base + (9 if i < 2 else 6)), 'up', sid not in OPENED)     # (a side shop's is just under its foot: the next one's roof is close)
             places[sid] = placed(row, site_picture(sid, snow), row[2] + tag)
             if snow and sid == 'casino':          # (Christmas lights under its eaves, painted in)
                 base_img = places[sid]['img']           # (two frames, lit by turns, as the Event Shop's)

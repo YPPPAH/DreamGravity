@@ -14,6 +14,7 @@ import { pollWaits } from '../../game/polls.js';
 import { thingName } from '../../game/museum.js';
 import { lineName, lineOfBoard } from '../../game/bingo.js';
 import { now } from '../platform.js';
+import { t, tr, said as ready, LANG } from '../../lang/index.js';          // (said: a text already in the player's language, left as it is)
 
 // the leaderboards' tabs, by name
 const FISH_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Fishing level' };
@@ -44,7 +45,7 @@ function letterParts(l) {
             return { from: 'Casino leaderboard', subject: on(CASINO_TABS), reward: [...packsOf(l.packs), l.chips ? thing(icon('chip', ''), `${num(l.chips)} chips`) : null] };
         case 'deepWon':
             // among the first three of the Deep's week before, when a new one started (server/play.js)
-            return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${new Date(Date.parse(l.week)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`,
+            return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${short(Date.parse(l.week), true)}`,
                 reward: [...packsOf(l.packs), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         case 'giantWon':
             // the week's Giant fell, and this player took `share` of its health (server/play.js giantSettle)
@@ -81,7 +82,8 @@ function letterParts(l) {
             // (a trade done, a gift taken, a heart, one declined or not answered: back in their cards)
             const said = { swap: 'Trade done', gift: 'Your gift was taken', heart: '+1 heart', declined: 'Declined: back in your cards', expired: 'Not answered: back in your cards' };
             const lines = l.lines || [];
-            return { from: 'Trade', subject: [...new Set(lines.map((x) => said[x.what]).filter(Boolean))].join(' · ') || 'Trade',
+            // (each part in the player's language, then put together; 'Trade' here is a noun: js/lang/es/mail.js)
+            return { from: t('Trade', null, 'mail'), subject: ready([...new Set(lines.map((x) => said[x.what]).filter(Boolean))].map((x) => tr(x)).join(' · ')) || t('Trade', null, 'mail'),
                 reward: [...lines.filter((x) => x.what === 'heart').map(() => thing(icon('heart', ''), '1 heart')),
                     ...lines.filter((x) => x.what !== 'heart').flatMap((x) => (x.got || []).filter(([id]) => CARDS[id]).map(([id, n]) => thing(pix(`assets/art/${id}.png`, '', 'mail-art'), `${n > 1 ? `${num(n)} x ` : ''}${CARDS[id].name}`)))] };
         }
@@ -101,7 +103,7 @@ export function letterBody(l) {
         line('Subject', p.subject),
         p.more ? [h('dt', null, ''), h('dd', null, p.more)] : null,
         // (each comma kept with the thing before it: never alone at a line's start)
-        line('Reward', ...(reward.length ? reward.map((x, i) => (i < reward.length - 1 ? (x.append(','), [x, ' ']) : x)) : ['none'])));
+        line('Reward', ...(reward.length ? reward.map((x, i) => (i < reward.length - 1 ? (x.append(','), [x, ' ']) : x)) : [t('none', null, 'mail')])));
 }
 
 /** One line of a Market letter (js/game/ops.js marketGot). */
@@ -128,8 +130,10 @@ let justAnswered = { at: 0, keys: new Set() };
 const answerOf = (m) => `${m.id}.${m.replied}`;
 
 // (a prize letter's day is the one it was given on: the board it was won on is the day before)
-const dayName = (d) => new Date(Date.parse(d) - 86400000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const when = (at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+/** A day as '24 Dec', in the player's language ('24 dic'). */
+const short = (ms, utc) => ready(new Date(ms).toLocaleDateString(LANG === 'en' ? undefined : LANG, { day: 'numeric', month: 'short', ...(utc ? { timeZone: 'UTC' } : {}) }));
+const dayName = (d) => short(Date.parse(d) - 86400000, true);
+const when = (at) => short(at);
 
 export function mailScreen(ui) {
     const letters = (ui.store.save.letters || []).slice().reverse();
@@ -186,7 +190,7 @@ export function mailScreen(ui) {
         const many = (n, one) => `${num(n)} ${one}${n === 1 ? '' : 's'}`;
         const what = [goes.length ? many(goes.length, 'letter') : null, told.length ? many(told.length, 'answer') : null].filter(Boolean).join(' and ');
         const stay = heldShown.length ? (heldShown.length === 1 ? ' The letter with a prize to claim stays.' : ` The ${num(heldShown.length)} letters with a prize to claim stay.`) : '';
-        if (!await ui.confirm(`Delete ${what}?${stay}`, 'Delete', 'Keep them')) return;
+        if (!await ui.confirm(`Delete ${what}?${stay}`, 'Delete', t('Keep them', null, 'mail'))) return;
         const upTo = Math.max(...goes.map((l) => l.at));
         if (goes.length && !ui.act({ type: 'dropLetters', upTo, ...(filter === 'all' ? {} : { kinds: [...new Set(goes.map((l) => l.kind))] }) })) return;
         const why = await ui.feedback?.dropAll(told) || '';
@@ -195,7 +199,7 @@ export function mailScreen(ui) {
     };
     const seg = tabs.length > 2 || (tabs.length === 2 && letters.length > 1)
         ? h('div', { class: 'seg mail-filters', role: 'group', 'aria-label': 'Show' }, tabs.map(([id, name]) => h('button', { type: 'button', class: `seg-b ${filter === id ? 'is-on' : ''}`, 'aria-pressed': String(filter === id),
-            onClick: () => { if (filter !== id) { filter = id; ui.refresh(); } } }, name)))
+            onClick: () => { if (filter !== id) { filter = id; ui.refresh(); } } }, id === 'swap' ? t('Trade', null, 'mail') : name)))
         : null;
     return {
         el: h('section', { class: 'screen mail' },
