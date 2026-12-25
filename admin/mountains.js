@@ -5,7 +5,8 @@ import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
 import { COLS, ROWS, SIZE, mineLayout, isRock, cellXY, depthOf, ORE_KINDS, FIND_KINDS, dayOfKey } from '../js/game/mine.js';
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
-import { miningInfo } from '../js/game/mine.js';
+import { miningInfo, UNIT } from '../js/game/mine.js';
+import { PICK_IDS, pickBefore, pickPrice } from '../js/game/pickaxes.js';
 import { art, empty, esc, few, num, packPic, shortDay } from './view.js';
 
 const pctOf = (n) => `${few(n * 100)}%`;
@@ -65,8 +66,8 @@ export function mineDaysPart(c) {
     if (!days.length) return empty('Nobody has dug in the mine yet (or the database keeps no days: run the mine SQL).');
     return `<p>${sizeSay(days)}</p>
     <div class="scroll"><table><thead><tr><th>Day</th><th>Players</th><th>Rocks broken</th><th>Of its rock</th><th>Deepest</th><th>Highest row</th><th>Ore</th><th>Finds</th><th>Hits</th><th>Things put down</th></tr></thead><tbody>${days.map((d) =>
-        `<tr><td>${shortDay(d.day)}</td><td>${num(d.players)}</td><td>${num(d.broken.length)}</td><td>${pctOf(d.share)}</td><td>${pctOf(d.deep)}</td><td>${d.broken.length ? `${ROWS - d.top} of ${ROWS}` : '–'}</td><td>${num(d.ore)}</td><td>${num(d.finds)}</td><td>${num(d.hits)}</td><td>${num(d.things)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="quiet">Deepest: how far the furthest rock broken is from the way in, 100% at the far end. A day is kept here in short once it is two days old.</p>`;
+        `<tr><td>${shortDay(d.day)}</td><td>${num(d.players)}</td><td>${num(d.broken.length)}</td><td>${pctOf(d.share)}</td><td>${pctOf(d.deep)}</td><td>${d.broken.length ? `${ROWS - d.top} of ${ROWS}` : '–'}</td><td>${num(d.ore)}</td><td>${num(d.finds)}</td><td>${num(Math.round(d.hits / UNIT))}</td><td>${num(d.things)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="quiet">Deepest: how far the furthest rock broken is from the way in, 100% at the far end. Hits: as a Wooden Pickaxe's (the rock counts quarter hits). A day is kept here in short once it is two days old.</p>`;
 }
 
 export function mineMapPart(c) {
@@ -80,8 +81,8 @@ export function minersPart(c) {
     const list = (c.b.players || []).map((p, i) => ({ name: c.p[i]?.name || p.name, xp: p.mine || 0, cells: p.mineCells || 0, w: p.mineWork || {} }))
         .filter((x) => x.xp || x.cells || x.w.filled || x.w.scrapped).sort((a, b) => b.xp - a.xp);
     if (!list.length) return empty('Nobody has mined yet.');
-    return `<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Rocks broken</th><th>Hits</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Crystal veins</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
-        `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${num(x.w.veins || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Pickaxe</th><th>Rocks broken</th><th>Swings</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Crystal veins</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
+        `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${esc((T.pickaxes.tiers[x.w.pick] || T.pickaxes.tiers[PICK_IDS[0]]).name)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${num(x.w.veins || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 const LEVELS = [1, 10, 25, 50];
@@ -112,6 +113,15 @@ export function recipesPart() {
         `<tr><td><span class="lab"><img class="art" src="assets/mine/kit-${kind}.png" alt="">${k[kind].makes > 1 ? `${k[kind].makes} ` : ''}${KIT_NAMES[kind]}</span></td><td>${needsText(k[kind].needs)}</td><td>${does[kind]}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
+export function picksPart() {
+    const P = T.pickaxes.tiers;
+    return `<p>Made at the tool shed, each from the one before it (it goes into the new one). The best one held is the one dug with: a swing counts its hits on the rock, x${T.mining.kit.support.times} beside a support. The swings' pace is the same for all.</p>
+    <div class="scroll"><table><thead><tr><th>Pickaxe</th><th>Mining level</th><th>A swing</th><th>Takes</th><th>Coins</th></tr></thead><tbody>${PICK_IDS.map((id) => {
+        const p = P[id], price = pickPrice(id);
+        return `<tr><td><span class="lab"><img class="art" src="assets/art/gear-pick_${id}.png" alt="">${esc(p.name)}</span></td><td>${num(p.level)}</td><td>${p.power} ${p.power === 1 ? 'hit' : 'hits'} (${num(Math.round(p.power * UNIT))} quarters)</td><td>${price ? `<span class="lab">1 ${esc(P[pickBefore(id)].name)}</span> ${needsText(price.needs)}` : 'Everybody has it'}</td><td>${price ? num(price.coins) : '–'}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
 /** The Mountains' parts, for admin/parts.js CATS. */
 export const MOUNTAIN_PARTS = [['The mine, day by day', 12, mineDaysPart], ['What was dug', 12, mineMapPart], ['Who mines', 12, minersPart],
-    ['Order board: every order', 12, ordersPart], ['Smelter and tool shed', 12, recipesPart], ['Cart: what it pays', 6, scrapPart]];
+    ['Order board: every order', 12, ordersPart], ['Smelter and tool shed', 12, recipesPart], ['Pickaxes', 12, picksPart], ['Cart: what it pays', 6, scrapPart]];

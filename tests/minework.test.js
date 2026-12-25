@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature } from '../js/data/features.js';
-import { mineLayout, hpOf, canHit, reachedFloor, cellXY, cleanMining, COLS, MINE_V } from '../js/game/mine.js';
+import { mineLayout, hpOf, canHit, reachedFloor, cellXY, cleanMining, COLS, MINE_V, UNIT } from '../js/game/mine.js';
 import { smeltPrice, boardOrders, orderAt, ordersFor, scrapPrice, blastCells, hitTimes, readThings } from '../js/game/minework.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -129,7 +129,7 @@ test('supplies in the shared mine: put on dug floor once a cell; a support doubl
     assert.equal(hitTimes(new Map([[floor[0], 'support']]), cell), 2);
     const hit = (await send('ben', [{ type: 'mineHit', hits: [[cell, 1]] }], NOW + 60e3)).body.results[0];
     assert.ok(!hit.error, hit.error);
-    assert.deepEqual(hit.result.done, [[cell, 2]]);
+    assert.deepEqual(hit.result.done, [[cell, Math.min(2 * UNIT, hpOf(lay.kinds[cell]))]], 'two hits, in quarter hits');
     assert.equal(hit.result.used, 1);
     // dynamite on rock beside the floor: the rock round it gives way, its finds to the thrower; one stick used
     const target = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i, reached) && i !== cell && Math.abs(i - cell) > 2 * COLS);

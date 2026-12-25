@@ -52,7 +52,7 @@ export const SWITCHES = [
     { id: 'nightshop', name: 'The Night market', covers: ['nightshop'], ops: (op) => op.type === 'nightBuy' },
     { id: 'forge', name: 'The Forge', covers: ['forge'], ops: (op) => op.type === 'craft' || (op.type === 'upgrade' && upgradeAt(op) === 'forge') },
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
-    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
+    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
     { id: 'town', name: 'Town projects', covers: ['town'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot: js/game/town.js; marks reached are still paid)
     // (trading with another player: no trade made or taken while it is off; an offer still waiting can be taken back or
@@ -121,6 +121,7 @@ export const SWITCHES = [
         ['minedig', 'The mine', ['mine'], (op) => /^mine/.test(op.type)],
         ['minesmelter', 'The smelter', ['smelter'], (op) => op.type === 'smelt'],
         ['minetoolshed', 'The tool shed', ['toolshed'], (op) => op.type === 'kitMake'],
+        ['minepicks', 'Pickaxes at the tool shed', [], (op) => op.type === 'pickMake', true],      // (their rack in the shed's window, hidden while off: the pickaxes held still dig)
         ['mineorders', 'The order board', ['orders'], (op) => /^order(Fill|Reroll)$/.test(op.type)],
         ['minecart', 'The cart', ['cart'], (op) => op.type === 'scrapSell'],
         ['minegeodes', 'The geode cutter', ['geodes'], (op) => op.type === 'openGeode'],

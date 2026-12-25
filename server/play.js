@@ -86,7 +86,8 @@ import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { mineLayout, canHit, hpOf, hitsAllowed, reachedFloor, cleanHits, mineKey, dayOfKey, veinsOf, veinNight } from '../js/game/mine.js';
-import { hitTimes, canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { swingHits } from '../js/game/pickaxes.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
@@ -150,6 +151,7 @@ const MOVES = {
     shake: ['scene', 'kind', 'slot', 'gen'],
     mineHit: ['hits', 'blast', 'day'],
     minePut: ['kind', 'cells', 'day'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot', 'id'], orderReroll: ['slot', 'id'], scrapSell: ['id', 'n'],
+    pickMake: ['pick'],                 // (a pickaxe made at the tool shed: js/game/pickaxes.js)
     // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
     leafPick: ['spot'], mothCatch: ['scene', 'lamp'], starCatch: ['star'],
     openGeode: ['uid'],
@@ -878,11 +880,13 @@ async function mineDig(save, user, op, db, now, ctx) {
         const want = Math.min(n, left);
         if (want < 1) break;
         if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
-        const times = hitTimes(things, cell);                       // (beside a support a swing counts more)
-        const r = await db.mineHit(user, mineKey(day), cell, want * times, hpOf(lay.kinds[cell]), mineKey(days.at(-1)));
+        // (what a swing counts on the rock, in quarter hits: the player's pickaxe, more beside a support; asked for no
+        // more than the rock still takes, as the database would count it)
+        const each = swingHits(save, things, cell), hp = hpOf(lay.kinds[cell]);
+        const r = await db.mineHit(user, mineKey(day), cell, Math.min(want * each, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
         state.set(cell, r.hits);
-        if (r.hits >= hpOf(lay.kinds[cell])) reached = reachedFloor(lay, state);
-        if (r.used) { const sw = Math.ceil(r.used / times); done.push([cell, r.used]); left -= sw; swings += sw; }
+        if (r.hits >= hp) reached = reachedFloor(lay, state);
+        if (r.used) { const sw = Math.ceil(r.used / each); done.push([cell, r.used]); left -= sw; swings += sw; }
         glowed(cell, r);
     }
     op.done = done;

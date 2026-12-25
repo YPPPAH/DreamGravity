@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setFeature, setLiveOff, offSwitch, liveOff } from '../js/data/features.js';
-import { mineLayout, canHit, reachedFloor, mineKey, hpOf } from '../js/game/mine.js';
+import { mineLayout, canHit, reachedFloor, mineKey, hpOf, UNIT } from '../js/game/mine.js';
 import { scrapPrice } from '../js/game/minework.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -75,7 +75,7 @@ async function world() {
 const hittable = (day) => {
     const lay = mineLayout(day);
     const reached = reachedFloor(lay, new Map());
-    return lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i, reached) && hpOf(lay.kinds[i]) > 1);
+    return lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i, reached) && hpOf(lay.kinds[i]) > UNIT);      // (more than a swing: quarter hits)
 };
 
 test('mine hits carry their day: yesterday\'s just after midnight go on yesterday\'s rock, later ones nowhere', async () => {
@@ -87,15 +87,15 @@ test('mine hits carry their day: yesterday\'s just after midnight go on yesterda
     // sent 30 s into the new day: on yesterday's rock, not today's
     let r = (await w.send([{ type: 'mineHit', hits: [[old, 1]], day: before }], midnight + 30000)).body.results[0];
     assert.ok(!r.error, r.error);
-    assert.deepEqual(r.result.done, [[old, 1]]);
-    assert.deepEqual((await w.db.mineLook(mineKey(before))).hits.filter(([c]) => c === old), [[old, 1]]);
+    assert.deepEqual(r.result.done, [[old, UNIT]]);
+    assert.deepEqual((await w.db.mineLook(mineKey(before))).hits.filter(([c]) => c === old), [[old, UNIT]]);
     assert.deepEqual((await w.db.mineLook(mineKey(after))).hits.filter(([c]) => c === old), [], 'today\'s rock untouched');
     // long after midnight: not put anywhere, nothing charged
     r = (await w.send([{ type: 'mineHit', hits: [[old, 1]], day: before }], midnight + 3600000)).body.results[0];
     assert.ok(!r.error, r.error);
     assert.deepEqual(r.result.done, []);
     assert.equal(r.result.used, 0);
-    assert.deepEqual((await w.db.mineLook(mineKey(before))).hits.filter(([c]) => c === old), [[old, 1]]);
+    assert.deepEqual((await w.db.mineLook(mineKey(before))).hits.filter(([c]) => c === old), [[old, UNIT]]);
     // a day it never was, and dynamite or supplies from another day: refused or nowhere
     r = (await w.send([{ type: 'mineHit', hits: [[old, 1]], day: '2020-01-01' }], midnight + 3600000 + 2000)).body.results[0];
     assert.deepEqual(r.result.done, []);
@@ -108,7 +108,7 @@ test('mine hits carry their day: yesterday\'s just after midnight go on yesterda
     const now2 = midnight + 7200000;
     const cell = hittable(after);
     r = (await w.send([{ type: 'mineHit', hits: [[cell, 1]] }], now2)).body.results[0];
-    assert.deepEqual(r.result.done, [[cell, 1]]);
+    assert.deepEqual(r.result.done, [[cell, UNIT]]);
 });
 
 test('a few mine moves and looks in one request at most', async () => {
