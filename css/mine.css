@@ -13,6 +13,8 @@
 
 .mine-chip.world-pin { width: calc(1 * var(--px)); height: calc(1 * var(--px)); background: #c8c0d8; box-shadow: calc(1 * var(--px)) 0 #5a546a; pointer-events: none; animation: mine-chip 450ms ease-out forwards; }
 @keyframes mine-chip { to { transform: translate(calc(var(--dx) * var(--px)), calc(var(--dy) * var(--px) + 6 * var(--px))); opacity: 0; } }
+/* a swing on rock too hard for the pickaxe: bright sparks glance off it (the clink), nothing chips */
+.mine-chip.is-spark.world-pin { background: #fff4c0; box-shadow: 0 0 0 calc(.5 * var(--px)) #f0a830; animation-duration: 320ms; }
 
 /* a find jumps out of the broken rock, hangs a moment, then flies to the character */
 .mine-drop.world-pin { width: calc(12 * var(--px)); height: calc(12 * var(--px)); pointer-events: none; transform: translate(-50%, -50%) scale(.3);
@@ -38,6 +40,12 @@
 .mine-thing.world-pin { width: calc(16 * var(--px)); pointer-events: none; }
 .mine-thing > img { width: 100%; display: block; image-rendering: pixelated; }
 .mine-thing.is-new { opacity: .7; }
+/* the way down where its rock gave way (js/ui/mine.js shaftShow): the shaft's picture over its cell, the floor's taps under it */
+.mine-shaft.world-pin { width: calc(16 * var(--px)); height: calc(20 * var(--px)); pointer-events: none; }
+.mine-shaft > img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+/* the floor in the line at the top: a little shaft and its number */
+.mine-hud-floor { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+.mine-hud-shaft { width: 16px; height: 20px; flex: none; background: url(../assets/mine/shaft.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
 .mine-blast.world-pin { width: calc(48 * var(--px)); height: calc(48 * var(--px)); transform: translate(-50%, -50%); pointer-events: none; }
 .mine-blast > img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 

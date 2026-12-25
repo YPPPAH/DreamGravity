@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { MINE } from '../js/data/mine.js';
 import { setFeature } from '../js/data/features.js';
-import { COLS, ROWS, SIZE, UNIT, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, earns, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, atAfter, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
+import { COLS, ROWS, SIZE, UNIT, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, atAfter, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -93,12 +93,11 @@ test('ore lies in pockets, few by the way in, more and richer further in', () =>
     }
 });
 
-test('Mining level: 1 to 50; a share of a cell\'s hits earns its finds; finds are the same for the same claim', () => {
+test('Mining level: 1 to 50; finds are the same for the same claim', () => {
     assert.deepEqual(miningInfo(0), { level: 1, into: 0, need: T.mining.xpBase, max: false });
     assert.equal(miningInfo(T.mining.xpBase).level, 2);
     assert.equal(miningInfo(1e9).level, T.mining.maxLevel);
-    // (a third of a stone's 6 hits: 2, counted in quarter hits)
-    assert.ok(earns('stone', 0, true) && earns('stone', 2 * UNIT, false) && !earns('stone', 2 * UNIT - 1, false));
+    assert.equal(T.mining.share, undefined, 'no share of the hits earns anything: the last hit takes all (B17)');
     assert.deepEqual(rollFinds(5, DAY, 100, 'copper'), rollFinds(5, DAY, 100, 'copper'));
     assert.ok(rollFinds(5, DAY, 100, 'copper').cards.every((id) => id === 'copper_ore'));
     assert.ok(rollFinds(5, DAY, 101, 'copper').cards.length >= 1);
@@ -124,9 +123,16 @@ test('the move: hits counted, a claim gives finds once, and only to a player at 
     assert.equal(r.result.xp, 3 * T.mining.xpHit + T.mining.xp.copper);
     const again = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, cell, 3, true]] }, ctx()).result;
     assert.equal(again.finds.length, 0, 'taken once');
+    // a cell this player hit but another broke: nothing, not its finds nor its XP (the owner, 2026-12-25: "all to the last
+    // hitter"); it is noted as taken all the same
+    const other = lay.kinds.findIndex((k, i) => k === 'copper' && i !== cell);
+    const helped = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, other, hpOf('copper') - 1, false]] }, ctx());
+    assert.deepEqual([helped.result.finds.length, helped.result.xp], [0, 0]);
+    assert.ok(helped.save.mining.got[DAY].includes(other));
+    assert.equal(helped.save.mining.cells, s.mining.cells);
 });
 
-test('the server: two players dig a cell together, both get its finds; nobody digs where there is no floor', async () => {
+test('the server: two players dig a cell together, the one whose hit breaks it gets its finds and XP; nobody digs where there is no floor', async () => {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
@@ -139,8 +145,9 @@ test('the server: two players dig a cell together, both get its finds; nobody di
         store.set(v);
     }
     const lay = mineLayout(DAY);
-    const cell = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i) && hpOf(lay.kinds[i]) >= 3 * UNIT);
-    const hp = hpOf(lay.kinds[cell]), swings = hp / UNIT;           // (the rock counts quarter hits; a Wooden Pickaxe's swing is UNIT)
+    // (dirt: as soft as a Wooden Pickaxe, whose swing counts in full, UNIT eighths; the rock counts eighths)
+    const cell = lay.kinds.findIndex((k, i) => k === 'dirt' && canHit(lay, new Map(), i) && hpOf(k) >= 3 * UNIT);
+    const hp = hpOf(lay.kinds[cell]), swings = hp / UNIT;
     const a = (await send('ana', [{ type: 'mineHit', hits: [[cell, swings - 2]] }])).body.results[0];
     assert.ok(!a.error, a.error);
     assert.equal(a.result.used, swings - 2);
@@ -152,10 +159,13 @@ test('the server: two players dig a cell together, both get its finds; nobody di
     const b = (await send('ben', [{ type: 'mineHit', hits: [[cell, 9]] }], NOW + 5000)).body.results[0];
     assert.equal(b.result.used, 2);
     assert.equal(b.result.finds.length, 1, 'ben broke it');
-    // ana gets hers on her next move (she gave most of its hits)
+    assert.equal(b.result.xp, 2 * T.mining.xpHit + T.mining.xp[lay.kinds[cell]], 'its XP is his');
+    // ana gave most of its hits, but did not break it: nothing for her (the last hitter gets the rewards)
+    const xpBefore = value.saves.ana.data.mining.xp;
     const a2 = (await send('ana', [{ type: 'mineHit', hits: [] }], NOW + 6000)).body.results[0];
-    assert.equal(a2.result.finds.length, 1);
-    assert.equal(a2.result.finds[0].cell, cell);
+    assert.equal(a2.result.finds.length, 0);
+    assert.equal(value.saves.ana.data.mining.xp, xpBefore);
+    assert.ok(value.saves.ana.data.mining.got[DAY].includes(cell), 'her claim on it is spent');
     // a cell not beside floor: nothing is hit, nothing paid
     const far = lay.kinds.findIndex((k, i) => isRock(k) && !seenAt(lay, new Map([[cell, hp]]), i));
     const c = (await send('ana', [{ type: 'mineHit', hits: [[far, 3]] }], NOW + 9000)).body.results[0];

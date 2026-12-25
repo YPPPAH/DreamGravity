@@ -1,5 +1,6 @@
 // Pickaxes (js/game/pickaxes.js, T.pickaxes): made at the tool shed, each from the one before; the best one held digs, a
-// swing counting its power on the rock in quarter hits (js/game/mine.js UNIT), the same on the page and the server; the
+// swing counting its power on the rock in eighths of a hit (js/game/mine.js UNIT), half on rock one harder than it,
+// nothing on rock harder still (the hardness, the owner's rule of 2026-12-25), the same on the page and the server; the
 // swings' pace unchanged.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,9 +8,9 @@ import { readFileSync } from 'node:fs';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature, setLiveOff } from '../js/data/features.js';
-import { mineLayout, hpOf, isRock, sides, canHit, reachedFloor, cleanMining, miningInfo, miningXpFor, mineKey, cellXY, UNIT } from '../js/game/mine.js';
+import { mineLayout, hpOf, isRock, sides, canHit, reachedFloor, cleanMining, miningInfo, miningXpFor, mineKey, cellXY, UNIT, hardOf, hardCut, ROCK_KINDS, DEEP_KINDS, lastFloor } from '../js/game/mine.js';
 import { hitTimes } from '../js/game/minework.js';
-import { PICK_IDS, pickOf, pickUnits, swingHits, pickBefore, pickPrice, pickHeld, pickWhy } from '../js/game/pickaxes.js';
+import { PICK_IDS, pickOf, pickUnits, pickHard, pickFor, swingsFor, swingHits, pickBefore, pickPrice, pickHeld, pickWhy } from '../js/game/pickaxes.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -29,14 +30,15 @@ const ready = (id) => { const s = give(player(T.pickaxes.tiers[id].level), pickP
 /** How many swings break a rock: what the page shows (swingHits each swing) until it reaches the rock's hp. */
 const swingsToBreak = (hp, each) => Math.ceil(hp / each);
 
-test('each pickaxe: its power a whole number of quarter hits, better and later than the one before, made of cards that exist', () => {
-    assert.equal(UNIT, 4);
+test('each pickaxe: its power a whole number of eighths (and half of it), harder, better and later than the one before, made of cards that exist', () => {
+    assert.equal(UNIT, 8);
     assert.deepEqual(PICK_IDS, ['wooden', 'copper', 'bronze', 'iron', 'gold', 'obsidian']);
-    assert.deepEqual(PICK_IDS.map(pickUnits), [4, 5, 6, 8, 10, 12], 'x1, x1.25, x1.5, x2, x2.5, x3');
+    assert.deepEqual(PICK_IDS.map(pickUnits), [8, 10, 12, 16, 20, 24], 'x1, x1.25, x1.5, x2, x2.5, x3');
+    assert.deepEqual(PICK_IDS.map(pickHard), [0, 1, 2, 3, 4, 5], 'the hardness of each (the lead\'s numbers)');
     assert.deepEqual(PICK_IDS.map((id) => T.pickaxes.tiers[id].level), [1, 3, 6, 10, 20, 30]);
     for (const [i, id] of PICK_IDS.entries()) {
         const p = T.pickaxes.tiers[id];
-        assert.ok(Number.isInteger(p.power * UNIT), `${id}: a whole number of quarters`);
+        assert.ok(Number.isInteger(p.power * UNIT / 2), `${id}: a whole number of eighths, halved too`);
         assert.ok(T.rarities.some((r) => r.id === p.rarity), `${id}: a card frame`);
         assert.equal(readFileSync(`assets/art/gear-pick_${id}.png`).readUInt32BE(16), 48, `${id}: its card's picture`);
         for (const f of [`assets/mine/pick-${id}.png`, `assets/mine/pickaxe-${id}.png`]) assert.ok(readFileSync(f).length > 0, f);
@@ -60,28 +62,60 @@ test('each pickaxe: its power a whole number of quarter hits, better and later t
     assert.equal(pickOf({ mining: { pick: 'toString' } }).id, 'wooden');
 });
 
-test('the fraction rule: a swing counts power x 4 quarter hits, a support doubles it; rocks break in whole swings, the page\'s count', () => {
+test('the fraction rule: a swing counts power x 8 eighths, half on rock one harder, none harder still; a support doubles it; rocks break in whole swings, the page\'s count', () => {
     const stone = hpOf('stone');
     assert.equal(stone, T.mining.hp.stone * UNIT);
-    // a stone of 6 hits: 6 swings with the Wooden Pickaxe, 5 with the Copper one (1.25 x 5 = 6.25), 4 Bronze, 3 Iron and
-    // Gold, 2 Obsidian
-    assert.deepEqual(PICK_IDS.map((id) => swingsToBreak(stone, pickUnits(id))), [6, 5, 4, 3, 3, 2]);
-    // every rock: never more swings with a better pickaxe, and the Iron Pickaxe takes half the Wooden one's (rounded up)
-    for (const [kind, hp] of Object.entries(T.mining.hp)) {
-        const sw = PICK_IDS.map((id) => swingsToBreak(hp * UNIT, pickUnits(id)));
-        for (let i = 1; i < sw.length; i++) assert.ok(sw[i] <= sw[i - 1], `${kind}: ${sw}`);
-        assert.equal(sw[3], Math.ceil(hp / 2), `${kind}: iron`);
-        assert.ok(hp * UNIT * 2 <= 200, `${kind}: floor 2's rock (x2) still within mine_hit's 200 a call`);
+    // the rock's hardness, the lead's numbers (the first floor's; +1 a floor down)
+    assert.deepEqual(T.mining.hardness, { dirt: 0, stone: 1, hard: 2, coal: 1, copper: 1, tin: 1, iron: 2, gold: 2, quartz: 2, obsidian: 3, gem: 3,
+        chest: 0, geode: 1, fossil: 1, crystal: 2, gate: 2, anthracite: 3, silver: 3, fluorite: 3, mithril: 4 });
+    assert.ok(ROCK_KINDS.every((k) => Number.isInteger(T.mining.hardness[k])), 'every rock has one');
+    // a whole swing as hard or softer, half one harder, nothing two or more harder
+    assert.deepEqual([hardCut(10, 1, 0), hardCut(10, 1, 1), hardCut(10, 1, 2), hardCut(10, 1, 3)], [10, 10, 5, 0]);
+    // a stone of 6 hits (hardness 1): the Wooden Pickaxe (0) counts half a swing, 12 swings; 5 with the Copper one
+    // (1.25 x 5 = 6.25), 4 Bronze, 3 Iron and Gold, 2 Obsidian
+    assert.deepEqual(PICK_IDS.map((id) => swingsFor(id, 'stone')), [12, 5, 4, 3, 3, 2]);
+    assert.equal(swingsFor('wooden', 'stone'), 2 * T.mining.hp.stone, 'wood on stone: x2');
+    assert.equal(swingsFor('wooden', 'dirt'), T.mining.hp.dirt, 'wood on dirt: as before');
+    assert.equal(swingsFor('wooden', 'hard'), Infinity, 'wood on hard rock: nothing');
+    // copper on floor 2's stone: twice the hits (96) and one harder than the pickaxe (2 to 1: half a swing, 5): 20 swings,
+    // where a Bronze Pickaxe (2) takes 8
+    assert.equal(hpOf('stone', 2), 2 * stone);
+    assert.equal(swingsFor('copper', 'stone', 2), Math.ceil(2 * stone / (pickUnits('copper') / 2)));
+    assert.deepEqual([swingsFor('copper', 'stone', 2), swingsFor('bronze', 'stone', 2)], [20, 8]);
+    // every rock of every floor: never more swings with a better pickaxe; in full when the pickaxe is as hard
+    for (const kind of ROCK_KINDS) {
+        for (let f = 1; f <= lastFloor(); f++) {
+            const sw = PICK_IDS.map((id) => swingsFor(id, kind, f));
+            for (let i = 1; i < sw.length; i++) assert.ok(sw[i] <= sw[i - 1], `${kind}, floor ${f}: ${sw}`);
+            for (const id of PICK_IDS) if (hardOf(kind, f) <= pickHard(id)) assert.equal(swingsFor(id, kind, f), Math.ceil(hpOf(kind, f) / pickUnits(id)));
+            // (some pickaxe breaks every rock there is: the floor's hardest, mithril (5) below, at the Gold one's half pace)
+            assert.ok(sw.at(-1) < Infinity, `${kind}, floor ${f}`);
+        }
     }
+    assert.deepEqual([pickFor(2), pickFor(5), pickFor(6)], ['copper', 'gold', 'obsidian'], 'the least pickaxe that breaks it at all');
     // a save's swing: its pickaxe's, beside a support twice that
     const s = player();
     s.mining.pick = 'copper';
     const lay = mineLayout(DAY);
-    const cell = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i));
-    assert.equal(swingHits(s, new Map(), cell), 5);
+    const cell = lay.kinds.findIndex((k, i) => canHit(lay, new Map(), i) && hardOf(k) <= 1);
+    assert.equal(swingHits(s, new Map(), cell, lay), 10);
     const support = [...reachedFloor(lay, new Map())].find((c) => hitTimes(new Map([[c, 'support']]), cell) === 2);
-    assert.equal(swingHits(s, new Map([[support, 'support']]), cell), 10);
-    assert.equal(swingsToBreak(stone, 10), 3, 'a stone: 3 swings of a Copper Pickaxe by a support (2.5 hits each)');
+    assert.equal(swingHits(s, new Map([[support, 'support']]), cell, lay), 20);
+    assert.equal(swingsToBreak(stone, 20), 3, 'a stone: 3 swings of a Copper Pickaxe by a support (2.5 hits each)');
+    // the page's swing on rock too hard for the pickaxe: nothing (it is not swung); one harder: half, a support still doubles
+    const wood = player();
+    const hardCell = lay.kinds.findIndex((k) => k === 'hard'), stoneCell = lay.kinds.findIndex((k) => k === 'stone');
+    assert.equal(swingHits(wood, new Map(), hardCell, lay), 0, 'wood on hard rock');
+    assert.equal(swingHits(wood, new Map(), stoneCell, lay), UNIT / 2, 'wood on stone: half a swing');
+    const near = [...Array(lay.g.size).keys()].find((c) => lay.kinds[c] === 'open' && hitTimes(new Map([[c, 'support']]), stoneCell) === 2);
+    if (near !== undefined) assert.equal(swingHits(wood, new Map([[near, 'support']]), stoneCell, lay), UNIT);
+    // floor 2: its stone is 2, so a Copper Pickaxe counts half there, a Bronze one in full
+    const l2 = mineLayout(DAY, 2), s2 = l2.kinds.findIndex((k) => k === 'stone');
+    assert.equal(swingHits(s, new Map(), s2, l2), pickUnits('copper') / 2, 'copper on floor 2\'s stone: x2 the swings');
+    s.mining.pick = 'bronze';
+    assert.equal(swingHits(s, new Map(), s2, l2), pickUnits('bronze'));
+    // the lower floor's own ores: 3 to Rare, Epic mithril 4 (mine); a floor down, one more
+    assert.deepEqual(DEEP_KINDS.map((k) => hardOf(k, 2)), [4, 4, 4, 5]);
 });
 
 test('the tool shed makes a pickaxe from the one before, at its Mining level, of its cards and coins; the one made digs', () => {
@@ -154,6 +188,7 @@ async function world() {
         store.set(v);
     }
     const set = (user, fn) => { const v = structuredClone(value); fn(v.saves[user].data); store.set(v); };
+    const put = (fn) => { const v = structuredClone(value); fn(v); store.set(v); };
     // the stones nearest the way in, the way to them dug (the start cavern is ringed with dirt): `n` that can be hit
     const stones = (n) => {
         const lay = mineLayout(DAY), start = reachedFloor(lay, new Map());
@@ -177,34 +212,36 @@ async function world() {
         assert.equal(out.length, n);
         return { out, floor: [...reachedFloor(lay, hits)] };
     };
-    return { db, send, set, asks, stones, get: () => value };
+    return { db, send, set, put, asks, stones, get: () => value };
 }
 
 test('the server counts a swing by the pickaxe held, at the same pace: the rock breaks on the swing the page shows it', async () => {
     const w = await world();
     w.set('ana', (s) => { s.mining.pick = 'copper'; });
     const [a, b, ...more] = w.stones(6).out;
-    const hp = hpOf('stone');                                     // 24 quarter hits: 5 swings of copper (25)
-    // 4 swings: 20 of 24, not broken (the page shows it whole too)
+    const hp = hpOf('stone');                                     // 48 eighths: 5 swings of copper (50)
+    // 4 swings: 40 of 48, not broken (the page shows it whole too)
     let r = (await w.send('ana', [{ type: 'mineHit', hits: [[a, 4]] }])).body.results[0];
     assert.ok(!r.error, r.error);
-    assert.deepEqual(r.result.done, [[a, 20]]);
+    assert.deepEqual(r.result.done, [[a, 40]]);
     assert.equal(r.result.used, 4, 'charged in swings');
     assert.equal(r.result.finds.length, 0);
     // the fifth breaks it: 4 counted (what the rock still took), one swing charged
     r = (await w.send('ana', [{ type: 'mineHit', hits: [[a, 3]] }], NOW + 10e3)).body.results[0];
-    assert.deepEqual(r.result.done, [[a, hp - 20]]);
+    assert.deepEqual(r.result.done, [[a, hp - 40]]);
     assert.equal(r.result.used, 1, 'only the swing it took');
     assert.equal(r.result.finds.length, 1, 'ana broke it');
-    // ben, Wooden, on a stone ana started: their hits count by their own pickaxes, together
+    // ben, Wooden, on a stone ana started: their hits count by their own pickaxes and the stone's hardness, together
+    // (ana's Copper one, as hard as the stone, 10 a swing; ben's Wooden one, one under it, half a swing: 4)
     r = (await w.send('ana', [{ type: 'mineHit', hits: [[b, 2]] }], NOW + 20e3)).body.results[0];
-    assert.deepEqual(r.result.done, [[b, 10]]);
+    assert.deepEqual(r.result.done, [[b, 20]]);
     r = (await w.send('ben', [{ type: 'mineHit', hits: [[b, 9]] }], NOW + 21e3)).body.results[0];
-    assert.deepEqual(r.result.done, [[b, hp - 10]], 'the rest of it: 14 quarters');
-    assert.equal(r.result.used, Math.ceil((hp - 10) / UNIT), '4 Wooden swings (the last one half used)');
+    assert.deepEqual(r.result.done, [[b, hp - 20]], 'the rest of it: 28 eighths');
+    assert.equal(r.result.used, Math.ceil((hp - 20) / (UNIT / 2)), '7 Wooden swings, each half');
     assert.equal(r.result.finds.length, 1);
+    assert.equal(w.get().mine[mineKey(DAY)].cells[b].hits, hp, 'both counted: 20 + 28');
     // the pace: as many swings as before, whatever the pickaxe: an Obsidian one with its pace used up is let 2 swings'
-    // time and the slack, no more (each x3 on the rock: a stone of 24 in 2 swings of 12)
+    // time and the slack, no more (each x3 on the rock: a stone of 48 in 2 swings of 24)
     const t0 = NOW + 40e3;
     w.set('ana', (s) => { s.mining.pick = 'obsidian'; s.mining.at = t0; });
     const stones = more;
@@ -225,7 +262,41 @@ test('a pickaxe beside a support: both count, a swing charged once', async () =>
     assert.ok(!put.error, put.error);
     const r = (await w.send('ben', [{ type: 'mineHit', hits: [[cell, 1]] }], NOW + 60e3)).body.results[0];
     assert.ok(!r.error, r.error);
-    assert.deepEqual(r.result.done, [[cell, 16]], 'iron x2, by a support x2: 4 hits, 16 quarters');
+    assert.deepEqual(r.result.done, [[cell, 32]], 'iron x2, by a support x2: 4 hits, 32 eighths');
     assert.equal(r.result.used, 1);
     assert.deepEqual(w.get().mine[mineKey(DAY)].cells[cell].hits, r.result.done[0][1]);
+});
+
+test('hardness on the server: a Wooden Pickaxe on hard rock counts nothing and spends no pace; wood on stone takes twice the swings', async () => {
+    const w = await world();
+    const lay = mineLayout(DAY), start = reachedFloor(lay, new Map());
+    // the way dug from the way in to the nearest hard rock and the nearest stone (as the stones helper does)
+    const back = new Map([...start].map((i) => [i, null])), todo = [...start], order = [];
+    while (todo.length) {
+        const i = todo.shift();
+        order.push(i);
+        for (const j of sides(i)) if (!back.has(j) && lay.kinds[j] !== 'wall') { back.set(j, i); todo.push(j); }
+    }
+    const hard = order.find((i) => lay.kinds[i] === 'hard'), stone = order.find((i) => lay.kinds[i] === 'stone');
+    w.put((v) => {
+        const m = v.mine[mineKey(DAY)] ||= { cells: {}, by: {} };
+        for (const cell of [hard, stone]) for (let i = back.get(cell); i !== null && !start.has(i); i = back.get(i)) if (isRock(lay.kinds[i])) m.cells[i] = { hits: hpOf(lay.kinds[i]), hp: hpOf(lay.kinds[i]) };
+        v.saves.ana.data.mining.at = NOW - 60e3;
+    });
+    const before = structuredClone(w.get().saves.ana.data.mining);
+    assert.equal(before.pick, 'wooden');
+    let r = (await w.send('ana', [{ type: 'mineHit', hits: [[hard, 5]] }])).body.results[0];
+    assert.ok(!r.error, r.error);
+    assert.deepEqual([r.result.used, r.result.done], [0, []], 'wood on hard rock: nothing');
+    const after = w.get().saves.ana.data.mining;
+    assert.deepEqual([after.at, after.hits], [before.at, before.hits], 'no swing, no pace spent');
+    assert.ok(!w.get().mine[mineKey(DAY)].cells[hard]?.hits, 'the rock untouched');
+    // wood on stone: half a swing each, twice the swings
+    r = (await w.send('ana', [{ type: 'mineHit', hits: [[stone, 3]] }], NOW + 5e3)).body.results[0];
+    assert.deepEqual(r.result.done, [[stone, 3 * UNIT / 2]]);
+    assert.equal(r.result.used, 3);
+    // a Copper Pickaxe on the same hard rock: half a swing (one harder), counted
+    w.set('ana', (s) => { s.mining.pick = 'copper'; });
+    r = (await w.send('ana', [{ type: 'mineHit', hits: [[hard, 2]] }], NOW + 10e3)).body.results[0];
+    assert.deepEqual(r.result.done, [[hard, 2 * pickUnits('copper') / 2]]);
 });

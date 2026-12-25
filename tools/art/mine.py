@@ -8,6 +8,11 @@ Its stone is not in its picture: which cells are rock, ore or dug changes every 
   shows its quarter of it, by where it is, so a mass of rock has no seams), its face seen from the front, the dark
   of rock nobody has seen yet, ore in the rock, the hidden finds, cracks, and rubble on a dug floor.
 
+The floors below the first (minedeep.py draws their own pieces): a bigger room, js/data/mine2.js, the same tiles in
+colder, darker rock (top-*-deep, face-*-deep, floor-deep: mine2.js names them as the first floor's), the lower floor's
+ores, the rope in the middle of its start cavern; and the shaft that shows where the first floor's hidden way down was
+broken (shaft.png).
+
 Run on its own:  python3 mine.py [sheets dir]   (build.py runs it too)
 """
 import json
@@ -16,6 +21,7 @@ import os
 import sys
 
 import mineart
+import minedeep
 from lake import _flat, _prop
 from px import Img, blend, lcg
 from world import (GOLD, GOLD_D, GOLD_L, ROCK, ROCK_D, ROCK_DD, ROCK_L, STEEL_D, STEEL_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, crop, ell, fit,
@@ -33,6 +39,12 @@ MIDX = COLS // 2 * CELL16
 SPAWN = (MIDX, H - 10)
 CART = (MIDX - 13, H - 76)
 RAIL_TOP = H - 58
+# the floors below: about twice the first floor's room, reached in the middle (the rope's cell), no way out at the bottom
+COLS2, ROWS2 = 140, 136
+W2, H2 = COLS2 * CELL16, ROWS2 * CELL16
+START2 = (COLS2 / 2, ROWS2 / 2, 4.6, 3.4)
+ROPE = (int(START2[0]) * CELL16 + 8, int(START2[1]) * CELL16 + 10)      # the rope's foot: the middle of its cell, low in it
+SPAWN2 = (ROPE[0], ROPE[1] + 18)
 
 # each rock's colours, light to darkest: what its top, its face and its edges are drawn with
 BASES = {
@@ -122,11 +134,11 @@ def cracks(im, seed, size, n, dark, light, steps=(5, 14)):
                 im.put(px_, (py_ + 1) % size, light)
 
 
-def rock_top(base, seed, size=TEX, n=26, specks=0, stretch=1.25):
+def rock_top(base, seed, size=TEX, n=26, specks=0, stretch=1.25, pal=BASES):
     """Rock seen from above, as the boulders outside are drawn: chunks of stone of many sizes, each a little dome lit
     from the top left (lighter on its upper left, darker on its lower right); a dark seam only where one chunk sits
     lower than the next, a lit ridge where it sits higher; a few cracks and pits; flecks of quartz in hard rock."""
-    L, M, D, DD = BASES[base]
+    L, M, D, DD = pal[base]
     rnd = lcg(seed)
     pts = tor(seed, size, n)
     own = owners(pts, size, stretch)
@@ -172,9 +184,9 @@ def rock_top(base, seed, size=TEX, n=26, specks=0, stretch=1.25):
     return im
 
 
-def dirt_top(seed, size=TEX):
+def dirt_top(seed, size=TEX, pal=BASES):
     """Packed earth seen from above: soft patches, pebbles with their light side up, a few roots of dark."""
-    L, M, D, DD = BASES['dirt']
+    L, M, D, DD = pal['dirt']
     im = Img(size, size)
     for y in range(size):
         for x in range(size):
@@ -202,25 +214,26 @@ def fog_top(seed, size=TEX):
     return im
 
 
-def floor_tex(seed, size=TEX):
+def floor_tex(seed, size=TEX, tones=None, lit='#7a6650'):
     """The trodden floor of a tunnel: earth in patches, grit, small stones lit on top."""
     im = Img(size, size)
     field = [[pnoise(x, y, 6, size, seed) * .65 + pnoise(x, y, 16, size, seed + 1) * .35 for x in range(size)] for y in range(size)]
-    toned(im, field, (FLOOR_DD, FLOOR_D, FLOOR, FLOOR_L), .2, .8)
+    tones = tones or (FLOOR_DD, FLOOR_D, FLOOR, FLOOR_L)
+    toned(im, field, tones, .2, .8)
     rnd = lcg(seed + 3)
     for _ in range(70):
         cx, cy = next(rnd) * size, next(rnd) * size
         r = .7 + next(rnd) * 1.1
         for x, y in ell(cx, cy, r + .2, r * .75):
-            im.put(x % size, y % size, FLOOR_DD)
-        im.put(int(cx) % size, int(cy - r * .5) % size, '#7a6650')
+            im.put(x % size, y % size, tones[0])
+        im.put(int(cx) % size, int(cy - r * .5) % size, lit)
     return im
 
 
-def face(base, seed, size=TEX, h=8):
+def face(base, seed, size=TEX, h=8, pal=BASES):
     """A rock's face seen from the front (where the cell below it is open): lit along its top, cracks running down,
     darker to its foot. It repeats across every 64 pixels."""
-    L, M, D, DD = BASES[base]
+    L, M, D, DD = pal[base]
     im = Img(size, h)
     rnd = lcg(seed)
     splits = {int(next(rnd) * size): 2 + int(next(rnd) * (h - 3)) for _ in range(18)}
@@ -482,7 +495,49 @@ def tiles():
         a.add(f'crack-{s}', crack(s))
     for v in range(3):
         a.add(f'rubble-{v}', rubble(60 + v * 13))
+    # the floors below (minedeep.py): their own ores, then their rock in its colder colours (named for the first floor's
+    # pieces with -deep after: js/data/mine2.js reads them under the first floor's names)
+    for kind in minedeep.DEEP_ORES:
+        for v in range(2):
+            a.add(f'ore-{kind}-{v}', minedeep.deep_nuggets(kind, 100 + v * 31 + len(kind) * 7))
+    D = minedeep.DEEP
+    a.add('top-dirt-deep', dirt_top(31, pal=D))
+    a.add('top-stone-deep', rock_top('stone', 35, n=24, specks=10, pal=D))
+    a.add('top-hard-deep', rock_top('hard', 38, n=36, specks=60, stretch=1.0, pal=D))
+    a.add('top-wall-deep', rock_top('wall', 43, n=14, stretch=1.4, pal=D))
+    fm, fl, fd, fdd = minedeep.DEEP_FLOOR
+    a.add('floor-deep', floor_tex(53, tones=(fdd, fd, fm, fl), lit='#6e6a72'))
+    for base in BASES:
+        a.add(f'face-{base}-deep', face(base, 61 + len(base), pal=D))
     return a
+
+
+HEADER2 = """\
+// The mine's floors below the first (js/game/mine.js: floor 2 and any deeper): one picture for all of them, a room
+// twice the first floor's, read as js/data/mine.js is. It has no way out at the bottom: the player arrives in the start
+// cavern in its middle (`start`), where the rope hangs (the place `out`, back up and out to the Mountains). Its
+// `tiles` are the first floor's pieces under the same names, its rock in colder, darker colours.
+//
+// Written by tools/art/build.py (tools/art/mine.py, tools/art/minedeep.py), which also draws the pictures: change it there.
+"""
+
+
+def deep_scene():
+    """A floor below: the rope in the middle of the start cavern, a lantern either side, a crate of picks."""
+    places, props = {}, []
+    r = minedeep.rope()
+    at = (ROPE[0] - 10, ROPE[1] - r.h + 1)
+    places['out'] = {'name': 'Way out', 'sprite': 'rope', 'img': r, 'at': at, 'size': (r.w, r.h), 'base': ROPE[1],
+                     'spot': SPAWN2, 'face': 'up', 'label': (ROPE[0], at[1] + 24), 'to': 'mountains'}
+
+    def prop(sprite, img, at):
+        img, at = fit(img, at)
+        props.append({'sprite': sprite, 'img': img, 'at': at, 'size': (img.w, img.h), 'base': at[1] + img.h - 1, 'flat': False})
+    lamp = lantern()
+    for x in (ROPE[0] - 52, ROPE[0] + 48):
+        prop('lantern', lamp, (x - lamp.w // 2, ROPE[1] - 6 - lamp.h))
+    prop('crate', crate(), (ROPE[0] + 26, ROPE[1] + 6))
+    return places, props
 
 
 HEADER = """\
@@ -516,10 +571,12 @@ def build(root, sheets):
         for x in range(tile.w):
             r, g_, b, _ = tile.p[y][x]
             tile.p[y][x] = (round(r * .08 + 6 * .92), round(g_ * .08 + 4 * .92), round(b * .08 + 12 * .92), 255)
-    wanted = {'ground.png': ground, 'front.png': Img(1, 1), 'tile.png': tile, 'tiles.png': atlas.image()}
+    places2, props2 = deep_scene()
+    wanted = {'ground.png': ground, 'front.png': Img(1, 1), 'tile.png': tile, 'tiles.png': atlas.image(),
+              'ground2.png': Img(W2, H2, minedeep.DEEP_FLOOR[2]), 'shaft.png': minedeep.shaft()}
     import pickaxes
     wanted.update(pickaxes.pictures())               # the hero's swing (pick-*) and the top line's mark (pickaxe-*) of each pickaxe
-    for p in list(places.values()) + props:
+    for p in list(places.values()) + props + list(places2.values()) + props2:
         wanted[f'{p["sprite"]}.png'] = p['img']
     import minekit
     wanted.update(minekit.pictures())                 # the supplies players put down (kit-*, put-*, rail-*) and the blast (blast-*)
@@ -548,7 +605,23 @@ def build(root, sheets):
              '    "props": [\n' + ',\n'.join(f'        {_flat(_prop(v))}' for v in props) + '\n    ]']
     with open(os.path.join(root, 'js', 'data', 'mine.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HEADER + 'export const MINE = {\n' + ',\n'.join(lines) + '\n};\n')
-    return f'mine {W}x{H}: {COLS}x{ROWS} cells, {len(atlas.boxes)} tiles, {len(props)} props'
+    # the floors below: the first floor's pieces under their names, the deep rock's in place of the first floor's rock
+    boxes2 = {k: atlas.boxes.get(f'{k}-deep', v) for k, v in atlas.boxes.items() if not k.endswith('-deep')}
+    lines2 = ['    "dir": "mine"', f'    "size": {_flat([W2, H2])}', f'    "core": {_flat([0, 0, W2, H2])}', f'    "view": {_flat(list(VIEW))}',
+              f'    "spawn": {_flat(list(SPAWN2))}', f'    "cell": {CELL}', '    "ground": "ground2"', '    "front": "front"', '    "tile": "tile"',
+              f'    "grid": {_flat([COLS2, ROWS2, CELL16])}', f'    "start": {_flat(list(START2))}',
+              '    "tiles": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(v)}' for k, v in boxes2.items()) + '\n    }',
+              f'    "colours": {_flat({k: list(v) for k, v in minedeep.DEEP.items()})}',
+              f'    "period": {TEX // CELL16}', f'    "blocks": {_flat(blocks(places2, props2))}',
+              '    "places": {\n' + ',\n'.join(f'        {json.dumps(k)}: {_flat(place(v))}' for k, v in places2.items()) + '\n    }',
+              '    "props": [\n' + ',\n'.join(f'        {_flat(_prop(v))}' for v in props2) + '\n    ]']
+    with open(os.path.join(root, 'js', 'data', 'mine2.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(HEADER2 + 'export const MINE2 = {\n' + ',\n'.join(lines2) + '\n};\n')
+    look2 = Img(W2 // 4, H2 // 4, minedeep.DEEP_FLOOR[2])
+    for p in list(places2.values()) + props2:
+        over(look2, p['img'], p['at'][0] - W2 * 3 // 8, p['at'][1] - H2 * 3 // 8)
+    look2.save(os.path.join(sheets, 'mine2-middle.png'), 4)
+    return f'mine {W}x{H}: {COLS}x{ROWS} cells, {len(atlas.boxes)} tiles, {len(props)} props; floors below {W2}x{H2}: {COLS2}x{ROWS2} cells'
 
 
 if __name__ == '__main__':

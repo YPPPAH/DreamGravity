@@ -4,13 +4,16 @@
 //   the new one), at a Mining level, of cards and coins. The save keeps only the best one: `mining.pick`;
 // - the one held is used by itself: each swing counts its `power` on the rock. The swings' pace does not change (the
 //   server takes no more swings than T.mining.hitMs allows: js/game/mine.js hitsAllowed), only what one counts;
-// - the rock counts in quarter hits (js/game/mine.js UNIT): a swing counts power x UNIT of them, always a whole number
-//   (a Copper Pickaxe's 1.25 hits are 5). A support beside the rock counts it twice over, as before. Nothing is rounded
-//   and no dice are thrown: the page and the server count the same swing alike (swingHits), so a rock the page shows
-//   giving way is the one the server breaks.
+// - the rock counts in eighths of a hit (js/game/mine.js UNIT): a swing counts power x UNIT of them, always a whole
+//   number (a Copper Pickaxe's 1.25 hits are 10). A support beside the rock counts it twice over, as before. Nothing is
+//   rounded and no dice are thrown: the page and the server count the same swing alike (swingHits), so a rock the page
+//   shows giving way is the one the server breaks;
+// - hardness (the owner, 2026-12-25): each pickaxe has one (T.pickaxes.tiers), each rock too (T.mining.hardness, more a
+//   floor down). On rock one harder than the pickaxe a swing counts half (whole still: the units are even); on rock
+//   harder still it counts nothing, and is not swung (the least pickaxe that does: pickFor).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { UNIT, miningInfo } from './mine.js';
+import { UNIT, miningInfo, hardCut, hardAt, hardOf, hpOf } from './mine.js';
 import { hitTimes } from './minework.js';
 import { heldOf } from './cards.js';
 
@@ -22,11 +25,22 @@ export function pickOf(save) {
     const id = typeof save?.mining?.pick === 'string' && Object.hasOwn(P(), save.mining.pick) ? save.mining.pick : PICK_IDS[0];
     return { id, ...P()[id] };
 }
-/** What a swing of a pickaxe counts on the rock, in quarter hits (a whole number: its power is in quarters). */
+/** What a swing of a pickaxe counts on the rock, in eighths of a hit (a whole number: its power is in eighths). */
 export const pickUnits = (id) => Math.round(P()[id].power * UNIT);
-/** What one of a save's swings counts on a cell, in quarter hits: its pickaxe's, more beside a support (`things`: what is
- *  put down in the day's mine, js/game/minework.js). */
-export const swingHits = (save, things, cell) => pickUnits(pickOf(save).id) * hitTimes(things, cell);
+/** A pickaxe's hardness: the hardest rock it breaks in full. */
+export const pickHard = (id) => P()[id]?.hardness ?? 0;
+/** What one of a save's swings counts on a cell of a floor's layout (`lay`: js/game/mine.js mineLayout), in eighths of
+ *  a hit: its pickaxe's, half on rock one harder than it, none on rock harder still; then more beside a support
+ *  (`things`: what is put down in the day's mine, js/game/minework.js). A floor's rock takes more (hpOf), not a swing
+ *  less: only its hardness says what a swing counts. */
+export const swingHits = (save, things, cell, lay) => {
+    const id = pickOf(save).id;
+    return hardCut(pickUnits(id), pickHard(id), hardAt(lay, cell)) * hitTimes(things, cell, lay.g);
+};
+/** How many swings of a pickaxe break a rock of a kind on a floor, alone and without a support (Infinity: it does not). */
+export const swingsFor = (id, kind, floor = 1) => { const n = hardCut(pickUnits(id), pickHard(id), hardOf(kind, floor)); return n ? Math.ceil(hpOf(kind, floor) / n) : Infinity; };
+/** The least pickaxe that breaks rock of a hardness at all (at half its pace, one under it), or null: none does. */
+export const pickFor = (hardness) => PICK_IDS.find((id) => hardCut(pickUnits(id), pickHard(id), hardness) > 0) ?? null;
 /** The pickaxe a pickaxe is made from (null: the Wooden one, made from none). */
 export const pickBefore = (id) => (PICK_IDS.indexOf(id) > 0 ? PICK_IDS[PICK_IDS.indexOf(id) - 1] : null);
 /** What making a pickaxe takes besides the one before it: { coins, needs }, or null for none the tool shed makes. */

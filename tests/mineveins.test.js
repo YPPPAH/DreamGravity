@@ -6,6 +6,7 @@ import { T } from '../js/data/tuning.js';
 import { setFeature } from '../js/data/features.js';
 import { CARDS } from '../js/data/cards.js';
 import { mineLayout, veinsOf, veinNight, rollVein, rollFinds, round8, depthOf, cellXY, sides, reachedFloor, isRock, hpOf, mineKey, MINE_V, UNIT } from '../js/game/mine.js';
+import { swingsFor } from '../js/game/pickaxes.js';
 import { nightKey } from '../js/game/night.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -47,7 +48,7 @@ test('a night\'s veins: plain rocks of the day\'s mine, none beside another, non
         const other = veinsOf(day, nightKey(Date.parse(`${day}T02:00:00Z`)));
         assert.notDeepEqual([...other].sort(), [...veins].sort(), `${day}: the two nights of a day's mine have their own veins`);
     }
-    assert.equal(MINE_V, 4, '(4: the rock counted in quarter hits, for the pickaxes; the veins changed no layout)');
+    assert.equal(MINE_V, 5, '(4: the rock counted in quarter hits, for the pickaxes; 5: the way down hidden in the first floor; the veins changed no layout)');
     // what a vein gives: existing cards, a Quartz always, an Amethyst now and then; the same for the same save and cell
     let amethyst = 0;
     for (let cell = 0; cell < 2000; cell++) {
@@ -79,9 +80,10 @@ test('the move: a vein the server says this player broke at night gives its crys
     const again = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, cell, 2, true]], veins: [[DAY, night, cell]] }, ctx(EVENING));
     assert.equal(again.result.finds.length, 0);
     assert.equal(again.save.mining.veins, 1);
-    // a helper's claim (did not break it), or a cell that is not one of that night's veins: the rock's finds only
-    const helper = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, other, 4 * UNIT, false]], veins: [[DAY, night, other]] }, ctx(EVENING)).result.finds[0];
-    assert.equal(helper.glow, undefined);
+    // a helper's claim (did not break it): nothing at all, vein or not (the last hitter gets the rewards); a cell that is
+    // not one of that night's veins: the rock's finds only
+    const helper = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, other, 4 * UNIT, false]], veins: [[DAY, night, other]] }, ctx(EVENING)).result;
+    assert.deepEqual([helper.finds.length, helper.xp], [0, 0]);
     const plainRock = mineLayout(DAY).kinds.findIndex((k, i) => k === 'stone' && !veinsOf(DAY, night).has(i));
     const fake = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, plainRock, 6, true]], veins: [[DAY, night, plainRock]] }, ctx(EVENING)).result.finds[0];
     assert.equal(fake.glow, undefined);
@@ -105,7 +107,7 @@ function dugTo(value, day, cell) {
     }
 }
 
-test('the server: by day a vein is a plain rock; at night the hit that breaks it takes the crystal, the helper only the rock\'s finds', async () => {
+test('the server: by day a vein is a plain rock; at night the hit that breaks it takes the crystal, the helper nothing', async () => {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
@@ -115,6 +117,7 @@ test('the server: by day a vein is a plain rock; at night the hit that breaks it
         await send(user, [], NOON);
         const v = structuredClone(value);
         v.saves[user].data.player = { xp: playerXpFor(unlockLevel('mountains')) };
+        v.saves[user].data.mining.pick = 'bronze';                // (a vein is stone or hard rock: a Bronze Pickaxe breaks both in full)
         store.set(v);
     }
     const night = veinNight(EVENING);
@@ -125,13 +128,13 @@ test('the server: by day a vein is a plain rock; at night the hit that breaks it
     store.set(v);
     const lay = mineLayout(DAY);
     // by day: one of tonight's veins broken is a plain rock
-    const hp1 = hpOf(lay.kinds[byDay]) / UNIT;                   // (in swings of a Wooden Pickaxe: the rock counts quarter hits)
+    const hp1 = swingsFor('bronze', lay.kinds[byDay]);          // (in swings of a Bronze Pickaxe)
     const d = (await send('ana', [{ type: 'mineHit', hits: [[byDay, hp1]], day: DAY }], NOON)).body.results[0];
     assert.ok(!d.error, d.error);
     assert.equal(d.result.finds.length, 1);
     assert.equal(d.result.finds[0].glow, undefined, 'by day: no crystal');
     // at night: ben gives most of its hits, ana breaks it
-    const hp = hpOf(lay.kinds[atNight]) / UNIT;
+    const hp = swingsFor('bronze', lay.kinds[atNight]);
     const b = (await send('ben', [{ type: 'mineHit', hits: [[atNight, hp - 1]], day: DAY }], EVENING)).body.results[0];
     assert.ok(!b.error, b.error);
     assert.equal(b.result.finds.length, 0, 'not given way yet');
@@ -141,10 +144,9 @@ test('the server: by day a vein is a plain rock; at night the hit that breaks it
     assert.ok(f?.glow?.length >= 1, JSON.stringify(a.result.finds));
     assert.ok(value.saves.ana.data.stacks.quartz >= 1);
     assert.equal(value.saves.ana.data.mining.veins, 1);
-    // ben's share: the rock's finds, no crystal
+    // ben gave most of its hits, ana broke it: nothing for ben, no rock's finds, no crystal
     const b2 = (await send('ben', [{ type: 'mineHit', hits: [], day: DAY }], EVENING + 6000)).body.results[0];
-    assert.equal(b2.result.finds.length, 1);
-    assert.equal(b2.result.finds[0].glow, undefined);
+    assert.equal(b2.result.finds.length, 0);
     assert.ok(!value.saves.ben.data.mining.veins);
     // once: ana's next move gives nothing more for it
     const a2 = (await send('ana', [{ type: 'mineHit', hits: [], day: DAY }], EVENING + 9000)).body.results[0];

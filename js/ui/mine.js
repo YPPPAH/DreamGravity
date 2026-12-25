@@ -4,25 +4,33 @@
 // - The rock closes the ground (world.setBlocked); a tap on rock beside floor walks up to it and swings at it until it
 //   gives way (or the player walks off). No lamp: dig as long as you like.
 // - Hits are played here at once and sent a few at a time (mineHit); the server counts them on the shared rock and
-//   gives what the cells this player helped break held. Everybody's hits are asked for now and then (mineLook) and
-//   told to the others in the mine as they come (the lobby's 'dig'), so the rock cracks and opens for everybody.
+//   gives what the cells this player's hits broke held (a rock's finds and XP are the last hitter's). Everybody's hits
+//   are asked for now and then (mineLook) and told to the others on the same floor as they come (the lobby's 'dig': each
+//   floor its own room, 'mine', 'mine2'), so the rock cracks and opens for everybody.
 // - The mine is dark: the light is round the hero.
 // - Supplies from the tool shed are put down from the bar at the bottom (js/game/minework.js): supports, lanterns and
 //   rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock beside the floor.
 // - At night the night's crystal veins glow (veinsOf): drawn over their rock, seen and not, each with a little light of
 //   its own in the dark. One broken is sent at once: its crystal is told when the server says it was this player's hit.
+// - Floors (setHere(floor)): the way down is a hard rock like the others in the first floor's top rows (gateOf); once
+//   anybody broke it, a shaft is there for everybody that day. A tap on it climbs down (mineDown, then the scene of the
+//   floor below: js/ui/scenes.js FLOORS), or says the Mining level it takes (the padlock, as other locks). A floor below
+//   is drawn and dug as the first is, on its own grid (`g`) and in its own colours (js/data/mine2.js); the rope in its
+//   middle is the way out. A new day there sends the player back up: the shaft is somewhere else in the new mine.
+// - Hardness: rock two or more harder than the pickaxe held is drawn a little darker; a tap on it swings nothing (no
+//   swing, no pace spent): its sparks fly off with a clink, and a toast names the least pickaxe that breaks it.
 import { MINE } from '../data/mine.js';
 import { T, RARITY } from '../data/tuning.js';
-import { COLS, ROWS, CELL, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY, sides, round8, depthOf, ORE_KINDS, FIND_KINDS, veinsOf, veinNight } from '../game/mine.js';
+import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY as xyOf, sides as sidesOf, round8 as roundOf, depthOf, ALL_ORES, FIND_KINDS, veinsOf, veinNight,
+    geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt, hardCut } from '../game/mine.js';
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
-import { pickOf, swingHits } from '../game/pickaxes.js';
+import { pickOf, swingHits, pickUnits, pickHard, pickFor } from '../game/pickaxes.js';
 import { rollRelic } from '../game/boots.js';
 import { h, pix, icon, num, duration, button } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
+import { lockTag } from './locks.js';
 
-const TILES = MINE.tiles;
-const COLOURS = MINE.colours;
 const SEND_MS = 8000;                      // hits waiting are sent this often (each sending writes the save: not too often)
 // (a rock given way is sent sooner, at most this often: the rock behind it, dug by another player, counts at the server only
 // once this one is there; and supplies put on the new floor, or dynamite on the new face, are checked against it)
@@ -30,11 +38,25 @@ const BREAK_MS = 2500;
 const PERIOD = MINE.period;                // the rock's tops and the floor repeat every so many cells
 const LOOK_MS = 12000;                     // everybody's hits asked for this often while in the mine
 const DAY_MS = 24 * 3600 * 1000;
-const baseOf = (kind, cx, cy) => (kind === 'wall' ? 'wall' : ['dirt', 'stone', 'hard'].includes(kind) ? kind : depthOf(cx, cy) < 0.62 ? 'stone' : 'hard');
 const hash = (i) => ((i * 2654435761) >>> 0) % 997;
+/** The start cavern's lanterns of a floor's scene: their light in the dark. */
+const lanternsOf = (scene) => scene.props.filter((p) => p.sprite === 'lantern').map((p) => [p.at[0] + p.size[0] / 2, p.at[1] + 4]);
 
 export function createMine({ ui, store, world, lobby }) {
     let here = false;
+    // the floor shown (1: the first, under the Mountains' door), its grid and its pictures: every cell number here is of it
+    let floor = 1, g = geoOf(1), COLS = g.cols, ROWS = g.rows, TILES = MINE.tiles, COLOURS = MINE.colours, LANTERNS = lanternsOf(MINE);
+    const cellXY = (i) => xyOf(i, g), sides = (i) => sidesOf(i, g), round8 = (i) => roundOf(i, g);
+    /** The rock a cell is drawn as: an ore or a find on stone near the way in, hard rock further; the way down as hard rock. */
+    const baseOf = (kind, cx, cy) => (kind === 'wall' ? 'wall' : ['dirt', 'stone', 'hard'].includes(kind) ? kind : kind === 'gate' ? 'hard' : depthOf(cx, cy, g) < 0.62 ? 'stone' : 'hard');
+    function setFloor(f) {
+        const scene = floorScene(f);
+        floor = f; g = geoOf(f); COLS = g.cols; ROWS = g.rows; TILES = scene.tiles; COLOURS = scene.colours; LANTERNS = lanternsOf(scene);
+    }
+    /** The move's floor, said only below the first (the first floor's moves are as they always were). */
+    const onFloor = (f = floor) => (f > 1 ? { floor: f } : {});
+    /** Floor one can stand on: reached, and not the shaft down (nobody stands in it). */
+    const stand = (j) => reached.has(j) && j !== lay?.gate;
     let day = null, lay = null;
     const told = new Map();                // everybody's hits on each cell, as last heard (the server, the others)
     const flying = new Map();              // this player's hits sent, not answered yet
@@ -60,7 +82,7 @@ export function createMine({ ui, store, world, lobby }) {
     const glowing = (i) => veins.has(i) && !floorAt(lay, hits, i);
     /** The night and its veins as they are now (the mine's day, the clock): true when that changed. */
     function nightNow() {
-        const n = lay ? veinNight(now()) : null;
+        const n = lay && floor === 1 ? veinNight(now()) : null;
         const v = n ? veinsOf(day, n) : NONE;
         if (n === night && v === veins) return false;
         night = n;
@@ -71,11 +93,16 @@ export function createMine({ ui, store, world, lobby }) {
 
     // ---------------------------------------------------------------- the rock, drawn
     let reached = new Set();               // the floor reached from the way in, as drawn (reachedFloor)
+    let pickNow = null;                    // the pickaxe held, as drawn: { id }
+    /** Rock the pickaxe held does not break at all (two or more harder than it). */
+    const tooHard = (i) => isRock(lay.kinds[i]) && !hardCut(pickUnits(pickNow.id), pickHard(pickNow.id), hardAt(lay, i));
     function draw() {
         if (lay) reached = reachedFloor(lay, hits);
+        pickNow = pickOf(store.save);
         if (!pen || !lay || !tiles?.complete) return;
         pen.clearRect(0, 0, canvas.width, canvas.height);
         for (let i = 0; i < COLS * ROWS; i++) cellDraw(i);
+        shaftShow();
     }
     /** The rules see the change at once; the picture is drawn again once a frame at most (looks, other players' hits
      *  and answers can come together: the whole mine takes ~20 ms to draw). */
@@ -87,6 +114,7 @@ export function createMine({ ui, store, world, lobby }) {
     /** Draws a few cells again (one hit: its cracks), not the whole mine. */
     function redraw(cells) {
         if (!pen || !lay || !tiles?.complete) return;
+        pickNow = pickOf(store.save);
         for (const i of cells) { const [cx, cy] = cellXY(i); pen.clearRect(cx * CELL, cy * CELL, CELL, CELL); cellDraw(i); }
     }
     const put = (name, dx, dy, sx = 0, sy = 0, w = null, hh = null) => {
@@ -97,11 +125,12 @@ export function createMine({ ui, store, world, lobby }) {
         const [cx, cy] = cellXY(i);
         const x = cx * CELL, y = cy * CELL;
         const kind = lay.kinds[i];
-        const floorUp = cy > 0 && reached.has(i - COLS);
+        const floorUp = cy > 0 && stand(i - COLS);
         const lit = seen(i);
         const wx = (cx % PERIOD) * CELL, wy = (cy % PERIOD) * CELL;
         if (floorAt(lay, hits, i) && reached.has(i)) {
             put('floor', x, y, wx, wy, CELL, CELL);
+            if (i === lay.gate) return;                                     // (the shaft down: its picture stands there, shaftShow)
             if (kind !== 'open') put(`rubble-${hash(i) % 3}`, x, y);           // (dug: loose stones lie about)
             if (all.get(i) === 'rail') railDraw(i, x, y);
             const up = cy > 0 ? lay.kinds[i - COLS] : 'wall';
@@ -125,25 +154,65 @@ export function createMine({ ui, store, world, lobby }) {
         const base = baseOf(kind, cx, cy);
         const [L, , , DD] = COLOURS[base];
         put(`top-${base}`, x, y, wx, wy, CELL, CELL);
-        const down = cy < ROWS - 1 && reached.has(i + COLS);
+        const down = cy < ROWS - 1 && stand(i + COLS);
         if (down) put(`face-${base}`, x, y + CELL - 8, wx, 0, CELL, 8);
-        if (ORE_KINDS.includes(kind)) put(`ore-${kind}-${hash(i) % 2}`, x, y + (down ? 0 : 3));
+        if (ALL_ORES.includes(kind)) put(`ore-${kind}-${hash(i) % 2}`, x, y + (down ? 0 : 3));
         if (FIND_KINDS.includes(kind)) put(`find-${kind}`, x, y + (down ? 0 : 2));
         const glow = glowing(i);
         if (glow) veinDraw(i, x, y + (down ? 0 : 2));
         const t = total(i);
         if (t > 0 && isRock(kind)) {
-            const f = t / hpOf(kind);
+            const f = t / hpAt(lay, i);
             put(`crack-${f < 0.4 ? 0 : f < 0.75 ? 1 : 2}`, x, y);
         }
+        // (too hard for the pickaxe held: a little darker)
+        if (!glow && tooHard(i)) { pen.fillStyle = 'rgba(6, 4, 12, .34)'; pen.fillRect(x, y, CELL, CELL); }
         // the rock seen furthest off (not beside a tunnel) lies in half dark (not a vein: it glows)
-        if (!glow && !round8(i).some((j) => reached.has(j))) { pen.fillStyle = 'rgba(6, 4, 12, .42)'; pen.fillRect(x, y, CELL, CELL); }
+        if (!glow && !round8(i).some((j) => stand(j))) { pen.fillStyle = 'rgba(6, 4, 12, .42)'; pen.fillRect(x, y, CELL, CELL); }
         // its edges where it meets the floor: lit along the top, a dark line on the sides
         pen.fillStyle = DD;
         if (floorUp) { pen.fillRect(x, y, CELL, 1); pen.fillStyle = L; pen.fillRect(x, y + 1, CELL, 1); pen.fillStyle = DD; }
-        if (cx > 0 && reached.has(i - 1)) pen.fillRect(x, y, 1, CELL);
-        if (cx < COLS - 1 && reached.has(i + 1)) pen.fillRect(x + CELL - 1, y, 1, CELL);
+        if (cx > 0 && stand(i - 1)) pen.fillRect(x, y, 1, CELL);
+        if (cx < COLS - 1 && stand(i + 1)) pen.fillRect(x + CELL - 1, y, 1, CELL);
         if (down) pen.fillRect(x, y + CELL - 1, CELL, 1);
+    }
+
+    // ---------------------------------------------------------------- the way down: a shaft where its rock gave way
+    let shaftOff = null, shaftAt = null;
+    function shaftShow() {
+        const open = here && lay && lay.gate !== null && floorAt(lay, hits, lay.gate) && reached.has(lay.gate);
+        if (!open || shaftAt !== lay.gate) { shaftOff?.(); shaftOff = null; shaftAt = null; }
+        if (!open || shaftOff) return;
+        const [cx, cy] = cellXY(lay.gate);
+        const el = h('span', { class: 'mine-shaft', 'aria-hidden': 'true' }, pix('assets/mine/shaft.png', ''));
+        shaftOff = world().pin([cx * CELL, cy * CELL - 4], el, { under: cy * CELL + 2 });
+        shaftAt = lay.gate;
+    }
+    let goingDown = false;
+    /** A tap on the shaft: walk to it and climb down, if the Mining level is there (else its padlock says what it takes). */
+    function downAt(i) {
+        const next = floor + 1, need = floorTune(next).level;
+        const [cx, cy] = cellXY(i);
+        const mid = [cx * CELL + 8, cy * CELL + 8];
+        if (miningInfo(store.save?.mining?.xp || 0).level < need) {
+            world().bubble?.(mid, [lockTag('mining', need)], { lost: true });
+            return;
+        }
+        const at = standFor(i);
+        if (!at || goingDown) return;
+        stopDig();
+        world().goTo(at, () => climbDown(next), mid);
+    }
+    async function climbDown(next) {
+        if (goingDown || !here) return;
+        goingDown = true;
+        try {
+            if (waitSw.size || sending) await send();
+            let r = null;
+            try { [r] = await store.request([{ type: 'mineDown', floor: next, day }]); } catch { r = { error: 'The server could not be reached.' }; }
+            if (r?.error) { ui.toast(r.error); return; }
+            ui.travel?.(`mine${next}`);
+        } finally { goingDown = false; }
     }
 
     // ---------------------------------------------------------------- what is put down: rails drawn on the floor, the rest stands
@@ -221,11 +290,11 @@ export function createMine({ ui, store, world, lobby }) {
         putting.kind = null; putting.cells = []; putting.timer = 0;
         if (!kind || !cells.length) return;
         if (waitSw.size || sending) await send();
-        const d = day;
+        const d = day, f = floor, at = loadNo;
         let r = null;
-        try { [r] = await store.request([{ type: 'minePut', kind, cells, day: d }]); } catch { r = { error: 'The server could not be reached.' }; }
+        try { [r] = await store.request([{ type: 'minePut', kind, cells, day: d, ...onFloor(f) }]); } catch { r = { error: 'The server could not be reached.' }; }
+        if (at !== loadNo) return;                                      // (another day's mine, or another floor, since)
         for (const c of cells) pend.delete(c);
-        if (d !== day) return;
         if (r?.result) for (const c of r.result.put || []) things.set(c, kind);
         else if (r?.error) ui.toast(r.error);
         thingsChanged();
@@ -238,12 +307,12 @@ export function createMine({ ui, store, world, lobby }) {
         if (waitSw.size || sending) await send();
         const [cx, cy] = cellXY(i);
         boom(cx * CELL + 8, cy * CELL + 8);
-        const d = day;
+        const d = day, f = floor, at = loadNo;
         sendNo++;
         let r = null;
-        try { [r] = await store.request([{ type: 'mineHit', hits: [], blast: i, day: d }]); } catch { r = { error: 'The server could not be reached.' }; }
+        try { [r] = await store.request([{ type: 'mineHit', hits: [], blast: i, day: d, ...onFloor(f) }]); } catch { r = { error: 'The server could not be reached.' }; }
         blasting = false;
-        if (d === day && r?.result) {
+        if (at === loadNo && r?.result) {
             for (const [c, n] of r.result.done || []) told.set(c, (told.get(c) || 0) + n);
             lobby.dig?.((r.result.done || []).map(([c]) => [c, told.get(c) || 0]));
             for (const c of r.result.blasted || []) { const [x, y] = cellXY(c); if (c !== i) puff(x * CELL + 8, y * CELL + 8); }
@@ -269,11 +338,11 @@ export function createMine({ ui, store, world, lobby }) {
         const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
         if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return true;
         const i = cy * COLS + cx;
-        if (!reached.has(i)) return true;
+        if (!stand(i)) return true;
         const ox = x - cx * CELL, oy = y - cy * CELL;
-        if (ox < 4 && cx > 0 && !reached.has(i - 1)) return true;
-        if (ox >= CELL - 4 && cx < COLS - 1 && !reached.has(i + 1)) return true;
-        if (oy < 4 && cy > 0 && !reached.has(i - COLS)) return true;
+        if (ox < 4 && cx > 0 && !stand(i - 1)) return true;
+        if (ox >= CELL - 4 && cx < COLS - 1 && !stand(i + 1)) return true;
+        if (oy < 4 && cy > 0 && !stand(i - COLS)) return true;
         return false;
     }
 
@@ -284,7 +353,7 @@ export function createMine({ ui, store, world, lobby }) {
         const me = world().hero;
         const opts = [];
         for (const j of sides(i)) {
-            if (!reached.has(j)) continue;
+            if (!stand(j)) continue;
             const [jx, jy] = cellXY(j);
             const at = jy > cy ? [jx * CELL + 8, jy * CELL + 7] : jy < cy ? [jx * CELL + 8, jy * CELL + 14] : jx < cx ? [jx * CELL + 10, jy * CELL + 12] : [jx * CELL + 6, jy * CELL + 12];
             opts.push(at);
@@ -297,6 +366,7 @@ export function createMine({ ui, store, world, lobby }) {
         const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
         if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return false;
         const i = cy * COLS + cx;
+        if (i === lay.gate && floorAt(lay, hits, i) && reached.has(i)) { downAt(i); return true; }   // (the shaft down)
         if (tool && tool !== 'dynamite') {                              // (a supply in hand: put it down on the floor)
             if (reached.has(i) && canPut(lay, hits, all, i, reached)) { putAt(i); return true; }
             if (reached.has(i)) return false;
@@ -313,8 +383,21 @@ export function createMine({ ui, store, world, lobby }) {
         if (!isRock(lay.kinds[i]) && !floorAt(lay, hits, i)) return true;     // (the border: nothing to do)
         if (!seen(i) || floorAt(lay, hits, i)) { world().bubble?.([x, y], [h('span', null, 'Dig your way there first.')], { lost: true }); return true; }
         if (!canHit(lay, hits, i, reached)) return true;
+        if (!swingHits(store.save, all, i, lay)) { stopDig(); clink(i); return true; }       // (too hard: no swing at all)
         startDig(i);
         return true;
+    }
+    /** A rock too hard for the pickaxe held: its sparks fly with a clink, and the least pickaxe that breaks it is said. */
+    function clink(i) {
+        const [cx, cy] = cellXY(i);
+        const at = [cx * CELL + 8, cy * CELL + 12];
+        for (let k = 0; k < 4; k++) {
+            const spark = h('span', { class: 'mine-chip is-spark', style: { '--dx': Math.round((k - 1.5) * 5), '--dy': -6 - (k % 2) * 4 } });
+            const off = world().pin(at, spark, { under: 100000 });
+            setTimeout(off, 450);
+        }
+        const need = pickFor(hardAt(lay, i));
+        ui.toast(need ? `Too hard: needs a ${T.pickaxes.tiers[need].name}` : 'Too hard for any pickaxe.');
     }
     function startDig(i) {
         if (dig?.cell === i) return;                            // (tapping the rock being dug again: no extra swing)
@@ -340,9 +423,11 @@ export function createMine({ ui, store, world, lobby }) {
         const me = world().hero;
         if (me.moving || Math.hypot(me.x - d.at[0], me.y - d.at[1]) > 6) { stopDig(); return; }      // (walked off)
         if (!canHit(lay, hits, d.cell, reached)) { stopDig(); return; }
+        const each = swingHits(store.save, all, d.cell, lay);       // (in eighths: the pickaxe's, half on rock one harder, more by a support)
+        if (!each) { stopDig(); clink(d.cell); return; }
         lastSwing = performance.now();
         const vein = glowing(d.cell);
-        waiting.set(d.cell, (waiting.get(d.cell) || 0) + swingHits(store.save, all, d.cell));     // (in quarter hits: the pickaxe's, more by a support)
+        waiting.set(d.cell, (waiting.get(d.cell) || 0) + each);
         waitSw.set(d.cell, (waitSw.get(d.cell) || 0) + 1);
         const [cx, cy] = cellXY(d.cell);
         showSwing(d.at, [cx * CELL + 8, cy * CELL + 8]);
@@ -394,14 +479,14 @@ export function createMine({ ui, store, world, lobby }) {
         const moved = list.map(([i]) => [i, waiting.get(i) || 0]);
         const check = list.map(([i]) => i).filter((i) => foretold.has(i));     // (told at the break: the answer says if it was so)
         for (const [i, n] of moved) { flying.set(i, (flying.get(i) || 0) + n); waiting.delete(i); waitSw.delete(i); }
-        const sentDay = day;
+        const sentDay = day, sentFloor = floor, sentLoad = loadNo;
         sendNo++;
         lastSent = Date.now();
         sending = (async () => {
             let r = null, lost = false;
-            try { [r] = await store.request([{ type: 'mineHit', hits: list, day: sentDay }]); } catch { r = { error: 'The server could not be reached.' }; lost = true; }
+            try { [r] = await store.request([{ type: 'mineHit', hits: list, day: sentDay, ...onFloor(sentFloor) }]); } catch { r = { error: 'The server could not be reached.' }; lost = true; }
+            if (sentLoad !== loadNo) { if (r?.result) showFinds(r.result, true); return; }      // (another day's mine, another floor, since: only its finds are told)
             for (const [i, n] of moved) { const left = (flying.get(i) || 0) - n; if (left > 0) flying.set(i, left); else flying.delete(i); }
-            if (sentDay !== day) return;
             // (it did not get there: a blip, a new build: the hits wait for the next sending, the rock stays dug)
             if (lost) {
                 for (const [i, n] of moved) waiting.set(i, (waiting.get(i) || 0) + n);
@@ -419,33 +504,33 @@ export function createMine({ ui, store, world, lobby }) {
         try { await sending; } finally { sending = null; }
         // (everybody's hits asked for once this sending is answered: a look asked while it was on its way is not used)
         if (waitSw.size && here && !closing) sendTimer = setTimeout(send, 500);
-        else if (sentDay === day && !closing) await look();
+        else if (!closing) await look();                // (the mine shown now: another floor's, if the player went down meanwhile)
         return null;
     }
     /** A cell this player broke: its finds are the save's own (rollFinds with its seed, as the server will give them), so
      *  they jump out of the rock and are told in the chat at once, not when the server answers. */
     function foretell(cell) {
         const save = store.save;
-        if (!save || shown.has(cell) || save.mining?.got?.[day]?.includes(cell)) return;
+        if (!save || shown.has(cell) || save.mining?.got?.[gotKey(day, floor)]?.includes(cell)) return;
         shown.add(cell);
         foretold.add(cell);
-        const r = rollFinds(save.seed, day, cell, lay.kinds[cell]);
-        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], save.items);       // (a chest's Swift Boots, while not had: js/game/boots.js)
+        const r = rollFinds(save.seed, day, cell, lay.kinds[cell], floor);
+        const item = rollRelic(save.seed, day, cell, lay.kinds[cell], floor, save.items);       // (a chest's Swift Boots, while not had: js/game/boots.js)
         const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs, ...(item ? { item } : {}) };
         popOut(cell, f);
         tell([f]);
-        ui.xpComing?.('mine', T.mining.xp[lay.kinds[cell]] || 0);   // (its Mining XP too: the server counts it with the next hits sent)
+        ui.xpComing?.('mine', xpOf(lay.kinds[cell], floor));   // (its Mining XP too: the server counts it with the next hits sent)
     }
     /** The cells told at the break that the server says gave this player nothing (another player's hits got there
      *  first, or the swings were too fast): their XP shown ahead is taken back, and the player is told. */
     function untell(cells, res) {
-        const got = new Set((res.finds || []).filter((f) => f.day === day).map((f) => f.cell));
+        const got = new Set((res.finds || []).filter(isHere).map((f) => f.cell));
         let xp = 0, n = 0;
         for (const i of cells) {
             foretold.delete(i);
             if (got.has(i)) continue;
             shown.delete(i);
-            xp += T.mining.xp[lay.kinds[i]] || 0;
+            xp += xpOf(lay.kinds[i], floor);
             n++;
         }
         if (!n) return;
@@ -467,13 +552,18 @@ export function createMine({ ui, store, world, lobby }) {
             setTimeout(off, 1300 + k * 70);
         });
     }
+    /** A find of the mine shown now: its day and its floor. */
+    const isHere = (f) => f.day === day && (f.floor || 1) === floor;
     /** What the server says the cells gave: only those not told at the break (a cell another player broke, say), and a
-     *  glowing vein's crystal (never told at the break: only the server knows whose hit broke it, and when). */
-    function showFinds(res) {
+     *  glowing vein's crystal (never told at the break: only the server knows whose hit broke it, and when). `gone`: the
+     *  answer came after the player left that floor (all of it is told, nothing pops out of the rock). */
+    function showFinds(res, gone = false) {
         const finds = res.finds || [];
-        tell(finds.map((f) => (f.day !== day || !shown.has(f.cell) ? f : f.glow?.length ? { cards: f.glow } : null)).filter(Boolean));
-        for (const f of finds) if (f.day === day && f.glow?.length) popOut(f.cell, { cards: f.glow });
-        for (const f of finds) if (f.day === day) shown.add(f.cell);
+        // (gone: the rocks' own finds were told at their break, their crystals not yet)
+        if (gone) { tell(finds.filter((f) => f.glow?.length).map((f) => ({ cards: f.glow }))); if (res.levelUp) ui.toast(`Mining level ${res.level}!`); return; }
+        tell(finds.map((f) => (!isHere(f) || !shown.has(f.cell) ? f : f.glow?.length ? { cards: f.glow } : null)).filter(Boolean));
+        for (const f of finds) if (isHere(f) && f.glow?.length) popOut(f.cell, { cards: f.glow });
+        for (const f of finds) if (isHere(f)) shown.add(f.cell);
         if (res.levelUp) ui.toast(`Mining level ${res.level}!`);
         drawHud();
         drawKit();
@@ -505,9 +595,10 @@ export function createMine({ ui, store, world, lobby }) {
         lookTimer = setTimeout(look, LOOK_MS);
         const asked = sendNo, busy = !!sending;
         let r = null;
-        try { [r] = await store.look([{ type: 'mineLook' }]); } catch { return; }
+        const f = floor;
+        try { [r] = await store.look([{ type: 'mineLook', ...onFloor(f) }]); } catch { return; }
         const res = r?.result;
-        if (!res || !here) return;
+        if (!res || !here || f !== floor || (res.floor || 1) !== floor) return;
         if (res.day !== day) { newDay(res.day); return; }
         // (asked while hits were on their way: the server may have counted them already while they are still counted as
         // `flying` here, twice; the sending looks again when it is answered)
@@ -522,20 +613,29 @@ export function createMine({ ui, store, world, lobby }) {
         // (a cell told as broken that the server did not break after all: its finds are told again when it really does)
         for (const i of shown) if (!floorAt(lay, hits, i)) shown.delete(i);
     }
+    let loadNo = 0;                         // (a day's mine, or a floor, laid out anew: answers to the old one are not used)
     function newDay(d) {
-        if (day && d !== day) {
+        const fresh = day && d !== day;
+        if (fresh) {
             ui.toast('A new mine has opened: everything is different down here today.');
             // (what was dug in the old one and not sent yet goes to the old one: the server takes it for a little while)
-            if (waitSw.size) store.request([{ type: 'mineHit', hits: [...waitSw].slice(0, 60), day }]).catch(() => {});
+            if (waitSw.size) store.request([{ type: 'mineHit', hits: [...waitSw].slice(0, 60), day, ...onFloor() }]).catch(() => {});
             if (putting.cells.length) flushPut();
         }
+        load(d);
+        // (a floor below: its way down was yesterday's: back up and out, to find today's)
+        if (fresh && here && floor > 1) { ui.travel?.('mountains'); return; }
+        if (here) world().put?.('out');
+    }
+    /** The day's mine of the floor shown, laid out: everything heard of the one before forgotten. */
+    function load(d) {
+        loadNo++;
         day = d;
-        lay = mineLayout(d);
+        lay = mineLayout(d, floor);
         nightNow();
         told.clear(); flying.clear(); waiting.clear(); waitSw.clear(); shown.clear(); foretold.clear(); things.clear(); pend.clear(); syncThings(); standUp();
         stopDig();
         draw();
-        if (here) world().put?.('out');
     }
 
     // ---------------------------------------------------------------- what is round it: the light, the level
@@ -545,15 +645,18 @@ export function createMine({ ui, store, world, lobby }) {
         if (!hud) return;
         const next = new Date(`${day}T00:00:00Z`).getTime() + DAY_MS - now();
         const p = pickOf(store.save);
-        if (hud.dataset.pick !== p.id) {
+        if (hud.dataset.pick !== p.id || hud.dataset.floor !== String(floor)) {
             hud.dataset.pick = p.id;
-            hud.replaceChildren(h('span', { class: 'mine-hud-pick', title: `${p.name}: hits x${p.power}` }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name)), h('span', { class: 'mine-hud-time' }));
+            hud.dataset.floor = String(floor);
+            // (the floor: a little shaft and its number, before the time)
+            hud.replaceChildren(h('span', { class: 'mine-hud-pick', title: `${p.name}: hits x${p.power}, hardness ${p.hardness}` }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name)),
+                h('span', { class: 'mine-hud-floor', title: `Floor ${floor}` }, h('span', { class: 'mine-hud-shaft', 'aria-hidden': 'true' }), `Floor ${floor}`),
+                h('span', { class: 'mine-hud-time' }));
         }
         hud.lastChild.textContent = `New mine in ${duration(Math.max(0, next))}`;
     }
     // the dark, drawn at a quarter size (its light falls in steps of four pixels): every lamp cuts a ring of light out of it,
-    // the hero's, every other player's, and the lanterns of the start cavern
-    const LANTERNS = MINE.props.filter((p) => p.sprite === 'lantern').map((p) => [p.at[0] + p.size[0] / 2, p.at[1] + 4]);
+    // the hero's, every other player's, and the lanterns of the start cavern (LANTERNS: the floor's)
     function follow() {
         if (!darkEl || !here) return;
         const g = darkEl.getContext('2d');
@@ -604,10 +707,10 @@ export function createMine({ ui, store, world, lobby }) {
         }
     }
 
-    function enter() {
+    function enter(f) {
         here = true;
         const d = dateKey();
-        if (d !== day) newDay(d);
+        if (f !== floor || d !== day) { setFloor(f); load(d); }
         nightNow();
         canvas = h('canvas', { class: 'mine-rock', width: COLS * CELL, height: ROWS * CELL, 'aria-hidden': 'true', style: { '--w': COLS * CELL, '--h': ROWS * CELL } });
         pen = canvas.getContext('2d');
@@ -630,6 +733,17 @@ export function createMine({ ui, store, world, lobby }) {
         stopBeat = every(() => { follow(); });
         drawHud();
         send();                             // (the finds of cells others broke since: taken on the way in; it looks after)
+        if (floor > 1 && !wentDown(store.save?.mining, d, floor)) climbIn(d);
+    }
+    /** On a floor below without the day's climb down in the save (gone there from the online list, say): asked for now;
+     *  refused (its way down not found today, the Mining level), back up and out. */
+    async function climbIn(d) {
+        const f = floor;
+        let r = null;
+        try { [r] = await store.request([{ type: 'mineDown', floor: f, day: d }]); } catch { r = { error: 'The server could not be reached.' }; }
+        if (!r?.error || !here || floor !== f) return;
+        ui.toast(r.error);
+        ui.travel?.('mountains');
     }
     function leave() {
         here = false;
@@ -641,6 +755,7 @@ export function createMine({ ui, store, world, lobby }) {
         clearTimeout(lookTimer);
         stopBeat?.(); stopBeat = null;
         unpin?.(); unDark?.(); hud?.remove(); kitEl?.remove();
+        shaftOff?.(); shaftOff = null; shaftAt = null;
         for (const [, [, off]] of standing) off();
         standing.clear();
         canvas = pen = unpin = darkEl = unDark = hud = kitEl = null;
@@ -648,10 +763,12 @@ export function createMine({ ui, store, world, lobby }) {
     let hudTimer = setInterval(() => { if (here) { drawHud(); if (dateKey() !== day) look(); if (nightNow()) draw(); } }, 15000);
 
     return {
-        /** The player is in the mine now (true) or not. */
+        /** The floor of the mine the player is on now (1, 2...; true: the first), or not in the mine (0, false). */
         setHere(on) {
-            if (on && !here) enter();
-            else if (!on && here) leave();
+            const f = on === true ? 1 : Number.isInteger(on) && on > 0 ? on : 0;
+            if (f && here && f !== floor) leave();
+            if (f && !here) enter(f);
+            else if (!f && here) leave();
         },
         /** Another player in the mine hit cells: [[cell, everybody's hits as they know it]]. */
         onDig(cells) {
@@ -669,7 +786,7 @@ export function createMine({ ui, store, world, lobby }) {
                     // next look says what is so)
                     if (!canHit(lay, hits, i, reached)) { later.push(c); continue; }
                     const was = floorAt(lay, hits, i);
-                    told.set(i, Math.min(n, hpOf(lay.kinds[i])));
+                    told.set(i, Math.min(n, hpAt(lay, i)));
                     changed = true;
                     if (!was && floorAt(lay, hits, i)) reached = reachedFloor(lay, hits);
                 }
@@ -691,7 +808,7 @@ export function createMine({ ui, store, world, lobby }) {
             } finally { closing = false; }
         },
         /** For the walk-through: the day's layout, and everybody's hits as drawn. */
-        get state() { return { day, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool, night, veins: [...veins].filter(glowing) }; },
+        get state() { return { day, floor, gate: lay?.gate ?? null, cols: COLS, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool, night, veins: [...veins].filter(glowing) }; },
         /** For the walk-through: a supply in hand (or null). */
         hold(kind) { tool = kind; drawKit(); },
     };

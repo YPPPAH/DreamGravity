@@ -61,7 +61,7 @@ import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
-import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen } from './scenes.js';
+import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen, floorOfScene } from './scenes.js';
 import { PLACES, worldInfo, ringOf, unreadMail, backNow, alertsByScene } from './places.js';
 import { ranksPlace } from './screens/ranks.js';
 import { collectBack } from './screens/expeditions.js';
@@ -524,7 +524,7 @@ function start(save, backend) {
             riverLife.setHere(id === 'river');
             riverFish.setHere(id === 'river');
             riverThings.setHere(id === 'river');
-            mine.setHere(id === 'mine');
+            mine.setHere(floorOfScene(id));        // (the mine's floor the player is on: 0, not in the mine)
             gifts.setScene(id);
             forage.setScene(id);
             nightThings.setScene(id);
@@ -756,7 +756,7 @@ function start(save, backend) {
         const bar = barSave();
         const lv = playerLevelInfo(bar.player.xp);
         // (the XP of the place: Fishing at the water, Mining at the mountain, the player's own elsewhere)
-        const here = sceneId === 'lake' || sceneId === 'river' ? 'fish' : sceneId === 'mountains' || sceneId === 'mine' ? 'mine' : 'pxp';
+        const here = sceneId === 'lake' || sceneId === 'river' ? 'fish' : sceneId === 'mountains' || floorOfScene(sceneId) ? 'mine' : 'pxp';
         xps.refresh({ save: bar, player: lv, here });
         const lk = luckLevelInfo(luckXp(bar));
         luckBtn.hidden = luckOff();
@@ -1247,13 +1247,13 @@ function start(save, backend) {
     function shutOut() {
         // (in a fight in the Deep: sent out once it is over, the fight's panel going with the world otherwise)
         if (cave.fighting) { setTimeout(shutOut, 2000); return; }
-        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains' };
+        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', mine2: 'minedeep' };
         const w = offSwitch(sceneId) || offSwitch(roomOf[sceneId] || sceneId);
         if (w && sceneId !== HOME) {
             // out by the way in: the first open scene with a door to it (up the floors: the Casino's upper one to the Plaza)
             let to = sceneId;
             for (let i = 0; i < 4 && to !== HOME && (to === sceneId || !sceneOpen(store.save, to)); i++) {
-                to = Object.keys(SCENES).find((k) => Object.values(SCENES[k].places).some((p) => p.to === to)) || HOME;
+                to = Object.keys(SCENES).find((k) => Object.values(SCENES[k].places).some((p) => p.to === to)) || (floorOfScene(to) > 1 ? 'mine' : HOME);   // (a floor below: up into the mine)
             }
             travel(sceneOpen(store.save, to) ? to : HOME);
             ui.toast(offWords(w));
@@ -1403,7 +1403,7 @@ function start(save, backend) {
         riverLife.setHere(sceneId === 'river');
         riverFish.setHere(sceneId === 'river');
         riverThings.setHere(sceneId === 'river');
-        mine.setHere(sceneId === 'mine');
+        mine.setHere(floorOfScene(sceneId));
         if (goOn.dir) world.face(goOn.dir);
         if (goOn.fishing && sceneId === 'lake') {
             lakeFish.start(goOn.xy);

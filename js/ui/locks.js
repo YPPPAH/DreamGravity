@@ -2,7 +2,7 @@
 // (tools/art/locks.py) and a few letters after it. css/locks.css.
 //   level     the plain padlock, "LV 7": the player's level (the top bar's LV)
 //   fishing   a hook on it, "LV 30": the fishing level (the River, the rods and bait at the fish shops)
-//   mining    a pickaxe on it, "LV 10": the Mining level (the tool shed's pickaxes)
+//   mining    a pickaxe on it, "LV 10": the Mining level (the tool shed's pickaxes, the shaft down to the mine's lower floor)
 //   up        an arrow up on it, "UP 2": the place's upgrade (the campfire's dishes, the drying shed's woods)
 //   night     a moon on it, the time: open at night only (the night market by day)
 import { h } from './dom.js';

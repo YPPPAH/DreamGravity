@@ -22,7 +22,7 @@ import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../..
 import { now, dateKey } from '../platform.js';
 import { editionIcon, treasureBonusText } from '../card.js';
 import { featureOn } from '../../data/features.js';
-import { miningInfo, ROCK_KINDS } from '../../game/mine.js';
+import { miningInfo, ROCK_KINDS, hardOf, floorMore } from '../../game/mine.js';
 import { KIT_KINDS, KIT_NAMES } from '../../game/minework.js';
 import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
 import { relicsIn } from '../../game/boots.js';
@@ -371,7 +371,7 @@ function foragingTab() {
 
 // ------------------------------------------------------------------ mining
 const ROCK_NAMES = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems',
-    geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals' };
+    geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals', anthracite: 'Anthracite', silver: 'Silver', fluorite: 'Fluorite', mithril: 'Mithril', gate: 'The way down' };
 const DEPTHS = ['Near the way in', 'Halfway', 'Far in'];
 /** What a rock gives, in words: each thing and in how many breaks of a hundred (`list`: another list of loot, a vein's);
  *  a relic it may hold last (a chest's Swift Boots: once, js/game/boots.js). */
@@ -391,7 +391,7 @@ function miningTab() {
             h('ul', { class: 'facts' },
                 fact('A new mine', big('every day'), '(midnight UTC) · the same for everybody'),
                 fact('Dug through', big('together'), '· a hit by anyone counts on a rock'),
-                fact('A rock broken: its finds to whoever broke it, and to everyone who gave it', big(`${Math.round(M.share * 100)}%`), 'of its hits'),
+                fact('A rock broken: its finds and XP to', big('the last hit'), '· whoever broke it'),
                 fact('Dig as long as you like · one swing every', big(`${M.hitMs / 1000} s`)),
                 fact('Hidden caves', big(`${M.caverns[0]}-${M.caverns[1]}`), 'a mine, with chests and crystals'),
                 fact('At night', big(`${M.veins.count} crystal veins`), `glow · the hit that breaks one: ${lootText(null, M.veins.loot)} · +${M.veins.xp} XP`),
@@ -402,13 +402,24 @@ function miningTab() {
                 ...M.ores.map((band, i) => fact(big(DEPTHS[i] || ''), ores(band))),
                 fact('Ore comes in pockets of', big(`${M.pockets.size[0]}-${M.pockets.size[1]}`), 'rocks: few near the way in'),
                 fact(big(num(M.finds.geode)), 'geodes and', big(num(M.finds.fossil)), 'fossils hidden in each mine'))),
+        // the floors below (js/game/mine.js: T.mining.floors)
+        ...Object.entries(M.floors).map(([f, F]) => part(`Floor ${f}`,
+            h('ul', { class: 'facts' },
+                fact('The way down', big('hidden'), '· a hard rock in the top of the mine above, somewhere else each day'),
+                fact('Found by anybody:', big('open for everybody'), 'that day · climb down from', big(`Mining level ${F.level}`)),
+                fact('A bigger mine · you start', big('in the middle'), '· a rope there is the way out'),
+                fact('Rock', big(`x${floorMore(Number(f)).hp}`), 'hits ·', big(`+${floorMore(Number(f)).hard}`), 'hardness · XP', big(`x${floorMore(Number(f)).xp}`)),
+                ...F.ores.map((band, i) => fact(big(DEPTHS[i] || ''), ores(band)))))),
         part('Rocks',
+            h('ul', { class: 'facts' },
+                fact('Harder than your pickaxe by', big('1'), '· twice the swings'),
+                fact('By', big('2'), 'or more · it does not break')),
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Hits'), h('th', null, 'XP'), h('th', null, 'Finds'))),
-                h('tbody', null, ROCK_KINDS.map((k) => h('tr', { data: { rock: k } }, h('td', null, ROCK_NAMES[k]), h('td', null, num(M.hp[k])), h('td', null, num(M.xp[k])), h('td', null, lootText(k))))))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Hits'), h('th', null, 'Hardness'), h('th', null, 'XP'), h('th', null, 'Finds'))),
+                h('tbody', null, ROCK_KINDS.map((k) => h('tr', { data: { rock: k } }, h('td', null, ROCK_NAMES[k]), h('td', null, num(M.hp[k])), h('td', null, num(hardOf(k))), h('td', null, num(M.xp[k])), h('td', null, lootText(k))))))),
         part('Mining level',
             h('ul', { class: 'facts' },
-                fact('XP for every rock you get finds from'),
+                fact('XP for every rock you break'),
                 fact('Level 2 takes', big(`${num(miningInfo(0).need)} XP`), `· then +${M.xpStep} a level, up to ${M.maxLevel}`),
                 fact('The order board gives Mining XP too'))),
         part('The smelter',
@@ -425,10 +436,10 @@ function miningTab() {
                 fact('Each made from', big('the one before'), '· the best one you have digs'),
                 fact('One swing every', big(`${M.hitMs / 1000} s`), 'with any · a better one hits more')),
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Mining level'), h('th', null, 'A swing'), h('th', null, 'Of'))),
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Mining level'), h('th', null, 'A swing'), h('th', null, 'Hardness'), h('th', null, 'Of'))),
                 h('tbody', null, PICK_IDS.map((id) => {
                     const p = T.pickaxes.tiers[id], price = pickPrice(id);
-                    return h('tr', null, h('td', null, p.name), h('td', null, num(p.level)), h('td', null, `${p.power} ${p.power === 1 ? 'hit' : 'hits'}`),
+                    return h('tr', null, h('td', null, p.name), h('td', null, num(p.level)), h('td', null, `${p.power} ${p.power === 1 ? 'hit' : 'hits'}`), h('td', null, num(p.hardness)),
                         h('td', null, price ? `${T.pickaxes.tiers[pickBefore(id)].name}, ${needsWords(price.needs)}, ${num(price.coins)} coins` : 'Everybody has it'));
                 })))),
         part('The order board and the cart',

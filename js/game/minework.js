@@ -11,7 +11,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { heldOf, coinsOf } from './cards.js';
-import { COLS, ROWS, cellXY, isRock, broken, miningInfo } from './mine.js';
+import { cellXY, isRock, broken, miningInfo, geoOf } from './mine.js';
 
 const M = () => T.mining;
 
@@ -45,21 +45,24 @@ export const kitOf = (save) => Object.fromEntries(KIT_KINDS.map((k) => [k, save.
 // database each is one letter.
 export const THING_CODE = { support: 's', lantern: 'l', rail: 'r' };
 export const CODE_THING = { s: 'support', l: 'lantern', r: 'rail' };
-const near = (i, j, r) => { const [x, y] = cellXY(i), [u, v] = cellXY(j); return (x - u) ** 2 + (y - v) ** 2 <= r * r; };
-/** How many times a hit on a cell counts: more beside a support. */
-export function hitTimes(things, cell) {
+const near = (i, j, r, g) => { const [x, y] = cellXY(i, g), [u, v] = cellXY(j, g); return (x - u) ** 2 + (y - v) ** 2 <= r * r; };
+/** How many times a hit on a cell counts: more beside a support. (`g`: the floor's grid, js/game/mine.js geoOf: the
+ *  first floor's unless said.) */
+export function hitTimes(things, cell, g = geoOf(1)) {
     const k = M().kit.support;
-    for (const [j, what] of things || []) if (what === 'support' && near(cell, j, k.r)) return k.times;
+    for (const [j, what] of things || []) if (what === 'support' && near(cell, j, k.r, g)) return k.times;
     return 1;
 }
 /** Whether a lantern shows the rock at a cell. */
-export function litAt(things, cell) {
+export function litAt(things, cell, g = geoOf(1)) {
     const see = M().kit.lantern.see;
-    for (const [j, what] of things || []) if (what === 'lantern' && near(cell, j, see)) return true;
+    for (const [j, what] of things || []) if (what === 'lantern' && near(cell, j, see, g)) return true;
     return false;
 }
-/** Whether a thing can be put down at a cell: floor reached from the way in, not the way out, nothing there yet. */
-export const canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell)[1] < ROWS - 1 && !things.has(cell);
+/** Whether a thing can be put down at a cell: floor reached from the way in, not the way out (the first floor's bottom
+ *  row, the rope's cell, the shaft down), nothing there yet. */
+export const canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell, lay.g)[1] < lay.g.rows - 1
+    && cell !== lay.gate && cell !== lay.g.rope && !things.has(cell);
 /** The cells a stick of dynamite on rock `cell` breaks: the rock round it not given way (never the border). */
 /** How many cells dynamite reaches (rock or not): the round of its radius. */
 export function blastSize() {
@@ -70,13 +73,14 @@ export function blastSize() {
 }
 export function blastCells(lay, hits, cell) {
     const r = M().kit.dynamite.r;
-    const [x, y] = cellXY(cell);
+    const { g } = lay;
+    const [x, y] = cellXY(cell, g);
     const out = [];
     for (let dy = -Math.floor(r); dy <= Math.floor(r); dy++) {
         for (let dx = -Math.floor(r); dx <= Math.floor(r); dx++) {
             const nx = x + dx, ny = y + dy;
-            if (dx * dx + dy * dy > r * r || nx < 1 || ny < 1 || nx >= COLS - 1 || ny >= ROWS - 1) continue;
-            const i = ny * COLS + nx;
+            if (dx * dx + dy * dy > r * r || nx < 1 || ny < 1 || nx >= g.cols - 1 || ny >= g.rows - 1) continue;
+            const i = ny * g.cols + nx;
             if (isRock(lay.kinds[i]) && !broken(lay, hits, i)) out.push(i);
         }
     }

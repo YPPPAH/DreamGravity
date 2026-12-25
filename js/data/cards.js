@@ -50,6 +50,9 @@ const wild = (source, type, rarity) => (id, name) => {
 const made = (type, rarity) => (id, name) => ({ ...wild('jeweler', type, rarity)(id, name), made: true });
 // a thing the Mountains' smelter makes (js/game/smelter.js) of mined ore, sand or clay and coal: held as a count, made there only
 const smelted = (type, rarity) => (id, name) => ({ ...wild('smelter', type, rarity)(id, name), made: true });
+// a thing dug up on the mine's floors below the first only (js/game/mine.js, T.mining.floors): held as a count, given
+// there and nowhere else, as a made thing is (no pack, merchant, shake or gift gives it)
+const deep = (type, rarity) => (id, name) => ({ ...wild('mine', type, rarity)(id, name), made: true });
 // a fish from the Lake: no stats; `price` is what it sells for (coins)
 const fish = (id, name, rarity, price) => ({ id, kind: 'fish', name, element: 'water', rarity, price, ...ranged({}) });
 // a fish from the River (`water`): caught there only, never at the Lake
@@ -769,6 +772,13 @@ const LIST = [
     smelted('metal', 'epic')('gold_ingot', 'Gold Ingot'),
     smelted('stone', 'uncommon')('glass', 'Glass'),
     smelted('stone', 'uncommon')('brick', 'Brick'),
+    smelted('metal', 'rare')('silver_ingot', 'Silver Ingot'),
+    smelted('metal', 'epic')('mithril_ingot', 'Mithril Ingot'),
+    // the mine's lower floor's own (pictures drawn by hand: tools/art/deepmine.py)
+    deep('stone', 'uncommon')('anthracite', 'Anthracite'),
+    deep('metal', 'rare')('silver_ore', 'Silver Ore'),
+    deep('gem', 'rare')('fluorite', 'Fluorite'),
+    deep('metal', 'epic')('mithril_ore', 'Mithril Ore'),
     made('gem', 'epic')('jewel_crown', 'Jewelled Crown'),
     // treasures shaken out of the world (one shake in a million, as at the Lake)
     treasure('meteorite_fragment', 'Meteorite Shard', 1000000, 'rock', 'stone'),

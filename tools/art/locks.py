@@ -5,7 +5,8 @@ place of the keyhole. 12 x 14 each, the same shackle, body and outline.
   lock-fish.png   a fishing hook on a body of water blue: the fishing level (the River, the rods and bait at the fish shops)
   lock-up.png     an arrow up on the brass body: a place's upgrade (the campfire's dishes, the drying shed's woods)
   lock-moon.png   a gold crescent moon on a body of night blue: open at night only (the night market by day)
-  lock-mine.png   a pickaxe on a body of grey stone: the Mining level (the tool shed's pickaxes)
+  lock-mine.png   a pickaxe on a body of grey stone: the Mining level (the tool shed's pickaxes, the shaft down to the
+                  mine's lower floor)
 The two of their own colour tell themselves from the player's level padlock even drawn small, at one screen pixel
 to an art pixel.
 """
@@ -40,9 +41,9 @@ MARKS = {
         '........',
     ],
     'mine': [
+        '........',
         '.kkkkkk.',
         'k..kk..k',
-        '...kk...',
         '...kk...',
         '...kk...',
         '........',

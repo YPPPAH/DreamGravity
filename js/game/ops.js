@@ -49,7 +49,7 @@ import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, s
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
-import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter, veinsOf, rollVein } from './mine.js';
+import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
 import { pickPrice, pickWhy } from './pickaxes.js';
 import { rollRelic } from './boots.js';
@@ -363,6 +363,16 @@ const starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op),
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
 const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hollow: 'forest' };       // (Giant's Hollow: the Giant's map, open with the Forest)
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
+/** What a player is told when the way down is not found yet. */
+export const DOWN_HIDDEN = 'Find the way down first: it is hidden in the top of the mine.';
+/** The floor of the mine a move is on (`op.floor`, none: the first), checked: a floor there is, and (`digs`: the move
+ *  hits or puts something down there) one this player climbed down to that day (js/game/mine.js wentDown). */
+function mineFloor(s, op, ctx, digs) {
+    const floor = op.floor ?? 1;
+    if (!isFloor(floor)) throw new Error('There is no such floor in the mine.');
+    if (floor > 1 && digs && !wentDown(s.mining, op.day ?? ctx.dateKey, floor)) throw new Error(DOWN_HIDDEN);
+    return floor;
+}
 function sceneCheck(s, scene) {
     if (typeof scene !== 'string') throw new Error('That is not open yet.');
     if (!featureOn(scene)) throw new Error('That is not open yet.');            // (switched off while it is built: js/data/features.js)
@@ -2262,15 +2272,17 @@ function run(s, op, ctx) {
             s.serials = giver.counters;
             return { kind: op.kind, tier: r.tier, cards: addCards(s, [made], ctx.now) };
         }
-        // The mine (js/game/mine.js): the hits the server counted on the shared rock (`done`: [[cell, n]], each n what was
-        // counted), and the cells that gave way that this player hit (`claims`: [[day, cell, n, broke]], from the
-        // server). A cell's finds are taken once; the player gets them if they broke it or gave enough of its hits.
+        // The mine (js/game/mine.js): the hits the server counted on the shared rock of the floor `floor` (`done`: [[cell,
+        // n]], each n what was counted), and the cells that gave way that this player hit (`claims`: [[day, cell, n, broke,
+        // floor]], from the server, of any floor). A cell's finds are taken once; only the player whose hit broke it gets
+        // them, and its Mining XP (the owner, 2026-12-25: "the last hitter gets the rewards", "all to the last hitter").
         // `veins`: [[day, night, cell]], the glowing veins this player's hits broke at night (the server's word): with the
         // cell's claim, its crystal more (rollVein), once as the claim is.
         case 'mineHit': {
             sceneCheck(s, 'mountains');
+            const floor = mineFloor(s, op, ctx, (Array.isArray(op.done) ? op.done : op.hits || []).length > 0 || op.blast != null);
             // (`done`: what the server counted on the rock, in quarter hits: up to a whole cell's)
-            const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0), 1e6) : cleanHits(op.hits || []);
+            const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0), 1e6, floor) : cleanHits(op.hits || [], 40, floor);
             if (!done) throw new Error('That is not a way to dig.');
             // (`swings`: what the server counted at the swing's pace; a hit beside a support counts more on the rock)
             const used = Number.isInteger(op.swings) && op.swings >= 0 ? op.swings : done.reduce((a, [, n]) => a + n, 0);
@@ -2288,26 +2300,27 @@ function run(s, op, ctx) {
             const finds = [];
             const veins = Array.isArray(op.veins) ? op.veins.filter((v) => Array.isArray(v) && v.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(v[1])) : [];
             for (const c of Array.isArray(op.claims) ? op.claims : []) {
-                const [day, cell, n, broke] = Array.isArray(c) ? c : [];
-                if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n)) continue;
-                const kind = mineLayout(day).kinds[cell];
+                const [day, cell, n, broke, at = 1] = Array.isArray(c) ? c : [];
+                if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n) || !isFloor(at)) continue;
+                const kind = mineLayout(day, at).kinds[cell];
                 if (!isRock(kind)) continue;
-                const got = s.mining.got[day] || (s.mining.got[day] = []);
+                const key = gotKey(day, at);
+                const got = s.mining.got[key] || (s.mining.got[key] = []);
                 if (got.includes(cell)) continue;
                 got.push(cell);
-                if (!earns(kind, n, !!broke)) continue;
-                const r = rollFinds(s.seed, day, cell, kind);
+                if (!broke) continue;                                       // (a hit on it, not the one that broke it: nothing)
+                const r = rollFinds(s.seed, day, cell, kind, at);
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
-                const cards = mintIds(s, r.cards, null, ['mine', day, cell], ctx.now);
+                const cards = mintIds(s, r.cards, null, at > 1 ? ['mine', day, cell, at] : ['mine', day, cell], ctx.now);
                 // (a relic besides the loot, only while the player has none: the Swift Boots in a chest, js/game/boots.js)
-                const relic = rollRelic(s.seed, day, cell, kind, s.items);
+                const relic = rollRelic(s.seed, day, cell, kind, at, s.items);
                 if (relic) s.items[relic] = 1;
                 s.mining.cells++;
                 s.mining.found[kind] = (s.mining.found[kind] || 0) + 1;
-                xp += T.mining.xp[kind] || 0;
-                // (a glowing vein: only the hit that broke it, at night, and only one of that night's veins)
-                const vein = broke ? veins.find(([d, night, i]) => d === day && i === cell && veinsOf(day, night).has(cell)) : null;
+                xp += xpOf(kind, at);
+                // (a glowing vein: only the hit that broke it, at night, and only one of that night's veins; the first floor's)
+                const vein = at === 1 ? veins.find(([d, night, i]) => d === day && i === cell && veinsOf(day, night).has(cell)) : null;
                 let glow = [];
                 const packs = { ...r.packs };
                 let coins = r.coins;
@@ -2320,11 +2333,11 @@ function run(s, op, ctx) {
                     s.mining.veins = (s.mining.veins || 0) + 1;
                     xp += T.mining.veins.xp;
                 }
-                finds.push({ day, cell, kind, cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}), ...(relic ? { item: relic } : {}) });
+                finds.push({ day, cell, kind, ...(at > 1 ? { floor: at } : {}), cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}), ...(relic ? { item: relic } : {}) });
             }
-            // (only the last mines' cells are kept: an older one's finds can no longer be claimed)
-            const days = Object.keys(s.mining.got).sort().reverse();
-            for (const d of days.slice(T.mining.keepDays)) delete s.mining.got[d];
+            // (only the last mines' cells are kept, every floor of them: an older one's finds can no longer be claimed)
+            const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);
+            for (const k of Object.keys(s.mining.got)) if (!days.includes(k.slice(0, 10))) delete s.mining.got[k];
             // (the day's orders kept as drawn before this XP: they were drawn at the level the player saw them at, and must
             // not change when it goes up)
             if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
@@ -2374,9 +2387,10 @@ function run(s, op, ctx) {
             s.mining.pick = op.pick;
             return { pick: op.pick, coins: price.coins };
         }
-        // Supplies put down in today's mine, on the cells the server took (`put`: server/play.js minePutDo).
+        // Supplies put down in today's mine, on the cells the server took (`put`: server/play.js minePutDo), on its floor `floor`.
         case 'minePut': {
             sceneCheck(s, 'mountains');
+            mineFloor(s, op, ctx, true);
             if (!Object.hasOwn(THING_CODE, op.kind)) throw new Error('That cannot be put down.');
             const put = Array.isArray(op.put) ? op.put.filter(Number.isInteger) : [];
             if (!put.length) throw new Error('That goes on the dug floor, where nothing is yet.');
@@ -2385,6 +2399,21 @@ function run(s, op, ctx) {
             if (!s.mining.kit[op.kind]) delete s.mining.kit[op.kind];
             s.mining.put += put.length;
             return { kind: op.kind, put };
+        }
+        // Down the shaft to a floor below (js/game/mine.js): open from the floor's Mining level, from the floor above (reached
+        // that day), once its way down is broken (`open`: the server's word, server/play.js mineDownDo). Kept for the day
+        // (`down`): the floor's hits are taken from this player that day.
+        case 'mineDown': {
+            sceneCheck(s, 'mountains');
+            const floor = op.floor;
+            if (!isFloor(floor) || floor < 2) throw new Error('There is no such floor in the mine.');
+            const need = floorTune(floor).level;
+            if (miningInfo(s.mining.xp).level < need) throw new Error(`The way down opens at Mining level ${need}.`);
+            if (!wentDown(s.mining, ctx.dateKey, floor - 1)) throw new Error('Climb down to the floor above it first.');
+            if (!op.open) throw new Error(DOWN_HIDDEN);
+            s.mining.down = { ...s.mining.down, [ctx.dateKey]: Math.max(floor, s.mining.down?.[ctx.dateKey] || 0) };
+            for (const d of Object.keys(s.mining.down).sort().reverse().slice(T.mining.keepDays)) delete s.mining.down[d];
+            return { floor, day: ctx.dateKey };
         }
         // An order of the day's board filled: its materials given, its coins, Mining XP (and a pack, now and then) taken.
         case 'orderFill': {
