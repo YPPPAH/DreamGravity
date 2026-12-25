@@ -6,6 +6,7 @@
 // in the middle.
 import { WORLDMAP as M } from '../../data/worldmap.js';
 import { h, pix } from '../dom.js';
+import { t } from '../../lang/index.js';
 import { isOpen, unlockLevel } from '../../game/player.js';
 import { riverOpen } from '../../game/fishing.js';
 import { T } from '../../data/tuning.js';
@@ -44,7 +45,7 @@ export function mapScreen(ui) {
         if (!soon && !shut) lit.push([p.at[0] + p.size[0] / 2, p.at[1] + p.size[1] * 0.6, Math.max(p.size[0], p.size[1]) * 0.8]);
         land.append(
             h('button', {
-                type: 'button', class: `map-place ${here ? 'is-here' : ''} ${soon || shut ? 'is-soon' : ''}`.trim(), data: { place: id }, 'aria-label': `${p.name}. ${state}`, onClick: say,
+                type: 'button', class: `map-place ${here ? 'is-here' : ''} ${soon || shut ? 'is-soon' : ''}`.trim(), data: { place: id }, 'aria-label': t('{place}. {state}', { place: p.name, state }), onClick: say,
                 style: { '--x': p.at[0], '--y': p.at[1], '--w': p.size[0], '--h': p.size[1] },
             }, pix(`assets/map/${id}${TAG}.png`, '')),
             // the name plate sits over the middle of the place, as in the outpost

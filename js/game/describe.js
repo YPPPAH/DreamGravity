@@ -1,67 +1,79 @@
-// Writes a card's rules text from its data, so the words on screen can never drift from the rules.
+// Writes a card's rules text from its data, so the words on screen can never drift from the rules. In the player's
+// language (js/lang/index.js t: each phrase is a key of the dictionary; English is the code's own). Page only: the
+// server never needs a card's words.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { statsOf } from './cards.js';
 import { FAMILIES, FAMILY_OF } from '../data/families.js';
+import { t, said } from '../lang/index.js';
 
-const times = (n) => (n === 2 ? 'twice' : `${n} times`);
-const turns = (n) => (n === 1 ? '1 turn' : `${n} turns`);
+const times = (n) => (n === 2 ? t('twice') : t('{n} times', { n }));
+const turns = (n) => (n === 1 ? t('1 turn') : t('{n} turns', { n }));
+/** Whom an effect is on, in the words of a sentence ('Cap': at its start). */
+const WHO = {
+    self: 'itself', target: 'the target', attacker: 'the attacker', allEnemies: 'all enemies', allAllies: 'all allies',
+    randomEnemy: 'a random enemy', weakestEnemy: 'the weakest enemy', weakestAlly: 'your weakest ally',
+};
 
 function effect(e) {
-    const who = {
-        self: 'itself', target: 'the target', attacker: 'the attacker', allEnemies: 'all enemies', allAllies: 'all allies',
-        randomEnemy: 'a random enemy', weakestEnemy: 'the weakest enemy', weakestAlly: 'your weakest ally',
-    }[e.to];
+    const who = WHO[e.to];
+    const Who = who && cap(who);
     switch (e.op) {
         case 'damage': {
             let s;
-            if (e.to === 'target') s = `Hits one enemy for ${e.pct}% damage`;
-            else if (e.to === 'attacker') s = `Deals ${e.pct}% damage back to the attacker`;
-            else s = `Hits ${who} for ${e.pct}% damage`;
+            if (e.to === 'target') s = t('Hits one enemy for {n}% damage', { n: e.pct });
+            else if (e.to === 'attacker') s = t('Deals {n}% damage back to the attacker', { n: e.pct });
+            else s = t('Hits {who} for {n}% damage', { who, n: e.pct });
             if (e.hits > 1) s += `, ${times(e.hits)}`;
-            if (e.pierce) s += ', through shields';
-            if (e.leech) s += `${e.hits > 1 || e.pierce ? ',' : ''} and heals itself by ${e.leech === 100 ? 'that much' : e.leech === 50 ? 'half of that' : `${e.leech}% of that`}`;
+            if (e.pierce) s += t(', through shields');
+            if (e.leech) {
+                const back = e.leech === 100 ? t(' and heals itself by that much') : e.leech === 50 ? t(' and heals itself by half of that') : t(' and heals itself by {n}% of that', { n: e.leech });
+                s += `${e.hits > 1 || e.pierce ? ',' : ''}${back}`;
+            }
             return s;
         }
-        case 'heal': return e.to === 'self' ? `Heals itself for ${e.pctMax}% of its health` : `Heals ${who} for ${e.pctMax}% of their health`;
-        case 'shield': return e.to === 'self' ? `Gains a shield worth ${e.pctMax}% of its health` : `Shields ${who} for ${e.pctMax}% of their health`;
+        case 'heal': return e.to === 'self' ? t('Heals itself for {n}% of its health', { n: e.pctMax }) : t('Heals {who} for {n}% of their health', { who, n: e.pctMax });
+        case 'shield': return e.to === 'self' ? t('Gains a shield worth {n}% of its health', { n: e.pctMax }) : t('Shields {who} for {n}% of their health', { who, n: e.pctMax });
         case 'status':
             switch (e.id) {
-                case 'burn': return `Burns ${who} for ${e.power}% damage a turn, for ${turns(e.turns)}`;
-                case 'weaken': return `${cap(who)} deal ${e.power}% less damage for ${turns(e.turns)}`.replace(/^The (target|attacker) deal /, 'The $1 deals ');
-                case 'boost': return `${cap(who)} deal ${e.power}% more damage for ${turns(e.turns)}`.replace('Itself deal', 'It deals');
-                case 'stun': return `${cap(who)} skips its next turn`;
-                case 'taunt': return `Enemies must target it for ${turns(e.turns)}`;
-                case 'primed': return 'Its next attack hits double';
-                default: return `Applies ${e.id}`;
+                case 'burn': return t('Burns {who} for {n}% damage a turn, for {turns}', { who, n: e.power, turns: turns(e.turns) });
+                // ("The target deals", "All enemies deal")
+                case 'weaken': return t(e.to === 'target' || e.to === 'attacker' ? '{Who} deals {n}% less damage for {turns}' : '{Who} deal {n}% less damage for {turns}', { Who, n: e.power, turns: turns(e.turns) });
+                case 'boost': return e.to === 'self' ? t('It deals {n}% more damage for {turns}', { n: e.power, turns: turns(e.turns) }) : t('{Who} deal {n}% more damage for {turns}', { Who, n: e.power, turns: turns(e.turns) });
+                case 'stun': return t('{Who} skips its next turn', { Who });
+                case 'taunt': return t('Enemies must target it for {turns}', { turns: turns(e.turns) });
+                case 'primed': return t('Its next attack hits double');
+                default: return t('Applies {id}', { id: e.id });
             }
         case 'charge': {        // a charge is one turn of waiting for the ability
-            const whose = e.to === 'self' ? 'Its ability is' : `The abilities of ${who} are`;
-            return `${whose} ready ${turns(Math.abs(e.n))} ${e.n > 0 ? 'sooner' : 'later'}`;
+            const vars = { who, turns: turns(Math.abs(e.n)) };
+            if (e.to === 'self') return e.n > 0 ? t('Its ability is ready {turns} sooner', vars) : t('Its ability is ready {turns} later', vars);
+            return e.n > 0 ? t('The abilities of {who} are ready {turns} sooner', vars) : t('The abilities of {who} are ready {turns} later', vars);
         }
-        case 'cleanse': return `Clears burns and other bad effects from ${who}`;
+        case 'cleanse': return t('Clears burns and other bad effects from {who}', { who });
         default: return '';
     }
 }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-const join = (parts) => parts.filter(Boolean).join('. ') + '.';
+const join = (parts) => said(parts.filter(Boolean).join('. ') + '.');
 
 function mod(m) {
+    const n = m.pct;
     switch (m.mod) {
         case 'dealPct':
             switch (m.when) {
-                case 'firstAttack': return `+${m.pct}% damage on its first attack`;
-                case 'targetBurning': return `+${m.pct}% damage to burning enemies`;
-                case 'targetBelowHalf': return `+${m.pct}% damage to enemies below half health`;
-                case 'selfBelowHalf': return `+${m.pct}% damage while below half health`;
-                case 'targetMoreHealth': return `+${m.pct}% damage to enemies with more health`;
-                default: return `+${m.pct}% damage`;
+                case 'firstAttack': return t('+{n}% damage on its first attack', { n });
+                case 'targetBurning': return t('+{n}% damage to burning enemies', { n });
+                case 'targetBelowHalf': return t('+{n}% damage to enemies below half health', { n });
+                case 'selfBelowHalf': return t('+{n}% damage while below half health', { n });
+                case 'targetMoreHealth': return t('+{n}% damage to enemies with more health', { n });
+                default: return t('+{n}% damage', { n });
             }
-        case 'takePct': return m.pct < 0 ? `Takes ${-m.pct}% less damage` : `Takes ${m.pct}% more damage`;
-        case 'evadeFirstHit': return `The first hit on it each round does ${m.pct}% less`;
-        case 'auraDealPct': return `Allies deal ${m.pct}% more damage`;
+        case 'takePct': return n < 0 ? t('Takes {n}% less damage', { n: -n }) : t('Takes {n}% more damage', { n });
+        case 'evadeFirstHit': return t('The first hit on it each round does {n}% less', { n });
+        case 'auraDealPct': return t('Allies deal {n}% more damage', { n });
         default: return '';
     }
 }
@@ -71,8 +83,8 @@ const WHEN = { battleStart: 'At battle start', turnStart: 'Each turn', attack: '
 function passive(p) {
     const parts = (p.mods || []).map(mod);
     for (const tr of p.triggers || []) {
-        const body = tr.effects.map(effect).map(low).join(', and ');
-        parts.push(`${WHEN[tr.on]}: ${body}`);
+        const body = tr.effects.map(effect).map(low).join(t(', and '));
+        parts.push(`${t(WHEN[tr.on])}: ${body}`);
     }
     return join(parts);
 }
@@ -94,12 +106,12 @@ export function creatureText(def) {
 /** Rules text for an equipment or blessing card. Pass the card to use its own numbers, or only the design for the range. */
 export function attachmentText(def, card = null) {
     const s = card ? statsOf(card) : null;
-    const num = (key) => (s ? `${s[key]}` : `${def.stats[key][0]} to ${def.stats[key][1]}`);
+    const num = (key) => (s ? `${s[key]}` : t('{n} to {n2}', { n: def.stats[key][0], n2: def.stats[key][1] }));
     if (def.kind === 'equipment') {
         const parts = [];
-        if (def.stats.damage) parts.push(`+${num('damage')} damage`);
-        if (def.stats.health) parts.push(`+${num('health')} health`);
-        return `${parts.join(' and ')} for its creature.`;
+        if (def.stats.damage) parts.push(t('+{n} damage', { n: num('damage') }));
+        if (def.stats.health) parts.push(t('+{n} health', { n: num('health') }));
+        return t('{gives} for its creature.', { gives: parts.join(t(' and ')) });
     }
     return passive(fill(def.grant, num('power')));
 }
@@ -108,7 +120,7 @@ export function attachmentText(def, card = null) {
 export const beatenBy = (element) => Object.keys(T.beats).find((k) => T.beats[k] === element);
 
 /** The element wheel in words, for screen readers; on screen it is drawn (js/ui/elements.js). */
-export const elementLine = (element) => `${T.elementNames[element]}: strong against ${T.elementNames[T.beats[element]]}, weak against ${T.elementNames[beatenBy(element)]}.`;
+export const elementLine = (element) => t('{element}: strong against {strong}, weak against {weak}.', { element: T.elementNames[element], strong: T.elementNames[T.beats[element]], weak: T.elementNames[beatenBy(element)] });
 
 /** A creature's family in words: { id, name, two, three } (js/data/families.js), or null. */
 export function familyText(cardId) {
@@ -127,32 +139,32 @@ const SHORT = {
 function shortEffect(e) {
     const who = SHORT[e.to];
     const on = e.to === 'target' || e.to === 'self' ? '' : ` ${who}`;          // a status on the target or itself names nobody
-    const t = turns(e.turns);
+    const n = turns(e.turns);
     switch (e.op) {
         case 'damage':
-            return `${e.pct}%${e.hits > 1 ? ` ×${e.hits}` : ''} to ${who}${e.pierce ? ', pierces' : ''}${e.leech ? `, heals ${e.leech}% of it` : ''}`;
-        case 'heal': return e.to === 'self' ? `heals itself ${e.pctMax}%` : `heals ${who} ${e.pctMax}%`;
-        case 'shield': return e.to === 'self' ? `shield ${e.pctMax}%` : `shields ${who} ${e.pctMax}%`;
+            return `${e.pct}%${e.hits > 1 ? ` ×${e.hits}` : ''} ${t(`to ${who}`)}${e.pierce ? t(', pierces') : ''}${e.leech ? t(', heals {n}% of it', { n: e.leech }) : ''}`;
+        case 'heal': return e.to === 'self' ? t('heals itself {n}%', { n: e.pctMax }) : t('heals {who} {n}%', { who, n: e.pctMax });
+        case 'shield': return e.to === 'self' ? t('shield {n}%', { n: e.pctMax }) : t('shields {who} {n}%', { who, n: e.pctMax });
         case 'status':
             switch (e.id) {
-                case 'burn': return `burns${on} ${t}`;
-                case 'weaken': return `weakens${on} ${e.power}% ${t}`;
-                case 'boost': return `${who} +${e.power}% ${t}`;
-                case 'stun': return `stuns${on}`;
-                case 'taunt': return `guards ${t}`;
-                case 'primed': return 'next attack ×2';
+                case 'burn': return `${t(`burns${on}`)} ${n}`;
+                case 'weaken': return `${t(`weakens${on}`)} ${e.power}% ${n}`;
+                case 'boost': return `${t(who)} +${e.power}% ${n}`;
+                case 'stun': return t(`stuns${on}`);
+                case 'taunt': return t('guards {turns}', { turns: n });
+                case 'primed': return t('next attack ×2');
                 default: return e.id;
             }
-        case 'charge': return `${e.to === 'self' ? 'ability' : `${who}'s abilities`} ${Math.abs(e.n)} ${e.n > 0 ? 'sooner' : 'later'}`;
-        case 'cleanse': return `cleanses ${who}`;
+        case 'charge': return t(e.to === 'self' ? (e.n > 0 ? 'ability {n} sooner' : 'ability {n} later') : (e.n > 0 ? "{who}'s abilities {n} sooner" : "{who}'s abilities {n} later"), { who, n: Math.abs(e.n) });
+        case 'cleanse': return t('cleanses {who}', { who });
         default: return '';
     }
 }
 
 /** One short line for a move: the ability's, or `null` for the plain attack. */
 export function moveLine(ability = null) {
-    if (!ability) return '100% to one';
-    return ability.effects.map(shortEffect).filter(Boolean).join(', ');
+    if (!ability) return said(`100% ${t('to one')}`);
+    return said(ability.effects.map(shortEffect).filter(Boolean).join(', '));
 }
 
 // ------------------------------------------------------------------ on a card's face
@@ -162,46 +174,47 @@ const FACE_WHO = { target: 'hit', allEnemies: 'to all', randomEnemy: 'to random'
 const all = (e) => ({ allEnemies: ' all', attacker: ' back', randomEnemy: ' random' }[e.to] || '');
 function faceEffect(e) {
     switch (e.op) {
-        case 'damage': return `${e.pct}%${e.hits > 1 ? `×${e.hits}` : ''} ${FACE_WHO[e.to] || 'hit'}${e.pierce ? ' pierce' : ''}${e.leech ? `, ${e.leech}% lifesteal` : ''}`;
-        case 'heal': return `${e.pctMax}% ${e.to === 'self' ? 'self-heal' : e.to === 'allAllies' ? 'team heal' : 'ally heal'}`;
-        case 'shield': return `${e.pctMax}% ${e.to === 'self' ? 'shield' : e.to === 'allAllies' ? 'team shield' : 'ally shield'}`;
+        case 'damage': return `${e.pct}%${e.hits > 1 ? `×${e.hits}` : ''} ${t(FACE_WHO[e.to] || 'hit')}${e.pierce ? ` ${t('pierce')}` : ''}${e.leech ? `, ${t('{n}% lifesteal', { n: e.leech })}` : ''}`;
+        case 'heal': return `${e.pctMax}% ${t(e.to === 'self' ? 'self-heal' : e.to === 'allAllies' ? 'team heal' : 'ally heal')}`;
+        case 'shield': return `${e.pctMax}% ${t(e.to === 'self' ? 'shield' : e.to === 'allAllies' ? 'team shield' : 'ally shield')}`;
         case 'status':
             switch (e.id) {
-                case 'burn': return `${e.power}% burn${all(e)}`;
-                case 'weaken': return `${e.power}% weaken${all(e)}`;
-                case 'boost': return `+${e.power}% ${e.to === 'self' ? 'dmg' : 'team dmg'}`;
-                case 'stun': return `stun${all(e)}`;
-                case 'taunt': return 'taunt';
-                case 'primed': return 'next hit ×2';
+                case 'burn': return `${e.power}% ${t(`burn${all(e)}`)}`;
+                case 'weaken': return `${e.power}% ${t(`weaken${all(e)}`)}`;
+                case 'boost': return `+${e.power}% ${t(e.to === 'self' ? 'dmg' : 'team dmg')}`;
+                case 'stun': return t(`stun${all(e)}`);
+                case 'taunt': return t('taunt');
+                case 'primed': return t('next hit ×2');
                 default: return e.id;
             }
-        case 'charge': return e.n > 0 ? `${e.to === 'self' ? 'ability' : 'team abilities'} ${e.n} sooner` : `delays ${e.to === 'self' ? 'itself' : 'enemies'} ${-e.n}`;
-        case 'cleanse': return 'cleanse';
+        case 'charge': return e.n > 0 ? t(e.to === 'self' ? 'ability {n} sooner' : 'team abilities {n} sooner', { n: e.n }) : t(e.to === 'self' ? 'delays itself {n}' : 'delays enemies {n}', { n: -e.n });
+        case 'cleanse': return t('cleanse');
         default: return '';
     }
 }
 const FACE_MOD = {
-    firstAttack: (p) => `+${p}% first hit`, targetBurning: (p) => `+${p}% vs burning`, targetBelowHalf: (p) => `+${p}% vs low HP`,
-    selfBelowHalf: (p) => `+${p}% when low`, targetMoreHealth: (p) => `+${p}% vs bigger`,
+    firstAttack: (n) => t('+{n}% first hit', { n }), targetBurning: (n) => t('+{n}% vs burning', { n }), targetBelowHalf: (n) => t('+{n}% vs low HP', { n }),
+    selfBelowHalf: (n) => t('+{n}% when low', { n }), targetMoreHealth: (n) => t('+{n}% vs bigger', { n }),
 };
 function faceMod(m) {
+    const n = m.pct;
     switch (m.mod) {
-        case 'dealPct': return (FACE_MOD[m.when] || ((p) => `+${p}% dmg`))(m.pct);
-        case 'takePct': return m.pct < 0 ? `${-m.pct}% less dmg taken` : `${m.pct}% more dmg taken`;
-        case 'evadeFirstHit': return `${m.pct}% less from 1st hit`;
-        case 'auraDealPct': return `+${m.pct}% team dmg`;
+        case 'dealPct': return (FACE_MOD[m.when] || ((x) => t('+{n}% dmg', { n: x })))(n);
+        case 'takePct': return n < 0 ? t('{n}% less dmg taken', { n: -n }) : t('{n}% more dmg taken', { n });
+        case 'evadeFirstHit': return t('{n}% less from 1st hit', { n });
+        case 'auraDealPct': return t('+{n}% team dmg', { n });
         default: return '';
     }
 }
 const FACE_WHEN = { battleStart: 'Start', turnStart: 'Each turn', attack: 'On attack', damaged: 'When hit', kill: 'On kill', death: 'On death' };
 
 /** A creature's ability in a few words, for its card's face. */
-export const abilityFace = (ability) => ability.effects.map(faceEffect).filter(Boolean).join(', ');
+export const abilityFace = (ability) => said(ability.effects.map(faceEffect).filter(Boolean).join(', '));
 /** A creature's trait (or a blessing's grant) in a few words, for its card's face. */
 export function passiveFace(p) {
     const parts = (p.mods || []).map(faceMod);
-    for (const tr of p.triggers || []) parts.push(`${FACE_WHEN[tr.on]}: ${tr.effects.map(faceEffect).filter(Boolean).join(', ')}`);
-    return parts.filter(Boolean).join(' · ');
+    for (const tr of p.triggers || []) parts.push(`${t(FACE_WHEN[tr.on], null, 'face')}: ${tr.effects.map(faceEffect).filter(Boolean).join(', ')}`);
+    return said(parts.filter(Boolean).join(' · '));
 }
 /** A blessing in a few words at the power given: a number, or a range written out ('16-20'). */
 export const blessingFaceAt = (def, power) => passiveFace(fill(def.grant, power));

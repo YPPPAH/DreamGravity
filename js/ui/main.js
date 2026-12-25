@@ -19,7 +19,8 @@ import { createLobby, publicKey, seatTag } from './lobby.js';
 import { now, dateKey, loadCache, keepStorage, claimTab, shiftClock, syncClock, clockSynced, randomSeed, TEST } from './platform.js';
 import { seasonAt } from '../game/season.js';
 import { OUTPOST } from '../data/outpost.js';
-import { short, h, fill, icon, pix, num, duration, button, onHoldWithin } from './dom.js';
+import { short, h, fill, icon, pix, num, duration, button, onHoldWithin, setText } from './dom.js';
+import { startLang, langMoved, tr, t } from '../lang/index.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
 import { createGiant } from './giant.js';
@@ -141,6 +142,7 @@ function takenOver(where) {
 }
 
 async function boot() {
+    await startLang();       // (the player's language, before any word is shown: js/lang/index.js)
     keepCssInStep();         // every looping animation on the one beat (js/ui/clock.js): fewer frames drawn
     // no right-click menu over the game (a misclick on a phone or a mouse should not pop it up); text boxes keep theirs
     document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); });
@@ -285,6 +287,7 @@ function start(save, backend) {
 
         /** A message for a few seconds. The same one again while it shows counts up on it (x2, x3...) instead of piling up. */
         toast(text) {
+            text = tr(text);                                  // (the rules' messages are English: js/lang/index.js)
             const same = [...toasts.children].find((el) => el.dataset.text === text);
             if (same) {
                 same.dataset.n = String(Number(same.dataset.n) + 1);
@@ -293,7 +296,7 @@ function start(save, backend) {
                 same.timer = setTimeout(() => same.remove(), 3200);
                 return;
             }
-            const el = h('div', { class: 'toast', data: { text, n: '1' } }, text, h('b', { class: 'toast-n' }));
+            const el = h('div', { class: 'toast', data: { text, n: '1' } }, document.createTextNode(text), h('b', { class: 'toast-n' }));
             toasts.append(el);
             el.timer = setTimeout(() => el.remove(), 3200);
         },
@@ -428,7 +431,7 @@ function start(save, backend) {
             if (key !== 'me' && !other) return;
             const name = other ? other.name : profileOf(store.save, now()).name;
             // (to another player: a wave or a heart, over this player's head for everybody here; as often as any moment, lobby.js SAY_GAP)
-            const greet = (what) => ({ label: what === 'wave' ? 'Wave' : 'Heart', pic: `assets/icon/${what}.png`, run: () => { if (lobby.say(what)) world.showMoment('me', what); } });
+            const greet = (what) => ({ label: what === 'wave' ? t('Wave', null, 'greet') : 'Heart', pic: `assets/icon/${what}.png`, run: () => { if (lobby.say(what)) world.showMoment('me', what); } });
             // (and a trade with them, from the level trading opens at: shut till then, the level said; not while the
             // owner has trading switched off)
             const why = trade ? trade.cant() : 'off';
@@ -722,14 +725,14 @@ function start(save, backend) {
     function header() {
         const bar = barSave();
         const lv = playerLevelInfo(bar.player.xp);
-        levelN.textContent = `LV ${lv.level}`;
+        setText(levelN, `LV ${lv.level}`);
         levelBar.style.width = `${Math.floor(lv.into * 100 / lv.need)}%`;
-        levelBtn.title = `Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`;
+        levelBtn.title = tr(`Your level: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}`);
         const lk = luckLevelInfo(luckXp(bar));
         luckBtn.hidden = luckOff();
         luckN.textContent = num(lk.level);
         luckBar.style.width = `${Math.floor(lk.into * 100 / lk.need)}%`;
-        luckBtn.title = `Luck ${num(lk.level)}: ${num(lk.into)} of ${num(lk.need)} XP to ${num(lk.level + 1)}`;
+        luckBtn.title = tr(`Luck ${num(lk.level)}: ${num(lk.into)} of ${num(lk.need)} XP to ${num(lk.level + 1)}`);
         xpList.refresh();
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
@@ -742,11 +745,17 @@ function start(save, backend) {
         quest.refresh();
         net.hidden = store.online;
         // (the page and the server are brought up to date one after the other: in between, that is not "offline")
-        net.textContent = store.stale ? 'reload' : store.updating ? 'updating' : 'offline';
-        net.title = store.updating || 'The server cannot be reached. Your moves are kept and sent when it can.';
+        setText(net, store.stale ? 'reload' : store.updating ? 'updating' : 'offline');
+        net.title = tr(store.updating || 'The server cannot be reached. Your moves are kept and sent when it can.');
     }
 
     /** The boosts running, at the bottom right of the world: each one's icon and the minutes it has left. */
+    // (what one gives, and the words for it with its time left, for a screen reader: on hover, a tap on a phone, the same)
+    function boostGives(def) {
+        return def.dish ? itemLines(def)[0] : def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
+            : def.xpPct ? `x${1 + def.xpPct / 100} XP from fights and the Farm` : '';
+    }
+    function boostSay(def, left) { return `${def.name}${def.dish ? ' (food)' : ''}: ${boostGives(def)}, ${left} min left`; }
     function boosts() {
         const t = now();
         const on = BOOSTS.filter((id) => boostOn(store.save, id, t));
@@ -761,8 +770,8 @@ function start(save, backend) {
                 const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
                 const el = boostBox.children[i];
                 el.childNodes[1].textContent = `${left}m`;
-                el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/\d+ min left$/, `${left} min left`));
-                el.querySelector('.boost-left').textContent = `${left} min left`;
+                el.setAttribute('aria-label', tr(boostSay(T.items[id], left)));
+                setText(el.querySelector('.boost-left'), `${left} min left`);
             });
             return;
         }
@@ -770,13 +779,10 @@ function start(save, backend) {
         boostBox.replaceChildren(...on.map((id) => {
             const left = Math.ceil((store.save.boosts[id].until - t) / 60000);
             const def = T.items[id];
-            // on hover (a tap on a phone): its name, what it gives, the time left
-            const gives = def.dish ? itemLines(def)[0] : def.dmgPct ? `Your creatures hit ${def.dmgPct}% harder` : def.coinPct ? `x${1 + def.coinPct / 100} coins from fights and the Farm`
-                : def.xpPct ? `x${1 + def.xpPct / 100} XP from fights and the Farm` : '';
             // a dish (the campfire's) wears a small drumstick on its corner
-            return h('span', { class: `boost ${def.dish ? 'boost--dish' : ''}`.trim(), tabindex: '0', 'aria-label': `${def.name}${def.dish ? ' (food)' : ''}: ${gives}, ${left} min left` },
+            return h('span', { class: `boost ${def.dish ? 'boost--dish' : ''}`.trim(), tabindex: '0', 'aria-label': boostSay(def, left) },
                 h('span', { class: 'boost-pic' }, def.dish ? pix(`assets/art/gear-${id}.png`, def.name, 'ico boost-dish') : icon(id, def.name), def.dish ? icon('food', '', 'boost-food') : null), `${left}m`,
-                h('span', { class: 'boost-tip', 'aria-hidden': 'true' }, h('b', null, def.name), h('span', null, gives), h('span', { class: 'boost-left' }, `${left} min left`)));
+                h('span', { class: 'boost-tip', 'aria-hidden': 'true' }, h('b', null, def.name), h('span', null, boostGives(def)), h('span', { class: 'boost-left' }, `${left} min left`)));
         }));
     }
 
@@ -930,7 +936,7 @@ function start(save, backend) {
             current = fresh || place.screen(ui);
             if (was === name) keepFits(placeBody, current.el);
             fill(placeBody, current.el);
-            placeTitle.textContent = place.title;
+            setText(placeTitle, place.title);
             // (in the casino the title bar is only a sign to leave by: js/ui/screens/casino.js, css/screens.css)
             const exit = current.el.classList.contains('casino');
             if (exit !== placeClose.classList.contains('is-exit')) {
@@ -1010,7 +1016,7 @@ function start(save, backend) {
             };
             form.replaceChildren(
                 h('h2', { class: 'head' }, 'Are you sure?'),
-                h('p', { class: 'plain name-ask-name' }, name),
+                h('p', { class: 'plain name-ask-name', translate: 'no' }, name),
                 h('p', { class: 'plain name-ask-warn' }, 'You will be called this from now on. It cannot be changed in the game later.'),
                 h('div', { class: 'row' },
                     h('button', { type: 'button', class: 'btn name-ask-back', onClick: ask }, 'Change it'),
@@ -1233,9 +1239,17 @@ function start(save, backend) {
         if (current?.onSync) current.onSync();
     }
 
+    // The owner switched Languages off, or on again (js/data/features.js 'lang'): the page is loaded again in the language
+    // it should be in, going on where the player stood, once nothing is open that a reload would break into.
+    function relang() {
+        if (stopped || tabLost || !langMoved()) return;
+        if (cave.fighting || store.save.battle || reloadBusy()) { setTimeout(relang, 5000); return; }
+        store.sync().catch(() => {}).finally(() => location.reload());       // (where the player stood is kept on the way out: pagehide)
+    }
+
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
-        if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); return; }       // (and badges switched off or on: js/ui/badges.js)
+        if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); relang(); return; }       // (and badges switched off or on: js/ui/badges.js)
         header();
         mailNote();
         marketNote();

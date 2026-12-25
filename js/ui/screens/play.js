@@ -10,6 +10,7 @@ import { stageEnemies, farmXp } from '../../game/stages.js';
 import { squadUnits, fightMs, farmSidesAt, farmBoostsAt } from '../../game/ops.js';
 import { hashSeed } from '../../game/rng.js';
 import { h, button, fill, icon, num } from '../dom.js';
+import { t as say } from '../../lang/index.js';
 import { createBoard, replayMs } from '../board.js';
 import { coinsPerHour } from '../../game/idle.js';
 
@@ -83,7 +84,7 @@ function farm(ui) {
             gainFarmXp(card, xp);
             const lv = levelInfo(card.xp);
             const max = isMaxLevel(card);
-            levels[i].title = max ? `Level ${lv.level}, its highest` : `Level ${lv.level}: ${num(lv.into)}/${num(lv.need)} XP`;
+            levels[i].title = max ? say('Level {n}, its highest', { n: lv.level }) : say('Level {n}: {into}/{need} XP', { n: lv.level, into: num(lv.into), need: num(lv.need) });
             fill(levels[i],
                 h('span', { class: 'unit-lv' }, `LV ${lv.level}`),
                 h('span', { class: `xp-bar ${max ? 'is-max' : ''}`.trim() }, h('span', { class: 'xp-fill', style: { width: max ? '100%' : `${Math.round(lv.into * 100 / lv.need)}%` } }), max ? h('span', { class: 'xp-max' }, 'MAX') : null));

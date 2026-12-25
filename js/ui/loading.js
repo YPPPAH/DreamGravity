@@ -1,3 +1,5 @@
+import { setText } from './dom.js';
+
 // The loading screen in index.html (css/loading.css): one of the scenes (tools/loading-scenes.mjs), and a line saying
 // what is being waited on. The step is kept on it (data-step), and the scenes change with it. Gone once the game's
 // screen fills the page; elsewhere these do nothing.
@@ -8,7 +10,7 @@ export function loadingStep(app, n, text) {
     if (!el) return false;
     el.dataset.step = String(n);
     const say = el.querySelector('.loading-say');
-    if (say && text) say.textContent = text;
+    if (say && text) setText(say, text);
     return true;
 }
 

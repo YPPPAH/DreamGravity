@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="css/luck.css">
 <link rel="stylesheet" href="css/badges.css">
 <link rel="stylesheet" href="css/lend.css">
+<link rel="stylesheet" href="css/lang.css">
 </head>
 <body>
 <div id="app" class="app"><div class="loading" data-step="1" role="status">
@@ -79,6 +80,16 @@
 <!-- /loading scenes -->
 <p class="loading-title">DreamGravity</p><p class="loading-say">Loading</p>
 </div></div>
+<script>(function () {     // the loading line in the player's language, before the game's code comes (chosen as js/lang/index.js does)
+    try {
+        var q = new URLSearchParams(location.search).get('lang'), v = localStorage.getItem('dreamgravity.lang'), off = localStorage.getItem('dreamgravity.langoff') === '1';
+        var lang = off ? 'en' : q === 'es' || q === 'en' ? q : v === 'es' || v === 'en' ? v : /^es/i.test(navigator.language || '') ? 'es' : 'en';
+        if (lang !== 'es') return;
+        document.documentElement.lang = 'es';
+        var say = document.querySelector('.loading-say');
+        if (say) say.textContent = 'Cargando';
+    } catch (e) { /* (no storage: English) */ }
+})();</script>
 <noscript><p class="boot">DreamGravity needs JavaScript to run.</p></noscript>
 <script type="module" src="js/ui/main.js"></script>
 </body>

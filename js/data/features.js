@@ -64,6 +64,9 @@ export const SWITCHES = [
     // (helpers lent to friends: js/game/lend.js. `start: 'off'`: off until the owner switches it on, once its SQL is run.
     // While off nothing is lent or taken, and a fight has no friend's helper; what a helper won is still paid)
     { id: 'lend', name: 'Helpers lent to friends', are: true, covers: [], ops: (op) => op.type === 'lendSet' || op.type === 'lendTake', start: 'off' },
+    // (the game in another language than English, js/lang/index.js: while off every page is in English, whatever was chosen,
+    // and the Settings have no Language row. No move of its own, no SQL: a page sees it at the server's next answer)
+    { id: 'lang', name: 'Languages', are: true, covers: [], ops: () => false },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
     // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
     // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).

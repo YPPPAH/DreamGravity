@@ -12,6 +12,7 @@ import { T } from '../data/tuning.js';
 import { STATUSES } from '../data/statuses.js';
 import { OUTPOST } from '../data/outpost.js';
 import { h, pix, icon, num, wait } from './dom.js';
+import { t, tr } from '../lang/index.js';
 import { unitLabel } from './board.js';
 
 const STEP = { action: 650, damage: 560, heal: 460, shield: 420, status: 460, death: 520, skip: 760, trigger: 520, evade: 380, round: 260 };
@@ -46,7 +47,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
         const st = h('span', { class: 'ap-st' });
         const plate = h('div', { class: `arena-plate ${u.side === 1 ? 'arena-plate--foe' : ''}`.trim(), style: { '--x': x, '--y': y + 1, 'z-index': 3100 } },
             // (a friend's helper: its friend's name over its health, js/ui/lend.js)
-            u.lent ? h('span', { class: 'ap-lent', title: `${u.lent}'s helper` }, icon('lend', ''), u.lent) : null,
+            u.lent ? h('span', { class: 'ap-lent', title: t("{player}'s helper", { player: u.lent }), translate: 'no' }, icon('lend', ''), u.lent) : null,
             h('span', { class: 'ap-hp' }, hpFill, hpNum),
             h('span', { class: 'ap-row' }, icon(`el-${u.element}`, T.elementNames[u.element]), h('span', { class: 'ap-dmg', title: 'Damage' }, icon('dmg', 'Damage'), num(u.dmg)), shield, pips),
             st);
@@ -71,13 +72,13 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
         f.pips.replaceChildren(...Array.from({ length: f.u.cost }, (_, i) => h('i', { class: i < charge ? 'is-full' : '' })));
         const ready = charge >= f.u.cost;
         f.pips.classList.toggle('is-ready', ready);
-        f.pips.title = ready ? 'Ability ready' : `Ability ready in ${f.u.cost - charge} ${f.u.cost - charge === 1 ? 'turn' : 'turns'}`;
+        f.pips.title = tr(ready ? 'Ability ready' : `Ability ready in ${f.u.cost - charge} ${f.u.cost - charge === 1 ? 'turn' : 'turns'}`);
     }
     function setStatuses(f, list) {
         f.statuses = list.map((s) => ({ ...s }));
         f.st.replaceChildren(...f.statuses.map((s) => {
             const def = STATUSES[s.id];
-            return h('span', { class: `ap-status ${def.bad ? 'is-bad' : 'is-good'}`, title: `${def.name}: ${def.text.replace('{power}', s.power)} ${s.turns} ${s.turns === 1 ? 'turn' : 'turns'} left.` },
+            return h('span', { class: `ap-status ${def.bad ? 'is-bad' : 'is-good'}`, title: t(s.turns === 1 ? '{status}: {text} {n} turn left.' : '{status}: {text} {n} turns left.', { status: def.name, text: t(def.text, { power: s.power }), n: s.turns }) },
                 icon(def.icon, def.name), h('b', null, s.turns));
         }));
     }
@@ -96,7 +97,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
     }
     /** The bubble over a fighter saying the move (or the passive) it is making; `ms`: it goes by itself; `tag`: a small word over it. */
     function shout(f, text, cls = '', ms = 0, tag = '') {
-        f.call.replaceChildren(...(tag ? [h('small', null, tag)] : []), text);
+        f.call.replaceChildren(...(tag ? [h('small', null, tag)] : []), typeof text === 'string' ? tr(text) : text);
         f.call.className = `arena-call ${cls}`.trim();
         f.call.hidden = false;
         clearTimeout(f.callTimer);
@@ -245,7 +246,7 @@ export function createArena(layer, initial, { foes, mine, onPick = () => {}, fee
                     setHp(f, 0);
                     setStatuses(f, []);
                     setShield(f, 0);
-                    say(result(f.u, 'Down', 'is-bad'));
+                    say(result(f.u, t('Down', null, 'fainted'), 'is-bad'));
                     await pause('death');
                     break;
                 default: break;

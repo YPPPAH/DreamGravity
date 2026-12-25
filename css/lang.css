@@ -1,0 +1,7 @@
+/* Words the style sheets write themselves (content: '...'), in the player's language: the page's lang attribute is
+   set by js/lang/index.js (and before it, by index.html's loading line). English is the sheets' own. */
+@media (min-width: 441px) { :lang(es) button.version.has-news::after { content: 'NUEVO'; } }      /* (a phone: a dot, css/base.css) */
+:lang(es) .turn-strip::before { content: 'Sig.'; }
+:lang(es) .uses-keys .place-label.is-near::after { content: 'Intro'; }
+/* (longer than 'Guest': under the gear from its right edge, not its middle, so it stays on the screen) */
+:lang(es) .gear-guest { left: auto; right: -2px; transform: none; }

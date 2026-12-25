@@ -4,6 +4,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack, maxLevelOf } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
+import { t, tr } from '../lang/index.js';
 import { abilityFace, passiveFace, blessingFace, blessingFaceAt, blessingRangeFace } from '../game/describe.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
@@ -45,7 +46,7 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
         // (a treasure wears its own badge; a foraged material its type, instead of an element)
         def.kind === 'treasure' ? pix('assets/icon/type-treasure.png', 'Treasure', 'card-el') : def.wild ? pix(`assets/icon/type-${def.type}.png`, T.materialTypes[def.type], 'card-el') : pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
         // an event's card wears its edition's rosette over the picture's corner (tools/art/icons.py)
-        def.edition ? Object.assign(pix(`assets/icon/${editionIcon(def.edition)}.png`, def.edition, 'card-edition'), { title: def.edition }) : null,
+        def.edition ? Object.assign(pix(`assets/icon/${editionIcon(def.edition)}.png`, def.edition, 'card-edition'), { title: tr(def.edition) }) : null,
         h('span', { class: 'card-name' }, h('span', { class: 'card-name-text' }, def.name)),
         // (a material of the first tier is a Common one)
         h('span', { class: 'card-tag' }, def.kind === 'material' && def.rarity === 'junk' ? 'Common' : rarity.name),
@@ -134,7 +135,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     } else if (def.kind === 'treasure') {
         // (and who found it, for good: js/game/ops.js keeps their name on the card)
         append(body, [h('div', { class: 'card-line' }, 'Treasure'), h('div', { class: 'card-line card-line--soft' }, treasureBonusText(def.id)),
-            card.by ? h('div', { class: 'card-line card-line--soft card-line--by', title: `Found by ${card.by}` }, `Found by ${card.by}`) : null]);
+            card.by ? h('div', { class: 'card-line card-line--soft card-line--by', title: t('Found by {player}', { player: card.by }) }, t('Found by {player}', { player: card.by })) : null]);
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else if (plain && def.id === T.upgrade.charm) {
@@ -151,11 +152,11 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     let with_ = '';
     if (links && def.kind === 'creature') {
         el.append(h('span', { class: 'card-socks' }, socket(links.equipment, 'equipment'), socket(links.blessing, 'blessing')));
-        const carried = [links.equipment, links.blessing].filter(Boolean).map((c) => CARDS[c.id].name);
-        with_ = carried.length ? `, carrying ${carried.join(' and ')}` : ', carrying nothing';
+        const carried = [links.equipment, links.blessing].filter(Boolean).map((c) => tr(CARDS[c.id].name));
+        with_ = carried.length ? t(', carrying {list}', { list: carried.join(t(' and ')) }) : t(', carrying nothing');
     } else if (links && links.creature) {
         el.append(h('span', { class: 'card-socks' }, socket(links.creature, 'creature')));
-        with_ = `, carried by ${CARDS[links.creature.id].name}`;
+        with_ = t(', carried by {name}', { name: CARDS[links.creature.id].name });
     }
     if (badge) el.append(h('span', { class: 'card-badge' }, badge));
     if (card.n && !isStack(card.id)) el.dataset.uid = uidOf(card);         // (a right click or long press on it: js/ui/cardmenu.js)
@@ -177,9 +178,14 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     // frame and one over the picture. A golden one also has the band of light and a few sparkles.
     const mutation = mutationOf(card);
     if (mutation) tint(el, mutation.id, !perfect);
-    el.setAttribute('aria-label', plain ? `${def.name}, ${def.kind === 'fish' ? `a fish, sells for ${def.price} coins` : def.kind === 'treasure' ? `a treasure, worth ${def.price} coins, number ${card.n}` : 'a crafting material'}`
-        : `${mutation ? `${mutation.name} ` : ''}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}, value ${value}, ${def.kind === 'creature' ? `level ${level}${card.st > 0 ? `, ${card.st} ${card.st === 1 ? 'star' : 'stars'}` : ''}` : `+${upgradeOf(card)}`}, number ${card.n}${perfect ? ', a perfect card' : ''}${with_}`);
-    if (card.lock) el.setAttribute('aria-label', `${el.getAttribute('aria-label')}, locked`);
+    // (what a screen reader says of it: "Ember Fox, Common creature, value 412, level 5, number 17", in the player's language)
+    const said = plain ? (def.kind === 'fish' ? t('{name}, a fish, sells for {n} coins', { name: def.name, n: def.price })
+        : def.kind === 'treasure' ? t('{name}, a treasure, worth {n} coins, number {n2}', { name: def.name, n: def.price, n2: card.n }) : t('{name}, a crafting material', { name: def.name }))
+        : [t('{name}, {rarity} {kind}', { name: mutation ? t('{mutation} {name}', { mutation: mutation.name, name: def.name }) : def.name, rarity: RARITY[def.rarity].name, kind: KIND_NAME[def.kind].toLowerCase() }),
+            t('value {n}', { n: value }),
+            def.kind === 'creature' ? (card.st > 0 ? t(card.st === 1 ? 'level {n}, {n2} star' : 'level {n}, {n2} stars', { n: level, n2: card.st }) : t('level {n}', { n: level })) : `+${upgradeOf(card)}`,
+            t('number {n}', { n: card.n })].join(', ') + (perfect ? t(', a perfect card') : '') + with_;
+    el.setAttribute('aria-label', card.lock ? `${said}${t(', locked')}` : said);
     return el;
 }
 
@@ -194,7 +200,7 @@ export function gearEl({ id, name, rarity, lines = [], count = '', size = 'tile'
     const [main, soft] = lines;
     el.append(h('span', { class: 'card-value' }, count), h('span', { class: 'card-meta' }),
         h('div', { class: 'card-body' }, h('div', { class: 'card-line' }, main), soft ? h('div', { class: 'card-line card-line--soft' }, soft) : null));
-    el.setAttribute('aria-label', `${name}, ${RARITY[rarity].name}${main ? `: ${main}` : ''}${soft ? `, ${soft}` : ''}`);
+    el.setAttribute('aria-label', `${tr(name)}, ${tr(RARITY[rarity].name)}${main ? `: ${tr(main)}` : ''}${soft ? `, ${tr(soft)}` : ''}`);
     return el;
 }
 
@@ -261,10 +267,10 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
         body.append(h('div', { class: 'card-line card-line--skill card-line--bless', title: def.short }, blessingRangeFace(def)), h('div', { class: 'card-line card-line--soft' }, 'Blessing'));
     }
     el.append(h('span', { class: 'card-value card-value--note' }, note), body);
-    const variation = mutation ? `${T.mutations[mutation].name} ` : '';
     if (mutation && found) tint(el, mutation);
-    el.setAttribute('aria-label', found ? `${variation}${def.name}, ${RARITY[def.rarity].name} ${KIND_NAME[def.kind].toLowerCase()}`
-        : named ? `${variation}${def.name}, not found yet` : 'A card you have not found yet');
+    const name = mutation ? t('{mutation} {name}', { mutation: T.mutations[mutation].name, name: def.name }) : tr(def.name);
+    el.setAttribute('aria-label', found ? t('{name}, {rarity} {kind}', { name, rarity: RARITY[def.rarity].name, kind: KIND_NAME[def.kind].toLowerCase() })
+        : named ? t('{name}, not found yet', { name }) : t('A card you have not found yet'));
     return el;
 }
 
@@ -279,7 +285,7 @@ export function bonusText(card, creature = null, { mark = true } = {}) {
     const match = matches(card, creature);
     const up = (n) => Math.floor(n * (match ? T.attach.matchPct : 100) / 100);
     const text = def.kind === 'equipment'
-        ? [s.damage ? `+${up(s.damage)} damage` : '', s.health ? `+${up(s.health)} health` : ''].filter(Boolean).join(', ')
+        ? [s.damage ? t('+{n} damage', { n: up(s.damage) }) : '', s.health ? t('+{n} health', { n: up(s.health) }) : ''].filter(Boolean).join(', ')
         : blessingFaceAt(def, up(s.power));
     return match && mark ? `${text} (${matchText})` : text;
 }
@@ -300,8 +306,8 @@ const matchText = `x${T.attach.matchPct / 100}`;
 export function matchTag(card, creature, { inline = false } = {}) {
     if (!matches(card, creature)) return null;
     const def = CARDS[card.id];
-    const why = def.element === 'any' ? 'it fits every creature' : `${T.elementNames[def.element]}, as ${CARDS[creature.id].name}`;
-    return h('span', { class: `match-tag ${inline ? 'match-tag--inline' : ''}`.trim(), title: `${matchText} on ${CARDS[creature.id].name}: ${why}. ${bonusText(card, creature, { mark: false })}` }, matchText);
+    const why = def.element === 'any' ? t('it fits every creature') : t('{element}, as {name}', { element: T.elementNames[def.element], name: CARDS[creature.id].name });
+    return h('span', { class: `match-tag ${inline ? 'match-tag--inline' : ''}`.trim(), title: t('{x} on {name}: {why}. {gives}', { x: matchText, name: CARDS[creature.id].name, why, gives: bonusText(card, creature, { mark: false }) }) }, matchText);
 }
 
 /** Puts the match tag on a card drawn by cardEl, when it matches `creature` (and says so to a screen reader). */
@@ -310,7 +316,7 @@ export function markMatch(el, card, creature) {
     if (!tag) return el;
     el.append(tag);
     el.classList.add('is-match');
-    el.setAttribute('aria-label', `${el.getAttribute('aria-label')}, counts ${matchText} on ${CARDS[creature.id].name}`);
+    el.setAttribute('aria-label', `${el.getAttribute('aria-label')}${t(', counts {x} on {name}', { x: matchText, name: CARDS[creature.id].name })}`);
     return el;
 }
 

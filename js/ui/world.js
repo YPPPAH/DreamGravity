@@ -8,7 +8,8 @@
 // moved by taps and keys; the others by what js/ui/lobby.js hears, each finding its own way here.
 import { OUTPOST as O } from '../data/outpost.js';
 import { hashSeed } from '../game/rng.js';
-import { h, pix, icon, num, onHold } from './dom.js';
+import { h, pix, icon, num, onHold, setText } from './dom.js';
+import { tr, t as inLang } from '../lang/index.js';
 import { CARDS } from '../data/cards.js';
 import { HERO } from '../data/hero.js';
 import { PLAIN_LOOK } from '../game/profile.js';
@@ -299,7 +300,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const el = h('span', { class: `actor actor--${kind}`, 'aria-hidden': 'true' }, pix(sprite('shadow'), '', 'actor-shadow'), clip);
         // the name goes with the actor, and so does what is shown over its head for a moment
         const said = h('span', { class: 'nametag-said', hidden: true });
-        const named = h('span', { class: 'nametag-name' }, name);
+        const named = h('span', { class: 'nametag-name', translate: 'no' }, name);       // (a player's name: as they wrote it, in any language)
         // away from the game: "AFK" and three z's that drift up, one after another
         const afk = h('span', { class: 'nametag-afk', hidden: true }, 'AFK ', h('span', { class: 'zzz' }, h('i', null, 'z'), h('i', null, 'z'), h('i', null, 'z')));
         // the badge worn by the name (js/ui/badges.js): its plate, left of it
@@ -592,8 +593,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         world.classList.toggle('has-others', others.size > 0);
         crowd.hidden = !others.size;
-        crowd.textContent = `${others.size + 1} here`;
-        crowd.title = `${others.size + 1} players are here right now`;
+        setText(crowd, `${others.size + 1} here`);
+        crowd.title = tr(`${others.size + 1} players are here right now`);
     }
 
     /** Shows a picture over a player's head for a moment: they opened a pack, beat a boss, found a perfect card, caught something at the Lake, shook a tree. */
@@ -615,7 +616,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function say(key, text) {
         const a = key === 'me' ? hero : others.get(key)?.actor;
         if (!a) return;
-        a.said.replaceChildren(h('span', { class: 'said-text' }, text), h('span', { class: 'said-tail' }));        // (text, never markup)
+        a.said.replaceChildren(h('span', { class: 'said-text', translate: 'no' }, text), h('span', { class: 'said-tail' }));        // (text, never markup; as they typed it)
         a.said.classList.add('nametag-said--chat');
         a.tag.classList.add('is-saying');           // (the hero's own shows too when nobody else is here)
         a.said.hidden = false;
@@ -1331,8 +1332,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             el.className = `world-words ${w.cls || ''}`.trim();          // (its look may change: the hunt's sign once it is won)
             el.style.setProperty('--x', w.at[0]);
             el.style.setProperty('--y', w.at[1]);
-            el.children[0].textContent = w.head || '';
-            el.children[1].textContent = w.text || '';
+            setText(el.children[0], w.head || '');
+            setText(el.children[1], w.text || '');
             // (`pct`: how full a bar under the words is, 0..100: the Giant's health, css/giant.css)
             if (w.pct != null) el.style.setProperty('--pct', Math.max(0, Math.min(100, w.pct))); else el.style.removeProperty('--pct');
         }
@@ -1680,8 +1681,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (!sign) { sign = h('span', { class: 'place-label world-sign', 'aria-hidden': 'true' }, h('b'), h('i')); labels.append(sign); }
         sign.style.setProperty('--x', s.at[0]);
         sign.style.setProperty('--y', s.at[1]);
-        if (sign.firstChild.textContent !== s.head) sign.firstChild.textContent = s.head || '';
-        if (sign.lastChild.textContent !== s.text) sign.lastChild.textContent = s.text || '';
+        if (sign.dataset.head !== (s.head || '')) { sign.dataset.head = s.head || ''; setText(sign.firstChild, s.head || ''); }
+        if (sign.dataset.text !== (s.text || '')) { sign.dataset.text = s.text || ''; setText(sign.lastChild, s.text || ''); }
     }
 
     /** Words (and pictures) floating up over a point for a moment: what a fight gave. */
@@ -1690,7 +1691,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         // `tap`: a tap takes it away at once
         if (tap) {
             el.classList.add('is-tappable');
-            el.title = 'Tap to close';
+            el.title = tr('Tap to close');
             el.addEventListener('click', (e) => { e.stopPropagation(); el.classList.add('is-going'); setTimeout(() => el.remove(), 250); });
         }
         el.style.setProperty('--x', Math.round(x));
@@ -1839,7 +1840,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 const text = now.status || '';
                 if (text !== p.said) {                     // asked every second: only what changed is touched
                     p.said = text;
-                    p.btn.setAttribute('aria-label', text ? `${p.name}. ${text}` : p.name);
+                    p.btn.setAttribute('aria-label', text ? inLang('{place}. {state}', { place: p.name, state: text }) : tr(p.name));
                 }
                 if ((now.own || '') !== (p.btn.dataset.own || '')) p.btn.dataset.own = now.own || '';   // (a tick on the player's own thing: css/clothes.css)
                 // (a picture that follows the save: the Christmas present, drawn open once opened: js/ui/places.js)
@@ -1859,9 +1860,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 const [x, y] = inside ? p.inside : p.over;
                 p.label.style.setProperty('--x', x);
                 p.label.style.setProperty('--y', y);
-                p.named.textContent = plate?.name ? p.name : plate?.head || plate?.was || '';
+                setText(p.named, plate?.name ? p.name : plate?.head || plate?.was || '');
                 p.label.dataset.sale = plate?.was ? 'on' : '';        // (a price cut: the old one crossed out before it, css/clothes.css)
-                p.status.textContent = plate?.text || '';
+                setText(p.status, plate?.text || '');
                 p.label.dataset.icon = plate?.icon || '';             // (a coin before a price: css/clothes.css)
                 p.label.dataset.tone = plate?.tone || '';             // ('own': green, a thing that is the player's: css/pets.css)
                 const m = MARKS[plate?.mark];
@@ -1891,7 +1892,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         get merchant() { return merchant && { key: merchant.key, x: merchant.x, y: merchant.y }; },
         setShakes,
         /** The tag in the view's corner: its pictures and words (and `title`), or null for none. */
-        setBadge(parts, title = '') { badge.hidden = !parts; badge.replaceChildren(...(parts || [])); badge.title = title; },
+        setBadge(parts, title = '') { badge.hidden = !parts; badge.replaceChildren(...(parts || [])); badge.title = tr(title); },
         /** Whether the corner's tag shows. */
         get badgeShown() { return !badge.hidden; },
         setFireflies,
