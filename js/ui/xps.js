@@ -1,7 +1,7 @@
 // The top bar's level box: the place's XP (Fishing at the water, Mining at the mountain, the player's own elsewhere), its
 // star, level and bar; tapping it opens the player's level sheet. XP got floats up under it (another place's XP a row
 // lower), as money does under the purse; a level up flashes it. (Till 2026-12-24 a ">" on it opened a list of every
-// XP with boxes to tick into the bar: the owner had it taken out; the ">" came back on 2026-12-25, opening the level sheet.)
+// XP with boxes to tick into the bar: the owner had it taken out; on 2026-12-25 the ">" came back with the list, no ticks: js/ui/xplist.js.)
 import { masteryInfo } from '../game/fishing.js';
 import { miningInfo } from '../game/mine.js';
 import { isOpen, playerLevelInfo } from '../game/player.js';
@@ -26,10 +26,9 @@ const share = (i) => (i.max ? 100 : Math.floor((i.into * 100) / Math.max(1, i.ne
 export function createXps({ level, n: levelN, fill: levelFill, open, redraw = () => last && refresh(last) }) {
     const star = icon('pxp', 'XP');
     level.prepend(star);
-    // a ">" before it, as the coins have: the level sheet opens (the owner's ask, 2026-12-25)
+    // a ">" before it, as the coins have: it opens every XP (js/ui/xplist.js, made in js/ui/main.js), the player's own
+    // opening the level sheet (the owner's ask, 2026-12-25)
     level.prepend(h('span', { class: 'purse-arrow', 'aria-hidden': 'true' }));
-    level.setAttribute('aria-haspopup', 'dialog');
-    level.addEventListener('click', () => open());
     let last = null, had = null;
     // XP the page already knows is coming (a rock broken in the mine: the server counts it with the next hits sent),
     // shown at once and not again when the save has it; given up after a while if the server never counts it

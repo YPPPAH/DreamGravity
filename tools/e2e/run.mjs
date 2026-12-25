@@ -397,7 +397,8 @@ async function walk(name) {
     // ---- the player's own level: in the top bar, with a sheet that says what gives XP and what the levels open
     await leave();
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 1', `a new player should be level 1 (${await page.locator('.top .lvl').innerText()})`);
-    await page.locator('.top .lvl').click();
+    await page.locator('.top .lvl').click();          // (its ">" lists every XP: the player's own opens the level sheet)
+    await page.locator('.xps-row[data-xp="pxp"] .xps-what').click();
     await page.waitForSelector('.level-sheet');
     const sheet0 = await page.evaluate(() => ({
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
@@ -2120,6 +2121,7 @@ async function walk(name) {
         await page.waitForTimeout(400);
         const stood = await page.evaluate(() => ({ x: Math.round(window.__dg.world.hero.x), y: Math.round(window.__dg.world.hero.y), scene: window.__dg.lobby.room }));
         await page.locator('.top .lvl').click();
+        await page.locator('.xps-row[data-xp="pxp"] .xps-what').click();
         await page.waitForSelector('.level-sheet');
         check(await page.evaluate(() => window.__dg.build.check()) === 999999, 'the game should see that the host has a newer build');
         await page.getByText('A new version is out. The game loads it when you close this.').waitFor({ timeout: 4000 }).catch(() => check(false, 'with a sheet open, the new version should be announced'));

@@ -34,10 +34,12 @@ import { createJeweler, isJewelThing, JEWELER_ROOMS } from './jeweler.js';
 import { createMuseum, isMuseumThing, MUSEUM_ROOMS } from './museum.js';
 import { createPurse } from './purse.js';
 import { createXps } from './xps.js';
+import { createXpList } from './xplist.js';
 import { PETS } from '../data/pets.js';
 import { createRiverThings } from './riverthings.js';
 import { isRiverUp, riverUpMenu } from './riverups.js';
-import { rodOf } from '../game/fishing.js';
+import { rodOf, masteryInfo } from '../game/fishing.js';
+import { miningInfo } from '../game/mine.js';
 import { createLakeLife } from './lakelife.js';
 import { createRiverLife } from './riverlife.js';
 import { createMine } from './mine.js';
@@ -203,6 +205,15 @@ function start(save, backend) {
     const luckBar = h('span', { class: 'lvl-fill' });
     const luckBtn = h('button', { type: 'button', class: 'wallet wallet--btn luckp', 'aria-label': 'Luck level', onClick: () => showLuck(ui, dateKey()) },
         icon('luck', ''), luckN, h('span', { class: 'lvl-bar' }, luckBar));
+    const xpList = createXpList({ button: levelBtn, rows: () => {
+        const bar = barSave();
+        return [
+            { key: 'pxp', pic: 'pxp', name: 'Player', info: playerLevelInfo(bar.player.xp), open: () => showLevel(ui) },
+            ...((bar.fishing?.xp || 0) > 0 || isOpen(bar, 'lake') ? [{ key: 'fish', pic: 'fxp', name: 'Fishing', info: masteryInfo(bar.fishing?.xp || 0) }] : []),
+            ...(featureOn('mountains') && ((bar.mining?.xp || 0) > 0 || isOpen(bar, 'mountains')) ? [{ key: 'mine', pic: 'mxp', name: 'Mining', info: miningInfo(bar.mining?.xp || 0) }] : []),
+            ...(luckOff() ? [] : [{ key: 'luck', pic: 'luck', name: 'Luck', info: luckLevelInfo(luckXp(bar)), open: () => showLuck(ui, dateKey()) }]),
+        ];
+    } });
     const overlays = h('div', { class: 'overlays' });
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     // in the Deep: a button straight out of the Cave (to the Outpost, at the Cave's mouth), no walk back up
@@ -726,6 +737,7 @@ function start(save, backend) {
         luckN.textContent = num(lk.level);
         luckBar.style.width = `${Math.floor(lk.into * 100 / lk.need)}%`;
         luckBtn.title = `Luck ${num(lk.level)}: ${num(lk.into)} of ${num(lk.need)} XP to ${num(lk.level + 1)}`;
+        xpList.refresh();
         // (on a phone the bar is narrow: a short count, the whole number on a press-and-hold / hover)
         const narrow = NARROW?.matches;
         const chipsShown = (sceneId === 'casino' || sceneId === 'casinoup') && ui.route[0] !== 'cashier';
@@ -1105,7 +1117,7 @@ function start(save, backend) {
             luckBtn,
             purse.main,
             ...purse.extras,
-            gear, purse.box),
+            gear, purse.box, xpList.box),
         h('main', { class: 'stage' }, world.el, placeWrap, banners, trade.el, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
 
