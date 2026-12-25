@@ -7,7 +7,8 @@ import { uidOf, isMaxLevel, valueOf } from '../../game/cards.js';
 import { boostOn } from '../../game/event.js';
 import { now } from '../platform.js';
 import { squadValue } from '../../game/ops.js';
-import { h, button, num, icon, duration } from '../dom.js';
+import { h, button, num, icon, duration, setText } from '../dom.js';
+import { tr } from '../../lang/index.js';
 import { cardEl, gearEl } from '../card.js';
 import { itemLines } from './event.js';
 import { mineView, openCard, chips } from './cards.js';
@@ -119,11 +120,11 @@ function usables(ui) {
                 const label = () => words(isOn());
                 const sw = tag(isOn() ? 'On' : 'Off', isOn(), () => {
                     setOn(!isOn());
-                    sw.textContent = isOn() ? 'On' : 'Off';
+                    setText(sw, isOn() ? 'On' : 'Off');
                     sw.classList.toggle('is-on', isOn());
                     sw.setAttribute('aria-pressed', String(isOn()));
-                    sw.title = label();
-                    sw.setAttribute('aria-label', label());
+                    sw.title = tr(label());
+                    sw.setAttribute('aria-label', tr(label()));
                 }, label());
                 sw.classList.add('relic-switch');
                 return tagged({ item: id }, card, sw);

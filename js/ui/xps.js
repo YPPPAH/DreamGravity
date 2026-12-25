@@ -6,7 +6,8 @@ import { masteryInfo } from '../game/fishing.js';
 import { miningInfo } from '../game/mine.js';
 import { isOpen, playerLevelInfo } from '../game/player.js';
 import { featureOn } from '../data/features.js';
-import { h, icon, num } from './dom.js';
+import { h, icon, num, setText } from './dom.js';
+import { tr } from '../lang/index.js';
 import { xpFloat } from './xpfloat.js';
 
 /** The XPs there are, the player's own first. */
@@ -44,10 +45,10 @@ export function createXps({ level, n: levelN, fill: levelFill, open, redraw = ()
         const main = infoOf(here, v);
         const name = here === 'pxp' ? 'Your level' : `${LOOK[here].name} level`;
         star.src = `assets/icon/${LOOK[here].pic}.png`;
-        star.alt = here === 'pxp' ? 'XP' : `${LOOK[here].name} XP`;
-        levelN.textContent = `LV ${main.level}`;
+        star.alt = tr(here === 'pxp' ? 'XP' : `${LOOK[here].name} XP`);
+        setText(levelN, `LV ${main.level}`);
         levelFill.style.width = `${share(main)}%`;
-        level.title = `${name}: ${main.max ? 'the highest' : `${num(main.into)} of ${num(main.need)} XP to level ${main.level + 1}`}`;
+        level.title = tr(`${name}: ${main.max ? 'the highest' : `${num(main.into)} of ${num(main.need)} XP to level ${main.level + 1}`}`);
         for (const k of XPS) if (k !== 'pxp') level.classList.toggle(`lvl--${k}`, here === k);
         // (what the save got that was shown ahead already: taken off what is still to come, not floated again)
         if (had && had.who === v.save.seed) for (const k of XPS) {

@@ -2,6 +2,7 @@
 // every currency the player has, each with a box to tick: a ticked one is shown in the bar too (settings.wallet,
 // the ids ticked, by commas: kept with the save, on every device).
 import { h, icon, num, short } from './dom.js';
+import { tr } from '../lang/index.js';
 import { dustIcon } from './screens/magic.js';
 
 /** The currencies that can be shown besides the first: Stardust, chips, the event's, packs to open. */
@@ -119,9 +120,9 @@ export function createPurse({ act, level = () => null, luck = () => null }) {
         }
         had = { ...now_, who: v.save.seed, ev: v.event?.name || null };
         n.textContent = v.narrow ? short(v.money) : num(v.money);
-        main.title = `${v.chipsShown ? 'Chips' : 'Coins'}: ${num(v.money)}. All your currencies`;
+        main.title = tr(`${v.chipsShown ? 'Chips' : 'Coins'}: ${num(v.money)}. All your currencies`);
         mainIcon.src = `assets/icon/${v.chipsShown ? 'chip' : 'coin'}.png`;
-        mainIcon.alt = v.chipsShown ? 'Chips' : 'Coins';
+        mainIcon.alt = tr(v.chipsShown ? 'Chips' : 'Coins');
         const have = amounts(v), on = ticked(v.save);
         for (const k of PURSE) {
             const x = extra[k];
@@ -129,7 +130,7 @@ export function createPurse({ act, level = () => null, luck = () => null }) {
             x.el.hidden = !show;
             if (show) {
                 x.count.textContent = v.narrow ? short(have[k]) : num(have[k]);
-                x.el.title = `${k === 'event' ? v.event.name : NAMES[k]}: ${num(have[k])}`;
+                x.el.title = tr(`${k === 'event' ? v.event.name : NAMES[k]}: ${num(have[k])}`);
             }
         }
         draw();

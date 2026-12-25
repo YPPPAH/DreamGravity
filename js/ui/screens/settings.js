@@ -1,7 +1,8 @@
-// Settings: the player's name (shown; chosen once), battle speed, the keyboard's controls, the account, starting over, and credits.
+// Settings: the language, battle speed, the keyboard's controls, the account, starting over, and credits.
 import { T } from '../../data/tuning.js';
 import { VERSION } from '../../data/version.js';
-import { h, button } from '../dom.js';
+import { h, button, setText } from '../dom.js';
+import { LANGS, LANG, chooseLang, langOn } from '../../lang/index.js';
 import { openChangelog } from './changelog.js';
 import { ACTIONS, SLOTS, bindings, bind, bindable, keyOf, keyName, resetKeys } from '../keys.js';
 import { hintsOn, setHints } from '../hints.js';
@@ -28,7 +29,7 @@ function controlsPanel(ui) {
     function listen(action, slot, btn) {
         stopListening?.();
         btn.classList.add('is-listening');
-        btn.textContent = 'Press a key';
+        setText(btn, 'Press a key');
         const onKey = (e) => {
             if (!btn.isConnected) { done(); return; }          // (the screen was left without a key pressed: let it go)
             e.preventDefault();
@@ -50,6 +51,23 @@ function controlsPanel(ui) {
         h('p', { class: 'plain' }, 'Tap a key to change it, then press the new one. Backspace leaves it empty.'),
         rows,
         button('Reset', () => { stopListening?.(); resetKeys(); draw(); }, { cls: 'keys-reset' }));
+}
+
+/**
+ * The language: each in its own name, the one in use lit. A choice is kept on this device, and the page is loaded
+ * again in it (going on where the player stood). None while the owner has Languages switched off (js/data/features.js).
+ */
+function languagePanel(ui) {
+    if (!langOn()) return null;
+    const pick = (lang) => {
+        if (!chooseLang(lang)) return;
+        ui.store.sync().catch(() => {}).finally(() => location.reload());
+    };
+    return h('div', { class: 'panel' },
+        h('h2', { class: 'head' }, 'Language'),
+        h('div', { class: 'row' }, Object.entries(LANGS).map(([lang, name]) => h('button', {
+            type: 'button', class: `btn ${LANG === lang ? 'btn--go is-on' : ''}`.trim(), lang, translate: 'no', 'aria-pressed': String(LANG === lang), onClick: () => pick(lang),
+        }, name))));
 }
 
 /** The small lines under the hero while fishing ("Space to start fishing"): on or off, on this device (js/ui/hints.js). */
@@ -90,9 +108,9 @@ export function settingsScreen(ui) {
                 if (played && !await ui.confirm('That email has a game already. Signing in to it replaces the guest game on this device.', 'Sign in')) return;
                 await cloud.signIn(value);
             }
-            note.textContent = `A link is on its way to ${value}. Open it on this device to finish.`;
+            setText(note, `A link is on its way to ${value}. Open it on this device to finish.`);
         } catch (e) {
-            note.textContent = e.message;
+            setText(note, e.message);
         }
     };
     const signOut = async () => {
@@ -113,9 +131,9 @@ export function settingsScreen(ui) {
     const tellCrowd = () => {
         const { state, why, others } = ui.lobby;
         crowd.dataset.state = state;
-        if (state === 'on') crowd.textContent = !others ? 'Nobody else is in the outpost right now.' : others === 1 ? '1 other player is in the outpost right now.' : `${others} other players are in the outpost right now.`;
-        else if (state === 'joining') crowd.textContent = 'Looking for the other players...';
-        else crowd.textContent = `The other players cannot be seen right now.${why ? ` (${why})` : ''}`;
+        if (state === 'on') setText(crowd, !others ? 'Nobody else is in the outpost right now.' : others === 1 ? '1 other player is in the outpost right now.' : `${others} other players are in the outpost right now.`);
+        else if (state === 'joining') setText(crowd, 'Looking for the other players...');
+        else setText(crowd, `The other players cannot be seen right now.${why ? ` (${why})` : ''}`);
     };
     tellCrowd();
 
@@ -131,6 +149,7 @@ export function settingsScreen(ui) {
         /** The other players came, went, or the link to them changed. */
         onLobby: tellCrowd,
         el: h('section', { class: 'screen settings' },
+            languagePanel(ui),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Battle speed'),
                 h('div', { class: 'row' }, speed(1, 'Normal'), speed(2, 'Fast'))),

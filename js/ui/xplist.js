@@ -8,6 +8,7 @@
 // Mountains' Mining too). The owner's asks: the list on 2026-12-25 (without boxes: on the 24th they had had the bar's
 // extra XP taken away), then, the same day, its boxes back.
 import { h, icon, num } from './dom.js';
+import { tr } from '../lang/index.js';
 
 const share = (i) => (i.max ? 100 : Math.floor((i.into * 100) / Math.max(1, i.need)));
 
@@ -94,7 +95,7 @@ export function createXpList({ button, rows, act = () => null, save = () => ({})
         const i = r.info;
         p.n.textContent = num(i.level);
         p.fill.style.width = `${share(i)}%`;
-        p.el.title = `${r.name} ${num(i.level)}: ${i.max ? 'the highest' : `${num(i.into)} of ${num(i.need)} XP to ${num(i.level + 1)}`}`;
+        p.el.title = tr(`${r.name} ${num(i.level)}: ${i.max ? 'the highest' : `${num(i.into)} of ${num(i.need)} XP to ${num(i.level + 1)}`}`);
         if (p.lv !== null && i.level > p.lv && p.el.isConnected) flash(p.el);          // (a level up while shown: it flashes, as the clover does)
         p.lv = i.level;
         return p.el;

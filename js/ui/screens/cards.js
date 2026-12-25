@@ -9,7 +9,8 @@ import { feedGain } from '../../game/stages.js';
 import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { starsOf } from '../../game/magic.js';
-import { h, button, icon, pix, num, fill } from '../dom.js';
+import { h, button, icon, pix, num, fill, setText } from '../dom.js';
+import { t } from '../../lang/index.js';
 import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
@@ -311,7 +312,7 @@ function rulesOf(def, card) {
                     : b.hpPct ? `${b.hpPct}% more health for your creatures` : b.autoPct ? `the rod fishing by itself catches ${b.autoPct}% faster` : `your creatures heal ${b.healPct}% of their health every turn`;
         const lake = def.source === 'water';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
-        return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', null, card.by)) : null,
+        return [card?.by ? h('p', { class: 'plain treasure-by' }, lake ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
             h('p', { class: 'plain' }, lake ? 'A treasure fished up from the Lake.' : `A treasure shaken out of ${from}.`),
             h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];
     }
@@ -342,7 +343,7 @@ function openDesign(ui, id, mutation = null) {
     const close = ui.modal(h('div', { class: 'detail' },
         h('div', { class: 'detail-card' }, designEl(def, { size: 'full', mutation, note: `x${n}` })),
         h('div', { class: 'detail-text' },
-            h('h2', { class: 'head' }, m ? `${m.name} ${def.name}` : def.name),
+            h('h2', { class: 'head' }, m ? t('{mutation} {name}', { mutation: m.name, name: def.name }) : def.name),
             h('p', { class: 'plain soft' }, m ? `Found ${num(n)}. Its stats count x${m.statPct / 100}.` : def.kind === 'material' ? `Found ${num(n)}.` : `Found ${num(n)}. Best value ${num(ix.best)}.`),
             h('div', { class: 'statchips' }, STATS.map((key) => (def.stats[key] ? rangeChip(def, key) : null))),
             ...rulesText(def),
@@ -505,11 +506,11 @@ function openFeed(ui, targetUid, after) {
     const update = () => {
         const gain = [...chosen].reduce((sum, uid) => sum + gainOf(s.cards[uid]), 0);
         const after2 = levelOf(target.xp + gain);
-        summary.textContent = chosen.size
+        setText(summary, chosen.size
             ? `${chosen.size} chosen: +${num(gain)} XP. ${CARDS[target.id].name} goes from level ${levelOf(target.xp)} to ${after2}.`
-            : 'Each card gives the XP shown beside it. Fed cards are gone for good.';
+            : 'Each card gives the XP shown beside it. Fed cards are gone for good.');
         go.disabled = !chosen.size;
-        go.textContent = chosen.size ? `Feed ${chosen.size}` : 'Feed';
+        setText(go, chosen.size ? `Feed ${chosen.size}` : 'Feed');
         for (const row of rows.children) { row.classList.toggle('is-on', chosen.has(row.dataset.uid)); row.setAttribute('aria-pressed', String(chosen.has(row.dataset.uid))); }
     };
     const toggle = (uid) => { if (chosen.has(uid)) chosen.delete(uid); else chosen.add(uid); update(); };
