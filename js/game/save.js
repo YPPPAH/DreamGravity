@@ -86,7 +86,7 @@ export function newSave(seed, now) {
         merchant: null,                  // the travelling merchant's visit last traded with (js/game/merchant.js): { visit (its window's number), bought: { trade id: n } }
         casino: newCasino(),
         deep: newDeep(),                 // the Cave's weekly Deep (js/game/deep.js)
-        museum: newMuseum(),             // the museum on the Plaza: what was given (js/game/museum.js)
+        museum: newMuseum(),             // the museum on the Plaza: what was given, and what the dragon holds to claim (js/game/museum.js)
         trade: { open: [], got: [] },    // the cards put up at the Auction House: [{ id: the listing's, card, price, ends, auction? }]; got: the ids of what the Market kept for the player, given (js/game/trade.js)             // the casino's chips, the chips cashed out on `day`, the day of the last free spin, a coin flip's pot still on the table
         night: null,                     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
                                          // (and night life's own that night: leaf, moths, stars: js/game/nightlife.js)
@@ -355,6 +355,8 @@ export function validate(save) {
         const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
         card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
     }
+    // the Christmas present (js/game/present.js): the year of the last one opened, or none
+    if (!Number.isInteger(save.present)) delete save.present;
     // the advent calendar: a save from before it has none; days are whole numbers, each once
     const adv = isObj(save.advent) ? save.advent : {};
     save.advent = { year: Number.isInteger(adv.year) ? adv.year : null,
@@ -491,18 +493,19 @@ export function validate(save) {
         // (a save from before the all-time tab has no best: the week it last played is its deepest known)
         if (save.deep.cleared > save.deep.best) { save.deep.best = save.deep.cleared; save.deep.bestAt = save.deep.at; }
     }
-    // the museum (js/game/museum.js): things given once each; the day visitors were last given finds, and which of them
+    // the museum (js/game/museum.js): things given once each; what the dragon holds for the player, their gifts' pay
+    // till they claim it. (A save of when visitors stood there: what they were given, `wish`, is left out.)
     {
         const m = isObj(save.museum) ? save.museum : {};
-        const w = isObj(m.wish) ? m.wish : { day: m.wish, done: [0] };          // (a day alone: when there was one visitor)
-        const day = typeof w.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : '';
+        const k = isObj(m.held) ? m.held : {};
+        const amount = (n) => (Number.isInteger(n) && n > 0 && n <= 1e12 ? n : 0);
         save.museum = {
             given: [...new Set(Array.isArray(m.given) ? m.given : [])].filter((id) => THINGS.includes(id)),
             // (the finds whose Hall of Firsts prize was paid, kept over a start-over: not paid again; a letter still held
             // names some of them too)
             firsts: [...new Set([...(Array.isArray(m.firsts) ? m.firsts : []),
                 ...(Array.isArray(save.letters) ? save.letters : []).flatMap((l) => (l?.kind === 'museumFirst' && Array.isArray(l.finds) ? l.finds : []))])].filter((id) => THINGS.includes(id)),
-            wish: { day, done: day && Array.isArray(w.done) ? [...new Set(w.done.filter((n) => Number.isInteger(n) && n >= 0 && n < T.museum.wish.visitors))] : [] },
+            held: { coins: amount(k.coins), dust: amount(k.dust) },
         };
     }
     // town projects (js/game/town.js): the week of the last gift, its points, the marks of it paid; none before town projects

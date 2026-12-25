@@ -81,6 +81,9 @@ PLACES = (
 TO = {'library': 'library', 'casino': 'casino', 'clothes': 'clothes', 'petshop': 'petshop', 'smithy': 'smithy', 'jeweler': 'jeweler', 'magic': 'magicroom', 'museum': 'museum'}   # a place that leads to another place to walk around in (js/data/library.js)
 UNDER = {'map'}                        # a place that lies on the ground: walkers are drawn over it
 ADVENT = ('advent', 'Advent', 'tree', (MID[0] - 23, MID[1] - 62), (MID[0], MID[1] + 22), 'up', False)
+# In winter, the big present at the tree's right foot, in front of it (the owner's ask, 2026-12-25: it opens on Christmas
+# Day only, js/game/present.js): where the box's foot stands (the middle of its bottom), and where one stands to open it
+PRESENT_FOOT, PRESENT_SPOT = (MID[0] + 14, MID[1] + 13), (MID[0] + 16, MID[1] + 24)
 # In winter the top row's right house is the event's shop (HOUSES[1]): the same house, a sign and lights on it.
 EVENT = ('event', 'Event Shop', 'eventshop', (OX + 224, 42), (OX + 247, 110), 'up', False)
 # The chest, as in the outpost, in both seasons: on the square by the bottom left lamp.
@@ -970,6 +973,82 @@ def gift(c, ribbon, state='shut'):
     return outline(im)
 
 
+def big_present(opened=False):
+    """The big present in front of the Christmas tree, 28x27 (the owner's ask, 2026-12-25: it opens on Christmas Day,
+    js/game/present.js): red paper with a pattern of little gold stars, a gold ribbon both ways and a big bow on its lid.
+    Opened: the lid pushed up and back, leaning on it, the bow still on it, and the box empty. Both the same box, in the
+    same place, so the page can swap one for the other."""
+    im = Img(28, 27)
+    RED, RED_L, RED_D, RED_DD = '#c8382a', '#e2604a', '#962a24', '#6a1c1c'
+    RIB, RIB_L, RIB_D = '#ffd24a', '#fff1a0', '#c8962a'
+    # the box: its front in the light, its right side in the shade
+    paint(im, rect(2, 15, 25, 26), RED)
+    paint(im, rect(2, 15, 3, 25), RED_L)
+    paint(im, rect(21, 15, 25, 26), RED_D)
+    paint(im, rect(2, 26, 25, 26), RED_DD)
+    for y in range(17, 26, 4):                                                 # the paper's little stars
+        for x in range(4 + (y // 4) % 2 * 2, 21, 4):
+            if not 11 <= x <= 16 and not 19 <= y <= 21:
+                im.put(x, y, '#f0b05a')
+    paint(im, rect(12, 15, 15, 26), RIB)                                       # the ribbon down the front
+    paint(im, rect(12, 15, 12, 26), RIB_L)
+    paint(im, rect(15, 15, 15, 26), RIB_D)
+    paint(im, rect(2, 19, 25, 21), RIB)                                        # and round it
+    paint(im, rect(2, 19, 25, 19), RIB_L)
+    paint(im, rect(2, 21, 25, 21), RIB_D)
+    paint(im, rect(21, 19, 25, 21), RIB_D)
+    if opened:
+        paint(im, rect(2, 14, 25, 16), RED_DD)                                 # the box open: dark inside
+        paint(im, rect(3, 14, 24, 14), '#3a1418')
+        paint(im, rect(2, 16, 25, 16), RED_L)                                  # its front rim in the light
+        paint(im, rect(21, 16, 25, 16), RED)
+        lid = poly([(1, 9.5), (22, 1.5), (24.5, 6), (3.5, 14)])               # the lid, pushed up and leaning back
+        paint(im, lid, RED)
+        paint(im, {(x, y) for x, y in lid if (x, y - 1) not in lid}, RED_L)
+        paint(im, {(x, y) for x, y in lid if (x, y + 1) not in lid}, RED_D)
+        band = {(x, y) for x, y in lid if 11 <= x - (y - 6) * .15 <= 14}
+        paint(im, band, RIB)
+        paint(im, ell(12.5, 4.5, 2.6, 1.6), RIB)                               # what is left of the bow on it
+        paint(im, {(12, 4), (13, 4)}, RIB_D)
+        return outline(im)
+    paint(im, rect(1, 10, 26, 14), RED)                                        # the lid, wider than the box
+    paint(im, rect(1, 10, 26, 11), RED_L)
+    paint(im, rect(22, 10, 26, 14), RED_D)
+    paint(im, rect(1, 14, 26, 14), RED_DD)
+    paint(im, rect(12, 10, 15, 14), RIB)
+    paint(im, rect(12, 10, 12, 14), RIB_L)
+    paint(im, rect(15, 10, 15, 14), RIB_D)
+    for cx in (8, 19):                                                         # the bow: two big loops ...
+        loop = ell(cx, 6, 4.6, 3.4)
+        paint(im, loop, RIB)
+        paint(im, {(x, y) for x, y in loop if y <= 4}, RIB_L)
+        paint(im, {(x, y) for x, y in loop if y >= 8}, RIB_D)
+        paint(im, ell(cx + (1 if cx < 13 else -1), 6, 1.8, 1.1), RIB_D)       # (the inside of the loop)
+    paint(im, rect(12, 5, 15, 9), RIB)                                         # ... its knot ...
+    paint(im, rect(12, 5, 15, 5), RIB_L)
+    paint(im, rect(15, 6, 15, 9), RIB_D)
+    paint(im, {(11, 10), (10, 11), (10, 12), (9, 13), (11, 11), (11, 12), (10, 13)}, RIB)    # ... and its two tails
+    paint(im, {(16, 10), (17, 11), (17, 12), (18, 13), (16, 11), (16, 12), (17, 13)}, RIB)
+    paint(im, {(9, 13), (18, 13)}, RIB_D)
+    return outline(im)
+
+
+def present_place():
+    """The big present (big_present) as a place: shut, with its open picture for the page to swap in once it is opened
+    (`opened`). The two are cut to the box they share, so that they stand in the same place. Snow on its lid's corners
+    only (on the bow it looked untidy)."""
+    shut = winter.snowy(big_present(), 2, where=lambda x, y: y >= 10)
+    opened = winter.snowy(big_present(True), 2)
+    solid = [(x, y) for im in (shut, opened) for y in range(im.h) for x in range(im.w) if im.p[y][x][3]]
+    x0, x1 = min(x for x, _ in solid), max(x for x, _ in solid)
+    y0, y1 = min(y for _, y in solid), max(y for _, y in solid)
+    shut, opened = crop(shut, x0, y0, x1, y1), crop(opened, x0, y0, x1, y1)
+    at = (PRESENT_FOOT[0] - 14 + x0, PRESENT_FOOT[1] - 26 + y0)
+    top = next(y for y, r in enumerate(shut.p) if any(c[3] for c in r))
+    return {'name': 'Christmas present', 'sprite': 'present', 'img': shut, 'at': at, 'size': (shut.w, shut.h), 'base': at[1] + shut.h - 1,
+            'spot': PRESENT_SPOT, 'face': 'up', 'label': (at[0] + shut.w // 2, at[1] + top - 1), 'opened': 'present-open', 'opened_img': opened}
+
+
 GIFTS = (('#c8382a', '#ffd24a'), ('#2f8f4a', '#f6ecd8'), ('#2f6fc8', '#e6ecf8'), ('#8a4fc0', '#ffd24a'), ('#e6ecf8', '#c8382a'), ('#f0a03a', '#2f8f4a'))
 
 
@@ -1113,6 +1192,7 @@ def scene(snow):
         prop(f'backfir-{x}{tag}', im, (x - im.w // 2, y - im.h))
     if snow:
         places['advent'] = placed(ADVENT, tree())
+        places['present'] = present_place()
         prop('snowman', snowman(), SNOWMAN)
     else:
         prop('fountain', fountain(), (MID[0] - 23, MID[1] - 30), 3, 170)
@@ -1262,6 +1342,8 @@ def _place(p):
         entry['open'] = p['open']
     if p.get('night'):
         entry['night'] = p['night']
+    if p.get('opened'):                        # (its picture once it has been opened: the Christmas present's)
+        entry['opened'] = p['opened']
     if p.get('site'):
         entry['site'] = p['site']
     if p.get('stages'):
@@ -1318,6 +1400,8 @@ def build(root, sheets):
                 wanted[f'{p["open"]}.png'] = p['open_img']
             if p.get('night'):
                 wanted[f'{p["night"]}.png'] = p['night_img']
+            if p.get('opened'):
+                wanted[f'{p["opened"]}.png'] = p['opened_img']
             if p.get('site'):
                 wanted[f'{p["site"]}.png'] = p['site_img']
             for name, img in p.get('stage_imgs', {}).items():

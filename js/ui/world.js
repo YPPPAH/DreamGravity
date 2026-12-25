@@ -627,7 +627,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }, { signal: off.signal });
 
     // ------------------------------------------------------------ people of a room who stay at their place
-    // (the museum's visitors: no name over them, a look the room chooses; they do not walk)
+    // (no name over them, a look the room chooses; they do not walk. Unused since the museum's visitors were taken out,
+    // 2026-12-25: kept for a room that wants such people)
     const guests = new Map();            // key -> actor
     /** [{ key, look, x, y, face }]: who stands where (x, y: their feet); anyone left out goes. */
     function setGuests(list) {
@@ -1830,6 +1831,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                     p.btn.setAttribute('aria-label', text ? `${p.name}. ${text}` : p.name);
                 }
                 if ((now.own || '') !== (p.btn.dataset.own || '')) p.btn.dataset.own = now.own || '';   // (a tick on the player's own thing: css/clothes.css)
+                // (a picture that follows the save: the Christmas present, drawn open once opened: js/ui/places.js)
+                if (now.sprite && now.sprite !== p.sprite) {
+                    p.sprite = now.sprite;
+                    if (openPlace !== p.id || !p.open) p.img.src = art(now.sprite);
+                }
                 const plate = now.plate || null;
                 const shown = JSON.stringify(plate);
                 if (shown === p.shown) continue;

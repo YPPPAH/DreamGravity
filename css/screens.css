@@ -322,6 +322,17 @@ button.unit { cursor: default; }
 .placepanel[data-place="advent"] .placehead-title { color: #fff; text-shadow: 2px 2px 0 #5a1a1c; }
 .placepanel[data-place="advent"] .place-close { background: #5a1a1c; }
 .placebody > .screen.advent { min-height: 100%; display: grid; align-content: center; }
+/* the Christmas present (js/ui/screens/present.js): every pack it holds with its count, as the Index's rows show a
+   reward, and one button under them */
+.placebody > .screen.present { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 20px; }
+.present-packs { display: grid; grid-template-columns: repeat(4, auto); gap: 14px 10px; justify-content: center; }
+@media (min-width: 700px) { .present-packs { grid-template-columns: repeat(6, auto); gap: 18px 16px; } }
+.present-pack { display: grid; justify-items: center; gap: 6px; }
+.present-pack .pack-img { width: 64px; height: auto; }
+@media (min-width: 560px) { .present-pack .pack-img { width: 80px; } }
+.present-pack b { font: 700 14px/1 var(--read); color: var(--soft); }
+.screen.present.is-shut .present-pack { opacity: .5; }
+.present-claim { min-width: 200px; }
 /* a phone held upright is tall and narrow: four in a row there, six where there is width for them */
 .doors { --g: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 2px; justify-items: center; width: 100%; max-width: 900px; margin: 0 auto; padding: 8px 0; }
 @media (max-width: 339px) { .doors { --g: 48px; } }
