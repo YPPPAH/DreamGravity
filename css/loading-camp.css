@@ -1,0 +1,107 @@
+/* The loading screen's campfire in the Forest (the markup: tools/art/loading_camp.html; the pictures: tools/art/loading_camp.py,
+   assets/loading/camp/). A clearing at night: the fire in the middle of the screen on the ground line (--gy), the hero on
+   a log and creatures round it, tall trees on both sides with an owl on a bough, the stars between them. Whole from the
+   first frame; at step 2 a hare hops in and sits down, at step 3 the fox curls up and sleeps.
+   Everything is drawn at one art pixel and shown --s screen pixels big. Numbers in art pixels are the pictures' own
+   (the script's SW, FX, FY, GROUP, ANCHOR, PERCH ...): change them together. */
+.loading[data-scene="camp"] { background: #0a0e24; }
+.loading[data-scene="camp"] .loading-scene--camp {
+    display: block; background: #0a0e24;
+    --s: 2;
+    --gy: 66%;                                                    /* the ground line: the middle of the fire's ring */
+    --hz: calc(var(--gy) - var(--s) * 32px);                      /* the horizon: the ground's far edge, where the wood stands */
+    /* how far the trees nearest the middle stand from it: in from the screen's edges, never on the clearing nor far off */
+    --fx: clamp(calc(var(--s) * 60px), calc(50vw - var(--s) * 16px), calc(var(--s) * 120px));
+}
+/* (a phone upright shows the clearing 3 big: everybody round the fire fits in 120 art pixels across) */
+@media (min-width: 360px) and (min-height: 640px) { .loading[data-scene="camp"] .loading-scene--camp { --s: 3; } }
+@media (min-width: 1000px) and (min-height: 700px) { .loading[data-scene="camp"] .loading-scene--camp { --s: 4; } }
+@media (min-width: 1700px) and (min-height: 1000px) { .loading[data-scene="camp"] .loading-scene--camp { --s: 5; } }
+@media (max-aspect-ratio: 3/4) { .loading[data-scene="camp"] .loading-scene--camp { --gy: 70%; } }
+@media (max-height: 500px) { .loading[data-scene="camp"] .loading-scene--camp { --gy: 64%; } }
+
+.loading[data-scene="camp"] .loading-scene--camp div { position: absolute; image-rendering: pixelated; }
+
+/* the sky down to the horizon, the stars in it (some of them twinkling) */
+.loading[data-scene="camp"] .camp-sky { left: 0; right: 0; top: 0; height: var(--hz); background: #0a0e24 url(../assets/loading/camp/sky.png) repeat-x 0 100% / calc(var(--s) * 2px) calc(var(--s) * 168px); }
+.loading[data-scene="camp"] .camp-stars, .loading[data-scene="camp"] .camp-twinkle { left: 0; right: 0; top: 0; height: var(--hz); }
+.loading[data-scene="camp"] .camp-stars { background: url(../assets/loading/camp/stars.png) repeat 50% 100% / calc(var(--s) * 96px) calc(var(--s) * 64px); }
+.loading[data-scene="camp"] .camp-twinkle { background: url(../assets/loading/camp/twinkle.png) repeat 50% 100% / calc(var(--s) * 84px) calc(var(--s) * 76px);
+    animation: camp-twinkle 3.4s steps(1, end) infinite; }
+@keyframes camp-twinkle { 0% { opacity: 1; } 22% { opacity: 0.3; } 41% { opacity: 0.85; } 63% { opacity: 0.45; } 82% { opacity: 1; } }
+
+/* the wood: far off all along the horizon, nearer on either side of the clearing (its rows end at the big trees) */
+.loading[data-scene="camp"] .camp-far { left: 0; right: 0; height: calc(var(--s) * 74px); top: calc(var(--hz) - var(--s) * 73px);
+    background: url(../assets/loading/camp/far.png) repeat-x 50% 0 / calc(var(--s) * 192px) calc(var(--s) * 74px); }
+.loading[data-scene="camp"] .camp-mid { height: calc(var(--s) * 108px); top: calc(var(--hz) - var(--s) * 103px);
+    background: url(../assets/loading/camp/mid.png) repeat-x 0 0 / calc(var(--s) * 160px) calc(var(--s) * 108px); }
+.loading[data-scene="camp"] .camp-mid--l { left: 0; right: calc(50% + var(--fx) - var(--s) * 24px); background-position: 100% 0; }
+.loading[data-scene="camp"] .camp-mid--r { right: 0; left: calc(50% + var(--fx) - var(--s) * 24px); background-position: 0 0; }
+
+/* the ground in the day's colours, the clearing on it, then the night over both: a deep blue, the fire's warm pool in it */
+.loading[data-scene="camp"] .camp-ground { left: 0; right: 0; top: var(--hz); bottom: 0;
+    background: #62b04e url(../assets/loading/camp/ground.png) repeat-x 50% 0 / calc(var(--s) * 128px) calc(var(--s) * 200px); }
+.loading[data-scene="camp"] .camp-floor, .loading[data-scene="camp"] .camp-stage {
+    left: calc(50% - var(--s) * 112px); top: calc(var(--gy) - var(--s) * 72px); width: calc(var(--s) * 224px); height: calc(var(--s) * 96px); }
+.loading[data-scene="camp"] .camp-floor { background: url(../assets/loading/camp/floor.png) 0 0 / 100% 100%; }
+.loading[data-scene="camp"] .camp-light { left: 0; right: 0; top: var(--hz); bottom: 0; mix-blend-mode: multiply;
+    background: #343e80 url(../assets/loading/camp/light.png) no-repeat 50% 0 / calc(var(--s) * 208px) calc(var(--s) * 72px); }
+
+/* the big trees on either side, their feet a little in front of the horizon; the owl on the oak's bough */
+.loading[data-scene="camp"] .camp-trees { top: calc(var(--gy) - var(--s) * 221px); width: calc(var(--s) * 176px); height: calc(var(--s) * 196px); background: no-repeat 0 0 / 100% 100%; }
+.loading[data-scene="camp"] .camp-trees--l { left: calc(50% - var(--fx) - var(--s) * 118px); background-image: url(../assets/loading/camp/trees-l.png); }
+.loading[data-scene="camp"] .camp-trees--r { left: calc(50% + var(--fx) - var(--s) * 50px); background-image: url(../assets/loading/camp/trees-r.png); }
+.loading[data-scene="camp"] .camp-owl { left: calc(var(--s) * 137px); top: calc(var(--s) * 139px); width: calc(var(--s) * 18px); height: calc(var(--s) * 18px);
+    background: url(../assets/loading/camp/owl.png) 0 0 / calc(var(--s) * 36px) 100%; animation: camp-blink 4.6s steps(1, end) infinite; }
+@keyframes camp-blink { 0%, 93% { background-position: 0 0; } 94%, 98% { background-position: 100% 0; } }
+
+/* round the fire: the log, the hero, the frog and the hedgehog (one picture); the fox, the hare, the fire's light (screen,
+   flickering as the world's night does), the flames, the sparks; all in the stage's art pixels */
+.loading[data-scene="camp"] .camp-stage { background: url(../assets/loading/camp/stage.png) 0 0 / 100% 100%; }
+.loading[data-scene="camp"] .camp-fox { left: calc(var(--s) * 53px); top: calc(var(--s) * 57px); width: calc(var(--s) * 24px); height: calc(var(--s) * 19px);
+    background: url(../assets/loading/camp/fox.png) 0 0 / 200% 100%; }
+.loading[data-scene="camp"] .camp-hare { left: calc(var(--s) * 147px); top: calc(var(--s) * 57px); width: calc(var(--s) * 23px); height: calc(var(--s) * 25px);
+    background: url(../assets/loading/camp/hare.png) 0 0 / 200% 100%; visibility: hidden; }
+.loading[data-scene="camp"] .camp-glow { left: 0; top: 0; width: 100%; height: 100%; mix-blend-mode: screen;
+    background: url(../assets/loading/camp/glow.png) 0 0 / 100% 100%; animation: camp-flicker 2.3s steps(1, end) infinite; }
+@keyframes camp-flicker { 0% { opacity: 0.75; } 18% { opacity: 1; } 31% { opacity: 0.6; } 47% { opacity: 0.95; } 63% { opacity: 0.7; } 80% { opacity: 1; } 100% { opacity: 0.75; } }
+.loading[data-scene="camp"] .camp-fire { left: calc(var(--s) * 92px); top: calc(var(--s) * 37px); width: calc(var(--s) * 40px); height: calc(var(--s) * 42px);
+    background: url(../assets/loading/camp/fire.png) 0 0 / 600% 100%; animation: camp-flames 0.72s steps(6) infinite; }
+@keyframes camp-flames { to { background-position: 120% 0; } }
+.loading[data-scene="camp"] .camp-sparks { left: calc(var(--s) * 100px); top: calc(var(--s) * 7px); width: calc(var(--s) * 24px); height: calc(var(--s) * 48px);
+    background: url(../assets/loading/camp/sparks.png) 0 0 / 1200% 100%; animation: camp-sparks 1.8s steps(12) infinite; }
+@keyframes camp-sparks { to { background-position: 109.0909% 0; } }
+.loading[data-scene="camp"] .camp-zzz { left: calc(var(--s) * 64px); top: calc(var(--s) * 45px); width: calc(var(--s) * 12px); height: calc(var(--s) * 18px);
+    background: url(../assets/loading/camp/zzz.png) 0 0 / 600% 100%; visibility: hidden; }
+
+/* step 2: the hare hops in from the right and sits down by the fire (in jumps: up and on, down) */
+.loading[data-scene="camp"]:not([data-step="1"]) .camp-hare { visibility: visible; animation: camp-hop 1.1s steps(1, end) both; }
+@keyframes camp-hop {
+    0% { transform: translate(calc(var(--s) * 72px), 0); background-position: 0 0; opacity: 0; }
+    11% { transform: translate(calc(var(--s) * 63px), calc(var(--s) * -5px)); background-position: 100% 0; opacity: 1; }
+    22% { transform: translate(calc(var(--s) * 54px), 0); background-position: 0 0; }
+    33% { transform: translate(calc(var(--s) * 45px), calc(var(--s) * -5px)); background-position: 100% 0; }
+    44% { transform: translate(calc(var(--s) * 36px), 0); background-position: 0 0; }
+    55% { transform: translate(calc(var(--s) * 27px), calc(var(--s) * -5px)); background-position: 100% 0; }
+    66% { transform: translate(calc(var(--s) * 18px), 0); background-position: 0 0; }
+    77% { transform: translate(calc(var(--s) * 9px), calc(var(--s) * -5px)); background-position: 100% 0; }
+    88%, 100% { transform: translate(0, 0); background-position: 0 0; opacity: 1; }
+}
+/* step 3: the fox curls up and goes to sleep */
+.loading[data-scene="camp"][data-step="3"] .camp-fox { background-position: 100% 0; }
+.loading[data-scene="camp"][data-step="3"] .camp-zzz { visibility: visible; animation: camp-zzz 2.4s steps(6) infinite; }
+@keyframes camp-zzz { to { background-position: 120% 0; } }
+
+/* plants close to us in the bottom corners, dark */
+.loading[data-scene="camp"] .camp-fg { bottom: 0; width: calc(var(--s) * 72px); height: calc(var(--s) * 46px); }
+.loading[data-scene="camp"] .camp-fg--l { left: 0; background: url(../assets/loading/camp/fg-l.png) 0 0 / 100% 100%; }
+.loading[data-scene="camp"] .camp-fg--r { right: 0; background: url(../assets/loading/camp/fg-r.png) 0 0 / 100% 100%; }
+
+/* the name and the line saying what is waited on, light over the night */
+.loading[data-scene="camp"] .loading-title { color: #fff1c8; text-shadow: 4px 4px 0 #0d0f1f; }
+.loading[data-scene="camp"] .loading-say { color: #ffd9a0; text-shadow: 2px 2px 0 #0d0f1f; }
+
+@media (prefers-reduced-motion: reduce) {
+    .loading[data-scene="camp"] .loading-scene--camp div { animation: none !important; }
+    .loading[data-scene="camp"]:not([data-step="1"]) .camp-hare { opacity: 1; transform: none; }
+}
