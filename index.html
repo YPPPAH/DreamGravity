@@ -44,6 +44,8 @@
 <!-- loading styles -->
 <link rel="stylesheet" href="css/loading-road.css">
 <link rel="stylesheet" href="css/loading-lake.css">
+<link rel="stylesheet" href="css/loading-camp.css">
+<link rel="stylesheet" href="css/loading-plaza.css">
 <!-- /loading styles -->
 <link rel="stylesheet" href="css/nightlife.css">
 <link rel="stylesheet" href="css/swap.css">
@@ -53,7 +55,7 @@
 <div id="app" class="app"><div class="loading" data-step="1" role="status">
 <!-- loading scenes -->
 <script>(function (el) {
-    var all = ["snow","road","lake"], seasons = {"snow":[[11,23],[1,18]]}, now = new Date(), md = [now.getUTCMonth() + 1, now.getUTCDate()];
+    var all = ["snow","road","lake","camp","plaza"], seasons = {"snow":[[11,23],[1,18]]}, now = new Date(), md = [now.getUTCMonth() + 1, now.getUTCDate()];
     var inSpan = function (s) { var f = s[0], t = s[1], after = md[0] > f[0] || (md[0] === f[0] && md[1] >= f[1]), before = md[0] < t[0] || (md[0] === t[0] && md[1] <= t[1]);
         return (t[0] < f[0] || (t[0] === f[0] && t[1] < f[1])) ? after || before : after && before; };
     var can = all.filter(function (s) { return !seasons[s] || inSpan(seasons[s]); });
@@ -64,6 +66,13 @@
 <div class="loading-scene loading-scene--snow" aria-hidden="true"><div class="loading-snow"></div><div class="loading-ground"></div><div class="loading-stage"><i class="loading-man"></i></div></div>
 <div class="loading-scene loading-scene--road" aria-hidden="true"><div class="road-sky"></div><div class="road-sky road-sky--day"></div><div class="road-sun"></div><div class="road-clouds"></div><div class="road-birds"></div><div class="road-mountains"></div><div class="road-outpost"><div class="road-outpost-in"></div><div class="road-gate"></div></div><div class="road-hills"></div><div class="road-near"></div><div class="road-hero"><div class="road-hero-in"></div></div><div class="road-fore"></div></div>
 <div class="loading-scene loading-scene--lake" aria-hidden="true"><i class="ll-sky"></i><i class="ll-stars"></i><i class="ll-twinkle"></i><i class="ll-moon"></i><i class="ll-star"></i><i class="ll-water"></i><i class="ll-shore"></i><i class="ll-path"></i><i class="ll-mist"></i><i class="ll-fish"></i><i class="ll-dock"></i><i class="ll-glow"></i><i class="ll-boat"></i><i class="ll-reeds"></i><i class="ll-flies"></i></div>
+<div class="loading-scene loading-scene--camp" aria-hidden="true"><div class="camp-sky"></div><div class="camp-stars"></div><div class="camp-twinkle"></div><div class="camp-far"></div><div class="camp-mid camp-mid--l"></div><div class="camp-mid camp-mid--r"></div><div class="camp-ground"></div><div class="camp-floor"></div><div class="camp-light"></div><div class="camp-trees camp-trees--l"><div class="camp-owl"></div></div><div class="camp-trees camp-trees--r"></div><div class="camp-stage"><div class="camp-fox"></div><div class="camp-hare"></div><div class="camp-glow"></div><div class="camp-fire"></div><div class="camp-sparks"></div><div class="camp-zzz"></div></div><div class="camp-fg camp-fg--l"></div><div class="camp-fg camp-fg--r"></div></div>
+<div class="loading-scene loading-scene--plaza" aria-hidden="true">
+<div class="lp-sky"></div><div class="lp-stars lp-stars--1"></div><div class="lp-stars lp-stars--2"></div><div class="lp-moon"></div>
+<div class="lp-far"></div><div class="lp-street"></div><div class="lp-wide lp-wide--l"></div><div class="lp-wide lp-wide--r"></div>
+<div class="lp-stage"><div class="lp-bunting"></div><div class="lp-smoke lp-smoke--petshop"></div><div class="lp-smoke lp-smoke--smithy"></div><div class="lp-attic"></div><div class="lp-lamp lp-lamp--petshop"></div><div class="lp-lamp lp-lamp--magic"></div><div class="lp-lamp lp-lamp--casino"></div><div class="lp-lamp lp-lamp--night"></div></div>
+<div class="lp-cat"><div class="lp-cat-walk"></div><div class="lp-cat-sit"></div></div>
+</div>
 <!-- /loading scenes -->
 <p class="loading-title">DreamGravity</p><p class="loading-say">Loading</p>
 </div></div>

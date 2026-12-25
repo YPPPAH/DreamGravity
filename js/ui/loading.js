@@ -1,5 +1,6 @@
-// The loading screen in index.html (css/loading.css): a whole snowman, and a line saying what is being waited on
-// (the step is still kept on it, data-step). Gone once the game's screen fills the page; elsewhere these do nothing.
+// The loading screen in index.html (css/loading.css): one of the scenes (tools/loading-scenes.mjs), and a line saying
+// what is being waited on. The step is kept on it (data-step), and the scenes change with it. Gone once the game's
+// screen fills the page; elsewhere these do nothing.
 
 /** Step `n` reached (2: the server answered, 3: the save is here), with what is being done now. */
 export function loadingStep(app, n, text) {
