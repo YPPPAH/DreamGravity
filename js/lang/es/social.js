@@ -43,11 +43,7 @@ export default {
     'In ': 'En ',
     'AFK': 'AFK',
     'Nobody else is online right now.': 'No hay nadie más conectado ahora.',
-    'the Outpost': 'el Puesto',
-    'the Plaza': 'la Plaza',
-    'the Forest': 'el Bosque',
-    'the Lake': 'el Lago',
-    'the River': 'el Río',
+    // ('the Outpost', 'the Plaza', 'the Forest', 'the Lake', 'the River' and 'In {place}' are the merchants' area's)
     'the Beach': 'la Playa',
     'the Mountains': 'las Montañas',
     'the Lumberyard': 'el Aserradero',
@@ -67,7 +63,6 @@ export default {
 
     // ---- a profile (js/ui/profile.js)
     'Playing since {date}': 'Jugando desde el {date}',
-    'In {place}': 'En {place}',
     'Badges {n}/{n2}': 'Insignias {n}/{n2}',
     'Tap one to wear it by your name.': 'Toca una para llevarla junto a tu nombre.',
     '{badge} (worn: tap to take it off)': '{badge} (puesta: toca para quitártela)',
@@ -76,7 +71,6 @@ export default {
     'Collection {n}/{n2}': 'Colección {n}/{n2}',
     '{element}: {n} of {n2} creatures found': '{element}: {n} de {n2} criaturas encontradas',
     'Numbers': 'Cifras',
-    'Fights': 'Combates',
     'Packs opened': 'Sobres abiertos',
     'Fish caught': 'Capturas',
     'Crafted': 'Fabricados',
@@ -90,8 +84,7 @@ export default {
 
     // ---- the badges (js/game/sheet.js): their groups, and each one's name (said of the player who has it)
     'Bosses': 'Jefes',
-    'Collection': 'Colección',
-    'Leaderboard': 'Ranking',
+    'Collection': 'Colección',          // ('Leaderboard' is the casino's, 'Fights' the Library's)
     'Beat a Cave boss': 'Venció a un jefe de la Cueva',
     'Beat a Forest boss': 'Venció a un jefe del Bosque',
     'Every Lake fish': 'Todos los peces del Lago',

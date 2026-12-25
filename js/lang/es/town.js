@@ -18,7 +18,7 @@ export default {
     'Clock tower': 'Torre del reloj',
     'Flower garden': 'Jardín de flores',
     'Each pays {n} coins and counts {n2} for the plaque': 'Cada pieza paga {n} monedas y cuenta {n2} para la placa',
-    ' each': ' c/u',
+    // (' each' is the Market's: ' c/u')
     '{mark}: {n}% of the order. Pays everybody who gave {n2} points this week, by letter.': '{mark}: {n}% del pedido. Paga a todos los que dieron {n2} puntos esta semana, por mensaje.',
     'Give {n} points this week (a junk piece 1, an uncommon 5, a rare 10) to share every mark': 'Da {n} puntos esta semana (una pieza gastada 1, una poco común 5, una rara 10) para cobrar cada marca',
     'Top givers': 'Mayores donantes',

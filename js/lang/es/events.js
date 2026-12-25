@@ -17,14 +17,13 @@ export default {
     'The Event Shop is closed until the next event.': 'La Tienda del evento está cerrada hasta el próximo evento.',
     'Bought {n} × {item}': 'Compraste {n} × {item}',
     'event::Owned': 'Comprado',        // (the hat or a relic: 'Owned' alone is the fishing shop's rod, Tuya)
-    'This week': 'Esta semana',          // ('{n} short' is the night market's: js/lang/es/night.js)
+    // ('This week' is the Deep's, '{n} short' the night market's, 'You have it already.' the merchants')
     'Buy: {item}': 'Comprar: {item}',
     'Buy {n} ·': 'Comprar {n} ·',
     'Buy {n}: {n2} {currency}': 'Comprar {n}: {n2} {currency}',
     'Ends in {time}': 'Termina en {time}',
     // the rules' (js/game/ops.js eventBuy, pickGift)
     'The event shop is closed.': 'La tienda del evento está cerrada.',
-    'You have it already.': 'Ya lo tienes.',
     'You need {n} more {currency}.': 'Te faltan {n} {currency}.',
     'That cannot be bought.': 'Eso no se puede comprar.',
     'There are no gifts now.': 'Ahora no hay regalos.',

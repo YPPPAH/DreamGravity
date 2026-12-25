@@ -2,7 +2,7 @@
 import { CHANGELOG } from '../../data/changelog.js';
 import { STORE } from '../platform.js';
 import { h, button } from '../dom.js';
-import { LANG } from '../../lang/index.js';
+import { LANG, said } from '../../lang/index.js';
 
 const KEY = `${STORE}.news`;            // the newest version this browser has shown the list for
 
@@ -12,7 +12,7 @@ export function hasNews() {
 }
 
 // (in the player's language: '14 Dec 2026', '14 dic 2026')
-const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const day = (date) => said(new Date(`${date}T12:00:00Z`).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
 
 /** Opens the list. `onSeen` runs once the newest entry counts as read. */
 export function openChangelog(ui, onSeen = () => {}) {
