@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"04a79eb58d45ab651d336c99ed70b95ff2c20f16b18cbcbff12bc5e576c539d2","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ef8a2ff6877edff43cff4cafe686c56cc3344528ad4b56165127555ab7bda490","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -11206,9 +11206,10 @@ function clean(op) {
   return out;
 }
 var SWITCH_MS = 15 * 1e3;
+var SWITCH_FRESH_MS = 2 * 1e3;
 var switchRead = { at: -Infinity, off: [] };
-async function switchesNow(db, now) {
-  if (now - switchRead.at < SWITCH_MS && now >= switchRead.at) return switchRead.off;
+async function switchesNow(db, now, fresh = false) {
+  if (now - switchRead.at < (fresh ? SWITCH_FRESH_MS : SWITCH_MS) && now >= switchRead.at) return switchRead.off;
   try {
     switchRead = { at: now, off: await db.switchesOff?.() || [] };
   } catch {
@@ -11217,7 +11218,7 @@ async function switchesNow(db, now) {
   return switchRead.off;
 }
 async function play(args) {
-  const off = await switchesNow(args.db, args.now);
+  const off = await switchesNow(args.db, args.now, Array.isArray(args.ops) && args.ops.some((o) => o?.type === "switchLook"));
   setLiveOff(off);
   const out = await playMoves(args);
   if (out.status === 200 && out.body) out.body.off = off;
@@ -11639,13 +11640,16 @@ var LOOKS = /* @__PURE__ */ new Set([
   "pollDrop",
   "feedbackLook",
   "feedbackSend",
-  "feedbackDrop"
+  "feedbackDrop",
+  "switchLook"
 ]);
 async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) {
   if (MAIL_OPS.has(raw.type) && mailTooMany(user, raw.type, now, mail)) return { error: TOO_MANY };
   mail.looks = (mail.looks || 0) + 1;
   if (mail.looks > LOOK_MOST || raw.type === "feedbackSend" && (mail.sent = (mail.sent || 0) + 1) > 1) return { error: TOO_MANY };
   switch (raw.type) {
+    case "switchLook":
+      return { result: {} };
     case "boardLook": {
       const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
       return top ? { result: { now, verified, ...top } } : { error: "The leaderboard cannot be read now. Try again later." };

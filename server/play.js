@@ -240,17 +240,20 @@ function clean(op) {
 // instance, so they cost the database next to nothing. Every answer says which are off ({ off }): an open page sends a
 // player out of what was switched off, at their next request or look.
 const SWITCH_MS = 15 * 1000;
+// (a page asking for them on purpose, `switchLook`: as the game is looked at again, or a minute's check with nothing else
+// to ask: read again unless read this moment, so a switch turned in the admin page counts at once: the owner, 2026-12-25)
+const SWITCH_FRESH_MS = 2 * 1000;
 let switchRead = { at: -Infinity, off: [] };
 /** For the tests: the switches are read again at the next request. */
 export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [] }; };
-async function switchesNow(db, now) {
-    if (now - switchRead.at < SWITCH_MS && now >= switchRead.at) return switchRead.off;
+async function switchesNow(db, now, fresh = false) {
+    if (now - switchRead.at < (fresh ? SWITCH_FRESH_MS : SWITCH_MS) && now >= switchRead.at) return switchRead.off;
     try { switchRead = { at: now, off: (await db.switchesOff?.()) || [] }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
     return switchRead.off;
 }
 
 export async function play(args) {
-    const off = await switchesNow(args.db, args.now);
+    const off = await switchesNow(args.db, args.now, Array.isArray(args.ops) && args.ops.some((o) => o?.type === 'switchLook'));
     setLiveOff(off);
     const out = await playMoves(args);
     if (out.status === 200 && out.body) out.body.off = off;
@@ -709,7 +712,7 @@ function mailTooMany(user, type, now, mail) {
 
 /** The moves that only look at what all players share: they need no save and change none. */
 const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'giantLook',
-    'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
+    'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop', 'switchLook']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
  * One look (a move in LOOKS) answered: { result } or { error }. Throws (an Error) where the move list is
@@ -721,6 +724,8 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
     mail.looks = (mail.looks || 0) + 1;
     if (mail.looks > LOOK_MOST || (raw.type === 'feedbackSend' && (mail.sent = (mail.sent || 0) + 1) > 1)) return { error: TOO_MANY };
     switch (raw.type) {
+        case 'switchLook':                  // (the owner's switches: every answer says which are off, { off }: play above)
+            return { result: {} };
         case 'boardLook': {                 // (the fishing leaderboard)
             const top = await quiet(() => db.boardTop(user, T.fishing.board.top, dateKey));
             return top ? { result: { now, verified, ...top } } : { error: 'The leaderboard cannot be read now. Try again later.' };

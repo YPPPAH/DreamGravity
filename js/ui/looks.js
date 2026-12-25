@@ -4,7 +4,8 @@
 // asked at once. Each part says what it asks now (`op`, null when there is nothing on this map) and takes the
 // answer (`take`); a part still asks on its own when a map is entered. (The Forest asks on its own, more often,
 // for its fights: js/ui/forest.js; the boss and the treasure news too: js/ui/bossnote.js. Both wait while the
-// game is not looked at.) Fewer calls: less of the server's traffic and fewer lines in its logs.
+// game is not looked at.) Fewer calls: less of the server's traffic and fewer lines in its logs. The owner's switches
+// ride along (`switchLook`), and are asked on their own when nothing else is.
 const EVERY_MS = 60 * 1000;
 
 let away = false;
@@ -46,10 +47,15 @@ export function createLooks(store) {
         // (the tab shown again asks once even while the player is still counted away: what is on screen is fresh)
         if (busy || hidden() || (away && !now)) return;
         const asking = parts.map((p) => [p, p.op()]).filter(([, op]) => op);
-        if (!asking.length) return;
+        // The owner's switches (js/data/features.js) come with every answer: asked for on their own too as the game is
+        // looked at again, and in the minute's check when this map has nothing else to ask, so that a switch turned in
+        // the admin page counts without the page being loaded again (the owner's ask, 2026-12-25). Last, so that past
+        // the server's most looks in one call it is the one left out (its answer still says the switches).
+        const ops = asking.map(([, op]) => op);
+        if (now || !ops.length) ops.push({ type: 'switchLook' });
         busy = true;
         try {
-            const rs = await store.look(asking.map(([, op]) => op));
+            const rs = await store.look(ops);
             asking.forEach(([p], i) => { if (rs?.[i]?.result) p.take(rs[i].result); });
         } catch { /* not reached: asked again in a while */ } finally {
             busy = false;
