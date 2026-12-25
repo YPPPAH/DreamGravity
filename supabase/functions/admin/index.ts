@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"5c4fb56b5fce26f72f5abdc24bb72ad48864fb0f44b85e958008acdc4962f9ea","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"15a993ae076fa3f6c08856785c897f13b57cc2867e6be774a558de421113072b","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -3916,13 +3916,16 @@ var water = (op, save) => {
 };
 var SHOP = ["buyRod", "buyBait"];
 var upgradeAt = (op) => op.at === "anvil" || op.at === "magic" ? op.at : "forge";
+var benches = (parent, rows) => rows.map(([id, name, covers, ops, are = false]) => ({ id, name, covers, ops, parent, are }));
+var PENS = ["puppy", "kitten", "bunny", "hamster", "parrot", "chick", "fox", "turtle", "frog", "hedgehog", "piglet", "penguin", "dragon", "slime", "phoenix"];
+var TAGS = ["coin", "xp", "rare", "auto", "sell", "forage", "dmg", "hp"];
 var SWITCHES = [
   { id: "casino", name: "The Casino", covers: ["casino", "casinoup"], ops: (op) => /^casino/.test(op.type) && op.type !== "casinoPrize" },
   { id: "market", name: "The Market", covers: ["market"], ops: (op) => /^(trade|bazaar)/.test(op.type) },
   { id: "forest", name: "The Forest", covers: ["forest"], ops: (op) => /^forest/.test(op.type) && op.type !== "forestBuddy" && op.type !== "forestClaim" },
   // (loot already won is paid: the server pays it before any move)
   { id: "lake", name: "Fishing at the Lake", covers: ["lake"], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === "lake" },
-  { id: "river", name: "The River", covers: ["river"], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+  { id: "river", name: "The River", covers: ["river"], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === "river" || /^(otter|river|hut|dam|shed|rack|pan|cook|dry|buildRod|buyOtterRod)/.test(op.type) },
   { id: "deep", name: "The Deep", covers: ["deep"], ops: (op) => op.type === "startBattle" && op.mode === "deep" },
   { id: "museum", name: "The Museum", covers: ["museum"], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
   { id: "magic", name: "The Magic tower", covers: ["magic", "magicroom"], ops: (op) => /^magic/.test(op.type) || op.type === "upgrade" && upgradeAt(op) === "magic" },
@@ -3942,9 +3945,69 @@ var SWITCHES = [
   { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
   // (a fallen Giant's loot is paid: by letter)
   // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
-  { id: "luck", name: "Luck levels", covers: [], ops: () => false }
+  { id: "luck", name: "Luck levels", covers: [], ops: () => false },
+  // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
+  // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
+  // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
+  ...benches("smithy", [
+    ["smithyanvil", "The anvil", ["anvil"], (op) => op.type === "upgrade" && upgradeAt(op) === "anvil"],
+    ["smithygrind", "The grindstone", ["grind"], (op) => op.type === "smithReroll"],
+    ["smithyfurnace", "The furnace", ["furnace"], (op) => op.type === "smithSmelt"]
+  ]),
+  ...benches("jeweler", [
+    ["jewelermake", "The jeweler\u2019s counter", ["bench", ...["quartz_bracelet", "amber_amulet", "emerald_brooch", "amethyst_studs", "sapphire_pendant", "ruby_ring"].map((k) => `case_${k}`)], (op) => op.type === "jewelMake"],
+    ["jewelerpolish", "The polishing wheel", ["polish_wheel"], (op) => op.type === "jewelPolish"]
+  ]),
+  ...benches("magic", [
+    ["magicaltar", "The star altar", ["altar"], (op) => op.type === "magicStar"],
+    ["magiccauldron", "The cauldron", ["cauldron"], (op) => op.type === "magicDust"],
+    ["magicfont", "The blessing font", ["font"], (op) => op.type === "upgrade" && upgradeAt(op) === "magic"]
+  ]),
+  ...benches("petshop", [
+    ["petpets", "Pets", PENS.map((k) => `pen_${k}`), (op) => op.type === "petBuy", true],
+    ["pettags", "Pet tags", TAGS.map((k) => `tag_${k}`), (op) => op.type === "petTagBuy", true],
+    ["petfood", "Pet food", ["food"], (op) => op.type === "petFoodBuy"],
+    ["petmixer", "The mixing table", ["mixer"], (op) => op.type === "petFoodMake"]
+  ]),
+  // (the Cashier has none: chips can always be cashed while the Casino is open)
+  ...benches("casino", [
+    ["casinoslots", "The slot machines", ["slots_purple", "slots", "slots_blue", "slots_gold"], (op) => op.type === "casinoSlots", true],
+    ["casinowheel", "The Wheel of Fortune", ["wheel"], (op) => op.type === "casinoWheel"],
+    ["casinoshell", "The shell games", ["shell", "shell_blue", "shell_gold"], (op) => op.type === "casinoShell", true],
+    ["casinoflip", "The coin flips", ["coinflip_green", "coinflip", "coinflip_teal"], (op) => op.type === "casinoFlip", true],
+    ["casinoroulette", "Roulette", ["roulette"], (op) => op.type === "casinoRoulette"],
+    ["casinotwentyone", "Twenty-One", ["twentyone"], (op) => ["casinoDeal", "casinoHit", "casinoStand"].includes(op.type)],
+    ["casinohilo", "High or low", ["hilo"], (op) => op.type === "casinoHiLo"],
+    ["casinodice", "Dice", ["dice"], (op) => op.type === "casinoDice"],
+    ["casinoduel", "Creature duels", ["duel"], (op) => op.type === "casinoDuel", true],
+    ["casinobar", "The bar", ["bar"], (op) => op.type === "casinoDrink"]
+  ]),
+  ...benches("lake", [
+    ["lakefishing", "The Lake\u2019s fishing spot", ["rod"], (op, save) => /^fish/.test(op.type) && water(op, save) === "lake"],
+    ["lakeshop", "The fishing shop", ["fishshop"], (op, save) => SHOP.includes(op.type) && water(op, save) === "lake"]
+  ]),
+  ...benches("river", [
+    ["riverfishing", "Fishing at the River", [], (op, save) => /^fish/.test(op.type) && water(op, save) === "river"],
+    ["rivermill", "The mill", ["mill"], (op, save) => SHOP.includes(op.type) && water(op, save) === "river"],
+    ["riverworkshop", "The rod workshop", ["workshop"], (op) => op.type === "buildRod"],
+    ["riverotters", "The otters", ["otters", "basket"], (op) => /^otter/.test(op.type) || op.type === "buyOtterRod", true],
+    ["riverhut", "The old fisher\u2019s hut", ["hut"], (op) => /^hut/.test(op.type)],
+    ["rivercampfire", "The campfire", ["campfire", "fireup"], (op) => /^(cook|pan)/.test(op.type)],
+    ["riverdam", "The beaver dam", ["dam"], (op) => op.type === "damTap"],
+    ["rivershed", "The drying shed", ["shed", "shedup"], (op) => /^(dry|shed|rack)/.test(op.type)]
+  ]),
+  ...benches("museum", [
+    ["museumgive", "Giving to the Museum", ["lake_tank", "river_tank", "stone_desk", "gem_case", "creatures_case", "equipment_case", "blessings_case", "nature_case", "curios_case"], (op) => op.type === "museumGive"],
+    ["museumwish", "The visitors", ["visitor", "visitor2", "visitor3"], (op) => op.type === "museumWish", true]
+  ]),
+  // (the Forge's are tabs of its menu: their moves are refused, the menu stays)
+  ...benches("forge", [
+    ["forgecraft", "Crafting at the Forge", [], (op) => op.type === "craft"],
+    ["forgeupgrade", "Upgrades at the Forge", [], (op) => op.type === "upgrade" && upgradeAt(op) === "forge", true]
+  ])
 ];
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
+var BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
 
 // server/admin.js
 var SPANS = [1, 7, 30, 0];

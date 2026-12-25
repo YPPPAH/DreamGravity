@@ -43,6 +43,83 @@ test('a switch: its places and scenes shut, its moves refused, and only its own'
     assert.ok(featureOn('casino') && offFor({ type: 'casinoSlots' }) === null);
 });
 
+test('a place\'s benches: each shut by itself, the rest of the place open; the place\'s switch shuts them all', async (t) => {
+    t.after(() => setLiveOff([]));
+    const { SCENES } = await import('../js/ui/scenes.js');
+    const at = {};
+    for (const [sc, scene] of Object.entries(SCENES)) for (const id of Object.keys(scene.places)) (at[id] ||= []).push(sc);
+    const parents = new Map(SWITCHES.filter((w) => !w.parent).map((w) => [w.id, w]));
+    const benches = SWITCHES.filter((w) => w.parent);
+    assert.equal(benches.filter((w) => w.parent === 'smithy').length, 3, 'the Blacksmith: one for each bench');
+    // every bench's places are in the game, in one scene only (a place id shared by scenes would shut both)
+    for (const w of benches) {
+        assert.ok(parents.has(w.parent), `${w.id}: its place has a switch`);
+        assert.ok(!SWITCHES.some((x) => x.parent === w.id), 'one level only');
+        for (const id of w.covers) assert.equal(at[id]?.length, 1, `${w.id}: ${id} is one place of the game`);
+    }
+    // every pen and tag of the pet shop, every jeweler's case: covered (a new one is not left open by mistake)
+    const covered = new Set(benches.flatMap((w) => w.covers));
+    for (const [sc, pre] of [['petshop', 'pen_'], ['petshop', 'tag_'], ['jeweler', 'case_'], ['casino', 'slots'], ['casino', 'shell'], ['casino', 'coinflip']]) {
+        for (const id of Object.keys(SCENES[sc].places).filter((k) => k.startsWith(pre))) assert.ok(covered.has(id), `${id} has a bench switch`);
+    }
+    // a bench's moves are all its place's: the place's switch shuts them too, and says the place's name
+    const MOVES = [
+        { type: 'upgrade', uid: 'u', at: 'anvil' }, { type: 'smithReroll' }, { type: 'smithSmelt' }, { type: 'jewelMake' }, { type: 'jewelPolish' },
+        { type: 'magicStar' }, { type: 'magicDust' }, { type: 'upgrade', uid: 'u', at: 'magic' }, { type: 'petBuy' }, { type: 'petTagBuy' },
+        { type: 'petFoodBuy' }, { type: 'petFoodMake' }, ...['Slots', 'Wheel', 'Shell', 'Flip', 'Roulette', 'Deal', 'Hit', 'Stand', 'HiLo', 'Dice', 'Duel', 'Drink'].map((k) => ({ type: `casino${k}` })),
+        { type: 'fishCast', water: 'lake' }, { type: 'buyBait', water: 'lake' }, { type: 'fishCast', water: 'river' }, { type: 'buyRod', water: 'river' },
+        { type: 'buildRod' }, { type: 'otterWork' }, { type: 'buyOtterRod' }, { type: 'hutGive' }, { type: 'cook' }, { type: 'cookTake' }, { type: 'panAdd' },
+        { type: 'damTap' }, { type: 'dry' }, { type: 'shedTake' }, { type: 'rackAdd' }, { type: 'museumGive' }, { type: 'museumWish' }, { type: 'craft' }, { type: 'upgrade', uid: 'u' },
+    ];
+    for (const w of benches) {
+        const mine = MOVES.filter((op) => w.ops(op, null));
+        assert.ok(mine.length, `${w.id}: some move of the game is its own`);
+        for (const op of mine) assert.ok(parents.get(w.parent).ops(op, null), `${w.id}: ${op.type} is ${w.parent}'s too`);
+        // no two benches of a place share a move
+        for (const x of benches) if (x !== w && x.parent === w.parent) for (const op of mine) assert.ok(!x.ops(op, null), `${op.type}: ${w.id} and ${x.id}`);
+    }
+    for (const op of MOVES) assert.ok(benches.some((w) => w.ops(op, null)), `${op.type}${op.at ? ` at ${op.at}` : ''} belongs to a bench`);
+    // the grindstone off: it is shut, the anvil and the furnace are not, nor the Blacksmith
+    const s = newSave(1, NOW);
+    setLiveOff(['smithygrind']);
+    assert.ok(liveOff('grind') && !liveOff('anvil') && !liveOff('furnace') && !liveOff('smithy') && featureOn('smithy'));
+    assert.equal(offSwitch('grind').id, 'smithygrind');
+    assert.equal(offFor({ type: 'smithReroll' })?.id, 'smithygrind');
+    assert.equal(offFor({ type: 'smithSmelt' }), null);
+    assert.equal(offFor({ type: 'upgrade', uid: 'u', at: 'anvil' }), null);
+    assert.throws(() => applyOp(s, { type: 'smithReroll', uid: 'x' }, { now: NOW }), /^Error: The grindstone is temporarily unavailable\.$/);
+    // the Blacksmith off too: its name is said, for every bench
+    setLiveOff(['smithygrind', 'smithy']);
+    assert.equal(offSwitch('grind').id, 'smithy');
+    assert.equal(offSwitch('anvil').id, 'smithy');
+    assert.equal(offFor({ type: 'smithReroll' })?.id, 'smithy');
+    // and on again: the grindstone stays off by itself
+    setLiveOff(['smithygrind']);
+    assert.ok(!liveOff('smithy') && liveOff('grind'));
+    // a name in the plural
+    setLiveOff(['casinoslots']);
+    assert.throws(() => applyOp(s, { type: 'casinoSlots', bet: 1 }, { now: NOW }), /The slot machines are temporarily unavailable/);
+    assert.ok(liveOff('slots_gold') && !liveOff('wheel') && !liveOff('casino') && !liveOff('casinoup'));
+    // the River's drying shed: 'dry' is the River's move too (it was not)
+    setLiveOff(['river']);
+    assert.equal(offFor({ type: 'dry' })?.id, 'river');
+});
+
+test('the owner switches a bench off on the stats page; the play server refuses its moves only', async (t) => {
+    t.after(() => { setLiveOff([]); forgetSwitches(); });
+    forgetSwitches();
+    const g = game();
+    const set = await g.admin({ do: 'set', id: 'smithyfurnace', off: true });
+    assert.equal(set.status, 200);
+    assert.deepEqual(set.body.switches, [{ id: 'smithyfurnace', off: true, at: NOW }]);
+    forgetSwitches();
+    const r = await g.player('ana', [{ type: 'smithSmelt', uid: 'x', hits: 3 }], NOW + 1000);
+    assert.deepEqual(r.off, ['smithyfurnace']);
+    assert.match(r.results[0].error, /The furnace is temporarily unavailable/);
+    const other = await g.player('ana', [{ type: 'smithReroll', uid: 'x' }], NOW + 2000);
+    assert.doesNotMatch(other.results[0].error || '', /temporarily unavailable/, 'the grindstone next to it works');
+});
+
 test('the owner switches the Casino off: every answer says so, its moves are refused, and on again', async (t) => {
     t.after(() => { setLiveOff([]); forgetSwitches(); });
     forgetSwitches();

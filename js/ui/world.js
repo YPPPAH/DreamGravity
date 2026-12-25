@@ -703,6 +703,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
     let focusBox = null;                 // a part of the world to show whole and hold still on (the Cave's arena in a fight), or null
     let panelEl = null;                  // what stands under the world (the fight's panel), or null
+    let panelClose = null;               // (its X: the shop's own close, which forgets what it showed)
     function camera() {
         const vw = view.clientWidth / k;
         const vh = view.clientHeight / k;
@@ -1925,6 +1926,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         visit,
         pin,
+        /** Shuts a shop's panel as its X does (a bench switched off by the owner: js/ui/main.js shutOut). @returns whether one was open */
+        closePanel() {
+            if (!panelEl || !panelClose) return false;
+            panelClose();
+            if (panelEl) this.setPanel(null);
+            return true;
+        },
         /**
          * Draws a fight's ring and keeps the hero inside it ({ at: [x, y], r: [rx, ry] }, an oval), or takes it
          * away (null). Places outside it cannot be walked to meanwhile (onFenced is told instead). With
@@ -1959,6 +1967,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setPanel(el, onClose = null) {
             panelEl?.remove();
             panelEl = el || null;
+            panelClose = panelEl ? onClose : null;
             if (panelEl && onClose) panelEl.prepend(h('button', { type: 'button', class: 'panel-x', 'aria-label': 'Close', title: 'Close', onclick: (e) => { e.stopPropagation(); onClose(); } }, 'X'));
             if (panelEl) box.append(panelEl);
             box.classList.toggle('has-panel', !!panelEl);
