@@ -19,6 +19,7 @@ export const WORLDMAP = {
         "lumberyard": {"name": "Lumberyard", "at": [81, 16], "size": [37, 25]},
         "beach": {"name": "Beach", "at": [4, 100], "size": [49, 18]},
         "mountains": {"name": "Mountains", "at": [318, 17], "size": [47, 35]},
-        "river": {"name": "River", "at": [367, 51], "size": [33, 25], "open": true}
+        "river": {"name": "River", "at": [367, 51], "size": [33, 25], "open": true},
+        "hollow": {"name": "Giant's Hollow", "at": [382, 94], "size": [21, 16], "open": true}
     }
 };

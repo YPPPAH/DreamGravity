@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"71096872eb7afaf1939bd71310e5a07898ed32958a6e461de3d6281141e3961d","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"eea926282332653e4c4fdedcac78ea0150da3aa26fa2b45a3cd15ca2e89848ed","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -922,6 +922,35 @@ var town = {
   ]
 };
 
+// js/data/tuning/bingo.js
+var bingo = {
+  checkMs: 5 * 60 * 1e3,
+  line: { coins: 500, packs: { beginner: 1 } },
+  card: { coins: 2500, packs: { epic: 1 }, dust: 25 },
+  tasks: {
+    fish: { name: "Catch fish", goal: 15, pic: "assets/art/perch.png" },
+    forest: { name: "Win Forest fights", goal: 8, pic: "assets/art/wild_boar.png" },
+    packs: { name: "Open packs", goal: 5, pic: "assets/bingo/packs.png" },
+    shake: { name: "Shake trees, bushes and stones", goal: 10, pic: "assets/art/pine_cone.png" },
+    cave: { name: "Fight in the Cave", goal: 10, pic: "assets/art/dusk_bat.png" },
+    town: { name: "Give points to the town project", goal: 15, pic: "assets/bingo/town.png" },
+    upgrade: { name: "Upgrade cards", goal: 3, pic: "assets/art/volcano_hammer.png" },
+    craft: { name: "Craft at the Forge", goal: 2, pic: "assets/art/stone_helm.png" },
+    dust: { name: "Turn creatures into Stardust", goal: 5, pic: "assets/art/fairy_dust.png" },
+    trips: { name: "Send expeditions", goal: 3, pic: "assets/art/gear-compass.png" },
+    found: { name: "Find a card new to your Index", goal: 1, pic: "assets/bingo/found.png" },
+    geode: { name: "Crack geodes", goal: 2, pic: "assets/art/geode.png" },
+    chips: { name: "Bet chips at the casino", goal: 200, pic: "assets/bingo/chips.png" },
+    deep: { name: "Clear stages of the Deep", goal: 5, pic: "assets/art/abyss_kraken.png" },
+    bottle: { name: "Open bottles at the River", goal: 2, pic: "assets/art/gear-map_piece.png" },
+    dig: { name: "Dig up a treasure map", goal: 1, pic: "assets/art/gear-treasure_map.png" },
+    dry: { name: "Dry wood in the shed", goal: 3, pic: "assets/art/wood_log.png" },
+    dam: { name: "Tap the beaver dam", goal: 2, pic: "assets/art/beaver_tooth.png" },
+    merchant: { name: "Trade with a merchant", goal: 1, pic: "assets/bingo/merchant.png" },
+    museum: { name: "Give to the Museum", goal: 1, pic: "assets/art/ancient_coin.png" }
+  }
+};
+
 // js/data/tuning/shop.js
 var shop = {
   packs: ["starter", "beginner", "advanced", "epic"],
@@ -957,8 +986,23 @@ var giant = {
   // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
   // week is over, or the page saw it fall)
   checkMs: 10 * 60 * 1e3,
-  weeksKept: 5
+  weeksKept: 5,
   // the database keeps a week's hits this many weeks (a player away longer is not paid)
+  // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
+  // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
+  // swing) hits `pct`% harder: its squad's damage, as Fury's.
+  together: { ms: 60 * 1e3, pct: 25 },
+  // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
+  // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
+  // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+  // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
+  // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
+  catapult: {
+    rows: [{ id: "wood_log", need: 50 }, { id: "cobblestone", need: 30 }, { id: "vine", need: 8 }, { id: "hardwood", need: 2 }],
+    boulder: 300,
+    stages: [34, 67],
+    most: 500
+  }
 };
 
 // js/data/tuning/lend.js
@@ -1167,6 +1211,7 @@ var T = {
   prizes,
   museum,
   town,
+  bingo,
   advent,
   present,
   stage: {
@@ -3983,6 +4028,9 @@ var SWITCHES = [
   { id: "swap", name: "Trading", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
   { id: "giant", name: "The Giant", covers: [], ops: (op) => op.type === "giantHit" },
   // (a fallen Giant's loot is paid: by letter)
+  // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
+  // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+  { id: "hollow", name: "Giant\u2019s Hollow", covers: ["hollow", "catapult"], ops: (op) => op.type === "giantBuild", start: "off" },
   // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
   { id: "luck", name: "Luck levels", covers: [], ops: () => false },
   // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)
@@ -3990,6 +4038,13 @@ var SWITCHES = [
   // (helpers lent to friends: js/game/lend.js. `start: 'off'`: off until the owner switches it on, once its SQL is run.
   // While off nothing is lent or taken, and a fight has no friend's helper; what a helper won is still paid)
   { id: "lend", name: "Helpers lent to friends", are: true, covers: [], ops: (op) => op.type === "lendSet" || op.type === "lendTake", start: "off" },
+  // (`start: 'off'`: off until the owner switches it on on the stats page, a part whose SQL is run first: while the
+  // switches table has no row for it, the server counts it off. Town buildings: a project's building stands in town for
+  // good once a week of it reached its last mark (js/game/townbuilt.js); off, none stands, and none is looked for.
+  // Town bingo: the town hall's weekly card (js/game/bingo.js), once the town hall is built; it has no move of its own
+  // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
+  { id: "buildings", name: "Town buildings", covers: [], ops: () => false, start: "off" },
+  { id: "bingo", name: "Town bingo", covers: ["townhall"], ops: () => false, start: "off" },
   // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
   // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
   // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
@@ -4050,8 +4105,12 @@ var SWITCHES = [
   ])
 ];
 var STARTS_OFF = SWITCHES.filter((w) => w.start === "off").map((w) => w.id);
+var LIVE = new Set(STARTS_OFF);
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 var BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
+
+// js/game/townbuilt.js
+var isBuilding = (id) => typeof id === "string" && T.town.projects.some((p) => p.id === id);
 
 // server/admin.js
 var SPANS = [1, 7, 30, 0];
@@ -4147,6 +4206,16 @@ async function adminSwitches({ user, verified, sw, now, db }) {
   } else if (sw?.do !== "list") return { status: 400, body: { error: "Switches cannot do that." } };
   const rows = await db.switchAdmin(user, id, off, now);
   return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)) } } : no;
+}
+async function adminTown({ user, verified, town: town2, now, db }) {
+  if (!verified) return no;
+  let id = null, built = false;
+  if (town2?.do === "set") {
+    if (!isBuilding(town2.id) || typeof town2.built !== "boolean") return { status: 400, body: { error: "There is no such building." } };
+    ({ id, built } = town2);
+  } else if (town2?.do !== "list") return { status: 400, body: { error: "Buildings cannot do that." } };
+  const rows = await db.townBuiltAdmin(user, id, built, now);
+  return rows ? { status: 200, body: { now, built: rows } } : no;
 }
 async function adminFeedback({ user, verified, feedback, now, db }) {
   if (!verified) return no;
@@ -4280,10 +4349,14 @@ Deno.serve(async (req) => {
       switchAdmin: async (id, sid, off, now) => {
         const rows = await rpc("switch_admin", { p_user: id, p_id: sid, p_off: off, p_now: new Date(now).toISOString() });
         return rows && rows.map((r) => ({ id: r.id, off: r.off, at: Date.parse(r.at) }));
+      },
+      townBuiltAdmin: async (id, bid, built, now) => {
+        const rows = await rpc("town_built_admin", { p_user: id, p_id: bid, p_built: built, p_now: new Date(now).toISOString() });
+        return rows && rows.map((r) => ({ id: r.id, week: r.week, at: Date.parse(r.at) }));
       }
     };
     const who = { user: user.id, verified, now: Date.now(), db };
-    const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
+    const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.town ? await adminTown({ ...who, town: body.town }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
     return json2(out.status, out.body);
   } catch {
     return json2(500, { error: "The server had a problem. Try again." });

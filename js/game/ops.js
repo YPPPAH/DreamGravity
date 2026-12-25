@@ -18,6 +18,7 @@ import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld } from './museum.js';
 import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
+import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -51,6 +52,7 @@ import { featureOn, offFor, offWords } from '../data/features.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
+import { catapultGives, withTogether } from './giant.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -167,12 +169,16 @@ export const farmSidesAt = (save, now = null) => farmSides(save, now != null && 
 export const farmBoostsAt = (save, now) => ['fury', ...FIGHT_DISHES].filter((id) => boostOn(save, id, now)).join(',');
 
 // ---- the Giant (js/game/giant.js): the squad that swings at it, with Fury and the fight dishes running at `now`
-export const giantSquad = (save, now) => squadUnits(save).map((unit) => withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now))));
+// (`together`: a swing close after another player's, in Giant's Hollow: each creature's damage higher, js/game/giant.js withTogether)
+export const giantSquad = (save, now, together = false) => squadUnits(save).map((unit) => {
+    const u = withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now)));
+    return together ? withTogether(u) : u;
+});
 /** Throws when a save may not swing at the Giant at `ctx.now` (the server asks before it plays the swing). */
 export function giantCan(s, ctx) {
     noBattle(s);
     if (!featureOn('giant')) throw new Error('That is not open yet.');
-    if (!isOpen(s, 'forest')) throw new Error(`The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
+    if (!isOpen(s, 'forest')) throw new Error(featureOn('hollow') ? `Giant's Hollow opens at level ${unlockLevel('forest')}.` : `The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
     if (swingsLeft(s, ctx.dateKey) < 1) throw new Error('No swings left today. Come back tomorrow.');
     const g = giantOf(s);
     if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error('Last week\'s Giant is still being counted. Try again in a moment.');
@@ -351,7 +357,7 @@ function shakeRoll(save, op) {
 const starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), 'star', op.star)));
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
-const SCENE_LOCK = { forest: 'forest', lake: 'lake' };
+const SCENE_LOCK = { forest: 'forest', lake: 'lake', hollow: 'forest' };       // (Giant's Hollow: the Giant's map, open with the Forest)
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 function sceneCheck(s, scene) {
     if (typeof scene !== 'string') throw new Error('That is not open yet.');
@@ -476,6 +482,7 @@ function forestPaid(s, wild, unit, op, ctx) {
     const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
     const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
     if (!f.won) return out;
+    s.counters.forestWon = (s.counters.forestWon || 0) + 1;         // (the Forest's wins: a task of the town hall's bingo)
     s.serials = f.serials;
     out.coins = luck(s, f.coins, ctx.now);
     s.coins += out.coins;
@@ -635,6 +642,7 @@ export function applyOp(save, op, ctx = {}) {
     const pets = earnPets(s);                       // (and the special pets: js/game/pets.js)
     // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
     earnLuck(save, s, op, result, ctx);
+    bingoWeek(save, s, ctx.now);                    // (the town hall's bingo: a week's counts begin at its first move: js/game/bingo.js)
     const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
     const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(track.length ? { track } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
@@ -1601,12 +1609,41 @@ function run(s, op, ctx) {
             const h = op.hit;
             const whole = (x) => Number.isSafeInteger(x) && x >= 0;
             if (!h || typeof h !== 'object' || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole) || h.left < 1) throw new Error('Only the server can swing at the Giant.');
+            // (in Giant's Hollow the server may add: `together`, the swing came close after another player's (`friend`: their
+            // name), its squad hitting harder; `boulder`, the built catapult's boulder after the fight, counted in `used`)
+            const together = h.together === true;
+            const boulder = Number.isSafeInteger(h.boulder) && h.boulder > 0 ? Math.min(h.boulder, T.giant.catapult.boulder) : 0;
             const g = giantOf(s);
             const day = ctx.dateKey;
-            const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now), left: h.left });
+            const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now, together), left: h.left });
             const used = Math.min(h.used, h.left);
             s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
-            return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt };
+            return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt,
+                together, friend: together && typeof h.friend === 'string' ? h.friend.slice(0, 40) : null, boulder };
+        }
+        // ---- the catapult in Giant's Hollow (js/game/giant.js): materials given into everybody's counts. Checked here first
+        // (what is asked, held), then the server gives them to the week's catapult, each row up to what it still asks, and
+        // makes the move again with what it took (`used`): only that leaves the save. Nothing is paid for it: built, it
+        // throws a boulder with every swing at that week's Giant.
+        case 'giantBuild': {
+            noBattle(s);
+            sceneCheck(s, 'hollow');
+            if (!featureOn('giant')) throw new Error('That is not open yet.');
+            const week = weekKey(ctx.now);
+            const asked = catapultGives(op.items);
+            for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
+            if (op.used === undefined) return { week, asked };
+            const used = {};
+            let pieces = 0;
+            for (const [id, n] of Object.entries(op.used && typeof op.used === 'object' ? op.used : {})) {
+                if (!Object.hasOwn(asked, id) || !Number.isInteger(n) || n <= 0) continue;
+                const k = Math.min(n, asked[id]);
+                takeStack(s, id, k);
+                used[id] = k;
+                pieces += k;
+            }
+            if (!pieces) throw new Error('The catapult has all it needs of that.');
+            return { week, used, pieces };
         }
         // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
         // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
@@ -1995,6 +2032,33 @@ function run(s, op, ctx) {
             s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
             if (due >= T.town.marks.length) keepBadge(s, 'town-gold');          // (kept for good: the badge, js/game/sheet.js)
             return { week: t.week, paid, letter: !!op.letter };
+        }
+        // (made by the server only: server/play.js) The town hall's bingo (js/game/bingo.js): the squares of `week` the
+        // player did and told just now (`did`), and every square anybody did (`done`, the server's card): each line they
+        // fill pays the player, once they did a square of the week, by letter (`letter`: filled by others while they were
+        // away) or at once. `closed`: the week is over, and nothing more is looked for. (The week before: its `last`.)
+        case 'bingoLines': {
+            const b = s.bingo;
+            const old = !!b?.last && b.last.week === op.week;
+            if (!b || (b.week !== op.week && !old)) return { week: op.week, did: [], paid: [] };
+            const r = bingoPay(old ? b.last : b, { did: old ? [] : squaresOf(op.did), done: squaresOf(op.done), closed: op.closed === true || old });
+            const paid = [];
+            for (const line of r.due) {
+                const prize = linePrize(line);
+                // (`board`: which line, so each letter of the same moment is claimed on its own: claimLetter)
+                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'bingoLine', board: lineBoard(line), week: op.week, ...prize, read: false, held: true }]);
+                else {
+                    s.coins += prize.coins;
+                    s.dust += prize.dust;
+                    for (const [id, n] of Object.entries(prize.packs)) if (T.packs[id]) s.packs[id] = (s.packs[id] || 0) + n;
+                }
+                paid.push({ line, ...prize });
+            }
+            if (old) {
+                const { last, ...rest } = b;
+                s.bingo = rest;                              // (the week before: looked at once more, and done with)
+            } else s.bingo = { ...r.part, at: ctx.now };
+            return { week: op.week, did: old ? [] : squaresOf(op.did).filter((q) => !b.did.includes(q)), paid, letter: !!op.letter };
         }
         // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
         // Spare creatures turned into Stardust: they are gone. One in a team, out on an expedition, locked, or with

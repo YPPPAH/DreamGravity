@@ -13,6 +13,8 @@ export default {
     'Fight for packs': 'Combate por sobres',
     'Trains your squad, even while away': 'Entrena a tu grupo, incluso si no estás',
     'Send cards out for loot': 'Envía cartas a buscar botín',
+    'Town hall': 'Ayuntamiento',
+    'A bingo card each week, for everybody': 'Un cartón de bingo cada semana, para todos',
     'Packs, new stock each week': 'Sobres, género nuevo cada semana',
     'Other places': 'Otros lugares',
     'Gifts and news': 'Regalos y noticias',

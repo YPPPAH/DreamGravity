@@ -1,7 +1,7 @@
 // The Supabase Edge Function "admin": the owner's stats page asks it (server/admin.js). tools/build-server.mjs
-// bundles this into supabase/functions/admin/index.ts. It reads the numbers, and writes nothing but the owner's polls, answers and switches.
+// bundles this into supabase/functions/admin/index.ts. It reads the numbers, and writes nothing but the owner's polls, answers, switches and town buildings.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { adminLook, adminPolls, adminFeedback, adminSwitches } from './admin.js';
+import { adminLook, adminPolls, adminFeedback, adminSwitches, adminTown } from './admin.js';
 import { tokenChecker } from './auth.js';
 
 const checkToken = tokenChecker({ url: Deno.env.get('SUPABASE_URL') });
@@ -43,9 +43,13 @@ Deno.serve(async (req) => {
                 const rows = await rpc('switch_admin', { p_user: id, p_id: sid, p_off: off, p_now: new Date(now).toISOString() });
                 return rows && rows.map((r) => ({ id: r.id, off: r.off, at: Date.parse(r.at) }));
             },
+            townBuiltAdmin: async (id, bid, built, now) => {
+                const rows = await rpc('town_built_admin', { p_user: id, p_id: bid, p_built: built, p_now: new Date(now).toISOString() });
+                return rows && rows.map((r) => ({ id: r.id, week: r.week, at: Date.parse(r.at) }));
+            },
         };
         const who = { user: user.id, verified, now: Date.now(), db };
-        const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
+        const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.town ? await adminTown({ ...who, town: body.town }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });
         return json(out.status, out.body);
     } catch {
         return json(500, { error: 'The server had a problem. Try again.' });

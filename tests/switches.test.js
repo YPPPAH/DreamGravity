@@ -13,6 +13,8 @@ import { SOURCES, rollSource, optsOf, labelOf } from '../admin/drops.js';
 import { T } from '../js/data/tuning.js';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
+// (the switches off till the owner first switches them on are in every answer too: tests/townbuilt.test.js)
+const own = (id) => !STARTS_OFF.includes(id);
 function game() {
     let value = { owners: ['owner'] };
     const db = memoryDb({ get: () => structuredClone(value), set: (v) => { value = structuredClone(v); } });
@@ -166,4 +168,21 @@ test('drop tables: every source of the game works out, from its own rules', () =
     assert.ok(Math.abs(cards - 3) < 0.05, `a Starter Pack holds 3 creatures (${cards})`);
     // read straight from the numbers: the wheel's add up to all of it
     assert.ok(Math.abs(SOURCES.find((s) => s.id === 'wheel').exact({}).reduce((n, r) => n + r.pct, 0) - 100) < 1e-9);
+});
+
+test('a switch that starts off (its SQL first): off with no row in the database, on once the owner switches it on, off again when they say', async (t) => {
+    t.after(() => { setLiveOff([]); forgetSwitches(); });
+    forgetSwitches();
+    const g = game();
+    assert.ok(STARTS_OFF.includes('hollow'), 'Giant\u2019s Hollow starts off');
+    assert.ok((await g.player('ana', [])).off.includes('hollow'));
+    assert.ok(!featureOn('hollow'), 'the page is told: closed');
+    const on = await g.admin({ do: 'set', id: 'hollow', off: false });
+    assert.deepEqual(on.body.switches, [{ id: 'hollow', off: false, at: NOW }]);
+    forgetSwitches();
+    assert.ok(!(await g.player('ana', [], NOW + 1000)).off.includes('hollow'));
+    assert.ok(featureOn('hollow'));
+    await g.admin({ do: 'set', id: 'hollow', off: true });
+    forgetSwitches();
+    assert.ok((await g.player('ana', [], NOW + 2000)).off.includes('hollow'), 'and off again like any other');
 });

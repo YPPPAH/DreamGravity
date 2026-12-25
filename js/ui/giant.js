@@ -8,16 +8,34 @@
 // Elsewhere: a mark on the world map by the Forest with the bar, and a notice in the bell while swings are left today.
 // Friends hear of each swing by the lobby's 'boss' message (js/ui/lobby.js, with g: 1): who is in the Forest sees the bar
 // move; a swing that fells it tells everybody online, who then ask the server for their share (giantClaim).
+//
+// Giant's Hollow (the switch 'hollow', js/data/features.js): switched on, the Giant stands in its own map under the River
+// (js/data/hollow.js `giant`, at the top of its steps) and no longer in the Forest; the world map's mark goes with it.
+// There, two things more (the rules: js/game/giant.js): the catapult the players build together (its window:
+// js/ui/hollow.js; its picture grows by `catapult.stage`, here), which, built, throws a boulder after every swing; and
+// swings together: after another player's swing, a gold "+25%" under the Giant's bar runs down for T.giant.together.ms
+// (from the server's `last`, or at once from the lobby's word), and a swing in that time hits harder.
 import { T } from '../data/tuning.js';
 import { featureOn } from '../data/features.js';
+import { HOLLOW } from '../data/hollow.js';
 import { isOpen } from '../game/player.js';
 import { GIANT_ID, GIANT_NAME, GIANT_SIZE, giantFight, swingsLeft, weekKey } from '../game/giant.js';
-import { h, pix, num } from './dom.js';
+import { h, pix, num, icon } from './dom.js';
 import { now } from './platform.js';
 import { awake, onWake } from './looks.js';
+import { SCENES } from './scenes.js';
+import { takeCatapult, catapultNow, catapultSprite } from './hollow.js';
 
 /** Where its feet are, in the Forest. */
 export const GIANT_AT = [522, 516];
+/** The scene the Giant stands in: its own Hollow once that is switched on, else the Forest. */
+export const giantScene = () => (featureOn('hollow') ? 'hollow' : 'forest');
+/** Where its feet are now. */
+const giantAt = () => (giantScene() === 'hollow' ? HOLLOW.giant : GIANT_AT);
+const FLY_MS = 760;                      // the catapult's boulder in the air
+const ARC = 46;                          // ... how high it flies over the straight line, in art pixels
+const THUD_MS = 900;                     // its number rising off the Giant
+const LOBBY_LAG = 1500;                  // a swing heard of by the lobby was made about this long before
 const HERE_MS = 30 * 1000;               // how often the bar is asked again while the player is in the Forest
 const AWAY_MS = 5 * 60 * 1000;           // ... and while they are elsewhere (the bell's notice, the world map)
 const MAP_FRESH_MS = 30 * 1000;          // the world map asks again when its bar is older than this
@@ -32,41 +50,69 @@ export function until(ms) {
 }
 
 /**
- * @param {{ ui, world: () => object, lobby, here: () => boolean, redraw: () => void, inbox }} o
- *   here: the player is in the Forest; redraw: the Forest draws what stands in it again (js/ui/forest.js)
+ * @param {{ ui, world: () => object, lobby, scene: () => string, redraw: () => void, inbox }} o
+ *   scene: the scene the player is in; redraw: the Forest draws what stands in it again (js/ui/forest.js)
  */
-export function createGiant({ ui, world, lobby, here, redraw, inbox }) {
+export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     const store = ui.store;
-    let seen = null;                     // what the server last said ({ now, week, ends, hp, dealt, fell, players, mine, top }), and when
+    let seen = null;                     // what the server last said ({ now, week, ends, hp, dealt, fell, players, mine, top, last, catapult }), and when
     let seenAt = -Infinity;
     let busy = false;                    // a swing is being made or played
     let timer = 0;
     let mapMark = null;                  // the world map's mark, while it is open
+    let ticking = 0;                     // redraws the "+25%" every second while it runs
+    let firing = false;                  // the catapult is throwing (its picture: the arm up)
 
     const on = () => featureOn('giant') && isOpen(store.save, 'forest');
+    /** The player is where the Giant stands. */
+    const here = () => scene() === giantScene();
+    const inHollow = () => giantScene() === 'hollow' && scene() === 'hollow';
     const today = () => new Date(now()).toISOString().slice(0, 10);
     const swings = () => swingsLeft(store.save, today());
     const pct = () => (seen ? Math.max(0, Math.round((1 - seen.dealt / seen.hp) * 1000) / 10) : 100);
     const fresh = () => seen && seen.week === weekKey(now());
-
-    /** The Giant as a creature standing in the Forest, for js/ui/forest.js; none while it is down, or a swing plays. */
-    function creatures() {
-        if (!on() || !fresh() || seen.fell || busy) return [];
-        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x: GIANT_AT[0], y: GIANT_AT[1], level: T.giant.level, plate: `${swings()}/${T.giant.swings} swings` }];
+    /** How long the "+25%" after another player's swing still runs (ms; 0: none). Only in the Hollow, while swings are left. */
+    function togetherLeft() {
+        const l = seen?.last;
+        if (giantScene() !== 'hollow' || !fresh() || seen.fell || swings() < 1 || !l || !Number.isFinite(l.at)) return 0;
+        return Math.max(0, T.giant.together.ms - (now() - l.at));
     }
 
-    /** The bar under its feet (or, felled, when the next comes). */
+    /** The Giant as a creature where it stands; none while it is down, or a swing plays. */
+    function standing() {
+        if (!on() || !fresh() || seen.fell || busy) return [];
+        const [x, y] = giantAt();
+        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x, y, level: T.giant.level, plate: `${swings()}/${T.giant.swings} swings` }];
+    }
+    /** What stands in the Forest for js/ui/forest.js: the Giant, while it is there. */
+    const creatures = () => (giantScene() === 'forest' ? standing() : []);
+
+    /** The bar under its feet (or, felled, when the next comes); in the Hollow, the "+25%" under it while it runs. */
     function words() {
         if (!here()) return;
         const w = world();
         if (!on() || !fresh()) { w.setWords([]); return; }
-        const [x, y] = GIANT_AT;
-        if (seen.fell) w.setWords([{ key: 'giant', at: [x, y - 40], head: 'Giant felled', text: `next in ${until(seen.ends - now())}`, cls: 'world-words--giant is-down' }]);
-        else w.setWords([{ key: 'giant', at: [x, y + 6], head: '', text: `${pct()}%`, pct: pct(), cls: 'world-words--giant' }]);
+        const [x, y] = giantAt();
+        if (seen.fell) { w.setWords([{ key: 'giant', at: [x, y - 40], head: 'Giant felled', text: `next in ${until(seen.ends - now())}`, cls: 'world-words--giant is-down' }]); return; }
+        const list = [{ key: 'giant', at: [x, y + 6], head: '', text: `${pct()}%`, pct: pct(), cls: 'world-words--giant' }];
+        const left = togetherLeft();
+        if (left > 0) list.push({ key: 'giant-together', at: [x, y + 17], head: `+${T.giant.together.pct}%`, text: `${Math.ceil(left / 1000)}s`, pct: (left * 100) / T.giant.together.ms, cls: 'world-words--together' });
+        w.setWords(list);
+        if (left > 0 && !ticking) ticking = setInterval(() => { if (!togetherLeft() || !here()) { clearInterval(ticking); ticking = 0; } words(); }, 1000);
+    }
+
+    /** In the Hollow: the Giant standing at the top of its steps, and the catapult as far as it is built. */
+    function drawHollow() {
+        if (!inHollow()) return;
+        const w = world();
+        w.setCreatures(standing(), (key) => { if (key === 'giant') tap(); });
+        const pic = catapultSprite(catapultNow()?.stage || 0);
+        if (pic && !firing) w.setSprite('catapult', pic);
     }
 
     function draw() {
-        redraw();
+        if (giantScene() === 'hollow') drawHollow();
+        else redraw();
         words();
         drawMark();
         remind();
@@ -77,7 +123,7 @@ export function createGiant({ ui, world, lobby, here, redraw, inbox }) {
         const key = `giant:${today()}`;
         if (!on() || !fresh() || seen.fell || swings() < 1) { inbox.drop(key); return; }
         const end = Date.parse(`${today()}T00:00:00Z`) + 24 * 3600 * 1000;
-        inbox.add({ key, pic: `assets/art/${GIANT_ID}.png`, title: 'The Giant', text: `${swings()} swing${swings() > 1 ? 's' : ''} today · ${pct()}% left`, until: end, go: 'forest' });
+        inbox.add({ key, pic: `assets/art/${GIANT_ID}.png`, title: 'The Giant', text: `${swings()} swing${swings() > 1 ? 's' : ''} today · ${pct()}% left`, until: end, go: giantScene() });
     }
 
     /** Asks the server how the bar stands; again in a while (sooner while in the Forest). */
@@ -95,11 +141,15 @@ export function createGiant({ ui, world, lobby, here, redraw, inbox }) {
 
     function see(r) {
         const was = seen;
-        seen = r;
+        // (a swing heard of by the lobby since, newer than the server's latest: kept till the server says it too)
+        const heard = was?.last?.heard && was.week === r.week && !(r.last?.at >= was.last.at - LOBBY_LAG * 2) ? was.last : null;
+        seen = heard ? { ...r, last: heard } : r;
         seenAt = now();
+        takeCatapult(r.catapult, r.week);
         // felled since this page last looked, and this player had a part: the server pays it (asked at once)
         if (was && was.week === r.week && !was.fell && r.fell && r.mine > 0) claim();
         draw();
+        if (ui.route[0] === 'catapult') ui.refresh();
     }
 
     /** Asks the server to look at once whether this player is owed a share (it pays by letter). */
@@ -112,7 +162,7 @@ export function createGiant({ ui, world, lobby, here, redraw, inbox }) {
         if (busy || !fresh()) return;
         if (seen.fell) { ui.toast('The Giant is down. A new one comes on Monday.'); return; }
         if (swings() < 1) { ui.toast('No swings left today. Come back tomorrow.'); return; }
-        world().approach(GIANT_AT, swing, 58);
+        world().approach(giantAt(), swing, 58);
     }
 
     async function swing() {
@@ -131,27 +181,76 @@ export function createGiant({ ui, world, lobby, here, redraw, inbox }) {
             if (w !== world() || !here()) return;
             draw();
             await play(w, res);
+            // the catapult built: its boulder after the fight, at the Giant standing again
+            if (res.boulder > 0 && inHollow() && w === world()) {
+                busy = false;
+                firing = true;
+                draw();
+                try { await fire(w, res.boulder); } finally { firing = false; }
+            }
         } finally {
             busy = false;
+            firing = false;
             ui.releaseFloats?.();
             if (w === world()) draw();
         }
         if (!res || w !== world()) return;
-        const [x, y] = GIANT_AT;
+        // (its words over the Giant's head; in the Hollow, where it stands at the top of the map, under the screen's buttons
+        // on a phone: over its shoulders, a little toward the player)
+        const [gx, gy] = giantAt();
+        const hollow = inHollow();
+        const at = hollow ? [gx + Math.max(-40, Math.min(40, (w.hero?.x ?? gx) - gx)) * 0.6, gy - 60] : [gx, gy - GIANT_SIZE[1] - 4];
+        // (a swing together: a gold +25% with it, the friend's name on it)
+        const together = res.together ? h('span', { class: 'giant-together', title: res.friend ? `With ${res.friend}` : '' }, icon('people', ''), ` +${T.giant.together.pct}%`) : null;
         if (res.fell) {
             lobby.say('boss');
-            w.bubble([x, y - GIANT_SIZE[1] - 4], [h('span', null, 'Giant felled!'), h('span', null, `-${num(res.dealt)}`)], { ms: 6000 });
+            w.bubble(at, [h('span', null, 'Giant felled!'), h('span', null, `-${num(res.dealt)}`), together], { ms: 6000 });
             ui.toast('Your share of its loot is in the mailbox.');
         } else {
-            w.bubble([x, y - GIANT_SIZE[1] - 4], [h('span', { class: 'giant-hit' }, `-${num(res.dealt)}`)]);
+            w.bubble(at, [h('span', { class: 'giant-hit' }, `-${num(res.dealt)}`), together]);
         }
+    }
+
+    /** The catapult throws: its arm up, a boulder flying over to the Giant's middle, its number off it; the arm down again. */
+    async function fire(w, n) {
+        const c = SCENES.hollow.places.catapult;
+        const [gx, gy] = giantAt();
+        const to = [gx, gy - Math.round(GIANT_SIZE[1] * 0.55)];
+        const from = HOLLOW.sling || c.label;
+        w.setSprite('catapult', c.fire);
+        const rock = pix('assets/hollow/boulder.png', '');
+        const el = h('span', { class: 'hollow-boulder', 'aria-hidden': 'true' }, rock);
+        const off = w.pin(from, el);
+        const t0 = performance.now();
+        await new Promise((done) => {
+            const step = (t) => {
+                const k = Math.min(1, (t - t0) / FLY_MS);
+                el.style.setProperty('--x', Math.round(from[0] + (to[0] - from[0]) * k));
+                el.style.setProperty('--y', Math.round(from[1] + (to[1] - from[1]) * k - Math.sin(k * Math.PI) * ARC));
+                // (it tumbles: a quarter turn every few frames, as the art has it)
+                const turned = Math.floor(k * 6) % 2 === 1;
+                if (rock.dataset.turned !== String(turned)) { rock.dataset.turned = String(turned); rock.src = `assets/hollow/boulder${turned ? '-2' : ''}.png`; }
+                if (k < 1 && el.isConnected) requestAnimationFrame(step); else done();
+            };
+            requestAnimationFrame(step);
+        });
+        off();
+        // the thud: its number rising off the Giant, the Giant shaken
+        const thud = h('span', { class: 'hollow-thud', 'aria-hidden': 'true' }, icon('dmg', ''), `-${num(n)}`);
+        const gone = w.pin(to, thud);
+        w.el.querySelector('[data-wild="giant"]')?.classList.add('is-thud');
+        setTimeout(() => w.el.querySelector('[data-wild="giant"]')?.classList.remove('is-thud'), 500);
+        await new Promise((r) => setTimeout(r, 420));
+        if (w === world()) w.setSprite('catapult', catapultSprite(catapultNow()?.stage ?? 3));
+        await new Promise((r) => setTimeout(r, THUD_MS - 420));
+        gone();
     }
 
     /** Plays a swing again here: the squad left of the Giant, from what the server said. */
     async function play(w, res) {
         let fight;
         try { fight = giantFight({ seed: res.seed, squad: res.sides[0], left: res.left }); } catch { return; }
-        const [x, y] = GIANT_AT;
+        const [x, y] = giantAt();
         const units = [
             ...res.sides[0].map((u, i) => (u ? { id: i, side: 0, cardId: u.cardId, maxHp: u.maxHp, x: x + SQUAD_AT[i][0], y: y + SQUAD_AT[i][1], turned: false } : null)).filter(Boolean),
             { id: 3, side: 1, cardId: GIANT_ID, maxHp: res.left, x, y, turned: true },
@@ -164,7 +263,7 @@ export function createGiant({ ui, world, lobby, here, redraw, inbox }) {
         }
     }
 
-    /** The world map's mark by the Forest: the Giant's little figure and its bar ({ at, size } of the Forest's place). */
+    /** The world map's mark by the Giant's place: its little figure and its bar ({ at, size } of the Forest's or the Hollow's place). */
     function drawMark() {
         if (!mapMark) return;
         const show = on() && fresh();
@@ -183,10 +282,32 @@ export function createGiant({ ui, world, lobby, here, redraw, inbox }) {
         creatures,
         /** One of the Forest's creatures was tapped. */
         onTap(key) { if (key === 'giant') tap(); },
-        /** The player came into the Forest (or left it): asked now, and more often while there. */
-        setHere() { look(); },
-        /** Another player swung at it (`fell`: and felled it): ask how the bar stands now. */
-        onLobby(fell) { if (fell || here()) look(); },
+        /** The player came into a scene (the Forest, the Hollow, or another): asked now, and more often where the Giant is. */
+        setHere() { if (inHollow() && seen) draw(); look(); },
+        /** Another player swung at it (`fell`: and felled it; `who`: their name, as the lobby has it): ask how the bar stands now. In
+         *  the Hollow the "+25%" starts at once, the server's word to follow. */
+        onLobby(fell, who = null) {
+            if (!fell && here() && fresh() && giantScene() === 'hollow') {
+                seen = { ...seen, last: { at: now() - LOBBY_LAG, name: who || '', heard: true } };
+                words();
+            }
+            if (fell || here()) look();
+        },
+        /** What a gift to the catapult brought back (its `catapult`: js/game/giant.js catapultState): drawn at once. */
+        took(c) {
+            takeCatapult(c);
+            if (seen) draw();
+        },
+        /** Asks the server again now (the catapult's window, opened). */
+        look,
+        /** The switches changed (js/data/features.js): the Giant may have moved between the Forest and its Hollow. */
+        moved() {
+            if (!seen) return;
+            // (gone from the Forest: its bar goes with it; the Forest writes no other words)
+            if (scene() === 'forest' && !here()) world().setWords([]);
+            redraw();
+            draw();
+        },
         /** The world map's mark ({ at, size }: the Forest's place on it), made anew each time the map opens. */
         mapMark(place) {
             mapMark = h('span', { class: 'map-giant', hidden: true, style: { '--x': place.at[0] + place.size[0] - 8, '--y': place.at[1] - 4 } },

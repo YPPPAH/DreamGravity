@@ -434,6 +434,19 @@ async function walk(name) {
     await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Trading, Advent calendar, Museum, Blacksmith, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
+    // the level's list: a box on each XP but the player's own (the level itself); a ticked one shows beside the level
+    // (never ticked: Luck's clover alone, as before the boxes came)
+    await page.locator('.top .lvl').click();
+    await page.waitForSelector('.xps:not([hidden])');
+    const xpTicks = () => page.evaluate(() => [...document.querySelectorAll('.xps .xps-row')].map((r) => `${r.dataset.xp}:${r.querySelector('.pixbox')?.checked ?? r.querySelector('.purse-always')?.textContent}`).join());
+    check(await xpTicks() === 'pxp:always,fish:false,luck:true' && await page.locator('.top .xps-plates .luckp').isVisible(), `every XP but the player's own should have a box, Luck ticked at first with its clover in the bar (${await xpTicks()})`);
+    await page.locator('.xps-row[data-xp="fish"] .pixbox').check();
+    await page.waitForSelector('.top .xps-plates .xpp[data-xp="fish"]', { timeout: 3000 }).catch(() => check(false, 'a ticked XP should show beside the level'));
+    await shot('xp-ticks');
+    await page.locator('.xps-row[data-xp="fish"] .pixbox').uncheck();
+    await page.waitForSelector('.top .xpp[data-xp="fish"]', { state: 'detached', timeout: 3000 }).catch(() => check(false, 'and go again when unticked'));
+    await page.locator('.top .lvl').click();
+    await page.waitForSelector('.xps', { state: 'hidden' });
     // the Forge makes things: the totem needs a material of each element, found once but none held now (the other recipes
     // stay hidden until all they take has been found, the winter's until Candy Canes are)
     await visit('forge');
@@ -1149,7 +1162,7 @@ async function walk(name) {
     });
     const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     const map0 = await mapView();
-    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach', 'mountains', 'river'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and five places coming soon (${JSON.stringify(map0.places)})`);
+    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach', 'mountains', 'river', 'hollow'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to, and six places coming soon (Giant's Hollow: its switch is off till its SQL is run) (${JSON.stringify(map0.places)})`);
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);

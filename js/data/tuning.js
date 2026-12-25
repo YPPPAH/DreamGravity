@@ -28,6 +28,7 @@ import { forest } from './tuning/forest.js';
 import { recipes } from './tuning/forge.js';
 import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
+import { bingo } from './tuning/bingo.js';
 import { shop } from './tuning/shop.js';
 import { giant } from './tuning/giant.js';
 import { lend } from './tuning/lend.js';
@@ -186,6 +187,7 @@ export const T = {
     prizes,
     museum,
     town,
+    bingo,
     advent,
     present,
 

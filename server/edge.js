@@ -192,8 +192,15 @@ function database(admin) {
         },
         async giantLook(week, prev) {
             const r = must(await admin.rpc('giant_look', { p_week: week, p_prev: prev })) || {};
+            // (`at`, each player's last swing, and `parts`, the week's catapult: Giant's Hollow's SQL; before it is run, none)
             return { hp: r.hp == null ? null : Number(r.hp), dealt: Number(r.dealt) || 0, fellAt: r.fell == null ? null : Number(r.fell), before: Number(r.before) || 0,
-                by: (r.by || []).map(([user, name, n]) => ({ user, name: String(name || ''), n: Number(n) || 0 })) };
+                by: (r.by || []).map(([user, name, n, at]) => ({ user, name: String(name || ''), n: Number(n) || 0, at: at == null ? null : Number(at) })),
+                parts: (Array.isArray(r.parts) ? r.parts : []).map(([user, name, item, n]) => [user, String(name || ''), String(item || ''), Number(n) || 0]) };
+        },
+        // Giant's Hollow's catapult (tools/supabase/schema.sql giant_parts, giant_build): a week's pieces as [[user, name, item, n]]
+        async giantBuild(user, name, week, gives, caps) {
+            const r = must(await admin.rpc('giant_build', { p_user: user, p_name: name, p_week: week, p_gives: gives, p_caps: caps }));
+            return { used: r?.used || {}, rows: (r?.rows || []).map(([u, nm, item, n]) => [u, String(nm || ''), String(item || ''), Number(n) || 0]) };
         },
         // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
         async museumFirst(user, name, find, at) {
@@ -215,6 +222,19 @@ function database(admin) {
         },
         async townLook(week) {
             return must(await admin.rpc('town_look', { p_week: week })) || [];
+        },
+        // town buildings and the town hall's bingo (tools/supabase/schema.sql: town_built, bingo_done)
+        async townBuilt() {
+            return must(await admin.from('town_built').select('id')).map((r) => r.id).sort();
+        },
+        async townBuild(id, week) {
+            return must(await admin.rpc('town_build', { p_id: id, p_week: week })) || [];
+        },
+        async bingoDo(user, name, look, hat, week, squares) {
+            return must(await admin.rpc('bingo_do', { p_user: user, p_name: name, p_look: look, p_hat: hat, p_week: week, p_squares: squares })) || [];
+        },
+        async bingoLook(week) {
+            return (must(await admin.rpc('bingo_look', { p_week: week })) || []).map((r) => [r[0], r[1], r[2], r[3], r[4], Number(r[5])]);
         },
         // the Market (tools/supabase/schema.sql: market_listings, market_orders, market_owed, market_sales)
         async tradeAdd(l) {

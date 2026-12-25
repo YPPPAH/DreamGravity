@@ -60,10 +60,11 @@
 //   swapList(user, now, dayStart) -> { in: [offers to them], out: [theirs waiting], today: sent today }
 //   swapForget(user)        -> starting over: the player's offers still open are gone, nothing given back
 import { T } from '../js/data/tuning.js';
-import { setLiveOff, liveOff, offWords, offSwitch, STARTS_OFF } from '../js/data/features.js';
+import { setLiveOff, liveOff, offWords, offSwitch, STARTS_OFF, featureOn } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
 import { giantFight, giantOf, giantDue, giantHp, prevWeek, oldestWeek, weekEnds } from '../js/game/giant.js';
+import { catapultRows, catapultState, togetherWith, boulderOf } from '../js/game/giant.js';
 import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit, buddyOf } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
@@ -87,6 +88,8 @@ import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
 import { lendLook, lendFight, lendWon, lendSettle, lendSeen, lendShare } from './lend.js';
+import { builtTown, builtList, setBuilt, isBuilding } from '../js/game/townbuilt.js';
+import { bingoNew, bingoDue, bingoBoard } from '../js/game/bingo.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -138,6 +141,7 @@ const MOVES = {
     museumGive: ['find', 'uid'], museumClaim: [],
     townGive: ['items'],
     giantHit: [],
+    giantBuild: ['items'],              // (the catapult in Giant's Hollow: js/game/giant.js)
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -223,6 +227,8 @@ function clean(op) {
     const out = { type: op.type };
     for (const key of fields) if (op[key] !== undefined) out[key] = op[key];
     if (!plain(out)) return null;
+    // (the XPs ticked into the top bar beside the level, js/ui/xplist.js: the list's keys by commas, any XP's)
+    if (out.type === 'setting' && out.key === 'xps') return typeof out.value === 'string' && /^(?:[a-z]{1,8}(?:,[a-z]{1,8}){0,11})?$/.test(out.value) ? out : null;
     if (out.type === 'setting' && !((out.key === 'speed' && (out.value === 1 || out.value === 2)) || (out.key === 'finds' && ['card', 'line', 'chat'].includes(out.value)) || (out.key === 'chat' && (out.value === 'one' || out.value === 'two')) || (out.key === 'aura' && (out.value === 'on' || out.value === 'off'))
         || (out.key === 'wallet' && typeof out.value === 'string' && out.value.length <= 40 && (out.value === '' || out.value.split(',').every((k) => ['dust', 'chips', 'event', 'packs'].includes(k)))))) return null;
     return out;
@@ -248,9 +254,10 @@ const SWITCH_MS = 15 * 1000;
 // (a page asking for them on purpose, `switchLook`: as the game is looked at again, or a minute's check with nothing else
 // to ask: read again unless read this moment, so a switch turned in the admin page counts at once: the owner, 2026-12-25)
 const SWITCH_FRESH_MS = 2 * 1000;
-let switchRead = { at: -Infinity, off: [] };
+// (Those that start off are off till the table has a row for them, and till the table is read: js/data/features.js STARTS_OFF.)
+let switchRead = { at: -Infinity, off: [...STARTS_OFF] };
 /** For the tests: the switches are read again at the next request. */
-export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [] }; };
+export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [...STARTS_OFF] }; };
 async function switchesNow(db, now, fresh = false) {
     if (now - switchRead.at < (fresh ? SWITCH_FRESH_MS : SWITCH_MS) && now >= switchRead.at) return switchRead.off;
     try { switchRead = { at: now, off: await offNow(db) }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
@@ -264,11 +271,31 @@ async function offNow(db) {
     return [...off, ...STARTS_OFF.filter((id) => !on.has(id) && !off.includes(id))];
 }
 
+// ---- town buildings (js/game/townbuilt.js): which stand, read at most every BUILT_MS on each server instance while they
+// are switched on (never before: their table may not be there yet). Every answer says which stand ({ built }).
+const BUILT_MS = 60 * 1000;
+let builtRead = -Infinity;
+/** For the tests: the buildings are read again at the next request (and none stands till then). */
+export const forgetBuilt = () => { builtRead = -Infinity; setBuilt([]); };
+async function builtNow(db, now) {
+    if (!featureOn('buildings') || (now - builtRead < BUILT_MS && now >= builtRead)) return;
+    builtRead = now;
+    const ids = await quiet(() => db.townBuilt());
+    if (ids) setBuilt(ids);
+}
+/** A week of project `project` reached its last mark (`st`: townState): its building is built for good, the first time. */
+async function townBuild(db, st) {
+    if (!featureOn('buildings') || st.reached < T.town.marks.length || builtList().includes(st.order.project) || !isBuilding(st.order.project)) return;
+    const ids = await quiet(() => db.townBuild(st.order.project, st.week));
+    if (ids) setBuilt(ids);
+}
+
 export async function play(args) {
     const off = await switchesNow(args.db, args.now, Array.isArray(args.ops) && args.ops.some((o) => o?.type === 'switchLook'));
     setLiveOff(off);
+    await builtNow(args.db, args.now);
     const out = await playMoves(args);
-    if (out.status === 200 && out.body) out.body.off = off;
+    if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList() });
     return out;
 }
 
@@ -382,6 +409,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (rows) {
                 const st = townState(tw, rows, user);
                 made({ type: 'townMarks', week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
+                await townBuild(db, st);
+            }
+        }
+        // the town hall's bingo (js/game/bingo.js): the lines everybody's squares filled since, of a week the player did a
+        // square in (by letter): looked for at most every T.bingo.checkMs while that week runs, and once more after it
+        if (featureOn('bingo')) {
+            for (const bw of bingoDue(save, now)) {
+                const rows = await quiet(() => db.bingoLook(bw));
+                if (rows) made({ type: 'bingoLines', week: bw, done: bingoBoard(bw, rows, user).done, letter: true, closed: bw !== week });
             }
         }
         // the Giant (js/game/giant.js): a week this player swung at, looked at now and then (and at once when it is over, or
@@ -514,6 +550,18 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     townAfter = townState(result.week, r.rows, user);
                     op.used = r.used;
                     op.pts = townAfter.mine;
+                    await townBuild(db, townAfter);           // (the gift that reached the last mark: built for good)
+                }
+                // the catapult in Giant's Hollow: checked by the rules first, then given into everybody's counts (each row up to
+                // what it asks), then the move with what they took
+                let builtAfter = null;
+                if (op.type === 'giantBuild') {
+                    const { result } = applyOp(save, op, ctx);
+                    const caps = Object.fromEntries(catapultRows().map((r) => [r.id, r.need]));
+                    const r = await quiet(() => db.giantBuild(user, profileOf(save).name, result.week, result.asked, caps));
+                    if (!r) throw new Error('The catapult cannot be reached now. Try again.');
+                    op.used = r.used;
+                    builtAfter = catapultState(r.rows, user);
                 }
                 // the Market: checked by the rules first, then the shared step, then the move with what the server says
                 if (TRADES.includes(op.type)) op.verified = verified;
@@ -591,10 +639,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     if (g.fellAt != null) throw new Error('The Giant is down this week. A new one comes on Monday.');
                     op.luck = [luckOf(seed())];
                     const left = g.hp - g.dealt;
-                    const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now), left });
-                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week)));
+                    // (in Giant's Hollow: close after another player's swing, the squad hits harder; the week's catapult built,
+                    // its boulder after the fight)
+                    const hollow = featureOn('hollow');
+                    const friend = hollow ? togetherWith(g.by, user, now) : null;
+                    const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now, !!friend), left });
+                    const boulder = hollow && catapultState(g.parts).built ? boulderOf(left, f.dealt) : 0;
+                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week)));
                     giantCache.delete(giantKey(db));
-                    op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
+                    op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell, ...(friend ? { together: true, friend: friend.name } : {}), ...(boulder ? { boulder } : {}) };
                 }
                 // a Cave fight: the friend's helper the player took, as its owner's cards are now (server/lend.js)
                 if (op.type === 'startBattle') await lendFight(op, { user, verified, save, db, now });
@@ -606,6 +659,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 }
                 const out = made(op);
                 if (op.type === 'finishBattle' && out.result?.won && out.result.helper) lendWins.push(out.result.helper);
+                if (builtAfter) {
+                    giantCache.delete(giantKey(db));
+                    out.result = { ...out.result, catapult: builtAfter };
+                }
                 if (townAfter) {
                     const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
                     out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
@@ -643,6 +700,16 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 await undoMore(db, user, placedNow.splice(marks[3]), cancelledNow.splice(marks[4]));
                 results.push({ error: refusal(e) });
                 break;
+            }
+        }
+        // the town hall's bingo (js/game/bingo.js): the squares of the week the player did by now, told to everybody's card
+        // (the first to tell one puts their face on it); each line they fill pays at once
+        if (featureOn('bingo') && builtTown('townhall')) {
+            const did = bingoNew(save, week);
+            if (did.length) {
+                const p = profileOf(save, now);
+                const rows = await quiet(() => db.bingoDo(user, p.name, p.look, p.hat || '', week, did));
+                if (rows) made({ type: 'bingoLines', week, did, done: bingoBoard(week, rows, user).done });
             }
         }
         const changes = changesOf(before, save.cards);
@@ -733,7 +800,7 @@ function mailTooMany(user, type, now, mail) {
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'giantLook',
+const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'bingoLook', 'giantLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop', 'switchLook', 'lendLook']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -777,7 +844,16 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
         case 'townLook': {                  // (the Plaza's lot: the week's order, how far everybody got, the plaque)
             const week = weekKey(now);
             const rows = await quiet(() => db.townLook(week));
-            return rows ? { result: { now, ...townLook(townState(week, rows, user)) } } : { error: 'The town board cannot be read now. Try again later.' };
+            if (!rows) return { error: 'The town board cannot be read now. Try again later.' };
+            const st = townState(week, rows, user);
+            await townBuild(db, st);                 // (a week that reached its last mark: its building stands, if it did not yet)
+            return { result: { now, ...townLook(st) } };
+        }
+        case 'bingoLook': {                 // (the town hall: the week's card, who did each square first, the lines full)
+            if (!featureOn('bingo') || !builtTown('townhall')) return { error: 'That is not open yet.' };
+            const week = weekKey(now);
+            const rows = await quiet(() => db.bingoLook(week));
+            return rows ? { result: { now, ...bingoBoard(week, rows, user) } } : { error: 'The bingo card cannot be read now. Try again later.' };
         }
         case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)
             if (verified) await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online. A guest, made by anybody as often as they like, is not counted)
@@ -1135,18 +1211,22 @@ async function giantShared(db, week, now, fresh = false) {
     const c = giantCache.get(giantKey(db));
     if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
     const r = await db.giantLook(week, prevWeek(week));
-    const v = { ...r, hp: r.hp ?? giantHp(r.before) };
+    const v = { ...r, hp: r.hp ?? giantHp(r.before), parts: Array.isArray(r.parts) ? r.parts : [] };
     giantCache.set(giantKey(db), { week, at: now, v });
     return v;
 }
 /** For the tests: the shared bar is read again at the next look. */
 export const forgetGiant = (db) => giantCache.delete(giantKey(db));
-/** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }. */
+/** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }; and, for
+ *  Giant's Hollow, `last` (another player's latest swing, the one a swing now would be together with: { at, name }, or null)
+ *  and `catapult` (js/game/giant.js catapultState). */
 async function giantSeen(user, db, now) {
     const week = weekKey(now);
     const g = await giantShared(db, week, now);
+    const last = g.by.filter((x) => x.user !== user && Number.isFinite(x.at)).sort((a, b) => b.at - a.at)[0] || null;
     return { now, week, ends: weekEnds(now), hp: g.hp, dealt: g.dealt, fell: g.fellAt != null, players: g.by.length,
-        mine: g.by.find((x) => x.user === user)?.n || 0, top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })) };
+        mine: g.by.find((x) => x.user === user)?.n || 0, top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })),
+        last: last && { at: last.at, name: last.name }, catapult: catapultState(g.parts, user) };
 }
 /** A call for the Giant: what fails there is told as the Giant out of reach. */
 async function giantCall(call) {

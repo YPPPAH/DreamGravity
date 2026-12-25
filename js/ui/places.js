@@ -54,6 +54,8 @@ import { museumInfo } from './museum.js';
 import { townScreen, townInfo } from './town.js';
 import { presentScreen } from './screens/present.js';
 import { presentReady, presentShownOpen } from '../game/present.js';
+import { bingoScreen, bingoInfo } from './bingo.js';
+import { catapultScreen, catapultInfo } from './hollow.js';
 import { featureOn } from '../data/features.js';
 import { SCENES, sceneOpen } from './scenes.js';
 import { WORLDMAP } from '../data/worldmap.js';
@@ -123,6 +125,8 @@ export const PLACES = {
     swap: { title: 'Trade', screen: swapScreen },               // (a live trade's window: js/ui/livetrade.js; no place in the world opens it)
     ranks: { title: 'Leaderboards', screen: ranksScreen },      // (the Plaza's board: every leaderboard in one place)
     town: { title: 'Town project', screen: townScreen },         // (the Plaza's lot: the week's shared order, js/ui/town.js)
+    townhall: { title: 'Town hall', screen: bingoScreen },       // (the town hall, once built for good: the week's bingo, js/ui/bingo.js)
+    catapult: { title: 'Catapult', screen: catapultScreen },    // (Giant's Hollow: built together for the week's Giant, js/ui/hollow.js)
 };
 
 /** A place that opens nothing yet: no plate over it (the Plaza shows its buildings as they are, none "coming soon"). */
@@ -175,6 +179,8 @@ export function worldInfo(save, { verified = true } = {}) {
         library: claims ? { status: 'A reward to claim in the Index', plate: { mark: 'alert' } } : { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
         ...townInfo(save),               // (the town's lot: the week's project)
+        ...bingoInfo(save),              // (the town hall, once built: its bingo)
+        ...catapultInfo(save),           // (Giant's Hollow: the catapult, as far as it is built)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)
         ...smithInfo(save, now()),       // (the blacksmith, and what is inside it)

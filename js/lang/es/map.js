@@ -19,6 +19,8 @@ export default {
     'Beach': 'Playa',
     'Mountains': 'Montañas',
     'River': 'Río',
+    "Giant's Hollow": 'Hondonada del Gigante',
+    'Catapult': 'Catapulta',
     // the world map's buttons
     '{place}: coming soon.': '{place}: próximamente.',
     'You are here': 'Estás aquí',

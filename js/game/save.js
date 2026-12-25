@@ -11,6 +11,7 @@ import { newRiver, cleanRiver } from './river.js';
 import { newPets, cleanPets } from './pets.js';
 import { newMuseum, THINGS } from './museum.js';
 import { cleanTown } from './town.js';
+import { cleanBingo, countsOf } from './bingo.js';
 import { cleanShop } from './shop.js';
 import { cleanLend } from './lend.js';
 
@@ -32,7 +33,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon', 'lendWon'];
+export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon', 'lendWon', 'bingoLine'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
@@ -513,6 +514,9 @@ export function validate(save) {
     {
         const t = cleanTown(save.town);
         if (t) save.town = t; else delete save.town;
+        // (the town hall's bingo: js/game/bingo.js)
+        const b = cleanBingo(save.bingo);
+        if (b) save.bingo = b; else delete save.bingo;
     }
     // helpers lent to friends (js/game/lend.js): the one lent, the friend's taken, what was paid; none before them
     {
@@ -521,7 +525,8 @@ export function validate(save) {
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust: kept only when whole numbers
-    for (const key of ['star', 'dusted']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
+    // (and the Forest's wins, counted since the town hall's bingo: js/game/bingo.js)
+    for (const key of ['star', 'dusted', 'forestWon']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
     // the Shop (js/game/shop.js): the week of what was bought there, and how many of each pack; none before its weekly
     // stock. (The Starter Packs a save bought before, ten at most in all, count for nothing now: that count is gone.)
     delete save.counters.bought;
@@ -695,6 +700,8 @@ export function startOver(old, fresh, also = [], firsts = []) {
     // (a helper lent: the wins the database counted for it stay counted, so what was paid of them is not paid again; the
     // old game's helper is gone with its cards)
     if (old?.lend) s.lend = { ...structuredClone(old.lend), uid: null, take: null };
+    // (the town hall's bingo: the squares told and lines paid stay so, not paid again; the week counts on from the new game)
+    if (old?.bingo) s.bingo = { ...structuredClone(old.bingo), base: countsOf(s) };
     // the old game is gone: its cards up at the Auction House stay there for others, and what they bring (a sale's
     // coins, a card come back, an auction it bid on) pays nobody (marketGot). (`also`: the listings it bid on.)
     const dead = [...(old?.trade?.dead || []), ...(old?.trade?.open || []).map((l) => l.id), ...also];
