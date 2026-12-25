@@ -9,9 +9,6 @@ export const STRICT = true;
 export const KEEP = ['family:{}', 'UTC'];
 
 export default {
-    // ---- the rooms' doors (the Library's, the Museum's, the Magic shop's: js/data/library.js, museum.js, magicroom.js)
-    'Door': 'Puerta',
-
     // ---- the Index's claims (js/game/book.js, the move bookClaim)
     'The Index has no such row.': 'El Índice no tiene esa fila.',
     'That was claimed already.': 'Eso ya se reclamó.',
@@ -32,9 +29,8 @@ export default {
     '· {pack}': '· {pack}',
     '1 in {n}': '1 de cada {n}',
     'from {n}': 'desde {n}',
-    // (a list with a count in it, "Naiad Tear, 2 Bog Oak": not a card's "name, rarity kind"; a bonus, "+10% XP")
+    // (a list with a count in it, "Naiad Tear, 2 Bog Oak": not a card's "name, rarity kind")
     '{a}, {n} {b}': '{a}, {n} {b}',
-    '+{n}% XP': '+{n}% XP',
     'to': 'a',
 
     // ---- Packs

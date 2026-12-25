@@ -29,8 +29,6 @@ export default {
 
     // ---- a wing: its things, each given on its own
     'Rewards:': 'Recompensas:',
-    'coins': 'monedas',
-    '{n} coins': '{n} monedas',
     'Give which {name}?': '¿Qué {name} donas?',
     'It goes to the museum for good. Locked cards, cards in a team or out, and cards with stars are kept.': 'Se queda en el Museo para siempre. Las cartas bloqueadas, en una formación o fuera y con estrellas se guardan.',
     '#{n} · Lv {n2}': '#{n} · Nv {n2}',
