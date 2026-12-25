@@ -124,3 +124,20 @@ winter's only while the event is on.
   Superior items, once there are any, or the next recipes.
 - **Recipes opened by a Forge level** (the owner's idea: an upgrade that opens recipes rather than slots): not built.
   Recipes open by the materials found only.
+
+## Town buildings and the town hall's bingo: what the first step leaves out (2026-12-25)
+
+Idea I18: a town project's building stands for good once a week of it reaches its last mark (`js/game/townbuilt.js`,
+drawn by `tools/art/townbuilt.py`), and the town hall opens a weekly 4 x 4 bingo card (`js/game/bingo.js`,
+`js/data/tuning/bingo.js`, `js/ui/bingo.js`). Both behind switches (`buildings`, `bingo`), off till their SQL runs.
+
+- **A walk-in town hall:** the bingo is the town hall's own window for now. A room inside (the card on a board, a
+  clerk) can follow, as the shops' rooms did.
+- **The clock tower and the flower garden** stand as pictures only: nothing opens in them yet.
+- **Mine rocks in the bingo:** once `mountain` is merged, add a task (rocks broken, ores found) to `tasks` in
+  `js/data/tuning/bingo.js` with `from: '<the Monday after>'`, its count in `COUNTS` (`js/game/bingo.js`) and a
+  picture (an ore's card, or one drawn in `tools/art/bingotiles.py`).
+- **A new building (the tavern):** its project in `js/data/tuning/town.js` (with `from`), its lot stages in
+  `tools/art/townlot.py` `BUILDS`, an entry in `tools/art/townbuilt.py` `BUILT` (where it stands; the right side's
+  lower lot is free), then `python3 tools/art/townbuilt.py`; its rules ask `builtTown('tavern')`.
+- **The garden on bare paving** looks a little odd: a patch of lawn under it would sit better.

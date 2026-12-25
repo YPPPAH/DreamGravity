@@ -441,6 +441,8 @@ def main():
     square = plaza.build(ROOT, SHEETS)                 # the Plaza: its pictures and js/data/plaza.js
     import townlot
     square += '; ' + townlot.build(ROOT)               # the town's lot: its marks' medals (its pictures are the Plaza's)
+    import townbuilt
+    square += '; ' + townbuilt.build(ROOT)[2]          # the town's buildings built for good: their pictures and js/data/townbuilt.js
     import library
     room = library.build(ROOT, SHEETS)                 # the Library's inside: its pictures and js/data/library.js
     import magicroom
@@ -473,6 +475,8 @@ def main():
     gear.main()                                        # the fishing shop's bait and rods, drawn as cards: assets/art/gear-*.png
     import merchants
     merchants.build(ROOT)                              # the travelling merchants: assets/merchant/*.png
+    import bingotiles
+    bingotiles.build(ROOT)                             # the town hall's bingo: pictures of the tasks no card shows (assets/bingo)
     import giftspots
     gifts = giftspots.build(ROOT)                      # where the event's gifts may lie: js/data/gift-spots.js
     import shakespots

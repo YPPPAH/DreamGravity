@@ -60,7 +60,7 @@
 //   swapList(user, now, dayStart) -> { in: [offers to them], out: [theirs waiting], today: sent today }
 //   swapForget(user)        -> starting over: the player's offers still open are gone, nothing given back
 import { T } from '../js/data/tuning.js';
-import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
+import { setLiveOff, liveOff, offWords, offSwitch, STARTS_OFF, featureOn } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
 import { giantFight, giantOf, giantDue, giantHp, prevWeek, oldestWeek, weekEnds } from '../js/game/giant.js';
@@ -86,6 +86,8 @@ import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
+import { builtTown, builtList, setBuilt, isBuilding } from '../js/game/townbuilt.js';
+import { bingoNew, bingoDue, bingoBoard } from '../js/game/bingo.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
 // request is dropped: time, card numbers and dice always come from here.
@@ -240,20 +242,41 @@ function clean(op) {
 // instance, so they cost the database next to nothing. Every answer says which are off ({ off }): an open page sends a
 // player out of what was switched off, at their next request or look.
 const SWITCH_MS = 15 * 1000;
-let switchRead = { at: -Infinity, off: [] };
+// (Those that start off are off till the table has a row for them, and till the table is read: js/data/features.js STARTS_OFF.)
+let switchRead = { at: -Infinity, off: [...STARTS_OFF] };
 /** For the tests: the switches are read again at the next request. */
-export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [] }; };
+export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [...STARTS_OFF] }; };
 async function switchesNow(db, now) {
     if (now - switchRead.at < SWITCH_MS && now >= switchRead.at) return switchRead.off;
-    try { switchRead = { at: now, off: (await db.switchesOff?.()) || [] }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
+    try { switchRead = { at: now, off: (await db.switchesOff?.(STARTS_OFF)) || [...STARTS_OFF] }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
     return switchRead.off;
+}
+
+// ---- town buildings (js/game/townbuilt.js): which stand, read at most every BUILT_MS on each server instance while they
+// are switched on (never before: their table may not be there yet). Every answer says which stand ({ built }).
+const BUILT_MS = 60 * 1000;
+let builtRead = -Infinity;
+/** For the tests: the buildings are read again at the next request (and none stands till then). */
+export const forgetBuilt = () => { builtRead = -Infinity; setBuilt([]); };
+async function builtNow(db, now) {
+    if (!featureOn('buildings') || (now - builtRead < BUILT_MS && now >= builtRead)) return;
+    builtRead = now;
+    const ids = await quiet(() => db.townBuilt());
+    if (ids) setBuilt(ids);
+}
+/** A week of project `project` reached its last mark (`st`: townState): its building is built for good, the first time. */
+async function townBuild(db, st) {
+    if (!featureOn('buildings') || st.reached < T.town.marks.length || builtList().includes(st.order.project) || !isBuilding(st.order.project)) return;
+    const ids = await quiet(() => db.townBuild(st.order.project, st.week));
+    if (ids) setBuilt(ids);
 }
 
 export async function play(args) {
     const off = await switchesNow(args.db, args.now);
     setLiveOff(off);
+    await builtNow(args.db, args.now);
     const out = await playMoves(args);
-    if (out.status === 200 && out.body) out.body.off = off;
+    if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList() });
     return out;
 }
 
@@ -365,6 +388,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             if (rows) {
                 const st = townState(tw, rows, user);
                 made({ type: 'townMarks', week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
+                await townBuild(db, st);
+            }
+        }
+        // the town hall's bingo (js/game/bingo.js): the lines everybody's squares filled since, of a week the player did a
+        // square in (by letter): looked for at most every T.bingo.checkMs while that week runs, and once more after it
+        if (featureOn('bingo')) {
+            for (const bw of bingoDue(save, now)) {
+                const rows = await quiet(() => db.bingoLook(bw));
+                if (rows) made({ type: 'bingoLines', week: bw, done: bingoBoard(bw, rows, user).done, letter: true, closed: bw !== week });
             }
         }
         // the Giant (js/game/giant.js): a week this player swung at, looked at now and then (and at once when it is over, or
@@ -495,6 +527,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     townAfter = townState(result.week, r.rows, user);
                     op.used = r.used;
                     op.pts = townAfter.mine;
+                    await townBuild(db, townAfter);           // (the gift that reached the last mark: built for good)
                 }
                 // the Market: checked by the rules first, then the shared step, then the move with what the server says
                 if (TRADES.includes(op.type)) op.verified = verified;
@@ -623,6 +656,16 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 break;
             }
         }
+        // the town hall's bingo (js/game/bingo.js): the squares of the week the player did by now, told to everybody's card
+        // (the first to tell one puts their face on it); each line they fill pays at once
+        if (featureOn('bingo') && builtTown('townhall')) {
+            const did = bingoNew(save, week);
+            if (did.length) {
+                const p = profileOf(save, now);
+                const rows = await quiet(() => db.bingoDo(user, p.name, p.look, p.hat || '', week, did));
+                if (rows) made({ type: 'bingoLines', week, did, done: bingoBoard(week, rows, user).done });
+            }
+        }
         const changes = changesOf(before, save.cards);
         // (what the Market kept for the player and the save now holds is marked given with the write itself)
         const rev = await db.write(user, withoutCards(save), row.rev, { ...changes, fresh: !!row.inline, owed: owedGiven });
@@ -708,7 +751,7 @@ function mailTooMany(user, type, now, mail) {
 }
 
 /** The moves that only look at what all players share: they need no save and change none. */
-const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'giantLook',
+const LOOKS = new Set(['swapLook', 'boardLook', 'tradeLook', 'casinoBoardLook', 'deepLook', 'museumLook', 'findLook', 'otterLook', 'bossLook', 'forestLook', 'giftLook', 'shakeLook', 'townLook', 'bingoLook', 'giantLook',
     'pollLook', 'pollVote', 'pollDrop', 'feedbackLook', 'feedbackSend', 'feedbackDrop']);              // (a vote or a message is written, but no part of a save: it needs no lock)
 
 /**
@@ -750,7 +793,16 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
         case 'townLook': {                  // (the Plaza's lot: the week's order, how far everybody got, the plaque)
             const week = weekKey(now);
             const rows = await quiet(() => db.townLook(week));
-            return rows ? { result: { now, ...townLook(townState(week, rows, user)) } } : { error: 'The town board cannot be read now. Try again later.' };
+            if (!rows) return { error: 'The town board cannot be read now. Try again later.' };
+            const st = townState(week, rows, user);
+            await townBuild(db, st);                 // (a week that reached its last mark: its building stands, if it did not yet)
+            return { result: { now, ...townLook(st) } };
+        }
+        case 'bingoLook': {                 // (the town hall: the week's card, who did each square first, the lines full)
+            if (!featureOn('bingo') || !builtTown('townhall')) return { error: 'That is not open yet.' };
+            const week = weekKey(now);
+            const rows = await quiet(() => db.bingoLook(week));
+            return rows ? { result: { now, ...bingoBoard(week, rows, user) } } : { error: 'The bingo card cannot be read now. Try again later.' };
         }
         case 'findLook': {                  // (anywhere: treasures fished up in the last day, told to everybody)
             if (verified) await quiet(() => db.seen(user, now));      // (every open page asks this once a minute: who is online. A guest, made by anybody as often as they like, is not counted)

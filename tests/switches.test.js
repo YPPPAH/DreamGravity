@@ -6,13 +6,15 @@ import assert from 'node:assert/strict';
 import { adminSwitches } from '../server/admin.js';
 import { play, forgetSwitches } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
-import { SWITCHES, setLiveOff, liveOff, featureOn, offFor, offSwitch } from '../js/data/features.js';
+import { SWITCHES, setLiveOff, liveOff, featureOn, offFor, offSwitch, STARTS_OFF } from '../js/data/features.js';
 import { applyOp } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
 import { SOURCES, rollSource, optsOf, labelOf } from '../admin/drops.js';
 import { T } from '../js/data/tuning.js';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
+// (the switches off till the owner first switches them on are in every answer too: tests/townbuilt.test.js)
+const own = (id) => !STARTS_OFF.includes(id);
 function game() {
     let value = { owners: ['owner'] };
     const db = memoryDb({ get: () => structuredClone(value), set: (v) => { value = structuredClone(v); } });
@@ -114,7 +116,7 @@ test('the owner switches a bench off on the stats page; the play server refuses 
     assert.deepEqual(set.body.switches, [{ id: 'smithyfurnace', off: true, at: NOW }]);
     forgetSwitches();
     const r = await g.player('ana', [{ type: 'smithSmelt', uid: 'x', hits: 3 }], NOW + 1000);
-    assert.deepEqual(r.off, ['smithyfurnace']);
+    assert.deepEqual(r.off.filter(own), ['smithyfurnace']);
     assert.match(r.results[0].error, /The furnace is temporarily unavailable/);
     const other = await g.player('ana', [{ type: 'smithReroll', uid: 'x' }], NOW + 2000);
     assert.doesNotMatch(other.results[0].error || '', /temporarily unavailable/, 'the grindstone next to it works');
@@ -128,20 +130,20 @@ test('the owner switches the Casino off: every answer says so, its moves are ref
     for (const over of [{ user: 'ana' }, { verified: false }]) assert.equal((await g.admin({ do: 'set', id: 'casino', off: true }, over)).status, 403);
     assert.equal((await g.admin({ do: 'set', id: 'nope', off: true })).status, 400);
     assert.equal((await g.admin({ do: 'set', id: 'casino', off: 'yes' })).status, 400);
-    assert.deepEqual((await g.player('ana', [])).off, []);
+    assert.deepEqual((await g.player('ana', [])).off.filter(own), []);
     const set = await g.admin({ do: 'set', id: 'casino', off: true });
     assert.deepEqual(set.body.switches, [{ id: 'casino', off: true, at: NOW }]);
     // (read again only after a while on each server: here, at once with forgetSwitches)
-    assert.deepEqual((await g.player('ana', [], NOW + 1000)).off, [], 'read at most every 15 s');
+    assert.deepEqual((await g.player('ana', [], NOW + 1000)).off.filter(own), [], 'read at most every 15 s');
     forgetSwitches();
     const refused = await g.player('ana', [{ type: 'casinoDrink', drink: 'lemonade' }], NOW + 2000);
-    assert.deepEqual(refused.off, ['casino']);
+    assert.deepEqual(refused.off.filter(own), ['casino']);
     assert.match(refused.results[0].error, /The Casino is temporarily unavailable/);
-    assert.deepEqual((await g.player('ben', [{ type: 'boardLook' }], NOW + 3000)).off, ['casino'], 'a look is told too');
+    assert.deepEqual((await g.player('ben', [{ type: 'boardLook' }], NOW + 3000)).off.filter(own), ['casino'], 'a look is told too');
     await g.admin({ do: 'set', id: 'casino', off: false });
     forgetSwitches();
     const again = await g.player('ana', [{ type: 'casinoDrink', drink: 'lemonade' }], NOW + 4000);
-    assert.deepEqual(again.off, []);
+    assert.deepEqual(again.off.filter(own), []);
     assert.doesNotMatch(again.results[0].error || '', /temporarily unavailable/);
 });
 

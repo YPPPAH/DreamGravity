@@ -59,6 +59,13 @@ export const SWITCHES = [
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
+    // (`starts: 'off'`: off until the owner switches it on on the stats page, a part whose SQL is run first: while the
+    // switches table has no row for it, the server counts it off. Town buildings: a project's building stands in town for
+    // good once a week of it reached its last mark (js/game/townbuilt.js); off, none stands, and none is looked for.
+    // Town bingo: the town hall's weekly card (js/game/bingo.js), once the town hall is built; it has no move of its own
+    // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
+    { id: 'buildings', name: 'Town buildings', covers: [], ops: () => false, starts: 'off' },
+    { id: 'bingo', name: 'Town bingo', covers: ['townhall'], ops: () => false, starts: 'off' },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
     // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
     // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
@@ -119,7 +126,9 @@ export const SWITCHES = [
         ['forgeupgrade', 'Upgrades at the Forge', [], (op) => op.type === 'upgrade' && upgradeAt(op) === 'forge', true],
     ]),
 ];
-const LIVE = new Set();                  // the switches off now
+/** The switches that are off until the owner switches them on (`starts: 'off'`): the server reads the table with them. */
+export const STARTS_OFF = SWITCHES.filter((w) => w.starts === 'off').map((w) => w.id);
+const LIVE = new Set(STARTS_OFF);        // the switches off now (those that start off, till the server says otherwise)
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 const BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
 /** The switch that shuts `w` now: its place's (a bench's parent) first, then its own; or null. */
