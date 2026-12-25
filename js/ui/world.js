@@ -621,7 +621,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }, { signal: off.signal });
 
     // ------------------------------------------------------------ people of a room who stay at their place
-    // (the museum's visitors: no name over them, a look the room chooses; they do not walk)
+    // (no name over them, a look the room chooses; they do not walk. Unused since the museum's visitors were taken out,
+    // 2026-12-25: kept for a room that wants such people)
     const guests = new Map();            // key -> actor
     /** [{ key, look, x, y, face }]: who stands where (x, y: their feet); anyone left out goes. */
     function setGuests(list) {

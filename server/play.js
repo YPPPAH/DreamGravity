@@ -132,7 +132,7 @@ const MOVES = {
     upgrade: ['uid', 'charm', 'at'],
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
-    museumGive: ['find', 'uid'], museumWish: ['n'],
+    museumGive: ['find', 'uid'], museumClaim: [],
     townGive: ['items'],
     giantHit: [],
     fishCast: ['water', 'at'],

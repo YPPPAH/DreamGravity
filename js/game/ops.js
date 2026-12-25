@@ -15,7 +15,7 @@ import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
-import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, wishesOf, wishDone } from './museum.js';
+import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld } from './museum.js';
 import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
@@ -1801,9 +1801,10 @@ function run(s, op, ctx) {
             return { uid: op.uid, item: card.id, hits, got };
         }
         // ---- the museum on the Plaza (js/game/museum.js; its numbers: js/data/tuning/museum.js)
-        // One of a thing given for good (a card, a stack's one, an item), one at a time, for its reward. A numbered
-        // card given is the plainest spare one (spareCopy): one locked, in a team, out or with stars is kept. (The Hall
-        // of Firsts is the server's: server/play.js.)
+        // One of a thing given for good (a card, a stack's one, an item), one at a time, for its reward, which the
+        // dragon holds till it is claimed there (museumClaim): nothing comes at once. A numbered card given is the
+        // plainest spare one (spareCopy): one locked, in a team, out or with stars is kept. (The Hall of Firsts is the
+        // server's: server/play.js.)
         case 'museumGive': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
             const id = op.find;
@@ -1824,9 +1825,20 @@ function run(s, op, ctx) {
             }
             s.museum.given = [...s.museum.given, id];
             const r = giftPay(s.museum.given.length);          // (the same for any gift: more the more were given)
-            s.coins += r.coins;
-            s.dust += r.dust;
-            return { find: id, coins: r.coins, dust: r.dust };
+            const held = dragonHeld(s);
+            s.museum.held = { coins: held.coins + r.coins, dust: held.dust + r.dust };
+            return { find: id, coins: r.coins, dust: r.dust, held: { ...s.museum.held } };
+        }
+        // All the dragon holds for the player (every gift's pay since they last claimed), paid at once. (Not shut by
+        // the museum's switch: what was earned is paid, as the casino's prizes and the Forest's loot are.)
+        case 'museumClaim': {
+            if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
+            const held = dragonHeld(s);
+            if (!(held.coins > 0 || held.dust > 0)) throw new Error('The dragon holds nothing for you yet.');
+            s.coins += held.coins;
+            s.dust += held.dust;
+            s.museum.held = { coins: 0, dust: 0 };
+            return { coins: held.coins, dust: held.dust };
         }
         // (made by the server only: the player was the first of everybody to give `find` (the Hall of Firsts). Its prize
         // comes by letter, one letter for all such gifts until it is claimed.)
@@ -1845,21 +1857,6 @@ function run(s, op, ctx) {
                 s.letters = s.letters.map((x, i) => (i !== open ? x : { ...l, finds: [...l.finds, id].slice(-T.museum.firstNames), n: l.n + 1, coins: l.coins + coins, dust: l.dust + dust, read: false }));
             }
             return { find: id, coins, dust };
-        }
-        // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them, for coins and a
-        // little Stardust. Each visitor once a day.
-        case 'museumWish': {
-            if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
-            const wishes = wishesOf(ctx.dateKey);
-            if (!Number.isInteger(op.n) || op.n < 0 || op.n >= wishes.length) throw new Error('There is no such visitor.');
-            if (wishDone(s, ctx.dateKey, op.n)) throw new Error('This visitor has had a find from you today. Come back tomorrow.');
-            const id = wishes[op.n];
-            takeStack(s, id);
-            const done = s.museum.wish.day === ctx.dateKey ? s.museum.wish.done : [];
-            s.museum.wish = { day: ctx.dateKey, done: [...done, op.n] };
-            s.coins += T.museum.wish.coins;
-            s.dust += T.museum.wish.dust;
-            return { find: id, coins: T.museum.wish.coins, dust: T.museum.wish.dust };
         }
         // ---- town projects at the Plaza's lot (js/game/town.js; its numbers: js/data/tuning/town.js)
         // Materials given to the week's order (`items`: { id: n }). The counts are everybody's, the server's (server/play.js):

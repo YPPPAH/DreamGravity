@@ -43,7 +43,7 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
 
 test('what a creature, a fish and an equipment go into', () => {
     assert.deepEqual(usesOf('ember_fox').map((r) => r.at), ['magic', 'magic', 'museum', 'feed']);
-    assert.deepEqual(usesOf('minnow').map((r) => r.at).filter((at) => !at.startsWith('merchant.')), ['petfood', 'fishshop', 'museum', 'wish']);
+    assert.deepEqual(usesOf('minnow').map((r) => r.at).filter((at) => !at.startsWith('merchant.')), ['petfood', 'fishshop', 'museum']);
     assert.equal(use('minnow', 'fishshop')[0].gives[0].coins, CARDS.minnow.price);
     assert.ok(use('dace', 'campfire').length && use('dace', 'hut').length, 'a River fish: the campfire and the old fisher');
     assert.ok(!use('minnow', 'campfire').length && !use('minnow', 'hut').length, 'a Lake fish: neither');
