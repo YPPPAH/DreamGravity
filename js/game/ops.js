@@ -41,7 +41,7 @@ import { shakeAt, shakeKey, rollShake, crackGeode, SHAKE_SCENES } from './forage
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
-import { priceOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
+import { priceOk, askOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, starsLeft, starCaught, starXp } from './nightlife.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
@@ -929,7 +929,7 @@ function run(s, op, ctx) {
             const why = cantList(s, op.uid, new Set(teamUids(s)));
             if (why) throw new Error(why);
             const card = s.cards[op.uid];
-            if (!priceOk(op.price)) throw new Error(`A price is a whole number of coins, from 1 to ${T.trade.top.toLocaleString('en')}.`);
+            if (!askOk(op.price)) throw new Error(`A price is a whole number of coins, from ${T.trade.least} to ${T.trade.top.toLocaleString('en')}.`);
             if (op.auction && !hoursOk(op.hours)) throw new Error(`An auction lasts ${T.trade.auction.hours.join(', ')} hours.`);
             if (!op.listing) return { card, price: op.price, check: true };
             delete s.cards[op.uid];
@@ -1005,7 +1005,7 @@ function run(s, op, ctx) {
         case 'bazaarOrder': {
             tradeOpen(s, op);
             bazaarItem(op.item);
-            if (!priceOk(op.price)) throw new Error(`A price is a whole number of coins, from 1 to ${T.trade.top.toLocaleString('en')}.`);
+            if (!askOk(op.price)) throw new Error(`A price is a whole number of coins, from ${T.trade.least} to ${T.trade.top.toLocaleString('en')}.`);
             if (op.side === 'buy') {
                 if (!qtyOk(op.qty)) throw new Error(`From 1 to ${T.trade.bazaar.most} at once.`);
                 if (s.coins < op.price * op.qty) throw new Error(`That needs ${op.price * op.qty} coins.`);

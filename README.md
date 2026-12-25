@@ -172,7 +172,11 @@ It walks behind them.
 - **Loot** of a win, in a bubble: coins by the creature's level, and the Material of its element (40%)
   and a pack (6%) when the player's creature is no higher than the wild one; each level it is above
   takes 2% and 0.3% off (4% and 0.5% at least), so an even fight pays best. The pack goes by the wild
-  creature's level: Starter under 12, Beginner under 25, Advanced above. XP as a Farm win of the same strength, for the player and the creature.
+  creature's level: Starter under 12, Beginner under 25, Advanced above. At night the pack comes twice as
+  often and is one of the eight creature packs (`night.life.forest.packOdds`, by that band: its day pack
+  most often, better ones rarer, rarer in a lower band); a pack the Shop does not sell yet at the
+  player's level gives its share to the day pack, so a night win is never a worse pack than by day.
+  XP as a Farm win of the same strength, for the player and the creature.
 - **Others see it.** The live channel carries each fight, so a player passing by sees it played at
   that spot, and the creature walking with each player.
 - **The boss** stands for 30 minutes, the same for everybody. The next comes 40 minutes after it
@@ -424,14 +428,14 @@ trades (the rules are `js/game/merchant.js`, the numbers `merchants` in `js/data
   | Thing | Coins |
   |---|---|
   | Mutated Epic Pack | 15,000 |
-  | Pack of Packs | 9,000 |
+  | Pack of Packs | 6,750 |
   | Golden Epic creature (tonight's, `pick`) | 20,000 |
   | Rainbow Epic creature (tonight's) | 35,000 |
   | Epic material (tonight's) | 5,000 |
   | Riverside Feast | 4,000 |
   | Mutated Advanced Pack | 6,000 |
-  | Golden Superior creature (tonight's) | 10,000 |
-  | Rainbow Superior creature (tonight's) | 24,000 |
+  | Golden Superior creature (tonight's) | 7,500 |
+  | Rainbow Superior creature (tonight's) | 18,000 |
   | Hunter's Stew | 2,500 |
 
   A thing with `pick` is a card of that kind and rarity, drawn from the night's name too (`m`: golden or
@@ -1071,7 +1075,10 @@ One window: Buy, Sell and Yours. A card's sheet has two parts: the card (its sta
 ```
 
 - **The rules** are `js/game/trade.js` and the `trade*` / `bazaar*` moves in `js/game/ops.js`; the
-  numbers are `trade` in the tuning file (no fee for now: `fee: 0`). Any price can be asked; a card's
+  numbers are `trade` in the tuning file: a price from 2 coins (`least`), and the Market keeps 1% of
+  each piece sold, rounded down but 1 coin at least (`fee`; the same in `market_fee`, schema.sql), so
+  from 2 to 199 coins it is 1 coin. The sheet shows it by "You get": `-1%`, or under 100 coins (where the
+  1 coin is more than 1%) the coins kept, with the coin icon. A card's
   value is shown as a guide only. The search bar (`js/game/marketsearch.js`) reads words like
   `fox rare <500`, `dmg90`, `hp70`, `q80` (every stat's quality on average), `#42`.
   On Buy, "Hide yours" leaves out the player's own cards and orders (kept on the device).
@@ -1088,7 +1095,7 @@ One window: Buy, Sell and Yours. A card's sheet has two parts: the card (its sta
 ## Not in this build
 
 Friend duels; cards rarer than Superior; a wardrobe for hats;
-the Neighborhood, the Mountains, the Lumberyard and the Beach; what the Plaza's Leaderboards and Sell shop open; a market fee; sound.
+the Neighborhood, the Mountains, the Lumberyard and the Beach; what the Plaza's Leaderboards and Sell shop open; sound.
 
 ## Credits
 

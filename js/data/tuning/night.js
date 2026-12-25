@@ -12,27 +12,35 @@ export const night = {
     // the night market: 1 to 5 things a night (`count`, by `countWeights`), each one of a kind and dear,
     // one of each per player a night. A thing with `pick` is tonight's card of that kind and rarity, the same
     // for everybody (and `m`: golden or rainbow). (No treasure: one sells for a million coins.) The Epic things
-    // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week.
+    // cost several days of a player's coins (about 5,000 a day by level 20), never more than a week. (The Pack of Packs and
+    // the two Superior cards 25% less than at first, the owner's pick 2026-12-25, B22: 9,000, 10,000 and 24,000 before.)
     market: {
         count: [1, 2, 3, 4, 5],
         countWeights: [1, 2, 3, 2, 1],
         pool: [
             { id: 'mutated_epic', kind: 'pack', pack: 'mutated_epic', coins: 15000, limit: 1, weight: 3 },
-            { id: 'pack_of_packs', kind: 'pack', pack: 'pack_of_packs', coins: 9000, limit: 1, weight: 2 },
+            { id: 'pack_of_packs', kind: 'pack', pack: 'pack_of_packs', coins: 6750, limit: 1, weight: 2 },
             { id: 'golden_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'gold', coins: 20000, limit: 1, weight: 2 },
             { id: 'rainbow_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'rainbow', coins: 35000, limit: 1, weight: 1 },
             { id: 'epic_material', kind: 'card', pick: { kind: 'material', rarity: 'epic' }, coins: 5000, limit: 1, weight: 2 },
             { id: 'feast', kind: 'item', item: 'feast', coins: 4000, limit: 1, weight: 2 },
             { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', coins: 6000, limit: 1, weight: 2 },
             // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
-            { id: 'golden_superior', kind: 'card', pick: { kind: 'creature', rarity: 'superior' }, m: 'gold', coins: 10000, limit: 1, weight: 2 },
-            { id: 'rainbow_superior', kind: 'card', pick: { kind: 'creature', rarity: 'superior' }, m: 'rainbow', coins: 24000, limit: 1, weight: 1 },
+            { id: 'golden_superior', kind: 'card', pick: { kind: 'creature', rarity: 'superior' }, m: 'gold', coins: 7500, limit: 1, weight: 2 },
+            { id: 'rainbow_superior', kind: 'card', pick: { kind: 'creature', rarity: 'superior' }, m: 'rainbow', coins: 18000, limit: 1, weight: 1 },
             { id: 'hunters_stew', kind: 'item', item: 'hunters_stew', coins: 2500, limit: 1, weight: 2 },
         ],
     },
     // Night life (js/game/night.js nightLife): at night the outdoor maps change; by day nothing of this counts.
     // - forest: a creature out of the tall grass is one of `pool` (real animals of the night, by tier: its tier is
     //   drawn as by day), and the pack chance of a win is `packPct`% of the day's (pct, perLevel and min alike).
+    //   The pack a win gives is one of the creature packs, by `packOdds` (weights, a hundred in all) of the band the
+    //   wild creature's level is in, named by the band's day pack (T.forest.packs: under 12 starter, under 25 beginner,
+    //   then advanced): the day pack most often, better ones rarer the better they are, rarer in a lower band. A pack the
+    //   Shop does not sell yet at the player's level (T.shop.from; a mutated pack as its plain one) is left out, and its
+    //   share goes to the day pack (js/game/forest.js nightPackOdds). A band holds only its day pack and packs worth more
+    //   (coins and Stardust), so a night win is never a worse pack than by day. (The owner's word 2026-12-25, B18: "spread
+    //   the chance to all the creature packs, keeping in mind player level and wild creature level", not fewer packs.)
     // - fish: a fish hooked at the Lake or the River is rarer (`rarePct`% of the rarer kinds' weights, as a rod's
     //   x rare), and the fish of the night of its water (`lake`, `river`) weigh `weight` times the others of their rarity.
     //   (The rod by itself too; the otters' baskets fill over hours: not they.)
@@ -48,6 +56,11 @@ export const night = {
                 superior: ['crystal_pangolin', 'opal_anteater', 'lava_crocodile', 'aurora_swan'],
             },
             packPct: 200,
+            packOdds: {
+                starter: { starter: 70, mutated: 8, beginner: 14, mutated_beginner: 3, advanced: 4, epic: 0.5, mutated_advanced: 0.3, mutated_epic: 0.2 },
+                beginner: { beginner: 78, mutated: 8, mutated_beginner: 5, advanced: 6, epic: 2, mutated_advanced: 0.7, mutated_epic: 0.3 },
+                advanced: { advanced: 70, mutated_beginner: 18, epic: 6, mutated_advanced: 4.5, mutated_epic: 1.5 },
+            },
         },
         fish: {
             rarePct: 125,

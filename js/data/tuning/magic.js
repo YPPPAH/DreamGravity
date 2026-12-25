@@ -9,7 +9,11 @@ export const magic = {
     star: {
         // Stardust for the star that raises the cap from L to L+1: dustBase x dustGrow ^ (L - dustFrom), rounded up
         dustBase: 5, dustGrow: 1.25, dustFrom: 20,
-        coins: 500,            // and this many coins, every star
+        // and coins: `coins`, and `coinsPerDust` more for each Stardust it takes (the owner's pick 2026-12-25, B23: a star
+        // dearer as its cap climbs, so coins have something to go to). Cap 20 550, cap 30 970, cap 40 4,840, cap 45 13,740,
+        // cap 50 40,890 (it was 500 for every star)
+        coins: 500,
+        coinsPerDust: 10,
         copyEvery: 5,          // every 5th star (the 5th, 10th, ...) also takes a copy of the same creature
     },
     // Stardust a spare creature turns into, by its rarity; a golden or rainbow one gives this many times more

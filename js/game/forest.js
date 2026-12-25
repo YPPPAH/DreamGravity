@@ -18,6 +18,7 @@ import { autoAction } from './ai.js';
 import { stageInfo } from './stages.js';
 import { playerLevel } from './player.js';
 import { withTreasures } from './event.js';
+import { shopLevel } from './shop.js';
 
 
 /** The spots, in order: [{ spot, ring }]. Spot numbers count from 0, the outer ring first. */
@@ -117,7 +118,37 @@ export const materialOf = (element) => CARD_IDS.find((id) => CARDS[id].kind === 
 export const MATERIALS = CARD_IDS.filter((id) => CARDS[id].kind === 'material' && CARDS[id].rarity === 'junk' && !CARDS[id].wild);      // (an event's material comes from its shop only)
 
 /** The pack chance of a win over a creature of the night: the day's times T.night.life.forest.packPct %. */
-const nightPack = () => { const k = T.night.life.forest.packPct / 100, P = T.forest.pack; return { pct: P.pct * k, perLevel: P.perLevel * k, min: P.min * k }; };
+export const nightPack = () => { const k = T.night.life.forest.packPct / 100, P = T.forest.pack; return { pct: P.pct * k, perLevel: P.perLevel * k, min: P.min * k }; };
+
+/** The pack a win over a wild creature of `level` gives by day (T.forest.packs): the name of its band at night too. */
+export const dayPackOf = (level) => T.forest.packs.find((p) => level < p.below).pack;
+
+/**
+ * Which pack a win at night gives, as weights (the owner's word 2026-12-25: spread over all the creature packs, by the
+ * player's level and the wild creature's): T.night.life.forest.packOdds of the band whose day pack is `day`; a pack the
+ * Shop does not sell yet at the player's `level` (T.shop.from; a mutated pack goes with its plain one) is left out, and
+ * its share goes to the day pack, which is always there. @returns [[pack, weight]], the band's order
+ */
+export function nightPackOdds(day, level) {
+    const odds = T.night.life?.forest.packOdds?.[day] || {};
+    const out = new Map([[day, 0]]);
+    let left = 0;
+    for (const [id, w] of Object.entries(odds)) {
+        if (!(w > 0) || !T.packs[id]) continue;
+        if (id === day || level >= shopLevel(T.packs[id].of || id)) out.set(id, (out.get(id) || 0) + w);
+        else left += w;
+    }
+    out.set(day, out.get(day) + left);
+    const list = [...out].filter(([, w]) => w > 0);
+    return list.length ? list : [[day, 1]];
+}
+
+/** The pack a won fight at night gives a save (its `no`-th Forest fight): one of nightPackOdds by its level, with
+ *  dice of its own, so what else the fight gives is as by day. */
+function nightPackFor(save, day, no) {
+    const odds = nightPackOdds(day, playerLevel(save));
+    return odds[makeRng(hashSeed(save.seed, 'forest-night-pack', no)).weighted(odds.map(([, w]) => w))][0];
+}
 
 /**
  * A fight with the wild creature in a spot: who fought and what it won. Pure: it is the same on the
@@ -136,7 +167,10 @@ export function forestFight({ save, wild, unit, no, serials, given = null, now }
     const over = unit.level - wild.level;
     out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
     if (rng.next() * 100 < fallingPct(F.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
-    if (rng.next() * 100 < fallingPct(wild.night ? nightPack() : F.pack, over)) out.pack = F.packs.find((p) => wild.level < p.below).pack;
+    if (rng.next() * 100 < fallingPct(wild.night ? nightPack() : F.pack, over)) {
+        const day = dayPackOf(wild.level);
+        out.pack = wild.night ? nightPackFor(save, day, no) : day;          // (at night: any creature pack, nightPackOdds)
+    }
     // a Forge Charm card: dice of its own, so what else a fight gives is as it was before charms
     out.charm = makeRng(hashSeed(save.seed, 'forest-charm', no)).next() * 100 < fallingPct(F.charm, over);
     const giver = serialGiver(serials, given);
