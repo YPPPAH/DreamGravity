@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1a803f4bbfec5b81aa39c18ddf37bff30f250ce48fef99d6e9e6d23d28f16ea9","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"a4f4c8f5e6b3b642f2adf31aa259778ba4dfe52ee5aaddac81ab779c871458cf","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/tuning.js","js/data/tuning/book.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/book.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/trade.js","server/auth.js","server/edge.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1326,6 +1326,8 @@ var SWITCHES = [
   // (a fallen Giant's loot is paid: by letter)
   // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
   { id: "luck", name: "Luck levels", covers: [], ops: () => false },
+  // (a badge worn by the name: none is put on, and none shows, by a name or on a profile, while it is off: js/game/sheet.js wornBadge)
+  { id: "badges", name: "Badges by the name", are: true, covers: [], ops: (op) => op.type === "wearBadge" },
   // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
   // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
   // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
@@ -3922,6 +3924,7 @@ function weighed(card, s) {
   return Math.floor(raw * RARITY[def.rarity].valuePct / 100);
 }
 var valueOf = (card) => weighed(card, rolledStats(card));
+var isPerfect = (card) => statKeys(card.id).length > 0 && statKeys(card.id).every((key) => card.q[key] >= 100);
 var hasLevels = (card) => CARDS[card.id].kind === "creature";
 var hasStats = (card) => statKeys(card.id).length > 0;
 function fill(node, power) {
@@ -5909,8 +5912,8 @@ var deepDust = (n) => deepInfo(n).boss ? D().bossDust : D().dust;
 var deepNow = (save, week) => save.deep?.week === week ? { cleared: save.deep.cleared, at: save.deep.at } : { cleared: 0, at: 0 };
 var deepRow = (save, now) => {
   const w = weekKey(now), d = deepNow(save, w);
-  const ever = save.deep.best >= d.cleared ? { stage: save.deep.best, at: save.deep.bestAt } : { stage: d.cleared, at: d.at };
-  return d.cleared ? { week: w, stage: d.cleared, at: d.at, ever } : null;
+  const ever2 = save.deep.best >= d.cleared ? { stage: save.deep.best, at: save.deep.bestAt } : { stage: d.cleared, at: d.at };
+  return d.cleared ? { week: w, stage: d.cleared, at: d.at, ever: ever2 } : null;
 };
 
 // js/game/town.js
@@ -6397,6 +6400,7 @@ function validate(save) {
   save.boosts = Object.fromEntries(Object.entries(isObj2(save.boosts) ? save.boosts : {}).filter(([id, b]) => T.items[id]?.ms && isObj2(b) && Number.isFinite(b.from) && Number.isFinite(b.until) && b.from < b.until).map(([id, b]) => [id, { from: b.from, until: b.until }]));
   save.closet = [...new Set(Array.isArray(save.closet) ? save.closet : [])].filter((id) => typeof id === "string" && kindOf(id) !== null && !Object.hasOwn(HAT_NEEDS, id));
   save.hat = Object.hasOwn(HAT_NAMES, save.hat ?? "") && (save.closet.includes(save.hat) || Object.hasOwn(HAT_NEEDS, save.hat)) ? save.hat : null;
+  if (save.badge !== void 0 && !(typeof save.badge === "string" && /^[a-z0-9-]{1,32}$/.test(save.badge))) delete save.badge;
   const { free, most } = T.clothes.outfits;
   save.outfitSlots = Number.isInteger(save.outfitSlots) ? Math.min(most, Math.max(free, save.outfitSlots)) : free;
   save.outfits = (Array.isArray(save.outfits) ? save.outfits : []).slice(0, save.outfitSlots).map((o) => isObj2(o) && isLook(o.look) ? { look: o.look, ...Object.hasOwn(HAT_NAMES, o.hat ?? "") ? { hat: o.hat } : {} } : null);
@@ -6632,6 +6636,7 @@ function migrate(raw, extra = {}) {
 function startOver(old, fresh, also = [], firsts = []) {
   const s = structuredClone(fresh);
   if (old?.profile) s.profile = old.profile;
+  if (typeof old?.badge === "string") s.badge = old.badge;
   s.fishing.won = [...old?.fishing?.won || []];
   s.fishing.boardDay = old?.fishing?.boardDay || "";
   s.casino.won = [...old?.casino?.won || []];
@@ -7387,6 +7392,7 @@ function claimBook(s, kind, id) {
   s.book = [...paidOf(s), d.key];
   return d;
 }
+var hasCrest = (s, f) => paidOf(s).includes(familyKey(f));
 
 // js/game/luck.js
 var L = () => T.luck;
@@ -8233,6 +8239,46 @@ function giantLoot(share) {
     packs: { ...band?.packs || {} }
   };
 }
+
+// js/game/sheet.js
+var HATS = Object.keys(HAT_NAMES);
+var ever = (s, m) => Object.values(s.index || {}).some((ix) => ix?.[m] > 0);
+var CREST_PLATES = { hunters: "#e0702a", wings: "#7ab8e8", sea: "#2f7fd0", shells: "#c8905a", bugs: "#6ab84a", scales: "#3a9a6a", beasts: "#8a5a30" };
+var BADGES = [
+  { id: "cave-boss", group: "Bosses", name: "Beat a Cave boss", icon: "elder", plate: "#8a94b0", has: (s) => s.progress.cleared >= T.stage.areaSize },
+  { id: "forest-boss", group: "Bosses", name: "Beat a Forest boss", icon: "elder", plate: "#4a9a3a", has: (s) => (s.forest?.claimed || []).length > 0 },
+  // every fish of a water, Common to Epic (its sets: save.fishing.sets, js/game/fishing.js setKey)
+  { id: "fish-lake", group: "Fishing", name: "Every Lake fish", icon: "fish", plate: "#4aa8ff", has: (s) => Object.keys(T.fishing.sets).every((r) => (s.fishing?.sets || []).includes(setKey("lake", r))) },
+  { id: "fish-river", group: "Fishing", name: "Every River fish", icon: "fish", plate: "#3ab89a", has: (s) => Object.keys(T.fishing.river.sets).every((r) => (s.fishing?.sets || []).includes(setKey("river", r))) },
+  { id: "treasure", group: "Treasure", name: "Holds a treasure", icon: "crown", plate: "#c9a24e", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.kind === "treasure") },
+  { id: "perfect", group: "Collection", name: "A perfect card", icon: "star", plate: "#e8ecf4", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
+  { id: "golden", group: "Collection", name: "Found a golden card", icon: "star", plate: "#ffd24a", has: (s) => ever(s, "gold") },
+  { id: "rainbow", group: "Collection", name: "Found a rainbow card", icon: "star", plate: "rainbow", has: (s) => ever(s, "rainbow") },
+  { id: "advent", group: "Event", name: "Every advent door", icon: "gift-0", plate: "#c8382a", has: (s) => (s.badges || []).includes("advent") || (s.advent?.days || []).length >= T.advent.days },
+  { id: "first-winter", group: "Event", name: "First Winter", icon: "edition-first-winter", plate: "#6fc3ff", has: (s) => (s.badges || []).includes("first-winter") || s.event?.id === "winter-2026" },
+  { id: "champion", group: "Leaderboard", name: "First on the fishing leaderboard", icon: "cup", plate: "#ffd24a", has: (s) => s.fishing?.first === true },
+  { id: "high-roller", group: "Leaderboard", name: "First on the casino leaderboard", icon: "chip", plate: "#8a4fc8", has: (s) => s.casino?.first === true },
+  { id: "deepest", group: "Leaderboard", name: "Deepest of a week in the Deep", icon: "cup", plate: "#3a6ae8", has: (s) => s.deep?.first === true },
+  { id: "deep-three", group: "Leaderboard", name: "Among the first three of a week in the Deep", icon: "star", plate: "#7a8ac8", has: (s) => s.deep?.podium === true },
+  // a family's page of the Library's Index all found (and its Stardust paid: js/game/book.js): the family's crest
+  ...FAMILY_IDS.map((f) => ({ id: `family-${f}`, group: "Families", name: `Every ${FAMILIES[f].name} creature`, icon: `crest-${f}`, plate: CREST_PLATES[f] || "#8a94b0", has: (s) => hasCrest(s, f) })),
+  // (these came with the badges worn by the name: js/ui/badges.js. The Giant's and the town's are kept for good once
+  // paid, js/game/ops.js keepBadge; before that, their letters say so)
+  { id: "giant", group: "Bosses", name: "Helped fell the Giant", icon: "elder", plate: "#1f6f66", has: (s) => (s.badges || []).includes("giant") || (s.letters || []).some((l) => l?.kind === "giantWon") },
+  { id: "forged", group: "Collection", name: `An item at +${T.upgrade.max}`, icon: "anvil", plate: "#5f677d", has: (s) => Object.values(s.cards).some((c) => (c.u || 0) >= T.upgrade.max) },
+  { id: "museum-first", group: "Plaza", name: "First to give a find to the Museum", icon: "star", plate: "#a8406a", has: (s) => (s.museum?.firsts || []).length > 0 },
+  {
+    id: "town-gold",
+    group: "Plaza",
+    name: "Built a town project to its gold mark",
+    icon: "star",
+    plate: "#b8742a",
+    has: (s) => (s.badges || []).includes("town-gold") || (s.town?.paid || 0) >= T.town.marks.length || (s.letters || []).some((l) => l?.kind === "townMark" && l.board === T.town.marks.at(-1).id)
+  }
+];
+var BADGE_IDS = BADGES.map((b) => b.id);
+var BADGE_BY_ID = new Map(BADGES.map((b) => [b.id, b]));
+var CREATURES_BY_ELEMENT = Object.fromEntries(T.elements.map((el) => [el, CARD_IDS.filter((id) => CARDS[id].kind === "creature" && CARDS[id].element === el)]));
 
 // js/game/ops.js
 var ofPlayers = (n) => Number.isInteger(n) && n > 0 ? n : null;
@@ -9611,6 +9657,7 @@ function run2(s, op, ctx) {
       const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
       const loot = giantLoot(share);
       if (!loot) return { week, share };
+      keepBadge(s, "giant");
       s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "giantWon", week, share: Math.round(share * 1e3) / 1e3, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
       return { week, share, ...loot };
     }
@@ -9763,6 +9810,19 @@ function run2(s, op, ctx) {
       }
       s.profile = next;
       return {};
+    }
+    // A badge worn by the name, for everybody to see (js/game/sheet.js BADGES; js/ui/badges.js): one the player has
+    // (`badge`: its id), or none (null). It shows while they have it (sheet.js wornBadge).
+    case "wearBadge": {
+      if (op.badge === null) {
+        delete s.badge;
+        return { badge: null };
+      }
+      const b = BADGES.find((x) => x.id === op.badge);
+      if (!b) throw new Error("There is no such badge.");
+      if (!b.has(s)) throw new Error("That badge is not yours yet.");
+      s.badge = b.id;
+      return { badge: b.id };
     }
     // Hats, capes, tops, hairstyles, hair dyes, boots and accessories bought at the clothes shop (js/ui/clothes.js), for coins:
     // all of `items` or none, one of each kind at most, and only what is on its stands (js/game/stock.js), at what it costs
@@ -9970,6 +10030,7 @@ function run2(s, op, ctx) {
         paid.push({ mark: m.id, ...prize });
       }
       s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
+      if (due >= T.town.marks.length) keepBadge(s, "town-gold");
       return { week: t.week, paid, letter: !!op.letter };
     }
     // ---- the Magic shop (js/game/magic.js; its numbers: js/data/tuning/magic.js)
@@ -11074,6 +11135,8 @@ var MOVES = {
   dismissAway: [],
   setting: ["key", "value"],
   setProfile: ["name", "look", "hat"],
+  wearBadge: ["badge"],
+  // (a badge worn by the name: js/game/sheet.js BADGES)
   clothesBuy: ["items"],
   outfitSave: ["slot", "look", "hat"],
   outfitBuy: [],
@@ -11575,7 +11638,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     bidNow = [];
     placedNow = [];
     cancelledNow = [];
-    const stats = dayStats(save, ctx.dateKey), ever = everStats(save);
+    const stats = dayStats(save, ctx.dateKey), ever2 = everStats(save);
     const casino2 = casinoStats(save, ctx.dateKey);
     const otter = otterRow(save, now);
     const name = profileOf(save).name;
@@ -11583,8 +11646,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     const first = ops[0]?.type;
     rec.took(performance.now() - t0, !ops.length ? "none" : Object.hasOwn(MOVES, first) || LOOKS.has(first) ? first : "other");
     await defer(async () => {
-      if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify([stats, ever]) !== statsBefore)) {
-        await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats, ever }));
+      if (verified && save.fishing.boardDay === ctx.dateKey && (boardNew || JSON.stringify([stats, ever2]) !== statsBefore)) {
+        await quiet(() => db.boardSet(user, { name, day: ctx.dateKey, ...stats, ever: ever2 }));
       }
       if (verified && casino2.ever && save.casino.boardDay === ctx.dateKey && (casinoNew || JSON.stringify(casino2) !== casinoBefore)) {
         await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino2.day, ever: casino2.ever }));
@@ -12238,8 +12301,8 @@ function database(admin) {
         must(await admin.from("fish_board").delete().eq("user_id", user));
         return;
       }
-      const ever = e.ever?.fish ? { e_best: e.ever.best, e_best_fish: e.ever.bestFish, e_fish: e.ever.fish, e_xp: e.ever.xp } : {};
-      must(await admin.from("fish_board").upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, ...ever, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+      const ever2 = e.ever?.fish ? { e_best: e.ever.best, e_best_fish: e.ever.bestFish, e_fish: e.ever.fish, e_xp: e.ever.xp } : {};
+      must(await admin.from("fish_board").upsert({ user_id: user, day: e.day, name: e.name, best: e.best, best_fish: e.bestFish, best_n: e.bestN || 0, fish: e.fish, xp: e.xp, ...ever2, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
     },
     async boardTop(user, n, day) {
       return must(await admin.rpc("fish_board_top", { p_user: user, p_n: n, p_day: day }));

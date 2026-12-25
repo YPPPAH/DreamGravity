@@ -1,0 +1,29 @@
+/* Badges worn by the name (js/ui/badges.js): a plate (assets/badge/<id>.png, 13 x 13, tools/art/badges.py) left of a
+   name, over a head in the world, by a line in the chat and on a profile; the picker on one's own profile. */
+
+/* over a head: the plate and the name side by side, the name's strip in the middle of the plate's height */
+.nametag-row { display: flex; align-items: center; gap: 2px; }
+.nametag-badge { display: block; flex: none; width: 26px; height: 26px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(13, 15, 31, .45)); }
+.nametag-badge[hidden] { display: none; }
+/* (the hero's own name shows only when somebody else is here, and so does its badge: alone, a chat blob or the AFK
+   mark over the head shows without either) */
+.world:not(.has-others) .nametag--me .nametag-badge { display: none; }
+
+/* in the chat: before the speaker's name, as tall as the line */
+.chat-line .chat-badge { width: 26px; height: 26px; margin: -4px 3px -4px 0; vertical-align: middle; image-rendering: pixelated; }
+
+/* on a profile: by the name, and its plates in the badges' part */
+.prof-name .prof-worn { width: 26px; height: 26px; margin-right: 6px; vertical-align: -3px; image-rendering: pixelated; }
+.prof-pickhint { margin: -4px 0 8px; }
+.prof-badge .prof-plate { display: block; width: 39px; height: 39px; image-rendering: pixelated; filter: grayscale(1) brightness(.5); opacity: .55; }
+.prof-badge.is-on .prof-plate { filter: none; opacity: 1; }
+/* (the plate is the badge: the box round it is only room) */
+.prof-badge:has(.prof-plate) { width: auto; height: auto; padding: 0; background: none; box-shadow: none; }
+.prof-badge.is-pick { border: 0; cursor: pointer; font: inherit; color: inherit; }
+.prof-badge.is-pick:hover .prof-plate { transform: translateY(-2px); }
+.prof-badge.is-pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* the one worn: outlined round its shape, as a thing picked in a window is (css/work.css .work-pick.is-on) */
+.prof-badge.is-worn .prof-plate {
+    filter: drop-shadow(2px 0 0 var(--text)) drop-shadow(-2px 0 0 var(--text)) drop-shadow(0 2px 0 var(--text)) drop-shadow(0 -2px 0 var(--text))
+        drop-shadow(2px 0 0 var(--line)) drop-shadow(-2px 0 0 var(--line)) drop-shadow(0 2px 0 var(--line)) drop-shadow(0 -2px 0 var(--line));
+}

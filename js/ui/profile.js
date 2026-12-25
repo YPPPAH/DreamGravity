@@ -10,6 +10,7 @@ import { BADGES, BADGE_GROUPS, CREATURES_BY_ELEMENT } from '../game/sheet.js';
 import { h, button, icon, num, pix } from './dom.js';
 import { cardEl } from './card.js';
 import { heroPicture } from './hero.js';
+import { plateEl, plateSrc, badgesOn } from './badges.js';
 
 let menuEl = null;
 let menuOff = null;
@@ -59,29 +60,40 @@ const since = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric',
 const looked = (el, card, links = null) => { el.look = { card, links }; el.classList.add('has-look'); return el; };
 const section = (title, ...kids) => h('section', { class: 'prof-part' }, h('h3', { class: 'prof-title' }, title), ...kids);
 
-/** The sheet's body, for a sheet that came (js/game/sheet.js cleanSheet's shape). `where`: { room, afk } when known. */
-export function sheetView(p, where = null) {
+/**
+ * The sheet's body, for a sheet that came (js/game/sheet.js cleanSheet's shape). `where`: { room, afk } when known.
+ * `own`: the player's own sheet, { wear(id or null) }: a badge of theirs tapped is worn by their name (again: taken off).
+ */
+export function sheetView(p, where = null, own = null) {
     const total = Object.values(CREATURES_BY_ELEMENT).reduce((a, ids) => a + ids.length, 0);
     const have = Object.values(p.col).reduce((a, n) => a + n, 0);
     const look = p.hat ? `${p.look}-${p.hat}` : p.look;
     // (a number under its title)
     const stat = (ico, value, title) => h('div', { class: 'prof-stat' }, icon(ico, ''), h('h4', { class: 'prof-stat-k' }, title), h('b', null, value));
     const best = p.s.best ? CARDS[p.s.best] : null;
+    const pick = !!own && badgesOn();             // (badges to wear: none while the owner has them switched off)
     return h('div', { class: 'prof' },
         h('header', { class: 'prof-head' },
             h('div', { class: 'prof-outfit' }, heroPicture(look)),
             h('div', { class: 'prof-who' },
-                h('h2', { class: 'prof-name' }, p.name),
+                h('h2', { class: 'prof-name' }, plateEl(p.w, 'prof-worn'), p.name),
                 h('p', { class: 'prof-line' }, h('span', { class: 'prof-lv' }, `LV ${num(p.lv)}`), ` Stage ${num(p.st)}`),
                 p.since ? h('p', { class: 'prof-soft' }, `Playing since ${since(p.since)}`) : null,
                 where ? h('p', { class: 'prof-soft' }, `In ${placeName(where.room)}`, where.afk ? h('span', { class: 'prof-afk' }, 'AFK') : null) : null)),
         section(`Badges ${p.b.length}/${BADGES.length}`,
-            // (in their groups: Bosses, Fish, Treasure, Collection, Event, Leaderboard)
+            // (on one's own: a badge of theirs tapped is worn by their name, js/ui/badges.js)
+            pick && p.b.length ? h('p', { class: 'prof-soft prof-pickhint' }, 'Tap one to wear it by your name.') : null,
+            // (in their groups: Bosses, Fish, Treasure, Collection, Event, Leaderboard, Plaza; each its plate, tools/art/badges.py)
             h('div', { class: 'prof-badgegroups' }, BADGE_GROUPS.map((g) => h('div', { class: 'prof-badgegroup' },
                 h('span', { class: 'prof-badgegroup-k' }, g),
                 h('div', { class: 'prof-badges' }, BADGES.filter((b) => b.group === g).map((b) => {
-                    const on = p.b.includes(b.id);
-                    return h('span', { class: `prof-badge ${on ? 'is-on' : ''} ${b.plate === 'rainbow' ? 'is-rainbow' : ''}`.trim(), style: on && b.plate !== 'rainbow' ? { '--plate': b.plate } : null, title: on ? b.name : `${b.name} (not yet)`, role: 'img', 'aria-label': on ? b.name : `${b.name}, not yet` }, icon(b.icon, ''));
+                    const on = p.b.includes(b.id), worn = on && p.w === b.id;
+                    const cls = `prof-badge ${on ? 'is-on' : ''} ${worn ? 'is-worn' : ''}`.trim();
+                    if (pick && on) {
+                        return h('button', { type: 'button', class: `${cls} is-pick`, data: { badge: b.id }, title: worn ? `${b.name} (worn: tap to take it off)` : b.name,
+                            'aria-label': b.name, 'aria-pressed': worn ? 'true' : 'false', onClick: () => own.wear(worn ? null : b.id) }, pix(plateSrc(b.id), '', 'prof-plate'));
+                    }
+                    return h('span', { class: cls, title: on ? b.name : `${b.name} (not yet)`, role: 'img', 'aria-label': on ? b.name : `${b.name}, not yet` }, pix(plateSrc(b.id), '', 'prof-plate'));
                 })))))),
         section(`Collection ${have}/${total}`,
             h('div', { class: 'prof-col' }, Object.entries(CREATURES_BY_ELEMENT).map(([el, ids]) =>
@@ -111,15 +123,19 @@ export function sheetView(p, where = null) {
 
 /**
  * Opens the profile sheet. `load` gives the sheet (a promise: another player's comes over the channel),
- * null when it could not be had. @returns a function that closes it
+ * null when it could not be had. `own`: the player's own, { wear(id or null) -> whether it was worn }: the sheet is
+ * drawn again after it, the badge just tapped keeping the focus. @returns a function that closes it
  */
-export function openProfile(ui, name, load, where = null) {
+export function openProfile(ui, name, load, where = null, own = null) {
     const body = h('div', { class: 'prof-body' }, h('p', { class: 'prof-wait' }, `Asking ${name} for their profile...`));
     const close = ui.modal(h('div', { class: 'prof-sheet' }, body,
         h('div', { class: 'row' }, button('Close', () => close(), { cls: 'btn--go' }))), { cls: 'sheet--profile' });
-    Promise.resolve(load()).then((p) => {
+    const wear = own && { wear: (id) => { if (own.wear(id)) show(id ?? body.querySelector('.prof-badge.is-worn')?.dataset.badge); } };
+    const show = (focus = null) => Promise.resolve(load()).then((p) => {
         if (!body.isConnected) return;          // (closed meanwhile)
-        body.replaceChildren(p ? sheetView(p, where) : h('p', { class: 'prof-wait' }, `${name}'s profile could not be read. Their game may be out of reach, or older than yours.`));
+        body.replaceChildren(p ? sheetView(p, where, wear) : h('p', { class: 'prof-wait' }, `${name}'s profile could not be read. Their game may be out of reach, or older than yours.`));
+        if (focus) body.querySelector(`.prof-badge[data-badge="${focus}"]`)?.focus({ preventScroll: true });
     });
+    show();
     return close;
 }
