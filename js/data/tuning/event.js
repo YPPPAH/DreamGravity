@@ -50,3 +50,8 @@ export const advent = {
     days: 24,
     packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 },
 };
+
+// The big present in front of the Plaza's Christmas tree (the owner's ask, 2026-12-25; js/game/present.js): it opens on
+// one day only, `day` of `month` (the game's date, UTC, as the advent's doors), once a year, for every player whatever
+// their level. It holds `each` of every pack the game has (T.packs: a pack added later is in it too).
+export const present = { month: 12, day: 25, each: 5 };

@@ -353,6 +353,8 @@ export function validate(save) {
         const even = Math.round(rolled.reduce((sum, key) => sum + card.q[key], 0) / rolled.length);
         card.q = Object.fromEntries(statKeys(card.id).map((key) => [key, isQ(card.q[key]) ? card.q[key] : even]));
     }
+    // the Christmas present (js/game/present.js): the year of the last one opened, or none
+    if (!Number.isInteger(save.present)) delete save.present;
     // the advent calendar: a save from before it has none; days are whole numbers, each once
     const adv = isObj(save.advent) ? save.advent : {};
     save.advent = { year: Number.isInteger(adv.year) ? adv.year : null,

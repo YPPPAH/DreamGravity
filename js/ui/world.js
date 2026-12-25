@@ -1824,6 +1824,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                     p.btn.setAttribute('aria-label', text ? `${p.name}. ${text}` : p.name);
                 }
                 if ((now.own || '') !== (p.btn.dataset.own || '')) p.btn.dataset.own = now.own || '';   // (a tick on the player's own thing: css/clothes.css)
+                // (a picture that follows the save: the Christmas present, drawn open once opened: js/ui/places.js)
+                if (now.sprite && now.sprite !== p.sprite) {
+                    p.sprite = now.sprite;
+                    if (openPlace !== p.id || !p.open) p.img.src = art(now.sprite);
+                }
                 const plate = now.plate || null;
                 const shown = JSON.stringify(plate);
                 if (shown === p.shown) continue;

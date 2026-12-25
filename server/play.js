@@ -95,6 +95,7 @@ const MOVES = {
     openPack: ['pack'],
     buyPack: ['pack'],
     openAdvent: ['day'],
+    openPresent: [],
     setSquad: ['slot', 'role', 'uid'],
     autoSquad: [],
     setTeam: ['team'],

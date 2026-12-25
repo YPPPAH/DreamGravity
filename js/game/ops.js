@@ -12,6 +12,7 @@ import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { adventDay, adventDate, adventPack, adventOpened } from './advent.js';
+import { presentDay, presentOpened, presentPacks } from './present.js';
 import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, dailyEnemies } from './stages.js';
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
@@ -703,6 +704,17 @@ function run(s, op, ctx) {
             if (s.advent.days.length >= T.advent.days) keepBadge(s, 'advent');      // (kept: next December's doors start again)
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
+        }
+        // The big present in front of the Christmas tree (js/game/present.js): Christmas Day only, once a year, for every
+        // level: every pack the game has, T.present.each of each, to the chest.
+        case 'openPresent': {
+            const d = presentDay(ctx.dateKey);
+            if (!d || !d.day) throw new Error(`The present opens on ${T.present.day} December.`);
+            if (presentOpened(s, d.year)) throw new Error('You have opened this year\'s present.');
+            const packs = Object.fromEntries(presentPacks());
+            for (const [id, n] of Object.entries(packs)) s.packs[id] = (s.packs[id] || 0) + n;
+            s.present = d.year;
+            return { packs };
         }
         // A pack bought at the Shop (js/game/shop.js): from its level, up to its limit this week, the day's deal for less.
         case 'buyPack': {
