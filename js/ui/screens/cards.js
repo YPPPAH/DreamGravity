@@ -39,8 +39,9 @@ const byElement = (view) => (c) => view.element === 'all' || CARDS[c.id].element
  * when a chip is pressed. `view` keeps the choice ({ element, sort }) between openings; `el` makes each
  * card; `levelName` is what the Level sort is called ('+' for equipment and blessings). `first(card)`: those
  * it says yes to come before the rest, each part in the sort chosen (a squad picker: those that match its creature).
+ * `drawn(list)`: told the cards shown, each time it is drawn (the feed's "Choose spare copies" takes only those).
  */
-export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelName = 'Level', kinds = null, empty = 'No cards match these filters.', first = null } = {}) {
+export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelName = 'Level', kinds = null, empty = 'No cards match these filters.', first = null, drawn = null } = {}) {
     const box = h('div', { class: 'filtered' });
     const ahead = (a, b) => (first ? Number(first(b)) - Number(first(a)) : 0);
     const draw = () => {
@@ -52,6 +53,7 @@ export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelNa
                 kinds ? chips(kinds, view.kind || 'all', set('kind')) : null,
                 chips(sorts.map((id) => [id, id === 'level' ? levelName : SORTS[id][0]]), view.sort, set('sort'))),
             list.length ? h('div', { class: 'grid pick-grid' }, list.map(el)) : h('p', { class: 'plain' }, empty));
+        drawn?.(list);
     };
     draw();
     return box;
@@ -493,22 +495,32 @@ function artVote(ui, def, draw) {
         pick(-1, 'No', 'I do not like the picture'));
 }
 
+// The feed window's filters, as the chest's card list has them (kept between openings): the cheapest first
+const feedView = { element: 'all', kind: 'all', sort: 'low' };
+const FEED_KINDS = [['all', 'All'], ['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings']];
+const FEED_SORTS = ['low', 'quality', 'level', 'newest'];
+
 function openFeed(ui, targetUid, after) {
     const s = ui.store.save;
     const target = s.cards[targetUid];
     const busy = new Set([...teamUids(s), ...awayUids(s)]);          // in any team, the one in use or another
     const gainOf = (c) => feedGain(c, s.progress.cleared);
     // (materials are kept for crafting: they are not food)
-    const list = Object.entries(s.cards).filter(([uid, c]) => uid !== targetUid && !busy.has(uid) && hasStats(c) && !c.lock).sort((a, b) => valueOf(a[1]) - valueOf(b[1]));
+    const list = Object.values(s.cards).filter((c) => uidOf(c) !== targetUid && !busy.has(uidOf(c)) && hasStats(c) && !c.lock);
     const chosen = new Set();
     // a spare copy is any copy that is not the best one of its design
     const best = {};
     for (const [uid, c] of Object.entries(s.cards)) {
         if (!best[c.id] || betterCopy(c, s.cards[best[c.id]]) > 0) best[c.id] = uid;
     }
+    // (a creature with stars is never picked by the shortcut: its stars were paid for; only the cards the filters
+    // show are: those hidden stay as they are)
+    let shown = list;
+    const spare = () => shown.filter((c) => best[c.id] !== uidOf(c) && !starsOf(c)).map(uidOf);
     const summary = h('p', { class: 'plain' });
     const go = button('Feed', () => feed(), { cls: 'btn--go', disabled: true });
-    const rows = h('div', { class: 'grid pick-grid' });
+    const spareBtn = button(`Choose spare copies (${spare().length})`, () => { spare().forEach((uid) => chosen.add(uid)); update(); });
+    let grid = null;
     const update = () => {
         const gain = [...chosen].reduce((sum, uid) => sum + gainOf(s.cards[uid]), 0);
         const after2 = levelOf(target.xp + gain);
@@ -517,15 +529,15 @@ function openFeed(ui, targetUid, after) {
             : 'Each card gives the XP shown beside it. Fed cards are gone for good.');
         go.disabled = !chosen.size;
         setText(go, chosen.size ? `Feed ${chosen.size}` : 'Feed');
-        for (const row of rows.children) { row.classList.toggle('is-on', chosen.has(row.dataset.uid)); row.setAttribute('aria-pressed', String(chosen.has(row.dataset.uid))); }
+        const n = spare().length;
+        spareBtn.hidden = !n;
+        setText(spareBtn, `Choose spare copies (${n})`);
+        for (const el of grid?.querySelectorAll('.pick-card[data-uid]') || []) { el.classList.toggle('is-on', chosen.has(el.dataset.uid)); el.setAttribute('aria-pressed', String(chosen.has(el.dataset.uid))); }
     };
     const toggle = (uid) => { if (chosen.has(uid)) chosen.delete(uid); else chosen.add(uid); update(); };
-    for (const [uid, c] of list) {
-        // each card with the XP it gives on its corner
-        rows.append(pickCard(c, { tag: `+${num(gainOf(c))} XP`, uid, onClick: () => toggle(uid) }));
-    }
-    // (a creature with stars is never picked by the shortcut: its stars were paid for)
-    const spare = list.filter(([uid, c]) => best[c.id] !== uid && !starsOf(c)).map(([uid]) => uid);
+    // each card with the XP it gives on its corner, under the chest's filters
+    grid = list.length ? filteredGrid(list, feedView, (c) => pickCard(c, { tag: `+${num(gainOf(c))} XP`, uid: uidOf(c), on: chosen.has(uidOf(c)), onClick: () => toggle(uidOf(c)) }),
+        { kinds: FEED_KINDS, sorts: FEED_SORTS, drawn: (cards) => { shown = cards; if (grid) update(); } }) : null;
     async function feed() {
         const yes = await ui.confirm(`Feed ${chosen.size} ${chosen.size === 1 ? 'card' : 'cards'} to ${CARDS[target.id].name}? They are gone for good.`, 'Feed them');
         if (!yes) return;
@@ -549,9 +561,9 @@ function openFeed(ui, targetUid, after) {
         summary,
         list.length ? null : h('p', { class: 'plain' }, 'You have no spare cards. Cards in a team or on an expedition cannot be fed.'),
         h('div', { class: 'row row--wrap' },
-            spare.length ? button(`Choose spare copies (${spare.length})`, () => { spare.forEach((uid) => chosen.add(uid)); update(); }) : null,
-            chosen.size || list.length ? button('Choose none', () => { chosen.clear(); update(); }, { cls: 'btn--quiet' }) : null),
-        rows,
+            spareBtn,
+            list.length ? button('Choose none', () => { chosen.clear(); update(); }, { cls: 'btn--quiet' }) : null),
+        grid,
         h('div', { class: 'row' }, button('Cancel', () => close()), go)),
     { cls: 'sheet--wide' });
     update();
