@@ -28,7 +28,6 @@ export default {
     '{n} {thing}': '{n} {thing}',
     '· {pack}': '· {pack}',
     '1 in {n}': '1 de cada {n}',
-    'from {n}': 'desde {n}',
     // (a list with a count in it, "Naiad Tear, 2 Bog Oak": not a card's "name, rarity kind")
     '{a}, {n} {b}': '{a}, {n} {b}',
 
@@ -166,7 +165,6 @@ export default {
     'Campfire dishes': 'Platos de la hoguera',
     'Cook with': 'Se cocina con',
     'Does': 'Efecto',
-    'Lasts': 'Dura',
     '{n} {rarity} River fish, {list}': '{n} peces del Río ({rarity}), {list}',
     '1 {rarity} River fish, {list}': '1 pez del Río ({rarity}), {list}',
     'at once': 'al instante',

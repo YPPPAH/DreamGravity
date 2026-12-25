@@ -20,7 +20,7 @@ export default {
     'You need a {name} (not locked) for that.': 'Necesitas 1 × {name} (sin bloquear) para eso.',
     'You need {n} {name} (not locked) for that.': 'Necesitas {n} × {name} (sin bloquear) para eso.',
     'The blacksmith opens at level {n}.': 'La herrería abre en el nivel {n}.',
-    'The Magic shop opens at level {n}.': 'La tienda de magia abre en el nivel {n}.',
+    'The Magic shop opens at level {n}.': 'La Tienda de magia abre en el nivel {n}.',
     'Blessings are upgraded at the Magic shop.': 'Las bendiciones se mejoran en la tienda de magia.',
     'The Magic shop upgrades blessings only.': 'La tienda de magia solo mejora bendiciones.',
     'It is at its highest already.': 'Ya está al máximo.',

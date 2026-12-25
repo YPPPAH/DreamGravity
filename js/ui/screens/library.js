@@ -223,7 +223,7 @@ function fishingTab() {
                 h('tbody', null, Object.entries(F.bait).map(([id, b]) => h('tr', null, h('td', null, icon(`bait-${id}`, ''), ` ${b.name}`), h('td', null, `x${b.rare}`),
                     h('td', null, b.big > 1 ? h('strong', { class: 'fact-n' }, `best of ${b.big}`) : '-'), h('td', null, num(b.price)), h('td', null, num(b.mastery || 1)))))),
             h('ul', { class: 'facts' }, fact('One used up', big('each cast'), 'by hand'), fact('Fishing without bait works too'),
-                ...Object.values(F.bait).filter((b) => b.big > 1).map((b) => fact(b.name, 'weighs each fish', big(`${b.big} times`), 'and keeps the heaviest')))),
+                ...Object.values(F.bait).filter((b) => b.big > 1).map((b) => fact(h('span', null, b.name), 'weighs each fish', big(`${b.big} times`), 'and keeps the heaviest')))),
         part('Fishing level',
             h('ul', { class: 'facts' },
                 fact('Each level', big(`+${F.rarePerLevel}%`), 'rare fish,', big(`+${F.zonePerLevel}%`), 'zone'),

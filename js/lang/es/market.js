@@ -9,7 +9,7 @@ export const OPS = ['bazaarQty', 'bazaarItem', 'tradeOpen', 'swapOpen', 'swapId'
 export const STRICT = true;
 
 /** Texts the scanner finds that are code: the keys of the Market's tiles and of the post box's notices. */
-export const KEEP = ['ah:{}', 'bz:{}', 'swap:{}'];
+export const KEEP = ['ah:{}', 'bz:{}', 'swap:{}', 'NFD'];        // ('NFD': how the search takes accents off, js/game/marketsearch.js)
 
 export default {
     // ---- words many screens share (the Market's, the merchants', the casino's)

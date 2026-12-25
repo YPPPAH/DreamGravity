@@ -18,7 +18,7 @@ import { CARDS } from '../../data/cards.js';
 import { uidOf, heldOf } from '../../game/cards.js';
 import { kgText } from '../../game/fishing.js';
 import { feeOf, feeIsLeast, afterFee, valueOf, isBazaar, nextBid, endless } from '../../game/trade.js';
-import { readSearch, marketMatch, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, QUALITY_NAMES, qualityOn, bookWithout } from '../../game/marketsearch.js';
+import { readSearch, marketMatch, nameWords, plainWords, marketKind, MARKET_KINDS, MARKET_RARITIES, MARKET_ELEMENTS, MARKET_SORTS, QUALITY_NAMES, qualityOn, bookWithout } from '../../game/marketsearch.js';
 import { teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { cardEl } from '../card.js';
@@ -136,7 +136,7 @@ function entriesOf(ui, tab, f) {
     const out = (look.data?.list || []).filter((x) => CARDS[x.card.id] && !(hideMine && x.mine))
         .map((l) => ({ card: l.card, amount: standsAt(l), value: valueOf(l.card), at: l.id, ends: l.ends, mine: l.mine, item: l, key: `ah:${l.id}`, all: [l], count: 1 }));
     const book = look.data?.book || {};
-    const named = f.words.length ? Object.values(CARDS).filter((d) => isBazaar(d.id) && f.words.every((w) => d.name.toLowerCase().includes(w))).map((d) => d.id) : [];
+    const named = f.words.length ? Object.values(CARDS).filter((d) => isBazaar(d.id) && f.words.every((w) => nameWords(d).includes(plainWords(w)))).map((d) => d.id) : [];
     for (const item of new Set([...Object.keys(book), ...named])) {
         if (!CARDS[item]) continue;
         const b = hideMine ? bookWithout(book[item] || NO_BOOK, ordersOn(item)) : book[item] || NO_BOOK;
