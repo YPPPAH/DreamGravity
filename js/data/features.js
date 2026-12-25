@@ -31,12 +31,17 @@ const water = (op, save) => {
 const SHOP = ['buyRod', 'buyBait'];
 /** Where an upgrade is made (as js/game/ops.js reads it): the Forge, the blacksmith's anvil or the Magic shop. */
 const upgradeAt = (op) => (op.at === 'anvil' || op.at === 'magic' ? op.at : 'forge');
+/** A place's benches, each a switch of its own: [id, name, covers, ops, are]. */
+const benches = (parent, rows) => rows.map(([id, name, covers, ops, are = false]) => ({ id, name, covers, ops, parent, are }));
+// (the pet shop's pens and tags: their places are pen_<id>, tag_<id>, js/data/petshop.js)
+const PENS = ['puppy', 'kitten', 'bunny', 'hamster', 'parrot', 'chick', 'fox', 'turtle', 'frog', 'hedgehog', 'piglet', 'penguin', 'dragon', 'slime', 'phoenix'];
+const TAGS = ['coin', 'xp', 'rare', 'auto', 'sell', 'forage', 'dmg', 'hp'];
 export const SWITCHES = [
     { id: 'casino', name: 'The Casino', covers: ['casino', 'casinoup'], ops: (op) => /^casino/.test(op.type) && op.type !== 'casinoPrize' },
     { id: 'market', name: 'The Market', covers: ['market'], ops: (op) => /^(trade|bazaar)/.test(op.type) },
     { id: 'forest', name: 'The Forest', covers: ['forest'], ops: (op) => /^forest/.test(op.type) && op.type !== 'forestBuddy' && op.type !== 'forestClaim' },   // (loot already won is paid: the server pays it before any move)
     { id: 'lake', name: 'Fishing at the Lake', covers: ['lake'], ops: (op, save) => (/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'lake' },
-    { id: 'river', name: 'The River', covers: ['river'], ops: (op, save) => ((/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|buildRod|buyOtterRod)/.test(op.type) },
+    { id: 'river', name: 'The River', covers: ['river'], ops: (op, save) => ((/^fish/.test(op.type) || SHOP.includes(op.type)) && water(op, save) === 'river') || /^(otter|river|hut|dam|shed|rack|pan|cook|dry|buildRod|buyOtterRod)/.test(op.type) },
     { id: 'deep', name: 'The Deep', covers: ['deep'], ops: (op) => op.type === 'startBattle' && op.mode === 'deep' },
     { id: 'museum', name: 'The Museum', covers: ['museum'], ops: (op) => /^museum(Give|Wish)/.test(op.type) },
     { id: 'magic', name: 'The Magic tower', covers: ['magic', 'magicroom'], ops: (op) => /^magic/.test(op.type) || (op.type === 'upgrade' && upgradeAt(op) === 'magic') },
@@ -56,20 +61,82 @@ export const SWITCHES = [
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
+    // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
+    // bench"): `parent` the place's switch, which shuts it too; its `covers` are the places inside (the room's benches),
+    // its `ops` some of the place's. `are`: a name said in the plural. Ids: small letters only (the switches table).
+    ...benches('smithy', [
+        ['smithyanvil', 'The anvil', ['anvil'], (op) => op.type === 'upgrade' && upgradeAt(op) === 'anvil'],
+        ['smithygrind', 'The grindstone', ['grind'], (op) => op.type === 'smithReroll'],
+        ['smithyfurnace', 'The furnace', ['furnace'], (op) => op.type === 'smithSmelt'],
+    ]),
+    ...benches('jeweler', [
+        ['jewelermake', 'The jeweler\u2019s counter', ['bench', ...['quartz_bracelet', 'amber_amulet', 'emerald_brooch', 'amethyst_studs', 'sapphire_pendant', 'ruby_ring'].map((k) => `case_${k}`)], (op) => op.type === 'jewelMake'],
+        ['jewelerpolish', 'The polishing wheel', ['polish_wheel'], (op) => op.type === 'jewelPolish'],
+    ]),
+    ...benches('magic', [
+        ['magicaltar', 'The star altar', ['altar'], (op) => op.type === 'magicStar'],
+        ['magiccauldron', 'The cauldron', ['cauldron'], (op) => op.type === 'magicDust'],
+        ['magicfont', 'The blessing font', ['font'], (op) => op.type === 'upgrade' && upgradeAt(op) === 'magic'],
+    ]),
+    ...benches('petshop', [
+        ['petpets', 'Pets', PENS.map((k) => `pen_${k}`), (op) => op.type === 'petBuy', true],
+        ['pettags', 'Pet tags', TAGS.map((k) => `tag_${k}`), (op) => op.type === 'petTagBuy', true],
+        ['petfood', 'Pet food', ['food'], (op) => op.type === 'petFoodBuy'],
+        ['petmixer', 'The mixing table', ['mixer'], (op) => op.type === 'petFoodMake'],
+    ]),
+    // (the Cashier has none: chips can always be cashed while the Casino is open)
+    ...benches('casino', [
+        ['casinoslots', 'The slot machines', ['slots_purple', 'slots', 'slots_blue', 'slots_gold'], (op) => op.type === 'casinoSlots', true],
+        ['casinowheel', 'The Wheel of Fortune', ['wheel'], (op) => op.type === 'casinoWheel'],
+        ['casinoshell', 'The shell games', ['shell', 'shell_blue', 'shell_gold'], (op) => op.type === 'casinoShell', true],
+        ['casinoflip', 'The coin flips', ['coinflip_green', 'coinflip', 'coinflip_teal'], (op) => op.type === 'casinoFlip', true],
+        ['casinoroulette', 'Roulette', ['roulette'], (op) => op.type === 'casinoRoulette'],
+        ['casinotwentyone', 'Twenty-One', ['twentyone'], (op) => ['casinoDeal', 'casinoHit', 'casinoStand'].includes(op.type)],
+        ['casinohilo', 'High or low', ['hilo'], (op) => op.type === 'casinoHiLo'],
+        ['casinodice', 'Dice', ['dice'], (op) => op.type === 'casinoDice'],
+        ['casinoduel', 'Creature duels', ['duel'], (op) => op.type === 'casinoDuel', true],
+        ['casinobar', 'The bar', ['bar'], (op) => op.type === 'casinoDrink'],
+    ]),
+    ...benches('lake', [
+        ['lakefishing', 'The Lake\u2019s fishing spot', ['rod'], (op, save) => /^fish/.test(op.type) && water(op, save) === 'lake'],
+        ['lakeshop', 'The fishing shop', ['fishshop'], (op, save) => SHOP.includes(op.type) && water(op, save) === 'lake'],
+    ]),
+    ...benches('river', [
+        ['riverfishing', 'Fishing at the River', [], (op, save) => /^fish/.test(op.type) && water(op, save) === 'river'],
+        ['rivermill', 'The mill', ['mill'], (op, save) => SHOP.includes(op.type) && water(op, save) === 'river'],
+        ['riverworkshop', 'The rod workshop', ['workshop'], (op) => op.type === 'buildRod'],
+        ['riverotters', 'The otters', ['otters', 'basket'], (op) => /^otter/.test(op.type) || op.type === 'buyOtterRod', true],
+        ['riverhut', 'The old fisher\u2019s hut', ['hut'], (op) => /^hut/.test(op.type)],
+        ['rivercampfire', 'The campfire', ['campfire', 'fireup'], (op) => /^(cook|pan)/.test(op.type)],
+        ['riverdam', 'The beaver dam', ['dam'], (op) => op.type === 'damTap'],
+        ['rivershed', 'The drying shed', ['shed', 'shedup'], (op) => /^(dry|shed|rack)/.test(op.type)],
+    ]),
+    ...benches('museum', [
+        ['museumgive', 'Giving to the Museum', ['lake_tank', 'river_tank', 'stone_desk', 'gem_case', 'creatures_case', 'equipment_case', 'blessings_case', 'nature_case', 'curios_case'], (op) => op.type === 'museumGive'],
+        ['museumwish', 'The visitors', ['visitor', 'visitor2', 'visitor3'], (op) => op.type === 'museumWish', true],
+    ]),
+    // (the Forge's are tabs of its menu: their moves are refused, the menu stays)
+    ...benches('forge', [
+        ['forgecraft', 'Crafting at the Forge', [], (op) => op.type === 'craft'],
+        ['forgeupgrade', 'Upgrades at the Forge', [], (op) => op.type === 'upgrade' && upgradeAt(op) === 'forge', true],
+    ]),
 ];
 const LIVE = new Set();                  // the switches off now
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
+const BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
+/** The switch that shuts `w` now: its place's (a bench's parent) first, then its own; or null. */
+const shutBy = (w) => (w.parent && LIVE.has(w.parent) ? BY_ID.get(w.parent) : LIVE.has(w.id) ? w : null);
 
 /** Whether a scene or place (or a switch, by its id) is switched off for a while. */
 export function liveOff(id) {
-    return LIVE.has(id) || (COVERED.has(id) && LIVE.has(COVERED.get(id).id));
+    return !!offSwitch(id);
 }
-/** The switch a scene or place is shut by now, or null. */
-export const offSwitch = (id) => (LIVE.has(id) ? SWITCHES.find((w) => w.id === id) || null : COVERED.has(id) && LIVE.has(COVERED.get(id).id) ? COVERED.get(id) : null);
+/** The switch a scene or place (or a switch, by its id) is shut by now, or null. */
+export const offSwitch = (id) => (BY_ID.has(id) ? shutBy(BY_ID.get(id)) : COVERED.has(id) ? shutBy(COVERED.get(id)) : null);
 /** The switch, off now, that a move belongs to, or null. */
 export const offFor = (op, save = null) => (LIVE.size ? SWITCHES.find((w) => LIVE.has(w.id) && w.ops(op, save)) || null : null);
 /** What a player is told of a switch that is off. */
-export const offWords = (w) => `${w.name} is temporarily unavailable.`;
+export const offWords = (w) => `${w.name} ${w.are ? 'are' : 'is'} temporarily unavailable.`;
 /** The switches off now, as the server said (ids it does not know are left out). @returns whether that changed anything */
 export function setLiveOff(ids) {
     const next = new Set((Array.isArray(ids) ? ids : []).filter((id) => SWITCHES.some((w) => w.id === id)));

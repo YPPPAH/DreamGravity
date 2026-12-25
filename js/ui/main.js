@@ -372,11 +372,13 @@ function start(save, backend) {
     // (only to a place this game has opened: signed out in a shop, a new guest game starts outside)
     const goOn = kept && SCENES[kept.scene] && Array.isArray(kept.xy) && sceneOpen(save, kept.scene) ? kept : null;
     if (goOn) sceneId = goOn.scene;
+    let visited = null;                       // the place last walked up to (a walk-in room's bench: its panel)
     const makeWorld = (from = null, at = null) => createWorld({
         // (somebody who came through a door stands at that door, not where the others start)
         scene: { ...SCENES[sceneId], spawn: at || arrival(SCENES[sceneId], from) },
         // a place that is not built yet can be walked to, and says it is closed; a door leads to another place to walk around in
         onVisit: (id, at) => {
+            visited = id;
             const p = SCENES[sceneId].places[id];
             const shutNow = offSwitch(id) || (p?.to && offSwitch(p.to));                 // (switched off for a while by the owner)
             if (shutNow) ui.toast(offWords(shutNow));
@@ -1221,6 +1223,9 @@ function start(save, backend) {
         }
         const menu = offSwitch(ui.route[0]);
         if (menu && shown) { closePlace(); ui.toast(offWords(menu)); }
+        // (a bench of a walk-in room, its panel open: shut as its X does)
+        const bench = visited && offSwitch(visited);
+        if (bench && world.closePanel()) ui.toast(offWords(bench));
         if (current?.onSync) current.onSync();
     }
 

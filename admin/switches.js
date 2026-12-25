@@ -4,19 +4,31 @@
 import { SWITCHES } from '../js/data/features.js';
 import { ago, empty, esc } from './view.js';
 
-/** What the part draws from: the switches as the server said ({ now, switches }, null: not here yet), and what went wrong. */
-export const switchState = { got: null, said: '', bad: false, busy: '' };
+/** What the part draws from: the switches as the server said ({ now, switches }, null: not here yet), and what went wrong.
+ *  `open`: the places whose benches are shown (one with a bench off shows them anyway). */
+export const switchState = { got: null, said: '', bad: false, busy: '', open: new Set() };
+
+/** A place's benches, each a switch of its own (js/data/features.js: `parent`). */
+const benchesOf = (id) => SWITCHES.filter((w) => w.parent === id);
 
 export function switchList() {
-    const { got, said, bad, busy } = switchState;
+    const { got, said, bad, busy, open } = switchState;
     if (!got) return empty(bad ? esc(said) : 'Loading the switches.');
-    const row = (w) => {
-        const r = got.switches.find((x) => x.id === w.id), off = !!r?.off;
-        return `<div class="switch${off ? ' is-off' : ''}"><span class="lab"><b>${esc(w.name)}</b><small>${off ? `Off · ${ago(r.at, got.now).toLowerCase()}` : 'On'}</small></span>
-        <button type="button" class="btn${off ? ' go' : ''}" data-switch="${w.id}" data-off="${off ? 0 : 1}" ${busy ? 'disabled' : ''} aria-pressed="${!off}">${busy === w.id ? '…' : off ? 'Switch on' : 'Switch off'}</button></div>`;
+    const offAt = (w) => got.switches.find((x) => x.id === w.id && x.off) || null;
+    const button = (w, off) => `<button type="button" class="btn${off ? ' go' : ''}" data-switch="${w.id}" data-off="${off ? 0 : 1}" ${busy ? 'disabled' : ''} aria-pressed="${!off}">${busy === w.id ? '…' : off ? 'Switch on' : 'Switch off'}</button>`;
+    const bench = (w, placeOff) => {
+        const r = offAt(w);
+        return `<div class="switch switch--bench${r ? ' is-off' : ''}${placeOff && !r ? ' is-under' : ''}"><span class="lab"><b>${esc(w.name)}</b><small>${r ? `Off · ${ago(r.at, got.now).toLowerCase()}` : placeOff ? 'Shut with the place' : 'On'}</small></span>${button(w, !!r)}</div>`;
     };
-    return `${said ? `<p class="${bad ? 'bad' : 'quiet'}" role="status">${esc(said)}</p>` : ''}<div class="switches">${SWITCHES.map(row).join('')}</div>
-    <p class="quiet">Switched off, a part says "temporarily unavailable" to anyone going in, and its moves are refused. Players inside are sent out at their next move or look, within about a minute. Nothing of theirs is lost.</p>`;
+    const row = (w) => {
+        const r = offAt(w), subs = benchesOf(w.id), subsOff = subs.filter(offAt).length;
+        const shown = subs.length && (open.has(w.id) || subsOff > 0);
+        const state = r ? `Off · ${ago(r.at, got.now).toLowerCase()}` : subsOff ? `On · ${subsOff} of ${subs.length} off` : 'On';
+        const fold = subs.length ? `<button type="button" class="bench-fold" data-fold="${w.id}" aria-expanded="${shown ? 'true' : 'false'}" ${subsOff ? 'disabled' : ''}>${subs.length} inside</button>` : '';
+        return `<div class="switch-box${subs.length ? ' has-benches' : ''}"><div class="switch${r ? ' is-off' : subsOff ? ' is-part' : ''}"><span class="lab"><b>${esc(w.name)}</b><small>${state}${fold}</small></span>${button(w, !!r)}</div>${shown ? `<div class="benches">${subs.map((b) => bench(b, !!r)).join('')}</div>` : ''}</div>`;
+    };
+    return `${said ? `<p class="${bad ? 'bad' : 'quiet'}" role="status">${esc(said)}</p>` : ''}<div class="switches">${SWITCHES.filter((w) => !w.parent).map(row).join('')}</div>
+    <p class="quiet">Switched off, a part says "temporarily unavailable" to anyone going in, and its moves are refused. Players inside are sent out at their next move or look, within about a minute. Nothing of theirs is lost. A place's benches can be switched off one by one ("inside"): the rest of the place stays open.</p>`;
 }
 
 export function switchButtons({ ask, draw }) {
@@ -30,11 +42,18 @@ export function switchButtons({ ask, draw }) {
         } finally { s.busy = ''; draw(); }
     }
     document.addEventListener('click', (e) => {
+        const f = e.target.closest('button[data-fold]');
+        if (f) {
+            if (s.open.has(f.dataset.fold)) s.open.delete(f.dataset.fold); else s.open.add(f.dataset.fold);
+            draw();
+            return;
+        }
         const b = e.target.closest('button[data-switch]');
         if (!b || s.busy) return;
         const w = SWITCHES.find((x) => x.id === b.dataset.switch);
         const off = b.dataset.off === '1';
-        if (off && !confirm(`Switch off ${w.name}? Players in it are sent out.`)) return;
+        if (off && !confirm(`Switch off ${w.name}? ${w.parent ? 'Nobody can use it; the rest of the place stays open.' : 'Players in it are sent out.'}`)) return;
+        if (w.parent) s.open.add(w.parent);           // (its place's benches stay shown)
         s.busy = w.id;
         draw();
         send({ do: 'set', id: w.id, off });
