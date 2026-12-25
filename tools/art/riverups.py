@@ -1,8 +1,11 @@
 """Where the River's campfire and drying shed are upgraded (a tap opens a small menu: js/ui/riverups.js): beside the
-campfire a cook's crate (a frying pan leant on it, a ladle, iron and stone for the next pans in it); beside the
-drying shed a sawhorse with a plank on it, a saw in the plank and a bundle of iron bands underneath.
+campfire the camp cook, a chef in his tall white hat with a ladle; beside the drying shed a sawhorse with a plank on
+it, a saw in the plank and a bundle of iron bands underneath.
 
-Drawn as river_props.py: a dark outline, light from the upper left, the outpost's colours. Snow with winter.snowy.
+Drawn as river_props.py: a dark outline, light from the upper left, the outpost's colours. The cook is one of the
+River's people as the old fisher and the woodcutter are (river_props.fisher, lumberjack): their size, their skin.
+Snow on the sawhorse with winter.snowy; the cook dresses for the cold himself (a wool shirt, a striped scarf,
+mittens, his breath white).
 
     python3 tools/art/riverups.py        # a preview: build/preview/river-ups.png
 """
@@ -11,38 +14,92 @@ import os
 import winter
 from px import Img, sheet
 from river_props import _line
-from world import (STEEL, STEEL_D, STEEL_L, STONE, STONE_D, STONE_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, ell, outline, paint,
-                   rect, shade)
+from world import STEEL, STEEL_D, STEEL_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, ell, grid, outline, paint, rect, shade, strip
 
 IRON, IRON_L, IRON_D = '#8a6a5a', '#b08a72', '#5a3e32'        # iron ore: rust brown
 
+# ------------------------------------------------------------------ the cook
+SKIN, SKIN_D = '#f0c8a0', '#d0a07a'                           # (the old fisher's: river_props.fisher)
+WHITE, WHITE_D = '#f4f4f0', '#c8ccd8'
+STEAM = '#eef2f8'
+COOK_FRAMES = (12, 220)                                       # frames, ms each: his idle (river.py FRAMES)
+# 16 wide, facing us: the toque (puffed at the top, pleated, a band), rosy cheeks, a nose, a big moustache, a red
+# neckerchief, a white apron over a blue shirt with its sleeves rolled up; the legs under it
+_COOK = [
+    "................",
+    ".....kkk.kk.....",
+    "...kkkkkkkkkK...",
+    "...kkkkkkkkKK...",
+    "....kKkkKkkKK...",
+    "....bbbbbbbbB...",
+    "....ssssssssS...",
+    "....sesssseS....",
+    "....rssSSssr....",
+    "....smmmmmms....",
+    ".....SSSSSS.....",
+    "...ccnnNNnncc...",
+    "..cccaanNaaccC..",
+    "..lllaaaaaalll..",
+    "..sscaaaaaaCss..",
+    "..ssttttttttss..",
+    "...aaaaaaaaaA...",
+    "...aaaaaaaaaA...",
+    "...aaaaaaaaAA...",
+]
+# in winter: a brown wool shirt with its sleeves down, a green scarf striped red, its end hanging, red mittens
+_COOK_WINTER = _COOK[:11] + [
+    "...ggnggnggng...",
+    "..cccgnaaaaccC..",
+    "..cccngaaaacCC..",
+    "..ccCgnaaaaCCC..",
+    "..oottttttttoo..",
+] + _COOK[16:]
+_COOK_LEGS = [
+    "....ppp..ppP....",
+    "....fff..ffF....",
+    "................",
+]
 
-def cook_crate(snow=False):
-    """22 x 20: an open wooden crate, iron ore and a cobblestone in it, a frying pan leant against its right side
-    and a ladle against its left."""
-    im = Img(22, 20)
-    paint(im, rect(3, 8, 17, 18), WOOD)                              # the crate: boards
-    for y in (8, 13):
-        paint(im, rect(3, y, 17, y), WOOD_L)                         # the boards' top edges, lit
-    for y in (12, 18):
-        paint(im, rect(3, y, 17, y), WOOD_D)
-    for x in (3, 17):
-        paint(im, rect(x, 8, x, 18), WOOD_D)                         # its corner posts
-    paint(im, {(4, 9), (16, 9), (4, 14), (16, 14)}, STEEL_L)        # nails
-    paint(im, rect(4, 6, 16, 7), WOOD_DD)                           # inside, in shadow
-    shade(im, ell(7, 6, 2.6, 2.0), IRON, IRON_L, IRON_D)            # iron ore
-    paint(im, {(6, 5), (8, 6)}, '#d8a070')
-    shade(im, ell(12, 5.5, 2.8, 2.2), STONE, STONE_L, STONE_D)      # a cobblestone
-    shade(im, ell(15, 7, 1.8, 1.4), IRON, IRON_L, IRON_D)
-    for x, y in _line((1, 4), (4, 18)):                              # the ladle, leant on the left
-        paint(im, {(x, y)}, STEEL_D)
-    shade(im, ell(1.5, 3, 1.6, 1.4), STEEL, STEEL_L, STEEL_D)
-    pan = ell(18.5, 12, 3.2, 3.6)                                    # the frying pan, leant on the right
-    shade(im, pan, '#3e3e4a', '#6a6a7a', '#24242e')
-    paint(im, ell(18.5, 12, 1.6, 2.0), '#2a2a34')
-    paint(im, rect(19, 15, 19, 19), WOOD_D)                          # its handle, down to the ground
-    im = outline(im)
-    return winter.snowy(im, 1) if snow else im
+
+def cook(snow=False):
+    """12 frames, 20 x 23: the camp cook beside the campfire, facing us, his ladle upright in his left hand (on our
+    right), its bowl up by his shoulder. Steam rises off the ladle; he breathes (the top a pixel lower), blinks, and
+    now and then lifts the ladle (a wave: come here). In winter his breath shows."""
+    P = {'k': WHITE, 'K': WHITE_D, 'b': '#dfe2ea', 'B': WHITE_D, 's': SKIN, 'S': SKIN_D, 'e': '#1a1020', 'r': '#e8907a',
+         'm': '#4a2c16', 'n': '#d03a34', 'N': '#a82a28', 'g': '#2f7a4a', 'c': '#5a7aaa', 'C': '#3e5a86', 'l': '#9ab4d8',
+         'a': WHITE, 'A': WHITE_D, 't': WHITE_D, 'o': '#d03a34', 'p': '#6a4a34', 'P': '#4e3424', 'f': '#3a2418', 'F': '#2a1a10'}
+    if snow:
+        P.update(c='#9a5a3e', C='#74402c')
+    top, legs = grid(_COOK_WINTER if snow else _COOK, P, 16), grid(_COOK_LEGS, P, 16)
+    shut = top.copy()                                                    # (a blink: the eyes shut)
+    for x in (5, 10):
+        shut.put(x, 7, SKIN_D)
+    rest = ((15, 15), (17, 8), (17.5, 6))                                # the hand, the handle's top, the bowl's middle
+    wave = ((15, 12), (17, 5), (17.5, 3))
+    # each frame: the ladle, the top a pixel lower (a breath), the eyes shut, the steam (0 none, 1 a wisp, 2 two)
+    order = [(rest, 0, 0, 0), (rest, 0, 0, 1), (rest, 0, 0, 2), (rest, 1, 0, 0), (rest, 1, 0, 1), (rest, 0, 0, 2),
+             (rest, 0, 1, 0), (rest, 0, 0, 1), (rest, 0, 0, 2), (wave, 0, 0, 0), (wave, 0, 0, 0), (rest, 0, 0, 1)]
+    frames = []
+    for f, (pose, dip, blink, puff) in enumerate(order):
+        hand, end, bowl = pose
+        im = Img(20, 23)
+        im.paste(legs, 1, 20)
+        im.paste(shut if blink else top, 1, dip + 1)
+        if pose is wave:                                                 # his forearm up to it
+            paint(im, {(14, 13), (14, 14)}, P['c'] if snow else SKIN)
+        for x, y in _line(hand, end):
+            im.put(x, y, STEEL_L)
+        shade(im, ell(*bowl, 1.7, 1.3), STEEL, STEEL_L, STEEL_D)
+        paint(im, rect(hand[0] - 1, hand[1], hand[0], hand[1]), P['o'] if snow else SKIN)
+        out = outline(im)
+        bx, by = int(bowl[0]), int(bowl[1])
+        for x, y in ((), ((bx - 1, by - 3),), ((bx, by - 3), (bx - 1, by - 5)))[puff]:
+            out.put(x, y, STEAM)                                         # steam off the ladle (bare: no outline)
+        if snow and f in (3, 4):                                         # his breath, white in the cold
+            for x, y in (((3, 11),), ((2, 10), (3, 11)))[f - 3]:
+                out.put(x, y + dip, STEAM)
+        frames.append(out)
+    return strip(frames)
 
 
 def sawhorse(snow=False):
@@ -74,5 +131,11 @@ def sawhorse(snow=False):
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(__file__), '..', '..', 'build', 'preview')
     os.makedirs(out, exist_ok=True)
-    sheet([cook_crate(), cook_crate(True), sawhorse(), sawhorse(True)], 2).save(os.path.join(out, 'river-ups.png'), 8)
+    n = COOK_FRAMES[0]
+    frames = [Img(20, 23) for _ in range(2 * n)]
+    for k, snow in enumerate((False, True)):
+        im = cook(snow)
+        for f in range(n):
+            frames[k * n + f].paste(im, -20 * f, 0)
+    sheet(frames + [sawhorse(), sawhorse(True)], n, pad=2).save(os.path.join(out, 'river-ups.png'), 8)
     print('wrote', os.path.join(out, 'river-ups.png'))

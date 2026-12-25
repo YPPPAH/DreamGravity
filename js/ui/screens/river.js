@@ -217,7 +217,7 @@ const dishCard = (id, note) => { const def = T.items[id]; return gearEl({ id, na
 const cookSt = { pick: null, n: 1, just: null };
 /** The campfire, as a work window (js/ui/work.js): what the dish takes (any River fish of a rarity, one card
  *  standing for them all; the other cards; held/needed), the fire with its pot, the dish, at once; how many and Cook;
- *  the dishes below, the ones the campfire does not cook yet locked; (upgraded outside, at the cook's crate: js/ui/riverups.js). */
+ *  the dishes below, the ones the campfire does not cook yet locked; (upgraded outside, by its cook: js/ui/riverups.js). */
 export function campfireScreen(ui) {
     const screen = workScreen(ui, {
         st: cookSt, cls: 'river-cook river-work', most: R().cookMost,
