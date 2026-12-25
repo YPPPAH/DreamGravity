@@ -6,12 +6,15 @@ import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { heldOf } from '../../game/cards.js';
 import { smeltPrice, kitPrice, affordable, kitOf, KIT_KINDS, KIT_NAMES, boardOrders, rerollCost, scrapPrice, blastSize } from '../../game/minework.js';
+import { PICK_IDS, pickOf, pickPrice, pickBefore, pickHeld, pickLevelOk, pickWhy } from '../../game/pickaxes.js';
 import { dateKey, now } from '../platform.js';
 import { designEl, cardEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
 import { packImg, packName } from './packs.js';
 import { mineXpFloat } from '../xpfloat.js';
-import { workScreen } from '../work.js';
+import { workScreen, workSlot, workNeeds, affordableN } from '../work.js';
+import { lockTag } from '../locks.js';
+import { offFor } from '../../data/features.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
 
@@ -67,16 +70,45 @@ export function kitSays(kind) {
 }
 export const kitCard = (s, kind, count) => gearEl({ id: kind, name: KIT_NAMES[kind], rarity: M().kit[kind].rarity, lines: kitLines(kind), count });
 
+/** A pickaxe as a card (as the supplies): its picture (its head of its metal), its rarity, what a swing counts. */
+export const pickLines = (id) => [`Hits x${T.pickaxes.tiers[id].power}`, 'Every swing'];
+export const pickCard = (id, count = '') => { const p = T.pickaxes.tiers[id]; return gearEl({ id: `pick_${id}`, name: p.name, rarity: p.rarity, lines: pickLines(id), count }); };
+const PICKS = PICK_IDS.slice(1);                       // (the ones made: the Wooden Pickaxe is everybody's)
+const isPick = (id) => PICKS.includes(id);
+/** What making a pickaxe takes, as cards: the pickaxe it is made from (held/1), then its cards (held/needed). Its coins
+ *  are on the button. */
+function pickIns(s, id) {
+    const before = pickBefore(id), has = pickHeld(s, before) ? 1 : 0;
+    return [workSlot(!!has, pickCard(before, `${has}/1`)), ...workNeeds(s, pickPrice(id).needs)];
+}
+/** The button's words for a pickaxe: In use, Owned (it went into the one in use), Locked (its Mining level), or Make with its coins. */
+function pickVerb(s, id) {
+    if (pickOf(s).id === id) return 'In use';
+    if (pickHeld(s, id)) return 'Owned';
+    if (!pickLevelOk(s, id)) return 'Locked';
+    return ['Make', h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(pickPrice(id).coins))];
+}
+
+/** A card of the shed's: a supply (x held) or a pickaxe (x1: the one in use). */
+const shedCard = (s, id) => (isPick(id) ? pickCard(id, pickOf(s).id === id ? 'x1' : '') : kitCard(s, id, kitOf(s)[id] ? `x${num(kitOf(s)[id])}` : ''));
+
 const shedSt = { pick: null, n: 1, just: null };
 /** The tool shed: the smelter's window in the shed's wood (the bench in the middle, a lantern lighting it). Its supplies
- *  are put down in the mine (its bar at the bottom), gone when the mine is new. */
+ *  are put down in the mine (its bar at the bottom), gone when the mine is new. Under the supplies' rack, the pickaxes'
+ *  (js/game/pickaxes.js): each made from the one before, the one held marked x1, those of a Mining level not reached
+ *  padlocked. */
 export function toolshedScreen(ui) {
     return workScreen(ui, {
-        st: shedSt, cls: 'mtn-shed', verb: () => 'Make', most: M().kitMost, none: '',
-        ids: () => KIT_KINDS,
-        price: kitPrice,
-        go: async (kind, n) => { await wait(600); return ui.act({ type: 'kitMake', kind, n }); },
-        card: (s, kind) => { const held = kitOf(s)[kind]; return kitCard(s, kind, held ? `x${num(held)}` : ''); },
+        st: shedSt, cls: 'mtn-shed', none: '',
+        verb: (s, id) => (isPick(id) ? pickVerb(s, id) : 'Make'),
+        most: (id) => (isPick(id) ? 1 : M().kitMost),
+        ids: () => [...KIT_KINDS, ...(offFor({ type: 'pickMake' }) ? [] : PICKS)],         // (the pickaxes' switch off: their rack hidden)
+        rows: () => [KIT_KINDS, ...(offFor({ type: 'pickMake' }) ? [] : [PICKS])],
+        ins: (s, id, n) => (isPick(id) ? pickIns(s, id) : workNeeds(s, kitPrice(id, n).needs)),
+        can: (s, id) => (isPick(id) ? (pickWhy(s, id) ? 0 : 1) : affordableN(s, (n) => kitPrice(id, n), M().kitMost)),
+        go: async (id, n) => { await wait(600); return ui.act(isPick(id) ? { type: 'pickMake', pick: id } : { type: 'kitMake', kind: id, n }); },
+        card: shedCard,
+        pickCard: (s, id) => (!isPick(id) || pickLevelOk(s, id) ? shedCard(s, id) : h('span', { class: 'work-locked' }, shedCard(s, id), lockTag('mining', T.pickaxes.tiers[id].level))),
         work: (s, id, hot) => h('div', { class: `work-pic smelt-fire shed-bench ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The workbench' }),
     });
 }

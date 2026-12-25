@@ -24,6 +24,7 @@ import { editionIcon, treasureBonusText } from '../card.js';
 import { featureOn } from '../../data/features.js';
 import { miningInfo, ROCK_KINDS } from '../../game/mine.js';
 import { KIT_KINDS, KIT_NAMES } from '../../game/minework.js';
+import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
 import { kitSays } from './mountains.js';
 import { GIANT_ID } from '../../game/giant.js';
 
@@ -417,6 +418,17 @@ function miningTab() {
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, 'Makes'), h('th', null, 'Of'), h('th', null, 'Does'))),
                 h('tbody', null, KIT_KINDS.map((k) => h('tr', null, h('td', null, `${M.kit[k].makes > 1 ? `${M.kit[k].makes} ` : ''}${KIT_NAMES[k]}`), h('td', null, needsWords(M.kit[k].needs)), h('td', null, kitSays(k))))))),
+        part('The tool shed: pickaxes',
+            h('ul', { class: 'facts' },
+                fact('Each made from', big('the one before'), '· the best one you have digs'),
+                fact('One swing every', big(`${M.hitMs / 1000} s`), 'with any · a better one hits more')),
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Mining level'), h('th', null, 'A swing'), h('th', null, 'Of'))),
+                h('tbody', null, PICK_IDS.map((id) => {
+                    const p = T.pickaxes.tiers[id], price = pickPrice(id);
+                    return h('tr', null, h('td', null, p.name), h('td', null, num(p.level)), h('td', null, `${p.power} ${p.power === 1 ? 'hit' : 'hits'}`),
+                        h('td', null, price ? `${T.pickaxes.tiers[pickBefore(id)].name}, ${needsWords(price.needs)}, ${num(price.coins)} coins` : 'Everybody has it'));
+                })))),
         part('The order board and the cart',
             h('ul', { class: 'facts' },
                 fact(big(`${M.orders.count} orders`), 'a day, sized by your Mining level · one free reroll a day, then', big(`${num(M.orders.reroll)} coins`)),

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { MINE } from '../js/data/mine.js';
 import { setFeature } from '../js/data/features.js';
-import { COLS, ROWS, SIZE, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, earns, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, atAfter, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
+import { COLS, ROWS, SIZE, UNIT, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, earns, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, atAfter, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -97,7 +97,8 @@ test('Mining level: 1 to 50; a share of a cell\'s hits earns its finds; finds ar
     assert.deepEqual(miningInfo(0), { level: 1, into: 0, need: T.mining.xpBase, max: false });
     assert.equal(miningInfo(T.mining.xpBase).level, 2);
     assert.equal(miningInfo(1e9).level, T.mining.maxLevel);
-    assert.ok(earns('stone', 0, true) && earns('stone', 2, false) && !earns('stone', 1, false));
+    // (a third of a stone's 6 hits: 2, counted in quarter hits)
+    assert.ok(earns('stone', 0, true) && earns('stone', 2 * UNIT, false) && !earns('stone', 2 * UNIT - 1, false));
     assert.deepEqual(rollFinds(5, DAY, 100, 'copper'), rollFinds(5, DAY, 100, 'copper'));
     assert.ok(rollFinds(5, DAY, 100, 'copper').cards.every((id) => id === 'copper_ore'));
     assert.ok(rollFinds(5, DAY, 101, 'copper').cards.length >= 1);
@@ -138,14 +139,15 @@ test('the server: two players dig a cell together, both get its finds; nobody di
         store.set(v);
     }
     const lay = mineLayout(DAY);
-    const cell = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i) && hpOf(lay.kinds[i]) >= 3);
-    const hp = hpOf(lay.kinds[cell]);
-    const a = (await send('ana', [{ type: 'mineHit', hits: [[cell, hp - 2]] }])).body.results[0];
+    const cell = lay.kinds.findIndex((_, i) => canHit(lay, new Map(), i) && hpOf(lay.kinds[i]) >= 3 * UNIT);
+    const hp = hpOf(lay.kinds[cell]), swings = hp / UNIT;           // (the rock counts quarter hits; a Wooden Pickaxe's swing is UNIT)
+    const a = (await send('ana', [{ type: 'mineHit', hits: [[cell, swings - 2]] }])).body.results[0];
     assert.ok(!a.error, a.error);
-    assert.equal(a.result.used, hp - 2);
+    assert.equal(a.result.used, swings - 2);
+    assert.deepEqual(a.result.done, [[cell, (swings - 2) * UNIT]]);
     assert.equal(a.result.finds.length, 0, 'not given way yet');
     const look = (await send('ben', [{ type: 'mineLook' }])).body.results[0].result;
-    assert.deepEqual(look, { day: DAY, cells: [[cell, hp - 2]], things: [] });
+    assert.deepEqual(look, { day: DAY, cells: [[cell, (swings - 2) * UNIT]], things: [] });
     // ben breaks it with more than it takes: only what it took is paid
     const b = (await send('ben', [{ type: 'mineHit', hits: [[cell, 9]] }], NOW + 5000)).body.results[0];
     assert.equal(b.result.used, 2);
@@ -172,7 +174,7 @@ test('the server: two players dig a cell together, both get its finds; nobody di
     const seen = (await send('ben', [{ type: 'mineLook' }], NOW + 20e3)).body.results[0].result.cells;
     assert.ok(!seen.some(([i, n]) => i === other && n === 2), 'the old layout\'s hits are not shown');
     const deep = (await send('ben', [{ type: 'mineHit', hits: [[other, 5]] }], NOW + 30e3)).body.results[0];
-    assert.equal(deep.result?.used, Math.min(5, hpOf(lay.kinds[other])), JSON.stringify(deep));      // (hit to its own hp, not the old layout's)
+    assert.equal(deep.result?.used, Math.min(5, hpOf(lay.kinds[other]) / UNIT), JSON.stringify(deep));      // (hit to its own hp, not the old layout's)
     // the next day: yesterday's finds still come, its rows stay until the day after
     const next = NOW + 24 * 3600 * 1000;
     assert.deepEqual((await send('ben', [{ type: 'mineLook' }], next)).body.results[0].result.cells, []);

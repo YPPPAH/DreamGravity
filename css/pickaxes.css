@@ -1,0 +1,9 @@
+/* The pickaxes (js/game/pickaxes.js; the tool shed's second shelf, js/ui/screens/mountains.js toolshedScreen): their
+   coins on Make (the rod shop's way, css/river-rodhut.css), and the one in use in the mine's top line (js/ui/mine.js). */
+.mtn-shed .work-picks + .work-picks { margin-top: 8px; }
+.mtn-shed .work-go .btn--go:has(.cook-price) { display: grid; justify-items: center; gap: 2px; }
+.mtn-shed .cook-price { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.mtn-shed .cook-price > .ico { width: 14px; height: 14px; }
+.mine-hud-pick { display: inline-flex; flex: none; }
+.mine-hud-pick > img { width: 32px; height: 32px; display: block; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .6)); }
+@media (max-width: 560px) { .mine-hud-pick > img { width: 24px; height: 24px; } }

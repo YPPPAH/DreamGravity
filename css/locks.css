@@ -6,6 +6,7 @@
 [data-lock="fishing"] > .lock-pic { background-image: url(../assets/icon/lock-fish.png); }
 [data-lock="up"] > .lock-pic { background-image: url(../assets/icon/lock-up.png); }
 [data-lock="night"] > .lock-pic { background-image: url(../assets/icon/lock-moon.png); }
+[data-lock="mining"] > .lock-pic { background-image: url(../assets/icon/lock-mine.png); }
 
 /* over a place in the world: the plate as it was ("LEVEL 7"), the padlock before its words */
 .place-label[data-icon^="lock"] i { display: inline-flex; align-items: center; gap: 4px; }
@@ -16,6 +17,7 @@
 .place-label[data-icon="lock-fish"] i::before { background-image: url(../assets/icon/lock-fish.png); }
 .place-label[data-icon="lock-up"] i::before { background-image: url(../assets/icon/lock-up.png); }
 .place-label[data-icon="lock-moon"] i::before { background-image: url(../assets/icon/lock-moon.png); }
+.place-label[data-icon="lock-mine"] i::before { background-image: url(../assets/icon/lock-mine.png); }
 
 /* on the world map: under the place's name */
 .map-label .lock-tag { font-family: var(--read); font-weight: 700; font-size: 11px; letter-spacing: .5px; }

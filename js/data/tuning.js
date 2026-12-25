@@ -26,6 +26,7 @@ import { museum } from './tuning/museum.js';
 import { jeweler } from './tuning/jeweler.js';
 import { forest } from './tuning/forest.js';
 import { mining } from './tuning/mining.js';
+import { pickaxes } from './tuning/pickaxes.js';
 import { recipes } from './tuning/forge.js';
 import { book } from './tuning/book.js';
 import { town } from './tuning/town.js';
@@ -176,6 +177,7 @@ export const T = {
     letters: { keep: 30 },
     forage,
     mining,
+    pickaxes,
     merchants,
     casino,
     clothes,

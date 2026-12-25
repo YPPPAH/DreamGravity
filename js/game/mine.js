@@ -22,8 +22,12 @@ export const SIZE = COLS * ROWS;
 
 /** Whether a kind of cell is rock that can be dug (not floor, not the border). */
 export const isRock = (kind) => Object.prototype.hasOwnProperty.call(M().hp, kind);
-/** How many hits a kind of cell takes (Infinity: never gives way; 0: floor). */
-export const hpOf = (kind) => (isRock(kind) ? M().hp[kind] : kind === 'wall' ? Infinity : 0);
+/** The rock counts in quarter hits: a swing of the Wooden Pickaxe counts UNIT of them (one hit), a better pickaxe more
+ *  (js/game/pickaxes.js: a Copper Pickaxe's 1.25 hits are 5). All whole numbers, the same on the page and the server:
+ *  nothing is rounded away, and nobody's dice decide a swing. */
+export const UNIT = 4;
+/** How much a kind of cell takes, in quarter hits (T.mining.hp x UNIT; Infinity: never gives way; 0: floor). */
+export const hpOf = (kind) => (isRock(kind) ? M().hp[kind] * UNIT : kind === 'wall' ? Infinity : 0);
 export const ORE_KINDS = ['coal', 'copper', 'tin', 'iron', 'gold', 'quartz', 'obsidian', 'gem'];
 export const FIND_KINDS = ['geode', 'fossil', 'chest', 'crystal'];
 export const BASE_KINDS = ['dirt', 'stone', 'hard'];
@@ -180,7 +184,7 @@ export function mineLayout(day) {
 }
 
 // ------------------------------------------------------------------ the shared state of a day's mine
-// `hits` is a Map of cell -> everybody's hits on it so far (what the server says, mineLook).
+// `hits` is a Map of cell -> everybody's hits on it so far, in quarter hits (UNIT; what the server says, mineLook).
 /** Whether a cell has given way. */
 export const broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpOf(lay.kinds[i]);
 /** Whether a cell is floor now: open from the start, or given way. */
@@ -221,7 +225,8 @@ export function seenAt(lay, hits, i, reached = reachedFloor(lay, hits)) {
 // (`kit`: the supplies held, by kind; `orders`: the day's order board (js/game/minework.js boardOf); `filled`: orders
 // filled, `scrapped`: coins from the scrap cart, `smelted` and `put`: things made at the smelter, things put down in the mine;
 // `veins`: crystal veins broken at night)
-export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0 });
+// (`pick`: the best pickaxe held, the one used: js/game/pickaxes.js)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, pick: 'wooden' });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
@@ -230,8 +235,9 @@ export function hitsAllowed(m, now) {
     return Math.max(0, Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack));
 }
 /** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
- *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey. */
-export const MINE_V = 3;
+ *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey.
+ *  (4: the hits counted in quarters, UNIT, for the pickaxes) */
+export const MINE_V = 4;
 export const mineKey = (day) => `${day}v${MINE_V}`;
 /** A database key back to its day, or null when it is another layout's. */
 export const dayOfKey = (key) => (typeof key === 'string' && key === mineKey(key.slice(0, 10)) ? key.slice(0, 10) : null);
@@ -251,7 +257,7 @@ export function miningInfo(xp) {
     return { level, into: max ? 0 : left, need: max ? 0 : miningXpFor(level), max };
 }
 
-/** Whether a player who gave `n` of a cell's hits (and broke it, or not) gets its finds. */
+/** Whether a player who gave `n` of a cell's quarter hits (and broke it, or not) gets its finds. */
 export const earns = (kind, n, broke) => broke || n >= Math.ceil(hpOf(kind) * M().share);
 
 /**
@@ -304,14 +310,15 @@ export function veinsOf(day, night) {
  *  their own, by their save's seed, the day and the cell, as rollFinds). */
 export const rollVein = (seed, day, cell) => rollLoot(makeRng(hashSeed(seed, 'mine-vein', day, cell)), M().veins.loot);
 
-/** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to 40, at most 60 of them. */
-export function cleanHits(list) {
+/** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to `most` (swings: 40), at most 60 of them. (What the
+ *  server counted on the rock is in quarter hits: up to a cell's hpOf.) */
+export function cleanHits(list, most = 40) {
     if (!Array.isArray(list) || list.length > 60) return null;
     const out = [];
     for (const h of list) {
         if (!Array.isArray(h) || h.length !== 2) return null;
         const [cell, n] = h;
-        if (!Number.isInteger(cell) || cell < 0 || cell >= SIZE || !Number.isInteger(n) || n < 1 || n > 40) return null;
+        if (!Number.isInteger(cell) || cell < 0 || cell >= SIZE || !Number.isInteger(n) || n < 1 || n > most) return null;
         out.push([cell, n]);
     }
     return out;
@@ -340,5 +347,6 @@ export function cleanMining(m) {
         xp: whole(o.xp), at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
         got, cells: whole(o.cells), hits: whole(o.hits), found,
         kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put), veins: whole(o.veins),
+        pick: typeof o.pick === 'string' && Object.hasOwn(T.pickaxes.tiers, o.pick) ? o.pick : 'wooden',
     };
 }

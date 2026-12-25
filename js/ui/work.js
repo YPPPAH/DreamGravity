@@ -32,7 +32,7 @@ const arrow = () => h('i', { class: 'work-arrow', 'aria-hidden': 'true' });
  *   ids(s)   the things it makes, in order ([] : `none` is said under the picture)
  *   ins(s, id, n)    the cards that go in (workSlot / workNeeds), or `price(id, n)` → { needs, coins } for the plain case
  *   can(s, id)       how many can be made now (0: the button is shut); default: what `price` lets be paid, up to `most`
- *   most     the most at one go (1: no - / + / Most)
+ *   most     the most at one go (1: no - / + / Most); or most(id), each thing its own
  *   card(s, id)      the card that comes out (on the right, and small below to pick it)
  *   work(s, id, hot) the big picture in the middle (hot: its moment, while making)
  *   verb(s, id)      the button's words (a string or an array of nodes)
@@ -40,17 +40,18 @@ const arrow = () => h('i', { class: 'work-arrow', 'aria-hidden': 'true' });
  *   before(s)        something over the row (the campfire's pans, the shed's racks), or null
  *   after(s, id)     something under the button (a line, a result), or null
  *   pickCard(s, id)  the small card below (default: card)
+ *   rows(s)  the things below on racks of their own: [[id, ...], ...] (default: all of `ids` on one)
  *   none     the words when there is nothing to make
  *   ms       how long the moment plays before the answer is shown (650)
  */
 export function workScreen(ui, w) {
     const el = h('section', { class: `screen work ${w.cls}`.trim() });
     let busy = false;
-    const most = w.most ?? 1;
+    const mostOf = (id) => (typeof w.most === 'function' ? w.most(id) : w.most ?? 1);
     function draw() {
         const s = ui.store.save;
         const ids = w.ids(s);
-        const canOf = (id) => (w.can ? w.can(s, id) : affordableN(s, (n) => w.price(id, n), most));
+        const canOf = (id) => (w.can ? w.can(s, id) : affordableN(s, (n) => w.price(id, n), mostOf(id)));
         if (!ids.includes(w.st.pick)) w.st.pick = ids.find((id) => canOf(id) > 0) || ids[0] || null;
         const before = w.before?.(s) || null;
         if (!ids.length) {
@@ -60,6 +61,7 @@ export function workScreen(ui, w) {
         const st = w.st;
         const id = st.pick;
         const can = canOf(id);
+        const most = mostOf(id);
         const n = Math.max(1, Math.min(st.n || 1, Math.max(can, 1)));
         const pic = w.work(s, id, false);
         const ins = h('div', { class: 'work-in', style: { '--n': 1 } }, ...(w.ins ? w.ins(s, id, n) : workNeeds(s, w.price(id, n).needs)));
@@ -99,10 +101,10 @@ export function workScreen(ui, w) {
                     button(`Most (${num(can)})`, () => { st.n = Math.max(can, 1); draw(); }, { disabled: can <= 1 || n === can })) : null,
                 button(verb, go, { cls: 'btn--go btn--big', disabled: !can || busy })),
             w.after?.(s, id) || null,
-            ids.length > 1 ? h('div', { class: 'work-picks' }, ids.map((pid) => h('button', {
+            ...(ids.length > 1 ? (w.rows ? w.rows(s) : [ids]).map((row) => h('div', { class: 'work-picks' }, row.map((pid) => h('button', {
                 class: `work-pick ${pid === id ? 'is-on' : ''} ${canOf(pid) > 0 ? 'is-ok' : ''}`.trim(), type: 'button', 'aria-pressed': String(pid === id),
                 onclick: () => { if (st.pick !== pid) { st.pick = pid; st.n = 1; draw(); } },
-            }, (w.pickCard || w.card)(s, pid)))) : null,
+            }, (w.pickCard || w.card)(s, pid))))) : []),
         ].filter(Boolean));
     }
     draw();

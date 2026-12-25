@@ -49,6 +49,7 @@ import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, dig
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, earns, rollFinds, cleanHits, atAfter, veinsOf, rollVein } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
+import { pickPrice, pickWhy } from './pickaxes.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
@@ -2127,7 +2128,8 @@ function run(s, op, ctx) {
         // cell's claim, its crystal more (rollVein), once as the claim is.
         case 'mineHit': {
             sceneCheck(s, 'mountains');
-            const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0)) : cleanHits(op.hits || []);
+            // (`done`: what the server counted on the rock, in quarter hits: up to a whole cell's)
+            const done = Array.isArray(op.done) ? cleanHits(op.done.filter((h) => h[1] > 0), 1e6) : cleanHits(op.hits || []);
             if (!done) throw new Error('That is not a way to dig.');
             // (`swings`: what the server counted at the swing's pace; a hit beside a support counts more on the rock)
             const used = Number.isInteger(op.swings) && op.swings >= 0 ? op.swings : done.reduce((a, [, n]) => a + n, 0);
@@ -2215,6 +2217,18 @@ function run(s, op, ctx) {
             const made = n * T.mining.kit[op.kind].makes;
             s.mining.kit[op.kind] = (s.mining.kit[op.kind] || 0) + made;
             return { kind: op.kind, made };
+        }
+        // A pickaxe made at the tool shed (js/game/pickaxes.js): from the one before it (it goes into the new one), at its
+        // Mining level, of its cards and coins. The best one held is the one the mine is dug with.
+        case 'pickMake': {
+            sceneCheck(s, 'mountains');
+            const why = pickWhy(s, op.pick);
+            if (why) throw new Error(why);
+            const price = pickPrice(op.pick);
+            for (const [id, n] of Object.entries(price.needs)) takeStack(s, id, n);
+            s.coins -= price.coins;
+            s.mining.pick = op.pick;
+            return { pick: op.pick, coins: price.coins };
         }
         // Supplies put down in today's mine, on the cells the server took (`put`: server/play.js minePutDo).
         case 'minePut': {
