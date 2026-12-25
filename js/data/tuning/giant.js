@@ -37,4 +37,20 @@ export const giant = {
     // week is over, or the page saw it fall)
     checkMs: 10 * 60 * 1000,
     weeksKept: 5,          // the database keeps a week's hits this many weeks (a player away longer is not paid)
+
+    // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
+    // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
+    // swing) hits `pct`% harder: its squad's damage, as Fury's.
+    together: { ms: 60 * 1000, pct: 25 },
+    // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
+    // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
+    // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+    // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
+    // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
+    catapult: {
+        rows: [{ id: 'wood_log', need: 50 }, { id: 'cobblestone', need: 30 }, { id: 'vine', need: 8 }, { id: 'hardwood', need: 2 }],
+        boulder: 300,
+        stages: [34, 67],
+        most: 500,
+    },
 };

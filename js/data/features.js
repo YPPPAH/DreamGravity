@@ -21,6 +21,8 @@ export const featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
 // off, its places and scenes say "temporarily unavailable", a player in one is sent out of it (js/ui/main.js), and
 // its moves are refused (js/game/ops.js applyOp: the server and the page alike).
 // `covers`: the scenes and places (their ids) it shuts; `ops`: whether a move is one of it.
+// `startsOff`: a part that needs SQL of its own is off till the owner first switches it on (after running that SQL): the
+// database has no row for it till then (server/play.js reads them with offOf, below).
 // (the water a fishing move is at: a cast says it; the rod by itself and the reel go by the save's auto water and cast)
 const water = (op, save) => {
     const w = op.water ?? (op.type === 'fishAuto' ? save?.fishing?.autoWater : op.type === 'fishReel' ? save?.fishing?.pending?.water : undefined);
@@ -57,6 +59,9 @@ export const SWITCHES = [
     // declined, its things come back)
     { id: 'swap', name: 'Trading', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
+    // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
+    // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+    { id: 'hollow', name: 'Giant\u2019s Hollow', covers: ['hollow', 'catapult'], ops: (op) => op.type === 'giantBuild', startsOff: true },
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },
     // ---- a bench of a place, shut by itself (the owner's ask, 2026-12-25: "in the smith three inside it, one for each
@@ -119,7 +124,9 @@ export const SWITCHES = [
         ['forgeupgrade', 'Upgrades at the Forge', [], (op) => op.type === 'upgrade' && upgradeAt(op) === 'forge', true],
     ]),
 ];
-const LIVE = new Set();                  // the switches off now
+/** The switches that start off (`startsOff`): off while the database has no row for them. */
+export const STARTS_OFF = SWITCHES.filter((w) => w.startsOff).map((w) => w.id);
+const LIVE = new Set(STARTS_OFF);        // the switches off now (till the server says: those that start off)
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
 const BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
 /** The switch that shuts `w` now: its place's (a bench's parent) first, then its own; or null. */
@@ -145,6 +152,8 @@ export function setLiveOff(ids) {
 }
 /** The switches off now. */
 export const liveOffList = () => [...LIVE];
+/** The switches off, from the database's rows ([{ id, off }]): those set off, and those that start off and were never set. */
+export const offOf = (rows) => [...rows.filter((r) => r.off).map((r) => r.id), ...STARTS_OFF.filter((id) => !rows.some((r) => r.id === id))];
 
 /** Switches a feature on or off (local play and tests). */
 export function setFeature(id, on) { FEATURES[id] = !!on; }

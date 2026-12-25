@@ -61,9 +61,11 @@
 //   swapForget(user)        -> starting over: the player's offers still open are gone, nothing given back
 import { T } from '../js/data/tuning.js';
 import { setLiveOff, liveOff, offWords, offSwitch } from '../js/data/features.js';
+import { STARTS_OFF, offOf, featureOn } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
 import { giantFight, giantOf, giantDue, giantHp, prevWeek, oldestWeek, weekEnds } from '../js/game/giant.js';
+import { catapultRows, catapultState, togetherWith, boulderOf } from '../js/game/giant.js';
 import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit, buddyOf } from '../js/game/forest.js';
 import { isOpen, unlockLevel } from '../js/game/player.js';
@@ -135,6 +137,7 @@ const MOVES = {
     museumGive: ['find', 'uid'], museumWish: ['n'],
     townGive: ['items'],
     giantHit: [],
+    giantBuild: ['items'],              // (the catapult in Giant's Hollow: js/game/giant.js)
     fishCast: ['water', 'at'],
     fishReel: ['hits'],
     fishAuto: [],
@@ -240,12 +243,14 @@ function clean(op) {
 // instance, so they cost the database next to nothing. Every answer says which are off ({ off }): an open page sends a
 // player out of what was switched off, at their next request or look.
 const SWITCH_MS = 15 * 1000;
-let switchRead = { at: -Infinity, off: [] };
+let switchRead = { at: -Infinity, off: [...STARTS_OFF] };
 /** For the tests: the switches are read again at the next request. */
-export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [] }; };
+export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [...STARTS_OFF] }; };
 async function switchesNow(db, now) {
     if (now - switchRead.at < SWITCH_MS && now >= switchRead.at) return switchRead.off;
-    try { switchRead = { at: now, off: (await db.switchesOff?.()) || [] }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
+    // (every row, on or off: a switch that starts off is off till it has one, js/data/features.js offOf)
+    const read = async () => (db.switchRows ? offOf(await db.switchRows()) : [...((await db.switchesOff?.()) || []), ...STARTS_OFF]);
+    try { switchRead = { at: now, off: await read() }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
     return switchRead.off;
 }
 
@@ -496,6 +501,17 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     op.used = r.used;
                     op.pts = townAfter.mine;
                 }
+                // the catapult in Giant's Hollow: checked by the rules first, then given into everybody's counts (each row up to
+                // what it asks), then the move with what they took
+                let builtAfter = null;
+                if (op.type === 'giantBuild') {
+                    const { result } = applyOp(save, op, ctx);
+                    const caps = Object.fromEntries(catapultRows().map((r) => [r.id, r.need]));
+                    const r = await quiet(() => db.giantBuild(user, profileOf(save).name, result.week, result.asked, caps));
+                    if (!r) throw new Error('The catapult cannot be reached now. Try again.');
+                    op.used = r.used;
+                    builtAfter = catapultState(r.rows, user);
+                }
                 // the Market: checked by the rules first, then the shared step, then the move with what the server says
                 if (TRADES.includes(op.type)) op.verified = verified;
                 if (op.type === 'tradeList') {
@@ -572,10 +588,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     if (g.fellAt != null) throw new Error('The Giant is down this week. A new one comes on Monday.');
                     op.luck = [luckOf(seed())];
                     const left = g.hp - g.dealt;
-                    const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now), left });
-                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt, g.hp, now, oldestWeek(week)));
+                    // (in Giant's Hollow: close after another player's swing, the squad hits harder; the week's catapult built,
+                    // its boulder after the fight)
+                    const hollow = featureOn('hollow');
+                    const friend = hollow ? togetherWith(g.by, user, now) : null;
+                    const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now, !!friend), left });
+                    const boulder = hollow && catapultState(g.parts).built ? boulderOf(left, f.dealt) : 0;
+                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week)));
                     giantCache.delete(giantKey(db));
-                    op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell };
+                    op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell, ...(friend ? { together: true, friend: friend.name } : {}), ...(boulder ? { boulder } : {}) };
                 }
                 if (MINTS.includes(op.type)) {
                     const counts = mintPlan(save, op, now);
@@ -584,6 +605,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     op.serials = await mintAll(db, user, counts);
                 }
                 const out = made(op);
+                if (builtAfter) {
+                    giantCache.delete(giantKey(db));
+                    out.result = { ...out.result, catapult: builtAfter };
+                }
                 if (townAfter) {
                     const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
                     out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
@@ -1107,18 +1132,22 @@ async function giantShared(db, week, now, fresh = false) {
     const c = giantCache.get(giantKey(db));
     if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
     const r = await db.giantLook(week, prevWeek(week));
-    const v = { ...r, hp: r.hp ?? giantHp(r.before) };
+    const v = { ...r, hp: r.hp ?? giantHp(r.before), parts: Array.isArray(r.parts) ? r.parts : [] };
     giantCache.set(giantKey(db), { week, at: now, v });
     return v;
 }
 /** For the tests: the shared bar is read again at the next look. */
 export const forgetGiant = (db) => giantCache.delete(giantKey(db));
-/** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }. */
+/** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }; and, for
+ *  Giant's Hollow, `last` (another player's latest swing, the one a swing now would be together with: { at, name }, or null)
+ *  and `catapult` (js/game/giant.js catapultState). */
 async function giantSeen(user, db, now) {
     const week = weekKey(now);
     const g = await giantShared(db, week, now);
+    const last = g.by.filter((x) => x.user !== user && Number.isFinite(x.at)).sort((a, b) => b.at - a.at)[0] || null;
     return { now, week, ends: weekEnds(now), hp: g.hp, dealt: g.dealt, fell: g.fellAt != null, players: g.by.length,
-        mine: g.by.find((x) => x.user === user)?.n || 0, top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })) };
+        mine: g.by.find((x) => x.user === user)?.n || 0, top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })),
+        last: last && { at: last.at, name: last.name }, catapult: catapultState(g.parts, user) };
 }
 /** A call for the Giant: what fails there is told as the Giant out of reach. */
 async function giantCall(call) {

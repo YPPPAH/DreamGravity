@@ -61,6 +61,10 @@ function database(admin) {
         async switchesOff() {
             return must(await admin.from('switches').select('id').eq('off', true)).map((r) => r.id);
         },
+        // (every switch with a row, on or off: one that starts off is off till it has one, js/data/features.js offOf)
+        async switchRows() {
+            return must(await admin.from('switches').select('id, off')).map((r) => ({ id: r.id, off: r.off === true }));
+        },
         async forestSpots() {
             const rows = must(await admin.from('forest_spots').select('spot, gen, gone_at'));
             return Object.fromEntries(rows.map((r) => [r.spot, { gen: Number(r.gen), gone: r.gone_at ? Date.parse(r.gone_at) : null }]));
@@ -188,8 +192,15 @@ function database(admin) {
         },
         async giantLook(week, prev) {
             const r = must(await admin.rpc('giant_look', { p_week: week, p_prev: prev })) || {};
+            // (`at`, each player's last swing, and `parts`, the week's catapult: Giant's Hollow's SQL; before it is run, none)
             return { hp: r.hp == null ? null : Number(r.hp), dealt: Number(r.dealt) || 0, fellAt: r.fell == null ? null : Number(r.fell), before: Number(r.before) || 0,
-                by: (r.by || []).map(([user, name, n]) => ({ user, name: String(name || ''), n: Number(n) || 0 })) };
+                by: (r.by || []).map(([user, name, n, at]) => ({ user, name: String(name || ''), n: Number(n) || 0, at: at == null ? null : Number(at) })),
+                parts: (Array.isArray(r.parts) ? r.parts : []).map(([user, name, item, n]) => [user, String(name || ''), String(item || ''), Number(n) || 0]) };
+        },
+        // Giant's Hollow's catapult (tools/supabase/schema.sql giant_parts, giant_build): a week's pieces as [[user, name, item, n]]
+        async giantBuild(user, name, week, gives, caps) {
+            const r = must(await admin.rpc('giant_build', { p_user: user, p_name: name, p_week: week, p_gives: gives, p_caps: caps }));
+            return { used: r?.used || {}, rows: (r?.rows || []).map(([u, nm, item, n]) => [u, String(nm || ''), String(item || ''), Number(n) || 0]) };
         },
         // the museum's Hall of Firsts (tools/supabase/schema.sql museum_firsts): the first to give a find keeps it
         async museumFirst(user, name, find, at) {

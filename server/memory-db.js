@@ -364,15 +364,42 @@ export function memoryDb(store) {
             const fell = g.fellAt == null && g.dealt >= g.hp;
             if (fell) g.fellAt = now;
             const me = g.by[user] || (g.by[user] = { name, n: 0, swings: 0 });
-            Object.assign(me, { name: String(name || '').slice(0, 40), n: me.n + used, swings: me.swings + 1 });
+            Object.assign(me, { name: String(name || '').slice(0, 40), n: me.n + used, swings: me.swings + 1, at: now });
+            // (Giant's Hollow: the catapults of weeks no longer kept go too)
+            for (const w of Object.keys(db.giantParts || {})) if (w < oldest) delete db.giantParts[w];
             store.set(db);
             return { dealt: g.dealt, used, fell, hp: g.hp };
         },
+        // (`at`: each player's last swing, for swings together; `parts`: the week's catapult, [[user, name, item, n]])
         async giantLook(week, prev) {
-            const all = read().giant || {};
+            const db = read();
+            const all = db.giant || {};
             const g = all[week];
             return { hp: g?.hp ?? null, dealt: g?.dealt || 0, fellAt: g?.fellAt ?? null, before: Object.keys(all[prev]?.by || {}).length,
-                by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n })).sort((a, b) => b.n - a.n) };
+                by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n, at: r.at ?? null })).sort((a, b) => b.n - a.n),
+                parts: partRows(db.giantParts?.[week] || {}) };
+        },
+        // Giant's Hollow's catapult (js/game/giant.js; as tools/supabase/schema.sql giant_parts, giant_build): { week: { 'user|item':
+        // { name, n } } }. A player's pieces given to a week's catapult, each row only up to what it still asks (`caps`:
+        // { item: need }): { used: { item: n }, rows: [[user, name, item, n]] }
+        async giantBuild(user, name, week, gives, caps) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('giant_build: not a gift');
+            const db = read();
+            db.giantParts ||= {};
+            const w = db.giantParts[week] || (db.giantParts[week] = {});
+            const used = {};
+            for (const [item, n] of Object.entries(gives)) {
+                if (!Number.isInteger(n) || n < 0 || !Object.hasOwn(caps, item)) throw new Error('giant_build: not a gift');
+                const had = Object.entries(w).filter(([k]) => k.endsWith(`|${item}`)).reduce((a, [, r]) => a + r.n, 0);
+                const k = Math.max(0, Math.min(n, (caps[item] || 0) - had));
+                if (!k) continue;
+                const key = `${user}|${item}`;
+                w[key] = { name: String(name || '').slice(0, 40), n: (w[key]?.n || 0) + k };
+                used[item] = k;
+            }
+            for (const [key, r] of Object.entries(w)) if (key.startsWith(`${user}|`)) r.name = String(name || '').slice(0, 40);
+            store.set(db);
+            return { used, rows: partRows(w) };
         },
         // the museum's Hall of Firsts (js/game/museum.js): who gave each find first ({ find: { user, name, at } });
         // museumFirst says whether this player is now named (they were the first)
@@ -412,6 +439,10 @@ export function memoryDb(store) {
         // ---- the owner's switches (as tools/supabase/schema.sql switches, switch_admin): { id: { off, at } }
         async switchesOff() {
             return Object.entries(read().switches || {}).filter(([, w]) => w.off).map(([id]) => id);
+        },
+        // (every switch with a row, on or off: one that starts off is off till it has one, js/data/features.js offOf)
+        async switchRows() {
+            return Object.entries(read().switches || {}).map(([id, w]) => ({ id, off: !!w.off }));
         },
         async switchAdmin(user, id, off, now) {
             const db = read();
@@ -827,6 +858,14 @@ export function heldCards(value, user) {
     const data = value?.saves?.[user]?.data;
     if (data && 'cards' in data) return data.cards;
     return Object.fromEntries(Object.entries(value?.saveCards?.[user] || {}).map(([uid, r]) => [uid, unpackCard(uid, r)]));
+}
+
+/** A week's catapult (Giant's Hollow) as the database sends it: [[user, name, item, n]]. */
+function partRows(w) {
+    return Object.entries(w).filter(([, r]) => r.n > 0).map(([key, r]) => {
+        const [user, item] = key.split('|');
+        return [user, r.name, item, r.n];
+    });
 }
 
 /** A week's town gifts as the database sends them: [[user, name, item, n]]. */
