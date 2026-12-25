@@ -15,6 +15,7 @@ import { profileOf, readLook, writeLook, jewelOf } from '../game/profile.js';
 import { h, icon, num, pix, short, button } from './dom.js';
 import { heroPicture } from './hero.js';
 import { createBasket } from './basket.js';
+import { tr, said } from '../lang/index.js';
 
 export const JEWELER_ROOMS = ['jeweler'];
 const FACE = 'buns.white.fair.waistcoat.black.none';            // (as drawn: tools/art/jeweler.py JEWELER)
@@ -22,7 +23,8 @@ const AWAY = 24;                                                 // art pixels f
 const CASE = /^case_(\w+)$/;
 const WORK_MS = 260;                                             // a frame of the jeweler at work (4 frames)
 const coins = (n) => short(n).replace('.0', '');
-const needsText = (needs) => Object.entries(needs).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${CARDS[id].name}`).join(' + ');
+// (each name in the player's language: the list is no text of the dictionary's, it is put together here)
+const needsText = (needs) => Object.entries(needs).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${tr(CARDS[id].name)}`).join(' + ');
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const art = (id, cls = 'smith-ore') => pix(`assets/art/${id}.png`, '', cls);
 const GIVES = { coinPct: 'coins', xpPct: 'XP', dmgPct: 'damage', hpPct: 'health', rarePct: 'rarer fish', sellPct: 'for fish sold' };
@@ -59,7 +61,7 @@ export function createJeweler({ ui, store, world, onChange }) {
     const save = () => store.save;
     const lines = () => taken.map((id) => {
         const j = jewelPrice(id);
-        return { id, name: `${CARDS[id].name} (${needsText(j.needs)})`, price: j.coins, needs: j.needs, drop: () => { taken = taken.filter((x) => x !== id); } };
+        return { id, name: said(`${tr(CARDS[id].name)} (${needsText(j.needs)})`), price: j.coins, needs: j.needs, drop: () => { taken = taken.filter((x) => x !== id); } };
     });
 
     function cases() {

@@ -68,6 +68,9 @@ const SMALL = {
     'Found by {player}': 'Encontrado por {player}',
     'Wave': 'Ola',
     'greet::Wave': 'Saludar',
+    '{mutation} {name}': '{name} ({mutation})',
+    'Golden': 'Dorado',
+    'Most': 'Cantidad',
 };
 
 test('every area of Spanish is in js/lang/es/index.js, and no English is in two of them', () => {
@@ -127,6 +130,13 @@ test('tr(): exact, by template, its values translated, lists, labels; a weak tem
     assert.equal(tr('12 / 40'), '12 / 40', 'no letters: nothing to do');
     assert.equal(tr(tr('Feed Fox')), 'Alimentar a Zorro', 'a translation met again stays as it is');
     assert.ok(langMisses().some(([s]) => s === 'a Bob'), 'what had no translation is listed');
+    assert.equal(tr('Golden Fox'), 'Zorro (Dorado)', 'a mutated card');
+    assert.equal(tr('Most Fox'), 'Most Fox', '{mutation} catches a mutation\'s name only, not any word');
+    assert.equal(tr('Golden Bob'), 'Golden Bob', 'and its card must be known');
+    assert.equal(tr('Ann'), 'Ann');
+    assert.equal(tr('a Ann'), 'a Ann', 'a text met with no translation is no translation of itself to a weak template after');
+    assert.equal(t('Nope {n}', { n: 2 }), 'Nope 2');
+    assert.equal(tr('a Nope 2'), 'a Nope 2', 'nor is what t() could not translate');
     useLang('en');
 });
 
