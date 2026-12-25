@@ -5,7 +5,8 @@
 // bar under its feet, the health everybody has left it. A tap walks up and swings: the server plays the swing, and it
 // is played again here, the squad before the Giant, the damage rising off it.
 //
-// Elsewhere: a mark on the world map by the Forest with the bar, and a notice in the bell while swings are left today.
+// Elsewhere: a mark on the world map by the Forest with the bar (felled: when the next comes, "next in 2d 5h", in place
+// of its bar: the owner's ask, 2026-12-25), and a notice in the bell while swings are left today.
 // Friends hear of each swing by the lobby's 'boss' message (js/ui/lobby.js, with g: 1): who is in the Forest sees the bar
 // move; a swing that fells it tells everybody online, who then ask the server for their share (giantClaim).
 //
@@ -20,7 +21,7 @@ import { featureOn } from '../data/features.js';
 import { HOLLOW } from '../data/hollow.js';
 import { isOpen } from '../game/player.js';
 import { GIANT_ID, GIANT_NAME, GIANT_SIZE, giantFight, swingsLeft, weekKey } from '../game/giant.js';
-import { h, pix, num, icon } from './dom.js';
+import { h, pix, num, icon, setText } from './dom.js';
 import { t as say, tr } from '../lang/index.js';
 import { now } from './platform.js';
 import { awake, onWake } from './looks.js';
@@ -272,6 +273,10 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         if (!show) return;
         mapMark.classList.toggle('is-down', seen.fell);
         mapMark.style.setProperty('--pct', seen.fell ? 0 : pct());
+        // (felled: when the next comes, under it in place of its bar, as the words over its place say it)
+        const next = mapMark.querySelector('.map-giant-next');
+        next.hidden = !seen.fell;
+        setText(next, seen.fell ? `next in ${until(seen.ends - now())}` : '');
         mapMark.title = tr(seen.fell ? 'The Giant was felled' : `The Giant: ${pct()}% left`);
     }
 
@@ -312,7 +317,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         /** The world map's mark ({ at, size }: the Forest's place on it), made anew each time the map opens. */
         mapMark(place) {
             mapMark = h('span', { class: 'map-giant', hidden: true, style: { '--x': place.at[0] + place.size[0] - 8, '--y': place.at[1] - 4 } },
-                pix('assets/map/giant.png', ''), h('i', { class: 'map-giant-bar' }));
+                pix('assets/map/giant.png', ''), h('i', { class: 'map-giant-bar' }), h('b', { class: 'map-giant-next', hidden: true }));
             drawMark();
             if (now() - seenAt > MAP_FRESH_MS) look();
             return mapMark;

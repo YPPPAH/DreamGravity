@@ -32,4 +32,12 @@
 }
 .map-giant-bar::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--pct, 100) * 1%); background: #9cce52; }
 .map-giant.is-down > img { filter: grayscale(1) brightness(.75); }
+/* felled: when the next comes ("next in 2d 5h"), on a plate as the map's labels, in place of its empty bar */
+.map-giant.is-down > .map-giant-bar { display: none; }
+.map-giant-next {
+    position: absolute; left: 50%; top: calc(100% + var(--px)); transform: translateX(-50%);
+    padding: 0 4px 1px; background: rgba(13, 15, 31, .86); box-shadow: 0 0 0 2px #0d0f1f; color: #cfd3ea;
+    font: 600 11px/1.15 var(--read); white-space: nowrap;
+}
+.map-giant-next[hidden] { display: none; }
 .wiki-giant { width: 48px; height: 36px; }
