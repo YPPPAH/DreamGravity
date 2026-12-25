@@ -16,6 +16,7 @@ import { EARNED_PETS, TAG_NAMES, batchesOf, foodState, following, mealsOf, fishF
 import { h, icon, num, pix, short, button } from './dom.js';
 import { createBasket } from './basket.js';
 import { now } from './platform.js';
+import { t as inLang } from '../lang/index.js';
 import { heroPicture } from './hero.js';
 
 export const PETSHOP_ROOMS = ['petshop'];
@@ -40,7 +41,7 @@ export function petShopInfo(save, t = now()) {
         const mine = !!p.have[id];
         if (PETS[id].special && !mine) out[`pen_${id}`] = { status: EARNED_PETS[id].how, plate: { text: '?' } };
         else if (mine) out[`pen_${id}`] = p.with === id ? { status: 'With you: walk up to send it back', plate: { text: 'With you', tone: 'own' } }
-            : { status: 'Yours: walk up to call it', plate: { text: 'Yours', tone: 'own' } };
+            : { status: 'Yours: walk up to call it', plate: { text: inLang('Yours', null, 'own'), tone: 'own' } };
         else out[`pen_${id}`] = { status: `${num(T.pets.price)} coins`, plate: { text: coins(T.pets.price), icon: 'coin' } };
     }
     const pet = following(save);
@@ -48,7 +49,7 @@ export function petShopInfo(save, t = now()) {
         const worn = !!pet && p.have[pet].tag === k;
         out[`tag_${k}`] = { name: `Tag: ${TAG_NAMES[k]}`,
             ...(worn ? { status: `On your ${PETS[pet].name}: walk up to take it off`, plate: { text: 'On pet', tone: 'own' } }
-                : p.tags.includes(k) ? { status: pet ? `Yours: walk up to put it on your ${PETS[pet].name}` : 'Yours', plate: { text: 'Yours', tone: 'own' } }
+                : p.tags.includes(k) ? { status: pet ? `Yours: walk up to put it on your ${PETS[pet].name}` : inLang('Yours', null, 'own'), plate: { text: inLang('Yours', null, 'own'), tone: 'own' } }
                     : { status: `${num(T.pets.tagPrice)} coins`, plate: { text: coins(T.pets.tagPrice), icon: 'coin' } }) };
     }
     const ready = Object.keys(T.pets.food).filter((r) => batchesOf(save, r) > 0).length;
