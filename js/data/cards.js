@@ -14,8 +14,10 @@
 // Abilities and passives are plain data built from a few blocks (see js/game/effects.js):
 //   ops        damage, heal, shield, status, charge, cleanse
 //   targets    self, target, attacker, allEnemies, allAllies, randomEnemy, weakestEnemy, weakestAlly
-//   triggers   battleStart, turnStart, attack, damaged, kill, death
-//   mods       dealPct (with an optional `when`), takePct, evadeFirstHit, auraDealPct
+//   triggers   battleStart, turnStart, attack, damaged, kill, death (`once`: once a fight for its side)
+//   mods       dealPct (with an optional `when`, and `told` to show its name), takePct, evadeFirstHit, auraDealPct,
+//              endure (lives through one knockout a fight, at 1 health)
+//   (a passive's damage effect may `chain`: a foe it knocks out sets off that passive's `kill` again)
 // Every number is a percentage of the creature's own stats, so effects keep their weight at any level.
 //
 // To add a card: add an entry here and a 48x36 picture at assets/art/<id>.png (or a bigger 128x96 one: tools/art/hd/). Nothing else changes.

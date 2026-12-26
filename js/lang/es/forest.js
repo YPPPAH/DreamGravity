@@ -1,7 +1,8 @@
 // Spanish: the Forest: wild creatures, its fights, the camp, the boss, the weekly Giant and its Hollow.
 // Glossary: js/lang/es/core.js (jefe, combate, Gigante, golpe: a swing at it).
 export const FILES = ['js/ui/hollow.js', 'js/data/hollow.js', 'js/ui/forest.js', 'js/data/forest-scene.js', 'js/game/forest.js', 'js/data/tuning/forest.js',
-    'js/ui/screens/camp.js', 'js/ui/bossnote.js', 'js/ui/giant.js', 'js/game/giant.js', 'js/data/tuning/giant.js'];
+    'js/ui/screens/camp.js', 'js/ui/bossnote.js', 'js/ui/giant.js', 'js/game/giant.js', 'js/data/tuning/giant.js',
+    'js/game/giantrelics.js', 'js/data/tuning/giantrelics.js'];
 export const OPS = ['giantBuild', 'giantCan', 'giantHit', 'giantPrize', 'forestBuddy', 'forestFight', 'forestGrass', 'forestClaim'];
 export const STRICT = true;
 
@@ -104,4 +105,38 @@ export default {
     'Builders': 'Constructores',
     'Someone': 'Alguien',
     'Nobody yet': 'Nadie aún',
+
+    // ---- the Giant's relics (js/game/giantrelics.js): their names (js/data/cards.js), what each gives while held (the
+    // card's line, js/ui/card.js: short, it fits a tile; its page, js/ui/screens/cards.js), the Library's part, the letter's
+    // claim (js/ui/screens/mail.js). K.O.: a creature knocked out (js/lang/es/battle.js 'fainted::Down').
+    "Giant's Tooth": 'Diente del Gigante',
+    'Moss Heart': 'Corazón de Musgo',
+    'Earthshaker Club': 'Garrote Sacudetierra',
+    'Bramble Beard': 'Barba de Zarzas',
+    'War Horn': 'Cuerno de Guerra',
+    'Quake Drum': 'Tambor del Temblor',
+    "Giant's Toenail": 'Uña del Gigante',
+    "Giant's Crown": 'Corona del Gigante',
+    'Giantslayer: +{n}% damage to bigger foes': 'Matagigantes: +{n}% de daño a enemigos mayores',
+    'Endure: survives a knockout once a fight': 'Aguante: resiste un K.O. por combate',
+    'Aftershock: knockouts hit all foes {n}%': 'Réplica: cada K.O. golpea a todos un {n}%',
+    'Thorns: hits back for {n}% damage': 'Espinas: devuelve un {n}% de daño',
+    'Battle cry: +{n}% damage for {n2} turns': 'Grito de guerra: +{n}% de daño {n2} turnos',
+    'Quake: a foe skips its first turn': 'Temblor: un enemigo pierde su primer turno',
+    '+{n} Giant swing a day': '+{n} golpe al Gigante al día',
+    'x{n} Giant coins and Stardust': 'x{n} monedas y Polvo estelar del Gigante',
+    'your creatures deal {n}% more damage to a foe with more health than they have (Giantslayer)': 'tus criaturas hacen un {n}% más de daño a un enemigo con más vida que ellas (Matagigantes)',
+    'once a fight, each of your creatures lives through the blow that would knock it out, with 1 health left (Endure)': 'una vez por combate, cada una de tus criaturas resiste el golpe que la dejaría K.O. y se queda con 1 de vida (Aguante)',
+    'when one of your creatures knocks out a foe, rocks fall on every other foe, {n}% of its damage each, and a foe they knock out brings down more (Aftershock)': 'cuando una de tus criaturas deja K.O. a un enemigo, caen rocas sobre todos los demás, un {n}% de su daño a cada uno, y un enemigo que dejen K.O. hace caer más (Réplica)',
+    'whoever hits one of your creatures takes {n}% of its damage back (Thorns)': 'quien golpee a una de tus criaturas recibe un {n}% del daño de esa criatura (Espinas)',
+    'as every fight starts, your whole squad deals {n}% more damage for {n2} turns (Battle cry)': 'al empezar cada combate, todo tu grupo hace un {n}% más de daño durante {n2} turnos (Grito de guerra)',
+    'as every fight starts, one foe at random skips its first turn (Quake)': 'al empezar cada combate, un enemigo al azar pierde su primer turno (Temblor)',
+    'one more swing at the Giant every day': 'un golpe más al Gigante cada día',
+    "the Giant's letter pays twice the coins and Stardust, and a gold crown floats over your head on every map, for everybody to see": 'el mensaje del Gigante paga el doble de monedas y Polvo estelar, y una corona de oro flota sobre tu cabeza en todos los mapas, a la vista de todos',
+    'A relic the Giant dropped as it fell.': 'Una reliquia que el Gigante soltó al caer.',
+    'Giant\u2019s relics': 'Reliquias del Gigante',
+    'Felled: a relic for the top hitter': 'Derribado: una reliquia para quien más daño hizo',
+    'For the others, from': 'Para los demás, desde',
+    'of its health': 'de su vida',
+    '{name} #{n}: it is in the chest.': '{name} #{n}: está en el cofre.',
 };

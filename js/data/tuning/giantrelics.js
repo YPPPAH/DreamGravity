@@ -26,7 +26,8 @@
 //   (a passive's damage: it sets off no thorns in return, js/game/effects.js strike);
 // - war_horn, Battle cry: as every fight starts, the holder's whole squad deals `hornPct` % more for `hornTurns` turns
 //   (the status boost), once a fight however many of the squad carry it (the trigger's `once`);
-// - quake_drum, Quake: as every fight starts, `quake` foe at random skips its first turn (the status stun), once a fight;
+// - quake_drum, Quake: as every fight starts, one foe at random skips its first turn (the status stun), once a fight
+//   (`quake`: 1, on);
 // - giant_toenail: `swings` more swing at the Giant a day (js/game/giant.js swingsOf);
 // - giants_crown: the Giant's letter pays `giantPayPct` % more coins and Stardust (when the letter is written, if the
 //   Crown is held then: js/game/ops.js giantPrize), and a small gold crown floats over the holder's head on every map,

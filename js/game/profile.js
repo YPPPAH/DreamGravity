@@ -13,6 +13,7 @@ import { HAIRS, FREE_HAIRS, HAIR_COLOURS, SKINS, CLOTHS, CAPES, TOPS, BODIES, OL
 import { CARDS } from '../data/cards.js';
 import { hashSeed } from './rng.js';
 import { petWord } from './pets.js';
+import { holds, CROWN } from './giantrelics.js';
 
 /**
  * A name as it will be shown: no spaces at the ends, single spaces inside.
@@ -100,7 +101,7 @@ function madeLook(seed, cape) {
     return writeLook({ hair: pick('hair', BORN.hair), hairc: pick('hairc', BORN.hairc), skin: pick('skin', PARTS.skin), top: pick('top', BORN.top.filter((c) => c !== cape)), pants: pick('pants', BORN.pants), cape });
 }
 
-/** @returns {{ name: string, look: string, hat?: string }} what others see of the player of this save (the hat: bought at the clothes shop, or in an event's) */
+/** @returns {{ name: string, look: string, hat?: string, crown?: true }} what others see of the player of this save (the hat: bought at the clothes shop, or in an event's; `crown`: the Giant's Crown held) */
 export function profileOf(save, now = Date.now()) {
     const made = defaultProfile(save.seed);
     const own = save.profile?.look;
@@ -111,5 +112,6 @@ export function profileOf(save, now = Date.now()) {
     if (save.casino?.drink) out.drink = { ...save.casino.drink };                  // (a drink from the casino's bar in hand, until when)
     const animal = petWord(save, now);
     if (animal) out.animal = animal;                                               // (the pet following them: js/game/pets.js)
+    if (holds(save, CROWN)) out.crown = true;                                      // (the Giant's Crown held: a crown over their head, js/game/giantrelics.js)
     return out;
 }

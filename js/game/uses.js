@@ -39,6 +39,7 @@ import { upgradeMaterial } from './ops.js';
 import { orderAt, scrapPrice } from './minework.js';
 import { MINE_TREASURES } from './minetreasure.js';
 import { BOOTS, bootsIn } from './boots.js';
+import { pickOdds, relicChance } from './giantrelics.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
@@ -294,6 +295,12 @@ function walkDrops() {
         for (const id of MINE_TREASURES) add(id, { at: 'mine', place: 'Mine', pct: 100 / T.mining.treasureIn / MINE_TREASURES.length, per: 'rock', note: 'Any rock, besides its finds' });
         // (the Swift Boots: in a chest, besides its loot, js/game/boots.js)
         for (const kind of Object.keys(T.mining.hp)) if (bootsIn(kind) > 0) add(BOOTS, { at: 'mine', place: 'Mine', pct: bootsIn(kind), per: 'rock', note: ROCK[kind] || kind });
+    }
+    // the Giant's relics: its fall, on top of its loot, for the top hitter and for the others from T.giantRelics.from of its
+    // health (js/game/giantrelics.js: relicChance, then its rarity and one of that rarity's, pickOdds)
+    for (const [id, p] of Object.entries(pickOdds())) {
+        add(id, { at: 'giant', place: 'Giant', pct: (100 * p) * relicChance(1, true), per: 'fall', note: 'the most of its health' });
+        add(id, { at: 'giant', place: 'Giant', pct: (100 * p) * relicChance(T.giantRelics.from, false), per: 'fall', note: `${Math.round(T.giantRelics.from * 100)}%+ of it` });
     }
     // the furnace: each material of a smelt by the equipment's rarity (the rarity that gives it most often)
     const best = {};

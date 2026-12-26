@@ -20,7 +20,7 @@ import { T } from '../data/tuning.js';
 import { featureOn } from '../data/features.js';
 import { HOLLOW } from '../data/hollow.js';
 import { isOpen } from '../game/player.js';
-import { GIANT_ID, GIANT_NAME, GIANT_SIZE, giantFight, swingsLeft, weekKey } from '../game/giant.js';
+import { GIANT_ID, GIANT_NAME, GIANT_SIZE, giantFight, swingsLeft, swingsOf, weekKey } from '../game/giant.js';
 import { h, pix, num, icon, setText } from './dom.js';
 import { t as say, tr } from '../lang/index.js';
 import { now } from './platform.js';
@@ -84,7 +84,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     function standing() {
         if (!on() || !fresh() || seen.fell || busy) return [];
         const [x, y] = giantAt();
-        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x, y, level: T.giant.level, plate: say('{n}/{n2} swings', { n: swings(), n2: T.giant.swings }) }];
+        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x, y, level: T.giant.level, plate: say('{n}/{n2} swings', { n: swings(), n2: swingsOf(store.save) }) }];          // (a 4th with the Giant's Toenail held: js/game/giantrelics.js)
     }
     /** What stands in the Forest for js/ui/forest.js: the Giant, while it is there. */
     const creatures = () => (giantScene() === 'forest' ? standing() : []);

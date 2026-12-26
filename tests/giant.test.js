@@ -223,10 +223,16 @@ test('the stats page\u2019s drop tables have the Giant\u2019s loot, by share, fr
     assert.ok(src && src.exact, 'a table read straight from the numbers');
     assert.deepEqual(src.opts.share.map(([v]) => v), [...T.giant.bands.map((b) => b.from), 1]);
     for (const [share] of src.opts.share) {
-        const loot = giantLoot(share), rows = src.exact({ share });
+        const loot = giantLoot(share), rows = src.exact({ share }).filter((r) => !r.key.startsWith('card:'));
         assert.deepEqual(rows.map((r) => [r.key, r.pct, r.avg]), [['coins', 100, loot.coins], ['dust', 100, loot.dust], ...Object.entries(loot.packs).map(([id, n]) => [`pack:${id}`, 100, n])]);
-        assert.ok(rows.every((r) => labelOf(r.key).label && !/undefined/.test(labelOf(r.key).label)));
+        assert.ok(src.exact({ share, top: 'yes' }).every((r) => labelOf(r.key).label && !/undefined/.test(labelOf(r.key).label)));
     }
     // (20%: 1,500 coins, 100 Stardust, an Epic Pack and a Mutated Advanced Pack, at these numbers)
-    assert.deepEqual(src.exact({ share: 0.2 }).map((r) => [r.key, r.avg]), [['coins', 300 + 6000 * 0.2], ['dust', 20 + 400 * 0.2], ['pack:epic', 1], ['pack:mutated_advanced', 1]]);
+    assert.deepEqual(src.exact({ share: 0.2 }).filter((r) => !r.key.startsWith('card:')).map((r) => [r.key, r.avg]), [['coins', 300 + 6000 * 0.2], ['dust', 20 + 400 * 0.2], ['pack:epic', 1], ['pack:mutated_advanced', 1]]);
+    // and the relics on top (js/game/giantrelics.js): 1 in 2 for the top hitter, 1 in 6 from 8%, none below it
+    const exactly = (o) => src.exact(o).filter((r) => r.key.startsWith('card:'));
+    const relics = (o) => Object.fromEntries(exactly(o).map((r) => [r.key.slice(5), Math.round(r.pct * 100) / 100]));
+    assert.deepEqual(relics({ share: 0.2, top: 'yes' }), { bramble_beard: 8.75, war_horn: 8.75, quake_drum: 8.75, giant_toenail: 8.75, giant_tooth: 4.17, moss_heart: 4.17, earthshaker_club: 4.17, giants_crown: 2.5 });
+    assert.ok(Math.abs(exactly({ share: 0.2 }).reduce((a, r) => a + r.pct, 0) - 100 / 6) < 1e-9, '1 in 6 in all');
+    assert.deepEqual(relics({ share: 0.05 }), {}, 'under 8%: none');
 });

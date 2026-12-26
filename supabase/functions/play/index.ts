@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"38c6cd125b95f224bc459eb636f044130614e6e204c2a1ffbe7713251d643365","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"94ce497c57ac7dd985b1704dd441d63c187fe551c284568338689493c13c74ce","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -5666,6 +5666,67 @@ function petWord(save, now) {
   return `${id}.${isGrown(save, id) ? "g" : "b"}.${isFed(save, id, now) ? "f" : "h"}${tag ? `.${tag}` : ""}`;
 }
 
+// js/game/giantrelics.js
+var R2 = () => T.giantRelics;
+var GIANT_RELICS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "giant");
+var CROWN = "giants_crown";
+var heldIds = /* @__PURE__ */ new WeakMap();
+function holds(save, id) {
+  const cards2 = save?.cards;
+  if (!cards2 || typeof cards2 !== "object") return false;
+  let ids = heldIds.get(cards2);
+  if (!ids) {
+    ids = new Set(Object.values(cards2).map((c) => c?.id));
+    heldIds.set(cards2, ids);
+  }
+  return ids.has(id);
+}
+function pickOdds() {
+  const there = Object.entries(R2().pick).filter(([r, w]) => w > 0 && GIANT_RELICS.some((id) => CARDS[id].rarity === r));
+  const all = there.reduce((a, [, w]) => a + w, 0);
+  const out = {};
+  for (const [r, w] of there) {
+    const of = GIANT_RELICS.filter((id) => CARDS[id].rarity === r);
+    for (const id of of) out[id] = w / all / of.length;
+  }
+  return out;
+}
+function relicChance(share, top) {
+  if (!(share >= T.giant.minShare) || !GIANT_RELICS.length) return 0;
+  if (top) return R2().top > 0 ? 1 / R2().top : 0;
+  return share >= R2().from && R2().others > 0 ? 1 / R2().others : 0;
+}
+function rollRelic(seed, week, share, top) {
+  const chance = relicChance(share, top);
+  if (!(chance > 0)) return null;
+  const rng = makeRng(hashSeed(seed, "giant-relic", week));
+  if (rng.next() >= chance) return null;
+  const odds = Object.entries(pickOdds());
+  let roll = rng.next();
+  for (const [id, p] of odds) {
+    if (roll < p) return id;
+    roll -= p;
+  }
+  return odds.at(-1)?.[0] || null;
+}
+var relicSum = (save, key) => GIANT_RELICS.reduce((a, id) => a + (holds(save, id) ? R2().bonus[id]?.[key] || 0 : 0), 0);
+function giantPay(save, loot) {
+  const pct = relicSum(save, "giantPayPct");
+  return pct > 0 ? { ...loot, coins: Math.round(loot.coins * (100 + pct) / 100), dust: Math.round(loot.dust * (100 + pct) / 100) } : loot;
+}
+function relicPassives(save) {
+  const n = (key) => relicSum(save, key);
+  const name = (id) => CARDS[id]?.name || id;
+  const out = [];
+  if (n("slayPct") > 0) out.push({ name: name("giant_tooth"), mods: [{ mod: "dealPct", pct: n("slayPct"), when: "targetMoreHealth", told: true }] });
+  if (n("endure") > 0) out.push({ name: name("moss_heart"), mods: [{ mod: "endure" }] });
+  if (n("shockPct") > 0) out.push({ name: name("earthshaker_club"), triggers: [{ on: "kill", effects: [{ op: "damage", to: "allEnemies", pct: n("shockPct"), chain: true }] }] });
+  if (n("thornPct") > 0) out.push({ name: name("bramble_beard"), triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: n("thornPct") }] }] });
+  if (n("hornPct") > 0) out.push({ name: name("war_horn"), triggers: [{ on: "battleStart", once: true, effects: [{ op: "status", to: "allAllies", id: "boost", turns: R2().hornTurns || 2, power: n("hornPct") }] }] });
+  if (n("quake") > 0) out.push({ name: name("quake_drum"), triggers: [{ on: "battleStart", once: true, effects: [{ op: "status", to: "randomEnemy", id: "stun", turns: 1 }] }] });
+  return out;
+}
+
 // js/game/profile.js
 function cleanName(raw) {
   if (typeof raw !== "string" || raw.length > 64) throw new Error("That name cannot be used.");
@@ -5745,6 +5806,7 @@ function profileOf(save, now = Date.now()) {
   if (save.casino?.drink) out.drink = { ...save.casino.drink };
   const animal = petWord(save, now);
   if (animal) out.animal = animal;
+  if (holds(save, CROWN)) out.crown = true;
   return out;
 }
 
@@ -5898,66 +5960,6 @@ function setBuilt(ids) {
   return true;
 }
 var underBuilt = (scene, [x, y]) => Object.entries(TOWN_BUILT).some(([id, b]) => b.scene === scene && builtTown(id) && [b.cover, b.lot?.cover].some((c) => c && x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]));
-
-// js/game/giantrelics.js
-var R2 = () => T.giantRelics;
-var GIANT_RELICS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "giant");
-var heldIds = /* @__PURE__ */ new WeakMap();
-function holds(save, id) {
-  const cards2 = save?.cards;
-  if (!cards2 || typeof cards2 !== "object") return false;
-  let ids = heldIds.get(cards2);
-  if (!ids) {
-    ids = new Set(Object.values(cards2).map((c) => c?.id));
-    heldIds.set(cards2, ids);
-  }
-  return ids.has(id);
-}
-function pickOdds() {
-  const there = Object.entries(R2().pick).filter(([r, w]) => w > 0 && GIANT_RELICS.some((id) => CARDS[id].rarity === r));
-  const all = there.reduce((a, [, w]) => a + w, 0);
-  const out = {};
-  for (const [r, w] of there) {
-    const of = GIANT_RELICS.filter((id) => CARDS[id].rarity === r);
-    for (const id of of) out[id] = w / all / of.length;
-  }
-  return out;
-}
-function relicChance(share, top) {
-  if (!(share >= T.giant.minShare) || !GIANT_RELICS.length) return 0;
-  if (top) return R2().top > 0 ? 1 / R2().top : 0;
-  return share >= R2().from && R2().others > 0 ? 1 / R2().others : 0;
-}
-function rollRelic(seed, week, share, top) {
-  const chance = relicChance(share, top);
-  if (!(chance > 0)) return null;
-  const rng = makeRng(hashSeed(seed, "giant-relic", week));
-  if (rng.next() >= chance) return null;
-  const odds = Object.entries(pickOdds());
-  let roll = rng.next();
-  for (const [id, p] of odds) {
-    if (roll < p) return id;
-    roll -= p;
-  }
-  return odds.at(-1)?.[0] || null;
-}
-var relicSum = (save, key) => GIANT_RELICS.reduce((a, id) => a + (holds(save, id) ? R2().bonus[id]?.[key] || 0 : 0), 0);
-function giantPay(save, loot) {
-  const pct = relicSum(save, "giantPayPct");
-  return pct > 0 ? { ...loot, coins: Math.round(loot.coins * (100 + pct) / 100), dust: Math.round(loot.dust * (100 + pct) / 100) } : loot;
-}
-function relicPassives(save) {
-  const n = (key) => relicSum(save, key);
-  const name = (id) => CARDS[id]?.name || id;
-  const out = [];
-  if (n("slayPct") > 0) out.push({ name: name("giant_tooth"), mods: [{ mod: "dealPct", pct: n("slayPct"), when: "targetMoreHealth", told: true }] });
-  if (n("endure") > 0) out.push({ name: name("moss_heart"), mods: [{ mod: "endure" }] });
-  if (n("shockPct") > 0) out.push({ name: name("earthshaker_club"), triggers: [{ on: "kill", effects: [{ op: "damage", to: "allEnemies", pct: n("shockPct"), chain: true }] }] });
-  if (n("thornPct") > 0) out.push({ name: name("bramble_beard"), triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: n("thornPct") }] }] });
-  if (n("hornPct") > 0) out.push({ name: name("war_horn"), triggers: [{ on: "battleStart", once: true, effects: [{ op: "status", to: "allAllies", id: "boost", turns: R2().hornTurns || 2, power: n("hornPct") }] }] });
-  if (n("quake") > 0) out.push({ name: name("quake_drum"), triggers: [{ on: "battleStart", once: true, effects: [{ op: "status", to: "randomEnemy", id: "stun", turns: 1 }] }] });
-  return out;
-}
 
 // js/game/event.js
 function eventAt(now) {

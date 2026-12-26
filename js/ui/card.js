@@ -11,12 +11,17 @@ import { treasureBonuses } from '../game/event.js';
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
 /** What a treasure gives while held, short (T.fishing.treasureBonus, the mine's T.mining.treasureBonus, the Swift Boots'
- *  T.boots): '+10% coins'. */
+ *  T.boots, the Giant's relics' T.giantRelics.bonus): '+10% coins'. */
 export function treasureBonusText(id) {
     const b = treasureBonuses()[id] || {};
     return b.coinPct ? `+${b.coinPct}% coins` : b.xpPct ? `+${b.xpPct}% XP` : b.rarePct ? `+${b.rarePct}% rare fish`
         : b.autoPct ? `Auto rod ${b.autoPct}% faster` : b.dmgPct ? `+${b.dmgPct}% damage` : b.sellPct ? `+${b.sellPct}% fish coins` : b.foragePct ? `+${b.foragePct}% rare finds` : b.healPct ? `Heals ${b.healPct}% a turn` : b.hpPct ? `+${b.hpPct}% health`
-            : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : b.walkPct ? `Walk ${b.walkPct}% faster` : '';
+            : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : b.walkPct ? `Walk ${b.walkPct}% faster`
+                // (the Giant's relics: js/game/giantrelics.js)
+                : b.slayPct ? `Giantslayer: +${b.slayPct}% damage to bigger foes` : b.endure ? 'Endure: survives a knockout once a fight'
+                    : b.shockPct ? `Aftershock: knockouts hit all foes ${b.shockPct}%` : b.thornPct ? `Thorns: hits back for ${b.thornPct}% damage`
+                        : b.hornPct ? `Battle cry: +${b.hornPct}% damage for ${T.giantRelics.hornTurns} turns` : b.quake ? 'Quake: a foe skips its first turn'
+                            : b.swings ? `+${b.swings} Giant swing a day` : b.giantPayPct ? `x${1 + b.giantPayPct / 100} Giant coins and Stardust` : '';
 }
 /** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
  *  smaller, as a skill's. */

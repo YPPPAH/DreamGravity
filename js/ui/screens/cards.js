@@ -321,12 +321,22 @@ function rulesOf(def, card) {
                         // (the mine's: js/game/minetreasure.js)
                         : b.fortunePct ? `${b.fortunePct}% chance of extra drops from each rock you break` : b.mineXpPct ? `${b.mineXpPct}% more Mining XP`
                             // (the Swift Boots, one pair worn however many are held: js/game/boots.js)
-                            : b.walkPct ? `you walk ${b.walkPct}% faster` : `your creatures heal ${b.healPct}% of their health every turn`;
+                            : b.walkPct ? `you walk ${b.walkPct}% faster`
+                                // (the Giant's relics: js/game/giantrelics.js)
+                                : b.slayPct ? `your creatures deal ${b.slayPct}% more damage to a foe with more health than they have (Giantslayer)`
+                                    : b.endure ? 'once a fight, each of your creatures lives through the blow that would knock it out, with 1 health left (Endure)'
+                                        : b.shockPct ? `when one of your creatures knocks out a foe, rocks fall on every other foe, ${b.shockPct}% of its damage each, and a foe they knock out brings down more (Aftershock)`
+                                            : b.thornPct ? `whoever hits one of your creatures takes ${b.thornPct}% of its damage back (Thorns)`
+                                                : b.hornPct ? `as every fight starts, your whole squad deals ${b.hornPct}% more damage for ${T.giantRelics.hornTurns} turns (Battle cry)`
+                                                    : b.quake ? 'as every fight starts, one foe at random skips its first turn (Quake)'
+                                                        : b.swings ? 'one more swing at the Giant every day'
+                                                            : b.giantPayPct ? 'the Giant\'s letter pays twice the coins and Stardust, and a gold crown floats over your head on every map, for everybody to see'
+                                                                : `your creatures heal ${b.healPct}% of their health every turn`;
         // (the Lake's and the River's are fished up, the mine's dug up; the others shaken out of a stone, a tree or a bush)
         const fished = def.source === 'water' || def.source === 'river';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         const told = { water: 'A treasure fished up from the Lake.', river: 'A treasure fished up from the River.', mine: 'A treasure dug up in the mine.',
-            chest: 'A treasure found in a chest in the mine.' }[def.source] || `A treasure shaken out of ${from}.`;
+            chest: 'A treasure found in a chest in the mine.', giant: 'A relic the Giant dropped as it fell.' }[def.source] || `A treasure shaken out of ${from}.`;
         return [card?.by ? h('p', { class: 'plain treasure-by' }, fished ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
             h('p', { class: 'plain' }, told),
             h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];

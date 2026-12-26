@@ -28,6 +28,9 @@ import { shownBadge, plateSrc } from './badges.js';
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
 const STEP_MS = 95;                     // how long one walking frame shows
+// the Giant's Crown over a holder's head (js/game/giantrelics.js; assets/world/giant-crown.png, tools/art/giantrelics.py): its
+// size in art pixels; it floats where the name would sit, and the name goes up over it
+const CROWN_ART = [10, 7];
 const IDLE_MS = 560;                    // how long one standing frame shows
 const DUEL_MS = 3200;                   // how long one pair spars in the training ring
 const NEAR = 13;                        // this close to a place's spot counts as standing at it
@@ -349,8 +352,32 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function dress(a, name, actorLook) {
-        if (a.look !== actorLook) { a.look = actorLook; a.tall = isTall(actorLook); a.el.classList.toggle('is-tall', a.tall); dressSheet(a.sheet, actorLook); draw(a); }
+        if (a.look !== actorLook) { a.look = actorLook; a.tall = isTall(actorLook); a.el.classList.toggle('is-tall', a.tall); dressSheet(a.sheet, actorLook); placeCrown(a); draw(a); }
         if (a.named.textContent !== name) a.named.textContent = name;
+    }
+
+    /** The row of an actor's frame the name sits on (its bottom): over the hair, or over a hat; `head` above the feet. */
+    const nameRow = (a) => HERO.head + (a.tall ? HERO.tall : 0) + (a.look.includes('-') ? 5 : 3);
+    /** Puts an actor's crown where its name would sit, over the hair or the hat (its look may have changed). */
+    function placeCrown(a) {
+        if (a.crown) a.crown.style.setProperty('--top', HERO.feet[1] - nameRow(a) - CROWN_ART[1]);
+    }
+    /**
+     * The Giant's Crown over an actor's head (`on`: its player holds it, js/game/giantrelics.js): a small gold crown that
+     * floats where the name would sit, the name going up over it. Seen on every map, by the holder too.
+     */
+    function setCrown(a, on) {
+        on = on === true;
+        if (!!a.crown === on) return;
+        if (on) {
+            a.crown = h('span', { class: 'actor-crown' }, pix('assets/world/giant-crown.png', ''));
+            a.el.append(a.crown);
+            placeCrown(a);
+        } else {
+            a.crown.remove();
+            a.crown = null;
+        }
+        draw(a);
     }
 
     /**
@@ -444,7 +471,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const deep = !!grassOver && !!inGrass?.(a.x, a.y);
         if (deep && !a.grass) { a.grass = pix(grassOver, '', 'actor-grass'); a.el.append(a.grass); }
         if (a.grass) a.grass.hidden = !deep;
-        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.tall ? HERO.tall : 0) - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
+        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - nameRow(a) - (a.crown ? CROWN_ART[1] + 1 : 0)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat; over the Giant's Crown)
     }
 
     function face(a, dx, dy) {
@@ -519,6 +546,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     setAura(hero, me.aura);
     setDrink(hero, me.drink);
     setBadge(hero, me.badge);
+    setCrown(hero, me.crown);
 
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
@@ -579,6 +607,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 setAura(o.actor, p.aura);
                 setDrink(o.actor, p.drink);
                 setBadge(o.actor, p.badge);
+                setCrown(o.actor, p.crown);
                 continue;
             }
             dress(o.actor, p.name, wearing(p.look, p.hat));
@@ -588,6 +617,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             setAura(o.actor, p.aura);
             setDrink(o.actor, p.drink);
             setBadge(o.actor, p.badge);
+            setCrown(o.actor, p.crown);
             // (one who starts fishing where they were drawn a step aside steps back onto their spot, by their rod)
             if (o.n === p.n && o.fishing === fishing) continue;
             o.n = p.n;
@@ -2103,7 +2133,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
         /** The player's own name, cloak or hat changed (`badge`: the badge worn by the name; left as it is when not said). */
-        setMe({ name, look, hat, aura, drink, animal, badge }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); if (badge !== undefined) setBadge(hero, badge); },
+        setMe({ name, look, hat, aura, drink, animal, badge, crown }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); if (badge !== undefined) setBadge(hero, badge); setCrown(hero, crown); },
         /** What the hero carries in hand while shopping ('basket'), or null. */
         setCarry(kind) { setCarry(hero, kind); },
         /** What a tap on the hero's own pet does. */

@@ -79,12 +79,16 @@ const HEARD_GAP = CHAT_GAP / 2;         // (heard: lines from one player closer 
 // ('pony.ginger.light.cream.grey.teal~cave-boss'), so that the presence record takes no key more (RECORD_KEYS). (A game
 // of before reads such a word as no look, and draws the plain one, till it loads the newer build: onBuild.)
 const WORN = '~';
-/** A look's word with the badge worn after it (none: the word as it is). */
-export const wornLook = (look, badge) => (badge ? `${look}${WORN}${badge}` : look);
-/** What a record's look says: { look (PLAIN_LOOK when it is none), badge (a badge's id, or null) }. */
+// The Giant's Crown held (js/game/giantrelics.js: a crown over the head, js/ui/world.js setCrown) rides after the badge
+// the same way, a third part ('pony...teal~cave-boss~crown', '...teal~~crown' with no badge): a game of before reads the
+// look and the badge as ever, and leaves it out.
+const CROWN_MARK = 'crown';
+/** A look's word with the badge worn after it, and the Giant's Crown (none: the word as it is). */
+export const wornLook = (look, badge, crown = false) => (badge || crown ? `${look}${WORN}${badge || ''}${crown ? `${WORN}${CROWN_MARK}` : ''}` : look);
+/** What a record's look says: { look (PLAIN_LOOK when it is none), badge (a badge's id, or null), crown (true, only when held) }. */
 export function readWorn(word) {
-    const [look, badge] = typeof word === 'string' ? word.split(WORN, 2) : [];
-    return { look: isLook(look) ? look : PLAIN_LOOK, badge: isBadge(badge) ? badge : null };
+    const [look, badge, mark] = typeof word === 'string' ? word.split(WORN, 3) : [];
+    return { look: isLook(look) ? look : PLAIN_LOOK, badge: isBadge(badge) ? badge : null, ...(mark === CROWN_MARK ? { crown: true } : {}) };
 }
 
 /** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
@@ -225,9 +229,9 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             return;
         }
         tracks.push(t);
-        const { name, look, pet, hat, rod, aura, drink, animal, badge } = me();
+        const { name, look, pet, hat, rod, aura, drink, animal, badge, crown } = me();
         if (seat && !seatAt) seatAt = Math.max(1, Math.floor(seatClock()));
-        const record = { name, look: wornLook(look, badge), x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), ...(animal ? { p: animal } : {}), v: BUILD };
+        const record = { name, look: wornLook(look, badge, crown === true), x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), ...(animal ? { p: animal } : {}), v: BUILD };
         // which opening this is, while the record has room for it (the channel takes RECORD_KEYS keys at most)
         if (seat && Object.keys(record).length < RECORD_KEYS) record.o = `${seat}.${seatAt.toString(36)}`;
         link.track(record);
@@ -317,8 +321,8 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             here.add(k);
             if (Number.isInteger(best.meta.v) && best.meta.v > newest) newest = best.meta.v;
             const name = nameOf(best.meta.name);
-            // the look, and the badge worn by the name with it (one there is, or none)
-            const { look, badge } = readWorn(best.meta.look);
+            // the look, and the badge worn by the name with it (one there is, or none), and the Giant's Crown over the head
+            const { look, badge, crown = false } = readWorn(best.meta.look);
             // away since the move this record was written at (0: not away)
             const awayAt = best.meta.z === 1 ? best.pos.n : 0;
             // an older opening of an account that is open again somewhere else, and away: left out (its page goes too)
@@ -342,7 +346,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             const animal = readPetWord(best.meta.p) ? best.meta.p : null;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, pace: 1, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, pace: 1, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge, crown });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run, heard.where);
@@ -359,6 +363,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
                 p.drink = drink;
                 p.animal = animal;
                 p.badge = badge;
+                p.crown = crown;
                 place(k, best.pos, false);
             }
         }

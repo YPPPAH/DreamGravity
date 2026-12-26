@@ -5,7 +5,7 @@
 //
 // A table's rows: { key, label, rarity, pct (in how many tries of a hundred it comes), avg (how many on average, when
 // it can be more than one) }. `rare`: lines for what is too rare to be seen in so many tries (one in a million).
-import { T } from '../js/data/tuning.js';
+import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { openPack, packOdds } from '../js/game/packs.js';
@@ -28,6 +28,7 @@ import { playerXpFor } from '../js/game/player.js';
 import { masteryXpFor } from '../js/game/fishing.js';
 import { luckXpFor } from '../js/game/luck.js';
 import { giantLoot } from '../js/game/giant.js';
+import { pickOdds, relicChance } from '../js/game/giantrelics.js';
 
 const packName = (id) => T.packs[id]?.name || id;
 const cardKey = (id, m) => `card:${id}${m ? `:${m}` : ''}`;
@@ -178,15 +179,22 @@ export const SOURCES = [
             const plain = dailyPack(Number(o.level) || 1), b = T.rewards.dailyBonus, mut = b && mutatedOf(plain);
             return mut ? [{ key: `pack:${mut}`, pct: b.pct }, { key: `pack:${plain}`, pct: 100 - b.pct, avg: T.rewards.daily }] : [{ key: `pack:${plain}`, pct: 100, avg: T.rewards.daily }];
         } },
-    // the weekly Giant (js/game/giant.js giantLoot): its fall pays each player who took enough of its health, by their share
+    // the weekly Giant (js/game/giant.js giantLoot): its fall pays each player who took enough of its health, by their share;
+    // and now and then a relic on top (js/game/giantrelics.js: relicChance, then pickOdds), likelier for the top hitter
     { group: 'Fights and casino', id: 'giant', name: 'The Giant, felled (by your share of its health)', per: 'fall',
-        opts: { share: [...T.giant.bands.map((b) => [b.from, `${Math.round(b.from * 100)}% of its health${b.from === T.giant.minShare ? ' (the least that pays)' : ''}`]), [1, 'All of it (felled alone)']] },
+        opts: { share: [...T.giant.bands.map((b) => [b.from, `${Math.round(b.from * 100)}% of its health${b.from === T.giant.minShare ? ' (the least that pays)' : ''}`]), [1, 'All of it (felled alone)']],
+            top: [['no', 'Not the top hitter'], ['yes', 'The top hitter (the most of its health, ties too)']] },
         note: `Paid by letter, when it falls, to every player who took ${Math.round(T.giant.minShare * 100)}% of its health or more: less pays nothing, and a Giant still standing on Monday escapes and pays nobody. `
             + `Coins ${T.giant.coins.base} + ${T.giant.coins.per.toLocaleString('en-US')} x the share, Stardust ${T.giant.dust.base} + ${T.giant.dust.per} x the share, and the packs of the last band the share reaches. `
-            + `Its health: ${T.giant.hpPerPlayer.toLocaleString('en-US')} for each player who swung at the week before's (${T.giant.leastPlayers} at least).`,
+            + `Its health: ${T.giant.hpPerPlayer.toLocaleString('en-US')} for each player who swung at the week before's (${T.giant.leastPlayers} at least). `
+            + `A relic with it: 1 in ${T.giantRelics.top} for the top hitter, 1 in ${T.giantRelics.others} for the others from ${Math.round(T.giantRelics.from * 100)}% of its health; `
+            + `of a rarity by ${Object.entries(T.giantRelics.pick).map(([r, n]) => `${RARITY[r]?.name || r} ${n}`).join(', ')} in a hundred, each of a rarity as likely. The Giant's Crown doubles the coins and Stardust (not shown here).`,
         exact: (o = {}) => {
             const loot = giantLoot(Number(o.share));
-            return loot ? [{ key: 'coins', pct: 100, avg: loot.coins }, { key: 'dust', pct: 100, avg: loot.dust }, ...Object.entries(loot.packs).map(([id, n]) => ({ key: `pack:${id}`, pct: 100, avg: n }))] : [{ key: 'nothing', pct: 100 }];
+            if (!loot) return [{ key: 'nothing', pct: 100 }];
+            const chance = relicChance(Number(o.share), o.top === 'yes');
+            const relics = chance > 0 ? Object.entries(pickOdds()).map(([id, p]) => ({ key: cardKey(id), pct: 100 * chance * p })) : [];
+            return [{ key: 'coins', pct: 100, avg: loot.coins }, { key: 'dust', pct: 100, avg: loot.dust }, ...Object.entries(loot.packs).map(([id, n]) => ({ key: `pack:${id}`, pct: 100, avg: n })), ...relics];
         } },
     { group: 'Fights and casino', id: 'wheel', name: 'The casino\'s Wheel of Fortune', per: 'spin (times 1)',
         exact: () => {

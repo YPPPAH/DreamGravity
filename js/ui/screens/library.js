@@ -29,7 +29,8 @@ import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
 import { BOOTS, bootsIn } from '../../game/boots.js';
 import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
-import { GIANT_ID } from '../../game/giant.js';
+import { GIANT_ID, swingsOf } from '../../game/giant.js';
+import { GIANT_RELICS, pickOdds } from '../../game/giantrelics.js';
 import { weekEnds } from '../../game/deep.js';
 import { clockAt } from '../night.js';
 
@@ -110,6 +111,12 @@ function cardsTab() {
 }
 
 const UP_RARITIES = ['common', 'basic', 'uncommon', 'rare'];          // (the rarities items come in)
+/** How likely a relic the Giant drops is of each rarity, in a hundred, the likeliest first: [[rarity, pct]] (js/game/giantrelics.js). */
+function relicRarities() {
+    const out = {};
+    for (const [id, p] of Object.entries(pickOdds())) out[CARDS[id].rarity] = (out[CARDS[id].rarity] || 0) + p * 100;
+    return Object.entries(out).sort((a, b) => b[1] - a[1]);
+}
 
 // ------------------------------------------------------- the Farm and trips
 /** In how many of a hundred items an expedition of that length brings each rarity above Common: { rarity: share }. */
@@ -152,11 +159,19 @@ function idleTab(save) {
         featureOn('giant') ? part('The Giant',
             h('ul', { class: 'facts' },
                 fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), featureOn('hollow') ? 'One a week, in Giant\u2019s Hollow, for everybody' : 'One a week, at the Forest, for everybody'),
-                fact(big(num(T.giant.swings)), 'swings a day, of', big(num(T.giant.rounds)), 'rounds'),
+                fact(big(num(swingsOf(save))), 'swings a day, of', big(num(T.giant.rounds)), 'rounds'),
                 fact('Felled: loot by your share, from', big(`${Math.round(T.giant.minShare * 100)}%`)),
                 fact('Standing on Monday: it escapes'),
                 // (when the next comes: the week's end, Monday 00:00 UTC, as the player's own clock says it: 'Monday, 01:00' in Paris)
                 fact('A new one every', big(said(`${new Date(weekEnds(now())).toLocaleDateString(LANG, { weekday: 'long' })}, ${clockAt(weekEnds(now()))}`))))) : null,
+        // the relics it drops as it falls, on top of its loot (js/game/giantrelics.js): who gets one, how likely each rarity
+        // is, and what each gives while held (each relic of a rarity as likely)
+        featureOn('giant') ? part('Giant\u2019s relics',
+            h('ul', { class: 'facts' },
+                fact('Felled: a relic for the top hitter', big(`1 in ${T.giantRelics.top}`)),
+                fact('For the others, from', big(`${Math.round(T.giantRelics.from * 100)}%`), 'of its health', big(`1 in ${T.giantRelics.others}`))),
+            h('div', { class: 'wiki-odds', data: { giant: 'relic' } }, relicRarities().map(([r, p]) => tag(r, `${RARITY[r].name} ${share(p)}`))),
+            h('ul', { class: 'facts' }, ...GIANT_RELICS.map((id) => fact(tag(CARDS[id].rarity, CARDS[id].name), big(treasureBonusText(id)))))) : null,
     ].filter(Boolean);
 }
 

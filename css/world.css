@@ -60,6 +60,13 @@ button.place { padding: 0; border: 0; background: none; cursor: inherit; -webkit
     animation: actor-aura .5s steps(4) infinite;
 }
 @keyframes actor-aura { to { background-position-x: calc(-136 * var(--px)); } }
+/* the Giant's Crown over a holder's head (js/ui/world.js setCrown; 10x7, tools/art/giantrelics.py): where the name
+   would sit (--top: its row in the frame), over the head's middle, bobbing a pixel now and then */
+.actor-crown { position: absolute; left: calc(6 * var(--px)); top: calc(var(--top, 0) * var(--px)); width: calc(10 * var(--px)); height: calc(7 * var(--px));
+    animation: actor-crown 1.8s steps(1) infinite; }
+.actor-crown > img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+@keyframes actor-crown { 50% { translate: 0 calc(-1 * var(--px)); } }
+@media (prefers-reduced-motion: reduce) { .actor-crown { animation: none; } }
 /* a drink from the casino's bar in hand (js/ui/world.js setDrink; 5x7): in front facing down or sideways,
    hidden behind the body facing away; three bubbles rise from it, one after another */
 .actor-drink { position: absolute; left: calc(13 * var(--px)); top: calc(19 * var(--px)); width: calc(5 * var(--px)); height: calc(7 * var(--px)); }
