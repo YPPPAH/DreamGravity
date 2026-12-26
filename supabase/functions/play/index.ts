@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"f21ec2bedb5d9833b9f64034de7c04400178240222681f42b55a6fcdc2f98917","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"e56f3aa4e8a82b693b420d5001add9a446b796b762cbc2ef5b962d5a720be342","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -121,25 +121,27 @@ var fishing = {
   treasureIn: 1e6,
   // What holding a treasure gives, for good (one of a kind is enough: more of it add nothing): more coins
   // (`coinPct`) and more XP (`xpPct`) wherever the Lucky Charm and the Study Lamp count, rarer fish (`rarePct`).
+  // (every treasure twice what it gave till 2026-12-26, the three that work in fights half again more instead, as twice
+  // would tip the fights: the owner's yes to the buff, 2026-12-26, "treasure ok"; the x2 and x1.5 mine)
   treasureBonus: {
-    sunken_crown: { coinPct: 10 },
-    tide_pearl: { rarePct: 10 },
-    drowned_idol: { xpPct: 10 },
+    sunken_crown: { coinPct: 20 },
+    tide_pearl: { rarePct: 20 },
+    drowned_idol: { xpPct: 20 },
     // (the treasures shaken out of the world: js/game/forage.js)
-    meteorite_fragment: { dmgPct: 10 },
+    meteorite_fragment: { dmgPct: 15 },
     // more damage in every fight
-    ancient_coin: { sellPct: 10 },
+    ancient_coin: { sellPct: 20 },
     // more coins for fish sold
-    golden_acorn: { foragePct: 10 },
-    // rarer things shaken out (x1.1 the chance of all but the commonest)
-    golden_apple: { hpPct: 10 },
+    golden_acorn: { foragePct: 20 },
+    // rarer things shaken out (x1.2 the chance of all but the commonest)
+    golden_apple: { hpPct: 15 },
     // more health for every creature
-    moonbloom: { healPct: 2 },
+    moonbloom: { healPct: 3 },
     // every creature heals this % of its health each turn
-    sunpetal: { coinPct: 10 },
+    sunpetal: { coinPct: 20 },
     // more coins from fights and the Farm (as the Sunken Crown's: both add)
-    golden_reel: { autoPct: 10 }
-    // (the River's) the rod fishing by itself waits 10% less for a catch
+    golden_reel: { autoPct: 20 }
+    // (the River's) the rod fishing by itself waits 20% less for a catch
   },
   hits: 3,
   zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
@@ -587,7 +589,7 @@ var pets = {
   // a tag of a kind: the player's for good, put on any pet
   foodPrice: 200,
   // a meal of pet food
-  // the % more a tag gives (as the treasures' bonuses, js/data/tuning/fishing.js treasureBonus, which give 10)
+  // the % more a tag gives (as the treasures' bonuses, js/data/tuning/fishing.js treasureBonus, which gave 10 till 2026-12-26, 20 since)
   bonus: { baby: 3, grown: 6 },
   // the tags there are, and the bonus each is (the treasures' words: js/game/event.js treasurePct adds the pet's)
   tags: { coin: "coinPct", xp: "xpPct", rare: "rarePct", auto: "autoPct", sell: "sellPct", forage: "foragePct", dmg: "dmgPct", hp: "hpPct" },
@@ -1008,9 +1010,10 @@ var mining = {
   // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
   // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
   treasureIn: 1e6,
+  // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus)
   treasureBonus: {
-    mountain_heart: { fortunePct: 10 },
-    dragon_fossil: { mineXpPct: 10 }
+    mountain_heart: { fortunePct: 20 },
+    dragon_fossil: { mineXpPct: 20 }
   },
   // Finds of a cell broken after the day ended are still given for `keepDays` mines.
   keepDays: 2,

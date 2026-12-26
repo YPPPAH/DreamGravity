@@ -114,9 +114,10 @@ export const mining = {
     // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
     // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
     treasureIn: 1000000,
+    // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus)
     treasureBonus: {
-        mountain_heart: { fortunePct: 10 },
-        dragon_fossil: { mineXpPct: 10 },
+        mountain_heart: { fortunePct: 20 },
+        dragon_fossil: { mineXpPct: 20 },
     },
     // Finds of a cell broken after the day ended are still given for `keepDays` mines.
     keepDays: 2,

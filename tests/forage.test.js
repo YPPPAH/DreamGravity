@@ -163,19 +163,21 @@ test('the treasures of the land: more damage, a heal each turn, more for fish so
     assert.equal(withTreasures(plain, s), plain, 'nothing held: as it is');
     give(s, 'meteorite_fragment');
     give(s, 'moonbloom');
+    // (their numbers T.fishing.treasureBonus's: twice the first ones since 2026-12-26, the fight ones half again more)
+    const TB = T.fishing.treasureBonus;
     const u = withTreasures(plain, s);
-    assert.equal(u.dmg, Math.round(plain.dmg * 1.1));
-    assert.deepEqual(u.passives.at(-1).triggers, [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 2 }] }]);
+    assert.equal(u.dmg, Math.round(plain.dmg * (100 + TB.meteorite_fragment.dmgPct) / 100));
+    assert.deepEqual(u.passives.at(-1).triggers, [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: TB.moonbloom.healPct }] }]);
     give(s, 'golden_acorn');
-    assert.equal(treasurePct(s, 'foragePct'), 10);
-    // the Golden Apple: a tenth more health; the Sunpetal: a tenth more coins, as the Sunken Crown's, and both add
+    assert.equal(treasurePct(s, 'foragePct'), TB.golden_acorn.foragePct);
+    // the Golden Apple: more health; the Sunpetal: more coins, as the Sunken Crown's, and both add
     give(s, 'golden_apple');
-    assert.equal(withTreasures(plain, s).maxHp, Math.round(plain.maxHp * 1.1));
+    assert.equal(withTreasures(plain, s).maxHp, Math.round(plain.maxHp * (100 + TB.golden_apple.hpPct) / 100));
     give(s, 'sunpetal');
-    assert.equal(treasurePct(s, 'coinPct'), 10);
+    assert.equal(treasurePct(s, 'coinPct'), TB.sunpetal.coinPct);
     give(s, 'sunken_crown');
-    assert.equal(treasurePct(s, 'coinPct'), 20);
-    // the Ancient Coin: a tenth more for fish sold
+    assert.equal(treasurePct(s, 'coinPct'), TB.sunpetal.coinPct + TB.sunken_crown.coinPct);
+    // the Ancient Coin: more for fish sold
     const sell = (held) => {
         const t = newSave(6, NOW);
         t.player.xp = playerXpFor(unlockLevel('lake'));
@@ -183,7 +185,7 @@ test('the treasures of the land: more damage, a heal each turn, more for fish so
         if (held) give(t, 'ancient_coin');
         return applyOp(t, { type: 'sellFish' }, ctx()).result.coins;
     };
-    assert.equal(sell(true), Math.floor(sell(false) * 1.1));
+    assert.equal(sell(true), Math.floor(sell(false) * (100 + TB.ancient_coin.sellPct) / 100));
 });
 
 test('the Lake: its material catch comes from the water pool by tier, and never a treasure of the land', () => {

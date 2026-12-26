@@ -50,15 +50,16 @@ test('two treasures of the mine: a gem and a stone, one rock in a million, what 
     assert.deepEqual(MINE_TREASURES.map((id) => [CARDS[id].name, CARDS[id].kind, CARDS[id].rarity, CARDS[id].source, CARDS[id].type]),
         [['Heart of the Mountain', 'treasure', 'treasure', 'mine', 'gem'], ['Dragon Fossil', 'treasure', 'treasure', 'mine', 'stone']]);
     assert.equal(T.mining.treasureIn, 1000000, 'as rare as the Lake\'s');
-    assert.deepEqual(treasureBonuses().mountain_heart, { fortunePct: 10 });
-    assert.deepEqual(treasureBonuses().dragon_fossil, { mineXpPct: 10 });
+    // (twice the owner's 10 since 2026-12-26: every treasure's buff)
+    assert.deepEqual(treasureBonuses().mountain_heart, { fortunePct: 20 });
+    assert.deepEqual(treasureBonuses().dragon_fossil, { mineXpPct: 20 });
     for (const id of MINE_TREASURES) {
         const png = readFileSync(`assets/art/${id}.png`);
         assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [48, 36], `${id}'s card picture`);
     }
     // held: what treasurePct reads, one of each enough (more of the same add nothing)
     const s = saveWith(1, ['mountain_heart', 'mountain_heart', 'dragon_fossil']);
-    assert.deepEqual([treasurePct(s, 'fortunePct', NOW), treasurePct(s, 'mineXpPct', NOW)], [10, 10]);
+    assert.deepEqual([treasurePct(s, 'fortunePct', NOW), treasurePct(s, 'mineXpPct', NOW)], [20, 20]);
     assert.deepEqual([treasurePct(saveWith(1), 'fortunePct', NOW), treasurePct(saveWith(1), 'mineXpPct', NOW)], [0, 0]);
 });
 
@@ -195,7 +196,8 @@ test('the server: the treasure comes with the rock as the page told it, numbered
     });
 });
 
-test('Fortune: holding the Heart of the Mountain, a rock gives its cards once more in about 10 of a hundred; nothing without it', () => {
+test('Fortune: holding the Heart of the Mountain, a rock gives its cards once more in fortunePct of a hundred; nothing without it', () => {
+    const HEART = T.mining.treasureBonus.mountain_heart.fortunePct;
     let on = 0;
     const n = 20000;
     for (let k = 0; k < n; k++) if (fortuneOn(k % 97, DAY, k, 1 + (k % 2), 10)) on++;
@@ -207,7 +209,7 @@ test('Fortune: holding the Heart of the Mountain, a rock gives its cards once mo
     assert.deepEqual(withFortune(r, 3, DAY, lucky, 1, 10), { cards: ['coal', 'coal', 'coal', 'coal'], coins: 7, packs: { materials: 1 } });
     assert.deepEqual(withFortune(r, 3, DAY, lucky, 1, 0), r, 'without the Heart');
     assert.deepEqual(withFortune({ cards: [], coins: 300, packs: {} }, 3, DAY, lucky, 1, 10), { cards: [], coins: 300, packs: {} }, 'a chest\'s coins: as they are');
-    // the move, over a day's rocks: with the Heart about one in ten with cards doubled, each as foretold; without, none
+    // the move, over a day's rocks: with the Heart about HEART in a hundred with cards doubled, each as foretold; without, none
     const lay = mineLayout(DAY);
     const rocks = rocksOf(lay).filter(([, k]) => k !== 'chest').slice(0, 1500);
     const claims = rocks.map(([cell]) => [DAY, cell, hpAt(lay, cell), true]);
@@ -218,11 +220,11 @@ test('Fortune: holding the Heart of the Mountain, a rock gives its cards once mo
         for (const f of out.result.finds) {
             const base = rollFinds(21, DAY, f.cell, f.kind).cards;
             const ids = idsOf(out.save, f.cards);
-            assert.deepEqual(ids, withFortune(rollFinds(21, DAY, f.cell, f.kind), 21, DAY, f.cell, 1, held.length ? 10 : 0).cards, 'as the page foretells it');
+            assert.deepEqual(ids, withFortune(rollFinds(21, DAY, f.cell, f.kind), 21, DAY, f.cell, 1, held.length ? HEART : 0).cards, 'as the page foretells it');
             if (base.length) withCards++;
             if (base.length && ids.length === 2 * base.length) doubled++;
         }
-        if (held.length) assert.ok(doubled / withCards > 0.07 && doubled / withCards < 0.13, `${doubled} of ${withCards}`);
+        if (held.length) assert.ok(Math.abs(doubled / withCards - HEART / 100) < 0.04, `${doubled} of ${withCards}`);
         else assert.equal(doubled, 0);
     }
 });
@@ -243,7 +245,8 @@ test('the server: Fortune as the page foretells it, on the dice of the save that
     assert.equal(r.result.finds[0].coins, rollFinds(seed, DAY, cell, 'coal').coins);
 });
 
-test('the Dragon Fossil: 10% more Mining XP, a rock\'s, a vein\'s and an order\'s; the XP the page shows ahead is the server\'s', async () => {
+test('the Dragon Fossil: mineXpPct % more Mining XP, a rock\'s, a vein\'s and an order\'s; the XP the page shows ahead is the server\'s', async () => {
+    const FOSSIL = T.mining.treasureBonus.dragon_fossil.mineXpPct;
     assert.equal(fossilXp(20, 10, 1, 'x'), 22);
     assert.equal(fossilXp(20, 0, 1, 'x'), 20);
     // a small rock's: whole on average, on dice of its own
@@ -259,20 +262,20 @@ test('the Dragon Fossil: 10% more Mining XP, a rock\'s, a vein\'s and an order\'
     const more = applyOp(saveWith(31, ['dragon_fossil']), { type: 'mineHit', done: [], claims }, ctx());
     const base = rocks.reduce((a, [, k]) => a + xpOf(k), 0);
     assert.equal(plain.result.xp, base);
-    assert.equal(more.result.xp, rocks.reduce((a, [cell, k]) => a + rockXp(xpOf(k), 10, 31, DAY, cell), 0));
-    assert.ok(more.result.xp / base > 1.09 && more.result.xp / base < 1.11, `${more.result.xp} / ${base}`);
+    assert.equal(more.result.xp, rocks.reduce((a, [cell, k]) => a + rockXp(xpOf(k), FOSSIL, 31, DAY, cell), 0));
+    assert.ok(Math.abs(more.result.xp / base - (1 + FOSSIL / 100)) < 0.01, `${more.result.xp} / ${base}`);
     // an order's, as its board shows it and its delivery pays it
     const [s, s0] = [saveWith(31, ['dragon_fossil']), saveWith(31)];
     for (const x of [s, s0]) x.mining = { ...newMining(), xp: xpAt(10) };
     const shown = boardOrders(s, DAY), was = boardOrders(s0, DAY);
     assert.deepEqual(shown.map((o) => o.id), was.map((o) => o.id), 'the same orders');
     assert.equal(boardOf(s, DAY).ids.length, shown.length);
-    shown.forEach((o, k) => { if (o.id) assert.ok(o.xp >= was[k].xp && o.xp <= Math.ceil(was[k].xp * 1.1), `${o.xp} for ${was[k].xp}`); });
+    shown.forEach((o, k) => { if (o.id) assert.ok(o.xp >= was[k].xp && o.xp <= Math.ceil(was[k].xp * (1 + FOSSIL / 100)), `${o.xp} for ${was[k].xp}`); });
     // the server: the same as the page shows ahead
     const coal = rocksOf(lay).find(([, k]) => k === 'coal')[0];
     const w = await world({ dot: [1, 'wooden', 31, ['dragon_fossil']] });
     w.dig(1, coal);
     const h = await w.res('dot', { type: 'mineHit', hits: [[coal, swingsFor('wooden', 'coal')]], day: DAY }, NOW);
     assert.ok(!h.results[0].error, h.results[0].error);
-    assert.equal(h.results[0].result.xp, rockXp(xpOf('coal'), 10, 31, DAY, coal) + swingsFor('wooden', 'coal') * T.mining.xpHit);
+    assert.equal(h.results[0].result.xp, rockXp(xpOf('coal'), FOSSIL, 31, DAY, coal) + swingsFor('wooden', 'coal') * T.mining.xpHit);
 });

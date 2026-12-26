@@ -7,7 +7,7 @@ export const pets = {
     price: 10000,                       // a pet (the special ones are not sold: js/game/pets.js EARNED_PETS)
     tagPrice: 5000,                     // a tag of a kind: the player's for good, put on any pet
     foodPrice: 200,                     // a meal of pet food
-    // the % more a tag gives (as the treasures' bonuses, js/data/tuning/fishing.js treasureBonus, which give 10)
+    // the % more a tag gives (as the treasures' bonuses, js/data/tuning/fishing.js treasureBonus, which gave 10 till 2026-12-26, 20 since)
     bonus: { baby: 3, grown: 6 },
     // the tags there are, and the bonus each is (the treasures' words: js/game/event.js treasurePct adds the pet's)
     tags: { coin: 'coinPct', xp: 'xpPct', rare: 'rarePct', auto: 'autoPct', sell: 'sellPct', forage: 'foragePct', dmg: 'dmgPct', hp: 'hpPct' },

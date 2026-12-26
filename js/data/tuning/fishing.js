@@ -33,18 +33,20 @@ export const fishing = {
     treasureIn: 1000000,
     // What holding a treasure gives, for good (one of a kind is enough: more of it add nothing): more coins
     // (`coinPct`) and more XP (`xpPct`) wherever the Lucky Charm and the Study Lamp count, rarer fish (`rarePct`).
+    // (every treasure twice what it gave till 2026-12-26, the three that work in fights half again more instead, as twice
+    // would tip the fights: the owner's yes to the buff, 2026-12-26, "treasure ok"; the x2 and x1.5 mine)
     treasureBonus: {
-        sunken_crown: { coinPct: 10 },
-        tide_pearl: { rarePct: 10 },
-        drowned_idol: { xpPct: 10 },
+        sunken_crown: { coinPct: 20 },
+        tide_pearl: { rarePct: 20 },
+        drowned_idol: { xpPct: 20 },
         // (the treasures shaken out of the world: js/game/forage.js)
-        meteorite_fragment: { dmgPct: 10 },          // more damage in every fight
-        ancient_coin: { sellPct: 10 },               // more coins for fish sold
-        golden_acorn: { foragePct: 10 },             // rarer things shaken out (x1.1 the chance of all but the commonest)
-        golden_apple: { hpPct: 10 },                 // more health for every creature
-        moonbloom: { healPct: 2 },                   // every creature heals this % of its health each turn
-        sunpetal: { coinPct: 10 },                   // more coins from fights and the Farm (as the Sunken Crown's: both add)
-        golden_reel: { autoPct: 10 },                // (the River's) the rod fishing by itself waits 10% less for a catch
+        meteorite_fragment: { dmgPct: 15 },          // more damage in every fight
+        ancient_coin: { sellPct: 20 },               // more coins for fish sold
+        golden_acorn: { foragePct: 20 },             // rarer things shaken out (x1.2 the chance of all but the commonest)
+        golden_apple: { hpPct: 15 },                 // more health for every creature
+        moonbloom: { healPct: 3 },                   // every creature heals this % of its health each turn
+        sunpetal: { coinPct: 20 },                   // more coins from fights and the Farm (as the Sunken Crown's: both add)
+        golden_reel: { autoPct: 20 },                // (the River's) the rod fishing by itself waits 20% less for a catch
     },
     hits: 3,
     zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },

@@ -354,14 +354,14 @@ test('a save from before the River gets its River on load', () => {
     assert.equal(s.fishing.autoWater, 'lake');
 });
 
-test('the Golden Reel: fished up at the River only, and with it held the rod by itself catches 10% sooner', async () => {
+test('the Golden Reel: fished up at the River only, and with it held the rod by itself catches autoPct % sooner', async () => {
     const { rollCatch, autoMsOf } = await import('../js/game/fishing.js');
     assert.equal(CARDS.golden_reel.kind, 'treasure');
     assert.equal(CARDS.golden_reel.source, 'river');
     const s = newSave(7);
     const before = autoMsOf(s);
     s.cards['golden_reel#1'] = { id: 'golden_reel', n: 1, q: {}, xp: 0, at: 0 };
-    assert.equal(autoMsOf(s), Math.round(before * .9));
+    assert.equal(autoMsOf(s), Math.round(before * (100 - T.fishing.treasureBonus.golden_reel.autoPct) / 100));
     // (a treasure every cast, for the test: the River's is the Golden Reel, the Lake's never; an otter's catch never one)
     const was = T.fishing.treasureIn;
     T.fishing.treasureIn = 1;
