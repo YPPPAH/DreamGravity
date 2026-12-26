@@ -7,12 +7,17 @@ Obsidian. Each the same tool, its head of its own stuff, its handle better dress
     iron      a grey steel head, an iron ring, darker wood, a dark leather grip
     gold      a gold head and ring, a red leather grip on dark red wood
     obsidian  a head of black volcanic glass glinting violet, dark wood, a violet grip, a crystal set in its butt
+    adamantite  a crimson head, bigger, a gold spike out of its top and a ruby in its eye, gold bands on a charcoal handle
+    orichalcum  an orange-gold head inlaid with a bright line, a steel spike, a sunstone in its eye, steel bands, a red grip
+(and, for later, a Legendary one of starmetal: white and pale blue, gold inlaid, a violet stone in its eye)
 
 What is drawn of each:
 - its card, 48 x 36 (assets/art/gear-pick_<id>.png): the pickaxe big, across the card from its butt at the bottom left to
   its head at the top right, over the mine (mine_gear.py's wall of stones and trodden floor), the mine grander the
   better the pickaxe: a bare wall; copper in the stones; a lantern's warm light; iron in the rock; a vein of gold
-  glittering; the deep dark round the glow of the pickaxe (no crystals: the owner, 2026-12-26);
+  glittering; the deep dark round the glow of the pickaxe (no crystals: the owner, 2026-12-26); then each over its own
+  floor's rock, glowing: the Adamantite one in the fourth floor's rust red with molten cracks and embers, the Orichalcum
+  one in the fifth's violet with gold rays (the Legendary one, for later, in the sixth's black with a gold halo);
 - its swing in the mine (assets/mine/pick-<id>.png): the little pickaxe the hero swings (mineart.pickaxe, its head of
   the pickaxe's colours), 13 x 18 before it is cut to size;
 - its mark in the mine's top line (assets/mine/pickaxe-<id>.png): 16 x 16, slanting, outlined;
@@ -53,10 +58,18 @@ TIERS = {
     'obsidian': {'head': ('#e8d8ff', '#a07ad8', '#4a3270', '#24173a', '#0e0818'), 'small': ('#f4e8ff', '#c8a8f0', '#9470d0', '#5e3e98', '#321e58'),
                  'wood': ('#5a4658', '#3a2a3a', '#1e141e'),
                  'grip': ('#b080f0', '#7a48c0', '#40206e'), 'fit': ('#c8b0e8', '#7a6a90', '#3a3048')},
-    'adamantite': {'head': ('#ffd0d6', '#ff5a70', '#b41430', '#6a0a1e', '#2a030c'), 'wood': ('#5a4040', '#3a2626', '#1e1212'), 'grip': ('#ff8a96', '#c41e3a', '#6a0a1e'), 'fit': ('#ffc0c8', '#a04050', '#4a1a24')},
-    'orichalcum': {'head': ('#fff4e4', '#ffc8a2', '#f39468', '#cc6444', '#6a2622'), 'wood': ('#9a4a30', '#6e2e1c', '#42180e'), 'grip': ('#fff2e2', '#e08066', '#8a3428'), 'fit': ('#fff2e2', '#ffbe9a', '#a04a40')},
+    # (the deeper floors', 2026-12-26: drawn grander, the owner: "could be a bit more epic")
+    'adamantite': {'head': ('#ffe4e4', '#ff6a6a', '#d01e2e', '#7a0a16', '#36040a'), 'wood': ('#4a4048', '#2a2228', '#141014'),
+                   'grip': ('#ff7a6a', '#c02a2a', '#5a0c0c'), 'fit': ('#fff1a0', '#ffd24a', '#b07a1a')},
+    'orichalcum': {'head': ('#fffbe0', '#ffd27a', '#f0902a', '#a84e12', '#4e1e06'), 'wood': ('#4e4e60', '#30303e', '#16161e'),
+                   'grip': ('#ff7a7a', '#d02a2a', '#6a1010'), 'fit': ('#e6ecf8', '#9aa6c0', '#4a5266')},
+    # (for later: a Legendary one of starmetal, the sixth floor's metal, drawn at the owner's ask "for later", 2026-12-26;
+    # not a pickaxe of the game yet, so nothing of it is written: `python3 tools/art/pickaxes.py later out.png` draws its card)
+    'starmetal': {'head': ('#ffffff', '#e6f0ff', '#a8c2f0', '#5a74b8', '#26346a'), 'wood': ('#4a4668', '#2a2844', '#141224'),
+                  'grip': ('#fff1a0', '#ffd24a', '#a8701a'), 'fit': ('#fff6c0', '#ffd24a', '#b07a1a')},
 }
-IDS = list(TIERS)
+LATER = ('starmetal',)
+IDS = [t for t in TIERS if t not in LATER]
 
 
 # ------------------------------------------------------------------ the pickaxe, big
@@ -218,8 +231,183 @@ def _nuggets(s, spots, tones, seed=1):
             s.put(x + 2, y + 2, lo)
 
 
+# ------------------------------------------------------------------ the grander ones (the deeper floors', and one for later)
+def _tint(s, c, k):
+    for y in range(36):
+        for x in range(48):
+            s.p[y][x] = col(blend(s.p[y][x], c, k))
+
+
+def _glow(s, gx, gy, gr, c, k):
+    for y in range(36):
+        for x in range(48):
+            d = math.hypot(x + .5 - gx, y + .5 - gy) / gr
+            if d < 1:
+                kk = k * (1 - d) ** 1.4
+                if (x + y) % 2 and d > .7:
+                    kk *= .5                                                   # dithered to its edge
+                s.p[y][x] = col(blend(s.p[y][x], c, kk))
+
+
+def _rays(s, cx, cy, n, reach, c, k, far, fade):
+    """Rays of light from (cx, cy): every other of 2n wedges lit, fading out to `reach`, dithered past `far`."""
+    for y in range(36):
+        for x in range(48):
+            a = math.atan2(y + .5 - cy, x + .5 - cx)
+            d = math.hypot(x + .5 - cx, y + .5 - cy)
+            if int((a + math.pi) / (math.pi / n)) % 2 == 0 and d < reach:
+                kk = k * (1 - d / reach) ** fade
+                if (x + y) % 2 and d > far:
+                    kk *= .4
+                s.p[y][x] = col(blend(s.p[y][x], c, kk))
+
+
+def _line(pts):
+    out = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for k in range(n + 1):
+            out.append((round(x0 + (x1 - x0) * k / n), round(y0 + (y1 - y0) * k / n)))
+    return out
+
+
+def _aura(s, sp, c, k1, k2):
+    """A glow hugging the pickaxe: the scene's pixels one away from it pulled towards `c`, every other one two away."""
+    on = {(x, y) for y in range(36) for x in range(48) if sp.img.p[y][x][3]}
+    for y in range(36):
+        for x in range(48):
+            if (x, y) in on:
+                continue
+            near = min((max(abs(x - a), abs(y - b)) for a in range(x - 2, x + 3) for b in range(y - 2, y + 3) if (a, b) in on), default=9)
+            if near == 1:
+                s.p[y][x] = col(blend(s.p[y][x], c, k1))
+            elif near == 2 and (x + y) % 2 == 0:
+                s.p[y][x] = col(blend(s.p[y][x], c, k2))
+
+
+def _grand(tier, stone, bands, inlay=None, span=14.6, droop=5.6, thick=2.75):
+    """pick_big, bigger: a spike out of the head's top (beyond the handle's end), a stone set in its eye, bands round the
+    handle, a bright inlay along the head's middle, white-hot tips."""
+    T_ = TIERS[tier]
+    LL = T_['head'][0]
+    fl, fm, fd = T_['fit']
+    sp, ax = pick_big(tier, span=span, droop=droop, thick=thick)
+    spike = sp.mask([[ax.pt(ax.L + thick - .4, -1.9), ax.pt(ax.L + thick + 4.2, 0), ax.pt(ax.L + thick - .4, 1.9)]])
+    for x, y in spike:
+        t, w = ax.at(x, y)
+        sp.img.p[y][x] = col(fl if w < -.3 else fd if w > .6 else fm)
+    for x, y in spike:
+        for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= a < 48 and 0 <= b < 36 and not sp.img.p[b][a][3]:
+                sp.img.p[b][a] = col(OUT)
+    if inlay:
+        hi, lo = inlay
+        for k in range(-int(span * .72), int(span * .72) + 1):
+            x, y = ax.pt(ax.L - droop * (k / span) ** 2, k)
+            x, y = int(x), int(y)
+            if 0 <= x < 48 and 0 <= y < 36 and sp.img.p[y][x][3] and sp.img.p[y][x] != col(OUT):
+                sp.img.p[y][x] = col(hi if k % 3 else lo)
+    for t in bands:
+        for w, c in ((-1.4, fl), (-.5, fl), (.4, fm), (1.3, fd)):
+            x, y = ax.pt(t, w)
+            if sp.img.p[int(y)][int(x)][3] and sp.img.p[int(y)][int(x)] != col(OUT):
+                sp.img.put(int(x), int(y), col(c))
+    sl, sm, sd = stone
+    ex, ey = (int(v) for v in ax.pt(ax.L - .2))
+    for (a, b), c in (((0, 0), sl), ((1, 0), sm), ((0, 1), sm), ((1, 1), sd), ((-1, 0), OUT), ((2, 0), OUT), ((0, -1), OUT),
+                      ((1, -1), OUT), ((-1, 1), OUT), ((2, 1), OUT), ((0, 2), OUT), ((1, 2), OUT)):
+        sp.img.put(ex + a, ey + b, col(c))
+    for wt in (-span + .6, span - .6):
+        x, y = ax.pt(ax.L - droop * (wt / span) ** 2, wt)
+        if sp.img.p[int(y)][int(x)][3]:
+            sp.img.put(int(x), int(y), col(LL))
+    return sp
+
+
+def _floor_shadow(s):
+    for x in range(4, 12):
+        if (x + 34) % 2 == 0 or 5 < x < 10:
+            s.put(x, 35, blend(s.p[35][x], '#000000', .45))
+
+
+def _card_adamantite():
+    """The fourth floor's rust-red rock, dark, molten cracks glowing through it, embers; the pickaxe in an orange glow."""
+    s = cave(3361, 29)
+    _tint(s, '#5a1a10', .36)
+    darken(s, .52)
+    for crack in ([(0, 6), (4, 8), (7, 7), (11, 10), (14, 9)], [(36, 27), (39, 24), (43, 25), (47, 21)], [(2, 22), (6, 20), (9, 22)],
+                  [(40, 3), (43, 6), (47, 5)]):
+        ps = _line(crack)
+        for x, y in ps:
+            for a, b in ((x, y - 1), (x, y + 1), (x - 1, y), (x + 1, y)):
+                if 0 <= a < 48 and 0 <= b < 36:
+                    s.p[b][a] = col(blend(s.p[b][a], '#ff4a1a', .4))
+        for i, (x, y) in enumerate(ps):
+            s.put(x, y, '#ffd27a' if i % 3 == 1 else '#ff8a2a')
+    _glow(s, 29, 12, 17, '#ff7a2a', .42)
+    _floor_shadow(s)
+    sp = _grand('adamantite', ('#ffffff', '#ff4a5a', '#8a0a14'), (13.5, 17.5))
+    _aura(s, sp, '#ffb04a', .5, .18)
+    sp.onto(s)
+    for x, y in ((14, 3), (44, 15), (25, 31), (6, 14)):
+        s.put(x, y, '#ffb040')
+    for x, y in ((19, 6), (39, 30)):
+        s.put(x, y, '#ffd27a')
+        s.put(x, y + 1, '#ff6a2a')
+    for x, y in ((10, 4), (37, 32), (45, 9)):
+        sparkle(s, x, y, hx('#ffffff'), hx('#ff6a6a'))
+    return s
+
+
+def _card_orichalcum():
+    """The fifth floor's violet rock, dark, gold rays from behind the head; the pickaxe in a gold glow, motes about it."""
+    s = cave(3371, 29)
+    _tint(s, '#3a1a6a', .4)
+    darken(s, .4)
+    _rays(s, 31, 11, 9, 30, '#ffc85a', .34, 18, .9)
+    _glow(s, 31, 11, 15, '#ffe08a', .55)
+    _floor_shadow(s)
+    sp = _grand('orichalcum', ('#ffffff', '#fff1a0', '#e0901a'), (13.5, 17.5), inlay=('#fff1a0', '#ffffff'))
+    _aura(s, sp, '#ffd27a', .55, .3)
+    sp.onto(s)
+    for x, y in ((12, 4), (43, 28), (5, 18), (22, 30)):
+        sparkle(s, x, y, hx('#ffffff'), hx('#ffd27a'))
+    for x, y in ((17, 9), (40, 22), (8, 27), (27, 2)):
+        s.put(x, y, '#fff1a0')
+    return s
+
+
+def _card_starmetal():
+    """(For later.) The sixth floor's black rock and its embers, white-gold rays and a gold halo behind the head."""
+    s = cave(3389, 29)
+    _tint(s, '#0a0a12', .5)
+    darken(s, .35)
+    for x, y in ((3, 4), (9, 21), (14, 27), (41, 6), (45, 18), (38, 26), (21, 2), (6, 12), (33, 31), (46, 30)):
+        s.put(x, y, '#ff8a2a' if (x + y) % 3 else '#ffd27a')
+    _rays(s, 30, 11, 10, 34, '#fff0b0', .3, 20, .8)
+    _glow(s, 30, 11, 16, '#fff4c0', .6)
+    for i in range(72):
+        a = 2 * math.pi * i / 72
+        x, y = 30 + 12.5 * math.cos(a), 11 + 10.5 * math.sin(a)
+        s.put(int(x), int(y), '#fff1a0' if math.sin(a - 2.3) > .2 else '#ffd24a' if math.sin(a - 2.3) > -.5 else '#c8861e')
+    _floor_shadow(s)
+    sp = _grand('starmetal', ('#f4e0ff', '#a050ff', '#4a1a8a'), (12.5, 15.5, 18.5), inlay=('#ffd24a', '#fff1a0'), span=15.2, droop=5.8, thick=2.9)
+    _aura(s, sp, '#fff4c0', .6, .32)
+    sp.onto(s)
+    for x, y in ((11, 3), (44, 27), (4, 17), (24, 31), (42, 3)):
+        sparkle(s, x, y, hx('#ffffff'), hx('#ffd24a'))
+    for x, y in ((17, 8), (39, 21), (8, 26), (29, 26), (36, 1)):
+        s.put(x, y, '#ffffff')
+    return s
+
+
+GRAND = {'adamantite': _card_adamantite, 'orichalcum': _card_orichalcum, 'starmetal': _card_starmetal}
+
+
 def card(tier):
     """The pickaxe's card: the pickaxe over the mine, the mine grander the better the pickaxe."""
+    if tier in GRAND:
+        return GRAND[tier]()
     if tier == 'wooden':
         s = cave(3301, 29, glow=(12, 6, 24, .18))
         darken(s, .1)
@@ -327,8 +515,8 @@ def pictures():
 
 
 def show_big():
-    """The six pickaxes alone, on a plain ground, side by side (to look at them zoomed)."""
-    out = Img(48 * 3 + 8, 36 * 2 + 6, '#3a3f58')
+    """The pickaxes alone, on a plain ground, side by side (to look at them zoomed)."""
+    out = Img(48 * 3 + 8, 38 * -(-len(IDS) // 3) + 2, '#3a3f58')
     for i, tier in enumerate(IDS):
         sp, _ = pick_alone(tier)
         sp.onto(out, 2 + (i % 3) * 50, 2 + (i // 3) * 38)
@@ -352,6 +540,9 @@ def build(root=ROOT):
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'big':
         show_big().save(sys.argv[2], 8)
+    elif len(sys.argv) > 1 and sys.argv[1] == 'later':             # the ones drawn for later, their cards side by side
+        from px import sheet
+        sheet([GRAND[t]() for t in LATER], 3, labels=list(LATER)).save(sys.argv[2], 6)
     else:
         print(build())
         if len(sys.argv) > 1:

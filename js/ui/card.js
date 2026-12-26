@@ -30,7 +30,11 @@ const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', wat
 export const materialText = (def) => (def.id === 'geode' || def.id === 'small_geode' ? 'Open in the Mountains' : def.wild ? FROM[def.source] : 'For crafting');
 
 /** The frame of a card: a material of a higher tier wears the Material frame with a rim of its tier's metal. */
-const frameOf = (def) => (def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}` : def.rarity);
+// (the pickaxes of the top rarities wear frames of their own, assets/frame/gear-<rarity>.png: tools/art/frames.py GEAR, the
+// owner's picks, 2026-12-26; the creature cards of those rarities keep theirs)
+const GEAR_FRAMES = new Set(['heroic', 'elite', 'legendary']);
+const frameOf = (def) => (def.kind === 'gear' && def.id.startsWith('gear-pick_') && GEAR_FRAMES.has(def.rarity) ? `gear-${def.rarity}`
+    : def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}` : def.rarity);
 
 /** The picture of an edition's rosette: 'First Winter' -> 'edition-first-winter'. */
 export const editionIcon = (edition) => `edition-${edition.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;

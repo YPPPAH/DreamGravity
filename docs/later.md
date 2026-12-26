@@ -169,3 +169,17 @@ drawn by `tools/art/townbuilt.py`), and the town hall opens a weekly 4 x 4 bingo
   walk-through gives the Farm its time in jumps.
 - **To find out:** whether only the walk-through's jumps do it, or a player can see the count step back after a long
   time away; if so, the board should never show a lower fight number than it has shown.
+
+## Card frames and a pickaxe kept for later (2026-12-26)
+
+- **The laurel:** a gold laurel over a frame's top, drawn for the Heroic pickaxe frame and saved by the owner "for another
+  rarity". `tools/art/frames.py` laurel(c, side, kmax) draws one branch (side -1 or 1; kmax 90 meets in the middle).
+- **Wings grow with the rarity** (the owner): the Legendary pickaxe frame has one pair of wings by its crown; Divine is to
+  have two pairs and Godly three.
+- **A Legendary pickaxe:** its frame is drawn (`assets/frame/gear-legendary.png`, used by `js/ui/card.js` frameOf as soon as
+  a pickaxe is Legendary) and so is its picture, of starmetal, the sixth floor's metal: `tools/art/pickaxes.py`
+  ('starmetal' in TIERS, kept out of the game by LATER; `python3 tools/art/pickaxes.py later out.png` draws it). Starmetal
+  breaks at half pace with the Orichalcum Pickaxe (hardness 7), so a hardness-8 pickaxe would be its natural next step.
+- **The element mark and the line under the top bar:** the new pickaxe frames stop that line a pixel short of the mark;
+  the game's own Elite frame (creature cards) still runs it up to the mark (`frames.py` t_elite, `c.rect(4, 9, 45, 9, ...)`).
+
