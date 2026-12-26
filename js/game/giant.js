@@ -18,6 +18,7 @@ import { createBattle, applyAction } from './battle.js';
 import { autoAction } from './ai.js';
 import { weekKey, weekEnds } from './deep.js';
 import { worthOf } from './town.js';
+import { relicSum } from './giantrelics.js';
 
 const G = () => T.giant;
 const DAY = 24 * 3600 * 1000;
@@ -78,8 +79,10 @@ export function giantOf(save) {
     };
 }
 
+/** Swings a save has a day: T.giant.swings, and one more with the Giant's Toenail held (js/game/giantrelics.js). */
+export const swingsOf = (save) => G().swings + relicSum(save, 'swings');
 /** Swings a save has left on the day `dateKey`. */
-export const swingsLeft = (save, dateKey) => { const g = giantOf(save); return Math.max(0, G().swings - (g.day === dateKey ? g.n : 0)); };
+export const swingsLeft = (save, dateKey) => { const g = giantOf(save); return Math.max(0, swingsOf(save) - (g.day === dateKey ? g.n : 0)); };
 
 /** Whether the server is to look if the save's Giant fell (to pay it, or let it go): a week swung at and not settled, and
  *  the last look `checkMs` ago, or that week over. */

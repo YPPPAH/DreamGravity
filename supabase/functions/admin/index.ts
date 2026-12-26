@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0d8f3653b64d5f763a68b46e6cf43da77ebcff6049306dcf910d6d651a9d875c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"e34a7a523a0241c438d1d91fb13475461526cb22ef0e5ce11fa0ac469fa5bb18","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1388,6 +1388,25 @@ for (let lv = 21; lv <= 50; lv++) {
 // js/data/tuning/boots.js
 var boots = { walkPct: 25, mine: { chest: 7 } };
 
+// js/data/tuning/giantrelics.js
+var giantRelics = {
+  top: 2,
+  others: 6,
+  from: 0.08,
+  pick: { epic: 70, heroic: 25, elite: 5 },
+  hornTurns: 2,
+  bonus: {
+    giant_tooth: { slayPct: 25 },
+    moss_heart: { endure: 1 },
+    earthshaker_club: { shockPct: 30 },
+    bramble_beard: { thornPct: 15 },
+    war_horn: { hornPct: 25 },
+    quake_drum: { quake: 1 },
+    giant_toenail: { swings: 1 },
+    giants_crown: { giantPayPct: 100 }
+  }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1619,6 +1638,8 @@ var T = {
   forest,
   book,
   giant,
+  giantRelics,
+  // (the relics the Giant drops as it falls: js/data/tuning/giantrelics.js)
   lend,
   // helpers lent to friends for the Cave (js/data/tuning/lend.js)
   luck,
@@ -3668,6 +3689,18 @@ var LIST = [
   // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
   // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
   { ...treasure("swift_boots", "Swift Boots", 5e3, "chest", "magic"), rarity: "epic" },
+  // the Giant's relics: the weekly Moss Giant drops one now and then as it falls, on top of its letter's loot
+  // (js/game/giantrelics.js; who gets one, how often and what each does: js/data/tuning/giantrelics.js). Treasure
+  // cards as the Swift Boots are, of rarities of their own: numbered and keeping who found them, one held is enough,
+  // the spare ones to trade (source 'giant'). Worth the Boots' 5,000 coins for an Epic, twice that each rarity up.
+  { ...treasure("giant_tooth", "Giant's Tooth", 1e4, "giant", "stone"), rarity: "heroic" },
+  { ...treasure("moss_heart", "Moss Heart", 1e4, "giant", "plant"), rarity: "heroic" },
+  { ...treasure("earthshaker_club", "Earthshaker Club", 1e4, "giant", "wood"), rarity: "heroic" },
+  { ...treasure("bramble_beard", "Bramble Beard", 5e3, "giant", "plant"), rarity: "epic" },
+  { ...treasure("war_horn", "War Horn", 5e3, "giant", "animal"), rarity: "epic" },
+  { ...treasure("quake_drum", "Quake Drum", 5e3, "giant", "wood"), rarity: "epic" },
+  { ...treasure("giant_toenail", "Giant's Toenail", 5e3, "giant", "stone"), rarity: "epic" },
+  { ...treasure("giants_crown", "Giant's Crown", 2e4, "giant", "metal"), rarity: "elite" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.

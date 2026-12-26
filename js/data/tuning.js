@@ -37,6 +37,7 @@ import { lend } from './tuning/lend.js';
 import { luck, luckyPack } from './tuning/luck.js';
 import { playerTrack } from './tuning/level.js';
 import { boots } from './tuning/boots.js';
+import { giantRelics } from './tuning/giantrelics.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -249,6 +250,7 @@ export const T = {
     forest,
     book,
     giant,
+    giantRelics,                       // (the relics the Giant drops as it falls: js/data/tuning/giantrelics.js)
     lend,                              // helpers lent to friends for the Cave (js/data/tuning/lend.js)
     luck,
 

@@ -1431,8 +1431,21 @@ async function giantSettle(save, user, db, now, made, put) {
     if (!g.week || g.done.includes(g.week)) return;
     const r = await quiet(() => db.giantLook(g.week, prevWeek(g.week)));
     if (!r) return;                       // (not reached: looked at again at the next request)
-    if (r.fellAt != null) made({ type: 'giantPrize', week: g.week, fell: true, mine: r.by.find((x) => x.user === user)?.n || 0, hp: r.hp });
-    else if (weekKey(now) !== g.week || r.hp == null) made({ type: 'giantPrize', week: g.week, fell: false });
+    if (r.fellAt != null) {
+        // (`top`: this player dealt the most of its health, ties too; a relic that drops (js/game/giantrelics.js) is
+        // numbered first, as a mine's treasure is, and told to everybody once the move has made it)
+        const mine = r.by.find((x) => x.user === user)?.n || 0;
+        const op = { type: 'giantPrize', week: g.week, fell: true, mine, hp: r.hp, ...(mine > 0 && r.by.every((x) => !(x.n > mine)) ? { top: true } : {}) };
+        const counts = mintPlan(save, op, now);
+        if (counts.length) {
+            const serials = await quiet(() => mintAll(db, user, counts));
+            if (!serials) return;             // (not numbered: settled at a later request)
+            op.serials = serials;
+        }
+        const out = made(op);
+        const relic = out.result?.relic;
+        if (relic) await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: relic.id, n: relic.n, at: now }));
+    } else if (weekKey(now) !== g.week || r.hp == null) made({ type: 'giantPrize', week: g.week, fell: false });
     else put({ ...save, giant: { ...g, lookAt: now } });
 }
 export { T };

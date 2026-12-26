@@ -796,6 +796,18 @@ const LIST = [
     // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
     // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
     { ...treasure('swift_boots', 'Swift Boots', 5000, 'chest', 'magic'), rarity: 'epic' },
+    // the Giant's relics: the weekly Moss Giant drops one now and then as it falls, on top of its letter's loot
+    // (js/game/giantrelics.js; who gets one, how often and what each does: js/data/tuning/giantrelics.js). Treasure
+    // cards as the Swift Boots are, of rarities of their own: numbered and keeping who found them, one held is enough,
+    // the spare ones to trade (source 'giant'). Worth the Boots' 5,000 coins for an Epic, twice that each rarity up.
+    { ...treasure('giant_tooth', "Giant's Tooth", 10000, 'giant', 'stone'), rarity: 'heroic' },
+    { ...treasure('moss_heart', 'Moss Heart', 10000, 'giant', 'plant'), rarity: 'heroic' },
+    { ...treasure('earthshaker_club', 'Earthshaker Club', 10000, 'giant', 'wood'), rarity: 'heroic' },
+    { ...treasure('bramble_beard', 'Bramble Beard', 5000, 'giant', 'plant'), rarity: 'epic' },
+    { ...treasure('war_horn', 'War Horn', 5000, 'giant', 'animal'), rarity: 'epic' },
+    { ...treasure('quake_drum', 'Quake Drum', 5000, 'giant', 'wood'), rarity: 'epic' },
+    { ...treasure('giant_toenail', "Giant's Toenail", 5000, 'giant', 'stone'), rarity: 'epic' },
+    { ...treasure('giants_crown', "Giant's Crown", 20000, 'giant', 'metal'), rarity: 'elite' },
 
     // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
     // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that

@@ -48,9 +48,11 @@ function letterParts(l) {
             return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${short(Date.parse(l.week), true)}`,
                 reward: [...packsOf(l.packs), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         case 'giantWon':
-            // the week's Giant fell, and this player took `share` of its health (server/play.js giantSettle)
+            // the week's Giant fell, and this player took `share` of its health (server/play.js giantSettle); now and then a
+            // relic with it (js/game/giantrelics.js), numbered already, first in the line
             return { from: 'The Giant', subject: `Felled! Your share: ${Math.max(1, Math.round((l.share || 0) * 100))}%`,
-                reward: [...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
+                reward: [l.relic && CARDS[l.relic.id] ? thing(pix(`assets/art/${l.relic.id}.png`, '', 'mail-art'), `${CARDS[l.relic.id].name} #${l.relic.n}`) : null,
+                    ...packsOf(l.packs), coinsOf(l.coins), l.dust ? thing(dustIcon(), `${num(l.dust)} Stardust`) : null] };
         case 'museumFirst': {
             // the first of everybody to give these to the museum (server/play.js): named in its Hall of Firsts
             const names = (l.finds || []).map(thingName), more = (l.n || names.length) - names.length;
@@ -153,17 +155,20 @@ export function mailScreen(ui) {
                 if (!stillHeld(x)) continue;
                 const r = one(x);
                 if (!r) break;
-                got = got || { coins: 0, chips: 0, dust: 0, packs: {} };
+                got = got || { coins: 0, chips: 0, dust: 0, packs: {}, cards: [] };
                 got.coins += r.coins || 0;
                 got.chips += r.chips || 0;
                 got.dust += r.dust || 0;
                 for (const [id, n] of Object.entries(r.packs || {})) got.packs[id] = (got.packs[id] || 0) + n;
+                got.cards.push(...(r.cards || []));
             }
         } else got = l ? one(l) : ui.act({ type: 'claimLetter' });
         if (!got) return;
         const packs = Object.values(got.packs).reduce((a, n) => a + n, 0);
         // (coins, chips and Stardust show under the top bar's money: js/ui/purse.js)
         if (packs) ui.toast(`+${packs} pack${packs > 1 ? 's' : ''} (in the chest)`);
+        // (a relic the Giant dropped: js/game/giantrelics.js)
+        for (const c of got.cards || []) if (CARDS[c.id]) ui.toast(`${CARDS[c.id].name} #${c.n}: it is in the chest.`);
         ui.refresh();
     };
     const held = letters.filter((l) => l.held);

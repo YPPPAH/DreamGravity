@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"129d04a2e7d5a089ff84a4774c3def024243e45d7173901be5b8408e6753b51a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"38c6cd125b95f224bc459eb636f044130614e6e204c2a1ffbe7713251d643365","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1388,6 +1388,25 @@ for (let lv = 21; lv <= 50; lv++) {
 // js/data/tuning/boots.js
 var boots = { walkPct: 25, mine: { chest: 7 } };
 
+// js/data/tuning/giantrelics.js
+var giantRelics = {
+  top: 2,
+  others: 6,
+  from: 0.08,
+  pick: { epic: 70, heroic: 25, elite: 5 },
+  hornTurns: 2,
+  bonus: {
+    giant_tooth: { slayPct: 25 },
+    moss_heart: { endure: 1 },
+    earthshaker_club: { shockPct: 30 },
+    bramble_beard: { thornPct: 15 },
+    war_horn: { hornPct: 25 },
+    quake_drum: { quake: 1 },
+    giant_toenail: { swings: 1 },
+    giants_crown: { giantPayPct: 100 }
+  }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1619,6 +1638,8 @@ var T = {
   forest,
   book,
   giant,
+  giantRelics,
+  // (the relics the Giant drops as it falls: js/data/tuning/giantrelics.js)
   lend,
   // helpers lent to friends for the Cave (js/data/tuning/lend.js)
   luck,
@@ -3876,6 +3897,18 @@ var LIST = [
   // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
   // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
   { ...treasure("swift_boots", "Swift Boots", 5e3, "chest", "magic"), rarity: "epic" },
+  // the Giant's relics: the weekly Moss Giant drops one now and then as it falls, on top of its letter's loot
+  // (js/game/giantrelics.js; who gets one, how often and what each does: js/data/tuning/giantrelics.js). Treasure
+  // cards as the Swift Boots are, of rarities of their own: numbered and keeping who found them, one held is enough,
+  // the spare ones to trade (source 'giant'). Worth the Boots' 5,000 coins for an Epic, twice that each rarity up.
+  { ...treasure("giant_tooth", "Giant's Tooth", 1e4, "giant", "stone"), rarity: "heroic" },
+  { ...treasure("moss_heart", "Moss Heart", 1e4, "giant", "plant"), rarity: "heroic" },
+  { ...treasure("earthshaker_club", "Earthshaker Club", 1e4, "giant", "wood"), rarity: "heroic" },
+  { ...treasure("bramble_beard", "Bramble Beard", 5e3, "giant", "plant"), rarity: "epic" },
+  { ...treasure("war_horn", "War Horn", 5e3, "giant", "animal"), rarity: "epic" },
+  { ...treasure("quake_drum", "Quake Drum", 5e3, "giant", "wood"), rarity: "epic" },
+  { ...treasure("giant_toenail", "Giant's Toenail", 5e3, "giant", "stone"), rarity: "epic" },
+  { ...treasure("giants_crown", "Giant's Crown", 2e4, "giant", "metal"), rarity: "elite" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
@@ -5866,6 +5899,66 @@ function setBuilt(ids) {
 }
 var underBuilt = (scene, [x, y]) => Object.entries(TOWN_BUILT).some(([id, b]) => b.scene === scene && builtTown(id) && [b.cover, b.lot?.cover].some((c) => c && x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]));
 
+// js/game/giantrelics.js
+var R2 = () => T.giantRelics;
+var GIANT_RELICS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "giant");
+var heldIds = /* @__PURE__ */ new WeakMap();
+function holds(save, id) {
+  const cards2 = save?.cards;
+  if (!cards2 || typeof cards2 !== "object") return false;
+  let ids = heldIds.get(cards2);
+  if (!ids) {
+    ids = new Set(Object.values(cards2).map((c) => c?.id));
+    heldIds.set(cards2, ids);
+  }
+  return ids.has(id);
+}
+function pickOdds() {
+  const there = Object.entries(R2().pick).filter(([r, w]) => w > 0 && GIANT_RELICS.some((id) => CARDS[id].rarity === r));
+  const all = there.reduce((a, [, w]) => a + w, 0);
+  const out = {};
+  for (const [r, w] of there) {
+    const of = GIANT_RELICS.filter((id) => CARDS[id].rarity === r);
+    for (const id of of) out[id] = w / all / of.length;
+  }
+  return out;
+}
+function relicChance(share, top) {
+  if (!(share >= T.giant.minShare) || !GIANT_RELICS.length) return 0;
+  if (top) return R2().top > 0 ? 1 / R2().top : 0;
+  return share >= R2().from && R2().others > 0 ? 1 / R2().others : 0;
+}
+function rollRelic(seed, week, share, top) {
+  const chance = relicChance(share, top);
+  if (!(chance > 0)) return null;
+  const rng = makeRng(hashSeed(seed, "giant-relic", week));
+  if (rng.next() >= chance) return null;
+  const odds = Object.entries(pickOdds());
+  let roll = rng.next();
+  for (const [id, p] of odds) {
+    if (roll < p) return id;
+    roll -= p;
+  }
+  return odds.at(-1)?.[0] || null;
+}
+var relicSum = (save, key) => GIANT_RELICS.reduce((a, id) => a + (holds(save, id) ? R2().bonus[id]?.[key] || 0 : 0), 0);
+function giantPay(save, loot) {
+  const pct = relicSum(save, "giantPayPct");
+  return pct > 0 ? { ...loot, coins: Math.round(loot.coins * (100 + pct) / 100), dust: Math.round(loot.dust * (100 + pct) / 100) } : loot;
+}
+function relicPassives(save) {
+  const n = (key) => relicSum(save, key);
+  const name = (id) => CARDS[id]?.name || id;
+  const out = [];
+  if (n("slayPct") > 0) out.push({ name: name("giant_tooth"), mods: [{ mod: "dealPct", pct: n("slayPct"), when: "targetMoreHealth", told: true }] });
+  if (n("endure") > 0) out.push({ name: name("moss_heart"), mods: [{ mod: "endure" }] });
+  if (n("shockPct") > 0) out.push({ name: name("earthshaker_club"), triggers: [{ on: "kill", effects: [{ op: "damage", to: "allEnemies", pct: n("shockPct"), chain: true }] }] });
+  if (n("thornPct") > 0) out.push({ name: name("bramble_beard"), triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: n("thornPct") }] }] });
+  if (n("hornPct") > 0) out.push({ name: name("war_horn"), triggers: [{ on: "battleStart", once: true, effects: [{ op: "status", to: "allAllies", id: "boost", turns: R2().hornTurns || 2, power: n("hornPct") }] }] });
+  if (n("quake") > 0) out.push({ name: name("quake_drum"), triggers: [{ on: "battleStart", once: true, effects: [{ op: "status", to: "randomEnemy", id: "stun", turns: 1 }] }] });
+  return out;
+}
+
 // js/game/event.js
 function eventAt(now) {
   const span = seasonSpan(now);
@@ -5922,7 +6015,12 @@ var moveNow = null;
 var setMoveNow = (t) => {
   moveNow = Number.isFinite(t) ? t : null;
 };
-var treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...T.mining?.treasureBonus || {}, ...T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {} });
+var treasureBonuses = () => ({
+  ...T.fishing.treasureBonus,
+  ...T.mining?.treasureBonus || {},
+  ...T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {},
+  ...T.giantRelics?.bonus || {}
+});
 function treasurePct(save, key, now = moveNow ?? Date.now()) {
   const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
   return Object.entries(treasureBonuses()).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
@@ -5932,12 +6030,13 @@ function withTreasures(unit, save) {
   const dmg = treasurePct(save, "dmgPct");
   const heal2 = treasurePct(save, "healPct");
   const hp = treasurePct(save, "hpPct");
-  if (!dmg && !heal2 && !hp) return unit;
+  const relics = relicPassives(save);
+  if (!dmg && !heal2 && !hp && !relics.length) return unit;
   return {
     ...unit,
     dmg: Math.round(unit.dmg * (100 + dmg) / 100),
     maxHp: Math.round(unit.maxHp * (100 + hp) / 100),
-    passives: heal2 ? [...unit.passives, { name: "Moonbloom", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: heal2 }] }] }] : unit.passives
+    passives: [...unit.passives, ...heal2 ? [{ name: "Moonbloom", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: heal2 }] }] }] : [], ...relics]
   };
 }
 var withFury = (unit) => unit && { ...unit, dmg: Math.round(unit.dmg * (100 + T.items.fury.dmgPct) / 100) };
@@ -6001,8 +6100,8 @@ var autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 - (dishOn
 var dishOn = (save, id, now) => Boolean(save?.boosts?.[id] && save.boosts[id].until > now);
 var ROD_IDS = Object.keys(T.fishing.rods);
 function runAt(now) {
-  const R3 = F2().river.run;
-  const turn = Math.floor(now / R3.moveMs);
+  const R4 = F2().river.run;
+  const turn = Math.floor(now / R4.moveMs);
   const n = RIVER_SPOTS.runs.length;
   const round = (b2) => {
     const order2 = [...Array(n).keys()];
@@ -6016,7 +6115,7 @@ function runAt(now) {
   const order = round(b);
   if (n > 2 && order[0] === round(b - 1)[n - 1]) [order[0], order[1]] = [order[1], order[0]];
   const i = order[turn - b * n];
-  return { at: RIVER_SPOTS.runs[i], r: R3.r, i, until: (turn + 1) * R3.moveMs };
+  return { at: RIVER_SPOTS.runs[i], r: R4.r, i, until: (turn + 1) * R4.moveMs };
 }
 function inRun(save, at2, now) {
   if (!Array.isArray(at2) || at2.length !== 2 || !at2.every(Number.isFinite)) return false;
@@ -6114,15 +6213,15 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water
   const treasures = otter ? [] : TREASURES_OF2[water2];
   if (treasures.length && luck3.next() * F2().treasureIn < 1) return { kind: "card", id: luck3.pick(treasures), rarity: "treasure" };
   if (run3) {
-    const R3 = F2().river.run;
+    const R4 = F2().river.run;
     const r = makeRng(hashSeed(seed, "run", no));
-    if (RUN_CREATURES.length && r.next() * R3.creatureIn < 1) return { kind: "card", id: r.pick(RUN_CREATURES), rarity: "superior", run: true };
-    if (r.next() * R3.otterIn < 1) return { kind: "otter", ...rollOtter(r), run: true };
-    if (r.next() * R3.partIn < 1) {
+    if (RUN_CREATURES.length && r.next() * R4.creatureIn < 1) return { kind: "card", id: r.pick(RUN_CREATURES), rarity: "superior", run: true };
+    if (r.next() * R4.otterIn < 1) return { kind: "otter", ...rollOtter(r), run: true };
+    if (r.next() * R4.partIn < 1) {
       const part = r.pick(Object.keys(F2().river.parts));
       if (rod !== "leaping" && !(parts?.[part] > 0)) return { kind: "part", part, rarity: "rare", run: true };
     }
-    if (r.next() * R3.roeIn < 1) return { kind: "roe", n: R3.roeN, rarity: "rare", run: true };
+    if (r.next() * R4.roeIn < 1) return { kind: "roe", n: R4.roeN, rarity: "rare", run: true };
   }
   const rng = makeRng(hashSeed(seed, "fish", no));
   const pool = poolOdds(auto, level);
@@ -6164,17 +6263,17 @@ function catchCards(save, c, auto = false, times = 1) {
 }
 
 // js/game/river.js
-var R2 = () => T.fishing.river;
+var R3 = () => T.fishing.river;
 var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: "", hutTaken: "", damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
 function cleanRiver(r) {
   const o = r && typeof r === "object" && !Array.isArray(r) ? r : {};
   const whole5 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
-  const O2 = R2().otters;
+  const O2 = R3().otters;
   const otters = (Array.isArray(o.otters) ? o.otters : []).filter((x) => x && Number.isInteger(x.no) && x.no >= 0 && O2[x.rarity]?.skins?.includes(x.skin)).map((x) => ({ no: x.no, rarity: x.rarity, skin: x.skin })).slice(0, O2.keep);
   const w = o.work;
   const work = w && otters.some((x) => x.no === w.no) && Number.isFinite(w.since) && w.since >= 0 ? { no: w.no, since: w.since } : null;
   return {
-    parts: Object.fromEntries(Object.entries(o.parts && typeof o.parts === "object" ? o.parts : {}).filter(([k, n]) => R2().parts[k] && Number.isInteger(n) && n > 0)),
+    parts: Object.fromEntries(Object.entries(o.parts && typeof o.parts === "object" ? o.parts : {}).filter(([k, n]) => R3().parts[k] && Number.isInteger(n) && n > 0)),
     otters,
     otterNo: Math.max(whole5(o.otterNo), ...otters.map((x) => x.no + 1)),
     work,
@@ -6190,15 +6289,15 @@ function cleanRiver(r) {
     damAt: whole5(o.damAt),
     dams: whole5(o.dams),
     // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
-    rackUp: Math.min(whole5(o.rackUp), R2().shed.ups.length),
-    shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => x?.wood === "driftwood" ? { wood: "bark" } : x).filter((x) => x && R2().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
+    rackUp: Math.min(whole5(o.rackUp), R3().shed.ups.length),
+    shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => x?.wood === "driftwood" ? { wood: "bark" } : x).filter((x) => x && R3().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
     dried: whole5(o.dried),
-    panUp: Math.min(whole5(o.panUp), R2().cookUps.length),
-    pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R2().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3)
+    panUp: Math.min(whole5(o.panUp), R3().cookUps.length),
+    pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R3().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3)
   };
 }
 function otterPace(rarity, rod) {
-  const o = R2().otters[rarity];
+  const o = R3().otters[rarity];
   const autoMs = T.fishing.rods[rod]?.autoMs || T.fishing.rods.wooden.autoMs;
   return { slow: o.slow, basket: o.basket, every: Math.round(autoMs * o.slow) };
 }
@@ -6223,9 +6322,9 @@ function basketCatches(save, now) {
   const seed = hashSeed(save.seed, "otter");
   return Array.from({ length: n }, (_, i) => rollCatch(seed, save.river.made + i, level, true, rodOf({ fishing: { rod: save.river.otterRod } }).rare, 1, { water: "river", otter: true }));
 }
-var bottleNext = (save) => (save.river?.bottleAt || 0) + R2().bottle.everyMs;
+var bottleNext = (save) => (save.river?.bottleAt || 0) + R3().bottle.everyMs;
 function bottleOf(seed, no) {
-  const B2 = R2().bottle;
+  const B2 = R3().bottle;
   const rng = makeRng(hashSeed(seed, "bottle", no));
   const note = Math.floor(rng.next() * NOTES.length);
   if (rng.next() * B2.packIn < 1) return { note, pack: B2.pack };
@@ -6246,7 +6345,7 @@ var NOTES = [
 ];
 var digSpotOf = (save) => save.river?.maps > 0 ? hashSeed(save.seed, "dig", save.river.dug) % RIVER_SPOTS.digs.length : -1;
 function chestOf(seed, no) {
-  const C2 = R2().map.chest;
+  const C2 = R3().map.chest;
   const rng = makeRng(hashSeed(seed, "chest", no));
   const coins = C2.coins[0] + Math.floor(rng.next() * (C2.coins[1] - C2.coins[0] + 1));
   const find = rng.next() * C2.findIn < 1 ? rareFind(rng) : null;
@@ -6258,29 +6357,29 @@ var rareFind = (rng) => {
 };
 function hutWant(seed, dateKey) {
   const rng = makeRng(hashSeed(seed, "hut", dateKey));
-  const [a, b] = R2().hut.want;
+  const [a, b] = R3().hut.want;
   const of = (rarities) => fishOf("river").filter((id) => rarities.includes(CARDS[id].rarity));
   const first = rng.pick(of(a));
   const second = rng.pick(of(b).filter((id) => id !== first));
   return [{ id: first, n: 2 }, { id: second, n: 1 }];
 }
 function hutReward(seed, dateKey, level = 1) {
-  const H = R2().hut;
+  const H = R3().hut;
   const want = hutWant(seed, dateKey);
   const coins = want.reduce((a, w) => a + CARDS[w.id].price * w.n, 0) * H.times;
   const rng = makeRng(hashSeed(seed, "hut-find", dateKey));
   const finds = Array.from({ length: H.finds }, () => rollWater(rng, "river"));
   return { coins, finds, packs: { ...H.packs }, xp: H.xp, player: Math.round(playerXpForNext(level) * H.playerPct / 100) };
 }
-var damNext = (save) => (save.river?.damAt || 0) + R2().dam.everyMs;
-var damFind = (seed, no) => makeRng(hashSeed(seed, "dam", no)).next() * R2().dam.toothIn < 1 ? "beaver_tooth" : "willow_twig";
-var shedKnows = (save, wood) => (save.river?.rackUp || 0) >= R2().shed.dry[wood].up;
+var damNext = (save) => (save.river?.damAt || 0) + R3().dam.everyMs;
+var damFind = (seed, no) => makeRng(hashSeed(seed, "dam", no)).next() * R3().dam.toothIn < 1 ? "beaver_tooth" : "willow_twig";
+var shedKnows = (save, wood) => (save.river?.rackUp || 0) >= R3().shed.dry[wood].up;
 function shedUse(save, wood, n = 1) {
-  const d = R2().shed.dry[wood];
+  const d = R3().shed.dry[wood];
   const have = heldOf(save, wood);
   return { need: d.n * n, have, ok: have >= d.n * n, use: { [wood]: d.n * n } };
 }
-var cookKnows = (save, dish) => (save.river?.panUp || 0) >= R2().cook[dish].up;
+var cookKnows = (save, dish) => (save.river?.panUp || 0) >= R3().cook[dish].up;
 function upNext(save, list, done, recipes2) {
   const want = list[done || 0];
   if (!want) return null;
@@ -6288,10 +6387,10 @@ function upNext(save, list, done, recipes2) {
   const opens = Object.keys(recipes2).filter((id) => recipes2[id].up === (done || 0) + 1);
   return { needs: needs2, opens, ok: needs2.every((n) => n.have >= n.need), use: Object.fromEntries(needs2.map((n) => [n.id, n.need])) };
 }
-var panNext = (save) => upNext(save, R2().cookUps, save.river?.panUp, R2().cook);
-var rackNext = (save) => upNext(save, R2().shed.ups, save.river?.rackUp, R2().shed.dry);
+var panNext = (save) => upNext(save, R3().cookUps, save.river?.panUp, R3().cook);
+var rackNext = (save) => upNext(save, R3().shed.ups, save.river?.rackUp, R3().shed.dry);
 function cookState(save, dish, n = 1) {
-  const c = R2().cook[dish];
+  const c = R3().cook[dish];
   const kinds = Object.keys(save.stacks || {}).filter((id) => CARDS[id]?.kind === "fish" && CARDS[id].water === "river" && CARDS[id].rarity === c.fish[0]).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
   const use = {};
   const fishNeed = c.fish[1] * n;
@@ -8037,7 +8136,7 @@ function rand(s) {
   s.rng = r.a;
   return r.value;
 }
-function holds(when, src, tgt) {
+function holds2(when, src, tgt) {
   switch (when) {
     case void 0:
     case null:
@@ -8061,7 +8160,7 @@ var evadePct = (tgt) => Math.max(0, ...modsOf(tgt).filter((m) => m.mod === "evad
 function hitAmount(s, src, tgt, pct, { indirect = false } = {}) {
   let bonus = (statusOf(src, "boost")?.power || 0) - (statusOf(src, "weaken")?.power || 0);
   if (!indirect && statusOf(src, "primed")) bonus += 100;
-  for (const m of modsOf(src)) if (m.mod === "dealPct" && holds(m.when, src, tgt)) bonus += m.pct;
+  for (const m of modsOf(src)) if (m.mod === "dealPct" && holds2(m.when, src, tgt)) bonus += m.pct;
   for (const a of allies(s, src)) {
     if (a !== src) {
       for (const m of modsOf(a)) if (m.mod === "auraDealPct") bonus += m.pct;
@@ -8079,6 +8178,7 @@ function hitAmount(s, src, tgt, pct, { indirect = false } = {}) {
   }
   return Math.max(1, amount);
 }
+var endurer = (u) => u.passives.find((p) => (p.mods || []).some((m) => m.mod === "endure")) || null;
 function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = "hit", strong = false, weak = false } = {}) {
   if (!alive(tgt)) return 0;
   let absorbed = 0;
@@ -8086,7 +8186,13 @@ function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = "hit",
     absorbed = Math.min(tgt.shield, amount);
     tgt.shield -= absorbed;
   }
-  const lost = Math.min(tgt.hp, amount - absorbed);
+  let lost = Math.min(tgt.hp, amount - absorbed);
+  const endures = lost >= tgt.hp && !tgt.endured ? endurer(tgt) : null;
+  if (endures) {
+    tgt.endured = true;
+    lost = tgt.hp - 1;
+    ev.push({ t: "trigger", unit: tgt.id, name: endures.name });
+  }
   tgt.hp -= lost;
   if (tgt.hp <= 0) {
     tgt.statuses = [];
@@ -8137,6 +8243,9 @@ function select(s, to, ctx) {
 }
 function strike(s, src, tgt, e, ctx, ev) {
   if (!alive(src) && !ctx.posthumous || !alive(tgt)) return;
+  if (!ctx.indirect) {
+    for (const p of src.passives) if ((p.mods || []).some((m) => m.told && m.mod === "dealPct" && holds2(m.when, src, tgt))) ev.push({ t: "trigger", unit: src.id, name: p.name });
+  }
   const el = elementPct(src.element, tgt.element);
   const amount = hitAmount(s, src, tgt, e.pct, { indirect: !!ctx.indirect });
   const evade = tgt.evaded ? 0 : evadePct(tgt);
@@ -8154,7 +8263,10 @@ function strike(s, src, tgt, e, ctx, ev) {
   });
   ctx.dealt = true;
   if (e.leech && lost > 0) heal(s, src, Math.floor(lost * e.leech / 100), ev);
-  if (ctx.indirect) return;
+  if (ctx.indirect) {
+    if (e.chain && ctx.passive && !alive(tgt)) firePassive(s, src, ctx.passive, "kill", { target: tgt }, ev, !!ctx.posthumous);
+    return;
+  }
   fire(s, src, "attack", { target: tgt }, ev);
   if (alive(tgt)) fire(s, tgt, "damaged", { attacker: src }, ev);
   else fire(s, src, "kill", { target: tgt }, ev);
@@ -8220,13 +8332,19 @@ function run(s, effects, ctx, ev) {
 }
 function fire(s, unit, on2, extra, ev, { posthumous = false } = {}) {
   if (!unit || !posthumous && !alive(unit)) return;
-  for (const p of unit.passives) {
-    for (const tr of p.triggers || []) {
-      if (tr.on !== on2) continue;
-      const out = [];
-      run(s, tr.effects, { actor: unit, indirect: true, posthumous, ...extra }, out);
-      if (out.length) ev.push({ t: "trigger", unit: unit.id, name: p.name }, ...out);
+  for (const p of unit.passives) firePassive(s, unit, p, on2, extra, ev, posthumous);
+}
+function firePassive(s, unit, p, on2, extra, ev, posthumous = false) {
+  for (const tr of p.triggers || []) {
+    if (tr.on !== on2) continue;
+    if (tr.once) {
+      const key = `${unit.side}:${p.name}`;
+      if ((s.once ||= []).includes(key)) continue;
+      s.once.push(key);
     }
+    const out = [];
+    run(s, tr.effects, { actor: unit, indirect: true, posthumous, passive: p, ...extra }, out);
+    if (out.length) ev.push({ t: "trigger", unit: unit.id, name: p.name }, ...out);
   }
 }
 function tick(s, u, ev) {
@@ -8763,8 +8881,8 @@ function earnLuck(before2, s, op, result, ctx = {}) {
 function rerollPrice(card) {
   const def = CARDS[card?.id];
   if (def?.kind !== "equipment") return null;
-  const R3 = T.smithy.reroll;
-  return { coins: R3.coins[def.rarity] ?? R3.coins.event, needs: R3.needs[def.rarity] ?? R3.needs.event };
+  const R4 = T.smithy.reroll;
+  return { coins: R4.coins[def.rarity] ?? R4.coins.event, needs: R4.needs[def.rarity] ?? R4.needs.event };
 }
 function smeltOdds(rarity) {
   const S = T.smithy.smelt, odds = S.odds[rarity] ?? S.odds.event;
@@ -9704,9 +9822,10 @@ function giantOf(save) {
     lookAt: Number.isFinite(g.lookAt) ? g.lookAt : 0
   };
 }
+var swingsOf = (save) => G().swings + relicSum(save, "swings");
 var swingsLeft = (save, dateKey) => {
   const g = giantOf(save);
-  return Math.max(0, G().swings - (g.day === dateKey ? g.n : 0));
+  return Math.max(0, swingsOf(save) - (g.day === dateKey ? g.n : 0));
 };
 function giantDue(save, now) {
   const g = giantOf(save);
@@ -10035,7 +10154,17 @@ function countsOf2(save, op, now) {
     return g && heldOf(save, g.cut.id) ? [countOf(g.got.id)] : [];
   }
   if (op.type === "mineHit") return claimTreasures(save, op).map((t) => countOf(t.id));
+  if (op.type === "giantPrize") {
+    const id = prizeRelic(save, op);
+    return id ? [countOf(id)] : [];
+  }
   return [];
+}
+function prizeRelic(save, op) {
+  const week = String(op.week || "");
+  if (!WEEK2.test(week) || giantOf(save).done.includes(week) || !op.fell) return null;
+  const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
+  return giantLoot(share) ? rollRelic(save.seed, week, share, op.top === true) : null;
 }
 function merchantOffer(save, op, now) {
   const v = merchantAt(now, T.merchants.graceMs);
@@ -10115,6 +10244,13 @@ function mintTreasure(s, t, given2, now) {
   card.by = profileOf(s).name;
   s.serials = giver.counters;
   return addCards(s, [card], now);
+}
+function relicCard(s, id, week, given2, now) {
+  const giver = serialGiver(s.serials, given2);
+  const card = mint(id, makeRng(hashSeed(s.seed, "giant-relic-card", week)), giver.next(countOf(id)), now);
+  card.by = profileOf(s).name;
+  s.serials = giver.counters;
+  return card;
 }
 var takeUse = (s, use) => {
   for (const [id, n] of Object.entries(use)) takeStack(s, id, n);
@@ -11301,20 +11437,25 @@ function run2(s, op, ctx) {
       return { week, used, pieces };
     }
     // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
-    // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
+    // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing.
+    // `top`: this save dealt the most of its health (ties too): a relic is likelier (js/game/giantrelics.js). A relic
+    // that drops is made here, numbered by the server's `serials`, and kept in the letter till it is claimed.)
     case "giantPrize": {
       const week = String(op.week || "");
       if (!WEEK2.test(week)) throw new Error("There is no such Giant.");
       const g = giantOf(s);
       if (g.done.includes(week)) return { week, again: true };
+      const id = prizeRelic(s, op);
       s.giant = { ...g, done: [...g.done, week].slice(-PRIZES_KEPT) };
       if (!op.fell) return { week, escaped: true };
       const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
-      const loot = giantLoot(share);
-      if (!loot) return { week, share };
+      const won = giantLoot(share);
+      if (!won) return { week, share };
+      const loot = giantPay(s, won);
+      const relic = id ? relicCard(s, id, week, Array.isArray(op.serials) ? op.serials : null, ctx.now) : null;
       keepBadge(s, "giant");
-      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "giantWon", week, share: Math.round(share * 1e3) / 1e3, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
-      return { week, share, ...loot };
+      s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "giantWon", week, share: Math.round(share * 1e3) / 1e3, packs: loot.packs, coins: loot.coins, dust: loot.dust, ...relic ? { relic } : {}, read: false, held: true }]);
+      return { week, share, ...loot, ...relic ? { relic: { id: relic.id, n: relic.n } } : {} };
     }
     // ---- the Forest (js/game/forest.js)
     case "forestBuddy": {
@@ -12470,15 +12611,15 @@ function run2(s, op, ctx) {
     // table has room for; all of them together are the spin's bet.
     case "casinoRoulette": {
       casinoOpen(s);
-      const R3 = T.casino.roulette;
+      const R4 = T.casino.roulette;
       const bets = op.bets && typeof op.bets === "object" && !Array.isArray(op.bets) ? Object.entries(op.bets) : [];
-      if (!bets.length || bets.length > R3.spots) throw new Error(`Put chips on 1 to ${R3.spots} places on the table.`);
+      if (!bets.length || bets.length > R4.spots) throw new Error(`Put chips on 1 to ${R4.spots} places on the table.`);
       for (const [spot, n] of bets) {
         if (!Object.hasOwn(SPOTS3, spot)) throw new Error("There is no such bet on the table.");
         if (!Number.isInteger(n) || n < 1) throw new Error("A bet is a whole number of chips.");
       }
       const total = bets.reduce((t, [, n]) => t + n, 0);
-      stake(s, total, R3.bet);
+      stake(s, total, R4.bet);
       const [x] = luckFor(op, 1);
       const number = numberOf(x);
       const wins = Object.fromEntries(bets.map(([spot, n]) => [spot, payOf(n, roulettePays(spot, number))]).filter(([, w]) => w));
@@ -12700,6 +12841,7 @@ function run2(s, op, ctx) {
     case "claimLetter": {
       const all = op.at == null;
       const out = { n: 0, coins: 0, chips: 0, dust: 0, packs: {} };
+      const cards2 = [];
       s.letters = s.letters.map((l) => {
         if (!l.held || !all && (l.at !== op.at || l.kind !== op.kind || op.board != null && l.board !== op.board)) return l;
         out.n += 1;
@@ -12717,10 +12859,15 @@ function run2(s, op, ctx) {
           s.packs[id] = (s.packs[id] || 0) + n;
           out.packs[id] = (out.packs[id] || 0) + n;
         }
+        const r = l.relic;
+        if (r && typeof r === "object" && CARDS[r.id]?.source === "giant" && Number.isInteger(r.n) && r.n > 0 && !s.cards[uidOf(r)]) {
+          const [got] = addCards(s, [{ id: r.id, n: r.n, q: {}, xp: 0, at: Number.isFinite(r.at) ? r.at : ctx.now, ...typeof r.by === "string" ? { by: r.by.slice(0, 40) } : {} }], ctx.now);
+          cards2.push({ uid: got.uid, id: r.id, n: r.n, isNew: got.isNew });
+        }
         return { ...l, held: false, claimed: true, read: true };
       });
       if (!out.n) throw new Error(all ? "There is nothing to claim." : "That letter holds nothing to claim.");
-      return out;
+      return cards2.length ? { ...out, cards: cards2 } : out;
     }
     default:
       throw new Error(`unknown op: ${op.type}`);
@@ -14334,8 +14481,19 @@ async function giantSettle(save, user, db, now, made2, put) {
   if (!g.week || g.done.includes(g.week)) return;
   const r = await quiet2(() => db.giantLook(g.week, prevWeek(g.week)));
   if (!r) return;
-  if (r.fellAt != null) made2({ type: "giantPrize", week: g.week, fell: true, mine: r.by.find((x) => x.user === user)?.n || 0, hp: r.hp });
-  else if (weekKey(now) !== g.week || r.hp == null) made2({ type: "giantPrize", week: g.week, fell: false });
+  if (r.fellAt != null) {
+    const mine = r.by.find((x) => x.user === user)?.n || 0;
+    const op = { type: "giantPrize", week: g.week, fell: true, mine, hp: r.hp, ...mine > 0 && r.by.every((x) => !(x.n > mine)) ? { top: true } : {} };
+    const counts = mintPlan(save, op, now);
+    if (counts.length) {
+      const serials = await quiet2(() => mintAll(db, user, counts));
+      if (!serials) return;
+      op.serials = serials;
+    }
+    const out = made2(op);
+    const relic = out.result?.relic;
+    if (relic) await quiet2(() => db.findAdd({ user, name: profileOf(save).name, card: relic.id, n: relic.n, at: now }));
+  } else if (weekKey(now) !== g.week || r.hp == null) made2({ type: "giantPrize", week: g.week, fell: false });
   else put({ ...save, giant: { ...g, lookAt: now } });
 }
 

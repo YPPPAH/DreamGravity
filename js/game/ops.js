@@ -58,6 +58,7 @@ import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
 import { catapultGives, withTogether } from './giant.js';
+import { rollRelic, giantPay } from './giantrelics.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -349,7 +350,18 @@ function countsOf(save, op, now) {
     if (op.type === 'openGeode') { const g = geodeNext(save, op); return g && heldOf(save, g.cut.id) ? [countOf(g.got.id)] : []; }
     // (a treasure in a rock this player broke: js/game/minetreasure.js)
     if (op.type === 'mineHit') return claimTreasures(save, op).map((t) => countOf(t.id));
+    // (a relic the Giant dropped as it fell: js/game/giantrelics.js; numbered by the server before it makes the move)
+    if (op.type === 'giantPrize') { const id = prizeRelic(save, op); return id ? [countOf(id)] : []; }
     return [];
+}
+
+/** The relic a giantPrize move gives (its card's id: js/game/giantrelics.js rollRelic), or null: none for a week settled
+ *  already, a Giant that escaped, or a share that is paid nothing. */
+function prizeRelic(save, op) {
+    const week = String(op.week || '');
+    if (!GIANT_WEEK.test(week) || giantOf(save).done.includes(week) || !op.fell) return null;
+    const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
+    return giantLoot(share) ? rollRelic(save.seed, week, share, op.top === true) : null;
 }
 
 /** The offer a merchantTrade names ({ visit, offer: its place in the pool }), of the visit going on at `now`, as offered to this save; or null. */
@@ -452,6 +464,15 @@ function mintTreasure(s, t, given, now) {
     card.by = profileOf(s).name;
     s.serials = giver.counters;
     return addCards(s, [card], now);
+}
+/** A relic the Giant dropped (js/game/giantrelics.js), made for the save, numbered by `given` (the server's) and keeping
+ *  who found it, as a treasure of the mine is: not added to the save (its letter keeps it till it is claimed). */
+function relicCard(s, id, week, given, now) {
+    const giver = serialGiver(s.serials, given);
+    const card = mint(id, makeRng(hashSeed(s.seed, 'giant-relic-card', week)), giver.next(countOf(id)), now);
+    card.by = profileOf(s).name;
+    s.serials = giver.counters;
+    return card;
 }
 /** Fish and materials taken away ({ id: n }: wood on a rack, a dish's ingredients). */
 const takeUse = (s, use) => { for (const [id, n] of Object.entries(use)) takeStack(s, id, n); };
@@ -1678,20 +1699,25 @@ function run(s, op, ctx) {
             return { week, used, pieces };
         }
         // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
-        // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
+        // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing.
+        // `top`: this save dealt the most of its health (ties too): a relic is likelier (js/game/giantrelics.js). A relic
+        // that drops is made here, numbered by the server's `serials`, and kept in the letter till it is claimed.)
         case 'giantPrize': {
             const week = String(op.week || '');
             if (!GIANT_WEEK.test(week)) throw new Error('There is no such Giant.');
             const g = giantOf(s);
             if (g.done.includes(week)) return { week, again: true };
+            const id = prizeRelic(s, op);
             s.giant = { ...g, done: [...g.done, week].slice(-PRIZES_KEPT) };
             if (!op.fell) return { week, escaped: true };
             const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
-            const loot = giantLoot(share);
-            if (!loot) return { week, share };
+            const won = giantLoot(share);
+            if (!won) return { week, share };
+            const loot = giantPay(s, won);                           // (twice the coins and Stardust with the Giant's Crown held)
+            const relic = id ? relicCard(s, id, week, Array.isArray(op.serials) ? op.serials : null, ctx.now) : null;
             keepBadge(s, 'giant');                                   // (kept for good: the badge, js/game/sheet.js)
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'giantWon', week, share: Math.round(share * 1000) / 1000, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
-            return { week, share, ...loot };
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'giantWon', week, share: Math.round(share * 1000) / 1000, packs: loot.packs, coins: loot.coins, dust: loot.dust, ...(relic ? { relic } : {}), read: false, held: true }]);
+            return { week, share, ...loot, ...(relic ? { relic: { id: relic.id, n: relic.n } } : {}) };
         }
         // ---- the Forest (js/game/forest.js)
         case 'forestBuddy': {
@@ -3086,6 +3112,7 @@ function run(s, op, ctx) {
             // (one letter: its time and kind, and its leaderboard's tab: a day's prizes come in the same moment)
             const all = op.at == null;
             const out = { n: 0, coins: 0, chips: 0, dust: 0, packs: {} };
+            const cards = [];
             s.letters = s.letters.map((l) => {
                 if (!l.held || (!all && (l.at !== op.at || l.kind !== op.kind || (op.board != null && l.board !== op.board)))) return l;
                 out.n += 1;
@@ -3103,10 +3130,16 @@ function run(s, op, ctx) {
                     s.packs[id] = (s.packs[id] || 0) + n;
                     out.packs[id] = (out.packs[id] || 0) + n;
                 }
+                // (a relic the Giant dropped: made and numbered when the letter was written, js/game/giantrelics.js)
+                const r = l.relic;
+                if (r && typeof r === 'object' && CARDS[r.id]?.source === 'giant' && Number.isInteger(r.n) && r.n > 0 && !s.cards[uidOf(r)]) {
+                    const [got] = addCards(s, [{ id: r.id, n: r.n, q: {}, xp: 0, at: Number.isFinite(r.at) ? r.at : ctx.now, ...(typeof r.by === 'string' ? { by: r.by.slice(0, 40) } : {}) }], ctx.now);
+                    cards.push({ uid: got.uid, id: r.id, n: r.n, isNew: got.isNew });
+                }
                 return { ...l, held: false, claimed: true, read: true };
             });
             if (!out.n) throw new Error(all ? 'There is nothing to claim.' : 'That letter holds nothing to claim.');
-            return out;
+            return cards.length ? { ...out, cards } : out;
         }
         default:
             throw new Error(`unknown op: ${op.type}`);

@@ -351,5 +351,7 @@ test('every treasure is of a type too (what it is), though its badge is a crown 
         golden_acorn: 'fruit', golden_apple: 'fruit', moonbloom: 'flower', sunpetal: 'flower', golden_reel: 'metal',
         mountain_heart: 'gem', dragon_fossil: 'stone',          // (the mine's: js/game/minetreasure.js)
         swift_boots: 'magic',                                   // (the mine's chests': js/game/boots.js)
+        giant_tooth: 'stone', moss_heart: 'plant', earthshaker_club: 'wood', bramble_beard: 'plant', war_horn: 'animal', quake_drum: 'wood',
+        giant_toenail: 'stone', giants_crown: 'metal',          // (the Giant's relics: js/game/giantrelics.js)
     });
 });
