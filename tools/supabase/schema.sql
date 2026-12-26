@@ -333,10 +333,14 @@ grant execute on function public.gift_take(text, int, timestamptz, int) to servi
 -- Foraging (js/game/forage.js): the sparkling trees, bushes and stones, shared by every player like the
 -- gifts. One row for each slot ever shaken, '<scene>.<kind>.<slot>': how often (gen) and when last.
 create table if not exists public.shake_spots (
-    spot    text primary key check (spot ~ '^[a-z]+\.(tree|bush|rock)\.[0-9]{1,3}$'),
+    spot    text primary key check (spot ~ '^[a-z]+\.(tree|bush|rock|firefly)\.[0-9]{1,3}$'),
     gen     int not null default 0,
     gone_at timestamptz
 );
+-- (later: the night's fireflies are shaken things too, js/game/forage.js NIGHT_KINDS: the check of a table made before
+-- is swapped)
+alter table public.shake_spots drop constraint if exists shake_spots_spot_check;
+alter table public.shake_spots add constraint shake_spots_spot_check check (spot ~ '^[a-z]+\.(tree|bush|rock|firefly)\.[0-9]{1,3}$');
 alter table public.shake_spots enable row level security;
 revoke all on public.shake_spots from anon, authenticated;
 grant select, insert, update, delete on public.shake_spots to service_role;
@@ -1260,7 +1264,7 @@ begin
         'live', (select min(day) from public.stats_days));
     out := out || jsonb_build_object(
         'players', (select coalesce(jsonb_agg(jsonb_build_object('user', s.user_id, 'seed', s.data->'seed', 'profile', s.data->'profile', 'created', s.data->'createdAt',
-                'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'today', s.data#>'{fishing,today}', 'mine', s.data#>'{mining,xp}', 'mineCells', s.data#>'{mining,cells}', 'mineWork', s.data#>'{mining}' - 'got' - 'found' - 'orders' - 'at',
+                'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'today', s.data#>'{fishing,today}', 'mine', s.data#>'{mining,xp}', 'mineCells', s.data#>'{mining,cells}', 'mineWork', (s.data#>'{mining}') - 'got' - 'found' - 'orders' - 'at',
                 'counters', s.data->'counters', 'stacks', s.data->'stacks', 'squad', s.data->'squad', 'hat', s.data->'hat', 'closet', s.data->'closet',
                 'index', (select coalesce(jsonb_object_agg(i.key, i.value->'n'), '{}'::jsonb) from jsonb_each(s.data->'index') i),
                 'heavy', (select jsonb_build_array(i.key, i.value->'g') from jsonb_each(s.data->'index') i where (i.value->>'g') is not null order by (i.value->>'g')::numeric desc, i.key limit 1),
