@@ -151,7 +151,10 @@ async function walk(name) {
     const newest = await page.locator('.news-entry').first().innerText();
     // (a small update, 0.24.1, has no entry of its own: the list starts with its 0.24.0)
     check(newest.includes((await page.locator('.top .version').innerText()).replace(/\.\d+$/, '.0')), `the list of what is new should start with the version being played (${newest.split('\n')[0]})`);
-    check(await page.locator('.news-entry').count() >= 2 && await page.locator('.news-entry.is-latest .news-notes li').count() >= 3, 'and go on with the updates before it');
+    // (since 0.48.0 an update's main things are drawn: its pictures count with its lines, and every one of them shows)
+    await page.waitForFunction(() => [...document.querySelectorAll('.news-pic')].every((img) => img.complete), null, { timeout: 5000 }).catch(() => {});
+    const latest = await page.evaluate(() => { const e = document.querySelector('.news-entry.is-latest'); return { notes: e.querySelectorAll('.news-notes li').length, shows: e.querySelectorAll('.news-show').length, pics: [...e.querySelectorAll('.news-pic')].filter((img) => img.naturalWidth > 0).length }; });
+    check(await page.locator('.news-entry').count() >= 2 && latest.notes + latest.shows >= 3 && latest.pics === latest.shows, `and go on with the updates before it, every picture of the newest shown (${JSON.stringify(latest)})`);
     await shot('whats-new');
     await click('Close');
     check(await page.locator('.version.has-news').count() === 0, 'once looked at, the mark should go');

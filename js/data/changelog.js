@@ -1,9 +1,25 @@
 // What changed in the last updates, the newest first. The game shows it when the version in the top
 // bar is pressed (js/ui/screens/changelog.js). With every new middle number (0.25.0): add an entry at
-// the top, keep each line short, and drop the oldest entry once there are more than six. Small updates
+// the top, keep each line short, and drop the oldest entry once there are more than six. `shows` (since 0.48.0, the
+// owner's ask): the update's main things drawn, each a picture from the game (assets/news, 168 x 100, drawn at x2), its
+// name, where it is (`at`), the level it opens at (`lv`) and a line or two; `notes` then holds what else came. Small updates
 // (0.24.1, 0.24.2) raise the last number only and have no entry. A test checks that the first entry is
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
+    {
+        v: '0.48.0', date: '2026-12-26', title: 'The Mountains, the Giant and more',
+        shows: [
+            { pic: 'mountains', name: 'The Mountains', at: 'World map', lv: 12, lines: ['A new mine every day, dug together', 'Pickaxes, a smelter and a Mining level'] },
+            { pic: 'giant', name: 'The Giant', at: 'Giant\u2019s Hollow', lv: 5, lines: ['A new one every Monday, for everybody', '3 swings a day · loot by your share'] },
+            { pic: 'deep', name: 'The Deep', at: 'In the Cave', lv: 15, lines: ['One family a week, each stage harder', 'The deepest three win a prize'] },
+            { pic: 'museum', name: 'The Museum', at: 'Plaza', lv: 10, lines: ['Give one of every find, for good', 'The dragon pays · visitors want one a day'] },
+            { pic: 'magic', name: 'Magic shop', at: 'Plaza', lv: 7, lines: ['Spare creatures make Stardust', 'A star lets a creature level higher'] },
+            { pic: 'town', name: 'Town projects', at: 'Plaza', lines: ['One project a week, built together', 'Every mark pays all who gave'] },
+        ],
+        notes: [
+            'Also new: Luck levels, trades and helpers with friends, night life, and Spanish (Settings).',
+        ],
+    },
     {
         v: '0.47.0', date: '2026-12-14', title: 'The Plaza\'s shops',
         notes: [
@@ -53,14 +69,6 @@ export const CHANGELOG = [
             'The fish log shows your heaviest catch of every fish. The day\'s leaderboard still counts each catch\'s weight.',
             'At the Bazaar you sell an amount: pick how many, not which ones.',
             'Nothing to do: what you hold turns into piles by itself the next time you play.',
-        ],
-    },
-    {
-        v: '0.42.0', date: '2026-12-11', title: 'Faster saving',
-        notes: [
-            'Your game saves much faster, however many cards and fish you hold.',
-            'Moves send back only what changed, so big collections no longer slow the game.',
-            'Nothing to do: your game moves to the new way by itself the next time you play.',
         ],
     },
 ];

@@ -158,3 +158,14 @@ drawn by `tools/art/townbuilt.py`), and the town hall opens a weekly 4 x 4 bingo
   `tools/art/townlot.py` `BUILDS`, an entry in `tools/art/townbuilt.py` `BUILT` (where it stands; the right side's
   lower lot is free), then `python3 tools/art/townbuilt.py`; its rules ask `builtTown('tavern')`.
 - **The garden on bare paving** looks a little odd: a patch of lawn under it would sit better.
+
+## The Farm's board in the walk-through (2026-12-26)
+
+- **What happens:** now and then the walk-through's Farm checks fail ("the fight on the Farm's board should come to
+  its end", "a fight just won on the board should count at once"): the board runs a fight or two ahead of the
+  server's count, and once (0.48.0's run) its fight number stepped back, 5 to 4. Other runs pass; no change of
+  0.47.137 to 0.48.0 touched the Farm.
+- **Where:** the board plays fights to catch up with the server's clock (`js/ui` Farm board, `farm.creditMs`); the
+  walk-through gives the Farm its time in jumps.
+- **To find out:** whether only the walk-through's jumps do it, or a player can see the count step back after a long
+  time away; if so, the board should never show a lower fight number than it has shown.

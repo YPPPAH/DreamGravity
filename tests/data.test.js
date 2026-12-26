@@ -635,6 +635,7 @@ test('rules text is written from the data and reads as sentences', () => {
 test('the list of what is new starts with the version being played, and stays short', async () => {
     const { VERSION } = await import('../js/data/version.js');
     const { CHANGELOG } = await import('../js/data/changelog.js');
+    const { readFileSync } = await import('node:fs');
     // the newest entry is this version's middle number (0.24.x: 0.24.0); small updates have none
     const minor = (v) => v.split('.').slice(0, 2).join('.');
     assert.equal(minor(CHANGELOG[0].v), minor(VERSION), 'the newest entry is this version: add one with every new middle number');
@@ -647,6 +648,13 @@ test('the list of what is new starts with the version being played, and stays sh
         assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/);
         assert.ok(e.title.length > 3 && e.title.length <= 60 && e.notes.length >= 1 && e.notes.length <= 10, e.v);
         for (const note of e.notes) assert.ok(note.length > 10 && note.length <= 130 && note.endsWith('.'), `${e.v}: ${note}`);
+        // (its main things drawn: a picture each from assets/news, 168 x 100; a name, a line or two, each short)
+        for (const s of e.shows || []) {
+            const png = readFileSync(new URL(`../assets/news/${s.pic}.png`, import.meta.url));
+            assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [168, 100], `${e.v}: ${s.pic}`);
+            assert.ok(s.name && s.lines.length >= 1 && s.lines.length <= 2 && s.lines.every((l) => l.length <= 50), `${e.v}: ${s.name}`);
+            assert.ok(s.lv === undefined || Number.isInteger(s.lv), `${e.v}: ${s.name}`);
+        }
         if (i) {
             const [a, b] = [part(CHANGELOG[i - 1].v), part(e.v)];
             assert.ok(a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))), `${CHANGELOG[i - 1].v} comes before ${e.v}: the newest first`);

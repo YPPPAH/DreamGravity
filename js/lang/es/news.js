@@ -5,6 +5,22 @@ export const OPS = [];
 export const STRICT = false;          // (never: each new release writes its entry in English, and it shows in English until given Spanish here)
 
 export default {
+    // ---- 0.48.0 (its things' names are the places' own: js/lang/es/core.js, map.js)
+    'The Mountains, the Giant and more': 'Las Montañas, el Gigante y más',
+    'A new mine every day, dug together': 'Una mina nueva cada día, cavada entre todos',
+    'Pickaxes, a smelter and a Mining level': 'Picos, una fundición y un nivel de minería',
+    'A new one every Monday, for everybody': 'Uno nuevo cada lunes, para todos',
+    '3 swings a day · loot by your share': '3 golpes al día · botín según tu parte',
+    'In the Cave': 'En la Cueva',
+    'One family a week, each stage harder': 'Una familia por semana, cada etapa más difícil',
+    'The deepest three win a prize': 'Los tres que bajan más hondo ganan un premio',
+    'Give one of every find, for good': 'Dona uno de cada hallazgo, para siempre',
+    'The dragon pays · visitors want one a day': 'El dragón paga · los visitantes piden uno al día',
+    'Spare creatures make Stardust': 'Las criaturas que sobran dan polvo estelar',
+    'A star lets a creature level higher': 'Una estrella deja subir más de nivel a una criatura',
+    'One project a week, built together': 'Una obra por semana, construida entre todos',
+    'Every mark pays all who gave': 'Cada marca paga a todos los que dieron',
+    'Also new: Luck levels, trades and helpers with friends, night life, and Spanish (Settings).': 'También nuevo: niveles de suerte, intercambios y ayudantes con amigos, vida nocturna y español (Ajustes).',
     // ---- 0.47.0 (the title of 0.46.0, 'Write to us', is the button's: js/lang/es/social.js)
     "The Plaza's shops": 'Las tiendas de la Plaza',
     'Your character has hair, skin, a height and clothes of your choice.': 'Tu personaje tiene el pelo, la piel, la altura y la ropa que elijas.',
@@ -40,9 +56,4 @@ export default {
     "The fish log shows your heaviest catch of every fish. The day's leaderboard still counts each catch's weight.": 'El registro de peces muestra tu captura más pesada de cada pez. El ranking del día sigue contando el peso de cada captura.',
     'At the Bazaar you sell an amount: pick how many, not which ones.': 'En el Bazar vendes una cantidad: elige cuántos, no cuáles.',
     'Nothing to do: what you hold turns into piles by itself the next time you play.': 'No hay que hacer nada: lo que tienes se convierte en montones solo la próxima vez que juegues.',
-    // ---- 0.42.0
-    'Faster saving': 'Guardado más rápido',
-    'Your game saves much faster, however many cards and fish you hold.': 'Tu partida se guarda mucho más rápido, tengas las cartas y los peces que tengas.',
-    'Moves send back only what changed, so big collections no longer slow the game.': 'Las jugadas solo devuelven lo que cambió, así que las colecciones grandes ya no frenan el juego.',
-    'Nothing to do: your game moves to the new way by itself the next time you play.': 'No hay que hacer nada: tu partida pasa al nuevo sistema sola la próxima vez que juegues.',
 };
