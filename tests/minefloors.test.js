@@ -30,6 +30,9 @@ const days = (n, from = Date.UTC(2027, 0, 1)) => Array.from({ length: n }, (_, k
 const xpAt = (L) => Array.from({ length: L - 1 }, (_, k) => miningXpFor(k + 1)).reduce((a, b) => a + b, 0);
 const G1 = geoOf(1), G2 = geoOf(2);
 
+/** The second floor's own ores (DEEP_KINDS: then each floor further down's own). */
+const SECOND_KINDS = ['anthracite', 'silver', 'fluorite', 'mithril'];
+
 test('the way down: one hard rock in the first floor\'s top rows, away from the sides, somewhere else each day; none below', () => {
     const G = T.mining.gate;
     const seen = new Set();
@@ -146,10 +149,9 @@ test('floor 2: its rock takes twice the hits, is one harder and gives twice the 
     assert.ok(ratio >= 1.8 && ratio <= 3.2, `ore x${ratio.toFixed(2)}`);
     for (const k of ORE_KINDS) assert.ok((b[k] || 0) >= 1.4 * a[k], `${k}: ${b[k]} below, ${a[k]} on the first floor`);
     for (const k of ['copper', 'tin']) assert.ok(b[k] >= 1.6 * a[k], `${k}: for the bigger orders (${b[k]} vs ${a[k]})`);
-    for (const k of DEEP_KINDS) {
-        assert.ok(b[k] > 12 * 20, `${k}: ${b[k]} in 12 days`);
-        assert.equal(a[k] || 0, 0, `${k}: below only`);
-    }
+    for (const k of DEEP_KINDS) assert.equal(a[k] || 0, 0, `${k}: below only`);
+    for (const k of SECOND_KINDS) assert.ok(b[k] > 12 * 20, `${k}: ${b[k]} in 12 days`);
+    for (const k of DEEP_KINDS.filter((x) => !SECOND_KINDS.includes(x))) assert.equal(b[k] || 0, 0, `${k}: further down only`);
     // rarer further out: mithril (Epic) only in the outer reaches, the deeper ores more there
     for (const day of days(4)) {
         const l2 = mineLayout(day, 2);

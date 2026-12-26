@@ -289,6 +289,9 @@ const rule = (name, tag, text) => h('div', { class: 'rule' },
 /** The event a card comes from (its edition), with its rosette: a line of the details, or null. */
 const editionLine = (def) => (def.edition ? h('p', { class: 'plain soft detail-edition' }, icon(editionIcon(def.edition), '', 'wiki-rosette'), ` ${def.edition} edition`) : null);
 
+/** Where a deep material is dug up (its card's `floor`: the second's own have none), as its page says. */
+const DUG_ON = { 2: 'Dug up on the mine\'s second floor', 3: 'Dug up on the mine\'s third floor', 4: 'Dug up on the mine\'s fourth floor',
+    5: 'Dug up on the mine\'s fifth floor', 6: 'Dug up on the mine\'s sixth floor' };
 export function rulesText(def, card = null) {
     return [editionLine(def), ...rulesOf(def, card)];
 }
@@ -305,7 +308,7 @@ function rulesOf(def, card) {
         return [h('p', { class: 'plain' }, `Given by Mining levels. The geode cutter in the Mountains opens it for ${num(c.coins)} coins:`),
             h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
     }
-    if (def.made) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${{ smelter: 'Made at the Mountains\' smelter', mine: 'Dug up on the mine\'s second floor' }[def.source] || 'Made at the Plaza\'s Jeweler'}.`)];
+    if (def.made) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${{ smelter: 'Made at the Mountains\' smelter', mine: DUG_ON[def.floor || 2] }[def.source] || 'Made at the Plaza\'s Jeweler'}.`)];
     if (def.kind === 'material' && def.wild) {
         const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake', river: 'Fished up at the River' }[def.source];
         return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${where}.`)];

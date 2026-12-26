@@ -55,7 +55,10 @@ const giveOf = (g) => [...(g.coins ? [{ coins: g.coins }] : []), ...(g.fish ? [{
 /** The mine's rock kinds by name (as the wiki's Mining tab, js/ui/screens/library.js). */
 const ROCK = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems', geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals',
     // (the floor below's own ores, and the first floor's way down: js/game/mine.js)
-    anthracite: 'Anthracite, floor 2', silver: 'Silver, floor 2', fluorite: 'Fluorite, floor 2', mithril: 'Mithril, floor 2', gate: 'The way down' };
+    anthracite: 'Anthracite, floor 2', silver: 'Silver, floor 2', fluorite: 'Fluorite, floor 2', mithril: 'Mithril, floor 2', gate: 'The way down',
+    // (each floor further down's own ore and rare gem)
+    cobalt: 'Cobalt, floor 3', moonstone: 'Moonstone, floor 3', platinum: 'Platinum, floor 4', adamantite: 'Adamantite, floor 4',
+    orichalcum: 'Orichalcum, floor 5', sunstone: 'Sunstone, floor 5', starmetal: 'Starmetal, floor 6', void: 'Void Crystal, floor 6' };
 /** A loot list's cards (js/game/mine.js rollLoot: each line rolled on its own; `gem` one of the gems, `soil` one of
  *  T.mining.soil by weight): { id: in how many of a hundred at least one comes }. */
 function lootPcts(list) {

@@ -521,6 +521,10 @@ def tiles():
         a.add(f'floor-f{f}', floor_tex(53 + f * 100, tones=(fdd, fd, fm, fl), lit=look['lit']))
         for base in BASES:
             a.add(f'face-{base}-f{f}', face(base, 61 + len(base) + f * 100, pal=P))
+    # each floor further down's own ore and rare gem (minedeep.FURTHER_ORES, 2026-12-26): last of all, so no piece moves
+    for kind in minedeep.FURTHER_ORES:
+        for v in range(2):
+            a.add(f'ore-{kind}-{v}', minedeep.deep_nuggets(kind, 100 + v * 31 + len(kind) * 7))
     return a
 
 

@@ -68,6 +68,19 @@ DEEP_ORES = {
     'fluorite': (('#f0c8ff', '#a65ce6', '#4a1e82'), ('#c8ffe4', '#3ccf94', '#14684a')),
     'mithril': ('#f2ffff', '#86e4ec', '#23788f'),
 }
+# Each floor further down's own ore and rare gem (deepfinds.py draws their cards), as they show in a rock's top: light,
+# middle, dark, and a fourth colour of their own (cobalt's pink bloom, moonstone's blue sheen, sunstone's glitter...).
+# mine.py puts them on the sheet after everything else (so no piece moves).
+FURTHER_ORES = {
+    'cobalt': ('#a8c6ff', '#3366e6', '#142e80', '#ff8ac8'),
+    'moonstone': ('#f4f8ff', '#c2cee4', '#7684aa', '#7ec4ff'),
+    'platinum': ('#ffffff', '#c6c1b8', '#6c6862', '#e8e4dc'),
+    'adamantite': ('#ffa0aa', '#d01c3c', '#560614', '#ffe0e4'),
+    'orichalcum': ('#ffe4cc', '#f0926a', '#8a3424', '#fff4e4'),
+    'sunstone': ('#ffe2a8', '#ff8a2a', '#9a3a0a', '#fff6d0'),
+    'starmetal': ('#9aaaf0', '#2e3a6c', '#10142c', '#ffffff'),
+    'void': ('#d89aff', '#3a1660', '#0c0414', '#f4d0ff'),
+}
 
 
 def _lump(im, pts, L, M, D):
@@ -130,7 +143,101 @@ def deep_nuggets(kind, seed):
         for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
             if 0 <= x + a < 16 and 0 <= y + b < 10 and im.get(x + a, y + b)[3]:
                 im.put(x + a, y + b, '#ffffff' if (a, b) == (0, 0) else L)
+    elif kind in FURTHER_ORES:
+        _further(im, kind, rnd)
     return outline(im, OUT)
+
+
+def _octa(im, cx, cy, a, b, L, M, D, top=None):
+    """A little faceted crystal seen from the front (an octahedron): its upper left facet lit, its lower right dark."""
+    for y in range(int(cy - b) - 1, int(cy + b) + 2):
+        for x in range(int(cx - a) - 1, int(cx + a) + 2):
+            u, v = (x + .5 - cx) / a, (y + .5 - cy) / b
+            if abs(u) + abs(v) <= 1 and 0 <= x < im.w and 0 <= y < im.h:
+                im.put(x, y, (top or L) if u <= 0 and v <= 0 else M if u > 0 and v <= 0 or u <= 0 and v > 0 else D)
+
+
+def _shard(im, x0, y0, h, lean, L, M, D):
+    """A little pointed crystal standing in the rock: `h` tall, leaning `lean` a row, its left face lit."""
+    for k in range(h):
+        y = y0 - k
+        cx = x0 + lean * k
+        for dx in ((-1, 0, 1) if k < h * .6 else (-1, 0) if k < h - 1 else (0,)):
+            x = int(round(cx + dx))
+            if 0 <= x < im.w and 0 <= y < im.h:
+                im.put(x, y, L if dx < 0 or k == h - 1 else M if dx == 0 else D)
+
+
+def _further(im, kind, rnd):
+    """A floor further down's own find in a rock's top (FURTHER_ORES)."""
+    L, M, D, X = FURTHER_ORES[kind]
+    if kind == 'cobalt':                                    # blue metal crystals, a speck of pink bloom by them
+        for _ in range(3):
+            cx, cy = 3 + next(rnd) * 10, 3 + next(rnd) * 4
+            _octa(im, cx, cy, 1.9 + next(rnd) * .6, 2.3 + next(rnd) * .6, L, M, D, top=blend(L, '#ffffff', .4))
+        for _ in range(2):
+            x, y = 1 + int(next(rnd) * 14), 6 + int(next(rnd) * 3)
+            if im.get(x, y)[3] == 0:
+                im.put(x, y, X)
+    elif kind == 'moonstone':                               # milky pebbles, a blue sheen on each
+        for i in range(2 + int(next(rnd) * 2)):
+            cx, cy = 3.5 + next(rnd) * 9, 3 + next(rnd) * 4
+            r = 1.6 + next(rnd) * .8
+            pts = ell(cx, cy, r + .4, r)
+            _lump(im, pts, L, M, D)
+            sx, sy = min(pts, key=lambda p: p[0] + p[1])
+            for a, b in ((1, 1), (2, 1), (1, 2)):
+                if (sx + a, sy + b) in pts:
+                    im.put(sx + a, sy + b, X)
+    elif kind == 'platinum':                                # chunky grey-white nuggets, a hard white shine on each
+        for _ in range(3):
+            cx, cy = 3 + next(rnd) * 10, 2.5 + next(rnd) * 5
+            r = 1.4 + next(rnd) * .9
+            pts = ell(cx, cy, r + .5, r)
+            _lump(im, pts, X, M, D)
+            gx, gy = min(pts, key=lambda p: p[0] + p[1])
+            if (gx + 1, gy + 1) in pts:
+                im.put(gx + 1, gy + 1, L)
+    elif kind in ('adamantite', 'void', 'sunstone'):        # little crystals standing in the rock (sunstone's blunt, glittering)
+        n = 3 if kind != 'sunstone' else 2
+        for i in range(n):
+            x0 = (3, 8, 12.5)[i] if n == 3 else (4.5, 10.5)[i]
+            x0 += next(rnd) * 1.2 - .6
+            h = (5 + int(next(rnd) * 4)) if kind != 'sunstone' else 4 + int(next(rnd) * 2)
+            _shard(im, x0, 8, h, (next(rnd) - .5) * .4 + (i - (n - 1) / 2) * .25, L, M, D)
+            if kind == 'sunstone':                          # (sunstone's blunt and broad: a second column beside)
+                _shard(im, x0 + 2, 8, h - 1, 0, M, M, D)
+        if kind == 'void':                                  # its edge alight, the rest black
+            pts = {(x, y) for y in range(im.h) for x in range(im.w) if im.get(x, y)[3]}
+            for x, y in pts:
+                im.put(x, y, L if (x - 1, y) not in pts or (x, y - 1) not in pts else D)
+            x, y = min(pts, key=lambda p: p[1])
+            im.put(x, y, X)
+        elif kind == 'sunstone':                            # its glitter
+            for x, y in [(x, y) for y in range(im.h) for x in range(im.w) if im.get(x, y)[3]]:
+                if (x * 7 + y * 5) % 5 == 0:
+                    im.put(x, y, X)
+        else:
+            pts = [(x, y) for y in range(im.h) for x in range(im.w) if im.get(x, y)[3]]
+            x, y = min(pts, key=lambda p: p[1] * 2 + p[0])
+            im.put(x, y, X)
+    elif kind == 'orichalcum':                              # rose-gold lumps, bright, a shine on each
+        for _ in range(3):
+            cx, cy = 3 + next(rnd) * 10, 2.5 + next(rnd) * 5
+            r = 1.3 + next(rnd) * .8
+            pts = ell(cx, cy, r + .3, r)
+            _lump(im, pts, L, M, D)
+            gx, gy = min(pts, key=lambda p: p[0] + p[1])
+            if (gx + 1, gy) in pts:
+                im.put(gx + 1, gy, X)
+    elif kind == 'starmetal':                               # dark metal lumps, stars caught in them
+        for _ in range(3):
+            cx, cy = 3 + next(rnd) * 10, 2.5 + next(rnd) * 5
+            r = 1.6 + next(rnd) * .8
+            pts = ell(cx, cy, r + .4, r)
+            _lump(im, pts, L, M, D)
+            sx, sy = sorted(pts)[len(pts) // 2]
+            im.put(sx, sy, X)
 
 
 def shaft():

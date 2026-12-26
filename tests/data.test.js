@@ -46,9 +46,13 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, five equipment and five blessings of each rarity to Rare, one material', () => {
-    assert.equal(CARD_IDS.length, 214 + 108 + 67 + 6 + 30 + 10 + 3 + 1 + 13 + 9 + 4 + 2 + 1 + 1, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, the jeweler\'s 6 polished gems and 7 jewels, the smelter\'s 9, the 4 of the mine\'s floor below, the mine\'s 2 treasures (js/game/minetreasure.js), the Swift Boots of its chests (js/game/boots.js) and the Small Geode of the Mining levels (T.mining.track)');
-    assert.equal(CARD_IDS.filter((id) => CARDS[id].made).length, 13 + 9 + 4 + 1, 'the jeweler\'s, the smelter\'s, the floor below\'s and the Mining levels\' (given only there)');
-    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine' && CARDS[id].kind !== 'treasure'), ['anthracite', 'silver_ore', 'fluorite', 'mithril_ore', 'small_geode'], 'the mine\'s floor below: its own materials; and the Small Geode, a Mining level\'s');
+    assert.equal(CARD_IDS.length, 214 + 108 + 67 + 6 + 30 + 10 + 3 + 1 + 13 + 9 + 4 + 2 + 1 + 1 + 4 + 8, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, the jeweler\'s 6 polished gems and 7 jewels, the smelter\'s 9, the 4 of the mine\'s floor below, the mine\'s 2 treasures (js/game/minetreasure.js), the Swift Boots of its chests (js/game/boots.js) and the Small Geode of the Mining levels (T.mining.track); the floors further down\'s 4 ingots and 8 finds (an ore and a rare gem each)');
+    assert.equal(CARD_IDS.filter((id) => CARDS[id].made).length, 13 + 9 + 4 + 1 + 4 + 8, 'the jeweler\'s, the smelter\'s, the floor below\'s and the Mining levels\' (given only there); the floors further down\'s ingots and finds');
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine' && CARDS[id].kind !== 'treasure'), ['anthracite', 'silver_ore', 'fluorite', 'mithril_ore',
+        'cobalt_ore', 'moonstone', 'platinum_ore', 'adamantite', 'orichalcum_ore', 'sunstone', 'starmetal_ore', 'void_crystal', 'small_geode'], 'the mine\'s floor below: its own materials (then each floor further down\'s); and the Small Geode, a Mining level\'s');
+    // (each floor further down's own: where its card says it is dug up, and the rock it lies in there)
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].floor).map((id) => [id, CARDS[id].floor]), [['cobalt_ore', 3], ['moonstone', 3], ['platinum_ore', 4], ['adamantite', 4],
+        ['orichalcum_ore', 5], ['sunstone', 5], ['starmetal_ore', 6], ['void_crystal', 6]]);
     assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine' && CARDS[id].kind === 'treasure'), ['mountain_heart', 'dragon_fossil'], 'and the mine\'s treasures');
     assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'chest'), ['swift_boots'], 'and its chests\' Swift Boots, a treasure card of the Epic rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');

@@ -33,6 +33,11 @@ METALS = {
     # (of the ore dug up on the mine's lower floor only: deepmine.py)
     'silver': ('#3c3f4c', '#82879a', '#c6cad6', '#eef0f6', '#ffffff'),
     'mithril': ('#1e4654', '#4a8aa0', '#8ed2e2', '#d0f6fc', '#ffffff'),
+    # (of each floor further down's own ore, 2026-12-26: deepfinds.py)
+    'cobalt': ('#0e1a4a', '#1c3a96', '#2c5ee0', '#78a4ff', '#e0ecff'),
+    'platinum': ('#34322f', '#6e6a64', '#a6a29a', '#d8d4cc', '#fdfcf8'),
+    'orichalcum': ('#5a1e22', '#a04a40', '#e08066', '#ffbe9a', '#fff2e2'),
+    'starmetal': ('#0c0e1e', '#1e2444', '#3a4676', '#7a8ac8', '#eef2ff'),
 }
 BRICK = ('#4a160e', '#7e2a18', '#b4482a', '#d8704a', '#f4a07a')
 GLASS = ('#2e6a6a', '#5aa6a2', '#a6e2d8', '#e4fff8')      # edge, body, light, shine
@@ -176,6 +181,13 @@ def stack(metal, aura=None):
     return img
 
 
+def stars(img, pts):
+    """Specks of starlight on bars of starmetal."""
+    for x, y in pts:
+        img.put(x, y, '#ffffff')
+    return img
+
+
 def bricks():
     img = bench()
     shadow(img, 24, 31, 20)
@@ -240,6 +252,10 @@ PICTURES = {
     'gold_ingot': lambda: stack('gold'),
     'silver_ingot': lambda: stack('silver'),
     'mithril_ingot': lambda: stack('mithril', aura='#2e7a8c'),
+    'cobalt_ingot': lambda: stack('cobalt'),
+    'platinum_ingot': lambda: stack('platinum'),
+    'orichalcum_ingot': lambda: stack('orichalcum', aura='#8a3a30'),
+    'starmetal_ingot': lambda: stars(stack('starmetal', aura='#2a3a86'), ((10, 26), (30, 27), (21, 14), (36, 24), (15, 23))),
     'glass': glass,
     'brick': bricks,
 }

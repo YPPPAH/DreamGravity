@@ -25,7 +25,7 @@ from px import Img, hx, sheet  # noqa: E402
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
-              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'relics')
+              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'deepfinds', 'relics')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -156,8 +156,11 @@ ORDER = [
     'quartz_bracelet', 'amber_amulet', 'ruby_ring', 'sapphire_pendant', 'emerald_brooch', 'amethyst_studs', 'jewel_crown',
     # what the smelter makes from the mine's ore, coal, sand and clay (smelted.py)
     'copper_ingot', 'tin_ingot', 'iron_ingot', 'bronze_ingot', 'gold_ingot', 'glass', 'brick', 'silver_ingot', 'mithril_ingot',
+    'cobalt_ingot', 'platinum_ingot', 'orichalcum_ingot', 'starmetal_ingot',
     # dug up on the mine's lower floor only (deepmine.py); the Small Geode a Mining level gives (deepmine.py too)
     'anthracite', 'silver_ore', 'fluorite', 'mithril_ore', 'small_geode',
+    # each floor further down's own ore and rare gem (deepfinds.py)
+    'cobalt_ore', 'moonstone', 'platinum_ore', 'adamantite', 'orichalcum_ore', 'sunstone', 'starmetal_ore', 'void_crystal',
     # the mine's treasures: one rock broken in a million, on any floor (treasures.py); the Swift Boots of its chests (relics.py)
     'mountain_heart', 'dragon_fossil', 'swift_boots',
 ]
@@ -434,8 +437,8 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, relics
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, relics))
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, deepfinds, relics
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, deepfinds, relics))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
 

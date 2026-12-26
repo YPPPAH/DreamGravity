@@ -69,6 +69,10 @@ export default {
     'Open in the Mountains': 'Se abre en las Montañas',            // (a card's line: short, to fit a desktop tile)
     "Made at the Mountains' smelter": 'Hecho en la fundición de las Montañas',
     "Dug up on the mine's second floor": 'Desenterrado en el segundo piso de la mina',
+    "Dug up on the mine's third floor": 'Desenterrado en el tercer piso de la mina',
+    "Dug up on the mine's fourth floor": 'Desenterrado en el cuarto piso de la mina',
+    "Dug up on the mine's fifth floor": 'Desenterrado en el quinto piso de la mina',
+    "Dug up on the mine's sixth floor": 'Desenterrado en el sexto piso de la mina',
     'Shaken out of a stone, or dug up in the mine. The geode cutter in the Mountains opens it for {n} coins:': 'Sale al sacudir una piedra, o se desentierra en la mina. El cortador de geodas de las Montañas la abre por {n} monedas:',
     // the new cards' names
     'Copper Ingot': 'Lingote de Cobre',
@@ -84,6 +88,24 @@ export default {
     'Silver Ore': 'Mineral de Plata',
     'Fluorite': 'Fluorita',
     'Mithril Ore': 'Mineral de Mithril',
+    // (each floor further down's own ore, its ingot and its rare gem, 2026-12-26)
+    'Cobalt Ore': 'Mineral de Cobalto',
+    'Cobalt Ingot': 'Lingote de Cobalto',
+    'Moonstone': 'Piedra Lunar',
+    'Platinum Ore': 'Mineral de Platino',
+    'Platinum Ingot': 'Lingote de Platino',
+    'Adamantite': 'Adamantita',
+    'Orichalcum Ore': 'Mineral de Oricalco',
+    'Orichalcum Ingot': 'Lingote de Oricalco',
+    'Sunstone': 'Piedra Solar',
+    'Starmetal Ore': 'Mineral de Metal Estelar',
+    'Starmetal Ingot': 'Lingote de Metal Estelar',
+    'Void Crystal': 'Cristal del Vacío',
+    // (the rocks they are in, as the Library's Mining tab and a card's list of where it comes from name them)
+    'Cobalt': 'Cobalto',
+    'Platinum': 'Platino',
+    'Orichalcum': 'Oricalco',
+    'Starmetal': 'Metal Estelar',
     // the Small Geode (a Mining level's: T.mining.track), its page (js/ui/screens/cards.js)
     'Small Geode': 'Geoda Pequeña',
     'Given by Mining levels. The geode cutter in the Mountains opens it for {n} coins:': 'La dan los niveles de minería. El cortador de geodas de las Montañas la abre por {n} monedas:',
@@ -141,6 +163,8 @@ export default {
     'Iron Pickaxe': 'Pico de Hierro',
     'Gold Pickaxe': 'Pico de Oro',
     'Obsidian Pickaxe': 'Pico de Obsidiana',
+    'Adamantite Pickaxe': 'Pico de Adamantita',
+    'Orichalcum Pickaxe': 'Pico de Oricalco',
 
     // ---- the smelter, the tool shed, the order board, the cart, the geode cutter (js/ui/screens/mountains.js)
     'smelter::Smelt': 'Fundir',

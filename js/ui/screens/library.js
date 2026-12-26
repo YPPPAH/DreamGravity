@@ -377,7 +377,8 @@ function foragingTab() {
 
 // ------------------------------------------------------------------ mining
 const ROCK_NAMES = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems',
-    geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals', anthracite: 'Anthracite', silver: 'Silver', fluorite: 'Fluorite', mithril: 'Mithril', gate: 'The way down' };
+    geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals', anthracite: 'Anthracite', silver: 'Silver', fluorite: 'Fluorite', mithril: 'Mithril', gate: 'The way down',
+    cobalt: 'Cobalt', moonstone: 'Moonstone', platinum: 'Platinum', adamantite: 'Adamantite', orichalcum: 'Orichalcum', sunstone: 'Sunstone', starmetal: 'Starmetal', void: 'Void Crystal' };
 const DEPTHS = ['Near the way in', 'Halfway', 'Far in'];
 /** What a rock gives, in words: each thing and in how many breaks of a hundred (`list`: another list of loot, a vein's);
  *  the Swift Boots a chest may hold last (js/game/boots.js). */

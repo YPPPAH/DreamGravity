@@ -21,6 +21,10 @@ export const mining = {
         geode: 9, fossil: 9, chest: 6, crystal: 12,
         gate: 10,                                         // (the hidden way down: as the hard rock round it)
         silver: 12, anthracite: 9, fluorite: 13, mithril: 18,     // (the lower floor's own ores, times its `hp` there)
+        // (each further floor's own ore and rare gem, 2026-12-26: as the deep ores, times their floor's `hp` there; the
+        // fifth's and the sixth's a little fewer, as their floors take x16 and x32: a Starmetal Ore rock 2,048 hits, 128
+        // swings of the Orichalcum Pickaxe at its half pace, about 70 seconds alone. Mine)
+        cobalt: 12, moonstone: 14, platinum: 12, adamantite: 15, orichalcum: 10, sunstone: 13, starmetal: 8, void: 12,
     },
     xp: {
         dirt: 2, stone: 4, hard: 7,
@@ -28,6 +32,7 @@ export const mining = {
         geode: 20, fossil: 20, chest: 15, crystal: 30,
         gate: 40,
         silver: 20, anthracite: 10, fluorite: 24, mithril: 50,
+        cobalt: 22, moonstone: 40, platinum: 24, adamantite: 44, orichalcum: 26, sunstone: 48, starmetal: 28, void: 52,
     },
     // Hardness (the owner, 2026-12-25: "a hardness multiplies the hits taken for bigger hardness"): every rock has one,
     // every pickaxe too (T.pickaxes.tiers). A rock as hard as the pickaxe or softer: a swing counts in full; one harder:
@@ -40,6 +45,10 @@ export const mining = {
         chest: 0, geode: 1, fossil: 1, crystal: 2,
         gate: 2,                                          // (as the hard rock round it)
         anthracite: 3, silver: 3, fluorite: 3, mithril: 4,
+        // (the further floors' own: 3 each, so that on its floor each is breakable: the third's and the fourth's with the
+        // Obsidian Pickaxe (5 and 6), the fifth's with the Adamantite one (7, at half its pace), the sixth's with the
+        // Orichalcum one (8, at half its pace: room for a better pickaxe later). Mine, 2026-12-26)
+        cobalt: 3, moonstone: 3, platinum: 3, adamantite: 3, orichalcum: 3, sunstone: 3, starmetal: 3, void: 3,
     },
     // (the user, 2026-12-23: mostly 1 of a basic material; a second now and then)
     // `soil` in a loot list: one of these, by weight (js/game/mine.js rollLoot). Dirt rolled gravel, sand and clay each on
@@ -67,6 +76,15 @@ export const mining = {
         anthracite: [['anthracite', 100, 1], ['anthracite', 20, 1]],
         fluorite: [['fluorite', 100, 1], ['fluorite', 8, 1]],
         mithril: [['mithril_ore', 100, 1]],
+        // (each further floor's own ore, its main find, and its rare gem)
+        cobalt: [['cobalt_ore', 100, 1], ['cobalt_ore', 12, 1]],
+        moonstone: [['moonstone', 100, 1]],
+        platinum: [['platinum_ore', 100, 1], ['platinum_ore', 10, 1]],
+        adamantite: [['adamantite', 100, 1]],
+        orichalcum: [['orichalcum_ore', 100, 1], ['orichalcum_ore', 8, 1]],
+        sunstone: [['sunstone', 100, 1]],
+        starmetal: [['starmetal_ore', 100, 1], ['starmetal_ore', 6, 1]],
+        void: [['void_crystal', 100, 1]],
     },
     // the layout (js/game/mine.js mineLayout; its size in cells is the picture's, js/data/mine.js grid). `bands`: the rock
     // by how far in a cell is (0: the way in, 1: the far end), up to `to`. `caverns`: hidden caves. `pockets`: ore in
@@ -124,6 +142,10 @@ export const mining = {
     // rock and less dirt a floor down; the first floor's ores fewer and the rarer ones more. Their own new ores come
     // later. Mithril only down to the third for now: on the fourth it is 4 + 3, past the Obsidian Pickaxe; on the sixth
     // 4 + 5, past any pickaxe planned.)
+    // (Their own finds since (the owner approved, 2026-12-26): each floor one ore of its own, the main find of every band
+    // there (its weight the band's highest), and one rare gem in its far band: the third Cobalt and Moonstone, the fourth
+    // Platinum and Adamantite, the fifth Orichalcum and Sunstone, the sixth Starmetal and the Void Crystal. Each ore makes
+    // an ingot at the smelter (`smelt`). A little of the floor above's own ore near the way in. The weights mine.)
     floors: {
         2: {
             level: 10,
@@ -146,9 +168,9 @@ export const mining = {
             pockets: { count: 380, size: [3, 9], keep: 0.4, from: 0.05 },
             finds: { geode: 23, fossil: 21 }, findsFrom: 0.12,
             ores: [
-                { to: 0.3, kinds: { coal: 4, copper: 3, tin: 4, iron: 5, anthracite: 5, silver: 2, gold: 1 } },
-                { to: 0.6, kinds: { copper: 1.5, tin: 2, iron: 3.5, gold: 2.5, quartz: 3, anthracite: 2.5, silver: 2.5, fluorite: 2.5, obsidian: 1.5 } },
-                { to: 1.01, kinds: { iron: 1, gold: 3, quartz: 2, obsidian: 2.8, gem: 2.8, silver: 2.2, fluorite: 1.8, mithril: 1.6 } },
+                { to: 0.3, kinds: { coal: 4, copper: 3, tin: 4, iron: 5, anthracite: 5, silver: 2, gold: 1, cobalt: 6 } },
+                { to: 0.6, kinds: { copper: 1.5, tin: 2, iron: 3.5, gold: 2.5, quartz: 3, anthracite: 2.5, silver: 2.5, fluorite: 2.5, obsidian: 1.5, cobalt: 7 } },
+                { to: 1.01, kinds: { iron: 1, gold: 3, quartz: 2, obsidian: 2.8, gem: 2.8, silver: 2.2, fluorite: 1.8, mithril: 1.6, cobalt: 6, moonstone: 1.6 } },
             ],
             gate: { rows: [2, 13], side: 5 },
         },
@@ -159,9 +181,9 @@ export const mining = {
             pockets: { count: 433, size: [3, 9], keep: 0.4, from: 0.05 },
             finds: { geode: 26, fossil: 24 }, findsFrom: 0.12,
             ores: [
-                { to: 0.3, kinds: { coal: 3, copper: 2, tin: 2, iron: 4, anthracite: 5, silver: 3, gold: 2, quartz: 1 } },
-                { to: 0.6, kinds: { iron: 3, gold: 3, quartz: 3, anthracite: 2, silver: 3, fluorite: 3, obsidian: 2, gem: 1 } },
-                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.6, gem: 3.6, silver: 2.6, fluorite: 2.2 } },
+                { to: 0.3, kinds: { coal: 3, copper: 2, tin: 2, iron: 4, anthracite: 5, silver: 3, gold: 2, quartz: 1, cobalt: 2, platinum: 6 } },
+                { to: 0.6, kinds: { iron: 3, gold: 3, quartz: 3, anthracite: 2, silver: 3, fluorite: 3, obsidian: 2, gem: 1, cobalt: 1, platinum: 7 } },
+                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.6, gem: 3.6, silver: 2.6, fluorite: 2.2, platinum: 6, adamantite: 1.6 } },
             ],
             gate: { rows: [2, 14], side: 5 },
         },
@@ -172,9 +194,9 @@ export const mining = {
             pockets: { count: 489, size: [3, 9], keep: 0.4, from: 0.05 },
             finds: { geode: 30, fossil: 27 }, findsFrom: 0.12,
             ores: [
-                { to: 0.3, kinds: { coal: 2, iron: 3, anthracite: 5, silver: 3.5, gold: 2.5, quartz: 1.5, obsidian: 1 } },
-                { to: 0.6, kinds: { iron: 2, gold: 3.5, quartz: 3, anthracite: 1.5, silver: 3, fluorite: 3, obsidian: 2.5, gem: 1.5 } },
-                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, mithril: 2.4 } },
+                { to: 0.3, kinds: { coal: 2, iron: 3, anthracite: 5, silver: 3.5, gold: 2.5, quartz: 1.5, obsidian: 1, platinum: 2, orichalcum: 6 } },
+                { to: 0.6, kinds: { iron: 2, gold: 3.5, quartz: 3, anthracite: 1.5, silver: 3, fluorite: 3, obsidian: 2.5, gem: 1.5, platinum: 1, orichalcum: 7 } },
+                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, mithril: 2.4, orichalcum: 6, sunstone: 1.6 } },
             ],
             gate: { rows: [2, 15], side: 5 },
         },
@@ -185,9 +207,9 @@ export const mining = {
             pockets: { count: 549, size: [3, 9], keep: 0.4, from: 0.05 },
             finds: { geode: 33, fossil: 30 }, findsFrom: 0.12,
             ores: [
-                { to: 0.3, kinds: { iron: 2, anthracite: 5, silver: 4, gold: 3, quartz: 2, obsidian: 1.5 } },
-                { to: 0.6, kinds: { gold: 4, quartz: 3, silver: 3, fluorite: 3, obsidian: 3, gem: 2, anthracite: 1 } },
-                { to: 1.01, kinds: { gold: 3.5, quartz: 2.5, obsidian: 3.6, gem: 4, silver: 2.6, fluorite: 2.6 } },
+                { to: 0.3, kinds: { iron: 2, anthracite: 5, silver: 4, gold: 3, quartz: 2, obsidian: 1.5, starmetal: 6 } },
+                { to: 0.6, kinds: { gold: 4, quartz: 3, silver: 3, fluorite: 3, obsidian: 3, gem: 2, anthracite: 1, starmetal: 7 } },
+                { to: 1.01, kinds: { gold: 3.5, quartz: 2.5, obsidian: 3.6, gem: 4, silver: 2.6, fluorite: 2.6, starmetal: 6, void: 1.6 } },
             ],
         },
     },
@@ -212,6 +234,11 @@ export const mining = {
         // (of the lower floor's finds: its ores burn with its own coal, anthracite; mithril takes fluorite to flow. Mine)
         silver_ingot: { silver_ore: 5, anthracite: 1 },
         mithril_ingot: { mithril_ore: 5, anthracite: 2, fluorite: 1 },
+        // (of the further floors' ores, the same way: the deeper the ore, the more anthracite and fluorite. Mine, 2026-12-26)
+        cobalt_ingot: { cobalt_ore: 5, anthracite: 1 },
+        platinum_ingot: { platinum_ore: 5, anthracite: 2 },
+        orichalcum_ingot: { orichalcum_ore: 5, anthracite: 2, fluorite: 1 },
+        starmetal_ingot: { starmetal_ore: 5, anthracite: 3, fluorite: 2 },
     },
     smeltMost: 99,
     // The tool shed's supplies, put down in the day's mine for everybody, gone with it: `needs` (cards), `makes` (how many),

@@ -32,10 +32,11 @@ const swingsToBreak = (hp, each) => Math.ceil(hp / each);
 
 test('each pickaxe: its power a whole number of eighths (and half of it), harder, better and later than the one before, made of cards that exist', () => {
     assert.equal(UNIT, 8);
-    assert.deepEqual(PICK_IDS, ['wooden', 'copper', 'bronze', 'iron', 'gold', 'obsidian']);
-    assert.deepEqual(PICK_IDS.map(pickUnits), [8, 10, 12, 16, 20, 24], 'x1, x1.25, x1.5, x2, x2.5, x3');
-    assert.deepEqual(PICK_IDS.map(pickHard), [0, 1, 2, 3, 4, 5], 'the hardness of each (the lead\'s numbers)');
-    assert.deepEqual(PICK_IDS.map((id) => T.pickaxes.tiers[id].level), [1, 3, 6, 10, 20, 30]);
+    assert.deepEqual(PICK_IDS, ['wooden', 'copper', 'bronze', 'iron', 'gold', 'obsidian', 'adamantite', 'orichalcum']);
+    assert.deepEqual(PICK_IDS.map(pickUnits), [8, 10, 12, 16, 20, 24, 28, 32], 'x1, x1.25, x1.5, x2, x2.5, x3, x3.5, x4');
+    assert.deepEqual(PICK_IDS.map(pickHard), [0, 1, 2, 3, 4, 5, 6, 7], 'the hardness of each (the lead\'s numbers)');
+    assert.deepEqual(PICK_IDS.map((id) => T.pickaxes.tiers[id].level), [1, 3, 6, 10, 20, 30, 40, 50]);
+    assert.deepEqual(PICK_IDS.slice(-2).map((id) => T.pickaxes.tiers[id].rarity), ['heroic', 'elite'], 'the floors further down\'s: the owner\'s');
     for (const [i, id] of PICK_IDS.entries()) {
         const p = T.pickaxes.tiers[id];
         assert.ok(Number.isInteger(p.power * UNIT / 2), `${id}: a whole number of eighths, halved too`);
@@ -67,13 +68,14 @@ test('the fraction rule: a swing counts power x 8 eighths, half on rock one hard
     assert.equal(stone, T.mining.hp.stone * UNIT);
     // the rock's hardness, the lead's numbers (the first floor's; +1 a floor down)
     assert.deepEqual(T.mining.hardness, { dirt: 0, stone: 1, hard: 2, coal: 1, copper: 1, tin: 1, iron: 2, gold: 2, quartz: 2, obsidian: 3, gem: 3,
-        chest: 0, geode: 1, fossil: 1, crystal: 2, gate: 2, anthracite: 3, silver: 3, fluorite: 3, mithril: 4 });
+        chest: 0, geode: 1, fossil: 1, crystal: 2, gate: 2, anthracite: 3, silver: 3, fluorite: 3, mithril: 4,
+        cobalt: 3, moonstone: 3, platinum: 3, adamantite: 3, orichalcum: 3, sunstone: 3, starmetal: 3, void: 3 });
     assert.ok(ROCK_KINDS.every((k) => Number.isInteger(T.mining.hardness[k])), 'every rock has one');
     // a whole swing as hard or softer, half one harder, nothing two or more harder
     assert.deepEqual([hardCut(10, 1, 0), hardCut(10, 1, 1), hardCut(10, 1, 2), hardCut(10, 1, 3)], [10, 10, 5, 0]);
     // a stone of 6 hits (hardness 1): the Wooden Pickaxe (0) counts half a swing, 12 swings; 5 with the Copper one
     // (1.25 x 5 = 6.25), 4 Bronze, 3 Iron and Gold, 2 Obsidian
-    assert.deepEqual(PICK_IDS.map((id) => swingsFor(id, 'stone')), [12, 5, 4, 3, 3, 2]);
+    assert.deepEqual(PICK_IDS.map((id) => swingsFor(id, 'stone')), [12, 5, 4, 3, 3, 2, 2, 2]);
     assert.equal(swingsFor('wooden', 'stone'), 2 * T.mining.hp.stone, 'wood on stone: x2');
     assert.equal(swingsFor('wooden', 'dirt'), T.mining.hp.dirt, 'wood on dirt: as before');
     assert.equal(swingsFor('wooden', 'hard'), Infinity, 'wood on hard rock: nothing');
@@ -90,13 +92,19 @@ test('the fraction rule: a swing counts power x 8 eighths, half on rock one hard
             for (const id of PICK_IDS) if (hardOf(kind, f) <= pickHard(id)) assert.equal(swingsFor(id, kind, f), Math.ceil(hpOf(kind, f) / pickUnits(id)));
         }
     }
-    // some pickaxe breaks every rock that lies on a floor, on the floors the pickaxes reach so far: the first four (the
-    // third's mithril, 4 + 2, at the Obsidian one's half pace). The fifth's and the sixth's hardest rock waits for the
-    // pickaxes that come with those floors' own ores (2026-12-26: their hard rock is 6 and 7, the Obsidian Pickaxe 5)
+    // every rock that lies on a floor breaks with some pickaxe: the first four's with today's (the Obsidian Pickaxe: the
+    // third's mithril, 4 + 2, and the fourth's own finds, 3 + 3, at its half pace), the fifth's and the sixth's with the
+    // pickaxes that come with them (the Orichalcum one: the sixth's own finds, 3 + 5, at its half pace)
     const lying = (f) => new Set(['2027-01-01', '2027-01-02', '2027-01-03'].flatMap((d) => mineLayout(d, f).kinds).filter(isRock));
-    for (let f = 1; f <= 4; f++) for (const kind of lying(f)) assert.ok(swingsFor(PICK_IDS.at(-1), kind, f) < Infinity, `${kind}, floor ${f}`);
-    assert.equal(swingsFor(PICK_IDS.at(-1), 'hard', 6), Infinity, 'the sixth floor\'s hard rock: past the Obsidian Pickaxe');
-    assert.deepEqual([pickFor(2), pickFor(5), pickFor(6)], ['copper', 'gold', 'obsidian'], 'the least pickaxe that breaks it at all');
+    for (let f = 1; f <= 4; f++) for (const kind of lying(f)) assert.ok(swingsFor('obsidian', kind, f) < Infinity, `${kind}, floor ${f}: the Obsidian Pickaxe`);
+    for (let f = 1; f <= lastFloor(); f++) for (const kind of lying(f)) assert.ok(swingsFor(PICK_IDS.at(-1), kind, f) < Infinity, `${kind}, floor ${f}`);
+    // (the fifth's own finds, what the Orichalcum Pickaxe is made of, break with the Adamantite one; its mithril, 4 + 4, waits)
+    for (const kind of ['dirt', 'stone', 'hard', 'orichalcum', 'sunstone']) assert.ok(swingsFor('adamantite', kind, 5) < Infinity, `${kind}, floor 5: the Adamantite Pickaxe`);
+    assert.equal(swingsFor('obsidian', 'hard', 6), Infinity, 'the sixth floor\'s hard rock: past the Obsidian Pickaxe');
+    assert.equal(swingsFor('orichalcum', 'starmetal', 6), Math.ceil(hpOf('starmetal', 6) / (pickUnits('orichalcum') / 2)), 'starmetal: at the best pickaxe\'s half pace');
+    assert.equal(swingsFor('adamantite', 'orichalcum', 5), Math.ceil(hpOf('orichalcum', 5) / (pickUnits('adamantite') / 2)), 'orichalcum: at the Adamantite one\'s half pace');
+    assert.equal(swingsFor('adamantite', 'starmetal', 6), Infinity, 'starmetal: past the Adamantite Pickaxe');
+    assert.deepEqual([pickFor(2), pickFor(5), pickFor(6), pickFor(7), pickFor(8)], ['copper', 'gold', 'obsidian', 'adamantite', 'orichalcum'], 'the least pickaxe that breaks it at all');
     // a save's swing: its pickaxe's, beside a support twice that
     const s = player();
     s.mining.pick = 'copper';
@@ -119,7 +127,9 @@ test('the fraction rule: a swing counts power x 8 eighths, half on rock one hard
     s.mining.pick = 'bronze';
     assert.equal(swingHits(s, new Map(), s2, l2), pickUnits('bronze'));
     // the lower floor's own ores: 3 to Rare, Epic mithril 4 (mine); a floor down, one more
-    assert.deepEqual(DEEP_KINDS.map((k) => hardOf(k, 2)), [4, 4, 4, 5]);
+    assert.deepEqual(DEEP_KINDS.slice(0, 4).map((k) => hardOf(k, 2)), [4, 4, 4, 5]);
+    // each floor further down's own ore and gem: 3, so 5 on the third, 6 the fourth, 7 the fifth, 8 the sixth
+    assert.deepEqual(DEEP_KINDS.slice(4).map((k, i) => hardOf(k, 3 + (i >> 1))), [5, 5, 6, 6, 7, 7, 8, 8]);
 });
 
 test('the tool shed makes a pickaxe from the one before, at its Mining level, of its cards and coins; the one made digs', () => {

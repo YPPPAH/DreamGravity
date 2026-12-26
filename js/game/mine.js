@@ -90,8 +90,9 @@ export const hardAt = (lay, i) => hardOf(lay.kinds[i], lay.floor);
  *  as hard or softer, half on rock one harder (the units are even: UNIT), nothing on rock harder still. */
 export const hardCut = (units, pick, rock) => (rock <= pick ? units : rock === pick + 1 ? Math.floor(units / 2) : 0);
 export const ORE_KINDS = ['coal', 'copper', 'tin', 'iron', 'gold', 'quartz', 'obsidian', 'gem'];
-/** The ores found on the floors below only. */
-export const DEEP_KINDS = ['anthracite', 'silver', 'fluorite', 'mithril'];
+/** The ores found on the floors below only: the second's, then each further floor's own ore and rare gem (the third's,
+ *  the fourth's, the fifth's, the sixth's: T.mining.floors). */
+export const DEEP_KINDS = ['anthracite', 'silver', 'fluorite', 'mithril', 'cobalt', 'moonstone', 'platinum', 'adamantite', 'orichalcum', 'sunstone', 'starmetal', 'void'];
 export const FIND_KINDS = ['geode', 'fossil', 'chest', 'crystal'];
 export const BASE_KINDS = ['dirt', 'stone', 'hard'];
 /** Every kind of rock there is, the plain ones first (the Library's and the drop tables' order); the way down last. */

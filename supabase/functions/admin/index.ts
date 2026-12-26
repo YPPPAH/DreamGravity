@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e3585556965ffc435427e021190a4b1a9c935136bb416561109cbe6d9eeca1d2","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"b4eede5f1958d295396dca66b11b72ba1516494e36579952f895a126d1ffcc8c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -857,8 +857,19 @@ var mining = {
     silver: 12,
     anthracite: 9,
     fluorite: 13,
-    mithril: 18
+    mithril: 18,
     // (the lower floor's own ores, times its `hp` there)
+    // (each further floor's own ore and rare gem, 2026-12-26: as the deep ores, times their floor's `hp` there; the
+    // fifth's and the sixth's a little fewer, as their floors take x16 and x32: a Starmetal Ore rock 2,048 hits, 128
+    // swings of the Orichalcum Pickaxe at its half pace, about 70 seconds alone. Mine)
+    cobalt: 12,
+    moonstone: 14,
+    platinum: 12,
+    adamantite: 15,
+    orichalcum: 10,
+    sunstone: 13,
+    starmetal: 8,
+    void: 12
   },
   xp: {
     dirt: 2,
@@ -880,7 +891,15 @@ var mining = {
     silver: 20,
     anthracite: 10,
     fluorite: 24,
-    mithril: 50
+    mithril: 50,
+    cobalt: 22,
+    moonstone: 40,
+    platinum: 24,
+    adamantite: 44,
+    orichalcum: 26,
+    sunstone: 48,
+    starmetal: 28,
+    void: 52
   },
   // Hardness (the owner, 2026-12-25: "a hardness multiplies the hits taken for bigger hardness"): every rock has one,
   // every pickaxe too (T.pickaxes.tiers). A rock as hard as the pickaxe or softer: a swing counts in full; one harder:
@@ -908,7 +927,18 @@ var mining = {
     anthracite: 3,
     silver: 3,
     fluorite: 3,
-    mithril: 4
+    mithril: 4,
+    // (the further floors' own: 3 each, so that on its floor each is breakable: the third's and the fourth's with the
+    // Obsidian Pickaxe (5 and 6), the fifth's with the Adamantite one (7, at half its pace), the sixth's with the
+    // Orichalcum one (8, at half its pace: room for a better pickaxe later). Mine, 2026-12-26)
+    cobalt: 3,
+    moonstone: 3,
+    platinum: 3,
+    adamantite: 3,
+    orichalcum: 3,
+    sunstone: 3,
+    starmetal: 3,
+    void: 3
   },
   // (the user, 2026-12-23: mostly 1 of a basic material; a second now and then)
   // `soil` in a loot list: one of these, by weight (js/game/mine.js rollLoot). Dirt rolled gravel, sand and clay each on
@@ -937,7 +967,16 @@ var mining = {
     silver: [["silver_ore", 100, 1], ["silver_ore", 12, 1]],
     anthracite: [["anthracite", 100, 1], ["anthracite", 20, 1]],
     fluorite: [["fluorite", 100, 1], ["fluorite", 8, 1]],
-    mithril: [["mithril_ore", 100, 1]]
+    mithril: [["mithril_ore", 100, 1]],
+    // (each further floor's own ore, its main find, and its rare gem)
+    cobalt: [["cobalt_ore", 100, 1], ["cobalt_ore", 12, 1]],
+    moonstone: [["moonstone", 100, 1]],
+    platinum: [["platinum_ore", 100, 1], ["platinum_ore", 10, 1]],
+    adamantite: [["adamantite", 100, 1]],
+    orichalcum: [["orichalcum_ore", 100, 1], ["orichalcum_ore", 8, 1]],
+    sunstone: [["sunstone", 100, 1]],
+    starmetal: [["starmetal_ore", 100, 1], ["starmetal_ore", 6, 1]],
+    void: [["void_crystal", 100, 1]]
   },
   // the layout (js/game/mine.js mineLayout; its size in cells is the picture's, js/data/mine.js grid). `bands`: the rock
   // by how far in a cell is (0: the way in, 1: the far end), up to `to`. `caverns`: hidden caves. `pockets`: ore in
@@ -997,6 +1036,10 @@ var mining = {
   // rock and less dirt a floor down; the first floor's ores fewer and the rarer ones more. Their own new ores come
   // later. Mithril only down to the third for now: on the fourth it is 4 + 3, past the Obsidian Pickaxe; on the sixth
   // 4 + 5, past any pickaxe planned.)
+  // (Their own finds since (the owner approved, 2026-12-26): each floor one ore of its own, the main find of every band
+  // there (its weight the band's highest), and one rare gem in its far band: the third Cobalt and Moonstone, the fourth
+  // Platinum and Adamantite, the fifth Orichalcum and Sunstone, the sixth Starmetal and the Void Crystal. Each ore makes
+  // an ingot at the smelter (`smelt`). A little of the floor above's own ore near the way in. The weights mine.)
   floors: {
     2: {
       level: 10,
@@ -1021,9 +1064,9 @@ var mining = {
       finds: { geode: 23, fossil: 21 },
       findsFrom: 0.12,
       ores: [
-        { to: 0.3, kinds: { coal: 4, copper: 3, tin: 4, iron: 5, anthracite: 5, silver: 2, gold: 1 } },
-        { to: 0.6, kinds: { copper: 1.5, tin: 2, iron: 3.5, gold: 2.5, quartz: 3, anthracite: 2.5, silver: 2.5, fluorite: 2.5, obsidian: 1.5 } },
-        { to: 1.01, kinds: { iron: 1, gold: 3, quartz: 2, obsidian: 2.8, gem: 2.8, silver: 2.2, fluorite: 1.8, mithril: 1.6 } }
+        { to: 0.3, kinds: { coal: 4, copper: 3, tin: 4, iron: 5, anthracite: 5, silver: 2, gold: 1, cobalt: 6 } },
+        { to: 0.6, kinds: { copper: 1.5, tin: 2, iron: 3.5, gold: 2.5, quartz: 3, anthracite: 2.5, silver: 2.5, fluorite: 2.5, obsidian: 1.5, cobalt: 7 } },
+        { to: 1.01, kinds: { iron: 1, gold: 3, quartz: 2, obsidian: 2.8, gem: 2.8, silver: 2.2, fluorite: 1.8, mithril: 1.6, cobalt: 6, moonstone: 1.6 } }
       ],
       gate: { rows: [2, 13], side: 5 }
     },
@@ -1035,9 +1078,9 @@ var mining = {
       finds: { geode: 26, fossil: 24 },
       findsFrom: 0.12,
       ores: [
-        { to: 0.3, kinds: { coal: 3, copper: 2, tin: 2, iron: 4, anthracite: 5, silver: 3, gold: 2, quartz: 1 } },
-        { to: 0.6, kinds: { iron: 3, gold: 3, quartz: 3, anthracite: 2, silver: 3, fluorite: 3, obsidian: 2, gem: 1 } },
-        { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.6, gem: 3.6, silver: 2.6, fluorite: 2.2 } }
+        { to: 0.3, kinds: { coal: 3, copper: 2, tin: 2, iron: 4, anthracite: 5, silver: 3, gold: 2, quartz: 1, cobalt: 2, platinum: 6 } },
+        { to: 0.6, kinds: { iron: 3, gold: 3, quartz: 3, anthracite: 2, silver: 3, fluorite: 3, obsidian: 2, gem: 1, cobalt: 1, platinum: 7 } },
+        { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.6, gem: 3.6, silver: 2.6, fluorite: 2.2, platinum: 6, adamantite: 1.6 } }
       ],
       gate: { rows: [2, 14], side: 5 }
     },
@@ -1049,9 +1092,9 @@ var mining = {
       finds: { geode: 30, fossil: 27 },
       findsFrom: 0.12,
       ores: [
-        { to: 0.3, kinds: { coal: 2, iron: 3, anthracite: 5, silver: 3.5, gold: 2.5, quartz: 1.5, obsidian: 1 } },
-        { to: 0.6, kinds: { iron: 2, gold: 3.5, quartz: 3, anthracite: 1.5, silver: 3, fluorite: 3, obsidian: 2.5, gem: 1.5 } },
-        { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, mithril: 2.4 } }
+        { to: 0.3, kinds: { coal: 2, iron: 3, anthracite: 5, silver: 3.5, gold: 2.5, quartz: 1.5, obsidian: 1, platinum: 2, orichalcum: 6 } },
+        { to: 0.6, kinds: { iron: 2, gold: 3.5, quartz: 3, anthracite: 1.5, silver: 3, fluorite: 3, obsidian: 2.5, gem: 1.5, platinum: 1, orichalcum: 7 } },
+        { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, mithril: 2.4, orichalcum: 6, sunstone: 1.6 } }
       ],
       gate: { rows: [2, 15], side: 5 }
     },
@@ -1063,9 +1106,9 @@ var mining = {
       finds: { geode: 33, fossil: 30 },
       findsFrom: 0.12,
       ores: [
-        { to: 0.3, kinds: { iron: 2, anthracite: 5, silver: 4, gold: 3, quartz: 2, obsidian: 1.5 } },
-        { to: 0.6, kinds: { gold: 4, quartz: 3, silver: 3, fluorite: 3, obsidian: 3, gem: 2, anthracite: 1 } },
-        { to: 1.01, kinds: { gold: 3.5, quartz: 2.5, obsidian: 3.6, gem: 4, silver: 2.6, fluorite: 2.6 } }
+        { to: 0.3, kinds: { iron: 2, anthracite: 5, silver: 4, gold: 3, quartz: 2, obsidian: 1.5, starmetal: 6 } },
+        { to: 0.6, kinds: { gold: 4, quartz: 3, silver: 3, fluorite: 3, obsidian: 3, gem: 2, anthracite: 1, starmetal: 7 } },
+        { to: 1.01, kinds: { gold: 3.5, quartz: 2.5, obsidian: 3.6, gem: 4, silver: 2.6, fluorite: 2.6, starmetal: 6, void: 1.6 } }
       ]
     }
   },
@@ -1091,7 +1134,12 @@ var mining = {
     brick: { clay: 5, coal: 1 },
     // (of the lower floor's finds: its ores burn with its own coal, anthracite; mithril takes fluorite to flow. Mine)
     silver_ingot: { silver_ore: 5, anthracite: 1 },
-    mithril_ingot: { mithril_ore: 5, anthracite: 2, fluorite: 1 }
+    mithril_ingot: { mithril_ore: 5, anthracite: 2, fluorite: 1 },
+    // (of the further floors' ores, the same way: the deeper the ore, the more anthracite and fluorite. Mine, 2026-12-26)
+    cobalt_ingot: { cobalt_ore: 5, anthracite: 1 },
+    platinum_ingot: { platinum_ore: 5, anthracite: 2 },
+    orichalcum_ingot: { orichalcum_ore: 5, anthracite: 2, fluorite: 1 },
+    starmetal_ingot: { starmetal_ore: 5, anthracite: 3, fluorite: 2 }
   },
   smeltMost: 99,
   // The tool shed's supplies, put down in the day's mine for everybody, gone with it: `needs` (cards), `makes` (how many),
@@ -1213,7 +1261,13 @@ var pickaxes = {
     gold: { name: "Gold Pickaxe", rarity: "superior", power: 2.5, hardness: 4, level: 20, coins: 1e4, needs: { gold_ingot: 5, iron_ingot: 6 } },
     // (the top one takes the second floor's rarest ore too: Mithril Ore, found nowhere else, in its outer reaches; a
     // Gold Pickaxe breaks it, at half its pace there)
-    obsidian: { name: "Obsidian Pickaxe", rarity: "epic", power: 3, hardness: 5, level: 30, coins: 25e3, needs: { obsidian_shard: 40, gold_ingot: 5, quartz: 15, mithril_ore: 5 } }
+    obsidian: { name: "Obsidian Pickaxe", rarity: "epic", power: 3, hardness: 5, level: 30, coins: 25e3, needs: { obsidian_shard: 40, gold_ingot: 5, quartz: 15, mithril_ore: 5 } },
+    // (the floors further down's, 2026-12-26: the owner's names, rarities, powers, hardness and levels; the coins and
+    // needs mine: the fourth floor's ingots and gems for the Adamantite one, the fifth's for the Orichalcum one, and the
+    // silver and mithril ingots, of no other use so far. Each breaks the next floor's own finds: the Adamantite one the
+    // fifth's (7) at half its pace, the Orichalcum one the sixth's (8) at half its pace)
+    adamantite: { name: "Adamantite Pickaxe", rarity: "heroic", power: 3.5, hardness: 6, level: 40, coins: 6e4, needs: { platinum_ingot: 8, adamantite: 5, mithril_ingot: 3, silver_ingot: 6 } },
+    orichalcum: { name: "Orichalcum Pickaxe", rarity: "elite", power: 4, hardness: 7, level: 50, coins: 15e4, needs: { orichalcum_ingot: 10, sunstone: 5, mithril_ingot: 5, platinum_ingot: 4 } }
   }
 };
 
@@ -3709,11 +3763,26 @@ var LIST = [
   smelted("stone", "uncommon")("brick", "Brick"),
   smelted("metal", "rare")("silver_ingot", "Silver Ingot"),
   smelted("metal", "epic")("mithril_ingot", "Mithril Ingot"),
+  // (of the floors further down's own ores, 2026-12-26)
+  smelted("metal", "rare")("cobalt_ingot", "Cobalt Ingot"),
+  smelted("metal", "epic")("platinum_ingot", "Platinum Ingot"),
+  smelted("metal", "epic")("orichalcum_ingot", "Orichalcum Ingot"),
+  smelted("metal", "epic")("starmetal_ingot", "Starmetal Ingot"),
   // the mine's lower floor's own (pictures drawn by hand: tools/art/deepmine.py)
   deep2("stone", "uncommon")("anthracite", "Anthracite"),
   deep2("metal", "rare")("silver_ore", "Silver Ore"),
   deep2("gem", "rare")("fluorite", "Fluorite"),
   deep2("metal", "epic")("mithril_ore", "Mithril Ore"),
+  // each floor further down's own ore and rare gem (`floor`: where it is dug up; pictures drawn by hand on its floor's rock:
+  // tools/art/deepmine.py), 2026-12-26
+  { ...deep2("metal", "rare")("cobalt_ore", "Cobalt Ore"), floor: 3 },
+  { ...deep2("gem", "epic")("moonstone", "Moonstone"), floor: 3 },
+  { ...deep2("metal", "rare")("platinum_ore", "Platinum Ore"), floor: 4 },
+  { ...deep2("gem", "epic")("adamantite", "Adamantite"), floor: 4 },
+  { ...deep2("metal", "epic")("orichalcum_ore", "Orichalcum Ore"), floor: 5 },
+  { ...deep2("gem", "epic")("sunstone", "Sunstone"), floor: 5 },
+  { ...deep2("metal", "epic")("starmetal_ore", "Starmetal Ore"), floor: 6 },
+  { ...deep2("gem", "epic")("void_crystal", "Void Crystal"), floor: 6 },
   // a Mining level's reward (T.mining.track), cracked at the geode cutter as the Geode is: in no rock, pack or merchant
   deep2("stone", "uncommon")("small_geode", "Small Geode"),
   made("gem", "epic")("jewel_crown", "Jewelled Crown"),

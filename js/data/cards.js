@@ -774,11 +774,26 @@ const LIST = [
     smelted('stone', 'uncommon')('brick', 'Brick'),
     smelted('metal', 'rare')('silver_ingot', 'Silver Ingot'),
     smelted('metal', 'epic')('mithril_ingot', 'Mithril Ingot'),
+    // (of the floors further down's own ores, 2026-12-26)
+    smelted('metal', 'rare')('cobalt_ingot', 'Cobalt Ingot'),
+    smelted('metal', 'epic')('platinum_ingot', 'Platinum Ingot'),
+    smelted('metal', 'epic')('orichalcum_ingot', 'Orichalcum Ingot'),
+    smelted('metal', 'epic')('starmetal_ingot', 'Starmetal Ingot'),
     // the mine's lower floor's own (pictures drawn by hand: tools/art/deepmine.py)
     deep('stone', 'uncommon')('anthracite', 'Anthracite'),
     deep('metal', 'rare')('silver_ore', 'Silver Ore'),
     deep('gem', 'rare')('fluorite', 'Fluorite'),
     deep('metal', 'epic')('mithril_ore', 'Mithril Ore'),
+    // each floor further down's own ore and rare gem (`floor`: where it is dug up; pictures drawn by hand on its floor's rock:
+    // tools/art/deepmine.py), 2026-12-26
+    { ...deep('metal', 'rare')('cobalt_ore', 'Cobalt Ore'), floor: 3 },
+    { ...deep('gem', 'epic')('moonstone', 'Moonstone'), floor: 3 },
+    { ...deep('metal', 'rare')('platinum_ore', 'Platinum Ore'), floor: 4 },
+    { ...deep('gem', 'epic')('adamantite', 'Adamantite'), floor: 4 },
+    { ...deep('metal', 'epic')('orichalcum_ore', 'Orichalcum Ore'), floor: 5 },
+    { ...deep('gem', 'epic')('sunstone', 'Sunstone'), floor: 5 },
+    { ...deep('metal', 'epic')('starmetal_ore', 'Starmetal Ore'), floor: 6 },
+    { ...deep('gem', 'epic')('void_crystal', 'Void Crystal'), floor: 6 },
     // a Mining level's reward (T.mining.track), cracked at the geode cutter as the Geode is: in no rock, pack or merchant
     deep('stone', 'uncommon')('small_geode', 'Small Geode'),
     made('gem', 'epic')('jewel_crown', 'Jewelled Crown'),

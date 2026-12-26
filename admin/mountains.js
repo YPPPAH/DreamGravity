@@ -46,7 +46,8 @@ function mapPic(d) {
     const g = cv.getContext('2d');
     const dug = new Set(d.broken);
     const ORE = { coal: '#2b2b2b', copper: '#d07a3a', tin: '#a9b8c8', iron: '#8a6a5a', gold: '#f0c030', quartz: '#e8e8f0', obsidian: '#4a2a6a', gem: '#e04080',
-        anthracite: '#16161e', silver: '#f4f6fa', fluorite: '#9a6ae0', mithril: '#7ae8f4', gate: '#ff5a3a' };
+        anthracite: '#16161e', silver: '#f4f6fa', fluorite: '#9a6ae0', mithril: '#7ae8f4', gate: '#ff5a3a',
+        cobalt: '#3366e6', moonstone: '#c2cee4', platinum: '#c6c1b8', adamantite: '#d01c3c', orichalcum: '#f0926a', sunstone: '#ff8a2a', starmetal: '#2e3a6c', void: '#7a2ac0' };
     for (let i = 0; i < size; i++) {
         const kind = d.lay.kinds[i];
         const [x, y] = cellXY(i, d.g);
