@@ -132,8 +132,8 @@ test('floor 2: its rock takes twice the hits, is one harder and gives twice the 
         assert.equal(hardOf(k, 2), hardOf(k, 1) + 1, k);
         assert.equal(xpOf(k, 2), 2 * T.mining.xp[k], k);
     }
-    // (more than the database counts at a call, some: asked in turns, the server's hitRock)
-    assert.ok(hpOf('mithril', 2) > HIT_MOST && hpOf('mithril', 2) <= 2 * HIT_MOST);
+    // (more than 200, some, the database's count at a call before the floors below the second: one call since)
+    assert.ok(hpOf('mithril', 2) > 200 && hpOf('mithril', 2) <= HIT_MOST);
     const lay = mineLayout(DAY, 2);
     const i = lay.kinds.findIndex((k) => k === 'stone');
     assert.equal(hpAt(lay, i), 2 * hpOf('stone'));
@@ -364,7 +364,7 @@ test('the scenes: floor 2 is a room of its own, opened by the Mining level, the 
     assert.deepEqual(MINE.exit, G1.exit);
 });
 
-test('the server: a rock that takes more than the database counts at a call (a floor below\'s) is asked for in turns, by swings and by dynamite', async () => {
+test('the server: a rock of a floor below is asked for in one call (the database counts up to HIT_MOST at a call), by swings and by dynamite', async () => {
     const w = await world({ ana: [30, 'obsidian'] });
     const asks = [];
     const hit = w.db.mineHit;
@@ -387,22 +387,23 @@ test('the server: a rock that takes more than the database counts at a call (a f
         v.saves.ana.data.mining.kit = { dynamite: 1 };
         v.saves.ana.data.mining.at = NOW - 3600e3;
     });
-    // 12 swings of an Obsidian Pickaxe (5, as hard as mithril below): 288, asked as 200 and 88
+    // 12 swings of an Obsidian Pickaxe (5, as hard as mithril below): 288, asked at once (200 and 88 before 2026-12-26)
     asks.length = 0;
     const a = await res({ type: 'mineHit', hits: [[mithril, 12]], day: DAY, floor: 2 }, NOW + 60e3);
     assert.ok(!a.error, a.error);
     assert.equal(hpAt(l2, mithril), 288);
     assert.deepEqual(a.result.done, [[mithril, 288]]);
     assert.equal(a.result.used, 12);
-    assert.deepEqual(asks, [200, 88]);
+    assert.deepEqual(asks, [288]);
     assert.deepEqual(a.result.finds.map((f) => [f.cell, f.floor, f.kind]), [[mithril, 2, 'mithril']]);
     assert.ok(w.get().saves.ana.data.stacks.mithril_ore >= 1, 'Mithril Ore found');
-    // dynamite on the gem (256): every rock round it breaks at once, each asked 200 at most
+    // dynamite on the gem (256): every rock round it breaks at once, each in one call
     asks.length = 0;
     const b = await res({ type: 'mineHit', hits: [], blast: gem, day: DAY, floor: 2 }, NOW + 70e3);
     assert.ok(!b.error, b.error);
     assert.ok(b.result.blasted.includes(gem));
     assert.equal(w.get().mine[mineKey(DAY, 2)].cells[gem].hits, hpAt(l2, gem));
     assert.ok(asks.length > 1 && asks.every((n) => n >= 1 && n <= HIT_MOST), JSON.stringify(asks));
-    assert.ok(asks.includes(200) && asks.includes(256 - 200), 'the gem in two turns');
+    assert.equal(asks.length, b.result.blasted.length, 'one call a rock');
+    assert.ok(asks.includes(256), 'the gem in one call');
 });

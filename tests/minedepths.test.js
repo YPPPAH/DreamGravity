@@ -105,9 +105,9 @@ test('the owner\'s rule on every floor: twice the hits, one harder, twice the XP
             assert.equal(xpOf(k, f), 2 * xpOf(k, f - 1));
         }
     }
-    // the sixth's stone: 6 hits x 32, in eighths; asked of the database in turns of HIT_MOST
+    // the sixth's stone: 6 hits x 32, in eighths; asked of the database in one call (HIT_MOST is more than any rock takes)
     assert.equal(hpOf('stone', 6), T.mining.hp.stone * UNIT * 32);
-    assert.ok(hpOf('gem', 6) > HIT_MOST && Number.isInteger(hpOf('gem', 6)));
+    assert.ok(hpOf('gem', 6) <= HIT_MOST && Number.isInteger(hpOf('gem', 6)));
     const lay = mineLayout(DAY, 6), i = lay.kinds.indexOf('hard');
     assert.equal(hpAt(lay, i), hpOf('hard', 6));
 });

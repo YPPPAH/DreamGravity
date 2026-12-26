@@ -2,6 +2,7 @@
 // the order board and the scrap cart.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature } from '../js/data/features.js';
@@ -164,4 +165,13 @@ test('a save\'s mining: what is not sound is dropped', () => {
     assert.deepEqual(m.kit, { rail: 5 });
     assert.equal(m.orders, null);
     assert.equal(m.filled, 2);
+});
+
+test('a rock of any floor takes one database call at most (HIT_MOST), the same cap in the SQL and the stand-in', async () => {
+    const { HIT_MOST, hpOf, isRock } = await import('../js/game/mine.js');
+    for (let f = 1; f <= 6; f++) for (const kind of Object.keys(T.mining.hp)) if (isRock(kind)) assert.ok(hpOf(kind, f) <= HIT_MOST, `${kind} on floor ${f}`);
+    const sql = readFileSync(new URL('../tools/supabase/schema.sql', import.meta.url), 'utf8');
+    assert.match(sql, new RegExp(`if p_n < 1 or p_n > ${HIT_MOST} or p_hp < 1 then\\s+raise exception 'mine_hit: not a hit'`));
+    const mem = readFileSync(new URL('../server/memory-db.js', import.meta.url), 'utf8');
+    assert.match(mem, new RegExp(`if \\(n < 1 \\|\\| n > ${HIT_MOST} \\|\\| hp < 1\\) throw new Error\\('mine_hit: not a hit'\\)`));
 });

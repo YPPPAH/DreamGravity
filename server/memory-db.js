@@ -116,7 +116,7 @@ export function memoryDb(store) {
         // the mine's shared rock (js/game/mine.js): { 'day': { cells: { cell: { hits, hp } }, by: { 'cell/user': { n, broke } },
         // things: { cell: [code, user] } } }; a day gone is kept in short in mineDays (as mine_days)
         async mineHit(user, day, cell, n, hp, oldest) {
-            if (n < 1 || n > 200 || hp < 1) throw new Error('mine_hit: not a hit');      // (as the SQL's: 200 at most a call)
+            if (n < 1 || n > 10000 || hp < 1) throw new Error('mine_hit: not a hit');    // (as the SQL's: 10,000 at most a call)
             const db = read();
             db.mineDays ||= {};
             for (const d of Object.keys(db.mine)) if (d < oldest) { db.mineDays[d] ??= mineDayOf(db.mine[d]); delete db.mine[d]; }

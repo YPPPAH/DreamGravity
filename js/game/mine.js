@@ -73,8 +73,10 @@ export const isRock = (kind) => Object.prototype.hasOwnProperty.call(M().hp, kin
  *  Pickaxe's: 5). All whole numbers, the same on the page and the server: nothing is rounded away, and nobody's dice
  *  decide a swing. */
 export const UNIT = 8;
-/** The most the database counts on a cell at one call (tools/supabase/schema.sql mine_hit): more is asked in turns. */
-export const HIT_MOST = 200;
+/** The most the database counts on a cell at one call (tools/supabase/schema.sql mine_hit): more is asked in turns. More
+ *  than any rock of any floor takes (the sixth floor's mithril: 4,608), so a blast is one call a rock: it was 200, and a
+ *  Blasting Charge on the sixth floor asked some 300 calls (2026-12-26: the database's quota). */
+export const HIT_MOST = 10000;
 /** How much a kind of cell takes on a floor, in eighths of a hit (T.mining.hp x UNIT, x T.mining.deeper.hp a floor
  *  down; Infinity: never gives way; 0: floor). The same whoever hits it. */
 export const hpOf = (kind, floor = 1) => (isRock(kind) ? M().hp[kind] * UNIT * floorMore(floor).hp : kind === 'wall' ? Infinity : 0);

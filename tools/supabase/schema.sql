@@ -1683,7 +1683,9 @@ declare
     hp int;
     u int;
 begin
-    if p_n < 1 or p_n > 200 or p_hp < 1 then
+    -- (10,000 at most a call, js/game/mine.js HIT_MOST: more than any rock of the deepest floor takes, so a blast is one
+    -- call a rock; it was 200 before the floors below the second, 2026-12-26)
+    if p_n < 1 or p_n > 10000 or p_hp < 1 then
         raise exception 'mine_hit: not a hit';
     end if;
     -- (a day going: what was dug in it kept in short for the owner's stats page first, then the day deleted)
