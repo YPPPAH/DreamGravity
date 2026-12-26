@@ -134,8 +134,10 @@ def tag(c, word, fill, border, icon, ipal):
     x1 = x0 + w - 1
     c.rect(x0, 73, x1, 79, border)
     c.rect(x0 + 1, 74, x1 - 1, 78, fill)
-    c.blit(icon, ipal, x0 + 2, 74)
-    c.blit(icon, ipal, x1 - 6, 74)
+    if icon:                                                      # (None: the ends left bare, for marks of the frame's own)
+        c.blit(icon, ipal, x0 + 2, 74)
+        c.blit(icon, ipal, x1 - 6, 74)
+    return x0, x1
 
 
 def studs(c, p, pts=CORNERS, back=D):
@@ -822,6 +824,127 @@ def t_material(tier, look='a'):
 for _tier in MATERIAL_METALS:
     for _look in 'ab':
         globals()[f't_material_{_tier}_{_look}'] = (lambda t, l: lambda: t_material(t, l))(_tier, _look)
+
+
+# ----------------------------------------------------------------------- the pickaxes' own frames
+# The pickaxes of the top rarities wear a frame of their own (the owner's picks, 2026-12-26, after four rounds); the
+# creature cards of those rarities keep theirs. js/ui/card.js frameOf: assets/frame/gear-<rarity>.png.
+#   Heroic     flames on the two top corners, a gold anvil with a ruby on top, gold rivets down the sides
+#   Elite      steel blades out of the four corners, red diamonds down the sides, a red diamond set in steel on top
+#   Legendary  (for later) one pair of gold wings by the crown, a dark top bar, a red and a blue stone by the word: the
+#              wings to grow with the rarity, Divine two pairs and Godly three (the owner)
+# The line under the top bar stops a pixel short of the element mark (.card-el covers 46..51 x 4..9), not under it.
+GEAR = (('gear-heroic', 'gear_heroic'), ('gear-elite', 'gear_elite'), ('gear-legendary', 'gear_legendary'))
+GOLD_STUD = pal(L='#fff6c0', m='#ffd24a', D='#c8861e')
+GOLDP = pal(o=D, W='#fff6c0', L='#fff2a8', l='#ffe07a', m='#ffd24a', d='#c8861e', k='#8a5f12')
+STEEL_EDGE = pal(o='#05060a', W='#ffffff', L='#e6ecf8', l='#c8d0e0', m='#9aa6c0', d='#6a748c', k='#3a4050')
+ELITE_RED = pal(o='#05060a', W='#ffffff', L='#ff8a8a', m='#e0202a', d='#8a0f14')
+ANVIL = check('anvil', [
+    "..ooooooooooooooo",
+    "ooWWLLLLLLLLLLLLo",
+    ".ooLmmmmmmmmmmmdo",
+    "...oommmmmmmmddo.",
+    ".....oodmmmddoo..",
+    "......odmmmdo....",
+    ".....oddmmmddo...",
+    "....ommmmmmmmdo..",
+    "....ooooooooooo..",
+], 17)
+BLADE = check('blade', [
+    "oo.........",
+    "oWoo.......",
+    "oLlmoo.....",
+    ".olmmmoo...",
+    ".ommmmddo..",
+    "..odmmmdo..",
+    "..oddmddo.o",
+    "...oddoooko",
+    "....oo.okko",
+    ".......oko.",
+    "........o..",
+], 11)
+DIAMOND = check('diamond', ["..o..", ".oWo.", "oLmdo", ".odo.", "..o.."], 5)
+GEAR_LINE_END = 44
+
+
+def _rivet(c, x, y, hi='#fff6c0', mid='#ffd24a', lo='#8a5f12'):
+    c.put(x, y, hi); c.put(x + 1, y, mid); c.put(x, y + 1, mid); c.put(x + 1, y + 1, lo)
+
+
+def t_gear_heroic():
+    c = Card()
+    base(c, '#ff8a7a', '#a81a22', '#3a1016', inner='#d9a43a', artline='#d9a43a', cost=None)
+    costbox(c, '#fff2a8', '#ffd24a', '#c8861e')
+    for y in range(10, 70, 10):                                   # gold rivets down the sides, two along the top
+        _rivet(c, 0, y); _rivet(c, 54, y)
+    for x in (12, 42):
+        _rivet(c, x, 0)
+    c.blit(FLAME_ICON, FIRE, -6, -9, flip=True)                  # the forge's flames on the top corners, embers
+    c.blit(FLAME_ICON, FIRE, 51, -9)
+    for x, y, k in ((4, -11, '#ffd24a'), (50, -12, '#f68a2c'), (8, -7, '#f68a2c'), (46, -8, '#ffd24a'), (-3, -12, '#e0402a'), (57, -10, '#e0402a')):
+        c.put(x, y, k)
+    c.blit(ANVIL, GOLDP, 19, -9)                                  # the anvil, a ruby set in its side
+    c.rect(27, -7, 29, -6, '#e0302a'); c.put(27, -7, '#ffb0b0'); c.put(29, -6, '#8a1010')
+    studs(c, GOLD_STUD, pts=((-1, 76), (54, 76)))
+    tag(c, 'HEROIC', D, '#c8283a', STAR5, pal(y='#ff6a7a', W='#fff1c8'))
+    return c
+
+
+def t_gear_elite():
+    c = Card()
+    base(c, '#e6ecf8', '#6a748c', '#0e1016', outer='#05060a', inner='#05060a', bar='#05060a', artline='#c8d0e0',
+         cost=('#ff8a8a', '#e0202a', '#8a0f14'))
+    c.rect(4, 9, GEAR_LINE_END, 9, '#e0202a')
+    for flip, x in ((False, -7), (True, 52)):                     # steel blades out of the four corners
+        c.blit(BLADE, STEEL_EDGE, x, -7, flip=flip)
+        c.blit(BLADE[::-1], STEEL_EDGE, x, 74, flip=flip)
+    for y in (20, 38, 56):                                        # red diamonds down the sides
+        c.blit(DIAMOND, ELITE_RED, -3, y); c.blit(DIAMOND, ELITE_RED, 54, y)
+    c.blit(BIG7, pal(o='#05060a', W='#ffffff', L='#e6ecf8', m='#9aa6c0', d='#6a748c'), 24, -5)   # the red diamond set in steel
+    c.blit(DIAMOND, ELITE_RED, 25, -4)
+    tag(c, 'ELITE', '#05060a', '#c8d0e0', STAR5, pal(y='#c8d0e0', W='#ffffff'))
+    return c
+
+
+def t_gear_legendary():
+    c = Card()
+    base(c, '#fff2a8', '#c8861e', '#3a2408', cost=('#ff8a6a', '#e0402a', '#a82418'), artline='#ffd24a')
+    c.ring(0, '#ffd24a', 4, 55, 51, 73)
+    c.rect(4, 9, GEAR_LINE_END, 9, '#ffd24a')
+    wp = pal(w='#8a5f12', W='#fff6c0', s='#ffd24a')
+    c.blit(WING, wp, 56, -2); c.blit(WING, wp, -8, -2, flip=True)
+    c.blit(CROWN, CROWN_PAL, 18, -7)
+    studs(c, GOLD_STUD)
+    x0, x1 = tag(c, 'LEGENDARY', D, '#ffd24a', None, None)       # the plate bare, then a red and a blue stone at its ends
+    c.blit(GEM5, gem('#ffc0b0', '#e0402a', '#8a1810', o='#c8861e'), x0 + 2, 74)
+    c.blit(GEM5, gem('#c0dcff', '#3f8cff', '#1a3a8a', o='#c8861e'), x1 - 6, 74)
+    return c
+
+
+def laurel(c, side, kmax=90, leaf=('#fff2a8', '#ffd24a', '#c8861e'), stem='#8a5f12'):
+    """A gold laurel branch from a top corner over to the middle of the top (side -1 the left, 1 the right), `kmax` steps
+    along (90: to the middle). Drawn for the Heroic pickaxe frame and saved for another rarity (the owner, 2026-12-26)."""
+    pts = {}
+    cx0, cy0, R = 27.5, 30, 41
+    for k in range(kmax):
+        a = math.radians(200 + k * 0.78) if side < 0 else math.radians(340 - k * 0.78)
+        x, y = cx0 + R * math.cos(a), cy0 + R * math.sin(a) * .95
+        if y > 6:
+            continue
+        pts[(round(x), round(y))] = 's'
+        if k % 7 == 3:                                            # a leaf each side of the stem, pointing along it
+            for sgn in (1, -1):
+                nx, ny = math.cos(a), math.sin(a)
+                tx, ty = -math.sin(a) * side, math.cos(a) * side
+                for j in range(1, 4):
+                    pts[(round(x + sgn * nx * 1.2 * j + tx * j * .8), round(y + sgn * ny * 1.2 * j + ty * j * .8))] = 'L' if j == 1 else 'm'
+    for (x, y), k in pts.items():
+        c.put(x, y, stem if k == 's' else leaf[0] if k == 'L' else leaf[1])
+    for (x, y) in list(pts):
+        for ax, ay in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + ax, y + ay)
+            if q not in pts and not (0 <= q[0] <= 55 and 0 <= q[1] <= 77):
+                c.put(q[0], q[1], D)
 
 
 TIERS = [('junk', t_junk), ('basic', t_basic), ('worn', t_worn), ('common', t_common),
