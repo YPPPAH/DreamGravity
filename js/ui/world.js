@@ -1458,14 +1458,16 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const below = document.elementsFromPoint(e.clientX, e.clientY).find((n) => !el.contains(n) && n.closest('button') && !n.closest('.place, .animal'))?.closest('button');
             if (below) { below.click(); return; }
             const [x, y] = pointOf(e);
+            // (and what the place takes before walking: the mine's rock under it is dug, the owner, 2026-12-26)
+            for (const fn of firstTaps.values()) if (fn(x, y)) return;
             const who = playerAtPoint(x, y);
             if (who && onPlayer(who)) return;
             const under = placeAt(x, y);
             if (under) visit(under); else onAnimal?.();
         });
         things.append(el);
-        const at = animalSpot(a);
-        a.animal = { el, clip, sheet, mood, key, id: p.id, fed: p.fed, x: a.x + at[0], y: a.y + at[1], dir: 'down', flip: false, moving: false, frame: 0, frameAt: 0, sitting: false, sitTimer: 0 };
+        const at = animalSpot(a), open = !blocked || petOpen(a.x + at[0], a.y + at[1]);
+        a.animal = { el, clip, sheet, mood, key, id: p.id, fed: p.fed, x: open ? a.x + at[0] : a.x, y: open ? a.y + at[1] : a.y, dir: 'down', flip: false, moving: false, frame: 0, frameAt: 0, sitting: false, sitTimer: 0 };
         drawAnimal(a);
         restAnimal(a);
         wake();
@@ -1494,6 +1496,26 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         m.sitting = false;
         m.sitTimer = setTimeout(() => { if (a.animal === m && !m.moving) { m.sitting = true; drawAnimal(a); } }, SIT_MS);
     }
+    // Where ground is closed about (the mine's rock: setBlocked), a pet keeps behind its player on the way they came, not
+    // beside them: beside, in a tunnel one rock wide, is in the rock, and over the rock the pickaxe goes for next (the
+    // owner, 2026-12-26). `a.trail`: the points they passed, the newest last.
+    const TRAIL_GAP = 13;                // how far behind them, along the way (art pixels)
+    const petOpen = (x, y) => grid.openAt(x, y) && !blocked?.(x, y);
+    /** The point the way `a` came, TRAIL_GAP behind them; null before they came that far. */
+    function trailSpot(a) {
+        const t = a.trail || (a.trail = []), last = t[t.length - 1];
+        const moved = last ? Math.hypot(a.x - last[0], a.y - last[1]) : Infinity;
+        // (a jump, not a walk: put at a place, come in: the way starts again where they are)
+        if (moved > 24) { t.length = 0; t.push([a.x, a.y]); } else if (moved >= 2) { t.push([a.x, a.y]); if (t.length > 40) t.shift(); }
+        let need = TRAIL_GAP, px = a.x, py = a.y;
+        for (let i = t.length - 1; i >= 0; i--) {
+            const [qx, qy] = t[i], d = Math.hypot(qx - px, qy - py);
+            if (d >= need) return [px + (qx - px) * need / d, py + (qy - py) * need / d];
+            need -= d;
+            px = qx; py = qy;
+        }
+        return null;
+    }
     /** Moves each pet towards its place by its player. @returns whether one is still on its way */
     function followAnimals(dt, t) {
         let busy = false;
@@ -1501,7 +1523,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const m = a.animal;
             if (!m || m.el.hidden) continue;
             const at = animalSpot(a);
-            const [tx, ty] = [a.x + at[0], a.y + at[1]];
+            let [tx, ty] = [a.x + at[0], a.y + at[1]];
+            if (blocked) {
+                // (not come that far yet: beside them where that is open ground, else at their feet)
+                const behind = trailSpot(a);
+                if (behind) [tx, ty] = behind; else if (!petOpen(tx, ty)) [tx, ty] = [a.x, a.y];
+                // (far off, after a jump: there at once, not through the rock)
+                if (Math.hypot(tx - m.x, ty - m.y) > 40) { m.x = tx; m.y = ty; }
+            }
             const d = Math.hypot(tx - m.x, ty - m.y);
             if (d < 0.6) {
                 if (m.moving) { m.moving = false; if (!a.moving) { m.dir = a.dir; m.flip = a.flip; } drawAnimal(a); restAnimal(a); }
