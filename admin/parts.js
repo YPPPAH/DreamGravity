@@ -109,7 +109,9 @@ const coins = (c) => {
     const by = (sign) => {
         const to = {};
         for (const [k, v] of Object.entries(c.b.sums)) if (k.startsWith(`coin${sign}.`)) { const t = k.slice(6), lab = COIN[t] || N.words(t).replace(/^./, (x) => x.toUpperCase()); to[lab] = (to[lab] || 0) + v; }
-        return Object.entries(to).map(([lab, v]) => ({ lab, v })).sort((a, b) => b.v - a.v).slice(0, 8);
+        // (every line, the smallest too: cut at the biggest 8, chips bought could fall off "Spent on" while chips cashed
+        // out showed in "Earned from": the owner, 2026-12-26)
+        return Object.entries(to).map(([lab, v]) => ({ lab, v })).sort((a, b) => b.v - a.v);
     };
     const [i, o] = [by('+'), by('-')];
     return `<p class="lead"><b>${signed(gap, brief)}</b> ${h ? 'in the last 24 hours' : 'a day'}: ${gap < 0 ? 'more spent than earned' : 'more earned than spent'}${h ? '' : ', on average this week'}.</p>`
