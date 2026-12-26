@@ -221,13 +221,15 @@ export const mining = {
     board: { top: 20 },
 
     // ---- what the mined things are for (the user, 2026-12-23: "item sinks"; their numbers: 5 ore + 1 coal an ingot, the
-    // same for glass and brick, bronze 2 + 2 + 1; the rest mine: they asked for more rails and a wider blast)
+    // same for glass and brick, bronze 2 + 2 + 1, then 1 + 3 + 1 (the owner, 2026-12-26: "1 copper 3-4 tin": the 3 is
+    // mine, the four ingots it took before; copper is the scarcer ore); the rest mine: they asked for more rails and a
+    // wider blast)
     // The smelter (js/game/minework.js smeltPrice): each makes one, of what it takes. `smeltMost`: at one go.
     smelt: {
         copper_ingot: { copper_ore: 5, coal: 1 },
         tin_ingot: { tin_ore: 5, coal: 1 },
         iron_ingot: { iron_ore: 5, coal: 1 },
-        bronze_ingot: { copper_ingot: 2, tin_ingot: 2, coal: 1 },
+        bronze_ingot: { copper_ingot: 1, tin_ingot: 3, coal: 1 },
         gold_ingot: { gold_nugget: 10, coal: 3 },              // (epic: the user's numbers, 2026-12-24)
         glass: { sand: 5, coal: 1 },
         brick: { clay: 5, coal: 1 },

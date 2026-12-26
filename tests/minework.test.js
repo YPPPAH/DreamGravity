@@ -20,14 +20,14 @@ const ctx = (now = NOW) => ({ now, dateKey: new Date(now).toISOString().slice(0,
 const player = () => { const s = newSave(5, NOW); s.player.xp = playerXpFor(unlockLevel('mountains')); return s; };
 const give = (s, stacks) => { for (const [id, n] of Object.entries(stacks)) s.stacks[id] = (s.stacks[id] || 0) + n; return s; };
 
-test('the smelter: 5 ore and a coal an ingot (the user\'s numbers), bronze of two and two; every recipe makes a material', () => {
+test('the smelter: 5 ore and a coal an ingot (the user\'s numbers), bronze of one copper and three tin; every recipe makes a material', () => {
     for (const [id, needs] of Object.entries(T.mining.smelt)) {
         assert.equal(CARDS[id]?.kind, 'material', id);
         for (const k of Object.keys(needs)) assert.ok(CARDS[k], `${id}: ${k}`);
     }
     assert.deepEqual(T.mining.smelt.copper_ingot, { copper_ore: 5, coal: 1 });
     assert.deepEqual(T.mining.smelt.glass, { sand: 5, coal: 1 });
-    assert.deepEqual(T.mining.smelt.bronze_ingot, { copper_ingot: 2, tin_ingot: 2, coal: 1 });
+    assert.deepEqual(T.mining.smelt.bronze_ingot, { copper_ingot: 1, tin_ingot: 3, coal: 1 });
     assert.deepEqual(smeltPrice('iron_ingot', 3).needs, { iron_ore: 15, coal: 3 });
     let s = give(player(), { copper_ore: 11, coal: 5 });
     assert.throws(() => applyOp(s, { type: 'smelt', item: 'copper_ingot', n: 3 }, ctx()), /It takes 15 Copper Ore/);
