@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0d8f3653b64d5f763a68b46e6cf43da77ebcff6049306dcf910d6d651a9d875c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"77db51e2f1e9667243f30488c834a0e54bba1e2ef0cf17ab3a26fe6e5c47847f","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1015,13 +1015,15 @@ var mining = {
   // prizes. (As many as the fishing one shows: mine.)
   board: { top: 20 },
   // ---- what the mined things are for (the user, 2026-12-23: "item sinks"; their numbers: 5 ore + 1 coal an ingot, the
-  // same for glass and brick, bronze 2 + 2 + 1; the rest mine: they asked for more rails and a wider blast)
+  // same for glass and brick, bronze 2 + 2 + 1, then 1 + 3 + 1 (the owner, 2026-12-26: "1 copper 3-4 tin": the 3 is
+  // mine, the four ingots it took before; copper is the scarcer ore); the rest mine: they asked for more rails and a
+  // wider blast)
   // The smelter (js/game/minework.js smeltPrice): each makes one, of what it takes. `smeltMost`: at one go.
   smelt: {
     copper_ingot: { copper_ore: 5, coal: 1 },
     tin_ingot: { tin_ore: 5, coal: 1 },
     iron_ingot: { iron_ore: 5, coal: 1 },
-    bronze_ingot: { copper_ingot: 2, tin_ingot: 2, coal: 1 },
+    bronze_ingot: { copper_ingot: 1, tin_ingot: 3, coal: 1 },
     gold_ingot: { gold_nugget: 10, coal: 3 },
     // (epic: the user's numbers, 2026-12-24)
     glass: { sand: 5, coal: 1 },
