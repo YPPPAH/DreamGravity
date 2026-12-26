@@ -2157,7 +2157,7 @@ create or replace function public.giant_hit(p_user uuid, p_week text, p_name tex
 language plpgsql security definer set search_path = public as $$
 declare
     d bigint;
-    hp bigint;
+    whole bigint;                -- (not `hp`: giant_weeks has a column of that name, and Postgres will not guess which)
     f timestamptz;
     u bigint;
 begin
@@ -2166,12 +2166,12 @@ begin
     end if;
     delete from public.giant_weeks where week < p_oldest;
     insert into public.giant_weeks (week, hp) values (p_week, p_hp) on conflict (week) do nothing;
-    select w.dealt, w.hp, w.fell_at into d, hp, f from public.giant_weeks w where w.week = p_week for update;
-    u := case when f is null then greatest(0, least(p_n, hp - d)) else 0 end;
-    update public.giant_weeks set dealt = d + u, fell_at = case when f is null and d + u >= hp then p_now else f end where week = p_week;
+    select w.dealt, w.hp, w.fell_at into d, whole, f from public.giant_weeks w where w.week = p_week for update;
+    u := case when f is null then greatest(0, least(p_n, whole - d)) else 0 end;
+    update public.giant_weeks set dealt = d + u, fell_at = case when f is null and d + u >= whole then p_now else f end where week = p_week;
     insert into public.giant_hits (week, user_id, name, n, swings) values (p_week, p_user, left(coalesce(p_name, ''), 40), u, 1)
         on conflict (week, user_id) do update set n = public.giant_hits.n + u, swings = public.giant_hits.swings + 1, name = excluded.name;
-    return jsonb_build_object('dealt', d + u, 'used', u, 'fell', f is null and d + u >= hp, 'hp', hp);
+    return jsonb_build_object('dealt', d + u, 'used', u, 'fell', f is null and d + u >= whole, 'hp', whole);
 end $$;
 revoke all on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) from public, anon, authenticated;
 grant execute on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) to service_role;
@@ -2562,7 +2562,7 @@ create or replace function public.giant_hit(p_user uuid, p_week text, p_name tex
 language plpgsql security definer set search_path = public as $$
 declare
     d bigint;
-    hp bigint;
+    whole bigint;                -- (not `hp`: giant_weeks has a column of that name, and Postgres will not guess which)
     f timestamptz;
     u bigint;
 begin
@@ -2572,12 +2572,12 @@ begin
     delete from public.giant_weeks where week < p_oldest;
     delete from public.giant_parts where week < p_oldest;
     insert into public.giant_weeks (week, hp) values (p_week, p_hp) on conflict (week) do nothing;
-    select w.dealt, w.hp, w.fell_at into d, hp, f from public.giant_weeks w where w.week = p_week for update;
-    u := case when f is null then greatest(0, least(p_n, hp - d)) else 0 end;
-    update public.giant_weeks set dealt = d + u, fell_at = case when f is null and d + u >= hp then p_now else f end where week = p_week;
+    select w.dealt, w.hp, w.fell_at into d, whole, f from public.giant_weeks w where w.week = p_week for update;
+    u := case when f is null then greatest(0, least(p_n, whole - d)) else 0 end;
+    update public.giant_weeks set dealt = d + u, fell_at = case when f is null and d + u >= whole then p_now else f end where week = p_week;
     insert into public.giant_hits (week, user_id, name, n, swings, at) values (p_week, p_user, left(coalesce(p_name, ''), 40), u, 1, p_now)
         on conflict (week, user_id) do update set n = public.giant_hits.n + u, swings = public.giant_hits.swings + 1, name = excluded.name, at = excluded.at;
-    return jsonb_build_object('dealt', d + u, 'used', u, 'fell', f is null and d + u >= hp, 'hp', hp);
+    return jsonb_build_object('dealt', d + u, 'used', u, 'fell', f is null and d + u >= whole, 'hp', whole);
 end $$;
 revoke all on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) from public, anon, authenticated;
 grant execute on function public.giant_hit(uuid, text, text, bigint, bigint, timestamptz, text) to service_role;
