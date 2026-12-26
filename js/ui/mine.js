@@ -8,8 +8,11 @@
 //   are asked for now and then (mineLook) and told to the others on the same floor as they come (the lobby's 'dig': each
 //   floor its own room, 'mine', 'mine2'), so the rock cracks and opens for everybody.
 // - The mine is dark: the light is round the hero.
-// - Supplies from the tool shed are put down from the bar at the bottom (js/game/minework.js): supports, lanterns and
-//   rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock beside the floor.
+// - Supplies from the tool shed are put down from the bar in the bottom right corner (js/game/minework.js): supports,
+//   lanterns and rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock beside the
+//   floor. Under them the pickaxe held, in a slot of its own: framed while a tap on rock digs (no supply in hand).
+// - The floor and the time till the mine collapses (made anew, at midnight UTC) are in the top bar (`line`, put there by
+//   js/ui/main.js), not over the mine.
 // - At night the night's crystal veins glow (veinsOf): drawn over their rock, seen and not, each with a little light of
 //   its own in the dark. One broken is sent at once: its crystal is told when the server says it was this player's hit.
 // - Floors (setHere(floor)): the way down is a hard rock like the others in the first floor's top rows (gateOf); once
@@ -79,7 +82,7 @@ export function createMine({ ui, store, world, lobby }) {
     let tool = null;                       // the supply in hand ('support', ..., 'dynamite'), or null: digging
     const total = (i) => (told.get(i) || 0) + (flying.get(i) || 0) + (waiting.get(i) || 0);
     const hits = { get: total };           // (what the rules read: js/game/mine.js)
-    let canvas = null, pen = null, unpin = null, darkEl = null, unDark = null, hud = null, tiles = null, stopBeat = null;
+    let canvas = null, pen = null, unpin = null, darkEl = null, unDark = null, tiles = null, stopBeat = null;
     let dig = null;                        // { cell, at: [x, y], timer }
     let sendTimer = 0, lookTimer = 0, sending = null, lastSent = 0;
     const shown = new Set();               // cells whose finds were told already (at the break, before the server answers)
@@ -282,14 +285,20 @@ export function createMine({ ui, store, world, lobby }) {
         if (!kitEl) return;
         const have = KIT_KINDS.filter((k) => kitOf(store.save)[k] > 0 || tool === k);
         if (tool && haveOf(tool) <= 0 && !pendOf(tool)) tool = null;
-        const key = JSON.stringify([have.map((k) => [k, haveOf(k)]), tool]);
+        const p = pickOf(store.save);
+        const key = JSON.stringify([have.map((k) => [k, haveOf(k)]), tool, p.id]);
         if (key === kitShown && kitEl.childElementCount) return;
         kitShown = key;
-        kitEl.replaceChildren(...[
-            ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: k === 'dynamite' ? `${KIT_NAMES[k]}: tap rock beside the floor` : `${KIT_NAMES[k]}: tap the dug floor`, 'aria-pressed': String(tool === k),
+        // the supplies in a box; under it the pickaxe, in a slot of its own (the owner, 2026-12-26): framed while a tap on
+        // rock digs, a tap on it puts the supply in hand away. (No words under them: the picked one is lifted and framed;
+        // a tap on a supply picked puts it away too)
+        kitEl.replaceChildren(
+            h('div', { class: 'mine-kit-box' }, ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: k === 'dynamite' ? `${KIT_NAMES[k]}: tap rock beside the floor` : `${KIT_NAMES[k]}: tap the dug floor`, 'aria-pressed': String(tool === k),
                 onClick: () => { tool = tool === k ? null : k; drawKit(); } },
-            pix(`assets/mine/kit-${k}.png`, KIT_NAMES[k]), h('span', { class: 'mine-kit-n' }, num(Math.max(0, haveOf(k)))))) : [h('span', { class: 'mine-kit-none' }, 'Supplies: the tool shed outside')]),
-        ].filter(Boolean));       // (no words under it: the picked one is lifted and framed; a tap on it again puts it away)
+            pix(`assets/mine/kit-${k}.png`, KIT_NAMES[k]), h('span', { class: 'mine-kit-n' }, num(Math.max(0, haveOf(k)))))) : [h('span', { class: 'mine-kit-none' }, 'Supplies: the tool shed outside')])),
+            h('div', { class: 'mine-kit-box is-pick' },
+                h('button', { type: 'button', class: `mine-kit-btn mine-kit-pick ${tool ? '' : 'is-on'}`.trim(), title: `${p.name}: hits x${p.power}, hardness ${p.hardness}`, 'aria-pressed': String(!tool),
+                    onClick: () => { if (tool) { tool = null; drawKit(); } } }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name))));
     }
     function putAt(i) {
         if (haveOf(tool) <= 0) { ui.toast(`You have no more ${KIT_NAMES[tool]}. The tool shed makes them.`); return; }
@@ -688,22 +697,23 @@ export function createMine({ ui, store, world, lobby }) {
         draw();
     }
 
-    // ---------------------------------------------------------------- what is round it: the light, the level
-    // (the Mining level and its XP are in the top bar: js/ui/xps.js; here only when the mine is made anew)
-    // (and the pickaxe dug with: its little picture at the line's start, what it counts on hover)
+    // ---------------------------------------------------------------- what is round it: the light, the floor's line
+    // (the Mining level and its XP are in the top bar: js/ui/xps.js. The floor and the time till the mine collapses are
+    // there too while in the mine: `line`, put in the top bar by js/ui/main.js, so nothing covers the mine (the owner,
+    // 2026-12-26). The pickaxe is in its slot under the supplies)
+    const line = h('div', { class: 'top-mine', role: 'status', hidden: true });
+    let lineTime = null;
     function drawHud() {
-        if (!hud) return;
+        if (!here) return;
         const next = new Date(`${day}T00:00:00Z`).getTime() + DAY_MS - now();
-        const p = pickOf(store.save);
-        if (hud.dataset.pick !== p.id || hud.dataset.floor !== String(floor)) {
-            hud.dataset.pick = p.id;
-            hud.dataset.floor = String(floor);
+        if (line.dataset.floor !== String(floor)) {
+            line.dataset.floor = String(floor);
             // (the floor: a little shaft and its number, before the time)
-            hud.replaceChildren(h('span', { class: 'mine-hud-pick', title: `${p.name}: hits x${p.power}, hardness ${p.hardness}` }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name)),
-                h('span', { class: 'mine-hud-floor', title: `Floor ${floor}` }, h('span', { class: 'mine-hud-shaft', 'aria-hidden': 'true' }), `Floor ${floor}`),
-                h('span', { class: 'mine-hud-time' }));
+            lineTime = h('span', { class: 'top-mine-time' });
+            line.replaceChildren(h('span', { class: 'top-mine-plate' },
+                h('span', { class: 'mine-hud-floor', title: `Floor ${floor}` }, h('span', { class: 'mine-hud-shaft', 'aria-hidden': 'true' }), `Floor ${floor}`), lineTime));
         }
-        setText(hud.lastChild, `New mine in ${duration(Math.max(0, next))}`);
+        setText(lineTime, `Collapses in ${duration(Math.max(0, next))}`);
     }
     // the dark, drawn at a quarter size (its light falls in steps of four pixels): every lamp cuts a ring of light out of it,
     // the hero's, every other player's, and the lanterns of the start cavern (LANTERNS: the floor's)
@@ -767,14 +777,13 @@ export function createMine({ ui, store, world, lobby }) {
         unpin = world().pin([0, 0], canvas, { under: 1 });
         darkEl = h('canvas', { class: 'mine-dark', width: COLS * CELL / 4, height: ROWS * CELL / 4, 'aria-hidden': 'true', style: { '--w': COLS * CELL, '--h': ROWS * CELL } });
         unDark = world().pin([0, 0], darkEl, { under: 99999 });
-        hud = h('div', { class: 'mine-hud', role: 'status' });
-        world().el.append(hud);
+        line.hidden = false;
         tiles = new Image();
         tiles.onload = draw;
         tiles.src = 'assets/mine/tiles.png';
         world().setBlocked(blockedAt);
         world().setFaster?.((x, y) => (railAt(Math.floor(y / CELL) * COLS + Math.floor(x / CELL)) ? T.mining.kit.rail.speed : 1));
-        kitEl = h('div', { class: 'mine-kit', role: 'toolbar', 'aria-label': 'Supplies' });
+        kitEl = h('div', { class: 'mine-kit', role: 'toolbar', 'aria-label': 'Tools' });
         world().el.append(kitEl);
         drawKit();
         standUp();
@@ -804,15 +813,18 @@ export function createMine({ ui, store, world, lobby }) {
         world().setFaster?.(null);
         clearTimeout(lookTimer);
         stopBeat?.(); stopBeat = null;
-        unpin?.(); unDark?.(); hud?.remove(); kitEl?.remove();
+        unpin?.(); unDark?.(); kitEl?.remove();
+        line.hidden = true;
         shaftOff?.(); shaftOff = null; shaftAt = null;
         for (const [, [, off]] of standing) off();
         standing.clear();
-        canvas = pen = unpin = darkEl = unDark = hud = kitEl = null;
+        canvas = pen = unpin = darkEl = unDark = kitEl = null;
     }
     let hudTimer = setInterval(() => { if (here) { drawHud(); if (dateKey() !== day) look(); if (nightNow()) draw(); } }, 15000);
 
     return {
+        /** The floor's line (the floor, the time till the mine collapses): shown in the top bar while in the mine. */
+        line,
         /** The floor of the mine the player is on now (1, 2...; true: the first), or not in the mine (0, false). */
         setHere(on) {
             const f = on === true ? 1 : Number.isInteger(on) && on > 0 ? on : 0;

@@ -1,5 +1,5 @@
 /* The mine under the Mountains (js/ui/mine.js): the rock on its canvas, the dark round the hero's light, the swing of
-   the pick, chips and dust, and the line at the top: Mining level and its XP, the time to the next mine. */
+   the pick, chips and dust; the floor and the time till the mine collapses, in the top bar. */
 .mine-rock.world-pin { transform: none; width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px)); image-rendering: pixelated; pointer-events: none; display: block; }
 
 /* the dark (a canvas at a quarter size): everything but the rings of light round the lamps */
@@ -33,8 +33,26 @@
     background: radial-gradient(circle, rgba(200, 186, 170, .75) 0 30%, rgba(160, 146, 130, .35) 55%, transparent 70%); animation: mine-puff 700ms ease-out forwards; }
 @keyframes mine-puff { from { transform: translate(-50%, -50%) scale(.4); } to { transform: translate(-50%, -60%) scale(1.5); opacity: 0; } }
 
-.mine-hud { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 12px; align-items: center;
-    padding: 5px 12px; border-radius: 8px; background: rgba(14, 11, 20, .82); border: 2px solid #3a3346; color: #f1e6d2; font-size: 13px; white-space: nowrap; pointer-events: auto; }
+/* the floor and the time till the mine collapses (js/ui/mine.js drawHud): in the top bar while in the mine, between the name and
+   the plates (the owner, 2026-12-26: over the mine it covered it). Where there is less room, on two lines; on a narrow
+   screen, a row of its own under the plates */
+.top-mine { flex: 2 1 0; min-width: 0; display: flex; justify-content: center; container-type: inline-size; }
+.top-mine[hidden] { display: none; }
+.top-mine-plate { display: inline-flex; align-items: center; gap: 12px; min-width: 0; min-height: 32px; padding: 0 10px; box-sizing: border-box;
+    background: var(--panel); border: 2px solid var(--panel-hi); color: #f1e6d2; font-family: var(--read); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.top-mine .mine-hud-floor { font-family: var(--pixel); font-weight: 400; font-size: 14px; color: #fff0c8; }
+.top-mine-time { overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 290px) {
+    .top-mine-plate { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 2px 8px; }
+    .top-mine .mine-hud-floor { font-size: 12px; }
+    .top-mine .mine-hud-shaft { width: 11px; height: 14px; }
+    .top-mine-time { max-width: 100%; font-size: 12px; line-height: 1.15; }
+}
+@media (max-width: 640px) {
+    .top:has(> .top-mine:not([hidden])) { flex-wrap: wrap; row-gap: 6px; }
+    .top-mine { order: 1; flex-basis: 100%; }
+    .top-mine-plate { min-height: 26px; gap: 10px; padding: 0 8px; font-size: 12px; }
+}
 
 /* the supplies put down (js/ui/mine.js): supports and lanterns stand on their cell; the blast over the rock */
 .mine-thing.world-pin { width: calc(16 * var(--px)); pointer-events: none; }
@@ -43,17 +61,22 @@
 /* the way down where its rock gave way (js/ui/mine.js shaftShow): the shaft's picture over its cell, the floor's taps under it */
 .mine-shaft.world-pin { width: calc(16 * var(--px)); height: calc(20 * var(--px)); pointer-events: none; }
 .mine-shaft > img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-/* the floor in the line at the top: a little shaft and its number */
+/* the floor in the top bar's line (and the Mining level's sheet): a little shaft and its number */
 .mine-hud-floor { display: inline-flex; align-items: center; gap: 5px; flex: none; }
 .mine-hud-shaft { width: 16px; height: 20px; flex: none; background: url(../assets/mine/shaft.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
 .mine-blast.world-pin { width: calc(48 * var(--px)); height: calc(48 * var(--px)); transform: translate(-50%, -50%); pointer-events: none; }
 .mine-blast > img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 
 /* the supplies' bar, in the mine's bottom right corner: a column, off the middle, where the character comes in at the
-   map's bottom edge (the second hunt, 2026-12-25: it stood hidden behind the bar) */
-.mine-kit { position: absolute; bottom: 10px; right: 10px; z-index: 5; display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center;
+   map's bottom edge (the second hunt, 2026-12-25: it stood hidden behind the bar). The supplies in a box, the pickaxe
+   under it in a slot of its own (the owner, 2026-12-26); over the online button, when there is one (it covered the
+   last supply) */
+.mine-kit { position: absolute; bottom: 10px; right: 10px; z-index: 5; display: flex; flex-direction: column; gap: 8px; align-items: center; max-width: calc(100% - 20px); }
+.stage:has(.online:not([hidden])) .mine-kit { bottom: 62px; }
+.mine-kit-box { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; max-width: 100%;
     padding: 0 2px; border: 12px solid transparent; border-image: url(../assets/mine/kit-bar.png) 6 fill / 12px; image-rendering: pixelated;
-    color: #f1e6d2; font-family: var(--pixel); font-size: 13px; max-width: calc(100% - 20px); box-sizing: border-box; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
+    color: #f1e6d2; font-family: var(--pixel); font-size: 13px; box-sizing: border-box; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
+.mine-kit-pick > img { width: 32px; height: 32px; margin: -8px; }
 .mine-kit-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 0; border: 8px solid transparent; box-sizing: border-box;
     border-image: url(../assets/mine/kit-slot.png) 4 fill / 8px; background: none; image-rendering: pixelated; cursor: pointer; }
 .mine-kit-btn > img { width: 32px; height: 32px; margin: -6px; image-rendering: pixelated; }
@@ -62,9 +85,12 @@
 .mine-kit-n { position: absolute; right: -6px; bottom: -7px; font-family: var(--pixel); font-size: 11px; color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
 .mine-kit-none { color: #b8aec8; padding: 0 4px; max-width: 120px; text-align: center; line-height: 1.3; }
 @media (max-width: 640px) {
-    .mine-kit { right: 8px; bottom: 8px; max-width: calc(100% - 80px); padding: 0; gap: 4px; }
+    .mine-kit { right: 8px; bottom: 8px; max-width: calc(100% - 80px); gap: 6px; }
+    .stage:has(.online:not([hidden])) .mine-kit { bottom: 60px; }
+    .mine-kit-box { padding: 0; gap: 4px; }
     .mine-kit-btn { width: 40px; height: 40px; }
     .mine-kit-btn > img { width: 28px; height: 28px; }
+    .mine-kit-pick > img { width: 32px; height: 32px; margin: -8px; }
 }
 
 /* the Mountains' stands (js/ui/screens/mountains.js) */
@@ -120,9 +146,6 @@
 @media (prefers-reduced-motion: reduce) {
     .mine-pick.is-hit > img, .mine-chip, .mine-puff { animation: none !important; }
     .mine-drop { animation-duration: 1ms !important; }
-}
-@media (max-width: 640px) {
-    .mine-hud { left: 8px; right: 60px; transform: none; flex-wrap: wrap; gap: 2px 10px; padding: 4px 8px; font-size: 12px; white-space: normal; }
 }
 
 /* the stands' recipe rows: the River's campfire rows, as they are */
@@ -245,7 +268,7 @@
 .mine-puff.is-glow.world-pin { background: radial-gradient(circle, rgba(236, 214, 255, .85) 0 25%, rgba(176, 120, 255, .45) 50%, transparent 70%); }
 
 /* ---- the Mining level (js/ui/screens/mininglevel.js): its panel is the tool shed's (above); the floor a level opens is
-   the mine's own mark of a floor (the line at the top of the mine: a little shaft and its number) */
+   the mine's own mark of a floor (as in the top bar's line in the mine: a little shaft and its number) */
 .minelevel .fish-set.mine-hud-floor { gap: 6px; color: #fff0c8; }
 /* a Mining level told in a toast (the order board; an answer that came after the player left the mine: js/ui/levelup.js):
    the words, then what it gave, the pictures as a bubble's (css/forest.css .loot-bubble) */

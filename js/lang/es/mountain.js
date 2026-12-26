@@ -113,7 +113,7 @@ export default {
 
     // ---- the mine (js/ui/mine.js): its bar, what a tap says, the supplies' bar at the bottom
     'Floor {n}': 'Piso {n}',
-    'New mine in {time}': 'Mina nueva en {time}',
+    'Collapses in {time}': 'Se derrumba en {time}',
     '{name}: hits x{n}, hardness {n2}': '{name}: golpes x{n}, dureza {n2}',
     'Too hard: needs a {name}': 'Demasiado dura: necesitas un {name}',
     'Too hard for any pickaxe.': 'Demasiado dura para cualquier pico.',

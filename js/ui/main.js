@@ -1151,6 +1151,7 @@ function start(save, backend) {
     fill(app,
         h('header', { class: 'top' },
             brandBox,
+            mine.line,              // (in the mine: its floor and the time till it collapses; else hidden)
             net,
             levelBtn,
             xpList.plates,
