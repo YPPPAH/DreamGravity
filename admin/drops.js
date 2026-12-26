@@ -27,6 +27,7 @@ import { leafFind, mothDust, starXp } from '../js/game/nightlife.js';
 import { playerXpFor } from '../js/game/player.js';
 import { masteryXpFor } from '../js/game/fishing.js';
 import { luckXpFor } from '../js/game/luck.js';
+import { giantLoot } from '../js/game/giant.js';
 
 const packName = (id) => T.packs[id]?.name || id;
 const cardKey = (id, m) => `card:${id}${m ? `:${m}` : ''}`;
@@ -176,6 +177,16 @@ export const SOURCES = [
         exact: (o = {}) => {
             const plain = dailyPack(Number(o.level) || 1), b = T.rewards.dailyBonus, mut = b && mutatedOf(plain);
             return mut ? [{ key: `pack:${mut}`, pct: b.pct }, { key: `pack:${plain}`, pct: 100 - b.pct, avg: T.rewards.daily }] : [{ key: `pack:${plain}`, pct: 100, avg: T.rewards.daily }];
+        } },
+    // the weekly Giant (js/game/giant.js giantLoot): its fall pays each player who took enough of its health, by their share
+    { group: 'Fights and casino', id: 'giant', name: 'The Giant, felled (by your share of its health)', per: 'fall',
+        opts: { share: [...T.giant.bands.map((b) => [b.from, `${Math.round(b.from * 100)}% of its health${b.from === T.giant.minShare ? ' (the least that pays)' : ''}`]), [1, 'All of it (felled alone)']] },
+        note: `Paid by letter, when it falls, to every player who took ${Math.round(T.giant.minShare * 100)}% of its health or more: less pays nothing, and a Giant still standing on Monday escapes and pays nobody. `
+            + `Coins ${T.giant.coins.base} + ${T.giant.coins.per.toLocaleString('en-US')} x the share, Stardust ${T.giant.dust.base} + ${T.giant.dust.per} x the share, and the packs of the last band the share reaches. `
+            + `Its health: ${T.giant.hpPerPlayer.toLocaleString('en-US')} for each player who swung at the week before's (${T.giant.leastPlayers} at least).`,
+        exact: (o = {}) => {
+            const loot = giantLoot(Number(o.share));
+            return loot ? [{ key: 'coins', pct: 100, avg: loot.coins }, { key: 'dust', pct: 100, avg: loot.dust }, ...Object.entries(loot.packs).map(([id, n]) => ({ key: `pack:${id}`, pct: 100, avg: n }))] : [{ key: 'nothing', pct: 100 }];
         } },
     { group: 'Fights and casino', id: 'wheel', name: 'The casino\'s Wheel of Fortune', per: 'spin (times 1)',
         exact: () => {

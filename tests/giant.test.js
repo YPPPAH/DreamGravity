@@ -216,3 +216,17 @@ test('the server: a Giant still standing at the week\'s end escapes and pays not
     await w.swing('ben', far);
     assert.equal(w.data().giant[WEEK], undefined);
 });
+
+test('the stats page\u2019s drop tables have the Giant\u2019s loot, by share, from the game\u2019s own rule', async () => {
+    const { SOURCES, labelOf } = await import('../admin/drops.js');
+    const src = SOURCES.find((x) => x.id === 'giant');
+    assert.ok(src && src.exact, 'a table read straight from the numbers');
+    assert.deepEqual(src.opts.share.map(([v]) => v), [...T.giant.bands.map((b) => b.from), 1]);
+    for (const [share] of src.opts.share) {
+        const loot = giantLoot(share), rows = src.exact({ share });
+        assert.deepEqual(rows.map((r) => [r.key, r.pct, r.avg]), [['coins', 100, loot.coins], ['dust', 100, loot.dust], ...Object.entries(loot.packs).map(([id, n]) => [`pack:${id}`, 100, n])]);
+        assert.ok(rows.every((r) => labelOf(r.key).label && !/undefined/.test(labelOf(r.key).label)));
+    }
+    // (20%: 1,500 coins, 100 Stardust, an Epic Pack and a Mutated Advanced Pack, at these numbers)
+    assert.deepEqual(src.exact({ share: 0.2 }).map((r) => [r.key, r.avg]), [['coins', 300 + 6000 * 0.2], ['dust', 20 + 400 * 0.2], ['pack:epic', 1], ['pack:mutated_advanced', 1]]);
+});
