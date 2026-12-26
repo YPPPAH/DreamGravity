@@ -8,9 +8,11 @@
 //   are asked for now and then (mineLook) and told to the others on the same floor as they come (the lobby's 'dig': each
 //   floor its own room, 'mine', 'mine2'), so the rock cracks and opens for everybody.
 // - The mine is dark: the light is round the hero.
-// - Supplies from the tool shed are put down from the bar in the bottom right corner (js/game/minework.js): supports,
-//   lanterns and rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock beside the
-//   floor. Under them the pickaxe held, in a slot of its own: framed while a tap on rock digs (no supply in hand).
+// - Supplies from the tool shed are put down from the bar at the bottom in the middle, an inventory bar (js/game/minework.js):
+//   supports, lanterns and rails on the dug floor, for everybody (the server keeps them, as the hits); dynamite on rock
+//   beside the floor. Before them the pickaxe held, in a slot of its own: framed while a tap on rock digs (no supply in
+//   hand). The view goes that much further down (world.setBottom): the hero coming in at the map's bottom edge stands
+//   above the bar.
 // - The floor and the time till the mine collapses (made anew, at midnight UTC) are in the top bar (`line`, put there by
 //   js/ui/main.js), not over the mine.
 // - At night the night's crystal veins glow (veinsOf): drawn over their rock, seen and not, each with a little light of
@@ -289,16 +291,25 @@ export function createMine({ ui, store, world, lobby }) {
         const key = JSON.stringify([have.map((k) => [k, haveOf(k)]), tool, p.id]);
         if (key === kitShown && kitEl.childElementCount) return;
         kitShown = key;
-        // the supplies in a box; under it the pickaxe, in a slot of its own (the owner, 2026-12-26): framed while a tap on
-        // rock digs, a tap on it puts the supply in hand away. (No words under them: the picked one is lifted and framed;
-        // a tap on a supply picked puts it away too)
+        // an inventory bar (the owner, 2026-12-26): the pickaxe first, in a slot of its own, framed while a tap on rock digs
+        // (a tap on it puts the supply in hand away); the supplies beside it, in their box. (No words under them: the
+        // picked one is lifted and framed; a tap on a supply picked puts it away too)
         kitEl.replaceChildren(
-            h('div', { class: 'mine-kit-box' }, ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: k === 'dynamite' ? `${KIT_NAMES[k]}: tap rock beside the floor` : `${KIT_NAMES[k]}: tap the dug floor`, 'aria-pressed': String(tool === k),
-                onClick: () => { tool = tool === k ? null : k; drawKit(); } },
-            pix(`assets/mine/kit-${k}.png`, KIT_NAMES[k]), h('span', { class: 'mine-kit-n' }, num(Math.max(0, haveOf(k)))))) : [h('span', { class: 'mine-kit-none' }, 'Supplies: the tool shed outside')])),
             h('div', { class: 'mine-kit-box is-pick' },
                 h('button', { type: 'button', class: `mine-kit-btn mine-kit-pick ${tool ? '' : 'is-on'}`.trim(), title: `${p.name}: hits x${p.power}, hardness ${p.hardness}`, 'aria-pressed': String(!tool),
-                    onClick: () => { if (tool) { tool = null; drawKit(); } } }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name))));
+                    onClick: () => { if (tool) { tool = null; drawKit(); } } }, pix(`assets/mine/pickaxe-${p.id}.png`, p.name))),
+            h('div', { class: 'mine-kit-box' }, ...(have.length ? have.map((k) => h('button', { type: 'button', class: `mine-kit-btn ${tool === k ? 'is-on' : ''}`.trim(), title: k === 'dynamite' ? `${KIT_NAMES[k]}: tap rock beside the floor` : `${KIT_NAMES[k]}: tap the dug floor`, 'aria-pressed': String(tool === k),
+                onClick: () => { tool = tool === k ? null : k; drawKit(); } },
+            pix(`assets/mine/kit-${k}.png`, KIT_NAMES[k]), h('span', { class: 'mine-kit-n' }, num(Math.max(0, haveOf(k)))))) : [h('span', { class: 'mine-kit-none' }, 'Supplies: the tool shed outside')])));
+    }
+    // the room the bar takes at the view's bottom (its height and the gap under it): the view may go that much further
+    // down (world.setBottom), so the hero at the map's bottom edge, where it comes in, stands above the bar, not behind it.
+    // Again when the bar changes size (a smaller screen, the tool shed's words) or the screen does
+    let roomWatch = null;
+    function fitRoom() {
+        if (!kitEl || !here) return;
+        const v = world().el.getBoundingClientRect(), b = kitEl.getBoundingClientRect();
+        world().setBottom?.(b.height ? v.bottom - b.top + 4 : 0);
     }
     function putAt(i) {
         if (haveOf(tool) <= 0) { ui.toast(`You have no more ${KIT_NAMES[tool]}. The tool shed makes them.`); return; }
@@ -786,6 +797,9 @@ export function createMine({ ui, store, world, lobby }) {
         kitEl = h('div', { class: 'mine-kit', role: 'toolbar', 'aria-label': 'Tools' });
         world().el.append(kitEl);
         drawKit();
+        if (typeof ResizeObserver === 'function') { roomWatch = new ResizeObserver(() => fitRoom()); roomWatch.observe(kitEl); }
+        addEventListener('resize', fitRoom);
+        fitRoom();
         standUp();
         world().tapFirst('mine', tapAt);
         follow();
@@ -813,6 +827,9 @@ export function createMine({ ui, store, world, lobby }) {
         world().setFaster?.(null);
         clearTimeout(lookTimer);
         stopBeat?.(); stopBeat = null;
+        roomWatch?.disconnect(); roomWatch = null;
+        removeEventListener('resize', fitRoom);
+        world().setBottom?.(0);
         unpin?.(); unDark?.(); kitEl?.remove();
         line.hidden = true;
         shaftOff?.(); shaftOff = null; shaftAt = null;

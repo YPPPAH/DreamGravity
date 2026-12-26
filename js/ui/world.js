@@ -733,9 +733,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let focusBox = null;                 // a part of the world to show whole and hold still on (the Cave's arena in a fight), or null
     let panelEl = null;                  // what stands under the world (the fight's panel), or null
     let panelClose = null;               // (its X: the shop's own close, which forgets what it showed)
+    let bottomRoom = 0;                  // screen pixels at the view's bottom under a bar (the mine's tools: setBottom), or 0
     function camera() {
         const vw = view.clientWidth / k;
-        const vh = view.clientHeight / k;
+        // (less a bar's room at the bottom: the view may go that much further down, so what is at the world's bottom edge
+        // stands above the bar; never more than half the view)
+        const vh = Math.max(view.clientHeight - bottomRoom, view.clientHeight / 2) / k;
         const c = focusBox || S.core;
         // (rounded to a whole pixel, but never past the world's far edge: no strip of the page under or beside it)
         const edge = (v, view, size) => (view < size ? Math.min(Math.round(v), Math.floor(size - view)) : Math.round(v));
@@ -1993,6 +1996,15 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const el = h('div', { class: 'world-layer' });
             things.append(el);
             return el;
+        },
+        /** Screen pixels at the view's bottom with a bar over them (the mine's tools at the bottom in the middle): the camera
+         *  goes that much further down, so what is at the world's bottom edge (the hero coming in) stands above the bar,
+         *  not behind it; past the edge, the place's own tile. 0: none (every other place). */
+        setBottom(px) {
+            const v = Math.max(0, Math.round(Number(px) || 0));
+            if (v === bottomRoom) return;
+            bottomRoom = v;
+            camera();
         },
         /** Shows a part of the world [x0, y0, x1, y1] whole and holds still on it, or (null) as before. */
         frame(b) {

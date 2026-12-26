@@ -1148,18 +1148,38 @@ function start(save, backend) {
     const guest = !!backend.user()?.guest;
     const gear = h('button', { type: 'button', class: `wallet wallet--btn gear ${guest ? 'is-guest' : ''}`.trim(), title: guest ? 'Settings: you are playing as a guest' : 'Settings', 'aria-label': 'Settings', onClick: () => ui.go('settings') },
         icon('gear', ''), guest ? h('span', { class: 'gear-guest' }, 'Guest') : null);
+    const topBar = h('header', { class: 'top' },
+        brandBox,
+        mine.line,                  // (in the mine: its floor and the time till it collapses; else hidden)
+        net,
+        levelBtn,
+        xpList.plates,
+        purse.main,
+        ...purse.extras,
+        gear, purse.box, xpList.box);
     fill(app,
-        h('header', { class: 'top' },
-            brandBox,
-            mine.line,              // (in the mine: its floor and the time till it collapses; else hidden)
-            net,
-            levelBtn,
-            xpList.plates,
-            purse.main,
-            ...purse.extras,
-            gear, purse.box, xpList.box),
+        topBar,
         h('main', { class: 'stage' }, world.el, placeWrap, banners, trade.el, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
+    // the mine's line (js/ui/mine.js) in the middle of the top bar, where it fits there between the name and the plates;
+    // else in a row of its own under them (a phone). The name and the plates stand where they would without it either way
+    // (it is over the bar, or in its own row), so where they are says which. Seen only once that is worked out
+    if (typeof ResizeObserver === 'function') {
+        const fitLine = () => {
+            const ln = mine.line, plate = ln.firstElementChild;
+            if (ln.hidden || !plate) { ln.classList.remove('is-fit'); topBar.classList.remove('is-two-rows'); return; }
+            const bar = topBar.getBoundingClientRect(), box = brandBox.getBoundingClientRect(), w = plate.getBoundingClientRect().width;
+            // (as far as the name shows: its version at least, unless there is no room even for that)
+            const used = Math.max(box.left, ...[...brandBox.children].filter((c) => getComputedStyle(c).visibility !== 'hidden').map((c) => c.getBoundingClientRect().right));
+            const mid = bar.left + bar.width / 2;
+            topBar.classList.toggle('is-two-rows', !(mid - w / 2 >= used + 12 && mid + w / 2 <= box.right - 2));
+            ln.classList.add('is-fit');
+        };
+        // (after the frame: its own row changes the bar's height, and the line's, which is watched)
+        const lineWatch = new ResizeObserver(() => requestAnimationFrame(fitLine));
+        lineWatch.observe(brandBox);
+        lineWatch.observe(mine.line);
+    } else mine.line.classList.add('is-fit');
 
     // what a screen shows of the save: when the server's answer changes none of it, nothing is redrawn
     const look = () => { const v = store.save; return JSON.stringify([v.coins, v.packs, v.cards, v.stacks, v.squad, v.progress, v.farm.on, v.farm.stage, v.expeditions, v.daily, v.index, v.event, v.items, v.boosts, v.hat]); };
