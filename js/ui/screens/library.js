@@ -30,6 +30,8 @@ import { BOOTS, bootsIn } from '../../game/boots.js';
 import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
 import { GIANT_ID } from '../../game/giant.js';
+import { weekEnds } from '../../game/deep.js';
+import { clockAt } from '../night.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -149,10 +151,12 @@ function idleTab(save) {
         // the weekly Giant (js/game/giant.js), once it is out
         featureOn('giant') ? part('The Giant',
             h('ul', { class: 'facts' },
-                fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), 'One a week, at the Forest, for everybody'),
+                fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), featureOn('hollow') ? 'One a week, in Giant\u2019s Hollow, for everybody' : 'One a week, at the Forest, for everybody'),
                 fact(big(num(T.giant.swings)), 'swings a day, of', big(num(T.giant.rounds)), 'rounds'),
                 fact('Felled: loot by your share, from', big(`${Math.round(T.giant.minShare * 100)}%`)),
-                fact('Standing on Monday: it escapes'))) : null,
+                fact('Standing on Monday: it escapes'),
+                // (when the next comes: the week's end, Monday 00:00 UTC, as the player's own clock says it: 'Monday, 01:00' in Paris)
+                fact('A new one every', big(said(`${new Date(weekEnds(now())).toLocaleDateString(LANG, { weekday: 'long' })}, ${clockAt(weekEnds(now()))}`))))) : null,
     ].filter(Boolean);
 }
 

@@ -52,7 +52,7 @@ test('a jewel: polished gems, a Gold Ingot and coins make one; no other gold, th
         setFeature('mountains', open);
         assert.throws(() => op({ ...s, stacks: { ...s.stacks, gold_ingot: 0, gold_nugget: 50 } }, { type: 'jewelMake', item: 'ruby_ring' }), /Gold Ingot/, String(open));
     }
-    setFeature('mountains', false);
+    setFeature('mountains', true);
     for (const [id, j] of Object.entries(T.jeweler.jewels)) assert.deepEqual(Object.keys(jewelPrice(id).needs).filter((x) => x.startsWith('gold')), ['gold_ingot'], `${id}: ${JSON.stringify(j.needs)}`);
     assert.throws(() => op(s, { type: 'jewelMake', item: 'ruby' }), /no such thing/);
 });

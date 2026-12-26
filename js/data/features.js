@@ -10,9 +10,11 @@
 //
 // Example, while the Mountains are built:   mountains: false,
 export const FEATURES = {
-    mountains: false,            // the mining update (branch mountain): step 1, the Mountains map
-    giant: false,          // the weekly Giant in the Forest (js/game/giant.js): on once its SQL is run
 };
+// (the Mountains and their mine, js/game/mine.js: open since 0.47.138, the owner's word of 2026-12-26; their SQL is run
+// with the publish)
+// (the weekly Giant, js/game/giant.js: open since 0.47.138, with its Hollow, the owner's pick of 2026-12-26. Its SQL is run
+// with the publish; then the owner switches the Hollow on, on the stats page: the 'hollow' switch, below, starts off)
 
 /** Whether a feature (a scene or a place, by id) is open to players: anything not switched off here, nor by the owner for a while (below), is. */
 export const featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
@@ -64,7 +66,8 @@ export const SWITCHES = [
     { id: 'swap', name: 'Trading', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
     { id: 'giant', name: 'The Giant', covers: [], ops: (op) => op.type === 'giantHit' },        // (a fallen Giant's loot is paid: by letter)
     // (Giant's Hollow: the Giant's own map under the River, its catapult, swings together: js/game/giant.js. Off, the Giant
-    // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow")
+    // stands in the Forest as before. It needs its SQL: tools/supabase/schema.sql "Giant's Hollow". Switched on by the owner
+    // with the publish (their pick, 2026-12-26); local play has it on: tools/play-local.mjs)
     { id: 'hollow', name: 'Giant\u2019s Hollow', covers: ['hollow', 'catapult'], ops: (op) => op.type === 'giantBuild', start: 'off' },
     // (Luck levels: no move of its own; while off no Luck XP is given, no level's prize paid, and no luck counts: js/game/luck.js)
     { id: 'luck', name: 'Luck levels', covers: [], ops: () => false },

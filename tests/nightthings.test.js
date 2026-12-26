@@ -237,15 +237,15 @@ test('the XP kinds: player, fishing and Luck each given, a share of what the nex
     const young = ready();
     young.player = { ...young.player, xp: 0 };
     assert.equal(XP_KINDS.mining.need(young), 0);
-    assert.equal(XP_KINDS.mining.need(s), 0, 'the Mountains switched off: none');
-    setFeature('mountains', true);
-    try { assert.ok(XP_KINDS.mining.need(s) > 0 && isOpen(s, 'mountains')); } finally { setFeature('mountains', false); }
+    assert.ok(XP_KINDS.mining.need(s) > 0 && isOpen(s, 'mountains'), 'the Mountains open (since 0.47.139)');
+    setFeature('mountains', false);
+    try { assert.equal(XP_KINDS.mining.need(s), 0, 'the Mountains switched off: none'); } finally { setFeature('mountains', true); }
 });
 
-test('the XP is given: the player level, the fishing level (with what its track gives) and the Luck level (its prize paid)', () => {
+test('the XP is given: the player level, the fishing level (with what its track gives), the Luck level (its prize paid) and the Mining level', () => {
     const st = firstStar(NIGHT, 'lake');
     const kinds = {};
-    for (let i = 0; i < 60 && Object.keys(kinds).length < 3; i++) {
+    for (let i = 0; i < 60 && Object.keys(kinds).length < 4; i++) {
         const s = ready();
         const luck = [i / 61];
         const r = op(s, { type: 'starCatch', star: st.turn, luck }, st.from + 5);
@@ -254,8 +254,9 @@ test('the XP is given: the player level, the fishing level (with what its track 
         if (g.kind === 'player') assert.equal(r.save.player.xp, s.player.xp + g.xp);
         if (g.kind === 'fishing') assert.equal(r.save.fishing.xp, s.fishing.xp + g.xp);
         if (g.kind === 'luck') assert.equal(r.save.luck.xp, g.xp);
+        if (g.kind === 'mining') assert.equal(r.save.mining.xp, s.mining.xp + g.xp);
     }
-    assert.deepEqual(Object.keys(kinds).sort(), ['fishing', 'luck', 'player']);
+    assert.deepEqual(Object.keys(kinds).sort(), ['fishing', 'luck', 'mining', 'player']);
     // a Luck level reached: its Lucky Pack, paid after the move as for any Luck XP
     const s = ready();
     s.luck = { xp: luckXpForNext(1) - 1, paid: 1 };
@@ -346,5 +347,5 @@ test('a star\'s Mining XP (the Mountains) goes to the Mining level, and says a l
         assert.equal(r.result.kind, 'mining');
         assert.equal(r.save.mining.xp, before + r.result.xp);
         assert.equal(r.result.level, miningInfo(r.save.mining.xp).level);
-    } finally { for (const k of Object.keys(X)) delete X[k]; Object.assign(X, was); setFeature('mountains', false); }
+    } finally { for (const k of Object.keys(X)) delete X[k]; Object.assign(X, was); setFeature('mountains', true); }
 });

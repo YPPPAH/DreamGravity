@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
-import { setFeature } from '../js/data/features.js';
+import { setFeature, featureOn, STARTS_OFF } from '../js/data/features.js';
 import { giantFight, giantUnit, giantLoot, giantHp, giantOf, giantDue, swingsLeft, prevWeek, oldestWeek, shareOf } from '../js/game/giant.js';
 import { applyOp, giantSquad } from '../js/game/ops.js';
 import { newSave, startOver } from '../js/game/save.js';
@@ -21,8 +21,13 @@ function on(t, numbers = {}) {
     setFeature('giant', true);
     const was = structuredClone(T.giant);
     Object.assign(T.giant, numbers);
-    t.after(() => { setFeature('giant', false); for (const k of Object.keys(T.giant)) delete T.giant[k]; Object.assign(T.giant, was); });
+    t.after(() => { setFeature('giant', true); for (const k of Object.keys(T.giant)) delete T.giant[k]; Object.assign(T.giant, was); });
 }
+
+test('the Giant is open in code (the owner\'s pick, 2026-12-26); its Hollow by the switch the owner turns on with the publish', () => {
+    assert.equal(featureOn('giant'), true);
+    assert.ok(STARTS_OFF.includes('hollow'), 'the Hollow: off till switched on, after its SQL');
+});
 
 /** A save at the Forest's level with a squad of three. */
 function ready() {
@@ -83,8 +88,10 @@ test('its health grows with last week\'s players; loot by share, nothing under t
 test('the move: only the server swings; switched off, closed below the Forest\'s level, or with no squad, none', (t) => {
     const s = ready();
     const hit = { week: WEEK, left: 1000, used: 10, total: 10, hp: 1000, fell: false };
-    assert.throws(() => applyOp(s, { type: 'giantHit', hit }, ctxAt(MON)), /not open yet/, 'switched off while it is built');
     on(t);
+    setFeature('giant', false);                         // (shut in code, as it was while it was built)
+    assert.throws(() => applyOp(s, { type: 'giantHit', hit }, ctxAt(MON)), /not open yet/, 'switched off while it is built');
+    setFeature('giant', true);
     assert.throws(() => applyOp(s, { type: 'giantHit' }, ctxAt(MON)), /Only the server/);
     assert.throws(() => applyOp(s, { type: 'giantHit', hit: { ...hit, week: '2026-12-14' } }, ctxAt(MON)), /Only the server/);
     const low = { ...s, player: { ...s.player, xp: 0 } };

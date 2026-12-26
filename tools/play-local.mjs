@@ -19,7 +19,7 @@
 //   http://localhost:8124/?mining=10     the Mining level 10 (the mine's floor 2 opens at 10: js/data/tuning/mining.js floors)
 //   http://localhost:8124/?gate          today's way down from the mine's first floor broken open, as if a player had, and a
 //                                        tunnel dug to it from the start: its shaft shows at the tunnel's end, in the top
-//                                        rows (to try floor 2: /?features=on&level=40&mining=10&gate)
+//                                        rows (to try floor 2: /?level=40&mining=10&gate)
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
@@ -37,6 +37,11 @@
 //                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
 //   http://localhost:8124/?stars       a shooting star every 20 seconds, over the Lake or the River (night life's: with ?night
 //                                        to see them by day too); while the address has it
+//   http://localhost:8124/?giantdown  this week's Giant felled at once, as if the players had (to see what a felled Giant
+//                                        shows: when the next comes, on the world map and over its place; nobody's loot
+//                                        is added); ?giantup: standing again, its health whole
+//   Giant's Hollow is switched on here, as the owner switches it on with the publish (once: switched off on the stats
+//   page here, it stays off)
 //   http://localhost:8124/admin.html  the owner's stats page for the game played here; ?sample: a made-up month instead
 //   (together: /?level=15&treasure&regrow=20; the otters: /?level=15&mastery=30&otters&otterfast)
 //   Here a guest counts as having a confirmed email: the Market, the casino's free spin and the leaderboards
@@ -99,12 +104,26 @@ const LEVEL = `
         if (ask.has('otterfast')) R.otters.moveMs = [8000, 12000];                 // (and it changes spot often)
         if (ask.has('spots')) Object.assign(R.run, { otterIn: 4, partIn: 4, roeIn: 4, creatureIn: 10 });
     }
+    // Giant's Hollow: on, as the owner switches it on with the publish ('hollow' starts off: js/data/features.js): a row in
+    // the stand-in's switches, put there once (switched off on the stats page here, it stays off). A new game's database is
+    // made at its first answer: then, once it is up (seen at the stand-in's next read of its switches, within 15 seconds).
+    {
+        const hollowOn = () => {
+            const kept = JSON.parse(localStorage.getItem('dreamgravity.fakecloud') || 'null');
+            if (!kept?.db) return false;
+            if (kept.db.switches?.hollow) return true;
+            kept.db.switches = { ...kept.db.switches, hollow: { off: false, at: Date.now() } };
+            localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(kept));
+            return true;
+        };
+        if (!hollowOn()) (async () => { while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200)); hollowOn(); })();
+    }
     const want = Number(ask.get('level'));
     const mastery = Number(ask.get('mastery'));
     const purse = Number(ask.get('coins'));
     const luckAt = Number(ask.get('luck'));
     const miningAt = Number(ask.get('mining'));
-    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('giantdown') || ask.has('giantup') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -259,10 +278,21 @@ const LEVEL = `
             r.bottleAt = 0;
             ask.set('maps', 'on');                      // (done once; the fast bottles stay while the address has it)
         }
+        if (ask.has('giantdown') || ask.has('giantup')) {
+            // this week's Giant felled at once, as if the players had (no swing of anybody's added: no loot for it), or
+            // standing again with its health whole (the stand-in's giant rows, as server/memory-db.js giantHit keeps them)
+            const { weekKey } = await import('./js/game/deep.js');
+            const { giantHp } = await import('./js/game/giant.js');
+            const week = weekKey(Date.now());
+            cloud.db.giant ||= {};
+            const g = cloud.db.giant[week] ||= { hp: giantHp(0), dealt: 0, fellAt: null, by: {} };
+            if (ask.has('giantdown')) Object.assign(g, { dealt: g.hp, fellAt: g.fellAt ?? Date.now() });
+            else Object.assign(g, { dealt: 0, fellAt: null });
+        }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

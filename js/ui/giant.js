@@ -277,7 +277,8 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         const next = mapMark.querySelector('.map-giant-next');
         next.hidden = !seen.fell;
         setText(next, seen.fell ? `next in ${until(seen.ends - now())}` : '');
-        mapMark.title = tr(seen.fell ? 'The Giant was felled' : `The Giant: ${pct()}% left`);
+        // (felled, its tooltip says when the next comes too)
+        mapMark.title = seen.fell ? `${tr('The Giant was felled')} · ${tr(`next in ${until(seen.ends - now())}`)}` : tr(`The Giant: ${pct()}% left`);
     }
 
     // asked first a moment after the game is up, then by the timer

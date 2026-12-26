@@ -39,7 +39,7 @@ test('the pat\'s gift and a sparkle\'s shake are the server\'s dice', () => {
 
 test('the Giant\'s bar is kept under one key for a db made anew for each request (server/edge.js)', async (t) => {
     setFeature('giant', true);
-    t.after(() => setFeature('giant', false));
+    t.after(() => setFeature('giant', true));
     let value = null, calls = 0, seeds = 900;
     const db = memoryDb({ get: () => value, set: (v) => { value = structuredClone(v); } });
     // (as the Edge Function: a new db object for every request)

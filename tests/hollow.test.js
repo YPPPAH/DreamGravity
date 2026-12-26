@@ -28,7 +28,7 @@ function on(t, { hollow = true, numbers = {} } = {}) {
     const was = structuredClone(T.giant);
     Object.assign(T.giant, numbers);
     t.after(() => {
-        setFeature('giant', false);
+        setFeature('giant', true);
         setLiveOff(STARTS_OFF);
         forgetSwitches();
         for (const k of Object.keys(T.giant)) delete T.giant[k];
@@ -298,7 +298,7 @@ test('the page: the catapult as last heard, its picture by stage, and its mark o
         setFeature('giant', false);
         assert.equal(sceneOpen(old, 'hollow'), false, 'no Giant, no Hollow');
     } finally {
-        setFeature('giant', false);
+        setFeature('giant', true);
         setLiveOff(STARTS_OFF);
     }
 });

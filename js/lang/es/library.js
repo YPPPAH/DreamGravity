@@ -85,6 +85,8 @@ export default {
     'A boss, every': 'Un jefe, cada',
     'stages, acts': 'etapas, actúa',
     'One a week, at the Forest, for everybody': 'Uno por semana, en el Bosque, para todos',
+    'One a week, in Giant\u2019s Hollow, for everybody': 'Uno por semana, en la Hondonada del Gigante, para todos',
+    'A new one every': 'Uno nuevo cada',
     'swings a day, of': 'golpes al día, de',
     'rounds': 'rondas',
     'Felled: loot by your share, from': 'Derribado: botín según tu parte, desde',
