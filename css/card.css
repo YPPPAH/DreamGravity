@@ -47,6 +47,8 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
    long name is set smaller until it fits (--fit, measured by js/ui/card.js). */
 .card-name--stats { justify-content: space-between; }
 .card-name--stats .card-name-text { flex: 1 1 0; font-size: calc(var(--f-name) * var(--fit, 1)); }
+/* A gear card's name (the pickaxes, bait, rods, supplies), alone in its bar: set smaller the same way when it is long. */
+.card-name--fit .card-name-text { font-size: calc(var(--f-name) * var(--fit, 1)); }
 .card-name-stats { flex: none; display: inline-flex; align-items: center; gap: calc(1 * var(--uu)); font-size: var(--f-bar); line-height: 1; color: #fff1c8; }
 .card-name-stats .card-stat { gap: 1px; }
 /* the icons are 7 art pixels: one and a half screen pixels each on a small card, two and three on larger ones */

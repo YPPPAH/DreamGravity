@@ -12,7 +12,7 @@ What is drawn of each:
 - its card, 48 x 36 (assets/art/gear-pick_<id>.png): the pickaxe big, across the card from its butt at the bottom left to
   its head at the top right, over the mine (mine_gear.py's wall of stones and trodden floor), the mine grander the
   better the pickaxe: a bare wall; copper in the stones; a lantern's warm light; iron in the rock; a vein of gold
-  glittering; violet crystals glowing in the dark;
+  glittering; the deep dark round the glow of the pickaxe (no crystals: the owner, 2026-12-26);
 - its swing in the mine (assets/mine/pick-<id>.png): the little pickaxe the hero swings (mineart.pickaxe, its head of
   the pickaxe's colours), 13 x 18 before it is cut to size;
 - its mark in the mine's top line (assets/mine/pickaxe-<id>.png): 16 x 16, slanting, outlined;
@@ -216,20 +216,6 @@ def _nuggets(s, spots, tones, seed=1):
             s.put(x + 2, y + 2, lo)
 
 
-def _crystal(s, x, y, h, tones):
-    """A crystal standing out of the rock: a point on a column, lit on its left."""
-    hi, mid_, lo = tones
-    for k in range(h):
-        s.put(x, y - k, hi if k < h - 1 else mid_)
-        s.put(x + 1, y - k, mid_ if k < h - 1 else lo)
-        s.put(x + 2, y - k, lo)
-    s.put(x + 1, y - h, hi)
-    for k in range(-1, h + 1):
-        if s.get(x - 1, y - k)[3]:
-            s.put(x - 1, y - k, '#140c1e')
-        s.put(x + 3, y - k, '#140c1e')
-
-
 def card(tier):
     """The pickaxe's card: the pickaxe over the mine, the mine grander the better the pickaxe."""
     if tier == 'wooden':
@@ -264,10 +250,11 @@ def card(tier):
                     s.put(x, y, '#ffd24a' if (x + y) % 3 else '#fff1a0')
                     s.put(x, y + 1, '#b07a1a')
         _nuggets(s, ((4, 6), (42, 12), (19, 25), (2, 24)), ('#fff1a0', '#ffd24a', '#8a5f12'))
-    else:                                                                      # obsidian: the deep, dark, its crystals glowing
+    else:                                                                      # obsidian: the deep, dark, the pickaxe glowing
         s = cave(3343, 29, glow=(36, 14, 30, .0))
         darken(s, .45)
-        for gx, gy, gr in ((5, 13, 11), (44, 26, 12), (28, 13, 17)):              # the crystals' light, and the pickaxe's glow
+        # (no crystals in the rock any more, nor their light: the owner, 2026-12-26)
+        for gx, gy, gr in ((28, 13, 17),):                                     # the pickaxe's glow
             for y in range(36):
                 for x in range(48):
                     d = math.hypot(x + .5 - gx, y + .5 - gy) / gr
@@ -276,8 +263,6 @@ def card(tier):
                         if (x + y) % 2 and d > .7:
                             k *= .5
                         s.p[y][x] = col(blend(s.p[y][x], '#9a5af0', k))
-        for x, y, h in ((2, 17, 5), (5, 16, 7), (8, 17, 4), (39, 28, 5), (42, 27, 8), (45, 28, 4)):
-            _crystal(s, x, y, h, ('#f0e0ff', '#b080f0', '#6a3ab0'))
     # the pickaxe, leaning, its butt on the floor: a shadow there
     for x in range(4, 12):
         if (x + 34) % 2 == 0 or 5 < x < 10:
