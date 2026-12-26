@@ -28,6 +28,39 @@ DEEP = {
 DEEP_FLOOR = ('#3e3b40', '#4c484c', '#2e2b30', '#1f1d22')       # middle, light, dark, darkest
 OUT = '#141018'
 
+# The floors further down (the second's is DEEP above), each a little bigger than the one above it and in its own rock:
+# `size` its cells [columns, rows]; `rock` light to darkest as DEEP; `floor` its tunnels' grit (middle, light, dark,
+# darkest, as DEEP_FLOOR); `lit` the light side of the stones in that grit; `speck` the flecks in its stone and hard rock
+# (`specks`: how many in each top). Third: blue (cobalt-blue stone, cold glints). Fourth: rust red (iron-red stone,
+# warm grit). Fifth: violet (amethyst-tinted stone, pale lilac glints). Sixth: black basalt and ash, glints of ember in it.
+# (The owner's ask, 2026-12-26: a floor every 10 Mining levels, "a bit bigger than the actual ones"; colours and numbers mine.)
+FLOORS = {
+    3: {'size': (150, 146),
+        'rock': {'dirt': ('#8e8ca4', '#6c6a84', '#4c4a62', '#272536'),
+                 'stone': ('#82a0d4', '#5d78b2', '#41588c', '#28365c'),
+                 'hard': ('#5269a6', '#3a4f84', '#283962', '#16203c'),
+                 'wall': ('#2f3759', '#232a45', '#191e33', '#0e1120')},
+        'floor': ('#333a4e', '#414a60', '#252a3a', '#181b27'), 'lit': '#6c7a98', 'speck': '#cfe6ff', 'specks': (14, 60)},
+    4: {'size': (160, 156),
+        'rock': {'dirt': ('#b27a5a', '#8e583e', '#653a28', '#341c13'),
+                 'stone': ('#bc7e66', '#985a48', '#713f33', '#46241e'),
+                 'hard': ('#8e4c3c', '#6c3529', '#4d251d', '#2c1410'),
+                 'wall': ('#4b2b29', '#39201f', '#291717', '#190d0d')},
+        'floor': ('#46342f', '#56403a', '#342621', '#231815'), 'lit': '#8c6c5e', 'speck': '#ffd4a6', 'specks': (12, 56)},
+    5: {'size': (170, 166),
+        'rock': {'dirt': ('#9a7ca2', '#7a5c84', '#573f60', '#2d1f33'),
+                 'stone': ('#a48cce', '#8169ac', '#5e4a86', '#3b2d58'),
+                 'hard': ('#6c4f9e', '#523b7d', '#3b2b5c', '#231837'),
+                 'wall': ('#3b2d51', '#2d233f', '#21192f', '#130e1c')},
+        'floor': ('#3c3248', '#4a3e58', '#2c2436', '#1e1826'), 'lit': '#806c98', 'speck': '#f4d8ff', 'specks': (16, 64)},
+    6: {'size': (180, 176),
+        'rock': {'dirt': ('#6c5c54', '#4f433d', '#37302a', '#1c1814'),
+                 'stone': ('#5d595b', '#444042', '#2f2c2e', '#1a1819'),
+                 'hard': ('#403c3e', '#2d2a2c', '#1f1c1e', '#100f10'),
+                 'wall': ('#272325', '#1c191a', '#141213', '#0a0909')},
+        'floor': ('#2a2626', '#373131', '#1e1a1a', '#141111'), 'lit': '#8a5a44', 'speck': '#ff8a3a', 'specks': (26, 84)},
+}
+
 # light, middle, dark (fluorite's two colours: each cube one of them)
 DEEP_ORES = {
     'anthracite': ('#c4cde6', '#3a3f54', '#101219'),

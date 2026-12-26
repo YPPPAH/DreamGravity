@@ -20,6 +20,11 @@
 //   http://localhost:8124/?gate          today's way down from the mine's first floor broken open, as if a player had, and a
 //                                        tunnel dug to it from the start: its shaft shows at the tunnel's end, in the top
 //                                        rows (to try floor 2: /?level=40&mining=10&gate)
+//   http://localhost:8124/?gate=4        the same on every floor above the fourth (each floor's way down broken, a tunnel to
+//                                        it from the rope), and the save climbed down to the third today: the shafts lead
+//                                        down floor by floor, or straight to the fourth (to try floor 6:
+//                                        /?level=40&mining=50&pick=obsidian&gate=6)
+//   http://localhost:8124/?pick=obsidian the pickaxe held (js/data/tuning/pickaxes.js tiers)
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
@@ -123,7 +128,7 @@ const LEVEL = `
     const purse = Number(ask.get('coins'));
     const luckAt = Number(ask.get('luck'));
     const miningAt = Number(ask.get('mining'));
-    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('giantdown') || ask.has('giantup') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('pick') || ask.has('giantdown') || ask.has('giantup') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -142,15 +147,24 @@ const LEVEL = `
             save.mining = save.mining || {};
             if (miningInfo(save.mining.xp || 0).level < miningAt) save.mining.xp = xp;
         }
+        if (ask.has('pick')) {
+            const { T } = await import('./js/data/tuning.js');
+            if (T.pickaxes.tiers[ask.get('pick')]) save.mining = { ...save.mining, pick: ask.get('pick') };
+        }
         if (ask.has('gate')) {
             // (the stand-in server's shared rock, server/memory-db.js mineHit: the way down's cell hit to its end today, and a
             // tunnel to it from the floor reached from the way in, the shortest through the rock: the shaft shows only once
-            // reached, js/ui/mine.js shaftShow)
-            const { gateOf, hpAt, mineKey, mineLayout, reachedFloor, sides, isRock } = await import('./js/game/mine.js');
-            const day = new Date(Date.now()).toISOString().slice(0, 10), cell = gateOf(day, 1);
-            if (cell !== null) {
-                const m = ((cloud.db.mine ||= {})[mineKey(day, 1)] ||= { cells: {}, by: {} });
-                const lay = mineLayout(day, 1);
+            // reached, js/ui/mine.js shaftShow. ?gate=N: so on every floor above the Nth, and the climb down to the floor
+            // above it counted today, as the server counts it: js/game/ops.js mineDown)
+            const { gateOf, hpAt, mineKey, mineLayout, reachedFloor, sides, isRock, lastFloor } = await import('./js/game/mine.js');
+            const day = new Date(Date.now()).toISOString().slice(0, 10);
+            const deepest = Math.max(2, Math.min(lastFloor(), Math.floor(Number(ask.get('gate'))) || 2));
+            if (deepest > 2) save.mining = { ...save.mining, down: { ...(save.mining?.down || {}), [day]: Math.max(save.mining?.down?.[day] || 0, deepest - 1) } };
+            for (let f = 1; f < deepest; f++) {
+                const cell = gateOf(day, f);
+                if (cell === null) continue;
+                const m = ((cloud.db.mine ||= {})[mineKey(day, f)] ||= { cells: {}, by: {} });
+                const lay = mineLayout(day, f);
                 const broke = (i) => { m.cells[i] = { hits: hpAt(lay, i), hp: hpAt(lay, i) }; };
                 broke(cell);
                 const hits = new Map(Object.entries(m.cells).map(([i, c]) => [Number(i), c.hits]));
@@ -292,7 +306,7 @@ const LEVEL = `
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('pick'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

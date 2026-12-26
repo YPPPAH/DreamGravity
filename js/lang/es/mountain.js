@@ -25,7 +25,7 @@ export default {
     // the owner's switches (js/data/features.js)
     'The mine (Mountains)': 'La mina (Montañas)',
     'The mine': 'La mina',
-    'The mine’s lower floor': 'El piso inferior de la mina',
+    'The mine’s lower floors': 'Los pisos inferiores de la mina',
     'The smelter': 'La fundición',
     'The tool shed': 'El cobertizo',
     'Pickaxes at the tool shed': 'Picos en el cobertizo',

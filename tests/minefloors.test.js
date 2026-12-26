@@ -51,8 +51,9 @@ test('the way down: one hard rock in the first floor\'s top rows, away from the 
     // it looks like the hard rock round it: as hard, its finds the hard rock's
     assert.equal(T.mining.hp.gate, T.mining.hp.hard);
     assert.deepEqual(T.mining.loot.gate, T.mining.loot.hard);
-    assert.equal(lastFloor(), 2);
+    assert.equal(lastFloor(), 6, 'six floors (the owner, 2026-12-26: one every 10 Mining levels)');
     assert.equal(T.mining.floors[2].level, 10, 'down from Mining level 10 (the owner)');
+    assert.deepEqual([3, 4, 5, 6].map((f) => T.mining.floors[f].level), [20, 30, 40, 50]);
 });
 
 test('the way down once broken: a shaft for everybody, nobody stands in it, nothing is put on it, nothing beyond it is reached through it', () => {
@@ -182,10 +183,12 @@ test('each floor its own shared rock: its own key in the database, kept as long 
     assert.deepEqual(keyOf(k1), { day: DAY, floor: 1 });
     assert.deepEqual(keyOf(k2), { day: DAY, floor: 2 });
     assert.equal(keyOf(`${DAY}v4`), null, 'an older layout\'s');
-    assert.equal(keyOf(`${DAY}v503`), null, 'no such floor');
+    assert.deepEqual(keyOf(`${DAY}v503`), { day: DAY, floor: 3 });
+    assert.deepEqual(keyOf(`${DAY}v506`), { day: DAY, floor: 6 });
+    assert.equal(keyOf(`${DAY}v507`), null, 'no such floor');
     assert.deepEqual([gotKey(DAY), gotKey(DAY, 2)], [DAY, `${DAY}/2`]);
     // a save's mining: the cells taken of each floor, the floors climbed down to by day; what is not sound dropped
-    const m = cleanMining({ ...newMining(), got: { [DAY]: [3, 99999], [`${DAY}/2`]: [5, SIZE + 10, 99999], [`${DAY}/3`]: [1], [`${DAY}/1`]: [2], nonsense: [1] },
+    const m = cleanMining({ ...newMining(), got: { [DAY]: [3, 99999], [`${DAY}/2`]: [5, SIZE + 10, 99999], [`${DAY}/7`]: [1], [`${DAY}/1`]: [2], nonsense: [1] },
         down: { [DAY]: 2, '2027-03-09': 2, '2027-03-08': 2, '2027-03-11': 7, '2027-03-12': 1, x: 2 } });
     assert.deepEqual(m.got, { [DAY]: [3], [`${DAY}/2`]: [5, SIZE + 10] });
     assert.deepEqual(m.down, { [DAY]: 2, '2027-03-09': 2 }, 'kept for the last days only');
@@ -200,7 +203,8 @@ test('the climb down: from Mining level 10, from the floor above, only once the 
     s.mining.xp = xpAt(10);
     assert.equal(miningInfo(s.mining.xp).level, 10);
     assert.throws(() => down(s, { open: false }), /hidden in the top of the mine/, 'its way down not found: the server says');
-    assert.throws(() => down(s, { floor: 3 }), /no such floor/);
+    assert.throws(() => down(s, { floor: 7 }), /no such floor/);
+    assert.throws(() => down(s, { floor: 3 }), /Mining level 20/, 'the third floor: from Mining level 20');
     assert.throws(() => down(s, { floor: 1 }), /no such floor/);
     assert.throws(() => applyOp(s, { type: 'mineHit', hits: [[5, 1]], floor: 2 }, ctx()), /hidden in the top of the mine/, 'no digging below before');
     const r = down(s);
@@ -338,8 +342,8 @@ test('the scenes: floor 2 is a room of its own, opened by the Mining level, the 
     const { SCENES, sceneOpen, floorOfScene, arrival, INDOORS, FLOORS } = await import('../js/ui/scenes.js');
     const { placeName } = await import('../js/ui/profile.js');
     assert.ok(SCENES.mine2 && INDOORS.includes('mine2'));
-    assert.deepEqual(FLOORS, { mine2: 2 });
-    assert.deepEqual(['mine', 'mine2', 'mountains', 'outpost'].map(floorOfScene), [1, 2, 0, 0]);
+    assert.deepEqual(FLOORS, { mine2: 2, mine3: 3, mine4: 4, mine5: 5, mine6: 6 });
+    assert.deepEqual(['mine', 'mine2', 'mine6', 'mountains', 'outpost'].map(floorOfScene), [1, 2, 6, 0, 0]);
     const s = newSave(3, NOW);
     s.player.xp = playerXpFor(unlockLevel('mountains'));
     assert.ok(sceneOpen(s, 'mine') && !sceneOpen(s, 'mine2'), 'below Mining 10: not open');

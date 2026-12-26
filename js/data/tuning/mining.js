@@ -115,9 +115,15 @@ export const mining = {
     deeper: { hp: 2, hard: 1, xp: 2 },
     // Each floor below, by its number: the Mining level it is open from (`level`), laid out as the first floor is (bands,
     // caverns, pockets, finds, ores: by how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at
-    // the corners). Its picture: js/data/mine-deep.js (twice the first floor's room). A floor with one below it has its own
-    // `gate` (the deepest has none).
+    // the corners). Its picture: js/data/mine-deep.js (the second twice the first floor's room, each further one a little
+    // bigger: tools/art/minedeep.py FLOORS). A floor with one below it has its own `gate` (as the first's above; the
+    // deepest has none).
     // (Floor 2: about twice the first floor's ore, of every kind, copper and tin too, more of the rarer ones; the numbers mine.)
+    // (Floors 3 to 6, the owner's ask, 2026-12-26: "the floors for every 10 levels with their progression maybe a bit bigger
+    // than the actual ones". Every number of theirs mine: caves, pockets and finds as the second's for its room; more hard
+    // rock and less dirt a floor down; the first floor's ores fewer and the rarer ones more. Their own new ores come
+    // later. Mithril only down to the third for now: on the fourth it is 4 + 3, past the Obsidian Pickaxe; on the sixth
+    // 4 + 5, past any pickaxe planned.)
     floors: {
         2: {
             level: 10,
@@ -129,6 +135,59 @@ export const mining = {
                 { to: 0.3, kinds: { coal: 6, copper: 5, tin: 6, iron: 5, anthracite: 4, silver: 1 } },
                 { to: 0.6, kinds: { coal: 2, copper: 2.4, tin: 3.4, iron: 4.5, gold: 2, quartz: 3, anthracite: 2.5, silver: 2, fluorite: 2, obsidian: 1 } },
                 { to: 1.01, kinds: { iron: 1.5, gold: 3, quartz: 2, obsidian: 2.4, gem: 2.4, silver: 2, fluorite: 1.6, mithril: 1.2 } },
+            ],
+            // (its way down to the third, since 2026-12-26: drawn from rolls of its own, the rest of its layout as it was)
+            gate: { rows: [2, 12], side: 5 },
+        },
+        3: {
+            level: 20,
+            bands: [{ to: 0.25, dirt: 0.18, hard: 0.15 }, { to: 0.55, dirt: 0.04, hard: 0.4 }, { to: 1.01, dirt: 0, hard: 0.66 }],
+            caverns: [28, 37],
+            pockets: { count: 380, size: [3, 9], keep: 0.4, from: 0.05 },
+            finds: { geode: 23, fossil: 21 }, findsFrom: 0.12,
+            ores: [
+                { to: 0.3, kinds: { coal: 4, copper: 3, tin: 4, iron: 5, anthracite: 5, silver: 2, gold: 1 } },
+                { to: 0.6, kinds: { copper: 1.5, tin: 2, iron: 3.5, gold: 2.5, quartz: 3, anthracite: 2.5, silver: 2.5, fluorite: 2.5, obsidian: 1.5 } },
+                { to: 1.01, kinds: { iron: 1, gold: 3, quartz: 2, obsidian: 2.8, gem: 2.8, silver: 2.2, fluorite: 1.8, mithril: 1.6 } },
+            ],
+            gate: { rows: [2, 13], side: 5 },
+        },
+        4: {
+            level: 30,
+            bands: [{ to: 0.25, dirt: 0.14, hard: 0.18 }, { to: 0.55, dirt: 0.03, hard: 0.45 }, { to: 1.01, dirt: 0, hard: 0.7 }],
+            caverns: [31, 42],
+            pockets: { count: 433, size: [3, 9], keep: 0.4, from: 0.05 },
+            finds: { geode: 26, fossil: 24 }, findsFrom: 0.12,
+            ores: [
+                { to: 0.3, kinds: { coal: 3, copper: 2, tin: 2, iron: 4, anthracite: 5, silver: 3, gold: 2, quartz: 1 } },
+                { to: 0.6, kinds: { iron: 3, gold: 3, quartz: 3, anthracite: 2, silver: 3, fluorite: 3, obsidian: 2, gem: 1 } },
+                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.6, gem: 3.6, silver: 2.6, fluorite: 2.2 } },
+            ],
+            gate: { rows: [2, 14], side: 5 },
+        },
+        5: {
+            level: 40,
+            bands: [{ to: 0.25, dirt: 0.1, hard: 0.22 }, { to: 0.55, dirt: 0.02, hard: 0.5 }, { to: 1.01, dirt: 0, hard: 0.74 }],
+            caverns: [36, 47],
+            pockets: { count: 489, size: [3, 9], keep: 0.4, from: 0.05 },
+            finds: { geode: 30, fossil: 27 }, findsFrom: 0.12,
+            ores: [
+                { to: 0.3, kinds: { coal: 2, iron: 3, anthracite: 5, silver: 3.5, gold: 2.5, quartz: 1.5, obsidian: 1 } },
+                { to: 0.6, kinds: { iron: 2, gold: 3.5, quartz: 3, anthracite: 1.5, silver: 3, fluorite: 3, obsidian: 2.5, gem: 1.5 } },
+                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, mithril: 2.4 } },
+            ],
+            gate: { rows: [2, 15], side: 5 },
+        },
+        6: {
+            level: 50,
+            bands: [{ to: 0.25, dirt: 0.06, hard: 0.26 }, { to: 0.55, dirt: 0.01, hard: 0.55 }, { to: 1.01, dirt: 0, hard: 0.78 }],
+            caverns: [40, 53],
+            pockets: { count: 549, size: [3, 9], keep: 0.4, from: 0.05 },
+            finds: { geode: 33, fossil: 30 }, findsFrom: 0.12,
+            ores: [
+                { to: 0.3, kinds: { iron: 2, anthracite: 5, silver: 4, gold: 3, quartz: 2, obsidian: 1.5 } },
+                { to: 0.6, kinds: { gold: 4, quartz: 3, silver: 3, fluorite: 3, obsidian: 3, gem: 2, anthracite: 1 } },
+                { to: 1.01, kinds: { gold: 3.5, quartz: 2.5, obsidian: 3.6, gem: 4, silver: 2.6, fluorite: 2.6 } },
             ],
         },
     },

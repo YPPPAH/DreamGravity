@@ -144,7 +144,7 @@ export const SWITCHES = [
     // floors below the first are a bench of their own: the way down and every move on them, js/game/mine.js)
     ...benches('mine', [
         ['minedig', 'The mine', ['mine'], (op) => /^mine/.test(op.type) && !deepOp(op)],
-        ['minedeep', 'The mine\u2019s lower floor', [], deepOp],
+        ['minedeep', 'The mine\u2019s lower floors', [], deepOp],
         ['minesmelter', 'The smelter', ['smelter'], (op) => op.type === 'smelt'],
         ['minetoolshed', 'The tool shed', ['toolshed'], (op) => op.type === 'kitMake'],
         ['minepicks', 'Pickaxes at the tool shed', [], (op) => op.type === 'pickMake', true],      // (their rack in the shed's window, hidden while off: the pickaxes held still dig)

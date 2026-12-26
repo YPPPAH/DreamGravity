@@ -11,11 +11,12 @@
 // - At night a few plain rocks glow: crystal veins (veinsOf), picked from the day and the night alone. The hit that
 //   breaks one at night takes a crystal more (the server says whose hit that was: server/play.js mineDig); by day it is
 //   a plain rock. The layout itself is the same by night and by day.
-// - Floors: the first is under the Mountains' door (js/data/mine.js). One rock in the top part of each day's first floor
-//   is the way down (gateOf): it looks like the hard rock round it; once broken, the shaft under it is there for
-//   everybody that day, and a player of the floor's Mining level (T.mining.floors) climbs down. A floor below
-//   (js/data/mine-deep.js: a bigger room) is laid out the same way, from the day and its number, and dug together the same
-//   way; the player arrives in a small cavern in its middle, where a rope hangs back up and out of the mine. Its rock
+// - Floors: the first is under the Mountains' door (js/data/mine.js). One rock in the top part of each day's floor (all
+//   but the deepest) is the way down (gateOf): it looks like the hard rock round it; once broken, the shaft under it is
+//   there for everybody that day, and a player of the next floor's Mining level (T.mining.floors) climbs down. A floor
+//   below (js/data/mine-deep.js: each a bigger room in its own rock, six floors in all) is laid out the same way, from the
+//   day and its number, and dug together the same way; the player arrives in a small cavern in its middle, where a rope
+//   hangs back up and out of the mine. Its rock
 //   takes more hits, is harder and gives more XP (T.mining.deeper), and holds ores of its own. Each floor's cells are
 //   numbered on its own grid: a floor's layout carries its grid (`g`: geoOf) and every rule here reads it from there.
 // - Hardness (the owner, 2026-12-25): every rock has one (T.mining.hardness, more a floor down), every pickaxe too. A
@@ -23,7 +24,7 @@
 //   swingHits). The rock's hits never depend on who swings: only what a swing counts does.
 import { T } from '../data/tuning.js';
 import { MINE } from '../data/mine.js';
-import { MINE2 } from '../data/mine-deep.js';
+import { MINE2, MINE3, MINE4, MINE5, MINE6 } from '../data/mine-deep.js';
 import { hashSeed, makeRng } from './rng.js';
 import { nightLife, nightKey } from './night.js';
 
@@ -37,8 +38,10 @@ export const isFloor = (f) => Number.isInteger(f) && f >= 1 && f <= lastFloor();
 export const floorMore = (f) => ({ hp: M().deeper.hp ** (f - 1), hard: M().deeper.hard * (f - 1), xp: M().deeper.xp ** (f - 1) });
 /** A floor's numbers (T.mining.floors; the first floor's are T.mining's own): { level, hp, hard, xp, bands, caverns, ... }. */
 export const floorTune = (f) => ({ ...(f > 1 ? M().floors[f] : { level: 1, bands: M().bands, caverns: M().caverns, pockets: M().pockets, finds: M().finds, findsFrom: M().findsFrom, ores: M().ores, gate: M().gate }), ...floorMore(f) });
-/** The picture a floor is laid out on: the first's, or the floors' below (one picture for all of them). */
-export const floorScene = (f) => (f > 1 ? MINE2 : MINE);
+/** The picture a floor is laid out on: each floor its own (js/data/mine.js, js/data/mine-deep.js; a floor with no
+ *  picture of its own, the second's). */
+const SCENE_OF = { 1: MINE, 2: MINE2, 3: MINE3, 4: MINE4, 5: MINE5, 6: MINE6 };
+export const floorScene = (f) => SCENE_OF[f] || (f > 1 ? MINE2 : MINE);
 
 const geos = new Map();
 /**
@@ -144,17 +147,29 @@ export function mineWalk(scene) {
     const [w, h] = scene.size;
     const [COLS, ROWS, CELL] = scene.grid;
     const exit = scene.exit || [];
+    // (made row by row from three kinds of row, the border's columns closed in each: the top row, the bottom one with
+    // the way out open, and every other; then the feet of what stands, on the rows they reach. As a square at a time
+    // would make it, only quicker: six floors of thousands of squares are made as the page opens)
+    const cols = [];
+    for (let x = 0; x < w / cell; x++) cols.push(Math.floor((x * cell + cell / 2) / CELL));
+    const side = (cx) => cx === 0 || cx === COLS - 1;
+    const kinds = {
+        top: cols.map(() => '0').join(''),
+        bottom: cols.map((cx) => (side(cx) || !exit.includes(cx) ? '0' : '1')).join(''),
+        middle: cols.map((cx) => (side(cx) ? '0' : '1')).join(''),
+    };
     const rows = [];
     for (let y = 0; y < h / cell; y++) {
-        let row = '';
-        for (let x = 0; x < w / cell; x++) {
-            const px = x * cell + cell / 2, py = y * cell + cell / 2;
-            const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
-            const border = cx === 0 || cx === COLS - 1 || cy === 0 || (cy === ROWS - 1 && !exit.includes(cx));
-            const foot = scene.blocks.some(([x0, y0, x1, y1]) => px >= x0 && px <= x1 + 1 && py >= y0 && py <= y1 + 1);
-            row += border || foot ? '0' : '1';
+        const py = y * cell + cell / 2, cy = Math.floor(py / CELL);
+        const row = cy === 0 ? kinds.top : cy === ROWS - 1 ? kinds.bottom : kinds.middle;
+        const feet = scene.blocks.filter(([, y0, , y1]) => py >= y0 && py <= y1 + 1);
+        if (!feet.length) { rows.push(row); continue; }
+        const out = row.split('');
+        for (let x = 0; x < out.length; x++) {
+            const px = x * cell + cell / 2;
+            if (feet.some(([x0, , x1]) => px >= x0 && px <= x1 + 1)) out[x] = '0';
         }
-        rows.push(row);
+        rows.push(out.join(''));
     }
     return rows;
 }

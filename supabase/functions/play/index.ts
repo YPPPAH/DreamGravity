@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"129d04a2e7d5a089ff84a4774c3def024243e45d7173901be5b8408e6753b51a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"c7ad99132a7cd7e8e8b7e7c82683196cec8101cbd1a9c5aa041b9eaae0fc39a4","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -988,9 +988,15 @@ var mining = {
   deeper: { hp: 2, hard: 1, xp: 2 },
   // Each floor below, by its number: the Mining level it is open from (`level`), laid out as the first floor is (bands,
   // caverns, pockets, finds, ores: by how far a cell is from the floor's middle, where the rope hangs, 0 there and 1 at
-  // the corners). Its picture: js/data/mine-deep.js (twice the first floor's room). A floor with one below it has its own
-  // `gate` (the deepest has none).
+  // the corners). Its picture: js/data/mine-deep.js (the second twice the first floor's room, each further one a little
+  // bigger: tools/art/minedeep.py FLOORS). A floor with one below it has its own `gate` (as the first's above; the
+  // deepest has none).
   // (Floor 2: about twice the first floor's ore, of every kind, copper and tin too, more of the rarer ones; the numbers mine.)
+  // (Floors 3 to 6, the owner's ask, 2026-12-26: "the floors for every 10 levels with their progression maybe a bit bigger
+  // than the actual ones". Every number of theirs mine: caves, pockets and finds as the second's for its room; more hard
+  // rock and less dirt a floor down; the first floor's ores fewer and the rarer ones more. Their own new ores come
+  // later. Mithril only down to the third for now: on the fourth it is 4 + 3, past the Obsidian Pickaxe; on the sixth
+  // 4 + 5, past any pickaxe planned.)
   floors: {
     2: {
       level: 10,
@@ -1003,6 +1009,63 @@ var mining = {
         { to: 0.3, kinds: { coal: 6, copper: 5, tin: 6, iron: 5, anthracite: 4, silver: 1 } },
         { to: 0.6, kinds: { coal: 2, copper: 2.4, tin: 3.4, iron: 4.5, gold: 2, quartz: 3, anthracite: 2.5, silver: 2, fluorite: 2, obsidian: 1 } },
         { to: 1.01, kinds: { iron: 1.5, gold: 3, quartz: 2, obsidian: 2.4, gem: 2.4, silver: 2, fluorite: 1.6, mithril: 1.2 } }
+      ],
+      // (its way down to the third, since 2026-12-26: drawn from rolls of its own, the rest of its layout as it was)
+      gate: { rows: [2, 12], side: 5 }
+    },
+    3: {
+      level: 20,
+      bands: [{ to: 0.25, dirt: 0.18, hard: 0.15 }, { to: 0.55, dirt: 0.04, hard: 0.4 }, { to: 1.01, dirt: 0, hard: 0.66 }],
+      caverns: [28, 37],
+      pockets: { count: 380, size: [3, 9], keep: 0.4, from: 0.05 },
+      finds: { geode: 23, fossil: 21 },
+      findsFrom: 0.12,
+      ores: [
+        { to: 0.3, kinds: { coal: 4, copper: 3, tin: 4, iron: 5, anthracite: 5, silver: 2, gold: 1 } },
+        { to: 0.6, kinds: { copper: 1.5, tin: 2, iron: 3.5, gold: 2.5, quartz: 3, anthracite: 2.5, silver: 2.5, fluorite: 2.5, obsidian: 1.5 } },
+        { to: 1.01, kinds: { iron: 1, gold: 3, quartz: 2, obsidian: 2.8, gem: 2.8, silver: 2.2, fluorite: 1.8, mithril: 1.6 } }
+      ],
+      gate: { rows: [2, 13], side: 5 }
+    },
+    4: {
+      level: 30,
+      bands: [{ to: 0.25, dirt: 0.14, hard: 0.18 }, { to: 0.55, dirt: 0.03, hard: 0.45 }, { to: 1.01, dirt: 0, hard: 0.7 }],
+      caverns: [31, 42],
+      pockets: { count: 433, size: [3, 9], keep: 0.4, from: 0.05 },
+      finds: { geode: 26, fossil: 24 },
+      findsFrom: 0.12,
+      ores: [
+        { to: 0.3, kinds: { coal: 3, copper: 2, tin: 2, iron: 4, anthracite: 5, silver: 3, gold: 2, quartz: 1 } },
+        { to: 0.6, kinds: { iron: 3, gold: 3, quartz: 3, anthracite: 2, silver: 3, fluorite: 3, obsidian: 2, gem: 1 } },
+        { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.6, gem: 3.6, silver: 2.6, fluorite: 2.2 } }
+      ],
+      gate: { rows: [2, 14], side: 5 }
+    },
+    5: {
+      level: 40,
+      bands: [{ to: 0.25, dirt: 0.1, hard: 0.22 }, { to: 0.55, dirt: 0.02, hard: 0.5 }, { to: 1.01, dirt: 0, hard: 0.74 }],
+      caverns: [36, 47],
+      pockets: { count: 489, size: [3, 9], keep: 0.4, from: 0.05 },
+      finds: { geode: 30, fossil: 27 },
+      findsFrom: 0.12,
+      ores: [
+        { to: 0.3, kinds: { coal: 2, iron: 3, anthracite: 5, silver: 3.5, gold: 2.5, quartz: 1.5, obsidian: 1 } },
+        { to: 0.6, kinds: { iron: 2, gold: 3.5, quartz: 3, anthracite: 1.5, silver: 3, fluorite: 3, obsidian: 2.5, gem: 1.5 } },
+        { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, mithril: 2.4 } }
+      ],
+      gate: { rows: [2, 15], side: 5 }
+    },
+    6: {
+      level: 50,
+      bands: [{ to: 0.25, dirt: 0.06, hard: 0.26 }, { to: 0.55, dirt: 0.01, hard: 0.55 }, { to: 1.01, dirt: 0, hard: 0.78 }],
+      caverns: [40, 53],
+      pockets: { count: 549, size: [3, 9], keep: 0.4, from: 0.05 },
+      finds: { geode: 33, fossil: 30 },
+      findsFrom: 0.12,
+      ores: [
+        { to: 0.3, kinds: { iron: 2, anthracite: 5, silver: 4, gold: 3, quartz: 2, obsidian: 1.5 } },
+        { to: 0.6, kinds: { gold: 4, quartz: 3, silver: 3, fluorite: 3, obsidian: 3, gem: 2, anthracite: 1 } },
+        { to: 1.01, kinds: { gold: 3.5, quartz: 2.5, obsidian: 3.6, gem: 4, silver: 2.6, fluorite: 2.6 } }
       ]
     }
   },
@@ -1827,7 +1890,7 @@ var SWITCHES = [
   // floors below the first are a bench of their own: the way down and every move on them, js/game/mine.js)
   ...benches("mine", [
     ["minedig", "The mine", ["mine"], (op) => /^mine/.test(op.type) && !deepOp(op)],
-    ["minedeep", "The mine\u2019s lower floor", [], deepOp],
+    ["minedeep", "The mine\u2019s lower floors", [], deepOp],
     ["minesmelter", "The smelter", ["smelter"], (op) => op.type === "smelt"],
     ["minetoolshed", "The tool shed", ["toolshed"], (op) => op.type === "kitMake"],
     ["minepicks", "Pickaxes at the tool shed", [], (op) => op.type === "pickMake", true],
@@ -6464,6 +6527,286 @@ var MINE2 = {
     { "sprite": "crate", "at": [1154, 1104], "size": [18, 16], "base": 1119 }
   ]
 };
+var MINE3 = {
+  "dir": "mine",
+  "size": [2400, 2336],
+  "core": [0, 0, 2400, 2336],
+  "view": [124, 200],
+  "spawn": [1208, 1196],
+  "cell": 4,
+  "ground": "ground3",
+  "front": "front",
+  "tile": "tile",
+  "grid": [150, 146, 16],
+  "start": [75, 73, 4.6, 3.4],
+  "tiles": {
+    "top-dirt": [0, 530, 128, 128],
+    "top-stone": [128, 530, 128, 128],
+    "top-hard": [256, 530, 128, 128],
+    "top-wall": [384, 530, 128, 128],
+    "fog": [0, 128, 128, 128],
+    "floor": [0, 658, 128, 128],
+    "face-dirt": [128, 658, 128, 8],
+    "face-stone": [256, 658, 128, 8],
+    "face-hard": [384, 658, 128, 8],
+    "face-wall": [0, 786, 128, 8],
+    "ore-coal-0": [256, 256, 16, 10],
+    "ore-coal-1": [272, 256, 16, 10],
+    "ore-copper-0": [288, 256, 16, 10],
+    "ore-copper-1": [304, 256, 16, 10],
+    "ore-tin-0": [320, 256, 16, 10],
+    "ore-tin-1": [336, 256, 16, 10],
+    "ore-iron-0": [352, 256, 16, 10],
+    "ore-iron-1": [368, 256, 16, 10],
+    "ore-gold-0": [384, 256, 16, 10],
+    "ore-gold-1": [400, 256, 16, 10],
+    "ore-quartz-0": [416, 256, 16, 10],
+    "ore-quartz-1": [432, 256, 16, 10],
+    "ore-obsidian-0": [448, 256, 16, 10],
+    "ore-obsidian-1": [464, 256, 16, 10],
+    "ore-gem-0": [480, 256, 16, 10],
+    "ore-gem-1": [496, 256, 16, 10],
+    "find-geode": [0, 266, 16, 14],
+    "find-fossil": [16, 266, 16, 14],
+    "find-chest": [32, 266, 16, 14],
+    "find-crystal": [48, 266, 16, 14],
+    "crack-0": [64, 266, 16, 16],
+    "crack-1": [80, 266, 16, 16],
+    "crack-2": [96, 266, 16, 16],
+    "rubble-0": [112, 266, 16, 16],
+    "rubble-1": [128, 266, 16, 16],
+    "rubble-2": [144, 266, 16, 16],
+    "ore-anthracite-0": [160, 266, 16, 10],
+    "ore-anthracite-1": [176, 266, 16, 10],
+    "ore-silver-0": [192, 266, 16, 10],
+    "ore-silver-1": [208, 266, 16, 10],
+    "ore-fluorite-0": [224, 266, 16, 10],
+    "ore-fluorite-1": [240, 266, 16, 10],
+    "ore-mithril-0": [256, 266, 16, 10],
+    "ore-mithril-1": [272, 266, 16, 10]
+  },
+  "colours": { "dirt": ["#8e8ca4", "#6c6a84", "#4c4a62", "#272536"], "stone": ["#82a0d4", "#5d78b2", "#41588c", "#28365c"], "hard": ["#5269a6", "#3a4f84", "#283962", "#16203c"], "wall": ["#2f3759", "#232a45", "#191e33", "#0e1120"] },
+  "period": 8,
+  "blocks": [[1199, 1173, 1216, 1178], [1153, 1166, 1159, 1171], [1253, 1166, 1259, 1171], [1235, 1194, 1250, 1199]],
+  "places": {
+    "out": { "name": "Way out", "sprite": "rope", "at": [1198, 1123], "size": [20, 56], "base": 1178, "spot": [1208, 1196], "face": "up", "label": [1208, 1147], "to": "mountains" }
+  },
+  "props": [
+    { "sprite": "lantern", "at": [1152, 1150], "size": [9, 22], "base": 1171 },
+    { "sprite": "lantern", "at": [1252, 1150], "size": [9, 22], "base": 1171 },
+    { "sprite": "crate", "at": [1234, 1184], "size": [18, 16], "base": 1199 }
+  ]
+};
+var MINE4 = {
+  "dir": "mine",
+  "size": [2560, 2496],
+  "core": [0, 0, 2560, 2496],
+  "view": [124, 200],
+  "spawn": [1288, 1276],
+  "cell": 4,
+  "ground": "ground4",
+  "front": "front",
+  "tile": "tile",
+  "grid": [160, 156, 16],
+  "start": [80, 78, 4.6, 3.4],
+  "tiles": {
+    "top-dirt": [128, 786, 128, 128],
+    "top-stone": [256, 786, 128, 128],
+    "top-hard": [384, 786, 128, 128],
+    "top-wall": [0, 914, 128, 128],
+    "fog": [0, 128, 128, 128],
+    "floor": [128, 914, 128, 128],
+    "face-dirt": [256, 914, 128, 8],
+    "face-stone": [384, 914, 128, 8],
+    "face-hard": [0, 1042, 128, 8],
+    "face-wall": [128, 1042, 128, 8],
+    "ore-coal-0": [256, 256, 16, 10],
+    "ore-coal-1": [272, 256, 16, 10],
+    "ore-copper-0": [288, 256, 16, 10],
+    "ore-copper-1": [304, 256, 16, 10],
+    "ore-tin-0": [320, 256, 16, 10],
+    "ore-tin-1": [336, 256, 16, 10],
+    "ore-iron-0": [352, 256, 16, 10],
+    "ore-iron-1": [368, 256, 16, 10],
+    "ore-gold-0": [384, 256, 16, 10],
+    "ore-gold-1": [400, 256, 16, 10],
+    "ore-quartz-0": [416, 256, 16, 10],
+    "ore-quartz-1": [432, 256, 16, 10],
+    "ore-obsidian-0": [448, 256, 16, 10],
+    "ore-obsidian-1": [464, 256, 16, 10],
+    "ore-gem-0": [480, 256, 16, 10],
+    "ore-gem-1": [496, 256, 16, 10],
+    "find-geode": [0, 266, 16, 14],
+    "find-fossil": [16, 266, 16, 14],
+    "find-chest": [32, 266, 16, 14],
+    "find-crystal": [48, 266, 16, 14],
+    "crack-0": [64, 266, 16, 16],
+    "crack-1": [80, 266, 16, 16],
+    "crack-2": [96, 266, 16, 16],
+    "rubble-0": [112, 266, 16, 16],
+    "rubble-1": [128, 266, 16, 16],
+    "rubble-2": [144, 266, 16, 16],
+    "ore-anthracite-0": [160, 266, 16, 10],
+    "ore-anthracite-1": [176, 266, 16, 10],
+    "ore-silver-0": [192, 266, 16, 10],
+    "ore-silver-1": [208, 266, 16, 10],
+    "ore-fluorite-0": [224, 266, 16, 10],
+    "ore-fluorite-1": [240, 266, 16, 10],
+    "ore-mithril-0": [256, 266, 16, 10],
+    "ore-mithril-1": [272, 266, 16, 10]
+  },
+  "colours": { "dirt": ["#b27a5a", "#8e583e", "#653a28", "#341c13"], "stone": ["#bc7e66", "#985a48", "#713f33", "#46241e"], "hard": ["#8e4c3c", "#6c3529", "#4d251d", "#2c1410"], "wall": ["#4b2b29", "#39201f", "#291717", "#190d0d"] },
+  "period": 8,
+  "blocks": [[1279, 1253, 1296, 1258], [1233, 1246, 1239, 1251], [1333, 1246, 1339, 1251], [1315, 1274, 1330, 1279]],
+  "places": {
+    "out": { "name": "Way out", "sprite": "rope", "at": [1278, 1203], "size": [20, 56], "base": 1258, "spot": [1288, 1276], "face": "up", "label": [1288, 1227], "to": "mountains" }
+  },
+  "props": [
+    { "sprite": "lantern", "at": [1232, 1230], "size": [9, 22], "base": 1251 },
+    { "sprite": "lantern", "at": [1332, 1230], "size": [9, 22], "base": 1251 },
+    { "sprite": "crate", "at": [1314, 1264], "size": [18, 16], "base": 1279 }
+  ]
+};
+var MINE5 = {
+  "dir": "mine",
+  "size": [2720, 2656],
+  "core": [0, 0, 2720, 2656],
+  "view": [124, 200],
+  "spawn": [1368, 1356],
+  "cell": 4,
+  "ground": "ground5",
+  "front": "front",
+  "tile": "tile",
+  "grid": [170, 166, 16],
+  "start": [85, 83, 4.6, 3.4],
+  "tiles": {
+    "top-dirt": [256, 1042, 128, 128],
+    "top-stone": [384, 1042, 128, 128],
+    "top-hard": [0, 1170, 128, 128],
+    "top-wall": [128, 1170, 128, 128],
+    "fog": [0, 128, 128, 128],
+    "floor": [256, 1170, 128, 128],
+    "face-dirt": [384, 1170, 128, 8],
+    "face-stone": [0, 1298, 128, 8],
+    "face-hard": [128, 1298, 128, 8],
+    "face-wall": [256, 1298, 128, 8],
+    "ore-coal-0": [256, 256, 16, 10],
+    "ore-coal-1": [272, 256, 16, 10],
+    "ore-copper-0": [288, 256, 16, 10],
+    "ore-copper-1": [304, 256, 16, 10],
+    "ore-tin-0": [320, 256, 16, 10],
+    "ore-tin-1": [336, 256, 16, 10],
+    "ore-iron-0": [352, 256, 16, 10],
+    "ore-iron-1": [368, 256, 16, 10],
+    "ore-gold-0": [384, 256, 16, 10],
+    "ore-gold-1": [400, 256, 16, 10],
+    "ore-quartz-0": [416, 256, 16, 10],
+    "ore-quartz-1": [432, 256, 16, 10],
+    "ore-obsidian-0": [448, 256, 16, 10],
+    "ore-obsidian-1": [464, 256, 16, 10],
+    "ore-gem-0": [480, 256, 16, 10],
+    "ore-gem-1": [496, 256, 16, 10],
+    "find-geode": [0, 266, 16, 14],
+    "find-fossil": [16, 266, 16, 14],
+    "find-chest": [32, 266, 16, 14],
+    "find-crystal": [48, 266, 16, 14],
+    "crack-0": [64, 266, 16, 16],
+    "crack-1": [80, 266, 16, 16],
+    "crack-2": [96, 266, 16, 16],
+    "rubble-0": [112, 266, 16, 16],
+    "rubble-1": [128, 266, 16, 16],
+    "rubble-2": [144, 266, 16, 16],
+    "ore-anthracite-0": [160, 266, 16, 10],
+    "ore-anthracite-1": [176, 266, 16, 10],
+    "ore-silver-0": [192, 266, 16, 10],
+    "ore-silver-1": [208, 266, 16, 10],
+    "ore-fluorite-0": [224, 266, 16, 10],
+    "ore-fluorite-1": [240, 266, 16, 10],
+    "ore-mithril-0": [256, 266, 16, 10],
+    "ore-mithril-1": [272, 266, 16, 10]
+  },
+  "colours": { "dirt": ["#9a7ca2", "#7a5c84", "#573f60", "#2d1f33"], "stone": ["#a48cce", "#8169ac", "#5e4a86", "#3b2d58"], "hard": ["#6c4f9e", "#523b7d", "#3b2b5c", "#231837"], "wall": ["#3b2d51", "#2d233f", "#21192f", "#130e1c"] },
+  "period": 8,
+  "blocks": [[1359, 1333, 1376, 1338], [1313, 1326, 1319, 1331], [1413, 1326, 1419, 1331], [1395, 1354, 1410, 1359]],
+  "places": {
+    "out": { "name": "Way out", "sprite": "rope", "at": [1358, 1283], "size": [20, 56], "base": 1338, "spot": [1368, 1356], "face": "up", "label": [1368, 1307], "to": "mountains" }
+  },
+  "props": [
+    { "sprite": "lantern", "at": [1312, 1310], "size": [9, 22], "base": 1331 },
+    { "sprite": "lantern", "at": [1412, 1310], "size": [9, 22], "base": 1331 },
+    { "sprite": "crate", "at": [1394, 1344], "size": [18, 16], "base": 1359 }
+  ]
+};
+var MINE6 = {
+  "dir": "mine",
+  "size": [2880, 2816],
+  "core": [0, 0, 2880, 2816],
+  "view": [124, 200],
+  "spawn": [1448, 1436],
+  "cell": 4,
+  "ground": "ground6",
+  "front": "front",
+  "tile": "tile",
+  "grid": [180, 176, 16],
+  "start": [90, 88, 4.6, 3.4],
+  "tiles": {
+    "top-dirt": [384, 1298, 128, 128],
+    "top-stone": [0, 1426, 128, 128],
+    "top-hard": [128, 1426, 128, 128],
+    "top-wall": [256, 1426, 128, 128],
+    "fog": [0, 128, 128, 128],
+    "floor": [384, 1426, 128, 128],
+    "face-dirt": [0, 1554, 128, 8],
+    "face-stone": [128, 1554, 128, 8],
+    "face-hard": [256, 1554, 128, 8],
+    "face-wall": [384, 1554, 128, 8],
+    "ore-coal-0": [256, 256, 16, 10],
+    "ore-coal-1": [272, 256, 16, 10],
+    "ore-copper-0": [288, 256, 16, 10],
+    "ore-copper-1": [304, 256, 16, 10],
+    "ore-tin-0": [320, 256, 16, 10],
+    "ore-tin-1": [336, 256, 16, 10],
+    "ore-iron-0": [352, 256, 16, 10],
+    "ore-iron-1": [368, 256, 16, 10],
+    "ore-gold-0": [384, 256, 16, 10],
+    "ore-gold-1": [400, 256, 16, 10],
+    "ore-quartz-0": [416, 256, 16, 10],
+    "ore-quartz-1": [432, 256, 16, 10],
+    "ore-obsidian-0": [448, 256, 16, 10],
+    "ore-obsidian-1": [464, 256, 16, 10],
+    "ore-gem-0": [480, 256, 16, 10],
+    "ore-gem-1": [496, 256, 16, 10],
+    "find-geode": [0, 266, 16, 14],
+    "find-fossil": [16, 266, 16, 14],
+    "find-chest": [32, 266, 16, 14],
+    "find-crystal": [48, 266, 16, 14],
+    "crack-0": [64, 266, 16, 16],
+    "crack-1": [80, 266, 16, 16],
+    "crack-2": [96, 266, 16, 16],
+    "rubble-0": [112, 266, 16, 16],
+    "rubble-1": [128, 266, 16, 16],
+    "rubble-2": [144, 266, 16, 16],
+    "ore-anthracite-0": [160, 266, 16, 10],
+    "ore-anthracite-1": [176, 266, 16, 10],
+    "ore-silver-0": [192, 266, 16, 10],
+    "ore-silver-1": [208, 266, 16, 10],
+    "ore-fluorite-0": [224, 266, 16, 10],
+    "ore-fluorite-1": [240, 266, 16, 10],
+    "ore-mithril-0": [256, 266, 16, 10],
+    "ore-mithril-1": [272, 266, 16, 10]
+  },
+  "colours": { "dirt": ["#6c5c54", "#4f433d", "#37302a", "#1c1814"], "stone": ["#5d595b", "#444042", "#2f2c2e", "#1a1819"], "hard": ["#403c3e", "#2d2a2c", "#1f1c1e", "#100f10"], "wall": ["#272325", "#1c191a", "#141213", "#0a0909"] },
+  "period": 8,
+  "blocks": [[1439, 1413, 1456, 1418], [1393, 1406, 1399, 1411], [1493, 1406, 1499, 1411], [1475, 1434, 1490, 1439]],
+  "places": {
+    "out": { "name": "Way out", "sprite": "rope", "at": [1438, 1363], "size": [20, 56], "base": 1418, "spot": [1448, 1436], "face": "up", "label": [1448, 1387], "to": "mountains" }
+  },
+  "props": [
+    { "sprite": "lantern", "at": [1392, 1390], "size": [9, 22], "base": 1411 },
+    { "sprite": "lantern", "at": [1492, 1390], "size": [9, 22], "base": 1411 },
+    { "sprite": "crate", "at": [1474, 1424], "size": [18, 16], "base": 1439 }
+  ]
+};
 
 // js/game/night.js
 var HOUR = 60 * 60 * 1e3;
@@ -6515,7 +6858,8 @@ var lastFloor = () => 1 + Object.keys(M().floors || {}).length;
 var isFloor = (f) => Number.isInteger(f) && f >= 1 && f <= lastFloor();
 var floorMore = (f) => ({ hp: M().deeper.hp ** (f - 1), hard: M().deeper.hard * (f - 1), xp: M().deeper.xp ** (f - 1) });
 var floorTune = (f) => ({ ...f > 1 ? M().floors[f] : { level: 1, bands: M().bands, caverns: M().caverns, pockets: M().pockets, finds: M().finds, findsFrom: M().findsFrom, ores: M().ores, gate: M().gate }, ...floorMore(f) });
-var floorScene = (f) => f > 1 ? MINE2 : MINE;
+var SCENE_OF = { 1: MINE, 2: MINE2, 3: MINE3, 4: MINE4, 5: MINE5, 6: MINE6 };
+var floorScene = (f) => SCENE_OF[f] || (f > 1 ? MINE2 : MINE);
 var geos = /* @__PURE__ */ new Map();
 function geoOf(floor = 1) {
   if (geos.has(floor)) return geos.get(floor);

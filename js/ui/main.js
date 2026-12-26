@@ -1281,8 +1281,8 @@ function start(save, backend) {
     function shutOut() {
         // (in a fight in the Deep: sent out once it is over, the fight's panel going with the world otherwise)
         if (cave.fighting) { setTimeout(shutOut, 2000); return; }
-        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', mine2: 'minedeep' };
-        const w = offSwitch(sceneId) || offSwitch(roomOf[sceneId] || sceneId);
+        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains' };
+        const w = offSwitch(sceneId) || offSwitch(roomOf[sceneId] || (floorOfScene(sceneId) > 1 ? 'minedeep' : sceneId));
         if (w && sceneId !== HOME) {
             // out by the way in: the first open scene with a door to it (up the floors: the Casino's upper one to the Plaza)
             let to = sceneId;

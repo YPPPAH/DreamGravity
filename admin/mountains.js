@@ -3,7 +3,7 @@
 // prices, the smelter's and the tool shed's recipes (js/game/minework.js, T.mining). It only shows things.
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
-import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf, lastFloor, ROCK_KINDS, DEEP_KINDS, hardOf } from '../js/game/mine.js';
+import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf, lastFloor, ROCK_KINDS, hardOf, floorTune } from '../js/game/mine.js';
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo, UNIT } from '../js/game/mine.js';
 import { PICK_IDS, pickBefore, pickPrice, swingsFor } from '../js/game/pickaxes.js';
@@ -133,8 +133,9 @@ export function picksPart() {
     }).join('')}</tbody></table></div>`;
 }
 
-/** Whether a kind of rock lies on a floor: the lower floors' ores below only, a way down on a floor with one below it. */
-const lies = (kind, f) => (DEEP_KINDS.includes(kind) ? f > 1 : kind === 'gate' ? f < lastFloor() : true);
+/** Whether a kind of rock lies on a floor: an ore where the floor's ore bands have it (T.mining.ores, T.mining.floors),
+ *  a way down on a floor with one below it. */
+const lies = (kind, f) => (ALL_ORES.includes(kind) ? floorTune(f).ores.some((b) => b.kinds[kind] > 0) : kind === 'gate' ? f < lastFloor() : true);
 export function hardPart() {
     const D = T.mining.deeper, floors = Array.from({ length: lastFloor() }, (_, k) => k + 1);
     const short = (id) => esc(T.pickaxes.tiers[id].name.replace(/ Pickaxe$/, ''));

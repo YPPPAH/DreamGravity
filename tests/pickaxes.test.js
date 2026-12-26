@@ -88,10 +88,14 @@ test('the fraction rule: a swing counts power x 8 eighths, half on rock one hard
             const sw = PICK_IDS.map((id) => swingsFor(id, kind, f));
             for (let i = 1; i < sw.length; i++) assert.ok(sw[i] <= sw[i - 1], `${kind}, floor ${f}: ${sw}`);
             for (const id of PICK_IDS) if (hardOf(kind, f) <= pickHard(id)) assert.equal(swingsFor(id, kind, f), Math.ceil(hpOf(kind, f) / pickUnits(id)));
-            // (some pickaxe breaks every rock there is: the floor's hardest, mithril (5) below, at the Gold one's half pace)
-            assert.ok(sw.at(-1) < Infinity, `${kind}, floor ${f}`);
         }
     }
+    // some pickaxe breaks every rock that lies on a floor, on the floors the pickaxes reach so far: the first four (the
+    // third's mithril, 4 + 2, at the Obsidian one's half pace). The fifth's and the sixth's hardest rock waits for the
+    // pickaxes that come with those floors' own ores (2026-12-26: their hard rock is 6 and 7, the Obsidian Pickaxe 5)
+    const lying = (f) => new Set(['2027-01-01', '2027-01-02', '2027-01-03'].flatMap((d) => mineLayout(d, f).kinds).filter(isRock));
+    for (let f = 1; f <= 4; f++) for (const kind of lying(f)) assert.ok(swingsFor(PICK_IDS.at(-1), kind, f) < Infinity, `${kind}, floor ${f}`);
+    assert.equal(swingsFor(PICK_IDS.at(-1), 'hard', 6), Infinity, 'the sixth floor\'s hard rock: past the Obsidian Pickaxe');
     assert.deepEqual([pickFor(2), pickFor(5), pickFor(6)], ['copper', 'gold', 'obsidian'], 'the least pickaxe that breaks it at all');
     // a save's swing: its pickaxe's, beside a support twice that
     const s = player();
