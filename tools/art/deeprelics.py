@@ -7,7 +7,9 @@ their rarity's colour (Epic violet, Heroic red).
     miners_helmet    (floor 3, Epic) a brass miner's helmet, its lamp lit, the beam reaching across the rock and the ore
                      in it glinting through
     titan_gloves     (floor 4, Epic) a pair of iron-plated gauntlets, the near one a fist, the rock cracked under it
-    diamond_tip      (floor 4, Epic) a pickaxe's iron head, its point a great cut diamond, sparkling
+    diamond_tip      (floor 4, Epic) a whole pickaxe standing, the last half of its right point diamond: the iron's curve
+                     and taper carry on into it, a clean seam across the arm, no gold (the owner's pick, 2026-12-26:
+                     "remove the yellow draw the full pick and make it feel like a natural pick end")
     deep_map         (floor 5, Heroic) an old map unrolled on the floor: the floors one under the other, the way down
                      dotted to a red cross, a stone on a corner
     guild_seal       (floor 5, Heroic) the miners' guild's seal: a brass stamp and its mark in red wax, crossed pickaxes,
@@ -28,7 +30,9 @@ sys.path.insert(0, HERE)
 from gear import OUT, layer                                            # noqa: E402
 from mine_gear import FLOOR, cave, darken                              # noqa: E402
 from minedeepkit import BRASS, PLAT, ROPE, disc, light, put, shade     # noqa: E402
+from pickaxes import Axis, _head_shape, _shade_head                    # noqa: E402  (the Diamond Tip's pick: the tool shed's)
 from px import Img, blend, col, hx, sheet, sparkle                     # noqa: E402
+from sprite import E                                                   # noqa: E402
 from world import WOOD, WOOD_D, WOOD_DD, WOOD_L                        # noqa: E402
 
 EPIC = '#b67cf0'                                                       # the Epic violet (relics.py's GLOW)
@@ -226,54 +230,73 @@ def titan_gloves():
     return s
 
 
+GRIP = ('#6a5248', '#46342c', '#2a1e1a')                               # dark leather (the iron pickaxe's grip)
+
+
+def diamond_pick(base, top, span, droop, thick, seam, grip=(3.4, 11.4)):
+    """The whole pick on a layer, outlined, as pickaxes.pick_big draws one: the handle from its rounded butt (`base`) up
+    through the head's eye (`top`), its end showing over the head; the head across it, its arms drooping `droop`
+    towards the butt `span` out each side, `thick` half thick at its middle and thinning to points; the head swelling
+    round the eye, an iron ring round the handle under it, a leather grip near the butt. From `seam` (0 the eye .. 1 the
+    point) on, the right arm is diamond. Returns (layer, axis, the point's (x, y))."""
+    D0, D1, D2, D3, D4 = DIAMOND                                       # white .. the dark blue of its edges
+    ax = Axis(base, top)
+    sp = layer()
+    sp.blob([ax.quad(1.2, ax.L + thick + 2.2, 1.3, 1.15)], WOOD, WOOD_L, WOOD_D)
+    sp.blob([E(*ax.pt(1.5), 1.9, 1.9)], WOOD, WOOD_L, WOOD_D)          # the butt, rounded
+    polys, mid, half = _head_shape(ax, span, droop, thick)
+    head = sp.mask(polys)
+    _shade_head(sp, head, ax, mid, half, span, IRON)
+    sp.blob([ax.quad(ax.L - thick - .4, ax.L + thick + .3, 1.9, 1.9)], IRON[2], IRON[1], IRON[3])   # round the eye
+    sp.blob([ax.quad(ax.L - thick - 2.9, ax.L - thick - 1.2, 1.55, 1.55)], IRON[2], IRON[1], IRON[3])  # the ring
+    # the diamond end: past a seam straight across the arm, cut in long facets that follow its curve and its taper
+    ws = seam * span
+    slope = -2 * droop * ws / span ** 2                                # the arm's middle line's slope at the seam
+    for x, y in head:
+        t, w = ax.at(x, y)
+        if (t - mid(ws)) * slope + (w - ws) <= 0:
+            continue
+        r = (t - mid(w)) / max(.5, half(w))                            # -1 its underside .. 1 its top edge
+        k = (w - ws) / (span - ws)                                     # 0 at the seam .. 1 at the point
+        step = .22 if int(k * 3) % 2 else 0.0                          # the facets' edges stepping along it
+        c = D0 if r > .5 else D1 if r > -.05 + step else D2 if r > -.45 + step else D4 if r < -.62 else D3
+        sp.img.p[y][x] = col(c)
+    sp.outline(OUT)
+    gl, gm, gd = GRIP
+    for x, y in sp.mask([ax.quad(grip[0], grip[1], 1.7, 1.7)]):        # the grip, wound in bands
+        if not sp.img.p[y][x][3] or sp.img.p[y][x] == col(OUT):
+            continue
+        t, w = ax.at(x, y)
+        c = gl if w < -.45 else gd if w > .55 else gm
+        if int((t - grip[0]) / 1.6) % 2 and c == gm:
+            c = gl
+        sp.img.p[y][x] = col(c)
+    ex, ey = ax.pt(ax.L)
+    sp.img.put(int(ex), int(ey), col(IRON[0]))                         # the wedge's head in the eye
+    x, y = ax.pt(ax.L, 1.0)
+    sp.img.put(int(x), int(y), col(IRON[4]))
+    return sp, ax, ax.pt(mid(span), span)
+
+
+def point_star(s, x, y):
+    """The sparkle at the diamond's point: a white core, its arms two long, fading."""
+    s.put(x, y, '#ffffff')
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        s.put(x + dx, y + dy, DIAMOND[1])
+        if 0 <= x + 2 * dx < 48 and 0 <= y + 2 * dy < 36:
+            s.put(x + 2 * dx, y + 2 * dy, blend(s.p[y + 2 * dy][x + 2 * dx], DIAMOND[2], .6))
+
+
 def diamond_tip():
-    s = backdrop(4409, EPIC, gx=30, gy=16)
-    shadow(s, 24, 31, 15, 1.8)
-    hd = layer()
-    # the pickaxe's iron head, curving from its socket on the left out to the right, its point the diamond
-    for x in range(4, 26):
-        t = (x - 4) / 22
-        yc = 19 - 6 * math.sin(t * math.pi * .55)
-        half = 3.2 - t * 1.4
-        for y in range(int(yc - half), int(yc + half) + 1):
-            dy = (y + .5 - yc) / half
-            put(hd, x, y, IRON[0] if dy < -.55 else IRON[1] if dy < .1 else IRON[2] if dy < .6 else IRON[3])
-    # the socket and a stub of the haft going down out of it
-    for y in range(13, 26):
-        for x in range(3, 10):
-            put(hd, x, y, IRON[1] if x < 5 else IRON[2] if x < 8 else IRON[3])
-    for y in range(26, 34):
-        for x in range(4, 9):
-            put(hd, x, y, WOOD_L if x == 4 else WOOD_D if x == 8 else WOOD)
-    for x, y in ((5, 15), (7, 15), (5, 23), (7, 23)):
-        put(hd, x, y, IRON[0])                                         # rivets
-    # the collar the diamond is set in: brass, banded
-    for x in range(25, 29):
-        for y in range(11, 18):
-            put(hd, x, y, BRASS[1] if y == 11 else BRASS[3] if y == 17 else BRASS[2])
-    # the diamond: a long cut point to the right, its facets light and dark
-    for x in range(29, 45):
-        t = (x - 29) / 16
-        half = 4.2 * (1 - t) ** .9
-        for y in range(int(14.5 - half), int(14.5 + half) + 1):
-            dy = (y + .5 - 14.5) / max(.6, half)
-            facet = int((x - 29) / 4) % 2
-            if dy < -.3:
-                c = DIAMOND[0] if facet else DIAMOND[1]
-            elif dy < .35:
-                c = DIAMOND[2] if facet else DIAMOND[1]
-            else:
-                c = DIAMOND[3] if facet else DIAMOND[4]
-            put(hd, x, y, c)
-    hd.outline(OUT)
-    hd.onto(s)
-    for x, y in ((31, 11), (32, 12), (36, 13)):
-        s.put(x, y, '#ffffff')
-    glints(s, [(46, 13), (38, 6), (33, 21), (42, 9), (27, 4), (12, 6)], '#ffffff', '#b0e8ff')
+    s = backdrop(4409, EPIC, gx=33, gy=15)
+    shadow(s, 23.5, 33.6, 7, 1.3, .55)
+    sp, ax, (px_, py_) = diamond_pick((23.5, 33.6), (23.5, 11.0), 20.0, 6.4, 3.1, .5)
+    sp.onto(s)
+    point_star(s, int(px_), int(py_))                                  # at its point
+    glints(s, [(44, 6), (5, 22), (36, 25), (14, 27), (30, 3), (8, 5)], '#ffffff', '#b0e8ff')
     return s
 
 
-# ------------------------------------------------------------------ floor 5
 def deep_map():
     s = backdrop(5501, HEROIC, k=.38)
     shadow(s, 24, 31, 19, 1.8)
