@@ -5,7 +5,7 @@
 // recorded through the store, so closing the page in the middle loses nothing (the Cave plays it on
 // from where it was: js/ui/cave.js).
 import { T } from '../../data/tuning.js';
-import { applyAction, legalActions, replay } from '../../game/battle.js';
+import { applyAction, createBattle, legalActions, replay } from '../../game/battle.js';
 import { autoAction } from '../../game/ai.js';
 import { beatenBy, moveLine } from '../../game/describe.js';
 import { upcoming } from '../../game/preview.js';
@@ -236,6 +236,10 @@ export function runBattle(ui, { world, foes, mine }) {
 
     head();
     arena.sync(state);
-    step();
+    // a battle not begun yet: the passives that answer as it starts (the Giant's War Horn and Quake Drum,
+    // js/game/giantrelics.js) say their names over their creatures first; what they did shows already
+    const opening = b.actions?.length ? [] : createBattle({ seed: b.seed, sides: b.sides, first: b.first || 0 }).events.filter((e) => e.t === 'trigger');
+    if (opening.length) arena.play(opening, { speed, alive: () => open }).then(() => { if (open) step(); });
+    else step();
     return closed;
 }
