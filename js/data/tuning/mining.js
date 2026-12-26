@@ -197,7 +197,9 @@ export const mining = {
             ores: [
                 { to: 0.3, kinds: { coal: 2, iron: 3, anthracite: 5, silver: 3.5, gold: 2.5, quartz: 1.5, obsidian: 1, platinum: 2, orichalcum: 6 } },
                 { to: 0.6, kinds: { iron: 2, gold: 3.5, quartz: 3, anthracite: 1.5, silver: 3, fluorite: 3, obsidian: 2.5, gem: 1.5, platinum: 1, orichalcum: 7 } },
-                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, mithril: 2.4, orichalcum: 6, sunstone: 1.6 } },
+                // (no mithril here: 4 + 4 is past the Adamantite Pickaxe this floor opens with. It had 2.4 by a slip till
+                // 2026-12-27, about 82 rocks a day nobody could break: found by round 4's balance check)
+                { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, orichalcum: 6, sunstone: 1.6 } },
             ],
             gate: { rows: [2, 15], side: 5 },
         },
