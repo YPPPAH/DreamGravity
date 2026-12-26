@@ -811,6 +811,16 @@ const LIST = [
     // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
     // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
     { ...treasure('swift_boots', 'Swift Boots', 5000, 'chest', 'magic'), rarity: 'epic' },
+    // the deep floors' relics (js/data/tuning/relics.js; js/game/relics.js): treasures of the chests of floors 3 to 6,
+    // two a floor, held like the Swift Boots, of the rarity the owner gave each (worth: mine)
+    { ...treasure('prospectors_pan', "Prospector's Pan", 5000, 'chest', 'metal'), rarity: 'epic' },
+    { ...treasure('miners_helmet', "Miner's Helmet", 5000, 'chest', 'metal'), rarity: 'epic' },
+    { ...treasure('titan_gloves', 'Titan Gloves', 5000, 'chest', 'metal'), rarity: 'epic' },
+    { ...treasure('diamond_tip', 'Diamond Tip', 5000, 'chest', 'gem'), rarity: 'epic' },
+    { ...treasure('deep_map', 'Deep Map', 12000, 'chest', 'magic'), rarity: 'heroic' },
+    { ...treasure('guild_seal', 'Guild Seal', 12000, 'chest', 'metal'), rarity: 'heroic' },
+    { ...treasure('void_lens', 'Void Lens', 12000, 'chest', 'magic'), rarity: 'heroic' },
+    { ...treasure('geode_charm', 'Geode Charm', 12000, 'chest', 'gem'), rarity: 'heroic' },
 
     // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
     // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that

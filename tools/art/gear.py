@@ -1064,8 +1064,9 @@ def main():
     pics = []
     import river_gear                               # (the River's: drawn in a file of their own)
     import mine_gear                                # (and the mine's)
+    import minedeepkit                              # (and the deep floors' items)
     import pickaxes                                 # (and the tool shed's pickaxes)
-    every = {**CARDS, **river_gear.CARDS, **mine_gear.CARDS, **pickaxes.CARDS}         # (the Swift Boots: a card, relics.py)
+    every = {**CARDS, **river_gear.CARDS, **mine_gear.CARDS, **minedeepkit.CARDS, **pickaxes.CARDS}         # (the Swift Boots: a card, relics.py)
     for cid, fn in every.items():
         img = fn()
         if (img.w, img.h) != (48, 36) or not img.opaque():

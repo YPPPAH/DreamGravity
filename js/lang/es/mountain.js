@@ -11,8 +11,9 @@ export const FILES = [
     'js/data/tuning/pickaxes.js', 'js/game/boots.js', 'js/game/mine.js', 'js/game/minework.js', 'js/game/pickaxes.js',
     'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js', 'js/game/minetreasure.js',
     'js/game/minelog.js', 'js/ui/screens/minelog.js', 'js/ui/screens/mininglevel.js', 'js/ui/levelup.js',
+    'js/game/mineitems.js', 'js/game/relics.js', 'js/data/tuning/relics.js',          // (the deep floors' items and relics)
 ];
-export const OPS = ['DOWN_HIDDEN', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'orderFill', 'orderReroll', 'scrapSell'];
+export const OPS = ['DOWN_HIDDEN', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'mineUse', 'orderFill', 'orderReroll', 'scrapSell'];
 export const STRICT = true;
 
 /** Texts the scanner finds that are code. */
@@ -132,6 +133,31 @@ export default {
     'Walk {n}% faster': 'Camina {n}% más rápido',          // (short: it fits on the card's line, at a tile's size)
     'Swift Boots on: you walk {n}% faster. Tap to take them off': 'Botas Veloces puestas: caminas un {n}% más rápido. Toca para quitártelas',
     'Swift Boots off. Tap to put them on': 'Botas Veloces quitadas. Toca para ponértelas',
+    // the deep floors' relics, from the chests of floors 3-6 (js/data/tuning/relics.js; js/game/relics.js): their names, what
+    // each gives while held (the card's line, js/ui/card.js; its page, js/ui/screens/cards.js), the wiki's drop row
+    "Prospector's Pan": 'Batea del Buscador',
+    "Miner's Helmet": 'Casco del Minero',
+    'Titan Gloves': 'Guantes de Titán',
+    'Diamond Tip': 'Punta de Diamante',
+    'Deep Map': 'Mapa de las Profundidades',
+    'Guild Seal': 'Sello del Gremio',
+    'Void Lens': 'Lente del Vacío',
+    'Geode Charm': 'Amuleto de Geoda',
+    'Ore shows {n} cells off': 'Ves mineral a {n}',            // (short: the card's line)
+    'Swings +{n}%': 'Golpes +{n}%',
+    'Digs rock {n} harder': 'Cava roca {n} más dura',
+    'Marks the way down': 'Marca la bajada',
+    'Orders +{n}% coins': 'Pedidos +{n}% monedas',
+    'Chests show {n} cells off': 'Ves cofres a {n}',
+    '1 rock in {n}: a Geode': '1 roca de cada {n}: una Geoda',
+    'ore within {n} cells of you shows through the rock in the mine': 'el mineral a {n} casillas o menos de ti se ve a través de la roca en la mina',
+    'your swings count {n}% more in the mine': 'tus golpes cuentan un {n}% más en la mina',
+    'you can dig rock up to {n} harder than your pickaxe, at a quarter of the pace': 'puedes cavar roca hasta {n} más dura que tu pico, a un cuarto del ritmo',
+    "today's way down is marked on every floor of the mine": 'la bajada de hoy queda marcada en cada piso de la mina',
+    'orders on the board pay {n}% more coins': 'los pedidos del tablón pagan un {n}% más de monedas',
+    'chests and your treasures within {n} cells of you show through the rock': 'los cofres y tus tesoros a {n} casillas o menos de ti se ven a través de la roca',
+    '1 rock in {n} you break holds a Geode too': '1 de cada {n} rocas que rompes guarda también una Geoda',
+    'Chest, floor {n}': 'Cofre, piso {n}',
 
     // ---- the mine (js/ui/mine.js): its bar, what a tap says, the supplies' bar at the bottom
     'Floor {n}': 'Piso {n}',
@@ -152,10 +178,25 @@ export default {
     '{name}: tap rock beside the floor': '{name}: toca la roca junto al suelo',
     '{name}: tap the dug floor': '{name}: toca el suelo excavado',
     'You have no more {name}. The tool shed makes them.': 'Ya no tienes {name}. El cobertizo hace más.',
+    '{name}: tap to use it': '{name}: toca para usar',
+    'That goes on rock beside the floor.': 'Eso va en la roca junto al suelo.',
+    // (a deep item used: js/ui/mine.js useKit)
+    'The way down is lit for everybody on this floor today.': 'Hoy la bajada queda iluminada para todos en este piso.',
+    'The bell rings: chests, geodes and fossils show through the rock.': 'La campana suena: los cofres, las geodas y los fósiles se ven a través de la roca.',
+    'Your swings count twice for a while.': 'Tus golpes cuentan doble durante un rato.',
+    'Luck is with you: more rocks give their finds twice.': 'La suerte está contigo: más rocas dan sus hallazgos dos veces.',
     // the supplies (js/game/minework.js KIT_NAMES; 'Lantern' is in names.js: Linterna)
     'Support': 'Puntal',
     'Rails': 'Vías',
     'Dynamite': 'Dinamita',
+    // the deep floors' items ('Flare' is in names.js already: Destello, a blessing's move, so the mine's flare is that too)
+    'Rope Ladder': 'Escala de Cuerda',
+    'Drill': 'Taladro',
+    "Miner's Tonic": 'Tónico del Minero',
+    'Echo Bell': 'Campana de Eco',
+    'Lucky Brew': 'Brebaje de la Suerte',
+    'Warp Stone': 'Piedra de Retorno',
+    'Blasting Charge': 'Carga Explosiva',
     // the pickaxes (js/data/tuning/pickaxes.js)
     'Wooden Pickaxe': 'Pico de Madera',
     'Copper Pickaxe': 'Pico de Cobre',
@@ -188,6 +229,27 @@ export default {
     'Lights {n} cells, and shows the rock {n2} cells round it': 'Ilumina {n} casillas y muestra la roca a {n2} casillas a su alrededor',
     'Walk x{n} on them. {n2} a make': 'Caminas x{n} sobre ellas. {n2} por tanda',
     'Breaks the rock up to {n} cells round where it goes: its finds are yours': 'Rompe la roca hasta {n} casillas alrededor de donde la pones: sus hallazgos son tuyos',
+    // (the deep floors' items: two short lines each, then the wiki's sentence)
+    'Shows the way down': 'Muestra la bajada',
+    'To all on the floor': 'A todos en el piso',
+    'Down to your deepest': 'Al piso más hondo',
+    'Floor of today': 'al que llegaste hoy',
+    'Digs {n} cells': 'Cava {n} casillas',
+    'The way you face': 'Hacia donde miras',
+    'Swings x{n}': 'Golpes x{n}',
+    'For {n} min': 'Durante {n} min',
+    'Shows chests, geodes': 'Muestra cofres, geodas',
+    'Fossils: {n} s': 'Fósiles: {n} s',
+    '1 rock in {n}: finds x2': '1 roca de cada {n}: botín x2',
+    'Back to the rope': 'Vuelve a la cuerda',
+    'At once': 'Al instante',
+    "Shows today's way down on your floor, to everybody on it": 'Muestra la bajada de hoy en tu piso, a todos los que estén en él',
+    'Climbs straight down to the deepest floor you reached today': 'Baja directo al piso más hondo al que llegaste hoy',
+    'Digs a straight tunnel {n} cells long, the way you face: its finds are yours': 'Cava un túnel recto de {n} casillas hacia donde miras: sus hallazgos son tuyos',
+    'Your swings count x{n} for {n2} minutes': 'Tus golpes cuentan x{n} durante {n2} minutos',
+    'For {n} seconds, every chest, geode and fossil on your floor shows through the rock': 'Durante {n} segundos, cada cofre, geoda y fósil de tu piso se ve a través de la roca',
+    'For {n} minutes, 1 rock in {n2} you break gives its finds twice': 'Durante {n} minutos, 1 de cada {n2} rocas que rompes da sus hallazgos dos veces',
+    "Takes you back to your floor's rope at once": 'Te lleva al instante a la cuerda de tu piso',
     // a pickaxe's card
     'Hardness {n}': 'Dureza {n}',
     // the order board: who asks (a trade, as a person: js/data/tuning/mining.js orders)
@@ -223,6 +285,17 @@ export default {
     'There is no such floor in the mine.': 'La mina no tiene ese piso.',
     'That is not a way to dig.': 'Así no se cava.',
     'You have no dynamite. The tool shed makes it.': 'No tienes dinamita. El cobertizo la hace.',
+    'You have no {name}. The tool shed makes it.': 'No tienes {name}. Se hace en el cobertizo.',
+    // (the deep floors' items: js/game/mineitems.js useItem, js/game/ops.js mineUse)
+    'There is no way down from this floor.': 'Este piso no tiene bajada.',
+    'A flare burns on this floor already today.': 'Hoy ya brilla un destello en este piso.',
+    'You are as deep as you went today.': 'Ya estás tan abajo como llegaste hoy.',
+    'Climb down a floor first: the ladder goes to the deepest you reached today.': 'Primero baja un piso: la escala lleva al piso más hondo al que llegaste hoy.',
+    'The bell is still ringing.': 'La campana aún suena.',
+    'You have had enough tonic for now.': 'Ya has tomado bastante tónico por ahora.',
+    'You have had enough brew for now.': 'Ya has tomado bastante brebaje por ahora.',
+    'That cannot be used here.': 'Eso no se puede usar aquí.',
+    'A new mine has opened: what you hold is still yours.': 'Se abrió una mina nueva: lo que llevas sigue siendo tuyo.',
     'The smelter makes no such thing.': 'La fundición no hace eso.',
     'That is not a number to smelt.': 'Esa cantidad no se puede fundir.',
     'That is not a number to make.': 'Esa cantidad no se puede fabricar.',
@@ -252,6 +325,7 @@ export default {
     // (server/play.js: the shared rock's own refusals)
     'A new mine has opened: the dynamite is still yours.': 'Se abrió una mina nueva: la dinamita sigue siendo tuya.',
     'Dynamite goes on rock beside the floor you can reach.': 'La dinamita va en la roca junto al suelo al que llegas.',
+    'That goes on rock beside the floor you can reach.': 'Eso va en la roca junto al suelo al que llegas.',
     'A new mine has opened: its way down is somewhere else today.': 'Se abrió una mina nueva: hoy su bajada está en otro sitio.',
     'A new mine has opened: what you put down is still yours.': 'Se abrió una mina nueva: lo que colocaste sigue siendo tuyo.',
     'Those go on the dug floor, one a cell.': 'Van en el suelo excavado, uno por casilla.',

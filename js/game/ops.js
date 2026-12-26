@@ -53,6 +53,8 @@ import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf,
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
 import { pickPrice, pickWhy } from './pickaxes.js';
 import { claimTreasures, withFortune, rockXp, fossilXp } from './minetreasure.js';
+import { BLAST_KINDS, USE_KINDS, fortuneAt, useItem } from './mineitems.js';
+import { withCharm } from './relics.js';
 import { logFinds, countBlock, gainMiningXp } from './minelog.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
@@ -2322,12 +2324,15 @@ function run(s, op, ctx) {
             if (!done) throw new Error('That is not a way to dig.');
             // (`swings`: what the server counted at the swing's pace; a hit beside a support counts more on the rock)
             const used = Number.isInteger(op.swings) && op.swings >= 0 ? op.swings : done.reduce((a, [, n]) => a + n, 0);
-            // dynamite: one stick used, the rock it broke (`blasted`: the server's, outside the pace) told with the hits
+            // dynamite (or a Blasting Charge, a Drill: `tool`, js/game/mineitems.js): one used, the rock it broke
+            // (`blasted`: the server's, outside the pace) told with the hits
             const blasted = op.blast != null && Array.isArray(op.blasted) ? op.blasted.filter((h) => Array.isArray(h) && Number.isInteger(h[0]) && Number.isInteger(h[1]) && h[1] > 0) : [];
-            if (op.blast != null) {
-                if (!((s.mining.kit.dynamite || 0) > 0)) throw new Error('You have no dynamite. The tool shed makes it.');
-                s.mining.kit.dynamite--;
-                if (!s.mining.kit.dynamite) delete s.mining.kit.dynamite;
+            const tool = op.blast != null ? op.tool ?? 'dynamite' : null;
+            if (tool !== null && !BLAST_KINDS.includes(tool)) throw new Error('That is not a way to dig.');
+            if (tool !== null) {
+                if (!((s.mining.kit[tool] || 0) > 0)) throw new Error(tool === 'dynamite' ? 'You have no dynamite. The tool shed makes it.' : `You have no ${KIT_NAMES[tool]}. The tool shed makes it.`);
+                s.mining.kit[tool]--;
+                if (!s.mining.kit[tool]) delete s.mining.kit[tool];
             }
             const was = miningInfo(s.mining.xp).level;
             if (used) s.mining.at = atAfter(s.mining, ctx.now, used);                        // (the pace the server takes the next hits at: hitsAllowed)
@@ -2340,7 +2345,8 @@ function run(s, op, ctx) {
             // Dragon Fossil's Mining XP; and one in a rock this player broke, besides its finds, numbered as a shake's
             // (`serials`, the server's), keeping who found it; a chest's Swift Boots so too (js/game/boots.js: a card)
             const claimed = Array.isArray(op.claims) && op.claims.length > 0;
-            const fortune = claimed ? treasurePct(s, 'fortunePct', ctx.now) : 0, fossil = claimed ? treasurePct(s, 'mineXpPct', ctx.now) : 0;
+            // (Fortune: the Heart's, the Prospector's Pan's and the Lucky Brew's, one roll: js/game/mineitems.js fortuneAt)
+            const fortune = claimed ? fortuneAt(s, ctx.now) : 0, fossil = claimed ? treasurePct(s, 'mineXpPct', ctx.now) : 0;
             const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
             logFinds(s, dug.map((t) => t.id));                     // (the Mine log: js/game/minelog.js)
             for (const c of Array.isArray(op.claims) ? op.claims : []) {
@@ -2353,7 +2359,8 @@ function run(s, op, ctx) {
                 if (got.includes(cell)) continue;
                 got.push(cell);
                 if (!broke) continue;                                       // (a hit on it, not the one that broke it: nothing)
-                const r = withFortune(rollFinds(s.seed, day, cell, kind, at), s.seed, day, cell, at, fortune);
+                // (and the Geode Charm's Geode, after Fortune: js/game/relics.js)
+                const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at), s.seed, day, cell, at, fortune), s, day, cell, at, ctx.now);
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
                 const cards = mintIds(s, r.cards, null, at > 1 ? ['mine', day, cell, at] : ['mine', day, cell], ctx.now);
@@ -2387,7 +2394,7 @@ function run(s, op, ctx) {
             if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
             const rewards = gainMiningXp(s, xp, ctx.dateKey, ctx.now);
             const now = miningInfo(s.mining.xp);
-            return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}), xp, finds, level: now.level, levelUp: now.level > was, ...(rewards.length ? { rewards } : {}) };
+            return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c), ...(tool !== 'dynamite' ? { tool } : {}) } : {}), xp, finds, level: now.level, levelUp: now.level > was, ...(rewards.length ? { rewards } : {}) };
         }
         // ---- what the mined things are for (js/game/minework.js; the menus: js/ui/screens/mountains.js)
         // Smelted at the Mountains' smelter: ore (sand, clay) and coal into `n` ingots (glass, bricks), counts like any material.
@@ -2443,6 +2450,20 @@ function run(s, op, ctx) {
             if (!s.mining.kit[op.kind]) delete s.mining.kit[op.kind];
             s.mining.put += put.length;
             return { kind: op.kind, put };
+        }
+        // An item of the deep floors used where the player is, on its floor (js/game/mineitems.js useItem): a Flare (lit
+        // once the server put its light on the floor: `lit`, server/play.js mineUseDo), a Rope Ladder (`to`: the floor it
+        // goes down to), a Warp Stone, a Miner's Tonic, an Echo Bell, a Lucky Brew (`until`). One used.
+        case 'mineUse': {
+            sceneCheck(s, 'mountains');
+            const floor = mineFloor(s, op, ctx, true);
+            if (!USE_KINDS.includes(op.kind)) throw new Error('That cannot be used here.');
+            if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error('A new mine has opened: what you hold is still yours.');
+            if (!((s.mining.kit[op.kind] || 0) > 0)) throw new Error(`You have no ${KIT_NAMES[op.kind]}. The tool shed makes it.`);
+            const out = useItem(s, op.kind, floor, op, ctx);
+            s.mining.kit[op.kind]--;
+            if (!s.mining.kit[op.kind]) delete s.mining.kit[op.kind];
+            return { kind: op.kind, floor, ...out };
         }
         // Down the shaft to a floor below (js/game/mine.js): open from the floor's Mining level, from the floor above (reached
         // that day), once its way down is broken (`open`: the server's word, server/play.js mineDownDo). Kept for the day

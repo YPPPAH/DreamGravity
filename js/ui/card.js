@@ -16,7 +16,10 @@ export function treasureBonusText(id) {
     const b = treasureBonuses()[id] || {};
     return b.coinPct ? `+${b.coinPct}% coins` : b.xpPct ? `+${b.xpPct}% XP` : b.rarePct ? `+${b.rarePct}% rare fish`
         : b.autoPct ? `Auto rod ${b.autoPct}% faster` : b.dmgPct ? `+${b.dmgPct}% damage` : b.sellPct ? `+${b.sellPct}% fish coins` : b.foragePct ? `+${b.foragePct}% rare finds` : b.healPct ? `Heals ${b.healPct}% a turn` : b.hpPct ? `+${b.hpPct}% health`
-            : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : b.walkPct ? `Walk ${b.walkPct}% faster` : '';
+            : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : b.walkPct ? `Walk ${b.walkPct}% faster`
+                // (the deep floors' relics: js/game/relics.js)
+                : b.oreSee ? `Ore shows ${b.oreSee} cells off` : b.swingPct ? `Swings +${b.swingPct}%` : b.tipHard ? `Digs rock ${b.tipHard} harder` : b.gateMap ? 'Marks the way down'
+                    : b.orderPct ? `Orders +${b.orderPct}% coins` : b.chestSee ? `Chests show ${b.chestSee} cells off` : b.geodePct ? `1 rock in ${Math.round(100 / b.geodePct)}: a Geode` : '';
 }
 /** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
  *  smaller, as a skill's. */

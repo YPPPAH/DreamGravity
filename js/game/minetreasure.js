@@ -14,6 +14,7 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { makeRng, hashSeed } from './rng.js';
 import { mineLayout, isRock, isFloor, gotKey } from './mine.js';
 import { rollBoots } from './boots.js';
+import { rollRelic } from './relics.js';
 
 /** The mine's treasures (cards of source 'mine'), each as likely. */
 export const MINE_TREASURES = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'mine');
@@ -51,7 +52,8 @@ export const rockXp = (xp, pct, seed, day, cell, floor = 1) => fossilXp(xp, pct,
 /**
  * The treasures a mineHit move's claims hold (`op.claims` from the server, as the move reads them: only the cells this
  * save has not taken yet, only those its hit broke), in order: [{ id, day, cell, floor }], a rock's treasure, then a
- * chest's Swift Boots (js/game/boots.js rollBoots). The move numbers them in this order (js/game/ops.js mintPlan).
+ * chest's Swift Boots (js/game/boots.js rollBoots), then a chest's relic of the deep floors (js/game/relics.js
+ * rollRelic). The move numbers them in this order (js/game/ops.js mintPlan).
  */
 export function claimTreasures(save, op) {
     const out = [], seen = new Set();
@@ -65,8 +67,11 @@ export function claimTreasures(save, op) {
         if (!broke) continue;
         const id = rollTreasure(save.seed, day, cell, at);
         if (id) out.push({ id, day, cell, floor: at });
-        const boots = rollBoots(save.seed, day, cell, mineLayout(day, at).kinds[cell], at);
+        const kind = mineLayout(day, at).kinds[cell];
+        const boots = rollBoots(save.seed, day, cell, kind, at);
         if (boots) out.push({ id: boots, day, cell, floor: at });
+        const relic = rollRelic(save.seed, day, cell, kind, at);
+        if (relic) out.push({ id: relic, day, cell, floor: at });
     }
     return out;
 }

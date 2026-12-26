@@ -119,9 +119,11 @@ let moveNow = null;
 export const setMoveNow = (t) => { moveNow = Number.isFinite(t) ? t : null; };
 
 /** What each treasure gives while held ({ id: { key: % } }): the Lake's and those shaken out (T.fishing.treasureBonus),
- *  the mine's (T.mining.treasureBonus: js/game/minetreasure.js) and the Swift Boots' walk (T.boots: js/game/boots.js, worn
- *  or not: bootsPace). */
-export const treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...(T.mining?.treasureBonus || {}), ...(T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {}) });
+ *  the mine's (T.mining.treasureBonus: js/game/minetreasure.js), the Swift Boots' walk (T.boots: js/game/boots.js, worn
+ *  or not: bootsPace) and the deep floors' relics' (T.relics: js/game/relics.js). */
+export const treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...(T.mining?.treasureBonus || {}), ...(T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {}), ...relicBonuses() });
+// (the deep floors' relics, js/data/tuning/relics.js: what each gives while held)
+const relicBonuses = () => Object.fromEntries(Object.entries(T.relics?.list || {}).map(([id, r]) => [id, r.bonus]));
 
 /**
  * The % more of `key` (coinPct, xpPct, rarePct) the treasures a save holds give, for good (treasureBonuses), and the tag

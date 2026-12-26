@@ -558,6 +558,8 @@ def pictures():
     out.update(boardui.pictures())
     import minevein                                                # (the crystal veins glowing in the mine at night)
     out.update(minevein.pictures())
+    import minedeepkit                                             # (the deep floors' items' icons, the way down's marks)
+    out.update(minedeepkit.icons())
     return out
 
 

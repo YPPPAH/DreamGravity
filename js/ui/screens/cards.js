@@ -324,7 +324,12 @@ function rulesOf(def, card) {
                         // (the mine's: js/game/minetreasure.js)
                         : b.fortunePct ? `${b.fortunePct}% chance of extra drops from each rock you break` : b.mineXpPct ? `${b.mineXpPct}% more Mining XP`
                             // (the Swift Boots, one pair worn however many are held: js/game/boots.js)
-                            : b.walkPct ? `you walk ${b.walkPct}% faster` : `your creatures heal ${b.healPct}% of their health every turn`;
+                            : b.walkPct ? `you walk ${b.walkPct}% faster`
+                                // (the deep floors' relics: js/game/relics.js)
+                                : b.oreSee ? `ore within ${b.oreSee} cells of you shows through the rock in the mine` : b.swingPct ? `your swings count ${b.swingPct}% more in the mine`
+                                    : b.tipHard ? `you can dig rock up to ${b.tipHard} harder than your pickaxe, at a quarter of the pace` : b.gateMap ? 'today\'s way down is marked on every floor of the mine'
+                                        : b.orderPct ? `orders on the board pay ${b.orderPct}% more coins` : b.chestSee ? `chests and your treasures within ${b.chestSee} cells of you show through the rock`
+                                            : b.geodePct ? `1 rock in ${Math.round(100 / b.geodePct)} you break holds a Geode too` : `your creatures heal ${b.healPct}% of their health every turn`;
         // (the Lake's and the River's are fished up, the mine's dug up; the others shaken out of a stone, a tree or a bush)
         const fished = def.source === 'water' || def.source === 'river';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];

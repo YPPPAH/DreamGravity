@@ -14,6 +14,7 @@ import { heldOf, coinsOf } from './cards.js';
 import { cellXY, isRock, broken, miningInfo, geoOf } from './mine.js';
 import { treasurePct } from './event.js';
 import { fossilXp } from './minetreasure.js';
+import { drillCells, DEEP_ITEMS } from './mineitems.js';
 
 const M = () => T.mining;
 
@@ -23,9 +24,12 @@ export function smeltPrice(id, n = 1) {
     const r = Object.hasOwn(M().smelt, id) ? M().smelt[id] : null;
     return r ? { coins: 0, needs: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v * n])) } : null;
 }
-/** The supplies the tool shed makes, in its order. */
-export const KIT_KINDS = ['support', 'lantern', 'rail', 'dynamite'];
-export const KIT_NAMES = { support: 'Support', lantern: 'Lantern', rail: 'Rails', dynamite: 'Dynamite' };
+/** The supplies the tool shed makes, in its order (`SUPPLIES`), and the deep floors' items after them
+ *  (js/game/mineitems.js DEEP_ITEMS): all of them held as counts, save.mining.kit. */
+export const SUPPLIES = ['support', 'lantern', 'rail', 'dynamite'];
+export const KIT_KINDS = [...SUPPLIES, ...DEEP_ITEMS];
+export const KIT_NAMES = { support: 'Support', lantern: 'Lantern', rail: 'Rails', dynamite: 'Dynamite',
+    flare: 'Flare', ladder: 'Rope Ladder', drill: 'Drill', tonic: "Miner's Tonic", bell: 'Echo Bell', brew: 'Lucky Brew', warp: 'Warp Stone', charge: 'Blasting Charge' };
 /** What making a supply `n` times takes: { coins: 0, needs }, or null for none such. */
 export function kitPrice(kind, n = 1) {
     const k = KIT_KINDS.includes(kind) ? M().kit[kind] : null;
@@ -66,15 +70,15 @@ export function litAt(things, cell, g = geoOf(1)) {
 export const canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell, lay.g)[1] < lay.g.rows - 1
     && cell !== lay.gate && cell !== lay.g.rope && !things.has(cell);
 /** The cells a stick of dynamite on rock `cell` breaks: the rock round it not given way (never the border). */
-/** How many cells dynamite reaches (rock or not): the round of its radius. */
-export function blastSize() {
-    const r = M().kit.dynamite.r, f = Math.floor(r);
+/** How many cells dynamite (or a Blasting Charge: `kind`) reaches, rock or not: the round of its radius. */
+export function blastSize(kind = 'dynamite') {
+    const r = M().kit[kind].r, f = Math.floor(r);
     let n = 0;
     for (let y = -f; y <= f; y++) for (let x = -f; x <= f; x++) if (x * x + y * y <= r * r) n++;
     return n;
 }
-export function blastCells(lay, hits, cell) {
-    const r = M().kit.dynamite.r;
+export function blastCells(lay, hits, cell, kind = 'dynamite') {
+    const r = M().kit[kind].r;
     const { g } = lay;
     const [x, y] = cellXY(cell, g);
     const out = [];
@@ -88,6 +92,9 @@ export function blastCells(lay, hits, cell) {
     }
     return out;
 }
+/** The cells an item thrown on rock `cell` breaks (js/game/mineitems.js BLAST_KINDS): dynamite's round, the Blasting
+ *  Charge's wider one, the Drill's line the way `dir`. */
+export const toolCells = (lay, hits, cell, tool, dir) => (tool === 'drill' ? drillCells(lay, hits, cell, dir) : blastCells(lay, hits, cell, tool));
 /** The things of a day as the database keeps them ('cell:s,cell:r') back to a Map; and out again. */
 export function readThings(text) {
     const out = new Map();
@@ -139,14 +146,16 @@ export function boardOf(save, day) {
     return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0 };
 }
 /** The day's orders as shown: [{ slot, id, name, needs, coins, xp, pack, done }] (the XP with the Dragon Fossil's more, when it
- *  is held: js/game/minetreasure.js). */
+ *  is held: js/game/minetreasure.js; the coins with the Guild Seal's: js/game/relics.js). */
 export function boardOrders(save, day) {
-    const b = boardOf(save, day), fossil = treasurePct(save, 'mineXpPct');
+    const b = boardOf(save, day), fossil = treasurePct(save, 'mineXpPct'), seal = treasurePct(save, 'orderPct');
     return b.ids.map((id, slot) => {
         const o = orderAt(id, b.level);
-        return { slot, ...o, ...(o ? { xp: fossilXp(o.xp, fossil, save.seed, 'order', day, slot, b.rolls[slot]) } : {}), pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
+        return { slot, ...o, ...(o ? { xp: fossilXp(o.xp, fossil, save.seed, 'order', day, slot, b.rolls[slot]), coins: sealed(o.coins, seal) } : {}), pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
     });
 }
+/** An order's coins with the Guild Seal's `pct` % more (js/game/relics.js), to 5 coins as the board's are. */
+const sealed = (coins, pct) => (pct > 0 ? Math.round((coins * (100 + pct)) / 100 / 5) * 5 : coins);
 /** What the next reroll costs (the first of a day is free). */
 export const rerollCost = (save, day) => (boardOf(save, day).rerolls ? O().reroll : 0);
 /** A board with one slot drawn again (a new board object; the slot's order is never one already on the board). */

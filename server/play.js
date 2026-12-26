@@ -87,9 +87,10 @@ import { defaultProfile } from '../js/game/profile.js';
 import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
-import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen, HIT_MOST } from '../js/game/mine.js';
+import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen, geoOf, HIT_MOST } from '../js/game/mine.js';
 import { DOWN_HIDDEN } from '../js/game/ops.js';
-import { canPut, blastCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { canPut, toolCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { BLAST_KINDS, DIRS, FLARE_CELL, FLARE_LIT } from '../js/game/mineitems.js';
 import { swingHits } from '../js/game/pickaxes.js';
 import { townOrder, townState, townDue } from '../js/game/town.js';
 import { lendLook, lendFight, lendWon, lendSettle, lendSeen, lendShare } from './lend.js';
@@ -156,7 +157,8 @@ const MOVES = {
     buyBait: ['bait', 'n', 'water'],
     setBait: ['bait'],
     shake: ['scene', 'kind', 'slot', 'gen'],
-    mineHit: ['hits', 'blast', 'day', 'floor'],
+    mineHit: ['hits', 'blast', 'tool', 'dir', 'day', 'floor'],
+    mineUse: ['kind', 'day', 'floor'],                  // (an item of the deep floors used where the player is: js/game/mineitems.js)
     minePut: ['kind', 'cells', 'day', 'floor'], mineDown: ['floor', 'day'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot', 'id'], orderReroll: ['slot', 'id'], scrapSell: ['id', 'n'],
     pickMake: ['pick'],                 // (a pickaxe made at the tool shed: js/game/pickaxes.js)
     // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
@@ -542,7 +544,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 }
                 // the mine: the hits counted on the shared rock first (at a swing's pace, on cells beside floor), then
                 // the cells this player hit that have given way (theirs, or anybody's hit): the move takes their finds
-                if ((op.type === 'mineHit' || op.type === 'minePut' || op.type === 'mineDown') && mineTooMany(mail, 'mineMoves')) throw new Error(TOO_MANY);
+                if ((op.type === 'mineHit' || op.type === 'minePut' || op.type === 'mineDown' || op.type === 'mineUse') && mineTooMany(mail, 'mineMoves')) throw new Error(TOO_MANY);
                 if (op.type === 'mineHit') await mineDig(save, user, op, db, now, ctx);
                 // a treasure in a rock this player broke (js/game/minetreasure.js): numbered for the whole game, as a shake's
                 // (asked for only when there is one: the move is tried first, as MINTS are)
@@ -557,6 +559,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (op.type === 'mineDown') await mineDownDo(save, op, db, ctx);
                 // supplies put down in the mine are everybody's: on reached floor, one a cell (the first to put one there)
                 if (op.type === 'minePut') await minePutDo(save, user, op, db, ctx);
+                // an item of the deep floors used: a Flare's light put on the floor for everybody (the rest is the move's)
+                if (op.type === 'mineUse') await mineUseDo(save, user, op, db, ctx);
                 // a boss fight: the server says who was in it; only one of them takes its loot
                 if (op.type === 'forestClaim') {
                     const boss = await bossFor(op.boss, db, now);
@@ -987,11 +991,13 @@ async function mineDig(save, user, op, db, now, ctx) {
     const hits = cleanHits(op.hits || [], 40, floor);
     if (!hits) throw new Error('That is not a way to dig.');
     const blast = op.blast ?? null;
-    if (blast !== null && !Number.isInteger(blast)) throw new Error('That is not a way to dig.');
+    // (what goes on that rock: dynamite, a Blasting Charge, a Drill the way `dir`: js/game/mineitems.js)
+    const tool = blast === null ? null : op.tool ?? 'dynamite';
+    if (blast !== null && (!Number.isInteger(blast) || !BLAST_KINDS.includes(tool) || (tool === 'drill' && !DIRS.includes(op.dir)))) throw new Error('That is not a way to dig.');
     // (a move made in another day's mine: its cell numbers are of that day's layout, never put on today's. Yesterday's
     // hits sent just after midnight still count there; anything else goes nowhere, and only the finds are given)
     const day = mineDayOf(op, now, ctx.dateKey);
-    if (day !== ctx.dateKey && blast !== null) throw new Error('A new mine has opened: the dynamite is still yours.');
+    if (day !== ctx.dateKey && blast !== null) throw new Error(tool === 'dynamite' ? 'A new mine has opened: the dynamite is still yours.' : 'A new mine has opened: what you hold is still yours.');
     if (!day) hits.length = 0;
     applyOp(save, { ...op, done: [], claims: [], swings: 0, blasted: blast === null ? null : [] }, ctx);   // (the player may be there at all; has the dynamite)
     // (a floor below: its rock is only hit by a player who climbed down to it that day)
@@ -1009,7 +1015,7 @@ async function mineDig(save, user, op, db, now, ctx) {
     const glowed = (cell, r) => { if (r.broke && glowing.has(cell)) veins.push([day, night, cell]); };
     // (the dynamite's rock checked before any hit is written: a refused move must leave the shared rock as it was, or
     // its hits would stand without the save's pace being charged for them, again and again)
-    if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error('Dynamite goes on rock beside the floor you can reach.');
+    if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error(tool === 'dynamite' ? 'Dynamite goes on rock beside the floor you can reach.' : 'That goes on rock beside the floor you can reach.');
     const done = [];
     let swings = 0;
     for (const [cell, n] of hits) {
@@ -1018,7 +1024,7 @@ async function mineDig(save, user, op, db, now, ctx) {
         if (!canHit(lay, state, cell, reached)) continue;           // (somebody broke it first, or it is not beside floor)
         // (what a swing counts on the rock, in eighths of a hit: the player's pickaxe, half on rock one harder, more
         // beside a support; asked for no more than the rock still takes, as the database would count it)
-        const each = swingHits(save, things, cell, lay), hp = hpAt(lay, cell);
+        const each = swingHits(save, things, cell, lay, now), hp = hpAt(lay, cell);
         if (!each) continue;                                        // (too hard for the pickaxe: no swing counted, none charged)
         const r = await hitRock(db, user, mineKey(day, floor), cell, Math.min(want * each, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
         state.set(cell, r.hits);
@@ -1034,7 +1040,7 @@ async function mineDig(save, user, op, db, now, ctx) {
         op.blasted = null;
     } else if (blast !== null) {
         const blasted = [];
-        for (const cell of blastCells(lay, state, blast)) {
+        for (const cell of toolCells(lay, state, blast, tool, op.dir)) {
             const hp = hpAt(lay, cell);
             const r = await hitRock(db, user, mineKey(day, floor), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
             state.set(cell, r.hits);
@@ -1049,7 +1055,8 @@ async function mineDig(save, user, op, db, now, ctx) {
     const keys = days.flatMap((d) => Array.from({ length: lastFloor() }, (_, k) => [d, k + 1]));
     const got = Object.fromEntries(keys.map(([d, f]) => [mineKey(d, f), save.mining?.got?.[gotKey(d, f)] || []]));
     op.claims = (await db.mineMine(user, keys.map(([d, f]) => mineKey(d, f)), got))
-        .map(([key, ...rest]) => { const k = keyOf(key); return k ? [k.day, ...rest.slice(0, 3), k.floor] : null; }).filter(Boolean);
+        .map(([key, ...rest]) => { const k = keyOf(key); return k ? [k.day, ...rest.slice(0, 3), k.floor] : null; })
+        .filter((c) => c && c[1] < geoOf(c[4]).size);                   // (not a Flare's light: a cell past the floor's grid)
 }
 
 /** `n` (1 or more) hits on a cell of the shared rock (in eighths), asked of the database HIT_MOST at a time (a floor
@@ -1076,6 +1083,18 @@ async function mineDownDo(save, op, db, ctx) {
     const look = await db.mineLook(mineKey(ctx.dateKey, op.floor - 1));
     if (!gateOpen(above, new Map(look.hits))) throw new Error(DOWN_HIDDEN);
     op.open = true;
+}
+
+/** A mineUse move (js/game/mineitems.js): a Flare's light put on its floor of today's mine, for everybody on it, kept as
+ *  a hit on FLARE_CELL (past the floor's grid: nobody digs there; a look tells it with the hits); `op.lit` set. Lit once
+ *  a day a floor: the first to light it (the database counts the one hit once). The other items are the move's alone. */
+async function mineUseDo(save, user, op, db, ctx) {
+    if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error('A new mine has opened: what you hold is still yours.');
+    if (op.kind !== 'flare') return;
+    applyOp(save, { ...op, lit: true }, ctx);                       // (held, on that floor, a way down there: before the database is asked)
+    const r = await db.mineHit(user, mineKey(ctx.dateKey, op.floor ?? 1), FLARE_CELL, 1, 1, mineKey(mineDays(ctx.now).at(-1)));
+    if (!r.used) throw new Error(FLARE_LIT);
+    op.lit = true;
 }
 
 /** A minePut move's things put down on the shared floor: `op.put` set to the cells it went on (none: refused). */

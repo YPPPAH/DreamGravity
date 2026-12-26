@@ -15,6 +15,8 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { UNIT, miningInfo, hardCut, hardAt, hardOf, hpOf } from './mine.js';
 import { hitTimes } from './minework.js';
+import { treasurePct } from './event.js';
+import { tonicTimes } from './mineitems.js';
 import { heldOf } from './cards.js';
 
 const P = () => T.pickaxes.tiers;
@@ -29,14 +31,22 @@ export function pickOf(save) {
 export const pickUnits = (id) => Math.round(P()[id].power * UNIT);
 /** A pickaxe's hardness: the hardest rock it breaks in full. */
 export const pickHard = (id) => P()[id]?.hardness ?? 0;
-/** What one of a save's swings counts on a cell of a floor's layout (`lay`: js/game/mine.js mineLayout), in eighths of
- *  a hit: its pickaxe's, half on rock one harder than it, none on rock harder still; then more beside a support
- *  (`things`: what is put down in the day's mine, js/game/minework.js). A floor's rock takes more (hpOf), not a swing
- *  less: only its hardness says what a swing counts. */
-export const swingHits = (save, things, cell, lay) => {
-    const id = pickOf(save).id;
-    return hardCut(pickUnits(id), pickHard(id), hardAt(lay, cell)) * hitTimes(things, cell, lay.g);
-};
+/** What one of a save's swings counts on a cell of a floor's layout (`lay`: js/game/mine.js mineLayout) at `now`, in
+ *  eighths of a hit: its pickaxe's, half on rock one harder than it, none on rock harder still (swingCut: the Diamond
+ *  Tip's and the Titan Gloves'); twice while the Miner's Tonic runs; then more beside a support (`things`: what is put
+ *  down in the day's mine, js/game/minework.js). A floor's rock takes more (hpOf), not a swing less: only its hardness
+ *  says what a swing counts. The page and the server count it alike (the server at the move's time). */
+export const swingHits = (save, things, cell, lay, now = Date.now()) => swingCut(save, hardAt(lay, cell), now) * tonicTimes(save, now) * hitTimes(things, cell, lay.g);
+/** What one of a save's swings counts on rock of a hardness, in eighths of a hit, before the Miner's Tonic and a support:
+ *  its pickaxe's (hardCut), or with the Diamond Tip held a `tipCut`th of it on rock up to `tipHard` harder still
+ *  (js/game/relics.js); then the Titan Gloves' % more, rounded down. 0: the swing counts nothing (it is not swung). */
+export function swingCut(save, rock, now = Date.now()) {
+    const id = pickOf(save).id, units = pickUnits(id), pick = pickHard(id);
+    let n = hardCut(units, pick, rock);
+    if (!n && rock <= pick + treasurePct(save, 'tipHard', now)) n = Math.floor(units / T.relics.tipCut);
+    const more = n ? treasurePct(save, 'swingPct', now) : 0;
+    return more > 0 ? Math.floor((n * (100 + more)) / 100) : n;
+}
 /** How many swings of a pickaxe break a rock of a kind on a floor, alone and without a support (Infinity: it does not). */
 export const swingsFor = (id, kind, floor = 1) => { const n = hardCut(pickUnits(id), pickHard(id), hardOf(kind, floor)); return n ? Math.ceil(hpOf(kind, floor) / n) : Infinity; };
 /** The least pickaxe that breaks rock of a hardness at all (at half its pace, one under it), or null: none does. */

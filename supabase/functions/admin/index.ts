@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b4eede5f1958d295396dca66b11b72ba1516494e36579952f895a126d1ffcc8c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"191ca971294be9941b5b44c1f86806e9954141868e4449398ca133b7ebf70f6a","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1151,7 +1151,22 @@ var mining = {
     support: { rarity: "uncommon", needs: { wood_log: 3, cobblestone: 8, iron_ingot: 1 }, makes: 1, r: 4, times: 2 },
     lantern: { rarity: "uncommon", needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
     rail: { rarity: "common", needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
-    dynamite: { rarity: "rare", needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 }
+    dynamite: { rarity: "rare", needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
+    // the deep floors' items (js/game/mineitems.js; the owner's list, 2026-12-26): each of a find of a floor below and
+    // one thing from outside the mine (the owner: "the recipe could use some outside items as a sink": resin, logs and
+    // plant fiber, herbs, a snail shell, a mushroom, sea glass, a vine), used up. `ms`: how long it runs (`most`: the
+    // longest it can be made to run by using more); the tonic's `times`, the brew's `pct` (Fortune: in how many of a
+    // hundred rocks the cards come twice), the Drill's `length` (cells), the Blasting Charge's `r` (dynamite's 2.25:
+    // 21 cells, this 41). (The items, what each does and the 10 minutes, 60 seconds, 12 cells, 1 rock in 4 and the r
+    // about 3.2 the owner's; the recipes, rarities and `most` mine.)
+    flare: { rarity: "rare", needs: { moonstone: 1, coal: 2, resin: 2 }, makes: 1 },
+    ladder: { rarity: "rare", needs: { cobalt_ingot: 1, wood_log: 4 }, makes: 1 },
+    drill: { rarity: "epic", needs: { platinum_ingot: 1, coal: 4, wood_log: 3 }, makes: 1, length: 12 },
+    tonic: { rarity: "epic", needs: { sunstone: 1, glass: 1, herbs: 6 }, makes: 1, ms: 6e5, most: 36e5, times: 2 },
+    bell: { rarity: "epic", needs: { platinum_ingot: 1, quartz: 2, snail_shell: 3 }, makes: 1, ms: 6e4, most: 6e5 },
+    brew: { rarity: "epic", needs: { moonstone: 1, glass: 1, mushroom: 3 }, makes: 1, ms: 6e5, most: 36e5, pct: 25 },
+    warp: { rarity: "rare", needs: { cobalt_ingot: 1, sea_glass: 2 }, makes: 1 },
+    charge: { rarity: "epic", needs: { starmetal_ingot: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2 }
   },
   kitMost: 99,
   thingsMost: 3e3,
@@ -1505,6 +1520,22 @@ for (let lv = 21; lv <= 50; lv++) {
 // js/data/tuning/boots.js
 var boots = { walkPct: 25, mine: { chest: 7 } };
 
+// js/data/tuning/relics.js
+var relics = {
+  chest: { 3: 6, 4: 6, 5: 4, 6: 4 },
+  tipCut: 4,
+  list: {
+    prospectors_pan: { floor: 3, bonus: { fortunePct: 5 } },
+    miners_helmet: { floor: 3, bonus: { oreSee: 4 } },
+    titan_gloves: { floor: 4, bonus: { swingPct: 25 } },
+    diamond_tip: { floor: 4, bonus: { tipHard: 2 } },
+    deep_map: { floor: 5, bonus: { gateMap: 1 } },
+    guild_seal: { floor: 5, bonus: { orderPct: 25 } },
+    void_lens: { floor: 6, bonus: { chestSee: 12 } },
+    geode_charm: { floor: 6, bonus: { geodePct: 2 } }
+  }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1659,6 +1690,8 @@ var T = {
   pickaxes,
   boots,
   // (the Swift Boots: a treasure card from the mine's chests, js/data/tuning/boots.js)
+  relics,
+  // (the deep floors' relics: treasure cards from their chests, js/data/tuning/relics.js)
   merchants,
   casino,
   clothes,
@@ -3800,6 +3833,16 @@ var LIST = [
   // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
   // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
   { ...treasure("swift_boots", "Swift Boots", 5e3, "chest", "magic"), rarity: "epic" },
+  // the deep floors' relics (js/data/tuning/relics.js; js/game/relics.js): treasures of the chests of floors 3 to 6,
+  // two a floor, held like the Swift Boots, of the rarity the owner gave each (worth: mine)
+  { ...treasure("prospectors_pan", "Prospector's Pan", 5e3, "chest", "metal"), rarity: "epic" },
+  { ...treasure("miners_helmet", "Miner's Helmet", 5e3, "chest", "metal"), rarity: "epic" },
+  { ...treasure("titan_gloves", "Titan Gloves", 5e3, "chest", "metal"), rarity: "epic" },
+  { ...treasure("diamond_tip", "Diamond Tip", 5e3, "chest", "gem"), rarity: "epic" },
+  { ...treasure("deep_map", "Deep Map", 12e3, "chest", "magic"), rarity: "heroic" },
+  { ...treasure("guild_seal", "Guild Seal", 12e3, "chest", "metal"), rarity: "heroic" },
+  { ...treasure("void_lens", "Void Lens", 12e3, "chest", "magic"), rarity: "heroic" },
+  { ...treasure("geode_charm", "Geode Charm", 12e3, "chest", "gem"), rarity: "heroic" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.

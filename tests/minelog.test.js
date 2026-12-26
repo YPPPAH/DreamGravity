@@ -15,6 +15,7 @@ import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
+import { RELICS } from '../js/game/relics.js';
 
 setFeature('mountains', true);
 const NOW = Date.UTC(2027, 2, 10, 12);
@@ -27,7 +28,7 @@ test('the Mine log lists every card the mine gives, on every floor, and only tho
     for (const list of [...Object.values(T.mining.loot), T.mining.veins.loot]) {
         for (const [id] of list) if (id !== 'coins' && !id.startsWith('pack:')) (id === 'gem' ? T.forage.gems : id === 'soil' ? Object.keys(T.mining.soil) : [id]).forEach((x) => want.add(x));
     }
-    assert.deepEqual(new Set(MINE_FINDS), new Set([...want, 'swift_boots', ...MINE_TREASURES]));
+    assert.deepEqual(new Set(MINE_FINDS), new Set([...want, 'swift_boots', ...RELICS, ...MINE_TREASURES]));
     assert.equal(new Set(MINE_FINDS).size, MINE_FINDS.length, 'each once');
     assert.ok(MINE_FINDS.every((id) => CARDS[id]), 'all of them cards');
     // (the lower floor's own ores are on it: silver, anthracite, fluorite, mithril)

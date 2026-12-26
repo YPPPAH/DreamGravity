@@ -10,11 +10,12 @@
 import { T } from '../data/tuning.js';
 import { MINE_TREASURES } from './minetreasure.js';
 import { BOOTS } from './boots.js';
+import { RELICS } from './relics.js';
 import { miningInfo, miningTrackBetween } from './mine.js';
 import { putStack } from './cards.js';
 
 /** Every card the mine gives: in the order of its loot tables (the first floor's rock first, the lower floor's own ores
- *  after), the veins' crystals, the chests' Swift Boots, then its treasures. (`gem`: any of T.forage.gems; coins and
+ *  after), the veins' crystals, the chests' Swift Boots and the deep floors' relics, then its treasures. (`gem`: any of T.forage.gems; coins and
  *  packs are no cards.) */
 export const MINE_FINDS = (() => {
     const out = new Set();
@@ -24,7 +25,7 @@ export const MINE_FINDS = (() => {
             for (const one of id === 'gem' ? T.forage.gems : id === 'soil' ? Object.keys(T.mining.soil) : [id]) out.add(one);
         }
     }
-    return [...out, BOOTS, ...MINE_TREASURES];
+    return [...out, BOOTS, ...RELICS, ...MINE_TREASURES];
 })();
 
 /** How many of a card a save found in the mine. */

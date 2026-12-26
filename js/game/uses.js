@@ -39,6 +39,7 @@ import { upgradeMaterial } from './ops.js';
 import { orderAt, scrapPrice } from './minework.js';
 import { MINE_TREASURES } from './minetreasure.js';
 import { BOOTS, bootsIn } from './boots.js';
+import { RELICS, relicIn } from './relics.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
@@ -297,6 +298,8 @@ function walkDrops() {
         for (const id of MINE_TREASURES) add(id, { at: 'mine', place: 'Mine', pct: 100 / T.mining.treasureIn / MINE_TREASURES.length, per: 'rock', note: 'Any rock, besides its finds' });
         // (the Swift Boots: in a chest, besides its loot, js/game/boots.js)
         for (const kind of Object.keys(T.mining.hp)) if (bootsIn(kind) > 0) add(BOOTS, { at: 'mine', place: 'Mine', pct: bootsIn(kind), per: 'rock', note: ROCK[kind] || kind });
+        // (the deep floors' relics: in a chest of their floor, one of its two, js/game/relics.js)
+        for (const id of RELICS) { const f = T.relics.list[id].floor; add(id, { at: 'mine', place: 'Mine', pct: relicIn(f) / RELICS.filter((x) => T.relics.list[x].floor === f).length, per: 'rock', note: `Chest, floor ${f}` }); }
     }
     // the furnace: each material of a smelt by the equipment's rarity (the rarity that gives it most often)
     const best = {};

@@ -251,6 +251,21 @@ export const mining = {
         lantern: { rarity: 'uncommon', needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
         rail: { rarity: 'common', needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
         dynamite: { rarity: 'rare', needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
+        // the deep floors' items (js/game/mineitems.js; the owner's list, 2026-12-26): each of a find of a floor below and
+        // one thing from outside the mine (the owner: "the recipe could use some outside items as a sink": resin, logs and
+        // plant fiber, herbs, a snail shell, a mushroom, sea glass, a vine), used up. `ms`: how long it runs (`most`: the
+        // longest it can be made to run by using more); the tonic's `times`, the brew's `pct` (Fortune: in how many of a
+        // hundred rocks the cards come twice), the Drill's `length` (cells), the Blasting Charge's `r` (dynamite's 2.25:
+        // 21 cells, this 41). (The items, what each does and the 10 minutes, 60 seconds, 12 cells, 1 rock in 4 and the r
+        // about 3.2 the owner's; the recipes, rarities and `most` mine.)
+        flare: { rarity: 'rare', needs: { moonstone: 1, coal: 2, resin: 2 }, makes: 1 },
+        ladder: { rarity: 'rare', needs: { cobalt_ingot: 1, wood_log: 4 }, makes: 1 },
+        drill: { rarity: 'epic', needs: { platinum_ingot: 1, coal: 4, wood_log: 3 }, makes: 1, length: 12 },
+        tonic: { rarity: 'epic', needs: { sunstone: 1, glass: 1, herbs: 6 }, makes: 1, ms: 600000, most: 3600000, times: 2 },
+        bell: { rarity: 'epic', needs: { platinum_ingot: 1, quartz: 2, snail_shell: 3 }, makes: 1, ms: 60000, most: 600000 },
+        brew: { rarity: 'epic', needs: { moonstone: 1, glass: 1, mushroom: 3 }, makes: 1, ms: 600000, most: 3600000, pct: 25 },
+        warp: { rarity: 'rare', needs: { cobalt_ingot: 1, sea_glass: 2 }, makes: 1 },
+        charge: { rarity: 'epic', needs: { starmetal_ingot: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2 },
     },
     kitMost: 99, thingsMost: 3000,
     // the geode cutter by the mine opens a Geode for `coins` (nowhere else: the user's ask; the price mine, about half

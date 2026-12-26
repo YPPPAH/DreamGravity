@@ -351,5 +351,7 @@ test('every treasure is of a type too (what it is), though its badge is a crown 
         golden_acorn: 'fruit', golden_apple: 'fruit', moonbloom: 'flower', sunpetal: 'flower', golden_reel: 'metal',
         mountain_heart: 'gem', dragon_fossil: 'stone',          // (the mine's: js/game/minetreasure.js)
         swift_boots: 'magic',                                   // (the mine's chests': js/game/boots.js)
+        // (the deep floors' chests' relics: js/game/relics.js)
+        prospectors_pan: 'metal', miners_helmet: 'metal', titan_gloves: 'metal', diamond_tip: 'gem', deep_map: 'magic', guild_seal: 'metal', void_lens: 'magic', geode_charm: 'gem',
     });
 });

@@ -117,7 +117,11 @@ export function scrapPart() {
 
 export function recipesPart() {
     const k = T.mining.kit;
-    const does = { support: `hits within ${k.support.r} cells count x${k.support.times}`, lantern: `lights ${k.lantern.r} cells, shows rock ${k.lantern.see} cells off`, rail: `walk x${k.rail.speed}`, dynamite: `breaks the rock up to ${Math.floor(k.dynamite.r)} cells round (${blastSize()} rocks)` };
+    const does = { support: `hits within ${k.support.r} cells count x${k.support.times}`, lantern: `lights ${k.lantern.r} cells, shows rock ${k.lantern.see} cells off`, rail: `walk x${k.rail.speed}`, dynamite: `breaks the rock up to ${Math.floor(k.dynamite.r)} cells round (${blastSize()} rocks)`,
+        // (the deep floors' items: js/game/mineitems.js)
+        flare: 'shows today\'s way down on its floor to everybody there', ladder: 'down to the deepest floor reached today', drill: `a straight tunnel of ${k.drill.length} cells`,
+        tonic: `swings x${k.tonic.times} for ${Math.round(k.tonic.ms / 60000)} min`, bell: `chests, geodes and fossils show through the rock for ${Math.round(k.bell.ms / 1000)} s`,
+        brew: `+${k.brew.pct}% Fortune for ${Math.round(k.brew.ms / 60000)} min`, warp: 'back to the floor\'s rope', charge: `breaks the rock up to ${Math.floor(k.charge.r)} cells round (${blastSize('charge')} rocks)` };
     return `<div class="split2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
     <div><p class="sub">The smelter</p><table><thead><tr><th>Makes</th><th>Of</th></tr></thead><tbody>${Object.entries(T.mining.smelt).map(([id, needs]) =>
         `<tr><td><span class="lab">${art(id)}${name(id)}</span></td><td>${needsText(needs)}</td></tr>`).join('')}</tbody></table></div>

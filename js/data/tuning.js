@@ -37,6 +37,7 @@ import { lend } from './tuning/lend.js';
 import { luck, luckyPack } from './tuning/luck.js';
 import { playerTrack } from './tuning/level.js';
 import { boots } from './tuning/boots.js';
+import { relics } from './tuning/relics.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -182,6 +183,7 @@ export const T = {
     mining,
     pickaxes,
     boots,                  // (the Swift Boots: a treasure card from the mine's chests, js/data/tuning/boots.js)
+    relics,                 // (the deep floors' relics: treasure cards from their chests, js/data/tuning/relics.js)
     merchants,
     casino,
     clothes,

@@ -5,7 +5,8 @@
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { heldOf } from '../../game/cards.js';
-import { smeltPrice, kitPrice, affordable, kitOf, KIT_KINDS, KIT_NAMES, boardOrders, rerollCost, scrapPrice, blastSize } from '../../game/minework.js';
+import { smeltPrice, kitPrice, affordable, kitOf, SUPPLIES, KIT_NAMES, boardOrders, rerollCost, scrapPrice, blastSize } from '../../game/minework.js';
+import { DEEP_ITEMS } from '../../game/mineitems.js';
 import { PICK_IDS, pickOf, pickPrice, pickBefore, pickHeld, pickLevelOk, pickWhy } from '../../game/pickaxes.js';
 import { GEODES, geodeCutOf } from '../../game/forage.js';
 import { dateKey, now } from '../platform.js';
@@ -33,10 +34,11 @@ function needsEl(s, needs) {
     }));
 }
 const smeltSt = { pick: null, n: 1, just: null };      // (the thing picked and how many, kept while the game is open)
+/** Whether a player knows a thing: found once (in the index), or held. */
+const known = (s, id) => !!s.index[id] || heldOf(s, id) > 0;
 /** The smelter: only what the player knows how to make (every thing that goes in found once; the rest shows up as it
  *  is found). The furnace burns while there is coal. */
 export function smelterScreen(ui) {
-    const known = (s, id) => !!s.index[id] || heldOf(s, id) > 0;
     return workScreen(ui, {
         // (the verb: 'Smelt' alone is a fish's name, js/lang/es/names.js)
         st: smeltSt, cls: 'mtn-smelter', verb: () => t('Smelt', null, 'smelter'), most: M().smeltMost, none: 'Bring ore and coal from the mine.',
@@ -60,6 +62,15 @@ export function kitLines(kind) {
         lantern: [`Light ${k.r} cells`, `Shows rock ${k.see} off`],
         rail: [`Walk x${k.speed}`, `${k.makes} a make`],
         dynamite: [`Breaks up to ${blastSize() - 1} rocks`, 'Its finds are yours'],
+        // the deep floors' items (js/game/mineitems.js)
+        flare: ['Shows the way down', 'To all on the floor'],
+        ladder: ['Down to your deepest', 'Floor of today'],
+        drill: [`Digs ${k.length} cells`, 'The way you face'],
+        tonic: [`Swings x${k.times}`, `For ${Math.round(k.ms / 60000)} min`],
+        bell: ['Shows chests, geodes', `Fossils: ${Math.round(k.ms / 1000)} s`],
+        brew: [`1 rock in ${Math.round(100 / k.pct)}: finds x2`, `For ${Math.round(k.ms / 60000)} min`],
+        warp: ['Back to the rope', 'At once'],
+        charge: [`Breaks up to ${blastSize('charge') - 1} rocks`, 'Its finds are yours'],
     }[kind];
 }
 /** What a supply does, in a line (the wiki). */
@@ -70,6 +81,14 @@ export function kitSays(kind) {
         lantern: `Lights ${k.r} cells, and shows the rock ${k.see} cells round it`,
         rail: `Walk x${k.speed} on them. ${k.makes} a make`,
         dynamite: `Breaks the rock up to ${Math.floor(k.r)} cells round where it goes: its finds are yours`,
+        flare: 'Shows today\'s way down on your floor, to everybody on it',
+        ladder: 'Climbs straight down to the deepest floor you reached today',
+        drill: `Digs a straight tunnel ${k.length} cells long, the way you face: its finds are yours`,
+        tonic: `Your swings count x${k.times} for ${Math.round(k.ms / 60000)} minutes`,
+        bell: `For ${Math.round(k.ms / 1000)} seconds, every chest, geode and fossil on your floor shows through the rock`,
+        brew: `For ${Math.round(k.ms / 60000)} minutes, 1 rock in ${Math.round(100 / k.pct)} you break gives its finds twice`,
+        warp: 'Takes you back to your floor\'s rope at once',
+        charge: `Breaks the rock up to ${Math.floor(k.r)} cells round where it goes: its finds are yours`,
     }[kind];
 }
 export const kitCard = (s, kind, count) => gearEl({ id: kind, name: KIT_NAMES[kind], rarity: M().kit[kind].rarity, lines: kitLines(kind), count });
@@ -99,6 +118,9 @@ function pickVerb(s, id) {
 const shedCard = (s, id) => (isPick(id) ? pickCard(id, pickOf(s).id === id ? 'x1' : '') : kitCard(s, id, kitOf(s)[id] ? `x${num(kitOf(s)[id])}` : ''));
 
 const shedSt = { pick: null, n: 1, just: null };
+/** The deep floors' items the shed shows (js/game/mineitems.js), on a rack of their own under the supplies: those whose
+ *  find of a floor below (the first thing each takes) is known, as the smelter shows its recipes. */
+const deepItems = (s) => DEEP_ITEMS.filter((k) => known(s, Object.keys(M().kit[k].needs)[0]));
 /** The tool shed: the smelter's window in the shed's wood (the bench in the middle, a lantern lighting it). Its supplies
  *  are put down in the mine (its bar at the bottom), gone when the mine is new. Under the supplies' rack, the pickaxes'
  *  (js/game/pickaxes.js): each made from the one before, the one held marked x1, those of a Mining level not reached
@@ -108,8 +130,8 @@ export function toolshedScreen(ui) {
         st: shedSt, cls: 'mtn-shed', none: '',
         verb: (s, id) => (isPick(id) ? pickVerb(s, id) : t('Make', null, 'shed')),     // ('Make' alone: other places' own words)
         most: (id) => (isPick(id) ? 1 : M().kitMost),
-        ids: () => [...KIT_KINDS, ...(offFor({ type: 'pickMake' }) ? [] : PICKS)],         // (the pickaxes' switch off: their rack hidden)
-        rows: () => [KIT_KINDS, ...(offFor({ type: 'pickMake' }) ? [] : [PICKS])],
+        ids: (s) => [...SUPPLIES, ...deepItems(s), ...(offFor({ type: 'pickMake' }) ? [] : PICKS)],         // (the pickaxes' switch off: their rack hidden)
+        rows: (s) => [SUPPLIES, ...(deepItems(s).length ? [deepItems(s)] : []), ...(offFor({ type: 'pickMake' }) ? [] : [PICKS])],
         ins: (s, id, n) => (isPick(id) ? pickIns(s, id) : workNeeds(s, kitPrice(id, n).needs)),
         can: (s, id) => (isPick(id) ? (pickWhy(s, id) ? 0 : 1) : affordableN(s, (n) => kitPrice(id, n), M().kitMost)),
         go: async (id, n) => { await wait(600); return ui.act(isPick(id) ? { type: 'pickMake', pick: id } : { type: 'kitMake', kind: id, n }); },

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e6652ff5f240985360a19926ea20da188c5de27f1b5fc63c0598a4e5113e530d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"123ffa70683ff6727559ce34084bcc9be9eeb67123b38c92a799d4c6505ff75e","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1151,7 +1151,22 @@ var mining = {
     support: { rarity: "uncommon", needs: { wood_log: 3, cobblestone: 8, iron_ingot: 1 }, makes: 1, r: 4, times: 2 },
     lantern: { rarity: "uncommon", needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
     rail: { rarity: "common", needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
-    dynamite: { rarity: "rare", needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 }
+    dynamite: { rarity: "rare", needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
+    // the deep floors' items (js/game/mineitems.js; the owner's list, 2026-12-26): each of a find of a floor below and
+    // one thing from outside the mine (the owner: "the recipe could use some outside items as a sink": resin, logs and
+    // plant fiber, herbs, a snail shell, a mushroom, sea glass, a vine), used up. `ms`: how long it runs (`most`: the
+    // longest it can be made to run by using more); the tonic's `times`, the brew's `pct` (Fortune: in how many of a
+    // hundred rocks the cards come twice), the Drill's `length` (cells), the Blasting Charge's `r` (dynamite's 2.25:
+    // 21 cells, this 41). (The items, what each does and the 10 minutes, 60 seconds, 12 cells, 1 rock in 4 and the r
+    // about 3.2 the owner's; the recipes, rarities and `most` mine.)
+    flare: { rarity: "rare", needs: { moonstone: 1, coal: 2, resin: 2 }, makes: 1 },
+    ladder: { rarity: "rare", needs: { cobalt_ingot: 1, wood_log: 4 }, makes: 1 },
+    drill: { rarity: "epic", needs: { platinum_ingot: 1, coal: 4, wood_log: 3 }, makes: 1, length: 12 },
+    tonic: { rarity: "epic", needs: { sunstone: 1, glass: 1, herbs: 6 }, makes: 1, ms: 6e5, most: 36e5, times: 2 },
+    bell: { rarity: "epic", needs: { platinum_ingot: 1, quartz: 2, snail_shell: 3 }, makes: 1, ms: 6e4, most: 6e5 },
+    brew: { rarity: "epic", needs: { moonstone: 1, glass: 1, mushroom: 3 }, makes: 1, ms: 6e5, most: 36e5, pct: 25 },
+    warp: { rarity: "rare", needs: { cobalt_ingot: 1, sea_glass: 2 }, makes: 1 },
+    charge: { rarity: "epic", needs: { starmetal_ingot: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2 }
   },
   kitMost: 99,
   thingsMost: 3e3,
@@ -1505,6 +1520,22 @@ for (let lv = 21; lv <= 50; lv++) {
 // js/data/tuning/boots.js
 var boots = { walkPct: 25, mine: { chest: 7 } };
 
+// js/data/tuning/relics.js
+var relics = {
+  chest: { 3: 6, 4: 6, 5: 4, 6: 4 },
+  tipCut: 4,
+  list: {
+    prospectors_pan: { floor: 3, bonus: { fortunePct: 5 } },
+    miners_helmet: { floor: 3, bonus: { oreSee: 4 } },
+    titan_gloves: { floor: 4, bonus: { swingPct: 25 } },
+    diamond_tip: { floor: 4, bonus: { tipHard: 2 } },
+    deep_map: { floor: 5, bonus: { gateMap: 1 } },
+    guild_seal: { floor: 5, bonus: { orderPct: 25 } },
+    void_lens: { floor: 6, bonus: { chestSee: 12 } },
+    geode_charm: { floor: 6, bonus: { geodePct: 2 } }
+  }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1659,6 +1690,8 @@ var T = {
   pickaxes,
   boots,
   // (the Swift Boots: a treasure card from the mine's chests, js/data/tuning/boots.js)
+  relics,
+  // (the deep floors' relics: treasure cards from their chests, js/data/tuning/relics.js)
   merchants,
   casino,
   clothes,
@@ -4008,6 +4041,16 @@ var LIST = [
   // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
   // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
   { ...treasure("swift_boots", "Swift Boots", 5e3, "chest", "magic"), rarity: "epic" },
+  // the deep floors' relics (js/data/tuning/relics.js; js/game/relics.js): treasures of the chests of floors 3 to 6,
+  // two a floor, held like the Swift Boots, of the rarity the owner gave each (worth: mine)
+  { ...treasure("prospectors_pan", "Prospector's Pan", 5e3, "chest", "metal"), rarity: "epic" },
+  { ...treasure("miners_helmet", "Miner's Helmet", 5e3, "chest", "metal"), rarity: "epic" },
+  { ...treasure("titan_gloves", "Titan Gloves", 5e3, "chest", "metal"), rarity: "epic" },
+  { ...treasure("diamond_tip", "Diamond Tip", 5e3, "chest", "gem"), rarity: "epic" },
+  { ...treasure("deep_map", "Deep Map", 12e3, "chest", "magic"), rarity: "heroic" },
+  { ...treasure("guild_seal", "Guild Seal", 12e3, "chest", "metal"), rarity: "heroic" },
+  { ...treasure("void_lens", "Void Lens", 12e3, "chest", "magic"), rarity: "heroic" },
+  { ...treasure("geode_charm", "Geode Charm", 12e3, "chest", "gem"), rarity: "heroic" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
@@ -6054,7 +6097,8 @@ var moveNow = null;
 var setMoveNow = (t) => {
   moveNow = Number.isFinite(t) ? t : null;
 };
-var treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...T.mining?.treasureBonus || {}, ...T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {} });
+var treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...T.mining?.treasureBonus || {}, ...T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {}, ...relicBonuses() });
+var relicBonuses = () => Object.fromEntries(Object.entries(T.relics?.list || {}).map(([id, r]) => [id, r.bonus]));
 function treasurePct(save, key, now = moveNow ?? Date.now()) {
   const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
   return Object.entries(treasureBonuses()).reduce((a, [id, b]) => a + (held.has(id) ? b[key] || 0 : 0), 0) + petPct(save, key, now) + jewelPct(save, key);
@@ -7307,7 +7351,7 @@ function cleanMining(m) {
   const found = {};
   for (const [k, n] of Object.entries(o.found && typeof o.found === "object" ? o.found : {})) if (isRock(k) && whole5(n)) found[k] = n;
   const kit = {};
-  for (const k of ["support", "lantern", "rail", "dynamite"]) if (whole5(o.kit?.[k])) kit[k] = o.kit[k];
+  for (const k of Object.keys(M().kit)) if (whole5(o.kit?.[k])) kit[k] = o.kit[k];
   const b = o.orders;
   const list = (x, ok) => Array.isArray(x) && x.length > 0 && x.length <= 6 && x.every(ok);
   const orders = b && typeof b === "object" && /^\d{4}-\d{2}-\d{2}$/.test(b.day) && Number.isInteger(b.level) && b.level >= 1 && list(b.ids, (id) => typeof id === "string" && T.mining.orders.list.some((x) => x.id === id)) && list(b.rolls, (r) => Number.isInteger(r) && r >= 0) && list(b.done, (d) => typeof d === "boolean") && b.rolls.length === b.ids.length && b.done.length === b.ids.length && whole5(b.rerolls) === b.rerolls ? { day: b.day, level: b.level, ids: [...b.ids], rolls: [...b.rolls], done: [...b.done], rerolls: b.rerolls } : null;
@@ -7315,6 +7359,9 @@ function cleanMining(m) {
   for (const [id, n] of Object.entries(o.log && typeof o.log === "object" && !Array.isArray(o.log) ? o.log : {}).slice(0, 200)) if (/^[a-z][a-z0-9_]{0,40}$/.test(id) && whole5(n) > 0) log[id] = n;
   const t = o.today;
   const today2 = t && typeof t === "object" && /^\d{4}-\d{2}-\d{2}$/.test(t.d) ? { d: t.d, cells: whole5(t.cells), xp: whole5(t.xp) } : null;
+  const until = (n) => Number.isFinite(n) && n > 0 ? n : 0;
+  const rung = o.bell;
+  const bell = rung && typeof rung === "object" && /^\d{4}-\d{2}-\d{2}$/.test(rung.day) && isFloor(rung.floor) && until(rung.until) ? { day: rung.day, floor: rung.floor, until: rung.until } : null;
   return {
     xp: whole5(o.xp),
     at: Number.isFinite(o.at) && o.at >= 0 ? o.at : 0,
@@ -7332,7 +7379,10 @@ function cleanMining(m) {
     down,
     pick: typeof o.pick === "string" && Object.hasOwn(T.pickaxes.tiers, o.pick) ? o.pick : "wooden",
     log,
-    today: today2
+    today: today2,
+    ...until(o.tonic) ? { tonic: o.tonic } : {},
+    ...until(o.brew) ? { brew: o.brew } : {},
+    ...bell ? { bell } : {}
   };
 }
 
@@ -9962,6 +10012,23 @@ function rollBoots(seed, day, cell, kind, floor = 1) {
   return rng.next() * 100 < pct ? BOOTS2 : null;
 }
 
+// js/game/relics.js
+var RELICS = Object.keys(T.relics.list);
+var relicsOf = (floor) => RELICS.filter((id) => T.relics.list[id].floor === floor);
+var relicIn = (floor) => T.relics.chest[floor] || 0;
+function rollRelic(seed, day, cell, kind, floor = 1) {
+  const pct = kind === "chest" ? relicIn(floor) : 0;
+  const ids = relicsOf(floor);
+  if (!(pct > 0) || !ids.length) return null;
+  const rng = makeRng(hashSeed(seed, "mine-relic2", day, cell, floor));
+  return rng.next() * 100 < pct ? rng.pick(ids) : null;
+}
+function charmOn(save, day, cell, floor, now) {
+  const pct = treasurePct(save, "geodePct", now);
+  return pct > 0 && makeRng(hashSeed(save.seed, "mine-geode", day, cell, floor)).next() * 100 < pct;
+}
+var withCharm = (r, save, day, cell, floor, now) => charmOn(save, day, cell, floor, now) ? { ...r, cards: [...r.cards, "geode"] } : r;
+
 // js/game/minetreasure.js
 var MINE_TREASURES = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "mine");
 var diceOf = (what, seed, day, cell, floor = 1) => makeRng(floor > 1 ? hashSeed(seed, what, day, cell, floor) : hashSeed(seed, what, day, cell));
@@ -9992,8 +10059,67 @@ function claimTreasures(save, op) {
     if (!broke) continue;
     const id = rollTreasure(save.seed, day, cell, at2);
     if (id) out.push({ id, day, cell, floor: at2 });
-    const boots2 = rollBoots(save.seed, day, cell, mineLayout(day, at2).kinds[cell], at2);
+    const kind = mineLayout(day, at2).kinds[cell];
+    const boots2 = rollBoots(save.seed, day, cell, kind, at2);
     if (boots2) out.push({ id: boots2, day, cell, floor: at2 });
+    const relic = rollRelic(save.seed, day, cell, kind, at2);
+    if (relic) out.push({ id: relic, day, cell, floor: at2 });
+  }
+  return out;
+}
+
+// js/game/mineitems.js
+var K = () => T.mining.kit;
+var BLAST_KINDS = ["dynamite", "charge", "drill"];
+var USE_KINDS = ["flare", "ladder", "warp", "tonic", "bell", "brew"];
+var DEEP_ITEMS = ["flare", "ladder", "drill", "tonic", "bell", "brew", "warp", "charge"];
+var DIRS = ["up", "down", "left", "right"];
+var FLARE_CELL = 65535;
+var runs = (save, kind, now) => (save?.mining?.[kind] || 0) > now;
+var tonicTimes = (save, now) => runs(save, "tonic", now) ? K().tonic.times : 1;
+var bellOn = (save, day, floor, now) => {
+  const b = save?.mining?.bell;
+  return !!b && b.day === day && b.floor === floor && b.until > now;
+};
+var fortuneAt = (save, now) => treasurePct(save, "fortunePct", now) + (runs(save, "brew", now) ? K().brew.pct : 0);
+var flareWhy = (day, floor) => mineLayout(day, floor).gate === null ? "There is no way down from this floor." : "";
+var FLARE_LIT = "A flare burns on this floor already today.";
+function useItem(s, kind, floor, op, ctx) {
+  const k = K()[kind], now = ctx.now, day = ctx.dateKey;
+  if (kind === "flare") {
+    const why = flareWhy(day, floor);
+    if (why) throw new Error(why);
+    if (!op.lit) throw new Error(FLARE_LIT);
+    return {};
+  }
+  if (kind === "ladder") {
+    const to = s.mining.down?.[day] || 1;
+    if (to <= floor) throw new Error(to > 1 ? "You are as deep as you went today." : "Climb down a floor first: the ladder goes to the deepest you reached today.");
+    return { to };
+  }
+  if (kind === "warp") return {};
+  if (kind === "bell") {
+    const from2 = bellOn(s, day, floor, now) ? s.mining.bell.until : now;
+    if (from2 + k.ms > now + k.most) throw new Error("The bell is still ringing.");
+    s.mining.bell = { day, floor, until: from2 + k.ms };
+    return { until: s.mining.bell.until };
+  }
+  const from = Math.max(now, s.mining[kind] || 0);
+  if (from + k.ms > now + k.most) throw new Error(kind === "tonic" ? "You have had enough tonic for now." : "You have had enough brew for now.");
+  s.mining[kind] = from + k.ms;
+  return { until: s.mining[kind] };
+}
+function drillCells(lay, hits, cell, dir) {
+  const { g } = lay;
+  const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 0];
+  if (!dx && !dy) return [];
+  const out = [];
+  let x = cell % g.cols, y = Math.floor(cell / g.cols);
+  for (let n = 0; n < K().drill.length; n++, x += dx, y += dy) {
+    if (x < 1 || y < 1 || x >= g.cols - 1 || y >= g.rows - 1) break;
+    const i = y * g.cols + x;
+    if (lay.kinds[i] === "wall") break;
+    if (isRock(lay.kinds[i]) && !broken(lay, hits, i)) out.push(i);
   }
   return out;
 }
@@ -10004,8 +10130,22 @@ function smeltPrice(id, n = 1) {
   const r = Object.hasOwn(M4().smelt, id) ? M4().smelt[id] : null;
   return r ? { coins: 0, needs: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v * n])) } : null;
 }
-var KIT_KINDS = ["support", "lantern", "rail", "dynamite"];
-var KIT_NAMES = { support: "Support", lantern: "Lantern", rail: "Rails", dynamite: "Dynamite" };
+var SUPPLIES = ["support", "lantern", "rail", "dynamite"];
+var KIT_KINDS = [...SUPPLIES, ...DEEP_ITEMS];
+var KIT_NAMES = {
+  support: "Support",
+  lantern: "Lantern",
+  rail: "Rails",
+  dynamite: "Dynamite",
+  flare: "Flare",
+  ladder: "Rope Ladder",
+  drill: "Drill",
+  tonic: "Miner's Tonic",
+  bell: "Echo Bell",
+  brew: "Lucky Brew",
+  warp: "Warp Stone",
+  charge: "Blasting Charge"
+};
 function kitPrice(kind, n = 1) {
   const k = KIT_KINDS.includes(kind) ? M4().kit[kind] : null;
   return k ? { coins: 0, needs: Object.fromEntries(Object.entries(k.needs).map(([id, v]) => [id, v * n])) } : null;
@@ -10022,8 +10162,8 @@ function hitTimes(things, cell, g = geoOf(1)) {
   return 1;
 }
 var canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell, lay.g)[1] < lay.g.rows - 1 && cell !== lay.gate && cell !== lay.g.rope && !things.has(cell);
-function blastCells(lay, hits, cell) {
-  const r = M4().kit.dynamite.r;
+function blastCells(lay, hits, cell, kind = "dynamite") {
+  const r = M4().kit[kind].r;
   const { g } = lay;
   const [x, y] = cellXY(cell, g);
   const out = [];
@@ -10037,6 +10177,7 @@ function blastCells(lay, hits, cell) {
   }
   return out;
 }
+var toolCells = (lay, hits, cell, tool, dir) => tool === "drill" ? drillCells(lay, hits, cell, dir) : blastCells(lay, hits, cell, tool);
 var O = () => M4().orders;
 var worthOf2 = (id) => CARDS[id] ? coinsOf({ id, n: 0, q: {}, xp: 0 }) : 0;
 function orderAt(id, level) {
@@ -10071,12 +10212,13 @@ function boardOf(save, day) {
   return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0 };
 }
 function boardOrders(save, day) {
-  const b = boardOf(save, day), fossil = treasurePct(save, "mineXpPct");
+  const b = boardOf(save, day), fossil = treasurePct(save, "mineXpPct"), seal = treasurePct(save, "orderPct");
   return b.ids.map((id, slot) => {
     const o = orderAt(id, b.level);
-    return { slot, ...o, ...o ? { xp: fossilXp(o.xp, fossil, save.seed, "order", day, slot, b.rolls[slot]) } : {}, pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
+    return { slot, ...o, ...o ? { xp: fossilXp(o.xp, fossil, save.seed, "order", day, slot, b.rolls[slot]), coins: sealed(o.coins, seal) } : {}, pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
   });
 }
+var sealed = (coins, pct) => pct > 0 ? Math.round(coins * (100 + pct) / 100 / 5) * 5 : coins;
 var rerollCost = (save, day) => boardOf(save, day).rerolls ? O().reroll : 0;
 function rerolled(save, day, slot) {
   const b = boardOf(save, day);
@@ -10095,10 +10237,14 @@ function pickOf(save) {
 }
 var pickUnits = (id) => Math.round(P2()[id].power * UNIT);
 var pickHard = (id) => P2()[id]?.hardness ?? 0;
-var swingHits = (save, things, cell, lay) => {
-  const id = pickOf(save).id;
-  return hardCut(pickUnits(id), pickHard(id), hardAt(lay, cell)) * hitTimes(things, cell, lay.g);
-};
+var swingHits = (save, things, cell, lay, now = Date.now()) => swingCut(save, hardAt(lay, cell), now) * tonicTimes(save, now) * hitTimes(things, cell, lay.g);
+function swingCut(save, rock, now = Date.now()) {
+  const id = pickOf(save).id, units = pickUnits(id), pick = pickHard(id);
+  let n = hardCut(units, pick, rock);
+  if (!n && rock <= pick + treasurePct(save, "tipHard", now)) n = Math.floor(units / T.relics.tipCut);
+  const more = n ? treasurePct(save, "swingPct", now) : 0;
+  return more > 0 ? Math.floor(n * (100 + more) / 100) : n;
+}
 var pickBefore = (id) => PICK_IDS.indexOf(id) > 0 ? PICK_IDS[PICK_IDS.indexOf(id) - 1] : null;
 function pickPrice(id) {
   if (typeof id !== "string" || !Object.hasOwn(P2(), id) || !pickBefore(id)) return null;
@@ -10129,7 +10275,7 @@ var MINE_FINDS = (() => {
       for (const one of id === "gem" ? T.forage.gems : id === "soil" ? Object.keys(T.mining.soil) : [id]) out.add(one);
     }
   }
-  return [...out, BOOTS2, ...MINE_TREASURES];
+  return [...out, BOOTS2, ...RELICS, ...MINE_TREASURES];
 })();
 function logFinds(s, ids) {
   const log = s.mining.log || (s.mining.log = {});
@@ -12449,10 +12595,12 @@ function run2(s, op, ctx) {
       if (!done) throw new Error("That is not a way to dig.");
       const used = Number.isInteger(op.swings) && op.swings >= 0 ? op.swings : done.reduce((a, [, n]) => a + n, 0);
       const blasted = op.blast != null && Array.isArray(op.blasted) ? op.blasted.filter((h) => Array.isArray(h) && Number.isInteger(h[0]) && Number.isInteger(h[1]) && h[1] > 0) : [];
-      if (op.blast != null) {
-        if (!((s.mining.kit.dynamite || 0) > 0)) throw new Error("You have no dynamite. The tool shed makes it.");
-        s.mining.kit.dynamite--;
-        if (!s.mining.kit.dynamite) delete s.mining.kit.dynamite;
+      const tool = op.blast != null ? op.tool ?? "dynamite" : null;
+      if (tool !== null && !BLAST_KINDS.includes(tool)) throw new Error("That is not a way to dig.");
+      if (tool !== null) {
+        if (!((s.mining.kit[tool] || 0) > 0)) throw new Error(tool === "dynamite" ? "You have no dynamite. The tool shed makes it." : `You have no ${KIT_NAMES[tool]}. The tool shed makes it.`);
+        s.mining.kit[tool]--;
+        if (!s.mining.kit[tool]) delete s.mining.kit[tool];
       }
       const was = miningInfo(s.mining.xp).level;
       if (used) s.mining.at = atAfter(s.mining, ctx.now, used);
@@ -12461,7 +12609,7 @@ function run2(s, op, ctx) {
       const finds = [];
       const veins = Array.isArray(op.veins) ? op.veins.filter((v) => Array.isArray(v) && v.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(v[1])) : [];
       const claimed = Array.isArray(op.claims) && op.claims.length > 0;
-      const fortune = claimed ? treasurePct(s, "fortunePct", ctx.now) : 0, fossil = claimed ? treasurePct(s, "mineXpPct", ctx.now) : 0;
+      const fortune = claimed ? fortuneAt(s, ctx.now) : 0, fossil = claimed ? treasurePct(s, "mineXpPct", ctx.now) : 0;
       const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
       logFinds(s, dug.map((t) => t.id));
       for (const c of Array.isArray(op.claims) ? op.claims : []) {
@@ -12474,7 +12622,7 @@ function run2(s, op, ctx) {
         if (got.includes(cell)) continue;
         got.push(cell);
         if (!broke) continue;
-        const r = withFortune(rollFinds(s.seed, day, cell, kind, at2), s.seed, day, cell, at2, fortune);
+        const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at2), s.seed, day, cell, at2, fortune), s, day, cell, at2, ctx.now);
         s.coins += r.coins;
         for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
         const cards2 = mintIds(s, r.cards, null, at2 > 1 ? ["mine", day, cell, at2] : ["mine", day, cell], ctx.now);
@@ -12507,7 +12655,7 @@ function run2(s, op, ctx) {
       if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
       const rewards = gainMiningXp(s, xp, ctx.dateKey, ctx.now);
       const now = miningInfo(s.mining.xp);
-      return { used, done: [...done, ...blasted], ...op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}, xp, finds, level: now.level, levelUp: now.level > was, ...rewards.length ? { rewards } : {} };
+      return { used, done: [...done, ...blasted], ...op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c), ...tool !== "dynamite" ? { tool } : {} } : {}, xp, finds, level: now.level, levelUp: now.level > was, ...rewards.length ? { rewards } : {} };
     }
     // ---- what the mined things are for (js/game/minework.js; the menus: js/ui/screens/mountains.js)
     // Smelted at the Mountains' smelter: ore (sand, clay) and coal into `n` ingots (glass, bricks), counts like any material.
@@ -12563,6 +12711,20 @@ function run2(s, op, ctx) {
       if (!s.mining.kit[op.kind]) delete s.mining.kit[op.kind];
       s.mining.put += put.length;
       return { kind: op.kind, put };
+    }
+    // An item of the deep floors used where the player is, on its floor (js/game/mineitems.js useItem): a Flare (lit
+    // once the server put its light on the floor: `lit`, server/play.js mineUseDo), a Rope Ladder (`to`: the floor it
+    // goes down to), a Warp Stone, a Miner's Tonic, an Echo Bell, a Lucky Brew (`until`). One used.
+    case "mineUse": {
+      sceneCheck(s, "mountains");
+      const floor = mineFloor(s, op, ctx, true);
+      if (!USE_KINDS.includes(op.kind)) throw new Error("That cannot be used here.");
+      if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error("A new mine has opened: what you hold is still yours.");
+      if (!((s.mining.kit[op.kind] || 0) > 0)) throw new Error(`You have no ${KIT_NAMES[op.kind]}. The tool shed makes it.`);
+      const out = useItem(s, op.kind, floor, op, ctx);
+      s.mining.kit[op.kind]--;
+      if (!s.mining.kit[op.kind]) delete s.mining.kit[op.kind];
+      return { kind: op.kind, floor, ...out };
     }
     // Down the shaft to a floor below (js/game/mine.js): open from the floor's Mining level, from the floor above (reached
     // that day), once its way down is broken (`open`: the server's word, server/play.js mineDownDo). Kept for the day
@@ -13662,7 +13824,9 @@ var MOVES = {
   buyBait: ["bait", "n", "water"],
   setBait: ["bait"],
   shake: ["scene", "kind", "slot", "gen"],
-  mineHit: ["hits", "blast", "day", "floor"],
+  mineHit: ["hits", "blast", "tool", "dir", "day", "floor"],
+  mineUse: ["kind", "day", "floor"],
+  // (an item of the deep floors used where the player is: js/game/mineitems.js)
   minePut: ["kind", "cells", "day", "floor"],
   mineDown: ["floor", "day"],
   smelt: ["item", "n"],
@@ -14017,7 +14181,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           if (!await db.shakeTake(shakeKey(op.scene, op.kind, op.slot), op.gen, now, await shakeRespawn(db, now))) throw new Error("Someone got to it first.");
           op.taken = true;
         }
-        if ((op.type === "mineHit" || op.type === "minePut" || op.type === "mineDown") && mineTooMany(mail, "mineMoves")) throw new Error(TOO_MANY);
+        if ((op.type === "mineHit" || op.type === "minePut" || op.type === "mineDown" || op.type === "mineUse") && mineTooMany(mail, "mineMoves")) throw new Error(TOO_MANY);
         if (op.type === "mineHit") await mineDig(save, user, op, db, now, ctx);
         if (op.type === "mineHit") {
           const counts = mintPlan(save, op, now);
@@ -14028,6 +14192,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         if (op.type === "mineDown") await mineDownDo(save, op, db, ctx);
         if (op.type === "minePut") await minePutDo(save, user, op, db, ctx);
+        if (op.type === "mineUse") await mineUseDo(save, user, op, db, ctx);
         if (op.type === "forestClaim") {
           const boss = await bossFor(op.boss, db, now);
           const at2 = boss && bossState(boss, await db.forestJoins(boss.id), now).attempts.find((a) => a.attempt === op.attempt);
@@ -14447,9 +14612,10 @@ async function mineDig(save, user, op, db, now, ctx) {
   const hits = cleanHits(op.hits || [], 40, floor);
   if (!hits) throw new Error("That is not a way to dig.");
   const blast = op.blast ?? null;
-  if (blast !== null && !Number.isInteger(blast)) throw new Error("That is not a way to dig.");
+  const tool = blast === null ? null : op.tool ?? "dynamite";
+  if (blast !== null && (!Number.isInteger(blast) || !BLAST_KINDS.includes(tool) || tool === "drill" && !DIRS.includes(op.dir))) throw new Error("That is not a way to dig.");
   const day = mineDayOf(op, now, ctx.dateKey);
-  if (day !== ctx.dateKey && blast !== null) throw new Error("A new mine has opened: the dynamite is still yours.");
+  if (day !== ctx.dateKey && blast !== null) throw new Error(tool === "dynamite" ? "A new mine has opened: the dynamite is still yours." : "A new mine has opened: what you hold is still yours.");
   if (!day) hits.length = 0;
   applyOp(save, { ...op, done: [], claims: [], swings: 0, blasted: blast === null ? null : [] }, ctx);
   if (floor > 1 && (hits.length || blast !== null) && !wentDown(save.mining, day, floor)) throw new Error(DOWN_HIDDEN);
@@ -14465,14 +14631,14 @@ async function mineDig(save, user, op, db, now, ctx) {
   const glowed = (cell, r) => {
     if (r.broke && glowing.has(cell)) veins.push([day, night2, cell]);
   };
-  if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error("Dynamite goes on rock beside the floor you can reach.");
+  if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error(tool === "dynamite" ? "Dynamite goes on rock beside the floor you can reach." : "That goes on rock beside the floor you can reach.");
   const done = [];
   let swings = 0;
   for (const [cell, n] of hits) {
     const want = Math.min(n, left);
     if (want < 1) break;
     if (!canHit(lay, state, cell, reached)) continue;
-    const each = swingHits(save, things, cell, lay), hp = hpAt(lay, cell);
+    const each = swingHits(save, things, cell, lay, now), hp = hpAt(lay, cell);
     if (!each) continue;
     const r = await hitRock(db, user, mineKey(day, floor), cell, Math.min(want * each, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
     state.set(cell, r.hits);
@@ -14492,7 +14658,7 @@ async function mineDig(save, user, op, db, now, ctx) {
     op.blasted = null;
   } else if (blast !== null) {
     const blasted = [];
-    for (const cell of blastCells(lay, state, blast)) {
+    for (const cell of toolCells(lay, state, blast, tool, op.dir)) {
       const hp = hpAt(lay, cell);
       const r = await hitRock(db, user, mineKey(day, floor), cell, Math.max(1, hp - (state.get(cell) || 0)), hp, mineKey(days.at(-1)));
       state.set(cell, r.hits);
@@ -14507,7 +14673,7 @@ async function mineDig(save, user, op, db, now, ctx) {
   op.claims = (await db.mineMine(user, keys.map(([d, f]) => mineKey(d, f)), got)).map(([key, ...rest]) => {
     const k = keyOf(key);
     return k ? [k.day, ...rest.slice(0, 3), k.floor] : null;
-  }).filter(Boolean);
+  }).filter((c) => c && c[1] < geoOf(c[4]).size);
 }
 async function hitRock(db, user, key, cell, n, hp, oldest) {
   let r = null, used = 0;
@@ -14528,6 +14694,14 @@ async function mineDownDo(save, op, db, ctx) {
   const look2 = await db.mineLook(mineKey(ctx.dateKey, op.floor - 1));
   if (!gateOpen(above, new Map(look2.hits))) throw new Error(DOWN_HIDDEN);
   op.open = true;
+}
+async function mineUseDo(save, user, op, db, ctx) {
+  if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error("A new mine has opened: what you hold is still yours.");
+  if (op.kind !== "flare") return;
+  applyOp(save, { ...op, lit: true }, ctx);
+  const r = await db.mineHit(user, mineKey(ctx.dateKey, op.floor ?? 1), FLARE_CELL, 1, 1, mineKey(mineDays(ctx.now).at(-1)));
+  if (!r.used) throw new Error(FLARE_LIT);
+  op.lit = true;
 }
 async function minePutDo(save, user, op, db, ctx) {
   const cells = Array.isArray(op.cells) && op.cells.length >= 1 && op.cells.length <= 40 && op.cells.every(Number.isInteger) ? [...new Set(op.cells)] : null;

@@ -7,7 +7,7 @@
 import { RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { MINE_FINDS, loggedOf, mineStats } from '../../game/minelog.js';
-import { BOOTS } from '../../game/boots.js';
+import { isRelic } from '../../game/relics.js';
 import { miningInfo } from '../../game/mine.js';
 import { dateKey } from '../platform.js';
 import { designEl } from '../card.js';
@@ -20,7 +20,7 @@ export const minelogStatus = (save) => `${MINE_FINDS.filter((id) => loggedOf(sav
 
 // The rows: the game's rarities in order, and the Relic row (the Swift Boots') right after Epic.
 const ROWS = (() => { const r = Object.keys(RARITY); r.splice(r.indexOf('epic') + 1, 0, 'relic'); return r; })();
-const rowOf = (id) => (id === BOOTS ? 'relic' : CARDS[id].rarity);
+const rowOf = (id) => (isRelic(id) ? 'relic' : CARDS[id].rarity);
 // (a row's name as its cards' tags say it: a material of the lowest rarity reads Common, js/ui/card.js)
 const rowName = (r) => (r === 'junk' ? 'Common' : r === 'relic' ? 'Relic' : RARITY[r].name);
 // (the Relic row's tag: old bronze, apart from the Epic's lilac and the Treasure's gold: mine)
