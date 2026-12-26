@@ -84,7 +84,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     function standing() {
         if (!on() || !fresh() || seen.fell || busy) return [];
         const [x, y] = giantAt();
-        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x, y, level: T.giant.level, plate: say('{n}/{n2} swings', { n: swings(), n2: swingsOf(store.save) }) }];          // (a 4th with the Giant's Toenail held: js/game/giantrelics.js)
+        return [{ key: 'giant', cardId: GIANT_ID, name: GIANT_NAME, x, y, level: T.giant.level, plate: say('{n}/{n2} swings', { n: swings(), n2: swingsOf(store.save) }) }];          // (a 4th with the Giant's Fist held: js/game/giantrelics.js)
     }
     /** What stands in the Forest for js/ui/forest.js: the Giant, while it is there. */
     const creatures = () => (giantScene() === 'forest' ? standing() : []);

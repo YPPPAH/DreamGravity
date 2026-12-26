@@ -808,7 +808,7 @@ const LIST = [
     { ...treasure('bramble_beard', 'Bramble Beard', 5000, 'giant', 'plant'), rarity: 'epic' },
     { ...treasure('war_horn', 'War Horn', 5000, 'giant', 'animal'), rarity: 'epic' },
     { ...treasure('quake_drum', 'Quake Drum', 5000, 'giant', 'wood'), rarity: 'epic' },
-    { ...treasure('giant_toenail', "Giant's Toenail", 5000, 'giant', 'stone'), rarity: 'epic' },
+    { ...treasure('giant_fist', "Giant's Fist", 5000, 'giant', 'stone'), rarity: 'epic' },
     { ...treasure('giants_crown', "Giant's Crown", 20000, 'giant', 'metal'), rarity: 'elite' },
 
     // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every

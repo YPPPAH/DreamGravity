@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"cdbe5d0be55801975795f4af2247f59c7c3745942a1146b3a198739445e03415","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"baa021f9af6f14115692f15010cb6372a9b7028c7f8c8c9641df5988650146df","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1404,7 +1404,7 @@ var giantRelics = {
     bramble_beard: { thornPct: 15 },
     war_horn: { hornPct: 25 },
     quake_drum: { quake: 1 },
-    giant_toenail: { swings: 1 },
+    giant_fist: { swings: 1 },
     giants_crown: { giantPayPct: 100 }
   }
 };
@@ -3701,7 +3701,7 @@ var LIST = [
   { ...treasure("bramble_beard", "Bramble Beard", 5e3, "giant", "plant"), rarity: "epic" },
   { ...treasure("war_horn", "War Horn", 5e3, "giant", "animal"), rarity: "epic" },
   { ...treasure("quake_drum", "Quake Drum", 5e3, "giant", "wood"), rarity: "epic" },
-  { ...treasure("giant_toenail", "Giant's Toenail", 5e3, "giant", "stone"), rarity: "epic" },
+  { ...treasure("giant_fist", "Giant's Fist", 5e3, "giant", "stone"), rarity: "epic" },
   { ...treasure("giants_crown", "Giant's Crown", 2e4, "giant", "metal"), rarity: "elite" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that

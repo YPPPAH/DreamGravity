@@ -9,7 +9,8 @@ is the Giant's own: its Hollow's mossy stones and a floor of moss, in the Giant'
     bramble_beard     Bramble Beard (Epic): a beard of thorny brambles hanging from a broken stone chin, red berries
     war_horn          War Horn (Epic): a curved ivory horn with gold bands and a strap, its call ringing out
     quake_drum        Quake Drum (Epic): a big hide drum, laced, the Giant's rune on its head, the ground shaking
-    giant_toenail     Giant's Toenail (Epic): a yellowed toenail of stone, ridged, moss caught under its edge
+    giant_fist        Giant's Fist (Epic): the Giant's own fist of stone, clenched, moss on its knuckles, a leather wrap
+                      round its wrist, the swish of its swing (the Giant's Toenail till 2026-12-26, renamed and redrawn)
     giants_crown      Giant's Crown (Elite): a heavy gold crown of three rough peaks, teal stones, moss over its band
 
 And the small gold crown over a holder's head on the maps (js/ui/world.js setCrown): assets/world/giant-crown.png, 10x7.
@@ -643,59 +644,89 @@ def drum():
     return s
 
 
-NAIL = [hx(c) for c in ('#4a3036', '#6a4650', '#8a6068', '#a87a7e', '#c29694', '#d8b2a8', '#ecd0c2')]
-TIP = [hx(c) for c in ('#a89464', '#d8c896', '#efe4c0', '#fffaea')]
+LEATHER = [hx(c) for c in ('#46200e', '#6e3218', '#9a4e26', '#c4743e', '#dc9a5c')]
 
 
-def toenail():
-    """Giant's Toenail: a big toe's nail as big as a shield, as a nail is drawn: rounded at its root, where the pale
-    half-moon is, straight-sided, the yellowed white free edge across its top with the curved line under it (dirt and
-    moss caught there, a chip out of it); the dusky pink of its bed through it, domed and glossy (a shine down its lit
-    left side), faint ridges down it; its thickness at its right; leaning in the moss."""
-    s = hollow(5709, EPIC, gx=24, gy=18)
-    shadow(s, 22, 30.8, 13, 1.8)
+def fist():
+    """Giant's Fist (the Giant's Toenail till 2026-12-26: the owner asked for a new name and picture, and picked this of
+    four): the Giant's own fist of stone, broken off as it fell, raised and clenched: four fingers curled,
+    the thumb across them, moss grown on its knuckles; a leather wrap round its wrist, as a fighter's; a swish of its
+    swing behind it."""
+    s = hollow(6203, EPIC, gx=24, gy=16)
+    shadow(s, 24, 30.8, 10, 1.7)
     sp = Sprite(ox=0, oy=0)
-    ang = math.radians(28)
-    ca, sa = math.cos(ang), math.sin(ang)
-    turn = lambda x, y: (24 + (x - 24) * ca - (y - 18) * sa, 18 + (x - 24) * sa + (y - 18) * ca)
-    back = lambda x, y: (24 + (x - 24) * ca + (y - 18) * sa, 18 - (x - 24) * sa + (y - 18) * ca)
-    W, TOP, BOT, ROUND = 10.6, 4.4, 30.0, 10.0
-    topy = lambda t: TOP + 1.6 * t ** 2                         # the free edge: a gentle arc
-    boty = lambda t: BOT - ROUND * (1 - math.sqrt(max(0, 1 - t * t)))   # the root: rounded
-    inside = lambda ux, uy: abs(ux - 24) <= W and topy(abs(ux - 24) / W) <= uy <= boty(abs(ux - 24) / W)
-    m = area(lambda x, y: inside(*back(x, y)))
-    thick = area(lambda x, y: inside(*back(x - 1.3, y - .8))) - m     # its thickness, at its right
-    for x, y in thick:
-        sp.img.p[y][x] = NAIL[1] if y < 27 else NAIL[0]
-    for x, y in m:
-        ux, uy = back(x + .5, y + .5)
-        t = abs(ux - 24) / W
-        u = (ux - 24) / W
-        v = lit((u * .6, -.05, math.sqrt(max(0, 1 - (u * .6) ** 2))))      # (a plate, only a little domed)
-        c = pick(NAIL[1:], max(0, min(1, (v - .35) * 1.6)), x, y)
-        for r_ in (-6.4, -2.6, 1.2, 5.0, 8.4):                 # its ridges: faint lines down its length
-            if abs((ux - 24) - r_) < .42 and TOP + 8 < uy < BOT - 6:
-                c = blend(c, NAIL[1], .32)
-        if -6.0 < ux - 24 < -4.0 and TOP + 8.5 < uy < BOT - 7:  # the shine down its lit side
-            c = blend(c, '#fff8f4', .75 if ux - 24 < -5.0 else .4)
-        dt = uy - topy(t)
-        edge = 3.4 + 1.6 * (1 - t * t)                        # the free edge, deeper in its middle: the curved line
-        if dt < edge:
-            c = pick(TIP, max(0, min(1, v * 1.1 + (.15 if dt < 1.6 else 0))), x, y)
-        elif dt < edge + 1.0:
-            c = hx('#3a2a26') if _hash(x, y, 43) < 600 else MOSS[1]
-        r = math.hypot((ux - 24) / 6.4, (uy - (BOT - 6.4)) / 6.4)  # the half-moon at its root
-        if r <= 1 and uy > BOT - 6.4:
-            c = blend(c, '#fbe8e0', .58)
-        sp.img.p[y][x] = col(c)
-    for ux, uy in ((28.6, 5.0), (29.4, 5.2), (30.2, 5.6), (29.2, 5.9)):   # a chip out of the free edge
-        x, y = turn(ux, uy)
-        sp.img.p[int(y)][int(x)] = (0, 0, 0, 0)
+    put = lambda x, y, c: sp.img.p[y].__setitem__(x, col(c))
+    # the wrist, then the palm's heel, the fingers over it, the thumb over them
+    wrist = tube([(24.0, 21.0), (24.0, 31.2)], [6.2, 6.6])
+    for (x, y), (v, along, across) in wrist.items():
+        put(x, y, pick(STONE, min(1, v * 1.08), x, y))
+    palm = poly([(13.4, 12.0), (34.8, 12.0), (34.4, 19.6), (32.0, 23.4), (16.0, 23.4), (13.2, 19.8)])
+    pl = cushion(palm, R=3.5)
+    for x, y in palm:
+        put(x, y, pick(STONE, min(1, pl[(x, y)] * 1.1), x, y))
+    fingers = [(16.3, 7.4), (21.1, 5.9), (25.9, 6.4), (30.7, 8.0)]
+    fcells = {}
+    for i, (fx, top) in enumerate(fingers):
+        cells = tube([(fx, top + 2.4), (fx + .1, 15.4)], [2.55, 2.45])
+        for (x, y), info in cells.items():
+            fcells[(x, y)] = (i, info)
+    for (x, y), (i, (v, along, across)) in fcells.items():
+        put(x, y, pick(STONE, min(1, v * 1.12), x, y))
+    # creases between the fingers, and across each at its joint
+    for (x, y), (i, info) in fcells.items():
+        r = fcells.get((x + 1, y))
+        if r is not None and r[0] != i:
+            put(x, y, STONE[0])
+    for i, (fx, top) in enumerate(fingers):
+        jy = int(top + 6.6)
+        for (x, y), (j, (v, along, across)) in fcells.items():
+            if j == i and y > jy:                          # the fingertips under the joint, curled away: darker
+                put(x, y, pick(STONE, max(0, min(1, v * 1.12 - .16)), x, y))
+        for x in range(int(fx - 1.5), int(fx + 1.6)):
+            if fcells.get((x, jy), (None,))[0] == i:
+                put(x, jy, STONE[1])
+    # the thumb: across the first two fingers, its nail at its tip
+    thumb = tube([(12.6, 19.6), (17.0, 17.8), (24.6, 16.4)], [2.6, 2.7, 2.3])
+    for (x, y), (v, along, across) in thumb.items():
+        put(x, y, pick(STONE, min(1, v * 1.15 + .04), x, y))
+    for (x, y) in thumb:                                   # its shadow on the fingers under it
+        if (x, y + 1) not in thumb and (x, y + 1) in fcells:
+            put(x, y + 1, STONE[1])
+    for x, y, c in ((23, 15, STONE[6]), (24, 15, STONE[5]), (22, 15, STONE[5]), (23, 16, STONE[5]), (24, 16, STONE[4]),
+                    (25, 16, STONE[3]), (22, 16, STONE[4])):
+        put(x, y, c)
+    # the leather wrap round the wrist: bands, lit as the wrist is
+    for (x, y), (v, along, across) in wrist.items():
+        yy = y + .5 + across * 1.2
+        if 24.0 < yy < 29.4:
+            band = (yy - 24.0) % 1.8 < .45
+            put(x, y, pick(LEATHER, max(0, min(1, v * 1.05 - (.28 if band else 0))), x, y))
+    # cracks in the stone
+    for x, y in ((31, 18), (30, 19), (30, 20), (29, 21), (17, 21), (18, 22)):
+        put(x, y, STONE[1])
+    # moss grown over two of its knuckles, in a clump, and in the creases by them
+    clump = oval(22.4, 6.4, 4.6, 1.9) | oval(18.8, 8.0, 2.2, 1.4) | oval(26.8, 7.4, 2.2, 1.3)
+    clump = {p for p in clump if p in fcells or (p[0], p[1] + 1) in fcells}
+    cl = cushion(clump, R=1.6) if clump else {}
+    for x, y in clump:
+        v = cl[(x, y)] + (.1 if _hash(x, y, 47) > 700 else -.12 if _hash(x, y, 47) < 250 else 0)
+        put(x, y, pick(MOSS[1:6], max(0, min(1, v)), x, y))
+    for x, y in ((18, 9), (18, 10), (23, 9), (28, 9), (14, 21), (15, 21)):
+        if sp.img.p[y][x][3]:
+            put(x, y, MOSS[2] if y > 9 else MOSS[3])
     sp.outline()
     sp.onto(s)
-    tufts(s, [(12, 31), (15, 32), (33, 32), (36, 31), (20, 32), (28, 32)], seed=7)
-    sparkles(s, EPIC, [(41, 5), (6, 8), (43, 22)], [(4, 20), (44, 14), (11, 2), (36, 2)])
+    # the swish of its swing: short strokes round its upper left
+    for rr, a0, a1, k in ((14.2, 196, 226, .9), (16.6, 200, 222, .7), (12.4, 236, 252, .55)):
+        for t in range(0, 40):
+            a = math.radians(a0 + (a1 - a0) * t / 39)
+            xi, yi = int(25 + math.cos(a) * rr), int(17 + math.sin(a) * rr)
+            if 0 <= xi < 48 and 0 <= yi < 28 and not sp.img.p[yi][xi][3]:
+                s.put(xi, yi, blend(s.p[yi][xi], '#f6ecff', k))
+    tufts(s, [(13, 31), (16, 32), (32, 32), (35, 31), (20, 33), (28, 33)], seed=19)
+    sparkles(s, EPIC, [(41, 7), (42, 22)], [(44, 14), (37, 2), (4, 27), (40, 30)])
     return s
+
 
 
 TEAL = [hx(c) for c in ('#0e3a3a', '#1f6f66', '#3fc4a8', '#b6ffe6')]
@@ -768,7 +799,7 @@ def crown():
 
 
 CARDS = {'giant_tooth': tooth, 'moss_heart': heart, 'earthshaker_club': club, 'bramble_beard': beard,
-         'war_horn': horn, 'quake_drum': drum, 'giant_toenail': toenail, 'giants_crown': crown}
+         'war_horn': horn, 'quake_drum': drum, 'giant_fist': fist, 'giants_crown': crown}
 
 
 # ------------------------------------------------------------------ the crown over a holder's head on the maps

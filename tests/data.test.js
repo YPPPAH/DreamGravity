@@ -52,7 +52,7 @@ test('the set, per element: creatures of five rarities, five equipment and five 
     assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine' && CARDS[id].kind === 'treasure'), ['mountain_heart', 'dragon_fossil'], 'and the mine\'s treasures');
     assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'chest'), ['swift_boots'], 'and its chests\' Swift Boots, a treasure card of the Epic rarity');
     assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'giant').map((id) => [id, CARDS[id].kind, CARDS[id].rarity]), [['giant_tooth', 'treasure', 'heroic'], ['moss_heart', 'treasure', 'heroic'], ['earthshaker_club', 'treasure', 'heroic'],
-        ['bramble_beard', 'treasure', 'epic'], ['war_horn', 'treasure', 'epic'], ['quake_drum', 'treasure', 'epic'], ['giant_toenail', 'treasure', 'epic'], ['giants_crown', 'treasure', 'elite']], 'and the Giant\'s relics, treasure cards of rarities of their own (js/game/giantrelics.js)');
+        ['bramble_beard', 'treasure', 'epic'], ['war_horn', 'treasure', 'epic'], ['quake_drum', 'treasure', 'epic'], ['giant_fist', 'treasure', 'epic'], ['giants_crown', 'treasure', 'elite']], 'and the Giant\'s relics, treasure cards of rarities of their own (js/game/giantrelics.js)');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');

@@ -28,7 +28,8 @@
 //   (the status boost), once a fight however many of the squad carry it (the trigger's `once`);
 // - quake_drum, Quake: as every fight starts, one foe at random skips its first turn (the status stun), once a fight
 //   (`quake`: 1, on);
-// - giant_toenail: `swings` more swing at the Giant a day (js/game/giant.js swingsOf);
+// - giant_fist: `swings` more swing at the Giant a day (js/game/giant.js swingsOf; the Giant's Toenail till 2026-12-26:
+//   the owner asked for a new name and picture, and picked the Fist of four);
 // - giants_crown: the Giant's letter pays `giantPayPct` % more coins and Stardust (when the letter is written, if the
 //   Crown is held then: js/game/ops.js giantPrize), and a small gold crown floats over the holder's head on every map,
 //   for everybody to see (js/game/profile.js profileOf `crown`; js/ui/lobby.js wornLook; js/ui/world.js setCrown).
@@ -54,7 +55,7 @@ export const giantRelics = {
         bramble_beard: { thornPct: 15 },
         war_horn: { hornPct: 25 },
         quake_drum: { quake: 1 },
-        giant_toenail: { swings: 1 },
+        giant_fist: { swings: 1 },
         giants_crown: { giantPayPct: 100 },
     },
 };

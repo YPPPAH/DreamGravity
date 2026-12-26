@@ -232,7 +232,7 @@ test('the stats page\u2019s drop tables have the Giant\u2019s loot, by share, fr
     // and the relics on top (js/game/giantrelics.js): 1 in 2 for the top hitter, 1 in 6 from 8%, none below it
     const exactly = (o) => src.exact(o).filter((r) => r.key.startsWith('card:'));
     const relics = (o) => Object.fromEntries(exactly(o).map((r) => [r.key.slice(5), Math.round(r.pct * 100) / 100]));
-    assert.deepEqual(relics({ share: 0.2, top: 'yes' }), { bramble_beard: 8.75, war_horn: 8.75, quake_drum: 8.75, giant_toenail: 8.75, giant_tooth: 4.17, moss_heart: 4.17, earthshaker_club: 4.17, giants_crown: 2.5 });
+    assert.deepEqual(relics({ share: 0.2, top: 'yes' }), { bramble_beard: 8.75, war_horn: 8.75, quake_drum: 8.75, giant_fist: 8.75, giant_tooth: 4.17, moss_heart: 4.17, earthshaker_club: 4.17, giants_crown: 2.5 });
     assert.ok(Math.abs(exactly({ share: 0.2 }).reduce((a, r) => a + r.pct, 0) - 100 / 6) < 1e-9, '1 in 6 in all');
     assert.deepEqual(relics({ share: 0.05 }), {}, 'under 8%: none');
 });

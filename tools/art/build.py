@@ -161,7 +161,7 @@ ORDER = [
     # the mine's treasures: one rock broken in a million, on any floor (treasures.py); the Swift Boots of its chests (relics.py)
     'mountain_heart', 'dragon_fossil', 'swift_boots',
     # the Giant's relics: dropped as the weekly Giant falls (giantrelics.py)
-    'giant_tooth', 'moss_heart', 'earthshaker_club', 'bramble_beard', 'war_horn', 'quake_drum', 'giant_toenail', 'giants_crown',
+    'giant_tooth', 'moss_heart', 'earthshaker_club', 'bramble_beard', 'war_horn', 'quake_drum', 'giant_fist', 'giants_crown',
 ]
 
 

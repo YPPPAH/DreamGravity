@@ -35,12 +35,12 @@ function holding(ids, seed = 3) {
 const unit = (over = {}) => ({ ...wildUnit('pond_frog'), cardId: 'test_dummy', passives: [], ...over });
 
 test('the eight relics: treasure cards of the Giant, of three rarities; which drops goes by rarity, then evenly', () => {
-    assert.deepEqual(GIANT_RELICS, ['giant_tooth', 'moss_heart', 'earthshaker_club', 'bramble_beard', 'war_horn', 'quake_drum', 'giant_toenail', 'giants_crown']);
+    assert.deepEqual(GIANT_RELICS, ['giant_tooth', 'moss_heart', 'earthshaker_club', 'bramble_beard', 'war_horn', 'quake_drum', 'giant_fist', 'giants_crown']);
     for (const id of GIANT_RELICS) assert.deepEqual([CARDS[id].kind, CARDS[id].source], ['treasure', 'giant'], id);
     assert.deepEqual(T.giantRelics.pick, { epic: 70, heroic: 25, elite: 5 });
     const odds = pickOdds();
     assert.ok(Math.abs(Object.values(odds).reduce((a, b) => a + b, 0) - 1) < 1e-9);
-    for (const id of ['bramble_beard', 'war_horn', 'quake_drum', 'giant_toenail']) assert.ok(Math.abs(odds[id] - .175) < 1e-9, id);
+    for (const id of ['bramble_beard', 'war_horn', 'quake_drum', 'giant_fist']) assert.ok(Math.abs(odds[id] - .175) < 1e-9, id);
     for (const id of ['giant_tooth', 'moss_heart', 'earthshaker_club']) assert.ok(Math.abs(odds[id] - .25 / 3) < 1e-9, id);
     assert.ok(Math.abs(odds[CROWN] - .05) < 1e-9);
     // a relic moved to another rarity takes that rarity's odds by itself
@@ -127,9 +127,9 @@ test('the Giant\'s Crown: the letter pays twice the coins and Stardust (the pack
     assert.deepEqual([was, badge], [look, 'champion']);
 });
 
-test('the Giant\'s Toenail: a 4th swing a day, on the page', () => {
+test('the Giant\'s Fist: a 4th swing a day, on the page', () => {
     setFeature('giant', true);
-    let s = holding(['giant_toenail'], 7);
+    let s = holding(['giant_fist'], 7);
     s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctxAt(MON)).save;
     s = applyOp(s, { type: 'autoSquad' }, ctxAt(MON)).save;
     s.player = { ...s.player, xp: playerXpFor(unlockLevel('forest')) };
@@ -253,17 +253,17 @@ function world() {
     return { db, store, send, join, data: () => value };
 }
 
-test('the server: the Toenail\'s 4th swing; at the fall each relic is numbered, kept in its letter, told to everybody', async (t) => {
+test('the server: the Fist\'s 4th swing; at the fall each relic is numbered, kept in its letter, told to everybody', async (t) => {
     setFeature('giant', true);
     const was = { g: structuredClone(T.giant), r: structuredClone(T.giantRelics) };
     Object.assign(T.giant, { hpPerPlayer: 1e6, leastPlayers: 1 });
     Object.assign(T.giantRelics, { top: 1, others: 1 });         // (always, for the test)
     t.after(() => { Object.assign(T.giant, was.g); Object.assign(T.giantRelics, was.r); });
     const w = world();
-    await w.join('ana', ['giant_toenail']);
+    await w.join('ana', ['giant_fist']);
     await w.join('ben');
     const swing = async (who, now) => (await w.send(who, [{ type: 'giantHit' }], now)).body.results[0];
-    // a day's swings: ana, with the Toenail, four; ben three
+    // a day's swings: ana, with the Fist, four; ben three
     let at = MON + 3000;
     for (let i = 0; i < T.giant.swings + 1; i++) assert.ok(!(await swing('ana', at += 100)).error, `ana's swing ${i + 1}`);
     assert.match((await swing('ana', at += 100)).error, /No swings left today/);

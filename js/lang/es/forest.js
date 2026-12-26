@@ -115,7 +115,7 @@ export default {
     'Bramble Beard': 'Barba de Zarzas',
     'War Horn': 'Cuerno de Guerra',
     'Quake Drum': 'Tambor del Temblor',
-    "Giant's Toenail": 'Uña del Gigante',
+    "Giant's Fist": 'Puño del Gigante',
     "Giant's Crown": 'Corona del Gigante',
     'Giantslayer: +{n}% damage to bigger foes': 'Matagigantes: +{n}% de daño a enemigos mayores',
     'Endure: survives a knockout once a fight': 'Aguante: resiste un K.O. por combate',

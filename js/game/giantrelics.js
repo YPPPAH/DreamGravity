@@ -12,7 +12,7 @@
 //   the rest of the loot (js/game/ops.js giantPrize), and the letter gives it when it is claimed (claimLetter). Found, it
 //   is told to everybody as the mine's treasures are (public.treasure_finds, by the server).
 // - Held: the fight ones as passives on every creature of the player's squad, in every fight it fights (relicPassives,
-//   put on by js/game/event.js withTreasures); the Toenail a swing more a day at the Giant (js/game/giant.js swingsOf);
+//   put on by js/game/event.js withTreasures); the Fist a swing more a day at the Giant (js/game/giant.js swingsOf);
 //   the Crown twice the coins and Stardust of the Giant's letter (giantPay) and a small gold crown over the holder's head
 //   on every map (js/game/profile.js profileOf `crown`).
 import { T } from '../data/tuning.js';

@@ -79,7 +79,7 @@ export function giantOf(save) {
     };
 }
 
-/** Swings a save has a day: T.giant.swings, and one more with the Giant's Toenail held (js/game/giantrelics.js). */
+/** Swings a save has a day: T.giant.swings, and one more with the Giant's Fist held (js/game/giantrelics.js). */
 export const swingsOf = (save) => G().swings + relicSum(save, 'swings');
 /** Swings a save has left on the day `dateKey`. */
 export const swingsLeft = (save, dateKey) => { const g = giantOf(save); return Math.max(0, swingsOf(save) - (g.day === dateKey ? g.n : 0)); };
