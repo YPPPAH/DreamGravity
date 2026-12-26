@@ -25,7 +25,7 @@ from px import Img, hx, sheet  # noqa: E402
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
-              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'relics')
+              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'relics', 'giantrelics')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -160,6 +160,8 @@ ORDER = [
     'anthracite', 'silver_ore', 'fluorite', 'mithril_ore', 'small_geode',
     # the mine's treasures: one rock broken in a million, on any floor (treasures.py); the Swift Boots of its chests (relics.py)
     'mountain_heart', 'dragon_fossil', 'swift_boots',
+    # the Giant's relics: dropped as the weekly Giant falls (giantrelics.py)
+    'giant_tooth', 'moss_heart', 'earthshaker_club', 'bramble_beard', 'war_horn', 'quake_drum', 'giant_toenail', 'giants_crown',
 ]
 
 
@@ -434,10 +436,11 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, relics
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, relics))
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, relics, giantrelics
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, relics, giantrelics))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
+    giantrelics.save_crown(ROOT)                       # the Giant's Crown over a holder's head on the maps (js/ui/world.js)
 
     # ---- the world map the campfire opens
     if os.path.exists(os.path.join(HERE, 'worldmap.py')) or '--allow-missing' not in sys.argv:
