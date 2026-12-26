@@ -1069,8 +1069,9 @@ export function createMine({ ui, store, world, lobby }) {
                 }
             } finally { closing = false; }
         },
-        /** For the walk-through: the day's layout, and everybody's hits as drawn. */
-        get state() { return { day, floor, gate: lay?.gate ?? null, cols: COLS, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool, night, veins: [...veins].filter(glowing) }; },
+        /** For the walk-through: the day's layout, and everybody's hits as drawn (`through`: the kinds of the rocks the bell,
+         *  the helmet or the lens shows through the dark). */
+        get state() { return { day, floor, gate: lay?.gate ?? null, cols: COLS, kinds: lay?.kinds, hits: Object.fromEntries([...Array(COLS * ROWS).keys()].filter((i) => total(i)).map((i) => [i, total(i)])), digging: dig?.cell ?? null, things: Object.fromEntries(all), tool, night, veins: [...veins].filter(glowing), flare: flareLit, mark: !!markEl, through: lay ? [...Array(COLS * ROWS).keys()].filter((i) => !seen(i) && shows(i)).map((i) => lay.kinds[i]) : [] }; },
         /** For the walk-through: a supply in hand (or null). */
         hold(kind) { tool = kind; drawKit(); },
     };
