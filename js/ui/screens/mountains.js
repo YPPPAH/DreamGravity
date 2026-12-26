@@ -196,9 +196,8 @@ export function geodesScreen(ui) {
             h('div', { class: `work-need ${have ? 'is-ok' : ''}`.trim() }, thing(s, id, `${num(have)}/1`)));
         const just = geodeGot && Date.now() - geodeGot.at < 2500;
         const out = h('div', { class: `work-out ${just ? 'is-new' : ''}`.trim() },
-            // (on it, how many that one gave; under it, how many are held now: the owner, 2026-12-26)
-            ...(geodeGot ? [h('div', { class: 'work-need is-ok' }, thing(s, geodeGot.id, `+${num(geodeGot.n)}`)), h('p', { class: 'geode-have' }, `You have ${num(heldOf(s, geodeGot.id))}`)]
-                : [h('div', { class: 'geode-none' }, '?')]));
+            // (on it, how many are held now and how many that one gave: "x4 +1", the owner, 2026-12-26)
+            geodeGot ? h('div', { class: 'work-need is-ok' }, thing(s, geodeGot.id, `x${num(heldOf(s, geodeGot.id))} +${num(geodeGot.n)}`)) : h('div', { class: 'geode-none' }, '?'));
         const go = async () => {
             if (busy || !can) return;
             busy = true;

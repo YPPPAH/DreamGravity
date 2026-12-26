@@ -238,8 +238,6 @@
 .smelt-fire.geode-block.is-hot { animation: none; background-image: url(../assets/mine/cut-hot.png); }
 .geode-none { display: grid; place-items: center; width: 96px; aspect-ratio: 3 / 4; justify-self: center; font-family: var(--pixel); font-size: 40px; color: #6a6476;
     border: 4px solid #3e3b46; box-shadow: inset 0 0 0 2px #14121a, 0 0 0 2px #14121a; background: rgba(10, 8, 14, .45); }
-/* under what came out: how many of it are held now (the card itself says how many that geode gave) */
-.geode-have { margin: 0; text-align: center; font-family: var(--read); font-weight: 700; font-size: 13px; line-height: 1.2; color: #eadcff; text-shadow: 1px 1px 0 #14121a; }
 .mtn-geodes .work-count { color: #eadcff; text-shadow: 2px 2px 0 #14121a; display: inline-flex; align-items: center; gap: 4px; }
 .mtn-geodes .work-go .btn--go { background: linear-gradient(#c89af0, #8a4fc8 60%, #6a3aa0); color: #fff; text-shadow: 1px 1px 0 #2a1450; box-shadow: inset 0 2px 0 #e6d0ff, inset 0 -3px 0 #3a1f66; }
 .mtn-geodes .work-go .btn--go:disabled { background: #3e3b46; color: #7a7684; text-shadow: none; box-shadow: none; }
