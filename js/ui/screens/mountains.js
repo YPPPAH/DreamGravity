@@ -178,7 +178,7 @@ export function cartScreen(ui) {
  *  last one on its right; Open, for its coins. Opening: the hammer comes down, the geode splits, out comes the card.
  *  A Small Geode (a Mining level's) is cut the same way, at its own price: with both held, a rack under the plate picks
  *  which (the furnace's picks, js/ui/work.js); the Geode first. */
-let geodeGot = null;           // { id, at }: what the last one held (shown on the right while the window is open)
+let geodeGot = null;           // { id, n, at }: what the last one held, how many (shown on the right while the window is open)
 let geodeHit = 0;              // when the hammer came down (the window is drawn anew when the server answers: it stays split)
 let geodePick = null;          // the kind picked on the rack: kept while one of it is held
 export function geodesScreen(ui) {
@@ -196,7 +196,8 @@ export function geodesScreen(ui) {
             h('div', { class: `work-need ${have ? 'is-ok' : ''}`.trim() }, thing(s, id, `${num(have)}/1`)));
         const just = geodeGot && Date.now() - geodeGot.at < 2500;
         const out = h('div', { class: `work-out ${just ? 'is-new' : ''}`.trim() },
-            geodeGot ? h('div', { class: 'work-need is-ok' }, thing(s, geodeGot.id, `x${num(heldOf(s, geodeGot.id))}`)) : h('div', { class: 'geode-none' }, '?'));
+            // (how many that one gave, not how many are held: the owner, 2026-12-26)
+            geodeGot ? h('div', { class: 'work-need is-ok' }, thing(s, geodeGot.id, `+${num(geodeGot.n)}`)) : h('div', { class: 'geode-none' }, '?'));
         const go = async () => {
             if (busy || !can) return;
             busy = true;
@@ -208,7 +209,7 @@ export function geodesScreen(ui) {
             busy = false;
             const card = r?.cards?.[0];
             if (card) {
-                geodeGot = { id: card.id, at: Date.now() };
+                geodeGot = { id: card.id, n: r.cards.length, at: Date.now() };
             }
             if (el.isConnected) draw(); else ui.refresh?.();         // (the window shown now is a newer one)
         };
