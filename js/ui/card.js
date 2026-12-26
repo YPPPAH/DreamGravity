@@ -68,6 +68,7 @@ const stat = (name, alt, value) => h('span', { class: 'card-stat' }, icon(name, 
 // A creature's name shares its bar with the damage and health numbers, which keep their size. A name
 // too long for what is left of the bar is set smaller until it fits. That can only be measured on the
 // page, so each such bar is watched: it is fitted when it first shows and whenever its size changes.
+// A gear card's name (gearEl: the pickaxes, bait, rods, supplies) is fitted the same way, alone in its bar.
 const FIT_MIN = 0.5;
 function fitNames(bars) {
     const live = bars.filter((bar) => bar.isConnected && bar.clientWidth > 0);
@@ -92,7 +93,7 @@ function dotSize() {
     matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', dotSize, { once: true });
 }
 if (typeof window !== 'undefined' && window.matchMedia) dotSize();
-if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => fitNames([...document.querySelectorAll('.card-name--stats')]));
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => fitNames([...document.querySelectorAll('.card-name--stats, .card-name--fit')]));
 
 /**
  * A small square with another card's picture in it: what a creature carries, or the creature that
@@ -206,6 +207,10 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
 export function gearEl({ id, name, rarity, lines = [], count = '', size = 'tile', cls = '', onClick = null }) {
     const def = { id: `gear-${id}`, name, rarity, kind: 'gear', element: 'any' };
     const el = shell(def, { size, onClick, cls: `card--gear ${cls}`.trim() });
+    // (a long name, as "Obsidian Pickaxe", set smaller until it fits rather than cut short: the owner, 2026-12-26)
+    const bar = el.querySelector('.card-name');
+    bar.classList.add('card-name--fit');
+    watcher?.observe(bar);
     const [main, soft] = lines;
     el.append(h('span', { class: 'card-value' }, count), h('span', { class: 'card-meta' }),
         h('div', { class: 'card-body' }, h('div', { class: 'card-line' }, main), soft ? h('div', { class: 'card-line card-line--soft' }, soft) : null));
