@@ -11,7 +11,7 @@ import { T } from '../data/tuning.js';
 import { MUSEUM, MUSEUM_CASES } from '../data/museum.js';
 import { WINGS, WING_THINGS, BONES, THINGS, given, givenIn, bonesOf, wingDone, caseLevel, wishesOf, wishDone, visitorLook,
     isItem, thingName, giftPay, nextPay, spareOf, spareCopies, holds, dragonHeld, dragonHolds } from '../game/museum.js';
-import { heldOf, isStack, uidOf, cardLevel } from '../game/cards.js';
+import { heldOf, isStack, uidOf, cardLevel, upgradeOf } from '../game/cards.js';
 import { cardEl } from './card.js';
 import { busyUids } from '../game/ops.js';
 import { h, icon, num, pix, button } from './dom.js';
@@ -121,16 +121,23 @@ export function createMuseum({ ui, store, world, onChange }) {
         onChange();
         if (here && shown === 'dragon') dragon();
     }
-    /** Which copy of a numbered card goes to the museum: each one that may go, the plainest first. */
+    /** Which copy of a numbered card goes to the museum: each one that may go, the plainest first. One upgraded at the
+     *  Forge (an equipment's or a blessing's +N) is asked about first: its upgrades go with it (the owner, 2026-12-26). */
     function pick(id, place) {
         const copies = spareCopies(save(), id, busyUids(save()));
+        const go = async (c) => {
+            const u = upgradeOf(c);
+            if (u > 0 && !await ui.confirm(`This ${thingName(id)} is +${u}: its upgrades go to the museum with it.`, t('Give', null, 'museum'), 'Keep it')) return;
+            close();
+            give(id, place, uidOf(c));
+        };
         const close = ui.modal(h('div', { class: 'mu-pick' },
             h('div', { class: 'mu-head' }, h('b', null, `Give which ${thingName(id)}?`), nextLine(save())),
             h('p', { class: 'mu-soft' }, 'It goes to the museum for good. Locked cards, cards in a team or out, and cards with stars are kept.'),
             h('div', { class: 'mu-copies' }, copies.map((c) => h('div', { class: 'mu-copy' },
-                cardEl(c, { size: 'tile', onClick: () => { close(); give(id, place, uidOf(c)); } }),
-                h('span', { class: 'mu-copy-n' }, `#${c.n}${c.m === 'gold' ? ' · golden' : c.m === 'rainbow' ? ' · rainbow' : ''} · Lv ${cardLevel(c)}`),
-                button(t('Give', null, 'museum'), () => { close(); give(id, place, uidOf(c)); }, { cls: 'btn--go mu-give' }))))), { cls: 'sheet--wide' });
+                cardEl(c, { size: 'tile', onClick: () => go(c) }),
+                h('span', { class: 'mu-copy-n' }, `#${c.n}${c.m === 'gold' ? ' · golden' : c.m === 'rainbow' ? ' · rainbow' : ''} · ${upgradeOf(c) ? `+${upgradeOf(c)}` : `Lv ${cardLevel(c)}`}`),
+                button(t('Give', null, 'museum'), () => go(c), { cls: 'btn--go mu-give' }))))), { cls: 'sheet--wide' });
     }
 
     // ------------------------------------------------------------ a wing: its things, each given on its own
@@ -142,14 +149,15 @@ export function createMuseum({ ui, store, world, onChange }) {
             return h('div', { class: `mu-find ${state}`, title: thingName(id) },
                 thingPic(id), h('b', null, thingName(id)),
                 g ? h('i', null, 'Given')
-                    : spare ? button(t('Give', null, 'museum'), () => (isStack(id) || isItem(id) ? give(id, place) : pick(id, place)), { cls: 'btn--go mu-give' })
+                    : spare ? (isStack(id) || isItem(id) ? button(t('Give', null, 'museum'), () => give(id, place), { cls: 'btn--go mu-give' })
+                        : button(t('Choose', null, 'museum'), () => pick(id, place), { cls: 'btn--go mu-give' }))      // (then Give, on the copy chosen)
                         : held ? h('i', { title: 'Every one you have is locked, in a team, out on an expedition or has stars.' }, 'All in use')
                             : h('i', null, 'Not found yet'));
         };
         panel(h('div', { class: 'tailor mu', role: 'dialog', 'aria-label': WING_NAME[w] },
             h('div', { class: 'mu-head' }, h('b', null, WING_NAME[w]), h('span', null, `${givenIn(s, w)} of ${all.length} given`)),
             h('div', { class: 'mu-next' }, h('span', null, 'Next gift, whatever it is.'), nextLine(s)),
-            dragonHolds(s) ? h('div', { class: 'mu-next mu-next--held' }, h('span', null, 'To claim at the dragon'), heldPics(dragonHeld(s))) : null,
+            dragonHolds(s) ? h('div', { class: 'mu-next mu-next--held' }, heldPics(dragonHeld(s))) : null,
             h('p', { class: 'mu-soft' }, 'One of each, given for good. Every gift pays the same, a little more each time: claim it at the dragon. The first player to give a thing is named in the Hall of Firsts, and gets its rewards twice more.'),
             h('div', { class: 'mu-grid' }, all.map(tile))), place);
     }
@@ -225,7 +233,7 @@ export function createMuseum({ ui, store, world, onChange }) {
                     onChange();
                     visitor(place, 'Oh, wonderful! Thank you!');
                 }, { cls: have ? 'btn--go' : '', disabled: !have })),
-            dragonHolds(s) ? h('div', { class: 'mu-next mu-next--held' }, h('span', null, 'To claim at the dragon'), heldPics(dragonHeld(s))) : null), place);
+            dragonHolds(s) ? h('div', { class: 'mu-next mu-next--held' }, heldPics(dragonHeld(s))) : null), place);
     }
 
     function open(place) {
