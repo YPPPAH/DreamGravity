@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2fb00ccd579a88a0cd2b527b6980709872484a77bd88881ee572e1f6d2478862","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"f21ec2bedb5d9833b9f64034de7c04400178240222681f42b55a6fcdc2f98917","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1180,7 +1180,8 @@ var mining = {
   // What each Mining level gives as it is reached (js/game/minelog.js gainMiningXp, the one place every Mining XP
   // goes through: rocks, veins, orders, stars): `packs` (pack id: how many) and `cards` (materials, onto their
   // counts). The page shows it at the 'Mining level' stand (js/ui/screens/mininglevel.js). (The owner's ask,
-  // 2026-12-25: "mining level maybe some lower grade geodes some minerals and some packs"; every number here mine.)
+  // 2026-12-25: "mining level maybe some lower grade geodes some minerals and some packs"; every number here mine. The
+  // finds of the floors below the second from level 31 on, 2026-12-26, in the place of some of the shallow ones: mine.)
   track: {
     2: { cards: { small_geode: 1 } },
     3: { cards: { copper_ore: 5 } },
@@ -1211,26 +1212,26 @@ var mining = {
     28: { cards: { gold_nugget: 5 } },
     29: { cards: { small_geode: 5 } },
     30: { packs: { advanced: 1, mutated: 1 }, cards: { small_geode: 5 } },
-    31: { cards: { silver_ore: 6 } },
+    31: { cards: { cobalt_ore: 6 } },
     32: { cards: { small_geode: 6 } },
     33: { cards: { fluorite: 5 } },
     34: { cards: { small_geode: 6 } },
     35: { packs: { mutated_beginner: 1, materials_advanced: 1 } },
-    36: { cards: { obsidian_shard: 6 } },
+    36: { cards: { platinum_ore: 4 } },
     37: { cards: { small_geode: 6 } },
-    38: { cards: { quartz: 6 } },
+    38: { cards: { moonstone: 1 } },
     39: { cards: { small_geode: 7 } },
     40: { packs: { epic: 1 }, cards: { small_geode: 7 } },
     41: { cards: { mithril_ore: 1 } },
     42: { cards: { small_geode: 7 } },
-    43: { cards: { gold_nugget: 8 } },
+    43: { cards: { orichalcum_ore: 3 } },
     44: { cards: { small_geode: 8 } },
     45: { packs: { advanced: 2, mutated_advanced: 1 } },
     46: { cards: { mithril_ore: 2 } },
     47: { cards: { small_geode: 8 } },
-    48: { cards: { fluorite: 8 } },
+    48: { cards: { sunstone: 1 } },
     49: { cards: { small_geode: 10 } },
-    50: { packs: { epic: 1, mutated_advanced: 2 }, cards: { small_geode: 10 } }
+    50: { packs: { epic: 1, mutated_advanced: 2 }, cards: { small_geode: 10, starmetal_ore: 3 } }
   },
   // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
   // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
@@ -1258,7 +1259,18 @@ var mining = {
       { id: "collector", name: "Collector", from: 12, needs: { fossil: 1, geode: 1, flint: 10 } },
       { id: "alchemist", name: "Alchemist", from: 15, needs: { quartz: 3, salt_crystals: 6, lichen: 4 } },
       { id: "jeweler", name: "Jeweler", from: 20, needs: { gold_ingot: 2, quartz: 3 } },
-      { id: "armourer", name: "Armourer", from: 25, needs: { obsidian_shard: 5, iron_ingot: 4, bronze_ingot: 1 } }
+      { id: "armourer", name: "Armourer", from: 25, needs: { obsidian_shard: 5, iron_ingot: 4, bronze_ingot: 1 } },
+      // (the floors below the second, 2026-12-26: their finds and the silver and mithril ingots, from Mining 30, each a
+      // few levels after its floor opens; the trades and the numbers mine. A 1 is asked 3 or 4 times at those levels;
+      // the gems, rare finds, at 0.5: 1 or 2)
+      { id: "silversmith", name: "Silversmith", from: 30, needs: { silver_ingot: 1, quartz: 2 } },
+      { id: "glassblower", name: "Glassblower", from: 30, needs: { cobalt_ingot: 1, glass: 2 } },
+      { id: "lapidary", name: "Lapidary", from: 33, needs: { moonstone: 0.5, quartz: 2 } },
+      { id: "instrument_maker", name: "Instrument maker", from: 35, needs: { platinum_ingot: 1, silver_ingot: 1 } },
+      { id: "runesmith", name: "Runesmith", from: 40, needs: { mithril_ingot: 1, adamantite: 0.5 } },
+      { id: "temple_smith", name: "Temple smith", from: 43, needs: { orichalcum_ingot: 1, gold_ingot: 1 } },
+      { id: "astronomer", name: "Astronomer", from: 45, needs: { sunstone: 0.5, glass: 3 } },
+      { id: "starsmith", name: "Star smith", from: 50, needs: { starmetal_ingot: 1, void_crystal: 0.5 } }
     ],
     packFrom: 10,
     pack: { materials: 25, materials_advanced: 8 }
