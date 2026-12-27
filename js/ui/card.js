@@ -227,6 +227,28 @@ export function gearEl({ id, name, rarity, lines = [], count = '', size = 'tile'
  * A card to pick, in a grid of them (the squad, the Camp, expeditions, feeding): the card itself, glowing
  * gold when `on`, with a tag over its corner that says where it is or what it gives (`soft`: in grey).
  */
+/**
+ * Cards side by side (a grid, a rack, a team's slot): in a row, each drawn over the ones after it. A locked card's
+ * padlock sits on its top right corner, a little out of it, where the next card's frame reaches out with its ornaments
+ * and its glow (a frame picture is 8 units wider than its card each side: Epic and up, treasures): drawn after, those
+ * covered the padlock, a whole row of locked relics in the Items tab (the owner, 2026-12-27). A row is still drawn over
+ * the one above it, as before: the padlock's top is over that row's glow. The rows as laid out, again when the box's
+ * width changes (columns come and go). css/card.css .over-next. @returns the box
+ */
+export function overNext(box) {
+    box.classList.add('over-next');
+    const order = () => {
+        const all = [...box.children], tops = all.map((el) => el.offsetTop);     // (all read first, then all set)
+        let row = 0, col = 0;
+        all.forEach((el, i) => {
+            if (i && Math.abs(tops[i] - tops[i - 1]) > 2) { row++; col = 0; }
+            el.style.zIndex = String(row * 1000 + 999 - Math.min(col++, 998));
+        });
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(order).observe(box);
+    return box;
+}
+
 export function pickCard(card, { on = false, tag = null, soft = false, onClick, uid = null }) {
     const el = cardEl(card, { onClick, badge: tag, cls: `pick-card ${on ? 'is-on' : ''}`.trim() });
     if (uid) el.dataset.uid = uid;

@@ -12,7 +12,7 @@ import { awayUids } from '../../game/expeditions.js';
 import { starsOf } from '../../game/magic.js';
 import { h, button, icon, pix, num, fill, setText } from '../dom.js';
 import { t } from '../../lang/index.js';
-import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch } from '../card.js';
+import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch, overNext } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
 import { POOLS, TREASURES_OF, TIERS, tierName } from '../../game/forage.js';
@@ -52,7 +52,7 @@ export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelNa
                 chips(elementChips(), view.element, set('element')),
                 kinds ? chips(kinds, view.kind || 'all', set('kind')) : null,
                 chips(sorts.map((id) => [id, id === 'level' ? levelName : SORTS[id][0]]), view.sort, set('sort'))),
-            list.length ? h('div', { class: 'grid pick-grid' }, list.map(el)) : h('p', { class: 'plain' }, empty));
+            list.length ? overNext(h('div', { class: 'grid pick-grid' }, list.map(el))) : h('p', { class: 'plain' }, empty));
         drawn?.(list);
     };
     draw();
@@ -218,10 +218,10 @@ export function mineView(ui) {
             chips(kindChips, view.kind, set('kind')),
             chips(INVENTORY_SORTS.map((id) => [id, SORTS[id][0]]), view.sort, set('sort'))),
         list.length ? null : h('p', { class: 'plain' }, 'No cards match these filters.'),
-        h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
+        overNext(h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
             const link = links[uidOf(card)];
             return cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: link ? 'Squad' : away.has(uidOf(card)) ? 'Away' : null, links: slotCards(s, link) });
-        })),
+        }))),
         list.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${list.length - view.shown} left)`, () => { view.shown += 60; ui.refresh(); })) : null);
 }
 

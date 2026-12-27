@@ -81,9 +81,12 @@
 .usable-tag { position: absolute; z-index: 1; top: -8px; right: -8px; min-width: 40px; min-height: 26px; padding: 4px 7px; border: 0; cursor: pointer;
     background: #4a4f66; color: #e6e8f2; font: 700 12px/1 var(--read); text-transform: uppercase; letter-spacing: .04em; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
 .usable-tag.is-on { background: #3f9a4a; color: #fff; }
+/* on a locked card (the Swift Boots worn): the tag stands left of the padlock, not over it, as a card's badge does */
+.usable--tagged:has(.card-lock) > .usable-tag { right: calc(4.5 * var(--uu, 3px) + 9px); }
 .usable-tag--time { cursor: default; pointer-events: none; }
 .usable-tag:hover, .usable-tag:focus-visible { filter: brightness(1.15); outline: 2px solid #ffd24a; outline-offset: 1px; }
-.pick .grid { max-height: 60vh; overflow: auto; }
+/* (up and down only: the frames at its ends reached past it, and it scrolled sideways, till 0.48.18) */
+.pick .grid { max-height: 60vh; overflow: hidden auto; }
 /* a letter */
 .letter-line { margin: 8px 0; }
 .letter-line .reward .ico { height: 20px; vertical-align: -4px; }

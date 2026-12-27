@@ -6,7 +6,7 @@ import { levelOf, statsOf, valueOf, unitOf, uidOf } from '../../game/cards.js';
 import { squadLinks, teamsOf } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { h, button, icon, pix, num, duration } from '../dom.js';
-import { cardEl, pickCard, bonusText, matches, markMatch } from '../card.js';
+import { cardEl, pickCard, bonusText, matches, markMatch, overNext } from '../card.js';
 import { loadoutRows } from '../loadouts.js';
 import { openCard, filteredGrid } from './cards.js';
 import { familyText } from '../../game/describe.js';
@@ -80,7 +80,7 @@ export function squadScreen(ui) {
                     // (a friend's helper taken: it fights here in the Cave's fights, js/ui/lend.js)
                     slotNo === HELPER_SLOT ? helperTag(ui) : null),
                 unit ? h('span', { class: 'slot-total' }, icon(`el-${unit.element}-lg`, T.elementNames[unit.element]), icon('dmg', 'Damage'), ` ${num(unit.dmg)} `, icon('hp', 'Health'), ` ${num(unit.maxHp)}`) : null),
-            h('div', { class: 'slot-parts' }, part(slotNo, 'c'), part(slotNo, 'e'), part(slotNo, 'b')));
+            overNext(h('div', { class: 'slot-parts' }, part(slotNo, 'c'), part(slotNo, 'e'), part(slotNo, 'b'))));
     };
 
     return {

@@ -10,7 +10,7 @@ import { now } from '../platform.js';
 import { squadValue } from '../../game/ops.js';
 import { h, button, num, icon, duration, setText } from '../dom.js';
 import { tr } from '../../lang/index.js';
-import { cardEl, gearEl } from '../card.js';
+import { cardEl, gearEl, overNext } from '../card.js';
 import { itemLines } from './event.js';
 import { mineView, openCard, chips } from './cards.js';
 import { squadScreen } from './squad.js';
@@ -53,13 +53,13 @@ function pickCreature(ui, item) {
     if (!mine.length) { ui.toast('None of your creatures can level up.'); return; }
     const close = ui.modal(h('div', { class: 'pick' },
         h('h2', { class: 'head' }, `${T.items[item].name}: for which creature?`),
-        h('div', { class: 'grid' }, mine.map((card) => cardEl(card, {
+        overNext(h('div', { class: 'grid' }, mine.map((card) => cardEl(card, {
             onClick: () => {
                 close();
                 const r = ui.act({ type: 'useItem', item, uid: uidOf(card) });
                 if (r) ui.toast(`${CARDS[card.id].name}: +${num(r.result.gain)} XP${r.result.level > r.result.before ? `, level ${r.result.level}!` : ''}`);
             },
-        }))),
+        })))),
         button('Cancel', () => close())));
 }
 
@@ -224,7 +224,7 @@ function itemsView(ui) {
         h('div', { class: 'filters' },
             chips([['all', label('all', 'All')], ...kinds.map(([k, name]) => [k, label(k, name)])], itemsShown.kind, set('kind')),
             chips(ITEM_SORTS, itemsShown.sort, set('sort'))),
-        h('div', { class: 'held' }, shown.map((x) => x.el)));
+        overNext(h('div', { class: 'held' }, shown.map((x) => x.el))));
 }
 
 export function chestScreen(ui) {

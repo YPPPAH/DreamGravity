@@ -149,9 +149,13 @@ button.card:hover { transform: translateY(calc(-1 * var(--uu))); }
 @media (prefers-reduced-motion: reduce) { .match-tag { animation: none; } }
 /* a card the player locked: a padlock on its top right corner (drawn here: a shackle over a body) */
 .card-lock {
-    position: absolute; right: calc(-3.5 * var(--uu)); top: calc(-4.5 * var(--uu)); width: calc(8 * var(--uu)); height: calc(8 * var(--uu));
-    background: #cfd6e6; box-shadow: 0 0 0 2px #0d0f1f; pointer-events: none;
+    position: absolute; z-index: 2; right: calc(-3.5 * var(--uu)); top: calc(-4.5 * var(--uu)); width: calc(8 * var(--uu)); height: calc(8 * var(--uu));
+    background: #cfd6e6; box-shadow: 0 0 0 2px #0d0f1f; pointer-events: none;      /* (over its own card's gleam and sparkles too) */
 }
+/* cards side by side, each drawn over the ones after it (js/ui/card.js overNext): the next card's frame, wider than its
+   card, does not cover the padlock. Their order kept in the box: a card over the box's own neighbours stays as it was. */
+.over-next { isolation: isolate; }
+.over-next.over-next > * { position: relative; }
 /* a tag on a locked card stands left of the padlock, not over it */
 .card:has(> .card-lock) > .card-badge { right: calc(6.5 * var(--uu)); }
 .card-lock::before { content: ''; position: absolute; left: 20%; right: 20%; bottom: 14%; height: 42%; background: #1a1020; }

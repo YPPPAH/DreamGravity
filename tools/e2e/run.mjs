@@ -75,9 +75,16 @@ function outpost(page) {
     return { click, leave, visit, tab, enterCave, through, scene };
 }
 
-/** Nothing in the open menu or sheet is wider than it: no sideways scrolling. @returns what is, as text */
+/**
+ * Nothing in the open menu or sheet is wider than it: no sideways scrolling. A screen's cards may reach into its
+ * panel's side padding, not past it (grids of cards that can be locked do, for their padlocks: css/screens.css
+ * .over-next): that does not scroll. @returns what is, as text
+ */
 const sideways = (page) => page.evaluate(() => [...document.querySelectorAll('.placebody, .placebody .screen, .sheet')]
-    .filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className} ${el.scrollWidth}>${el.clientWidth}`).join(', '));
+    .filter((el) => {
+        const room = el.matches('.placebody .screen') ? parseFloat(getComputedStyle(el.closest('.placebody')).paddingRight) || 0 : 0;
+        return el.offsetParent && el.scrollWidth > el.clientWidth + 1 + room;
+    }).map((el) => `${el.className} ${el.scrollWidth}>${el.clientWidth}`).join(', '));
 
 async function walk(name) {
     // the screenshots of an earlier run go first: a step added since then moves the numbers of all that follow
