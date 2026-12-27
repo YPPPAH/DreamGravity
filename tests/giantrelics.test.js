@@ -19,6 +19,10 @@ import { wornLook, readWorn } from '../js/ui/lobby.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 import { packCard } from '../js/game/cardrows.js';
+import { playOut } from '../js/game/battle.js';
+import { autoAction } from '../js/game/ai.js';
+import { cleanUnit } from '../js/ui/forest.js';
+import { sheetOf, cleanSheet, hasBadge } from '../js/game/sheet.js';
 
 const MON = Date.parse('2026-12-21T00:00:00Z');
 const DAY = 24 * 3600 * 1000;
@@ -298,3 +302,46 @@ test('the server: the Fist\'s 4th swing; at the fall each relic is numbered, kep
     assert.equal(claim.save.cards[`${l.relic.id}#${l.relic.n}`].id, l.relic.id);
     assert.equal(giantOf(claim.save).done.includes(WEEK), true);
 });
+
+test('a relic holder\'s grass fight is the same fight on an onlooker\'s screen: every passive, the relics\' too, goes over (round 4, G4)', () => {
+    setFeature('grass', true);
+    const now = 1_800_000_000_000, c = { now, dateKey: '2027-01-15' };
+    const FIGHT = GIANT_RELICS.filter((id) => !['giant_fist', 'giants_crown'].includes(id));
+    let differ = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+        let s = newSave(seed, 0);
+        s.packs.starter = 2;
+        s = applyOp(s, { type: 'openPack', pack: 'starter' }, c).save;
+        s = applyOp(s, { type: 'openPack', pack: 'starter' }, c).save;
+        s = applyOp(s, { type: 'autoSquad' }, c).save;
+        s.player = { xp: playerXpFor(unlockLevel('forest')) };
+        FIGHT.forEach((id, i) => { s.cards[`${id}#${i + 1}`] = { id, n: i + 1, q: {}, xp: 0, at: 0 }; });
+        const r = applyOp(s, { type: 'forestGrass', ring: 1 }, c).result;
+        const seen = cleanUnit(r.sides[0][0]);
+        assert.equal(seen.passives.length, r.sides[0][0].passives.length, 'every passive kept');
+        const real = playOut({ seed: r.seed, sides: r.sides, policies: [autoAction, autoAction] });
+        const theirs = playOut({ seed: r.seed, sides: [[seen], r.sides[1]], policies: [autoAction, autoAction] });
+        if (real.events.find((e) => e.t === 'end').winner !== theirs.events.find((e) => e.t === 'end').winner) differ++;
+    }
+    assert.equal(differ, 0);
+});
+
+test('the Giant\'s relics are treasures to the profile: on its shelf, for the "Holds a treasure" badge, and the gold fire when one comes (round 4, G5)', () => {
+    const s = newSave(7, Date.parse('2026-12-21'));
+    assert.equal(hasBadge(s, 'treasure'), false);
+    GIANT_RELICS.forEach((id, i) => { s.cards[`${id}#${i + 1}`] = { id, n: i + 1, q: {}, xp: 0, at: 0, by: 'Ana' }; });
+    assert.deepEqual(cleanSheet(sheetOf(s)).tr.map((t) => t.id).sort(), [...GIANT_RELICS].sort());
+    assert.equal(hasBadge(s, 'treasure'), true);
+    // not the Swift Boots: a treasure card of the mine's chests
+    const b = newSave(8, Date.parse('2026-12-21'));
+    b.cards['swift_boots#1'] = { id: 'swift_boots', n: 1, q: {}, xp: 0, at: 0 };
+    assert.deepEqual(sheetOf(b).tr, []);
+    assert.equal(hasBadge(b, 'treasure'), false);
+    // a relic claimed from the Giant's letter lights the gold fire, as a Lake treasure does
+    const now = 1_800_000_000_000;
+    const l = newSave(3, 0);
+    l.letters = [{ at: now - 1000, kind: 'giantWon', week: '2027-01-11', share: 0.4, packs: {}, coins: 100, dust: 0, relic: { id: 'giants_crown', n: 1, at: now - 1000 }, read: false, held: true }];
+    const r = applyOp(l, { type: 'claimLetter' }, { now, dateKey: '2027-01-15' });
+    assert.ok(r.save.aura > now);
+});
+

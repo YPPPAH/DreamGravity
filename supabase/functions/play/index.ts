@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"33d57d3eb06e0a1c005202fe869dbc1dc141fab91d024e4e72a0c945d649ed7e","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"1c48e8ea094a0c7651df6c46bb93610fd6cf4bda695afc940942cfea6e8b1d2e","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4332,6 +4332,7 @@ function makeRng(seed) {
 }
 
 // js/game/cards.js
+var isShownTreasure = (id) => CARDS[id]?.rarity === "treasure" || CARDS[id]?.kind === "treasure" && CARDS[id]?.source === "giant";
 var countOf = (id, m = null) => m ? `${id}__${m}` : id;
 var fits = (attachDef, creatureDef) => attachDef.element === creatureDef.element || attachDef.element === "any";
 var uidOf = (card) => `${countOf(card.id, card.m)}#${card.n}`;
@@ -9758,6 +9759,7 @@ function countBlock(s, dateKey) {
 }
 function gainMiningXp(s, xp, dateKey, now = 0) {
   if (!(xp > 0)) return [];
+  if (s.mining.orders?.day !== dateKey) s.mining.orders = boardOf(s, dateKey);
   const was = miningInfo(s.mining.xp).level;
   s.mining.xp += xp;
   today(s, dateKey).xp += xp;
@@ -9909,8 +9911,8 @@ var BADGES = [
   // every fish of a water, Common to Epic (its sets: save.fishing.sets, js/game/fishing.js setKey)
   { id: "fish-lake", group: "Fishing", name: "Every Lake fish", icon: "fish", plate: "#4aa8ff", has: (s) => Object.keys(T.fishing.sets).every((r) => (s.fishing?.sets || []).includes(setKey("lake", r))) },
   { id: "fish-river", group: "Fishing", name: "Every River fish", icon: "fish", plate: "#3ab89a", has: (s) => Object.keys(T.fishing.river.sets).every((r) => (s.fishing?.sets || []).includes(setKey("river", r))) },
-  // (one of the Treasure rarity, here and on the profile's shelf: not the Swift Boots, a treasure card of the mine's chests)
-  { id: "treasure", group: "Treasure", name: "Holds a treasure", icon: "crown", plate: "#c9a24e", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.rarity === "treasure") },
+  // (one of the Treasure rarity or a Giant's relic, here and on the profile's shelf: not the Swift Boots, js/game/cards.js)
+  { id: "treasure", group: "Treasure", name: "Holds a treasure", icon: "crown", plate: "#c9a24e", has: (s) => Object.values(s.cards).some((c) => isShownTreasure(c.id)) },
   { id: "perfect", group: "Collection", name: "A perfect card", icon: "star", plate: "#e8ecf4", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
   { id: "golden", group: "Collection", name: "Found a golden card", icon: "star", plate: "#ffd24a", has: (s) => ever2(s, "gold") },
   { id: "rainbow", group: "Collection", name: "Found a rainbow card", icon: "star", plate: "rainbow", has: (s) => ever2(s, "rainbow") },
@@ -9961,7 +9963,7 @@ function noBattle(s) {
   if (s.battle) throw new Error("Finish the battle first.");
 }
 function addCards(s, cards2, now) {
-  if (cards2.some((card) => CARDS[card.id]?.rarity === "treasure")) s.aura = now + T.profile.auraMs;
+  if (cards2.some((card) => isShownTreasure(card.id))) s.aura = now + T.profile.auraMs;
   return cards2.map((card) => {
     if (isStack(card.id)) {
       if (CARDS[card.id]?.kind === "fish") keepCaught(s);
@@ -12140,7 +12142,6 @@ function run2(s, op, ctx) {
       }
       const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);
       for (const k of Object.keys(s.mining.got)) if (!days.includes(k.slice(0, 10))) delete s.mining.got[k];
-      if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
       const rewards = gainMiningXp(s, xp, ctx.dateKey, ctx.now);
       const now = miningInfo(s.mining.xp);
       return { used, done: [...done, ...blasted], ...op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}, xp, finds, level: now.level, levelUp: now.level > was, ...rewards.length ? { rewards } : {} };

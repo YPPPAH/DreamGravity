@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters, PRIZES_KEPT, CLAIMS_KEPT } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, putStack, knowsCard, statKeys, isPerfect } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, putStack, knowsCard, statKeys, isPerfect, isShownTreasure } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -117,8 +117,8 @@ function noBattle(s) {
  */
 function addCards(s, cards, now) {
     // a treasure found: a fire of gold round the player for a while (js/ui/world.js; it can be turned off). (One of the
-    // Treasure rarity: not the Swift Boots, a treasure card of the mine's chests, Epic)
-    if (cards.some((card) => CARDS[card.id]?.rarity === 'treasure')) s.aura = now + T.profile.auraMs;
+    // Treasure rarity or a Giant's relic: not the Swift Boots, a treasure card of the mine's chests, Epic: js/game/cards.js)
+    if (cards.some((card) => isShownTreasure(card.id))) s.aura = now + T.profile.auraMs;
     return cards.map((card) => {
         if (isStack(card.id)) {
             // (a fish: the caught counts kept from before it comes in, as it may be bought: countCaught counts real catches)
@@ -2408,9 +2408,7 @@ function run(s, op, ctx) {
             // (only the last mines' cells are kept, every floor of them: an older one's finds can no longer be claimed)
             const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);
             for (const k of Object.keys(s.mining.got)) if (!days.includes(k.slice(0, 10))) delete s.mining.got[k];
-            // (the day's orders kept as drawn before this XP: they were drawn at the level the player saw them at, and must
-            // not change when it goes up)
-            if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
+            // (the day's orders are kept as drawn before this XP by gainMiningXp: js/game/minelog.js)
             const rewards = gainMiningXp(s, xp, ctx.dateKey, ctx.now);
             const now = miningInfo(s.mining.xp);
             return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c) } : {}), xp, finds, level: now.level, levelUp: now.level > was, ...(rewards.length ? { rewards } : {}) };

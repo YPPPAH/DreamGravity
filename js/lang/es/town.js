@@ -42,6 +42,10 @@ export default {
     'The town hall is not built yet.': 'El ayuntamiento aún no está construido.',
     'Bingo square done: {task}!': '¡Casilla de bingo hecha: {task}!',
     'Bingo! {line}: {prize}': '¡Bingo! {line}: {prize}',
+    // (what the whole card pays, said whole: the mine's lists ('{n} {a}, {n2} {b}': '5 Copper Ore, 1 Coal') caught it and
+    // read '+2,500 × monedas' till 0.48.17: round 4's bug hunt, G3)
+    '+{n} coins, {pack}, +{n2} Stardust': '+{n} monedas, {pack}, +{n2} Polvo estelar',
+    '+{n} coins, +{n2} Stardust': '+{n} monedas, +{n2} Polvo estelar',
     'a letter in your mailbox': 'un mensaje en tu buzón',
     'The whole card': 'El cartón entero',
     'Row {n}': 'Fila {n}',

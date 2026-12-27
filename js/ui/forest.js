@@ -69,7 +69,9 @@ export function cleanUnit(u) {
     const n = (v, hi) => (Number.isFinite(v) && v >= 0 && v <= hi ? Math.round(v) : null);
     const [dmg, maxHp, level] = [n(u.dmg, 1e6), n(u.maxHp, 1e7), n(u.level, 1e3)];
     if (dmg == null || !maxHp || level == null) return null;
-    const passives = Array.isArray(u.passives) && u.passives.length <= 4 && JSON.stringify(u.passives).length <= 600 ? u.passives : [];
+    // (room for a creature's own passives and all the Giant's fight relics: at 4 and 600 characters a relic holder's were all
+    // dropped, and onlookers saw a weaker creature, now and then losing a fight it won, till 0.48.17: round 4's bug hunt, G4)
+    const passives = Array.isArray(u.passives) && u.passives.length <= 12 && JSON.stringify(u.passives).length <= 3000 ? u.passives : [];
     return { cardId: def.id, name: def.name, element: def.element, level, dmg, maxHp, cost: def.ability.cost, ability: def.ability, passives };
 }
 

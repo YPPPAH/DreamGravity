@@ -3222,9 +3222,15 @@ async function lobbyWalk() {
         await ana.page.evaluate(() => {
             const seen = window.__chestSeen = { open: false, bubble: null };
             const v = () => document.querySelector('.worldview').getBoundingClientRect();
+            // (only a bubble made after the chest opened, and not a lost fight's: a tall-grass fight's 'Storm Owl escaped!'
+            // could still be up, off screen, and was taken for the chest's till 0.48.17: round 4's bug hunt)
+            const old = new Set();
             const look = () => {
-                if (document.querySelector('.boss-chest.is-open')) seen.open = true;
-                const el = [...document.querySelectorAll('.loot-bubble')].at(-1);
+                if (!seen.open && document.querySelector('.boss-chest.is-open')) {
+                    seen.open = true;
+                    document.querySelectorAll('.loot-bubble').forEach((el) => old.add(el));
+                }
+                const el = seen.open ? [...document.querySelectorAll('.loot-bubble:not(.is-lost):not(.loot-bubble--alert)')].filter((x) => !old.has(x)).at(-1) : null;
                 if (seen.open && el && !seen.bubble) {
                     const b = el.getBoundingClientRect(), w = v();
                     seen.bubble = { text: el.innerText.replace(/\s+/g, ' ').trim(), pack: !!el.querySelector('.loot-pack'),

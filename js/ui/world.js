@@ -1702,10 +1702,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             stage.append(el);
             by.set(u.id, { ...u, el, fill, hp: u.maxHp });
         }
-        const pop = (u, text, cls) => {
+        const pop = (u, text, cls, dy = 0) => {
             const n = h('span', { class: `fight-num ${cls}` }, text);
             n.style.setProperty('--x', u.x);
-            n.style.setProperty('--y', u.y - mini(u.cardId)[1] * (u.big ? 2 : 1) - 2);
+            n.style.setProperty('--y', u.y - mini(u.cardId)[1] * (u.big ? 2 : 1) - 2 + dy);
             stage.append(n);
             setTimeout(() => n.remove(), 900);
         };
@@ -1730,6 +1730,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                     u.hp = e.hp;
                     u.fill.style.width = `${Math.max(0, Math.round(e.hp * 100 / u.maxHp))}%`;
                     if (e.amount > 0) pop(u, `+${e.amount}`, 'is-heal');
+                } else if (e.t === 'trigger' && u && e.name) {
+                    // (a passive at work, a Giant's relic's above all: its name over the creature for a moment, a little above
+                    // where the numbers pop, as the Cave shows it. Map fights left it out till 0.48.17: round 4's bug hunt, G6)
+                    pop(u, e.name, 'is-word', -8);
+                    await wait(ACT_MS / 2);
                 } else if (e.t === 'death' && u) {
                     u.el.classList.add('is-down');
                 } else if (e.t === 'end') {

@@ -45,6 +45,9 @@ export default {
     '#{n} · Lv {n2}': '#{n} · Nv {n2}',
     '#{n} · golden · Lv {n2}': '#{n} · dorada · Nv {n2}',
     '#{n} · rainbow · Lv {n2}': '#{n} · arcoíris · Nv {n2}',
+    // (an upgraded copy's line since 0.48.13: its golden and rainbow forms had no Spanish till 0.48.17: round 4's bug hunt, G7)
+    '#{n} · golden · +{n2}': '#{n} · dorada · +{n2}',
+    '#{n} · rainbow · +{n2}': '#{n} · arcoíris · +{n2}',
     'museum::Give': 'Donar',
     'museum::Choose': 'Elegir',
     'Given': 'Donado',

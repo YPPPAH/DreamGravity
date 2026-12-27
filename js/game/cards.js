@@ -9,6 +9,11 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, rolledStat } from '../data/cards.js';
 
+/** A treasure as the profile's shelf, the "Holds a treasure" badge and the gold fire round a finder count it: one of the
+ *  Treasure rarity (the Lake's, the River's, the mine's) or one of the Giant's relics (treasure cards of their own rarity,
+ *  left out of all three till 0.48.17: round 4's bug hunt, G5); not the Swift Boots, a treasure card of the mine's chests. */
+export const isShownTreasure = (id) => CARDS[id]?.rarity === 'treasure' || (CARDS[id]?.kind === 'treasure' && CARDS[id]?.source === 'giant');
+
 /**
  * The count a card's number comes from. A plain card is numbered among all plain cards of its design,
  * a variation among the cards of that design with that variation: there is an Ember Fox #1, a Golden

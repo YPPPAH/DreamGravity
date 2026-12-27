@@ -80,6 +80,19 @@ test('every Mining XP counts for the day: an order\'s too', () => {
     assert.deepEqual(m.mining.today, { d: DAY, cells: 1, xp: 0 });
 });
 
+test('a Mining level reached by any Mining XP, a shooting star\'s too, leaves the day\'s orders as they were shown (round 4, G1)', () => {
+    const s = newSave(1, 0);
+    s.player = { xp: playerXpFor(40) };
+    let cum = 0;
+    for (let L = 1; L <= 9; L++) cum += T.mining.xpBase + T.mining.xpStep * (L - 1);
+    s.mining = { ...newMining(), xp: cum - 1 };                         // (one XP short of Mining level 10)
+    const shown = JSON.stringify(boardOrders(s, DAY));
+    assert.equal(s.mining.orders, null, 'no orders kept yet: the board is worked out each time it is shown');
+    gainMiningXp(s, 94, DAY, NOW);                                       // (a shooting star's Mining XP: js/game/ops.js starCatch)
+    assert.equal(JSON.stringify(boardOrders(s, DAY)), shown);
+    assert.equal(s.mining.orders.day, DAY);
+});
+
 test('a save\'s log and day are kept sound', () => {
     assert.deepEqual(cleanMining(null), newMining());
     const m = cleanMining({ log: { coal: 3, 'Bad id': 2, iron_ore: -1, quartz: 1.5, gem: 0 }, today: { d: DAY, cells: 4, xp: 'x' } });

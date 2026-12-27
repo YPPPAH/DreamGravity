@@ -16,7 +16,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { profileOf, isLook, PLAIN_LOOK } from './profile.js';
 import { playerLevel } from './player.js';
-import { isPerfect, statKeys } from './cards.js';
+import { isPerfect, statKeys, isShownTreasure } from './cards.js';
 import { heartsOf } from './trade.js';
 import { masteryLevel, boardStats, FISH_IDS, setKey } from './fishing.js';
 import { FAMILY_IDS, hasCrest } from './book.js';
@@ -42,8 +42,8 @@ export const BADGES = [
     // every fish of a water, Common to Epic (its sets: save.fishing.sets, js/game/fishing.js setKey)
     { id: 'fish-lake', group: 'Fishing', name: 'Every Lake fish', icon: 'fish', plate: '#4aa8ff', has: (s) => Object.keys(T.fishing.sets).every((r) => (s.fishing?.sets || []).includes(setKey('lake', r))) },
     { id: 'fish-river', group: 'Fishing', name: 'Every River fish', icon: 'fish', plate: '#3ab89a', has: (s) => Object.keys(T.fishing.river.sets).every((r) => (s.fishing?.sets || []).includes(setKey('river', r))) },
-    // (one of the Treasure rarity, here and on the profile's shelf: not the Swift Boots, a treasure card of the mine's chests)
-    { id: 'treasure', group: 'Treasure', name: 'Holds a treasure', icon: 'crown', plate: '#c9a24e', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id]?.rarity === 'treasure') },
+    // (one of the Treasure rarity or a Giant's relic, here and on the profile's shelf: not the Swift Boots, js/game/cards.js)
+    { id: 'treasure', group: 'Treasure', name: 'Holds a treasure', icon: 'crown', plate: '#c9a24e', has: (s) => Object.values(s.cards).some((c) => isShownTreasure(c.id)) },
     { id: 'perfect', group: 'Collection', name: 'A perfect card', icon: 'star', plate: '#e8ecf4', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
     { id: 'golden', group: 'Collection', name: 'Found a golden card', icon: 'star', plate: '#ffd24a', has: (s) => ever(s, 'gold') },
     { id: 'rainbow', group: 'Collection', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
@@ -110,7 +110,7 @@ export function sheetOf(save) {
             ...(board.bestFish ? { best: board.bestFish } : {}),
         },
         sq: s.squad.map((slot) => [slot.c, slot.e, slot.b].map((uid) => slim(uid ? s.cards[uid] : null))),
-        tr: Object.values(s.cards).filter((c) => CARDS[c.id]?.rarity === 'treasure').sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.n - b.n)
+        tr: Object.values(s.cards).filter((c) => isShownTreasure(c.id)).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.n - b.n)
             .map((c) => ({ id: c.id, n: c.n, ...(c.by ? { by: c.by } : {}) })),
     };
 }
