@@ -1376,6 +1376,21 @@ begin
             union all select d.day, d.broken, d.hits, d.players, d.things from public.mine_days d
             where not exists (select 1 from public.mine_cells c where c.day = d.day)
             order by day desc limit 60) x));
+    out := out || jsonb_build_object(
+        -- trades between players (the post box, live trades too: swap_offers), by when they were sent. swaps: the done ones
+        -- of these days, newest first (took: what the taker gave back); swapEnds: how those sent in these days ended, by
+        -- state; swapDays and swapHours: the done ones, [day or hour (ms), swaps, gifts], since the first and the last 48 hours
+        'swaps', (select coalesce(jsonb_agg(jsonb_build_object('from', o.sender, 'to', o.taker, 'kind', o.kind, 'give', o.give, 'took', coalesce(o.took, '{}'::jsonb),
+                'heart', o.heart, 'at', floor(extract(epoch from o.at) * 1000)::bigint) order by o.at desc, o.id desc), '[]'::jsonb)
+            from (select * from public.swap_offers where state = 'done' and at >= t0 order by at desc, id desc limit 400) o),
+        'swapEnds', (select coalesce(jsonb_object_agg(x.state, x.n), '{}'::jsonb) from (
+            select state, count(*) n from public.swap_offers where at >= t0 group by state) x),
+        'swapDays', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.swaps, x.gifts) order by x.day), '[]'::jsonb) from (
+            select (at at time zone 'utc')::date as day, count(*) filter (where kind = 'swap') swaps, count(*) filter (where kind = 'gift') gifts
+            from public.swap_offers where state = 'done' group by 1) x),
+        'swapHours', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.swaps, x.gifts) order by x.h), '[]'::jsonb) from (
+            select floor(extract(epoch from date_trunc('hour', at)) * 1000)::bigint h, count(*) filter (where kind = 'swap') swaps, count(*) filter (where kind = 'gift') gifts
+            from public.swap_offers where state = 'done' and at >= p_now - interval '48 hours' group by 1) x));
     return out;
 end $$;
 revoke all on function public.stats_read(uuid, int, timestamptz, text[]) from public, anon, authenticated;

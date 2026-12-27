@@ -54,6 +54,7 @@ export function statsOf(db, days, now, skip) {
     const mid = (waits.length - 1) / 2;
     const orders = db.orders.filter((o) => o.state === 'open' && o.left > 0);
     const buys = orders.filter((o) => o.side === 'buy');
+    const swaps = db.swaps || [];               // (the post box's offers: server/memory-db.js swapAdd)
     const traders = {};
     for (const l of sold) {
         (traders[l.seller] ||= [0, 0])[0] += price(l);
@@ -116,5 +117,13 @@ export function statsOf(db, days, now, skip) {
         mine: [...Object.entries(db.mine || {}).map(([day, m]) => [day, ...mineDayOf(m)]),
             ...Object.entries(db.mineDays || {}).filter(([day]) => !db.mine?.[day]).map(([day, d]) => [day, ...d])]
             .sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0)).slice(0, 60),
+        // trades between players (the post box, live trades too), by when they were sent
+        swaps: swaps.filter((o) => o.state === 'done' && o.at >= t0).sort(by((o) => -o.at, (o) => -o.id)).slice(0, 400)
+            .map((o) => ({ from: o.from, to: o.to, kind: o.kind, give: o.give, took: o.took || {}, heart: !!o.heart, at: o.at })),
+        swapEnds: Object.fromEntries(group(swaps.filter((o) => o.at >= t0), (o) => o.state).map(([k, l]) => [k, l.length])),
+        swapDays: group(swaps.filter((o) => o.state === 'done'), (o) => dayOf(o.at)).sort(by((g) => g[0])).map(([d, l]) => [d, ...kinds(l)]),
+        swapHours: group(swaps.filter((o) => o.state === 'done' && o.at >= now - 48 * 3600000), (o) => Math.floor(o.at / 3600000) * 3600000).sort(by((g) => g[0])).map(([h, l]) => [h, ...kinds(l)]),
     };
 }
+/** Swaps and gifts of a list of offers: [swaps, gifts]. */
+const kinds = (l) => [l.filter((o) => o.kind === 'swap').length, l.filter((o) => o.kind === 'gift').length];

@@ -115,7 +115,8 @@ export function grid(id, g) {
     if (kept[id].by && !g.cols.some((c) => c.k === kept[id].by)) Object.assign(kept[id], { by: g.by, dir: g.dir ?? -1 });
     return `${g.find ? `<input class="find" type="search" autocomplete="off" placeholder="${g.find}" aria-label="${g.find}" data-find="${id}" value="${esc(kept[id].q)}">` : ''}<div data-grid="${id}">${inside(id)}</div>`;
 }
-const cls = (c) => [c.hide && 'hide', c.wide && 'wide'].filter(Boolean).join(' ');
+// (a column: hide, on a phone too narrow for it; wide; left, words lined up on the left as the first column's)
+const cls = (c) => [c.hide && 'hide', c.wide && 'wide', c.left && 'left'].filter(Boolean).join(' ');
 function inside(id) {
     const g = grids[id], s = kept[id];
     const col = g.cols.find((c) => c.k === s.by);                  // (none: the list as it was given)

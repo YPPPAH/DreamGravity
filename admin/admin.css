@@ -67,6 +67,11 @@ h2{font:700 17px/1.15 var(--pixel);color:var(--gold);overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
 th,td{padding:8px;text-align:right;border-bottom:1px solid #3a4067;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:0}
+th.left,td.left{text-align:left}
+.gift .ic{height:14px;width:auto;margin-left:4px;vertical-align:-2px}
+.trades td.left{white-space:normal}
+.trades .lab small{white-space:nowrap}
+@media(max-width:640px){.trades .art{width:32px;height:24px}.trades .lab{gap:6px}.trades td:first-child{min-width:0}}
 th{font-weight:500;color:var(--soft);font-size:14px}
 th button{min-height:44px;padding:0;border:0;background:none;color:inherit;font-weight:500}
 th[aria-sort] button{color:var(--gold)}

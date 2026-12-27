@@ -70,6 +70,8 @@ export async function adminLook({ user, verified, days, now, db }) {
         topSale: raw.topSale && { ...raw.topSale, seller: who(raw.topSale.seller), buyer: who(raw.topSale.buyer) },
         casino: raw.casino.map((c) => ({ ...c, user: who(c.user) })),
         finds: raw.finds.map(([id, ...f]) => [who(id), ...f]),
+        // (trades between players: none before the database's stats_read has them, then the page says so)
+        swaps: raw.swaps ? raw.swaps.map((o) => ({ ...o, from: who(o.from), to: who(o.to) })) : undefined,
     } };
 }
 
