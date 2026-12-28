@@ -281,13 +281,16 @@ async function walk(name) {
     // ---- leaving a menu: the Back button, Escape and the browser's back button all return to the world
     await leave();
     await shot('world');
-    // over the places: only the cave's next stage and the Farm's mark (stopped: z's). No other words
+    // over the places: only the cave's next stage, the Farm's mark (stopped: z's), and the levels the Forge and the
+    // signpost open at (one part of the game a level: B37, 0.48.27). No other words
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
     check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
-    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:lv 7:', `only the cave (its stage), the Farm (asleep) and the Forge (its level) should have something over them (${floating.join(' | ')})`);
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:lv 7: | trips:lv 2:', `only the cave (its stage), the Farm (asleep), the Forge and the signpost (their levels) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
-    check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
+    // (the Daily Hunt opens at level 3 since B37: not said open before)
+    { const cave = await page.locator('.place[data-place="cave"]').getAttribute('aria-label');
+      check(/Stage 1/.test(cave) && !/Daily Hunt/.test(cave) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), `what a place holds should still be said to a screen reader (${cave})`); }
     const steps = await page.evaluate(() => history.length);
     await visit('shop');
     await page.keyboard.press('Escape');
@@ -468,7 +471,8 @@ async function walk(name) {
     await page.locator('.top .lvl').click();
     await page.waitForSelector('.xps:not([hidden])');
     const xpTicks = () => page.evaluate(() => [...document.querySelectorAll('.xps .xps-row')].map((r) => `${r.dataset.xp}:${r.querySelector('.pixbox')?.disabled ? 'grey' : r.querySelector('.pixbox')?.checked}`).join());
-    check(await xpTicks() === 'pxp:grey,fish:false,mine:false,luck:true' && await page.locator('.top .xps-plates .luckp').isVisible(), `every XP but the player's own should have a box, Luck ticked at first with its clover in the bar (${await xpTicks()})`);
+    // (no Mining yet: the Mountains open at level 16 since B37)
+    check(await xpTicks() === 'pxp:grey,fish:false,luck:true' && await page.locator('.top .xps-plates .luckp').isVisible(), `every XP but the player's own should have a box, Luck ticked at first with its clover in the bar (${await xpTicks()})`);
     await page.locator('.xps-row[data-xp="fish"] .pixbox').check();
     await page.waitForSelector('.top .xps-plates .xpp[data-xp="fish"]', { timeout: 3000 }).catch(() => check(false, 'a ticked XP should show beside the level'));
     await shot('xp-ticks');
@@ -1190,7 +1194,7 @@ async function walk(name) {
     });
     const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     const map0 = await mapView();
-    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach'].map((id) => [id, false, true]), ['mountains', false, false], ...['river', 'hollow'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza, the Forest and the Mountains to go to (level 15 by now), and five places not open yet (Giant's Hollow: its switch starts off, till the owner switches it on after its SQL) (${JSON.stringify(map0.places)})`);
+    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach', 'mountains', 'river', 'hollow'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to (level 15 by now; the Mountains open at 16), and six places not open yet (Giant's Hollow: its switch starts off, till the owner switches it on after its SQL) (${JSON.stringify(map0.places)})`);
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);
@@ -1199,7 +1203,7 @@ async function walk(name) {
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
     // (a place where something waits says how many in place of Go there: js/ui/places.js alertsByScene)
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase().replace(/ \d+ READY$/, ' GO THERE').replace(/^(GIANT'S HOLLOW) .*$/, '$1'))) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS GO THERE', 'RIVER LV 30', "GIANT'S HOLLOW"]) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase().replace(/ \d+ READY$/, ' GO THERE').replace(/^(GIANT'S HOLLOW) .*$/, '$1'))) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS LV 16', 'RIVER LV 30', "GIANT'S HOLLOW"]) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1277,7 +1281,7 @@ async function walk(name) {
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
     const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare):not(.place-label--mark)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['lv 20', 'lv 20'].join(' | '), `in the Plaza only the shops the player's level has not opened should have a plate with words, the level (the casino and the night market), and nothing should say "coming soon" (${plates.map((p) => p.text).join(' | ')})`);
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['lv 19', 'lv 20'].join(' | '), `in the Plaza only the shops the player's level has not opened should have a plate with words, the level (the night market 19, the casino 20), and nothing should say "coming soon" (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
