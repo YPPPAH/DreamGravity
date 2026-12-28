@@ -48,7 +48,7 @@ import { priceOk, askOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, s
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, starsLeft, starCaught, starXp } from './nightlife.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, fisherBoard, fisherOrders, fisherReady, fisherRerollCost, fisherRerolled, fisherCaught, catchNeed, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
@@ -336,7 +336,7 @@ function countsOf(save, op, now) {
     // the River's (js/game/river.js)
     if (op.type === 'otterBasket') return save.river ? basketCatches(save, now).filter((c) => c.kind === 'card').map((c) => countOf(c.id)) : [];
     if (op.type === 'riverDig') { const f = save.river && chestOf(save.seed, save.river.dug).find; return f ? [countOf(f)] : []; }
-    if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
+    if (op.type === 'hutGive') { const o = save.river && save.fishing && now ? fisherOrders(save, dateKeyAt(now))[op.slot] : null; return o?.key ? trackIds(save, o.xp).map((id) => countOf(id)) : []; }
     if (op.type === 'damTap') return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
     if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
     if (op.type === 'dry') { const d = Object.hasOwn(T.fishing.river.shed.dry, op.wood) ? T.fishing.river.shed.dry[op.wood] : null; const n = op.n ?? 1; return d && Number.isInteger(n) && n >= 1 && n <= T.fishing.river.shed.most ? Array(n).fill(countOf(d.to)) : []; }
@@ -505,6 +505,8 @@ function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
         out.cards = addCards(s, cards, now);
     }
     if (c.kind === 'card') countCaught(s, c.id);          // (a fish: caught; the track's cards are not)
+    // (a fish the old fisher's board asks to catch, its order taken on: counted there, js/game/river.js fisherCaught)
+    if (c.kind === 'card' && day && CARDS[c.id]?.kind === 'fish' && fisherCaught(s, day, c.id)) out.board = true;
     if (c.kind === 'pack') {
         s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
         out.pack = c.pack;
@@ -1314,29 +1316,46 @@ function run(s, op, ctx) {
         }
         // The old fisher's hut: the day's three fish brought, for coins, a River find and fishing XP (once a day).
         // The old fisher's request taken on for the day (a quest: shown on the screen till it is brought, then when to come back).
-        case 'hutTake': {
+        // The old fisher's board (js/game/river.js fisherBoard; B37): three orders a day. A bring order is given from the
+        // bag at once; a catch order is taken on first (its fish counted as they are caught: landCatch), then given. Each
+        // pays coins, fishing XP, the player's XP and now and then a pack. One drawn again: the first a day free, then
+        // T.fishing.river.board.reroll coins. `id`: the order's key, as the page saw it (a new day's board: refused).
+        case 'hutTake':
+        case 'hutGive':
+        case 'hutReroll': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
-            s.river.hutTaken = ctx.dateKey;
-            return { day: ctx.dateKey };
-        }
-        case 'hutGive': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
-            const want = hutWant(s.seed, ctx.dateKey);
-            for (const w of want) {
-                if (heldOf(s, w.id) < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(' and ')}.`);
+            const b = fisherBoard(s, ctx.dateKey);
+            const o = Number.isInteger(op.slot) ? fisherOrders(s, ctx.dateKey)[op.slot] : null;
+            if (!o?.key) throw new Error('There is no such order.');
+            if (op.id !== undefined && op.id !== o.key) throw new Error('The orders have changed. Look at the board again.');
+            if (o.done) throw new Error('The old fisher has that one already.');
+            if (op.type === 'hutReroll') {
+                const cost = fisherRerollCost(s, ctx.dateKey);
+                if (s.coins < cost) throw new Error(`You need ${cost - s.coins} more coins.`);
+                s.coins -= cost;
+                s.river.board = fisherRerolled(s, ctx.dateKey, op.slot);
+                return { slot: op.slot, id: s.river.board.keys[op.slot], coins: cost };
             }
-            for (const w of want) takeStack(s, w.id, w.n);
-            const r = hutReward(s.seed, ctx.dateKey, playerLevel(s));
-            s.coins += r.coins;
-            for (const [pack, n] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
-            s.river.hut = ctx.dateKey;
-            const ids = [...r.finds, ...trackIds(s, r.xp)];
-            const m = gainMastery(s, r.xp);
-            const player = gainPlayerXp(s, r.player);
-            const cards = mintIds(s, ids, op.serials || null, ['hut-mint', ctx.dateKey], ctx.now);
-            return { coins: r.coins, packs: r.packs, cards, player, ...m };
+            const [fish] = Object.keys(o.needs);
+            if (op.type === 'hutTake') {
+                if (o.type !== 'catch') throw new Error('That one is given from your bag: nothing to take on.');
+                if (o.taken) throw new Error('You have taken that one on already.');
+                s.river.board = { ...b, taken: b.taken.map((x, k) => x || k === op.slot) };
+                return { slot: op.slot, id: o.key };
+            }
+            if (!fisherReady(s, o)) {
+                if (o.type === 'catch') throw new Error(o.taken ? `Catch ${catchNeed(o) - o.got} more ${CARDS[fish].name}.` : 'Take that one on first, then catch them.');
+                throw new Error(`The old fisher wants ${Object.entries(o.needs).map(([id, n]) => `${n} ${CARDS[id].name}`).join(' and ')}.`);
+            }
+            if (o.type === 'bring') for (const [id, n] of Object.entries(o.needs)) takeStack(s, id, n);
+            s.river.board = { ...b, done: b.done.map((x, k) => x || k === op.slot) };
+            s.coins += o.coins;
+            if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
+            const ids = trackIds(s, o.xp);
+            const m = gainMastery(s, o.xp);
+            const player = gainPlayerXp(s, orderPlayerXp(s));          // (player XP too: B37, js/game/levelups.js)
+            const cards = mintIds(s, ids, op.serials || null, ['hut-mint', ctx.dateKey, op.slot, b.rolls[op.slot]], ctx.now);
+            return { slot: op.slot, id: o.key, coins: o.coins, pack: o.pack, cards, player, ...m };
         }
         // The beaver dam, tapped (every T.fishing.river.dam.everyMs): a Willow Twig, or a Beaver Tooth.
         case 'damTap': {

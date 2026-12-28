@@ -129,8 +129,6 @@ export default {
     'Full': 'Lleno',
     '{n} in it': '{n} dentro',
     'Empty': 'Vacío',
-    'Helped today': 'Ayudado hoy',
-    'Wants three fish': 'Quiere tres peces',
     'A dish is ready': 'Hay un plato listo',
     'Cook River fish': 'Cocina peces del Río',
     'Wood is dry': 'La madera está seca',

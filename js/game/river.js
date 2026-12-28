@@ -1,5 +1,5 @@
 // The River's own things, apart from fishing itself (js/game/fishing.js): the fisher otters and their basket,
-// the message in a bottle and the Treasure Map, the old fisher's hut, the beaver dam and the campfire.
+// the message in a bottle and the Treasure Map, the old fisher's board, the beaver dam and the campfire.
 // Pure: the same on the page and the server. The moves are in js/game/ops.js; the numbers in
 // js/data/tuning.js (T.fishing.river).
 import { T } from '../data/tuning.js';
@@ -7,8 +7,6 @@ import { CARDS } from '../data/cards.js';
 import { heldOf } from './cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { rollCatch, rodOf, fishOf, masteryLevel } from './fishing.js';
-import { rollWater } from './forage.js';
-import { playerXpForNext } from './player.js';
 import { RIVER_SPOTS } from '../data/river-spots.js';
 
 const R = () => T.fishing.river;
@@ -16,10 +14,10 @@ const R = () => T.fishing.river;
 /**
  * The River's part of a save as it starts: rod parts held, otters (each { no, rarity, skin }) and the one at
  * work ({ no, since }) and how many catches otters made in all (`made`), the rod bought for the otters,
- * map pieces and Treasure Maps held, digs made, bottles opened and when the last one was, the day the fisher's
- * hut was last helped, when the dam was last tapped and how often.
+ * map pieces and Treasure Maps held, digs made, bottles opened and when the last one was, the old fisher's board of
+ * the day (`board`: fisherBoard), when the dam was last tapped and how often.
  */
-export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: '', hutTaken: '', damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
+export const newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, board: null, damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
 
 /** A River part of a save made whole (unknown or broken bits dropped). */
 export function cleanRiver(r) {
@@ -36,8 +34,8 @@ export function cleanRiver(r) {
         otters, otterNo: Math.max(whole(o.otterNo), ...otters.map((x) => x.no + 1)), work, made: whole(o.made),
         otterRod: T.fishing.rods[o.otterRod] && !T.fishing.rods[o.otterRod].built ? o.otterRod : null,
         pieces: whole(o.pieces), maps: whole(o.maps), dug: whole(o.dug), bottles: whole(o.bottles), bottleAt: whole(o.bottleAt),
-        hut: typeof o.hut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hut) ? o.hut : '',
-        hutTaken: typeof o.hutTaken === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : '', damAt: whole(o.damAt), dams: whole(o.dams),
+        // (the old fisher's one request a day, `hut` and `hutTaken`, until his board took its place, 0.48.28: dropped)
+        board: cleanBoard(o.board), damAt: whole(o.damAt), dams: whole(o.dams),
         // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
         rackUp: Math.min(whole(o.rackUp), R().shed.ups.length),
         // (driftwood dried into a Log until bark took its place: still a Log; Hardwood into Bog Oak until Finewood took
@@ -125,24 +123,104 @@ const rareFind = (rng) => {
     return rng.pick(pool);
 };
 
-// ------------------------------------------------------------------ the old fisher's hut
-/** The three fish the fisher wants on a day (UTC, `dateKey`) from a save: [{ id, n }] (two of one, one of another). */
-export function hutWant(seed, dateKey) {
-    const rng = makeRng(hashSeed(seed, 'hut', dateKey));
-    const [a, b] = R().hut.want;
-    const of = (rarities) => fishOf('river').filter((id) => rarities.includes(CARDS[id].rarity));
-    const first = rng.pick(of(a));
-    const second = rng.pick(of(b).filter((id) => id !== first));
-    return [{ id: first, n: 2 }, { id: second, n: 1 }];
+// ------------------------------------------------------------------ the old fisher's board
+// (B37, 0.48.28: his one request a day became a board of orders, as the mine's: js/game/minework.js boardOf)
+const B = () => R().board;
+/** The River fish of some rarities, the commonest first. */
+const riverFish = (rarities) => fishOf('river').filter((id) => rarities.includes(CARDS[id].rarity));
+/** An order's key ('bring:dace,chub', 'catch:gudgeon') read: { type, ids }, or null when the board could not draw it. */
+function readKey(key) {
+    const m = typeof key === 'string' && /^(bring|catch):([a-z_]+(?:,[a-z_]+)*)$/.exec(key);
+    if (!m) return null;
+    const ids = m[2].split(','), kinds = B()[m[1]].kinds;
+    if (ids.length !== kinds.length || new Set(ids).size !== ids.length) return null;
+    return ids.every((id, i) => CARDS[id]?.kind === 'fish' && CARDS[id].water === 'river' && kinds[i].includes(CARDS[id].rarity)) ? { type: m[1], ids } : null;
 }
-/** What helping the fisher on a day gives: coins (`times` the fish's price), River finds, packs, fishing XP, player XP (at a player level). */
-export function hutReward(seed, dateKey, level = 1) {
-    const H = R().hut;
-    const want = hutWant(seed, dateKey);
-    const coins = want.reduce((a, w) => a + CARDS[w.id].price * w.n, 0) * H.times;
-    const rng = makeRng(hashSeed(seed, 'hut-find', dateKey));
-    const finds = Array.from({ length: H.finds }, () => rollWater(rng, 'river'));
-    return { coins, finds, packs: { ...H.packs }, xp: H.xp, player: Math.round(playerXpForNext(level) * H.playerPct / 100) };
+/** An order at a fishing level: { key, type, needs ({ fish: n }), coins, xp }, or null. */
+export function fisherOrderAt(key, level) {
+    const k = readKey(key);
+    if (!k) return null;
+    const o = B()[k.type];
+    const grow = k.type === 'bring' ? 1 + Math.max(0, level - R().mastery) * B().grow : 1;
+    const needs = Object.fromEntries(k.ids.map((id) => [id, Math.max(1, Math.round(o.n[CARDS[id].rarity] * grow))]));
+    const sum = (f) => Object.entries(needs).reduce((a, [id, n]) => a + f(CARDS[id]) * n, 0);
+    return { key, type: k.type, needs, coins: Math.round((sum((c) => c.price) * o.times) / 5) * 5, xp: sum((c) => T.fishing.xp[c.rarity]) * o.xp };
+}
+/** An order drawn for a slot, from the save's seed, the day, the slot and how many draws: its key (no fish of `not`, the
+ *  board's other orders, when there are others to ask for). */
+function drawFisherOrder(seed, day, slot, roll, not) {
+    const rng = makeRng(hashSeed(seed, 'fisher', day, slot, roll));
+    const type = rng.next() * 100 < B().catchPct ? 'catch' : 'bring';
+    const asked = new Set(not.flatMap((key) => readKey(key)?.ids || []));
+    const ids = [];
+    for (const rarities of B()[type].kinds) {
+        const pool = riverFish(rarities).filter((id) => !ids.includes(id));
+        const fresh = pool.filter((id) => !asked.has(id));
+        ids.push(rng.pick(fresh.length ? fresh : pool));
+    }
+    return `${type}:${ids.join(',')}`;
+}
+/** The pack an order pays too (or null), drawn the same way. */
+function fisherPack(seed, day, slot, roll) {
+    const r = makeRng(hashSeed(seed, 'fisher-pack', day, slot, roll)).next() * 100;
+    let at = 0;
+    for (const [pack, pct] of Object.entries(B().pack)) { at += pct; if (r < at) return pack; }
+    return null;
+}
+/**
+ * The day's board as kept in the save: { day, level, keys, rolls, done, taken, got, rerolls }: a new day draws new orders
+ * at the fishing level of then (kept for the day: an order does not grow while it waits). `taken`: a catch order taken
+ * on; `got`: its fish caught since.
+ */
+export function fisherBoard(save, day) {
+    const b = save.river?.board;
+    if (b && b.day === day) return b;
+    const keys = [];
+    for (let k = 0; k < B().count; k++) keys.push(drawFisherOrder(save.seed, day, k, 0, keys));
+    return { day, level: masteryLevel(save.fishing?.xp || 0), keys, rolls: keys.map(() => 0), done: keys.map(() => false), taken: keys.map(() => false), got: keys.map(() => 0), rerolls: 0 };
+}
+/** The day's orders as shown: [{ slot, key, type, needs, coins, xp, pack, done, taken, got }]. */
+export function fisherOrders(save, day) {
+    const b = fisherBoard(save, day);
+    return b.keys.map((key, slot) => ({ slot, ...fisherOrderAt(key, b.level), pack: fisherPack(save.seed, day, slot, b.rolls[slot]), done: b.done[slot], taken: b.taken[slot], got: b.got[slot] }));
+}
+/** How many fish a catch order asks for. */
+export const catchNeed = (o) => Object.values(o.needs)[0];
+/** Whether an order can be given now: a bring order's fish held, a catch order's caught. */
+export const fisherReady = (save, o) => !o.done && (o.type === 'catch' ? o.taken && o.got >= catchNeed(o) : Object.entries(o.needs).every(([id, n]) => heldOf(save, id) >= n));
+/** What the next reroll costs (the first of a day is free). */
+export const fisherRerollCost = (save, day) => (fisherBoard(save, day).rerolls ? B().reroll : 0);
+/** A board with one slot drawn again (a new board; the slot's order asks for no fish the others ask for). */
+export function fisherRerolled(save, day, slot) {
+    const b = fisherBoard(save, day);
+    const rolls = b.rolls.map((r, k) => (k === slot ? r + 1 : r));
+    const keys = b.keys.map((key, k) => (k === slot ? drawFisherOrder(save.seed, day, slot, rolls[slot], b.keys.filter((x, j) => j !== slot)) : key));
+    return { ...b, keys, rolls, done: [...b.done], taken: b.taken.map((x, k) => x && k !== slot), got: b.got.map((n, k) => (k === slot ? 0 : n)), rerolls: b.rerolls + 1 };
+}
+/** A fish caught on a day: counted on that day's catch orders for it that are taken on and not given (up to what they
+ *  ask). Whether it counted. */
+export function fisherCaught(save, day, id) {
+    const b = save.river?.board;
+    if (!b || b.day !== day) return false;
+    let hit = false;
+    const got = b.got.map((g, k) => {
+        const o = !b.done[k] && b.taken[k] ? fisherOrderAt(b.keys[k], b.level) : null;
+        if (o?.type !== 'catch' || !o.needs[id] || g >= o.needs[id]) return g;
+        hit = true;
+        return g + 1;
+    });
+    if (hit) save.river.board = { ...b, got };
+    return hit;
+}
+/** A board kept in a save made whole (null when it is not one: the day's is drawn anew). */
+function cleanBoard(b) {
+    const n = B().count;
+    const list = (a, ok) => Array.isArray(a) && a.length === n && a.every(ok);
+    const whole = (x) => Number.isInteger(x) && x >= 0;
+    if (!b || typeof b !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || !Number.isInteger(b.level) || b.level < 1 || !whole(b.rerolls)) return null;
+    if (!list(b.keys, (k) => !!readKey(k)) || !list(b.rolls, whole) || !list(b.got, whole)) return null;
+    if (!list(b.done, (x) => typeof x === 'boolean') || !list(b.taken, (x) => typeof x === 'boolean')) return null;
+    return { day: b.day, level: b.level, keys: [...b.keys], rolls: [...b.rolls], done: [...b.done], taken: [...b.taken], got: [...b.got], rerolls: b.rerolls };
 }
 
 // ------------------------------------------------------------------ the beaver dam

@@ -50,7 +50,7 @@ const NOTES = {
     fishboard: ['Fishing leaderboard', 'The top fishers'],
     // the River
     mill: ['Mill', 'Bait, rods, and fish sold'],
-    hut: ['Old fisher', 'A daily fish request'],
+    hut: ['Old fisher', 'Three orders a day'],
     riverlog: ['River fish log', 'Every River fish caught'],
     workshop: ['Rod workshop', 'Build a rod from its parts'],
     otters: ['Otter house', 'Otters that fish for you'],

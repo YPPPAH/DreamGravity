@@ -103,7 +103,7 @@ const everyPlayer = (c) => grid('players', { by: 'seen', first: 25, find: 'Find 
 // ---- coins
 const COIN = { tick: 'Farm and time passing', finishBattle: 'Cave stages', dailyHunt: 'Daily Hunt', buyPack: 'Packs in the Shop', sellFish: 'Fish sold', fishReel: 'Fishing', fishAuto: 'Fishing', upgrade: 'Upgrades at the Forge', craft: 'Crafting', feed: 'Feeding',
     casinoBuy: 'Casino chips bought', casinoCash: 'Casino chips cashed out', merchantTrade: 'Merchants', nightBuy: 'Night market', buyRod: 'Fishing rods', buyBait: 'Bait', claimLetter: 'Letters', forestFight: 'Forest', forestClaim: 'Forest boss',
-    claimExpedition: 'Expeditions', riverBottle: 'River', riverDig: 'River', hutGive: 'River', buyOtterRod: 'Otter rods', buildRod: 'Rod building', openPack: 'Out of packs', eventBuy: 'Event shop', pickGift: 'Gifts', shake: 'Shaking' };
+    claimExpedition: 'Expeditions', riverBottle: 'River', riverDig: 'River', hutGive: 'River', hutReroll: 'River', buyOtterRod: 'Otter rods', buildRod: 'Rod building', openPack: 'Out of packs', eventBuy: 'Event shop', pickGift: 'Gifts', shake: 'Shaking' };
 const coins = (c) => {
     if (!c.b.live) return empty(FROM_LIVE);
     const h = hours(c);

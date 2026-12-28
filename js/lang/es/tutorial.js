@@ -51,7 +51,6 @@ export default {
     'The top fishers': 'Los mejores pescadores',
     'Bait, rods, and fish sold': 'Cebos, cañas y venta de peces',
     'Old fisher': 'Viejo pescador',
-    'A daily fish request': 'Un pedido de peces cada día',
     'Every River fish caught': 'Todos los peces del Río pescados',
     'Build a rod from its parts': 'Arma una caña con sus piezas',
     'Otters that fish for you': 'Nutrias que pescan para ti',

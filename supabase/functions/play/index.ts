@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d64958eb9596a662f127398fa621713cd31e97feea9b21c61f640d307bbe58fb","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"f71c16c9b80c2752b6822d703e9b5ee788e5231638f32182e5e5868903d07f95","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -43,10 +43,22 @@ var river = {
   // Map: it marks one of the dig spots in the woods (js/data/river.js `digs`), and digging there gives the `chest`.
   bottle: { everyMs: 15 * 60 * 1e3, coins: [20, 80], bait: [2, 5], baitOf: ["worms", "corn", "shrimp"], pieceIn: 20, packIn: 100, pack: "mutated_advanced" },
   map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2e3, 5e3], findIn: 4 } },
-  // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
-  // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` fishing XP
-  // and player XP: `playerPct` % of what the player's level takes.
-  hut: { want: [["common", "basic"], ["basic", "uncommon"]], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
+  // The old fisher's board (B37, 2026-12-28: the owner's ask, these numbers mine): `count` orders a day (UTC), each to
+  // bring River fish from the bag (`bring`: a kind of each of its `kinds` rarity lists) or, one draw in a hundred
+  // `catchPct`, to catch some after taking the order on (`catch`: one kind; the fish stay the player's). How many of a
+  // kind: `n` by its rarity, a bring order's x (1 + `grow` a fishing level over the River's). An order pays `times` the
+  // fish's price in coins (to fives), fishing XP `xp` x what catching them gives, the player's XP (T.player.orderPct)
+  // and now and then a pack (`pack`: in how many of a hundred). A reroll draws another: the first of a day free, then
+  // `reroll` coins. (No Fill all: the owner's word.)
+  board: {
+    count: 3,
+    catchPct: 40,
+    reroll: 200,
+    grow: 0.05,
+    bring: { kinds: [["common", "basic"], ["basic", "uncommon"]], n: { common: 6, basic: 4, uncommon: 2 }, times: 5, xp: 2 },
+    catch: { kinds: [["common", "basic", "uncommon"]], n: { common: 3, basic: 2, uncommon: 1 }, times: 15, xp: 6 },
+    pack: { advanced: 20, mutated_advanced: 5 }
+  },
   // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
   dam: { everyMs: 30 * 60 * 1e3, toothIn: 20 },
   // The drying shed (the woodcutter's corner in the woods): `n` of a wood dries at once into one of the next wood
@@ -6360,7 +6372,7 @@ function catchCards(save, c, auto = false, times = 1) {
 
 // js/game/river.js
 var R3 = () => T.fishing.river;
-var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, hut: "", hutTaken: "", damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
+var newRiver = () => ({ parts: {}, otters: [], otterNo: 0, work: null, made: 0, otterRod: null, pieces: 0, maps: 0, dug: 0, bottles: 0, bottleAt: 0, board: null, damAt: 0, dams: 0, shed: [], rackUp: 0, dried: 0, pans: [], panUp: 0 });
 function cleanRiver(r) {
   const o = r && typeof r === "object" && !Array.isArray(r) ? r : {};
   const whole5 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
@@ -6380,8 +6392,8 @@ function cleanRiver(r) {
     dug: whole5(o.dug),
     bottles: whole5(o.bottles),
     bottleAt: whole5(o.bottleAt),
-    hut: typeof o.hut === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.hut) ? o.hut : "",
-    hutTaken: typeof o.hutTaken === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : "",
+    // (the old fisher's one request a day, `hut` and `hutTaken`, until his board took its place, 0.48.28: dropped)
+    board: cleanBoard(o.board),
     damAt: whole5(o.damAt),
     dams: whole5(o.dams),
     // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
@@ -6422,14 +6434,14 @@ function basketCatches(save, now) {
 }
 var bottleNext = (save) => (save.river?.bottleAt || 0) + R3().bottle.everyMs;
 function bottleOf(seed, no) {
-  const B2 = R3().bottle;
+  const B3 = R3().bottle;
   const rng = makeRng(hashSeed(seed, "bottle", no));
   const note = Math.floor(rng.next() * NOTES.length);
-  if (rng.next() * B2.packIn < 1) return { note, pack: B2.pack };
-  if (rng.next() * B2.pieceIn < 1) return { note, piece: true };
+  if (rng.next() * B3.packIn < 1) return { note, pack: B3.pack };
+  if (rng.next() * B3.pieceIn < 1) return { note, piece: true };
   const span = ([lo, hi]) => lo + Math.floor(rng.next() * (hi - lo + 1));
-  if (rng.next() < 0.5) return { note, bait: [rng.pick(B2.baitOf), span(B2.bait)] };
-  return { note, coins: span(B2.coins) };
+  if (rng.next() < 0.5) return { note, bait: [rng.pick(B3.baitOf), span(B3.bait)] };
+  return { note, coins: span(B3.coins) };
 }
 var NOTES = [
   "If you find this, the trout are biting by the stones at dawn. \u2014 M.",
@@ -6453,21 +6465,86 @@ var rareFind = (rng) => {
   const pool = Object.keys(CARDS).filter((id) => CARDS[id].kind === "material" && CARDS[id].source === "river" && CARDS[id].rarity === "rare");
   return rng.pick(pool);
 };
-function hutWant(seed, dateKey) {
-  const rng = makeRng(hashSeed(seed, "hut", dateKey));
-  const [a, b] = R3().hut.want;
-  const of = (rarities) => fishOf("river").filter((id) => rarities.includes(CARDS[id].rarity));
-  const first = rng.pick(of(a));
-  const second = rng.pick(of(b).filter((id) => id !== first));
-  return [{ id: first, n: 2 }, { id: second, n: 1 }];
+var B = () => R3().board;
+var riverFish2 = (rarities) => fishOf("river").filter((id) => rarities.includes(CARDS[id].rarity));
+function readKey(key) {
+  const m = typeof key === "string" && /^(bring|catch):([a-z_]+(?:,[a-z_]+)*)$/.exec(key);
+  if (!m) return null;
+  const ids = m[2].split(","), kinds = B()[m[1]].kinds;
+  if (ids.length !== kinds.length || new Set(ids).size !== ids.length) return null;
+  return ids.every((id, i) => CARDS[id]?.kind === "fish" && CARDS[id].water === "river" && kinds[i].includes(CARDS[id].rarity)) ? { type: m[1], ids } : null;
 }
-function hutReward(seed, dateKey, level = 1) {
-  const H = R3().hut;
-  const want = hutWant(seed, dateKey);
-  const coins = want.reduce((a, w) => a + CARDS[w.id].price * w.n, 0) * H.times;
-  const rng = makeRng(hashSeed(seed, "hut-find", dateKey));
-  const finds = Array.from({ length: H.finds }, () => rollWater(rng, "river"));
-  return { coins, finds, packs: { ...H.packs }, xp: H.xp, player: Math.round(playerXpForNext(level) * H.playerPct / 100) };
+function fisherOrderAt(key, level) {
+  const k = readKey(key);
+  if (!k) return null;
+  const o = B()[k.type];
+  const grow = k.type === "bring" ? 1 + Math.max(0, level - R3().mastery) * B().grow : 1;
+  const needs2 = Object.fromEntries(k.ids.map((id) => [id, Math.max(1, Math.round(o.n[CARDS[id].rarity] * grow))]));
+  const sum = (f) => Object.entries(needs2).reduce((a, [id, n]) => a + f(CARDS[id]) * n, 0);
+  return { key, type: k.type, needs: needs2, coins: Math.round(sum((c) => c.price) * o.times / 5) * 5, xp: sum((c) => T.fishing.xp[c.rarity]) * o.xp };
+}
+function drawFisherOrder(seed, day, slot, roll, not) {
+  const rng = makeRng(hashSeed(seed, "fisher", day, slot, roll));
+  const type = rng.next() * 100 < B().catchPct ? "catch" : "bring";
+  const asked = new Set(not.flatMap((key) => readKey(key)?.ids || []));
+  const ids = [];
+  for (const rarities of B()[type].kinds) {
+    const pool = riverFish2(rarities).filter((id) => !ids.includes(id));
+    const fresh = pool.filter((id) => !asked.has(id));
+    ids.push(rng.pick(fresh.length ? fresh : pool));
+  }
+  return `${type}:${ids.join(",")}`;
+}
+function fisherPack(seed, day, slot, roll) {
+  const r = makeRng(hashSeed(seed, "fisher-pack", day, slot, roll)).next() * 100;
+  let at2 = 0;
+  for (const [pack, pct] of Object.entries(B().pack)) {
+    at2 += pct;
+    if (r < at2) return pack;
+  }
+  return null;
+}
+function fisherBoard(save, day) {
+  const b = save.river?.board;
+  if (b && b.day === day) return b;
+  const keys = [];
+  for (let k = 0; k < B().count; k++) keys.push(drawFisherOrder(save.seed, day, k, 0, keys));
+  return { day, level: masteryLevel(save.fishing?.xp || 0), keys, rolls: keys.map(() => 0), done: keys.map(() => false), taken: keys.map(() => false), got: keys.map(() => 0), rerolls: 0 };
+}
+function fisherOrders(save, day) {
+  const b = fisherBoard(save, day);
+  return b.keys.map((key, slot) => ({ slot, ...fisherOrderAt(key, b.level), pack: fisherPack(save.seed, day, slot, b.rolls[slot]), done: b.done[slot], taken: b.taken[slot], got: b.got[slot] }));
+}
+var catchNeed = (o) => Object.values(o.needs)[0];
+var fisherReady = (save, o) => !o.done && (o.type === "catch" ? o.taken && o.got >= catchNeed(o) : Object.entries(o.needs).every(([id, n]) => heldOf(save, id) >= n));
+var fisherRerollCost = (save, day) => fisherBoard(save, day).rerolls ? B().reroll : 0;
+function fisherRerolled(save, day, slot) {
+  const b = fisherBoard(save, day);
+  const rolls = b.rolls.map((r, k) => k === slot ? r + 1 : r);
+  const keys = b.keys.map((key, k) => k === slot ? drawFisherOrder(save.seed, day, slot, rolls[slot], b.keys.filter((x, j) => j !== slot)) : key);
+  return { ...b, keys, rolls, done: [...b.done], taken: b.taken.map((x, k) => x && k !== slot), got: b.got.map((n, k) => k === slot ? 0 : n), rerolls: b.rerolls + 1 };
+}
+function fisherCaught(save, day, id) {
+  const b = save.river?.board;
+  if (!b || b.day !== day) return false;
+  let hit2 = false;
+  const got = b.got.map((g, k) => {
+    const o = !b.done[k] && b.taken[k] ? fisherOrderAt(b.keys[k], b.level) : null;
+    if (o?.type !== "catch" || !o.needs[id] || g >= o.needs[id]) return g;
+    hit2 = true;
+    return g + 1;
+  });
+  if (hit2) save.river.board = { ...b, got };
+  return hit2;
+}
+function cleanBoard(b) {
+  const n = B().count;
+  const list = (a, ok) => Array.isArray(a) && a.length === n && a.every(ok);
+  const whole5 = (x) => Number.isInteger(x) && x >= 0;
+  if (!b || typeof b !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || !Number.isInteger(b.level) || b.level < 1 || !whole5(b.rerolls)) return null;
+  if (!list(b.keys, (k) => !!readKey(k)) || !list(b.rolls, whole5) || !list(b.got, whole5)) return null;
+  if (!list(b.done, (x) => typeof x === "boolean") || !list(b.taken, (x) => typeof x === "boolean")) return null;
+  return { day: b.day, level: b.level, keys: [...b.keys], rolls: [...b.rolls], done: [...b.done], taken: [...b.taken], got: [...b.got], rerolls: b.rerolls };
 }
 var damNext = (save) => (save.river?.damAt || 0) + R3().dam.everyMs;
 var damFind = (seed, no) => makeRng(hashSeed(seed, "dam", no)).next() * R3().dam.toothIn < 1 ? "beaver_tooth" : "willow_twig";
@@ -7267,7 +7344,7 @@ function townDue(s, now) {
 }
 
 // js/game/bingo.js
-var B = () => T.bingo;
+var B2 = () => T.bingo;
 var WEEK_RE2 = /^\d{4}-\d{2}-\d{2}$/;
 var SIDE = 4;
 var SQUARES = SIDE * SIDE;
@@ -7304,7 +7381,7 @@ var COUNTS = {
   museum: (s) => s.museum?.given?.length
 };
 var ever = (id, s) => typeof COUNTS[id] === "function" ? whole2(COUNTS[id](s)) : 0;
-var poolOf2 = (week) => Object.entries(B().tasks).filter(([id, t]) => COUNTS[id] && !(t.from && t.from > week)).map(([id]) => id);
+var poolOf2 = (week) => Object.entries(B2().tasks).filter(([id, t]) => COUNTS[id] && !(t.from && t.from > week)).map(([id]) => id);
 var cards = /* @__PURE__ */ new Map();
 function bingoCard(week) {
   if (!cards.has(week)) {
@@ -7330,7 +7407,7 @@ function progressOf(s, week) {
 }
 function bingoNew(s, week) {
   const card = bingoCard(week), did = s.bingo?.week === week ? s.bingo.did : [];
-  return progressOf(s, week).flatMap((n, q) => n >= B().tasks[card[q]].goal && !did.includes(q) ? [q] : []);
+  return progressOf(s, week).flatMap((n, q) => n >= B2().tasks[card[q]].goal && !did.includes(q) ? [q] : []);
 }
 function linesOf(done) {
   const set = new Set(done);
@@ -7340,7 +7417,7 @@ function linesOf(done) {
 }
 var lineBoard = (line2) => line2 === FULL ? "card" : `line${line2}`;
 var linePrize = (line2) => {
-  const p = line2 === FULL ? B().card : B().line;
+  const p = line2 === FULL ? B2().card : B2().line;
   return { coins: p.coins || 0, dust: p.dust || 0, packs: { ...p.packs || {} } };
 };
 var squaresOf = (list) => [...new Set((Array.isArray(list) ? list : []).filter((q) => Number.isInteger(q) && q >= 0 && q < SQUARES))].sort((a, b) => a - b);
@@ -7356,7 +7433,7 @@ function bingoDue(s, now) {
   const b = s.bingo, out = [];
   if (!b) return out;
   if (b.last) out.push(b.last.week);
-  if (b.week === weekKey(now) && !b.closed && b.did.length && b.paid.length <= FULL && !(now - b.at < B().checkMs && now >= b.at)) out.push(b.week);
+  if (b.week === weekKey(now) && !b.closed && b.did.length && b.paid.length <= FULL && !(now - b.at < B2().checkMs && now >= b.at)) out.push(b.week);
   return out;
 }
 function bingoPay(w, { did = [], done = [], closed = false, letter = false } = {}) {
@@ -9162,8 +9239,8 @@ function bossById(id) {
   return { id: String(id), cardId: rng.pick(byTier[pickTier(rng, T.forest.boss.tiers)]) };
 }
 function bossDue(rec) {
-  const B2 = T.forest.boss;
-  return rec.start + B2.ms + Math.max(B2.minGapMs, B2.gapMs - rec.cut);
+  const B3 = T.forest.boss;
+  return rec.start + B3.ms + Math.max(B3.minGapMs, B3.gapMs - rec.cut);
 }
 var bossOf = (rec) => rec?.n > 0 ? { ...bossById(`b${rec.n}`), start: rec.start, end: rec.start + T.forest.boss.ms } : null;
 function bossShown(rec, now) {
@@ -9175,20 +9252,20 @@ function bossAt(rec, now) {
   return b && now >= b.start && now < b.end ? b : null;
 }
 function bossUnit(boss) {
-  const B2 = T.forest.boss;
-  const unit = wildUnit(boss.cardId, levelMult(B2.level), { elder: true });
-  unit.maxHp = Math.round(unit.maxHp * B2.healthPct / 100);
-  unit.dmg = Math.round(unit.dmg * B2.damagePct / 100);
-  unit.level = B2.level;
+  const B3 = T.forest.boss;
+  const unit = wildUnit(boss.cardId, levelMult(B3.level), { elder: true });
+  unit.maxHp = Math.round(unit.maxHp * B3.healthPct / 100);
+  unit.dmg = Math.round(unit.dmg * B3.damagePct / 100);
+  unit.level = B3.level;
   return unit;
 }
 function bossState(boss, joins, now) {
-  const B2 = T.forest.boss;
+  const B3 = T.forest.boss;
   const by = {};
   for (const j of joins) (by[j.attempt] ||= []).push(j);
   const attempts = Object.keys(by).map(Number).sort((a, b) => a - b).map((attempt) => {
-    const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B2.party);
-    let startsAt = members.length >= B2.party ? members[B2.party - 1].at : members.length >= 2 ? members[1].at + B2.waitMs : null;
+    const members = by[attempt].sort((a, b) => a.at - b.at || (a.user < b.user ? -1 : 1)).slice(0, B3.party);
+    let startsAt = members.length >= B3.party ? members[B3.party - 1].at : members.length >= 2 ? members[1].at + B3.waitMs : null;
     if (members.length >= 2 && boss.end != null && startsAt > boss.end) startsAt = boss.end;
     const started = startsAt != null && now >= startsAt;
     const won = started ? bossFight(boss, attempt, members.map((m) => m.unit)).won : null;
@@ -9206,13 +9283,13 @@ function bossFight(boss, attempt, units) {
   return { seed, sides: sides2, won: r.state.winner === 0, events: r.events };
 }
 function bossLoot({ save, boss, attempt, serials, given: given2 = null, now }) {
-  const B2 = T.forest.boss;
+  const B3 = T.forest.boss;
   const rng = makeRng(hashSeed(save.seed, "forest-boss-loot", boss.id, attempt));
-  const pack = rng.next() * 100 < B2.rarerPct ? B2.rarer : B2.pack;
+  const pack = rng.next() * 100 < B3.rarerPct ? B3.rarer : B3.pack;
   const giver = serialGiver(serials, given2);
-  const ids = Array.from({ length: B2.junk }, () => rng.pick(MATERIALS));
+  const ids = Array.from({ length: B3.junk }, () => rng.pick(MATERIALS));
   const cards2 = ids.map((id) => mint(id, rng, giver.next(countOf(id)), now));
-  return { pack, coins: B2.coins, cards: cards2, serials: giver.counters, stage: stageOfLevel(B2.level) };
+  return { pack, coins: B3.coins, cards: cards2, serials: giver.counters, stage: stageOfLevel(B3.level) };
 }
 var bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
@@ -10285,8 +10362,8 @@ function countsOf2(save, op, now) {
     return f ? [countOf(f)] : [];
   }
   if (op.type === "hutGive") {
-    const r = hutReward(save.seed, now ? dateKeyAt(now) : "");
-    return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id));
+    const o = save.river && save.fishing && now ? fisherOrders(save, dateKeyAt(now))[op.slot] : null;
+    return o?.key ? trackIds(save, o.xp).map((id) => countOf(id)) : [];
   }
   if (op.type === "damTap") return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
   if (op.type === "shedTake") {
@@ -10439,6 +10516,7 @@ function landCatch(s, c, { auto, given: given2, now, cast, day, times = 1 }) {
     out.cards = addCards(s, cards2, now);
   }
   if (c.kind === "card") countCaught(s, c.id);
+  if (c.kind === "card" && day && CARDS[c.id]?.kind === "fish" && fisherCaught(s, day, c.id)) out.board = true;
   if (c.kind === "pack") {
     s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
     out.pack = c.pack;
@@ -11202,29 +11280,46 @@ function run2(s, op, ctx) {
     }
     // The old fisher's hut: the day's three fish brought, for coins, a River find and fishing XP (once a day).
     // The old fisher's request taken on for the day (a quest: shown on the screen till it is brought, then when to come back).
-    case "hutTake": {
+    // The old fisher's board (js/game/river.js fisherBoard; B37): three orders a day. A bring order is given from the
+    // bag at once; a catch order is taken on first (its fish counted as they are caught: landCatch), then given. Each
+    // pays coins, fishing XP, the player's XP and now and then a pack. One drawn again: the first a day free, then
+    // T.fishing.river.board.reroll coins. `id`: the order's key, as the page saw it (a new day's board: refused).
+    case "hutTake":
+    case "hutGive":
+    case "hutReroll": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-      if (s.river.hut === ctx.dateKey) throw new Error("The old fisher has what he needs today. Come back tomorrow.");
-      s.river.hutTaken = ctx.dateKey;
-      return { day: ctx.dateKey };
-    }
-    case "hutGive": {
-      if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-      if (s.river.hut === ctx.dateKey) throw new Error("The old fisher has what he needs today. Come back tomorrow.");
-      const want = hutWant(s.seed, ctx.dateKey);
-      for (const w of want) {
-        if (heldOf(s, w.id) < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(" and ")}.`);
+      const b = fisherBoard(s, ctx.dateKey);
+      const o = Number.isInteger(op.slot) ? fisherOrders(s, ctx.dateKey)[op.slot] : null;
+      if (!o?.key) throw new Error("There is no such order.");
+      if (op.id !== void 0 && op.id !== o.key) throw new Error("The orders have changed. Look at the board again.");
+      if (o.done) throw new Error("The old fisher has that one already.");
+      if (op.type === "hutReroll") {
+        const cost = fisherRerollCost(s, ctx.dateKey);
+        if (s.coins < cost) throw new Error(`You need ${cost - s.coins} more coins.`);
+        s.coins -= cost;
+        s.river.board = fisherRerolled(s, ctx.dateKey, op.slot);
+        return { slot: op.slot, id: s.river.board.keys[op.slot], coins: cost };
       }
-      for (const w of want) takeStack(s, w.id, w.n);
-      const r = hutReward(s.seed, ctx.dateKey, playerLevel(s));
-      s.coins += r.coins;
-      for (const [pack, n] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
-      s.river.hut = ctx.dateKey;
-      const ids = [...r.finds, ...trackIds(s, r.xp)];
-      const m = gainMastery(s, r.xp);
-      const player = gainPlayerXp(s, r.player);
-      const cards2 = mintIds(s, ids, op.serials || null, ["hut-mint", ctx.dateKey], ctx.now);
-      return { coins: r.coins, packs: r.packs, cards: cards2, player, ...m };
+      const [fish2] = Object.keys(o.needs);
+      if (op.type === "hutTake") {
+        if (o.type !== "catch") throw new Error("That one is given from your bag: nothing to take on.");
+        if (o.taken) throw new Error("You have taken that one on already.");
+        s.river.board = { ...b, taken: b.taken.map((x, k) => x || k === op.slot) };
+        return { slot: op.slot, id: o.key };
+      }
+      if (!fisherReady(s, o)) {
+        if (o.type === "catch") throw new Error(o.taken ? `Catch ${catchNeed(o) - o.got} more ${CARDS[fish2].name}.` : "Take that one on first, then catch them.");
+        throw new Error(`The old fisher wants ${Object.entries(o.needs).map(([id, n]) => `${n} ${CARDS[id].name}`).join(" and ")}.`);
+      }
+      if (o.type === "bring") for (const [id, n] of Object.entries(o.needs)) takeStack(s, id, n);
+      s.river.board = { ...b, done: b.done.map((x, k) => x || k === op.slot) };
+      s.coins += o.coins;
+      if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
+      const ids = trackIds(s, o.xp);
+      const m = gainMastery(s, o.xp);
+      const player = gainPlayerXp(s, orderPlayerXp(s));
+      const cards2 = mintIds(s, ids, op.serials || null, ["hut-mint", ctx.dateKey, op.slot, b.rolls[op.slot]], ctx.now);
+      return { slot: op.slot, id: o.key, coins: o.coins, pack: o.pack, cards: cards2, player, ...m };
     }
     // The beaver dam, tapped (every T.fishing.river.dam.everyMs): a Willow Twig, or a Beaver Tooth.
     case "damTap": {
@@ -12658,12 +12753,12 @@ function run2(s, op, ctx) {
     // A drink at the bar upstairs, for chips: in hand for a while (one at a time: a new one takes its place).
     case "casinoDrink": {
       casinoOpen(s);
-      const B2 = T.casino.bar;
-      const d = Object.hasOwn(B2.drinks, op.drink) ? B2.drinks[op.drink] : null;
+      const B3 = T.casino.bar;
+      const d = Object.hasOwn(B3.drinks, op.drink) ? B3.drinks[op.drink] : null;
       if (!d) throw new Error("The bar does not serve that.");
       if (s.casino.chips < d.chips) throw new Error(`${d.name} costs ${d.chips} chips.`);
       s.casino.chips -= d.chips;
-      s.casino.drink = { id: op.drink, until: (ctx.now ?? Date.now()) + B2.ms };
+      s.casino.drink = { id: op.drink, until: (ctx.now ?? Date.now()) + B3.ms };
       return { drink: op.drink, chips: d.chips };
     }
     case "casinoCash": {
@@ -13148,6 +13243,8 @@ var PLACE = {
   cook: "water",
   damTap: "water",
   hutGive: "water",
+  hutTake: "water",
+  hutReroll: "water",
   mineHit: "mine",
   minePut: "mine",
   mineDown: "mine",
@@ -13513,8 +13610,10 @@ var MOVES = {
   otterBasket: [],
   riverBottle: [],
   riverDig: ["spot"],
-  hutGive: [],
-  hutTake: [],
+  hutGive: ["slot", "id"],
+  // (the old fisher's board: js/game/river.js fisherBoard)
+  hutTake: ["slot", "id"],
+  hutReroll: ["slot", "id"],
   dry: ["wood", "n"],
   shedTake: ["rack"],
   rackAdd: [],
@@ -14444,7 +14543,7 @@ async function forestJoin(save, user, bossId, db, now) {
   if (liveOff("forest")) throw new Error(offWords(offSwitch("forest")));
   const unit = furious(buddyUnit(save, awayUids(save)), save, now);
   if (!unit) throw new Error("Bring a creature to the Forest first.");
-  const B2 = T.forest.boss;
+  const B3 = T.forest.boss;
   for (let tries = 0; tries < 2; tries++) {
     const st = bossState(boss, await db.forestJoins(boss.id), now);
     if (st.beaten) throw new Error("The boss was beaten already.");
@@ -14452,7 +14551,7 @@ async function forestJoin(save, user, bossId, db, now) {
       save.forest.joined = boss.id;
       return;
     }
-    if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B2.party, waitMs: B2.waitMs })) {
+    if (await db.forestJoin({ boss: boss.id, attempt: st.open, user, name: profileOf(save).name, unit, now, party: B3.party, waitMs: B3.waitMs })) {
       save.forest.joined = boss.id;
       save.forest.fought = buddyOf(save, awayUids(save));
       return;
@@ -14869,8 +14968,8 @@ function database(admin) {
       return r.count || 0;
     },
     async forestBoss(now) {
-      const B2 = T.forest.boss;
-      const r = must(await admin.rpc("forest_boss_turn", { p_now: new Date(now).toISOString(), p_ms: B2.ms, p_gap_ms: B2.gapMs, p_min_gap_ms: B2.minGapMs }));
+      const B3 = T.forest.boss;
+      const r = must(await admin.rpc("forest_boss_turn", { p_now: new Date(now).toISOString(), p_ms: B3.ms, p_gap_ms: B3.gapMs, p_min_gap_ms: B3.minGapMs }));
       return { n: Number(r.n), start: Number(r.start), cut: Number(r.cut) };
     },
     async forestBossCut(ms) {

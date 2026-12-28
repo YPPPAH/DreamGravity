@@ -39,10 +39,19 @@ export const river = {
     // Map: it marks one of the dig spots in the woods (js/data/river.js `digs`), and digging there gives the `chest`.
     bottle: { everyMs: 15 * 60 * 1000, coins: [20, 80], bait: [2, 5], baitOf: ['worms', 'corn', 'shrimp'], pieceIn: 20, packIn: 100, pack: 'mutated_advanced' },
     map: { pieces: 4, chest: { packs: { advanced: 1 }, coins: [2000, 5000], findIn: 4 } },
-    // The old fisher's hut: each day (UTC) three River fish wanted (`want`: two of one kind of the first rarities,
-    // one of the second's); brought, `times` their price in coins, `finds` River finds, `packs`, `xp` fishing XP
-    // and player XP: `playerPct` % of what the player's level takes.
-    hut: { want: [['common', 'basic'], ['basic', 'uncommon']], times: 4, finds: 2, packs: { advanced: 1 }, xp: 150, playerPct: 5 },
+    // The old fisher's board (B37, 2026-12-28: the owner's ask, these numbers mine): `count` orders a day (UTC), each to
+    // bring River fish from the bag (`bring`: a kind of each of its `kinds` rarity lists) or, one draw in a hundred
+    // `catchPct`, to catch some after taking the order on (`catch`: one kind; the fish stay the player's). How many of a
+    // kind: `n` by its rarity, a bring order's x (1 + `grow` a fishing level over the River's). An order pays `times` the
+    // fish's price in coins (to fives), fishing XP `xp` x what catching them gives, the player's XP (T.player.orderPct)
+    // and now and then a pack (`pack`: in how many of a hundred). A reroll draws another: the first of a day free, then
+    // `reroll` coins. (No Fill all: the owner's word.)
+    board: {
+        count: 3, catchPct: 40, reroll: 200, grow: 0.05,
+        bring: { kinds: [['common', 'basic'], ['basic', 'uncommon']], n: { common: 6, basic: 4, uncommon: 2 }, times: 5, xp: 2 },
+        catch: { kinds: [['common', 'basic', 'uncommon']], n: { common: 3, basic: 2, uncommon: 1 }, times: 15, xp: 6 },
+        pack: { advanced: 20, mutated_advanced: 5 },
+    },
     // The beaver dam: tapped every `everyMs`, a Willow Twig, or one time in `toothIn` a Beaver Tooth.
     dam: { everyMs: 30 * 60 * 1000, toothIn: 20 },
     // The drying shed (the woodcutter's corner in the woods): `n` of a wood dries at once into one of the next wood

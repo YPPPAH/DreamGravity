@@ -8,7 +8,7 @@ import { T } from '../js/data/tuning.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { rollShake, crackGeode, geodeCutOf, POOLS } from '../js/game/forage.js';
 import { rollCatch, rodOf } from '../js/game/fishing.js';
-import { damFind, chestOf, hutReward } from '../js/game/river.js';
+import { damFind, chestOf } from '../js/game/river.js';
 import { giftOf } from '../js/game/pets.js';
 import { rollSmelt } from '../js/game/smithy.js';
 import { expeditionLoot } from '../js/game/expeditions.js';
@@ -139,11 +139,10 @@ test('a cast at the Lake and at the River, and the otters\' basket, give what th
     check('otters', count(N, (i) => rollCatch(5, i, M, true, rodOf({}).rare, 1, { water: 'river', otter: true }).id), N);
 });
 
-test('the River\'s dam, chest and old fisher, a pet\'s gift and the furnace give what the rows tell', () => {
+test('the River\'s dam and chest, a pet\'s gift and the furnace give what the rows tell (the old fisher gives no finds since his board, 0.48.28)', () => {
     const N = 40000;
     check('dam', count(N, (i) => damFind(9, i)), N, ['willow_twig', 'beaver_tooth']);
     check('chest', count(N, (i) => chestOf(9, i).find), N);
-    check('hut', count(N, (i) => hutReward(9, `d${i}`).finds), N);
     // a pet: the meal its row names
     for (const id of ['bark', 'gold_nugget', 'ruby']) {
         const r = drop(id, 'pet')[0], meal = T.pets.meals.find((m) => r.note === `fed ${mealName(m).toLowerCase()}`);

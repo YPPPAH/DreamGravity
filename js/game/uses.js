@@ -232,12 +232,11 @@ function walkUses() {
         }
         for (const { k, tier, row } of rows.values()) for (const id of k === 'fish' ? fishIds(tier) : MATS_OF[tier] || []) add(id, { ...row, gives: [...row.gives] });
     }
-    // the old fisher's hut: two of one River fish, one of another (js/game/river.js hutWant), for 4x their price and more
-    const H = RV.hut, hutN = {};
-    H.want.forEach((rarities, i) => { for (const r of rarities) for (const id of fishIds(r, 'river')) (hutN[id] ||= []).push(i ? 1 : 2); });
-    for (const [id, ns] of Object.entries(hutN)) {
-        const n = ns.length > 1 ? [Math.min(...ns), Math.max(...ns)] : ns[0];
-        add(id, { at: 'hut', place: 'Old fisher’s hut', n, gives: [{ coins: CARDS[id].price * H.times, each: true }, ...Object.entries(H.packs).map(([pack, k]) => ({ pack, n: k })), { finds: H.finds }], note: 'when wanted' });
+    // the old fisher's board: a bring order asks for River fish of its rarities (js/game/river.js fisherOrderAt), for
+    // `times` their price and more (a catch order takes none: the fish caught stay the player's)
+    const FB = RV.board.bring;
+    for (const r of new Set(FB.kinds.flat())) for (const id of fishIds(r, 'river')) {
+        add(id, { at: 'hut', place: 'Old fisher’s hut', n: FB.n[r], gives: [{ coins: CARDS[id].price * FB.times, each: true }], note: 'when wanted' });
     }
     // sold at the fishing shop; fed to a creature; turned into Stardust, or a copy for a star, at the Magic shop
     for (const id of CARD_IDS) {
@@ -349,15 +348,10 @@ function walkDrops() {
     // the River's fisher otters: the rod by itself, no treasure (js/game/river.js basketCatches), with the plain rod
     cast({ water: 'river', level: RV.mastery, auto: true, more: F.rods.wooden.rare, otter: true, at: 'otters', place: 'Otters’ basket', per: 'catch' });
     for (const id of RUN_CREATURES) add(id, { at: 'run', place: 'River fish run', pct: 100 / RV.run.creatureIn / RUN_CREATURES.length, per: 'cast in it' });
-    // the beaver dam (js/game/river.js damFind), the buried chest (chestOf), the old fisher's finds (hutReward)
+    // the beaver dam (js/game/river.js damFind), the buried chest (chestOf)
     add('beaver_tooth', { at: 'dam', place: 'Beaver dam', pct: 100 / RV.dam.toothIn, per: 'tap' });
     add('willow_twig', { at: 'dam', place: 'Beaver dam', pct: 100 - 100 / RV.dam.toothIn, per: 'tap' });
     for (const id of POOLS.river.rare) add(id, { at: 'chest', place: 'Buried chest', pct: 100 / RV.map.chest.findIn / POOLS.river.rare.length, per: 'dig' });
-    const tp = waterTiers('river');
-    for (const t of TIERS) for (const id of POOLS.river[t]) {
-        const p = tp[t] / 100 / POOLS.river[t].length;
-        add(id, { at: 'hut', place: 'Old fisher’s hut', pct: 100 * (1 - (1 - p) ** RV.hut.finds), per: 'visit' });
-    }
 
     // the Forest: a win over a creature gives its element's material, or a Forge Charm; a boss win materials of any element
     const FO = T.forest;
@@ -502,7 +496,7 @@ function walkPacks() {
     // the River: a bottle, the buried chest, the old fisher
     add(RV.bottle.pack, { at: 'bottle', place: 'Message in a bottle', pct: 100 / RV.bottle.packIn, per: 'bottle' });
     packsIn(RV.map.chest.packs, { at: 'chest', place: 'Buried chest' });
-    packsIn(RV.hut.packs, { at: 'hut', place: 'Old fisher’s hut' });
+    for (const [id, pct] of Object.entries(RV.board.pack)) add(id, { at: 'hut', place: 'Old fisher’s hut', pct, per: 'order' });
     // a pet's gift (the meal that gives it most often)
     const pet = {};
     for (const meal of T.pets.meals) {

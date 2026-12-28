@@ -181,8 +181,9 @@ const MOVES = {
     otterBasket: [],
     riverBottle: [],
     riverDig: ['spot'],
-    hutGive: [],
-    hutTake: [],
+    hutGive: ['slot', 'id'],            // (the old fisher's board: js/game/river.js fisherBoard)
+    hutTake: ['slot', 'id'],
+    hutReroll: ['slot', 'id'],
     dry: ['wood', 'n'],
     shedTake: ['rack'],
     rackAdd: [],
