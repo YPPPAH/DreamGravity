@@ -9,7 +9,7 @@ import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
 import { playerLevel } from '../../game/player.js';
-import { workingOtter, basketOf, hutWant, hutReward, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows } from '../../game/river.js';
+import { workingOtter, basketOf, hutWant, hutReward, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows, shedFrom } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, setText } from '../dom.js';
@@ -210,7 +210,7 @@ export function shedScreen(ui) {
         st: shedSt, cls: 'river-shed river-work', most: S.most,
         ids: () => Object.keys(S.dry),
         before: (s) => overRow(...s.river.shed.map((r, i) => leftTile(workThing(s, S.dry[r.wood].to, 'Dry!'), async () => { await ui.ask({ type: 'shedTake', rack: i }); }))),
-        ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${num(u.need)}`))]; },
+        ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, shedFrom(wood), `${num(u.have)}/${num(u.need)}`))]; },
         can: shedCan,
         card: dried,
         pickCard: (s, wood) => { const c = dried(s, wood); return shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up); },

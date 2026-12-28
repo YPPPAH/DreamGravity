@@ -706,6 +706,7 @@ const LIST = [
     wild('tree', 'wood', 'uncommon')('resin', 'Resin'),
     wild('tree', 'plant', 'uncommon')('vine', 'Vine'),
     wild('tree', 'plant', 'uncommon')('mushroom', 'Mushroom'),
+    wild('tree', 'wood', 'uncommon')('finewood', 'Finewood'),         // (0.48.25: dried from Logs at the River's shed, now and then shaken from trees)
     wild('tree', 'animal', 'rare')('honeycomb', 'Honeycomb'),
     wild('tree', 'animal', 'rare')('bird_egg', 'Bird Egg'),
     wild('tree', 'wood', 'rare')('hardwood', 'Hardwood'),

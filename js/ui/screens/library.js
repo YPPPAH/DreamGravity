@@ -331,7 +331,7 @@ function riverTab() {
         part('Drying shed',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, 'Wood'), h('th', null, 'Dries into'), h('th', null, 'Upgrade'))),
-                h('tbody', null, Object.entries(R.shed.dry).map(([id, d]) => h('tr', null, h('td', null, `${d.n} ${CARDS[id].name}`), h('td', null, `1 ${CARDS[d.to].name}`), h('td', null, d.up ? num(d.up) : '-'))))),
+                h('tbody', null, Object.entries(R.shed.dry).map(([id, d]) => h('tr', null, h('td', null, `${d.n} ${CARDS[d.from || id].name}`), h('td', null, `1 ${CARDS[d.to].name}`), h('td', null, d.up ? num(d.up) : '-'))))),
             h('ul', { class: 'facts' }, fact('Upgrades:', big(num(R.shed.ups.length)), '· each unlocks a better wood'))),
         part("Old fisher's hut",
             h('ul', { class: 'facts' },

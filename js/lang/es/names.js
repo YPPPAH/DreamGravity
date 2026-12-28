@@ -265,7 +265,7 @@ export default {
     'Log': 'Tronco', 'Sticks': 'Palitos', 'Leaves': 'Hojas', 'Bark': 'Corteza', 'Sapling': 'Retoño',
     'Wild Apple': 'Manzana Silvestre', 'Acorn': 'Bellota', 'Pine Cone': 'Piña de Pino', 'Resin': 'Resina',
     'Vine': 'Liana', 'Mushroom': 'Hongo', 'Honeycomb': 'Panal', 'Bird Egg': 'Huevo de Pájaro',
-    'Hardwood': 'Madera Dura', 'Amber': 'Ámbar', 'Silk': 'Seda', 'Heartwood': 'Duramen',
+    'Hardwood': 'Madera Dura', 'Finewood': 'Madera Fina', 'Amber': 'Ámbar', 'Silk': 'Seda', 'Heartwood': 'Duramen',
     'Dryad Seed': 'Semilla de Dríade', 'Petrified Wood': 'Madera Petrificada',
     'Plant Fiber': 'Fibra Vegetal', 'Seeds': 'Semillas', 'Herbs': 'Hierbas', 'Grass Tuft': 'Mata de Hierba',
     'Thistle': 'Cardo', 'Wild Berries': 'Bayas Silvestres', 'Dye Flowers': 'Flores de Tinte', 'Mint': 'Menta',

@@ -180,7 +180,7 @@ function walkUses() {
         add(id, { at: 'furnace', place: 'Furnace', n: 1, gives: smeltOdds(CARDS[id].rarity).flatMap((o) => o.ids).map((card) => ({ card })), or: true, note: `${S.base} to ${S.base + S.rounds} of them` });
     }
     // the River's drying shed and campfire, and their upgrades
-    for (const [wood, d] of Object.entries(RV.shed.dry)) add(wood, { at: 'shed', place: 'Drying shed', n: d.n, gives: [{ card: d.to, n: 1 }], note: d.up ? `after upgrade ${d.up}` : '' });
+    for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.from || wood, { at: 'shed', place: 'Drying shed', n: d.n, gives: [{ card: d.to, n: 1 }], note: d.up ? `after upgrade ${d.up}` : '' });
     const ups = (list, at, place) => list.forEach((up, i) => { for (const [id, n] of Object.entries(up)) add(id, { at, place, n, with: others(up, id), gives: [{ up: i + 1, of: at }] }); });
     ups(RV.shed.ups, 'shed', 'Drying shed');
     for (const [dish, c] of Object.entries(RV.cook)) {
@@ -283,7 +283,7 @@ function walkDrops() {
     for (const r of Object.values(T.recipes)) add(r.makes, { at: 'forge', place: 'Forge', from: [...others(r.needs), ...(r.coins ? [{ coins: r.coins }] : [])], note: r.event ? `${T.event[r.event]?.name || r.event} only` : '' });
     for (const [cut, p] of Object.entries(T.jeweler.polish)) add(cut, { at: 'jeweler', place: 'Jeweler', from: [{ card: p.from, n: 1 }, { coins: p.coins }] });
     for (const [jewel, j] of Object.entries(T.jeweler.jewels)) add(jewel, { at: 'jeweler', place: 'Jeweler', from: [...others(j.needs), { coins: j.coins }] });
-    for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.to, { at: 'shed', place: 'Drying shed', from: [{ card: wood, n: d.n }] });
+    for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.to, { at: 'shed', place: 'Drying shed', from: [{ card: d.from || wood, n: d.n }] });
     // the Mountains: smelted; a rock of the mine given way (each kind's finds: js/game/mine.js rollLoot); a crystal vein at night
     if (T.mining) {
         for (const [made, needs] of Object.entries(T.mining.smelt)) add(made, { at: 'smelter', place: 'Smelter', from: others(needs) });
@@ -407,7 +407,7 @@ function walkDrops() {
         if (!o.pick) return;
         const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run);
         const on = drawnPct(NM.pool.map((x) => x.weight), NM.count, NM.countWeights, i);
-        for (const id of ids) add(id, { at: 'night', place: 'Night market', pct: on / ids.length, per: 'night', from: [{ coins: o.coins }], note: o.m ? T.mutations[o.m].name : '' });
+        for (const id of ids) add(id, { at: 'night', place: 'Night market', pct: on / ids.length, per: 'night', from: [{ coins: o.prices?.[id] ?? o.coins }], note: o.m ? T.mutations[o.m].name : '' });
     });
     // an event's shop
     for (const e of Object.values(T.event)) for (const x of e?.shop || []) if (x.kind === 'card') add(x.card, { at: 'event', place: `${e.name} shop`, from: [{ flakes: x.price, currency: e.currency }] });

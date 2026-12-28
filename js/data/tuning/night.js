@@ -22,7 +22,9 @@ export const night = {
             { id: 'pack_of_packs', kind: 'pack', pack: 'pack_of_packs', coins: 6750, limit: 1, weight: 2 },
             { id: 'golden_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'gold', coins: 20000, limit: 1, weight: 2 },
             { id: 'rainbow_epic', kind: 'card', pick: { kind: 'creature', rarity: 'epic' }, m: 'rainbow', coins: 35000, limit: 1, weight: 1 },
-            { id: 'epic_material', kind: 'card', pick: { kind: 'material', rarity: 'epic' }, coins: 5000, limit: 1, weight: 2 },
+            // (`prices`: what one of the cards it may pick costs instead: the mine's four gems, which the mine gives every
+            // day, for half; the owner's B32, 2026-12-28: "keeping it but a bit less pricey")
+            { id: 'epic_material', kind: 'card', pick: { kind: 'material', rarity: 'epic' }, coins: 5000, prices: { ruby: 2500, sapphire: 2500, emerald: 2500, amethyst: 2500 }, limit: 1, weight: 2 },
             { id: 'feast', kind: 'item', item: 'feast', coins: 4000, limit: 1, weight: 2 },
             { id: 'mutated_advanced', kind: 'pack', pack: 'mutated_advanced', coins: 6000, limit: 1, weight: 2 },
             // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)

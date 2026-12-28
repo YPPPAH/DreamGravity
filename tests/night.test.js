@@ -39,6 +39,7 @@ test('the night market: 1 to 5 dear things a night, no two alike, the same for e
     const seen = {};
     const sizes = {};
     const cards = {};
+    const gemNights = {};
     let changed = 0;
     let last = null;
     for (let d = 0; d < 600; d++) {
@@ -55,6 +56,8 @@ test('the night market: 1 to 5 dear things a night, no two alike, the same for e
                 const def = CARDS[o.card];
                 assert.ok(def && def.kind === o.pick.kind && def.rarity === o.pick.rarity, `${o.id}: tonight's card is of its kind (${o.card})`);
                 (cards[o.id] ||= new Set()).add(o.card);
+                assert.equal(o.coins, o.prices?.[o.card] ?? pool.find((p) => p.id === o.id).coins, `${o.id}: its price, or the one its card has`);
+                if (o.id === 'epic_material') (gemNights[['ruby', 'sapphire', 'emerald', 'amethyst'].includes(o.card) ? 'gem' : 'other'] ||= new Set()).add(o.coins);
             }
         }
         if (last && ids.join() !== last) changed++;
@@ -63,6 +66,8 @@ test('the night market: 1 to 5 dear things a night, no two alike, the same for e
     assert.deepEqual(Object.keys(sizes).sort(), ['1', '2', '3', '4', '5'], `nights of one to five things (${JSON.stringify(sizes)})`);
     assert.deepEqual(Object.keys(seen).sort(), pool.map((o) => o.id).sort(), 'everything comes some night');
     assert.ok(cards.golden_epic.size > 10, 'tonight\'s golden creature changes from night to night');
+    // the Epic material: one of the mine's four gems for half (B32, 2026-12-28), any other for the full price
+    assert.deepEqual([[...gemNights.gem], [...gemNights.other]], [[2500], [5000]]);
     assert.ok(changed > 300, 'other things most nights');
     assert.ok(seen.rainbow_epic < seen.mutated_epic / 2, `the dearest comes seldom (${JSON.stringify(seen)})`);
     assert.deepEqual(marketOffers(null), [], 'by day, nothing');

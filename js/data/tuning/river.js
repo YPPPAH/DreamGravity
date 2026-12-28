@@ -48,19 +48,24 @@ export const river = {
     // The drying shed (the woodcutter's corner in the woods): `n` of a wood dries at once into one of the next wood
     // up (`to`), up to `most` at one go. A wood dries there once the shed has been upgraded `up` times; each of `ups`
     // is one upgrade, for its cards. (Racks that dried over time until 0.47.51: what was left on them is taken off.)
+    // A recipe is named by the wood that goes in, or says it (`from`) when that wood has another recipe already.
+    // (0.48.25, the owner's pick: Finewood, the Uncommon wood, from 3 Logs; it dries on into Bog Oak in place of
+    // Hardwood, which still comes from 3 Logs; a Log takes 5 Bark, every other step 3.)
     shed: {
         most: 99,
         ups: [{ bark: 10, sapling: 5, iron_ore: 2 }, { hardwood: 3, resin: 5, beaver_tooth: 1 }],
         dry: {
-            bark: { n: 3, to: 'wood_log', up: 0 },
+            bark: { n: 5, to: 'wood_log', up: 0 },
             willow_twig: { n: 5, to: 'wood_log', up: 0 },
+            log_fine: { from: 'wood_log', n: 3, to: 'finewood', up: 0 },
             wood_log: { n: 3, to: 'hardwood', up: 1 },
-            hardwood: { n: 3, to: 'bog_oak', up: 2 },
+            finewood: { n: 3, to: 'bog_oak', up: 2 },
         },
     },
     // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
     // cooked at once, up to `cookMost` at one go. A dish is cooked once the campfire has been upgraded `up` times
-    // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is)
+    // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is; one wood lower
+    // since 0.48.25, Finewood in place of Hardwood and Hardwood in place of Bog Oak: the owner's pick)
     cookMost: 99,
     cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
     cook: {
@@ -68,11 +73,11 @@ export const river = {
         fish_skewer: { fish: ['basic', 8], needs: { willow_twig: 2 }, up: 1 },
         herb_trout: { fish: ['uncommon', 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
         river_chowder: { fish: ['uncommon', 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
-        smoked_fish: { fish: ['rare', 1], needs: { hardwood: 1 }, up: 1 },
-        golden_pie: { fish: ['rare', 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
-        grand_skewer: { fish: ['uncommon', 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 },
-        hunters_stew: { fish: ['superior', 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
-        feast: { fish: ['epic', 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 },
+        smoked_fish: { fish: ['rare', 1], needs: { finewood: 1 }, up: 1 },
+        golden_pie: { fish: ['rare', 1], needs: { gold_flake: 1, wild_berries: 1, finewood: 1 }, up: 1 },
+        grand_skewer: { fish: ['uncommon', 10], needs: { willow_twig: 4, hardwood: 1 }, up: 2 },
+        hunters_stew: { fish: ['superior', 1], needs: { mushroom: 1, herbs: 1, hardwood: 1 }, up: 2 },
+        feast: { fish: ['epic', 1], needs: { naiad_tear: 1, hardwood: 2 }, up: 2 },
     },
 };
 

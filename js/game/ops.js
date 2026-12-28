@@ -47,7 +47,7 @@ import { priceOk, askOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, s
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, starsLeft, starCaught, starXp } from './nightlife.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
@@ -1356,7 +1356,7 @@ function run(s, op, ctx) {
             const n = op.n ?? 1;
             if (!Number.isInteger(n) || n < 1 || n > S.most) throw new Error(`From 1 to ${S.most} at one go.`);
             const u = shedUse(s, op.wood, n);
-            if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[op.wood].name}.`);
+            if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[shedFrom(op.wood)].name}.`);
             takeUse(s, u.use);
             const cards = mintIds(s, Array(n).fill(d.to), op.serials || null, ['shed-mint', s.river.dried], ctx.now);
             s.river.dried += n;

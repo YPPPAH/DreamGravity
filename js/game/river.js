@@ -40,8 +40,10 @@ export function cleanRiver(r) {
         hutTaken: typeof o.hutTaken === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hutTaken) ? o.hutTaken : '', damAt: whole(o.damAt), dams: whole(o.dams),
         // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
         rackUp: Math.min(whole(o.rackUp), R().shed.ups.length),
-        shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => (x?.wood === 'driftwood' ? { wood: 'bark' } : x))       // (driftwood dried into a Log until bark took its place: still a Log)
-            .filter((x) => x && R().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
+        // (driftwood dried into a Log until bark took its place: still a Log; Hardwood into Bog Oak until Finewood took
+        // its place, 0.48.25: still a Bog Oak)
+        shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => ({ driftwood: { wood: 'bark' }, hardwood: { wood: 'finewood' } })[x?.wood] || x)
+            .filter((x) => x && Object.hasOwn(R().shed.dry, x.wood)).map((x) => ({ wood: x.wood })).slice(0, 3),
         dried: whole(o.dried),
         panUp: Math.min(whole(o.panUp), R().cookUps.length),
         pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3),
@@ -152,14 +154,16 @@ export const damFind = (seed, no) => (makeRng(hashSeed(seed, 'dam', no)).next() 
 // ------------------------------------------------------------------ the drying shed
 /** Whether a wood dries at the shed yet (the shed upgraded far enough). */
 export const shedKnows = (save, wood) => (save.river?.rackUp || 0) >= R().shed.dry[wood].up;
+/** The card a recipe of the shed takes (its name, or the `from` it says: a Log has two). */
+export const shedFrom = (wood) => R().shed.dry[wood].from || wood;
 /** What drying `n` of a wood would take ({ id: n }), and whether there is enough. */
 export function shedUse(save, wood, n = 1) {
-    const d = R().shed.dry[wood];
-    const have = heldOf(save, wood);
-    return { need: d.n * n, have, ok: have >= d.n * n, use: { [wood]: d.n * n } };
+    const d = R().shed.dry[wood], from = shedFrom(wood);
+    const have = heldOf(save, from);
+    return { need: d.n * n, have, ok: have >= d.n * n, use: { [from]: d.n * n } };
 }
 /** How many of a wood can be dried now (0: not known yet, or not enough), up to the most at one go. */
-export const shedCan = (save, wood) => (shedKnows(save, wood) ? Math.min(R().shed.most, Math.floor(heldOf(save, wood) / R().shed.dry[wood].n)) : 0);
+export const shedCan = (save, wood) => (shedKnows(save, wood) ? Math.min(R().shed.most, Math.floor(heldOf(save, shedFrom(wood)) / R().shed.dry[wood].n)) : 0);
 
 // ------------------------------------------------------------------ the campfire
 /** Whether a dish is cooked at the campfire yet (the campfire upgraded far enough). */

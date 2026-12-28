@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4e3165d13cd97648b03a672c959a68c1d490a104470d1bf4c14e66108b32ebeb","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"0c9203f02cade87032e040864788a07b9fabce51d01524cec2c341b9eaf4f86a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -52,19 +52,24 @@ var river = {
   // The drying shed (the woodcutter's corner in the woods): `n` of a wood dries at once into one of the next wood
   // up (`to`), up to `most` at one go. A wood dries there once the shed has been upgraded `up` times; each of `ups`
   // is one upgrade, for its cards. (Racks that dried over time until 0.47.51: what was left on them is taken off.)
+  // A recipe is named by the wood that goes in, or says it (`from`) when that wood has another recipe already.
+  // (0.48.25, the owner's pick: Finewood, the Uncommon wood, from 3 Logs; it dries on into Bog Oak in place of
+  // Hardwood, which still comes from 3 Logs; a Log takes 5 Bark, every other step 3.)
   shed: {
     most: 99,
     ups: [{ bark: 10, sapling: 5, iron_ore: 2 }, { hardwood: 3, resin: 5, beaver_tooth: 1 }],
     dry: {
-      bark: { n: 3, to: "wood_log", up: 0 },
+      bark: { n: 5, to: "wood_log", up: 0 },
       willow_twig: { n: 5, to: "wood_log", up: 0 },
+      log_fine: { from: "wood_log", n: 3, to: "finewood", up: 0 },
       wood_log: { n: 3, to: "hardwood", up: 1 },
-      hardwood: { n: 3, to: "bog_oak", up: 2 }
+      finewood: { n: 3, to: "bog_oak", up: 2 }
     }
   },
   // Cooking at the campfire (T.items' dishes): River fish of a rarity, [rarity, how many], and other cards,
   // cooked at once, up to `cookMost` at one go. A dish is cooked once the campfire has been upgraded `up` times
-  // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is)
+  // (`cookUps`, for their cards). (every dish takes wood for the fire: the wood rarer as the dish is; one wood lower
+  // since 0.48.25, Finewood in place of Hardwood and Hardwood in place of Bog Oak: the owner's pick)
   cookMost: 99,
   cookUps: [{ caddis_case: 10, smooth_pebble: 10, hardwood: 2 }, { river_agate: 3, kingfisher_feather: 3, gold_flake: 2, bog_oak: 2 }],
   cook: {
@@ -72,11 +77,11 @@ var river = {
     fish_skewer: { fish: ["basic", 8], needs: { willow_twig: 2 }, up: 1 },
     herb_trout: { fish: ["uncommon", 1], needs: { watercress: 1, caddis_case: 1, wood_log: 1 }, up: 1 },
     river_chowder: { fish: ["uncommon", 2], needs: { river_clam: 1, wild_onion: 1, wood_log: 1 }, up: 1 },
-    smoked_fish: { fish: ["rare", 1], needs: { hardwood: 1 }, up: 1 },
-    golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, hardwood: 1 }, up: 1 },
-    grand_skewer: { fish: ["uncommon", 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 },
-    hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, bog_oak: 1 }, up: 2 },
-    feast: { fish: ["epic", 1], needs: { naiad_tear: 1, bog_oak: 2 }, up: 2 }
+    smoked_fish: { fish: ["rare", 1], needs: { finewood: 1 }, up: 1 },
+    golden_pie: { fish: ["rare", 1], needs: { gold_flake: 1, wild_berries: 1, finewood: 1 }, up: 1 },
+    grand_skewer: { fish: ["uncommon", 10], needs: { willow_twig: 4, hardwood: 1 }, up: 2 },
+    hunters_stew: { fish: ["superior", 1], needs: { mushroom: 1, herbs: 1, hardwood: 1 }, up: 2 },
+    feast: { fish: ["epic", 1], needs: { naiad_tear: 1, hardwood: 2 }, up: 2 }
   }
 };
 var dishes = {
@@ -288,7 +293,9 @@ var night = {
       { id: "pack_of_packs", kind: "pack", pack: "pack_of_packs", coins: 6750, limit: 1, weight: 2 },
       { id: "golden_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "gold", coins: 2e4, limit: 1, weight: 2 },
       { id: "rainbow_epic", kind: "card", pick: { kind: "creature", rarity: "epic" }, m: "rainbow", coins: 35e3, limit: 1, weight: 1 },
-      { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, limit: 1, weight: 2 },
+      // (`prices`: what one of the cards it may pick costs instead: the mine's four gems, which the mine gives every
+      // day, for half; the owner's B32, 2026-12-28: "keeping it but a bit less pricey")
+      { id: "epic_material", kind: "card", pick: { kind: "material", rarity: "epic" }, coins: 5e3, prices: { ruby: 2500, sapphire: 2500, emerald: 2500, amethyst: 2500 }, limit: 1, weight: 2 },
       { id: "feast", kind: "item", item: "feast", coins: 4e3, limit: 1, weight: 2 },
       { id: "mutated_advanced", kind: "pack", pack: "mutated_advanced", coins: 6e3, limit: 1, weight: 2 },
       // (a Superior sells for more than an Epic: a rainbow one up to 21,185 coins at its top level)
@@ -3809,6 +3816,8 @@ var LIST = [
   wild("tree", "wood", "uncommon")("resin", "Resin"),
   wild("tree", "plant", "uncommon")("vine", "Vine"),
   wild("tree", "plant", "uncommon")("mushroom", "Mushroom"),
+  wild("tree", "wood", "uncommon")("finewood", "Finewood"),
+  // (0.48.25: dried from Logs at the River's shed, now and then shaken from trees)
   wild("tree", "animal", "rare")("honeycomb", "Honeycomb"),
   wild("tree", "animal", "rare")("bird_egg", "Bird Egg"),
   wild("tree", "wood", "rare")("hardwood", "Hardwood"),
@@ -6298,7 +6307,9 @@ function cleanRiver(r) {
     dams: whole5(o.dams),
     // (the upgrades made; what was left on a rack or a pan when they stopped taking time: taken off as it is)
     rackUp: Math.min(whole5(o.rackUp), R3().shed.ups.length),
-    shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => x?.wood === "driftwood" ? { wood: "bark" } : x).filter((x) => x && R3().shed.dry[x.wood]).map((x) => ({ wood: x.wood })).slice(0, 3),
+    // (driftwood dried into a Log until bark took its place: still a Log; Hardwood into Bog Oak until Finewood took
+    // its place, 0.48.25: still a Bog Oak)
+    shed: (Array.isArray(o.shed) ? o.shed : []).map((x) => ({ driftwood: { wood: "bark" }, hardwood: { wood: "finewood" } })[x?.wood] || x).filter((x) => x && Object.hasOwn(R3().shed.dry, x.wood)).map((x) => ({ wood: x.wood })).slice(0, 3),
     dried: whole5(o.dried),
     panUp: Math.min(whole5(o.panUp), R3().cookUps.length),
     pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R3().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3)
@@ -6382,10 +6393,11 @@ function hutReward(seed, dateKey, level = 1) {
 var damNext = (save) => (save.river?.damAt || 0) + R3().dam.everyMs;
 var damFind = (seed, no) => makeRng(hashSeed(seed, "dam", no)).next() * R3().dam.toothIn < 1 ? "beaver_tooth" : "willow_twig";
 var shedKnows = (save, wood) => (save.river?.rackUp || 0) >= R3().shed.dry[wood].up;
+var shedFrom = (wood) => R3().shed.dry[wood].from || wood;
 function shedUse(save, wood, n = 1) {
-  const d = R3().shed.dry[wood];
-  const have = heldOf(save, wood);
-  return { need: d.n * n, have, ok: have >= d.n * n, use: { [wood]: d.n * n } };
+  const d = R3().shed.dry[wood], from = shedFrom(wood);
+  const have = heldOf(save, from);
+  return { need: d.n * n, have, ok: have >= d.n * n, use: { [from]: d.n * n } };
 }
 var cookKnows = (save, dish) => (save.river?.panUp || 0) >= R3().cook[dish].up;
 function upNext(save, list, done, recipes2) {
@@ -6606,7 +6618,8 @@ function marketOffers(key) {
   return out.map((o) => {
     if (!o.pick) return o;
     const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run).sort();
-    return { ...o, card: ids[makeRng(hashSeed("night-market", key, o.id)).int(ids.length)] };
+    const card = ids[makeRng(hashSeed("night-market", key, o.id)).int(ids.length)];
+    return { ...o, card, coins: o.prices?.[card] ?? o.coins };
   });
 }
 var marketOffer = (now, id) => marketOffers(nightKey(now)).find((o) => o.id === id) || null;
@@ -11107,7 +11120,7 @@ function run2(s, op, ctx) {
       const n = op.n ?? 1;
       if (!Number.isInteger(n) || n < 1 || n > S.most) throw new Error(`From 1 to ${S.most} at one go.`);
       const u = shedUse(s, op.wood, n);
-      if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[op.wood].name}.`);
+      if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[shedFrom(op.wood)].name}.`);
       takeUse(s, u.use);
       const cards2 = mintIds(s, Array(n).fill(d.to), op.serials || null, ["shed-mint", s.river.dried], ctx.now);
       s.river.dried += n;

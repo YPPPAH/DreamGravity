@@ -138,7 +138,7 @@ ORDER = [
     # place: Material, Uncommon, Rare, Epic; then the treasures of the land (treasures.py)
     'cobblestone', 'gravel', 'sand', 'clay', 'flint', 'coal', 'copper_ore', 'iron_ore', 'tin_ore', 'salt_crystals', 'lichen',
     'gold_nugget', 'quartz', 'obsidian_shard', 'fossil', 'geode', 'ruby', 'sapphire', 'emerald', 'amethyst', 'rune_stone',
-    'wood_log', 'sticks', 'leaves', 'bark', 'sapling', 'wild_apple', 'acorn', 'pine_cone', 'resin', 'vine', 'mushroom',
+    'wood_log', 'sticks', 'leaves', 'bark', 'sapling', 'wild_apple', 'acorn', 'pine_cone', 'resin', 'vine', 'mushroom', 'finewood',
     'honeycomb', 'bird_egg', 'hardwood', 'amber', 'silk', 'heartwood', 'dryad_seed', 'petrified_wood',
     'plant_fiber', 'seeds', 'herbs', 'grass_tuft', 'thistle', 'wild_berries', 'dye_flowers', 'mint', 'wild_onion', 'thorns', 'cotton',
     'moonleaf', 'rare_petals', 'nectar', 'nightshade', 'ancient_seed', 'fairy_dust',

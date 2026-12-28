@@ -1881,6 +1881,54 @@ def hardwood():
     return s
 
 
+def finewood():
+    """A small stack of planed boards of pale, fine-grained wood, their ends staggered: the Uncommon step between a
+    Log and Hardwood (dried from Logs at the River's shed, now and then shaken from trees)."""
+    s = scenes.found('tree', 2)
+    scenes.shadow(s, 24, 32, 19, '#1e140c')
+
+    def board(x0, x1, yb, h, d, tint, kinks, ring_at):
+        FRONT, TOP, END = tint
+        sp = Sprite(48, 36, 0, 0, 1)
+        fp = [(x0, yb - h), (x1, yb - h), (x1, yb), (x0, yb)]
+        tp = [(x0, yb - h), (x0 + d, yb - h - d), (x1 + d, yb - h - d), (x1, yb - h)]
+        ep = [(x1, yb - h), (x1 + d, yb - h - d), (x1 + d, yb - d), (x1, yb)]
+        tm, fm, em = sp.mask([tp]), sp.mask([fp]), sp.mask([ep])
+        sp.fill(tm, TOP)
+        sp.fill(fm, FRONT)
+        sp.fill(em, END)
+        tm, em = tm - fm - em, em - fm
+
+        def put_in(m, x, y, c):
+            if (x, y) in m:
+                sp.img.p[y][x] = col(c)
+
+        for row, ks in ((yb - 2, kinks), (yb - 4, tuple(k + 6 for k in kinks))):   # the fine grain down the face, nearly straight
+            for x in range(x0, x1):
+                put_in(fm, x, row + (1 if any(k <= x < k + 3 for k in ks) else 0), '#a87a43' if row == yb - 2 else '#b4874d')
+        for x in range(x0, x1 + d):                                         # and along the top, paler
+            put_in(tm, x, yb - h - 2, '#d0a66c')
+            if (x * 5) % 11 < 7:
+                put_in(tm, x + 1, yb - h - 4, '#d6ad74')
+        for x, y in em:                                                     # the end: rings, sawn clean
+            r = math.hypot((x + .5 - ring_at[0]) * 1.15, (y + .5 - ring_at[1]) * .85)
+            if r % 1.5 < .55:
+                sp.img.p[y][x] = col('#b98850')
+        sp.outline(OUT)
+        for x in range(x0 + 1, x1):                                         # the planed front edge of the top, lit
+            put_in(tm, x, yb - h - 1, '#f6dfb0')
+        for y in range(yb - h, yb):                                         # and the corner
+            put_in(em, x1, y, '#f6dfb0')
+        sp.onto(s, 0, 0)
+
+    PALE = ('#cc9e61', '#e6c28a', '#f0d39e')
+    WARM = ('#c39257', '#ddb57b', '#ebc98f')
+    board(7, 34, 31, 5, 4, WARM, (13, 25), (40, 33))                        # the bottom one
+    board(11, 38, 26, 5, 4, PALE, (17, 29), (44, 28))                       # on it, further out to the right
+    board(5, 30, 21, 5, 4, WARM, (10, 21), (36, 23))                        # the top one, further back to the left
+    return s
+
+
 def amber():
     s = scenes.found('tree', 0)
     scenes.shadow(s, 24, 30, 13, '#120a12')
@@ -3648,4 +3696,4 @@ def mermaid_scale():
     return s
 
 
-CARDS = {'cobblestone': cobblestone, 'gravel': gravel, 'sand': sand, 'clay': clay, 'flint': flint, 'coal': coal, 'copper_ore': copper_ore, 'iron_ore': iron_ore, 'tin_ore': tin_ore, 'salt_crystals': salt_crystals, 'lichen': lichen, 'gold_nugget': gold_nugget, 'quartz': quartz, 'obsidian_shard': obsidian_shard, 'fossil': fossil, 'geode': geode, 'ruby': ruby, 'sapphire': sapphire, 'emerald': emerald, 'amethyst': amethyst, 'rune_stone': rune_stone, 'wood_log': wood_log, 'sticks': sticks, 'leaves': leaves, 'bark': bark, 'sapling': sapling, 'wild_apple': wild_apple, 'acorn': acorn, 'pine_cone': pine_cone, 'resin': resin, 'vine': vine, 'mushroom': mushroom, 'honeycomb': honeycomb, 'bird_egg': bird_egg, 'hardwood': hardwood, 'amber': amber, 'silk': silk, 'heartwood': heartwood, 'dryad_seed': dryad_seed, 'petrified_wood': petrified_wood, 'plant_fiber': plant_fiber, 'seeds': seeds, 'herbs': herbs, 'grass_tuft': grass_tuft, 'thistle': thistle, 'wild_berries': wild_berries, 'dye_flowers': dye_flowers, 'mint': mint, 'wild_onion': wild_onion, 'thorns': thorns, 'cotton': cotton, 'moonleaf': moonleaf, 'rare_petals': rare_petals, 'nectar': nectar, 'nightshade': nightshade, 'ancient_seed': ancient_seed, 'fairy_dust': fairy_dust, 'seaweed': seaweed, 'reed': reed, 'snail_shell': snail_shell, 'river_mud': river_mud, 'sea_glass': sea_glass, 'fish_bone': fish_bone, 'river_clam': river_clam, 'coral': coral, 'ammonite': ammonite, 'mermaid_scale': mermaid_scale}
+CARDS = {'cobblestone': cobblestone, 'gravel': gravel, 'sand': sand, 'clay': clay, 'flint': flint, 'coal': coal, 'copper_ore': copper_ore, 'iron_ore': iron_ore, 'tin_ore': tin_ore, 'salt_crystals': salt_crystals, 'lichen': lichen, 'gold_nugget': gold_nugget, 'quartz': quartz, 'obsidian_shard': obsidian_shard, 'fossil': fossil, 'geode': geode, 'ruby': ruby, 'sapphire': sapphire, 'emerald': emerald, 'amethyst': amethyst, 'rune_stone': rune_stone, 'wood_log': wood_log, 'sticks': sticks, 'leaves': leaves, 'bark': bark, 'sapling': sapling, 'wild_apple': wild_apple, 'acorn': acorn, 'pine_cone': pine_cone, 'resin': resin, 'vine': vine, 'mushroom': mushroom, 'honeycomb': honeycomb, 'bird_egg': bird_egg, 'hardwood': hardwood, 'finewood': finewood, 'amber': amber, 'silk': silk, 'heartwood': heartwood, 'dryad_seed': dryad_seed, 'petrified_wood': petrified_wood, 'plant_fiber': plant_fiber, 'seeds': seeds, 'herbs': herbs, 'grass_tuft': grass_tuft, 'thistle': thistle, 'wild_berries': wild_berries, 'dye_flowers': dye_flowers, 'mint': mint, 'wild_onion': wild_onion, 'thorns': thorns, 'cotton': cotton, 'moonleaf': moonleaf, 'rare_petals': rare_petals, 'nectar': nectar, 'nightshade': nightshade, 'ancient_seed': ancient_seed, 'fairy_dust': fairy_dust, 'seaweed': seaweed, 'reed': reed, 'snail_shell': snail_shell, 'river_mud': river_mud, 'sea_glass': sea_glass, 'fish_bone': fish_bone, 'river_clam': river_clam, 'coral': coral, 'ammonite': ammonite, 'mermaid_scale': mermaid_scale}
