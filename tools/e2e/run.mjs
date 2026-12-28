@@ -2248,6 +2248,10 @@ async function walk(name) {
         check(!!seen && seen.scenes.split(' ').includes(seen.scene) && seen.top, `going to the Plaza should show the loading screen over everything (${JSON.stringify(seen)})`);
         await shot('travel-cover');           // (at once: it fades out over its last 150 ms)
         await page.waitForSelector('.loading--travel', { state: 'detached', timeout: 2000 }).catch(() => check(false, 'and it should be gone after a second'));
+        // (a shop's door is no change of place: none going into the Library and out again)
+        const door = [];
+        for (const to of ['library', 'plaza']) { await dg(`__dg.ui.travel("${to}")`); door.push(await page.evaluate(() => !!document.querySelector('.loading--travel'))); }
+        check(!door.some(Boolean), `going in or out by a shop's door should show no loading screen (${door})`);
         await dg('window.__dgTest.cover = 0');
     }
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'the night: the walk should get to the Plaza'));

@@ -63,7 +63,7 @@ import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
-import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen, floorOfScene } from './scenes.js';
+import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen, floorOfScene, doorStep } from './scenes.js';
 import { PLACES, worldInfo, ringOf, unreadMail, backNow } from './places.js';
 import { ranksPlace } from './screens/ranks.js';
 import { collectBack } from './screens/expeditions.js';
@@ -506,7 +506,7 @@ function start(save, backend) {
         if (id !== sceneId && cave.fighting) { ui.toast('Finish the fight first.'); return false; }
         if (id !== sceneId || anew) {
             if (!anew) trade?.moved();                // (a trade ends with the place: js/ui/livetrade.js)
-            if (!anew) travelCover();                 // (the loading screen for a second, the new place drawn under it: js/ui/loading.js)
+            if (!anew && !doorStep(sceneId, id)) travelCover();   // (the loading screen for a second, the new place drawn under it, but not through a shop's door: js/ui/loading.js)
             const old = world;
             const from = sceneId;
             sceneId = id;
