@@ -1,4 +1,4 @@
-"""Giant's Hollow: the weekly Giant's own map, a mossy valley of giant ruins below the River.
+"""Giant's Hollow: the Giant's own map, a mossy valley of giant ruins below the River.
 
 Draws assets/hollow/*.png and writes js/data/hollow.js. It is built like the Lake and the River (lake.py, river.py)
 with the outpost's tools (world.py); the page shows it with the same code (js/ui/world.js). It is larger than a
@@ -1374,6 +1374,13 @@ def land(snow):
         snowfield(g, floor, 7)
     else:
         floor_paint(g, floor, 3)
+    # (the walls' foot too, under their boulders: where none lies, the floor shows between them, never the wood; on
+    # its own, so the floor's tufts and flowers stay where they were)
+    walls_foot = (lwall | rwall) - back - floor
+    if snow:
+        snowfield(g, walls_foot, 8)
+    else:
+        floor_paint(g, walls_foot, 4)
     # the back cliff: tall columns of the Giant's stone, lighter up where the sky reaches, darker down at its foot
     parts = columns(back, 11, width=(10, 24), cut=(16, 40), light=lambda y: 1 if y < 58 else 0 if y < 96 else -1)
     face, owner, masks = blocks(W, H, parts, clip=back)
@@ -1387,7 +1394,10 @@ def land(snow):
         if y > f - 20 and (x + y) % 2 == 0 or y > f - 7:
             c = g.get(x, y)
             g.put(x, y, blend(c, '#1a1020', .28 if y > f - 7 else .18))
-    # the side banks: mossy boulders piled one before the other, down each side
+    # the side banks: mossy boulders piled one before the other, down each side. Each whole, never cut: past the rim
+    # one lies over the wood's edge, and the pile ends above the valley's foot (the last one flatter to fit). Each
+    # one's pixels and base are kept (BOULDERS): nobody may stand where one in front of them would be under them.
+    BOULDERS.clear()
     for side, region in (('l', lwall), ('r', rwall)):
         rnd = lcg(23 if side == 'l' else 29)
         y = 40
@@ -1399,18 +1409,32 @@ def land(snow):
                 cx = left_foot(int(y)) - rx * .55 + (next(rnd) - .5) * 6
             else:
                 cx = right_foot(int(y)) + rx * .55 + (next(rnd) - .5) * 6
+            cx = max(cx, rx * 1.12 + 3) if side == 'l' else min(cx, W - 4 - rx * 1.12)      # (whole inside the picture)
+            room = min(bottom_rim(x) for x in range(int(cx - rx), int(cx + rx) + 1)) - 2 - y
+            if room < ry * .72:
+                ry = room / .72
+                if ry < 5:
+                    break
             m = boulder_shape(cx, y, rx, ry, int(y * 7 + (side == 'r')))
-            m = {(x, yy) for x, yy in m if 0 <= x < W and 0 <= yy < H and (x, yy) in h_}
+            m = {(x, yy) for x, yy in m if 0 <= x < W and 0 <= yy < H and yy >= top_rim(x)}
             rock_mass(g, m, cx, y, rx, ry, light=-1 if side == 'l' else 0, seed=int(y))
             BLOCKED.update(m)
+            BOULDERS.append((m, max(yy for _, yy in m)))
             y += ry * (1.1 + next(rnd) * .5)
+    bank = set().union(*(m for m, _ in BOULDERS))
+    # (one past the rim: outlined against the wood, as the rim is)
+    for x, y in bank - h_:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + dx, y + dy)
+            if q not in bank and q not in h_ and 0 <= q[0] < W and 0 <= q[1] < H:
+                g.put(q[0], q[1], FAR_LINE)
     # the cliffs' feet: the floor darker against them
     dist = near(floor, 9)
     for (x, y), d in dist.items():
         if d < 9:
             g.put(x, y, blend(g.get(x, y), hx(winter.SNOW_DD) if snow else FLOOR_DD, (9 - d) / 9 * (.5 if snow else .6)))
     # the rim: a dark line where the wood stops, its leaves spilling over
-    rim = {(x, y) for x, y in h_ if any((x + dx, y + dy) not in h_ for dx, dy in ((0, -1), (-1, 0), (1, 0)))}
+    rim = {(x, y) for x, y in h_ if any((x + dx, y + dy) not in h_ for dx, dy in ((0, -1), (-1, 0), (1, 0)))} - bank
     paint(g, rim, FAR_LINE)
     top = sorted((x, top_rim(x)) for x in range(left_rim(40), right_rim(40) + 1))
     before = Img(W, H)
@@ -1434,7 +1458,7 @@ def land(snow):
     if snow:
         runes = set(RUNE)
         valley = h_ | path_m | rect(UP[0], UP[2], UP[1], H - 2)
-        rock = back | lwall | rwall | set(BLOCKED)
+        rock = back | set(BLOCKED)
         g = winter.recolour(g, where=lambda x, y: (x, y) in valley and (x, y) not in rock and g.p[y][x] not in runes, grass='all')
         g = winter.recolour(g, where=lambda x, y: (x, y) in rock and g.p[y][x] not in runes)
         swap = {hx('#357c40'): hx('#f6f9fd'), hx('#2a6a3a'): hx('#d3deec'), hx('#215433'): hx('#7f9ab0')}
@@ -1740,18 +1764,42 @@ def stroke_set(m, r):
 
 
 BLOCKED = set()                         # the rocks along the walls and round the pool, as land() paints them
+BOULDERS = []                           # the walls' boulders, as land() paints them: (pixels, base), north to south
+
+
+FIGURE = (7, 21)                        # a walker's figure from its feet: this far either side, this high (the hero's, 14 x 21)
+
+
+def bank_fronts():
+    """The squares where a walker's figure would be drawn over a wall's boulder that stands in front of it (its base
+    further down than the feet): the ground is always under the walkers, so they would seem to stand on it. Nobody
+    stands there. (A boulder behind the feet may be overlapped: the walker stands in front of it.)"""
+    out = set()
+    half, tall = FIGURE
+    for m, base in BOULDERS:
+        spans = {}
+        for x, y in m:
+            a, b = spans.get(y, (x, x))
+            spans[y] = (min(a, x), max(b, x))
+        for y, (a, b) in spans.items():
+            last = min(y + tall, base - 4)              # (feet up to 3 above its base: as good as level with it)
+            for cy in range(y // CELL, last // CELL + 1):
+                for cx in range((a - half) // CELL, (b + half) // CELL + 1):
+                    out.add((cx, cy))
+    return out
 
 
 def walk_rows(places, props):
     ground = walkable()
     solid = solid_feet(places, props)
+    fronts = bank_fronts()
     rows = []
     for cy in range(H // CELL):
         row = ''
         for cx in range(W // CELL):
             x0, y0 = cx * CELL, cy * CELL
             box = rect(x0 - 2, y0, x0 + CELL + 1, y0 + CELL - 1)
-            ok = box <= ground and not (box & solid)
+            ok = box <= ground and not (box & solid) and (cx, cy) not in fronts
             row += '1' if ok else '0'
         rows.append(row)
     return rows
