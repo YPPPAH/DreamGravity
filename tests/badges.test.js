@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { T } from '../js/data/tuning.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { newSave, migrate, startOver } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { sheetOf, cleanSheet, BADGES, BADGE_GROUPS, isBadge, hasBadge, wornBadge } from '../js/game/sheet.js';
@@ -251,6 +252,7 @@ test('a town project filled to its gold mark: the badge, kept for good', async (
     await send('ana', [], T0);
     const v = structuredClone(store.get());
     Object.assign(v.saves.ana.data.stacks, Object.fromEntries(order.rows.map((r) => [r.id, 1000])));
+    v.saves.ana.data.player.xp = playerXpFor(unlockLevel('town'));          // (the town's projects open at level 4)
     store.set(v);
     const r = await send('ana', [{ type: 'townGive', items: Object.fromEntries(order.rows.map((x) => [x.id, x.need])) }], T0 + 2000);
     assert.equal(r.body.results[0].result.town.reached, T.town.marks.length);

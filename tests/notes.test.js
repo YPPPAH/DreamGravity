@@ -31,6 +31,9 @@ test('the green note moves on as places are opened; a place used loses its note'
     assert.equal(n.cave.tone, 'now');
     s.seen.push('cave', 'farm');
     n = byId(notesFor(s, outpost, 'outpost'));
+    assert.equal(n.trips, undefined, 'the Expeditions open at level 2 (since 0.48.27): no note before');
+    s.player = { xp: playerXpFor(2) };
+    n = byId(notesFor(s, outpost, 'outpost'));
     assert.equal(n.trips.tone, 'now');
     assert.equal(n.cave, undefined);
     assert.ok(n.shop && !n.shop.tone, 'a place not used yet keeps a plain note');
@@ -49,7 +52,7 @@ test('the Forge gets its note at level 7; past level 3 no note is green', () => 
 
 test('the Plaza: the Magic shop has a note till it is used; the leaderboards have one', () => {
     const s = newSave(1, 0);
-    s.player = { xp: playerXpFor(8) };
+    s.player = { xp: playerXpFor(9) };          // (the Magic shop opens at level 9 since 0.48.27)
     const n = byId(notesFor(s, SCENES.plaza.places, 'plaza'));
     assert.ok(n.magic && n.library);
     assert.ok(n.ranks);

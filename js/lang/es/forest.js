@@ -21,7 +21,7 @@ export default {
 
     // ---- what the moves say (js/game/ops.js; the server's own, server/play.js)
     "Giant's Hollow opens at level {n}.": 'La Hondonada del Gigante abre en el nivel {n}.',
-    'The Giant stands in the Forest: it opens at level {n}.': 'El Gigante está en el Bosque: abre en el nivel {n}.',
+    'The Giant opens at level {n}.': 'El Gigante abre en el nivel {n}.',
     'No swings left today. Come back tomorrow.': 'No te quedan golpes hoy. Vuelve mañana.',
     'The last Giant is still being counted. Try again in a moment.': 'El último Gigante aún se está contando. Inténtalo de nuevo en un momento.',
     'Only the server can swing at the Giant.': 'Solo el servidor puede golpear al Gigante.',

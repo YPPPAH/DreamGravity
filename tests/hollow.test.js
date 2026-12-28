@@ -41,7 +41,7 @@ function ready(stock = {}) {
     let s = newSave(5, MON);
     s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctxAt(MON)).save;
     s = applyOp(s, { type: 'autoSquad' }, ctxAt(MON)).save;
-    s.player = { ...s.player, xp: playerXpFor(unlockLevel('forest')) };
+    s.player = { ...s.player, xp: playerXpFor(unlockLevel('hollow')) };
     s.stacks = { ...(s.stacks || {}), ...stock };
     return s;
 }
@@ -288,13 +288,15 @@ test('the page: the catapult as last heard, its picture by stage, and its mark o
     takeCatapult(catapultState(ROWS().map((r) => ['f-ana', 'Ana', r.id, r.need]), 'me'), week);
     assert.equal(catapultInfo(s).catapult.plate, undefined, 'built: no mark');
     forgetCatapult();
-    // the Hollow opens with the Forest, while the Giant and the switch are on
+    // the Hollow opens at a level of its own (17 since 0.48.27; with the Forest before), while the Giant and the switch are on
     setFeature('giant', true);
     setLiveOff([]);
     try {
-        const young = newSave(), old = newSave();
-        old.player = { ...old.player, xp: playerXpFor(unlockLevel('forest')) };
-        assert.deepEqual([sceneOpen(young, 'hollow'), sceneOpen(old, 'hollow')], [false, true]);
+        const young = newSave(), old = newSave(), forester = newSave();
+        old.player = { ...old.player, xp: playerXpFor(unlockLevel('hollow')) };
+        forester.player = { ...forester.player, xp: playerXpFor(unlockLevel('forest')) };
+        assert.deepEqual([sceneOpen(young, 'hollow'), sceneOpen(forester, 'hollow'), sceneOpen(forester, 'forest'), sceneOpen(old, 'hollow')], [false, false, true, true]);
+        assert.equal(sceneOpen({ ...forester, player: { ...forester.player, kept: ['hollow'] } }, 'hollow'), true, 'kept from before the levels moved');
         setLiveOff(['hollow']);
         assert.equal(sceneOpen(old, 'hollow'), false, 'switched off');
         setLiveOff([]);

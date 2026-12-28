@@ -35,6 +35,8 @@ export default {
     'Holds': 'Contiene',
     'pack: any pack of creatures there is, or ever will be · not sold': 'sobre: cualquier sobre de criaturas que exista o vaya a existir · no se vende',
     'materials, ones found in the world too': 'materiales, también de los que se hallan en el mundo',
+    'materials, found in the world only': 'materiales, solo de los que se hallan en el mundo',
+    'from the travelling merchants': 'de los mercaderes ambulantes',
     'materials, every element as likely': 'materiales, todos los elementos igual de probables',
     'creatures, each of another element': 'criaturas, cada una de otro elemento',
     'each Luck level': 'cada nivel de suerte',

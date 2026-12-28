@@ -82,8 +82,8 @@ test('buying at the night market: only at night, for coins, up to the limit a ni
     const night = at(10, 22);
     let s = newSave(5, night);
     s.coins = 100000;
-    assert.throws(() => op(s, { type: 'nightBuy', item: marketOffers(nightKey(night))[0].id }, night), /opens at level 20/, 'not below level 20');
-    s.player.xp = playerXpFor(20);
+    assert.throws(() => op(s, { type: 'nightBuy', item: marketOffers(nightKey(night))[0].id }, night), /opens at level 19/, 'not below level 19');
+    s.player.xp = playerXpFor(19);
     const offers = marketOffers(nightKey(night));
     const pack = offers.find((o) => o.kind === 'pack') || offers[0];
     assert.throws(() => op(s, { type: 'nightBuy', item: pack.id }, at(10, 12)), /opens at night/);
@@ -142,8 +142,8 @@ test('the save of version 21: what was bought at the night market, kept checked'
     validate(migrate(odd));
 });
 
-test('the night market opens at level 20, and stands in the Plaza as itself before then (no building site)', () => {
-    assert.equal(T.player.unlocks.nightshop, 20);
+test('the night market opens at level 19 (20 before 0.48.27), and stands in the Plaza as itself before then (no building site)', () => {
+    assert.equal(T.player.unlocks.nightshop, 19);
     for (const season of ['normal', 'winter']) {
         const p = PLAZA.seasons[season].places.nightshop;
         assert.deepEqual([p.name, p.site, /^nightshop(-snow)?$/.test(p.sprite)], ['Night market', undefined, true]);

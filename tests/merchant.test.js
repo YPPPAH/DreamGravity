@@ -8,7 +8,7 @@ import { visitOf, offersOf, poolOf, packCoins, mysteryPack, merchantAt, nextMerc
 import { newSave, migrate, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { openPack, PACKS_IN_PACK, PACK_OF_PACKS_POOL } from '../js/game/packs.js';
-import { playerXpFor } from '../js/game/player.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { mint, isStack, gotCard } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
 
@@ -25,6 +25,13 @@ function findVisit(kind, scene = null) {
         const v = visitOf(n);
         if (v && v.kind === kind && (!scene || v.scene === scene)) return v;
     }
+}
+
+/** A new save at the level the travelling merchants come from (18, since 0.48.27; open to all before). */
+function trader(seed) {
+    const s = newSave(seed, BASE);
+    s.player.xp = playerXpFor(unlockLevel('merchants'));
+    return s;
 }
 
 /** A save with cards of these ids added (fish and materials: onto their count). */
@@ -133,7 +140,9 @@ test('the Advanced Materials Pack holds found materials of every tier too; the M
 test('trading: coins for a pack, fish for a pack, found materials for a rarer one; limits; leaving', () => {
     const peddler = findVisit('peddler', 'plaza');
     const ctx = ctxAt(peddler.start + 1000);
-    let s = newSave(1, BASE);
+    // (not before their level: B37, 0.48.27)
+    assert.throws(() => applyOp(newSave(1, BASE), { type: 'merchantTrade', visit: peddler.id, offer: offersOf(peddler, 1)[0].id }, ctx), /merchants come to you from level 18/);
+    let s = trader(1);
     s.coins = 100000;
     for (const id of Object.keys(T.packs)) s.packs[id] = 20;
     for (const o of offersOf(peddler, s.seed)) {
@@ -152,7 +161,7 @@ test('trading: coins for a pack, fish for a pack, found materials for a rarer on
     if (up) {
         const [tier, n] = up.give.mat;
         const [a, b] = MATS_OF[tier];
-        let t = withCards(newSave(2, BASE), [...Array(n).fill(a), b]);
+        let t = withCards(trader(2), [...Array(n).fill(a), b]);
         t.coins = 100000;
         const picked = cardsToGive(t, up);
         assert.deepEqual(picked, { [a]: n }, 'the lone one of a design is kept');
@@ -167,14 +176,16 @@ test('trading: coins for a pack, fish for a pack, found materials for a rarer on
             assert.equal(CARDS[gotCard(t, got).id].rarity, up.get.mat);
             assert.deepEqual([got.uid, t.stacks[got.id]], [null, (before.stacks[got.id] || 0) + 1], 'onto its count, with no number');
         }
-        const poor = withCards(newSave(2, BASE), Array(n - 1).fill(a));
+        const poor = withCards(trader(2), Array(n - 1).fill(a));
         assert.throws(() => applyOp(poor, { type: 'merchantTrade', visit: coll.id, offer: up.id }, ctxAt(coll.start + 1000)), /not have enough/);
     }
 
-    // a merchant in the Forest or at the Lake cannot be traded with before the player's level opens it
+    // a merchant in the Forest or at the Lake cannot be traded with before the player's level opens it (a save that kept
+    // the merchants from before their level moved, below the Lake's)
     const far = findVisit('fishmonger', 'lake');
     const fish = offersOf(far, 4).find((o) => o.give.fish && !o.give.coins);
     let f = withCards(newSave(4, BASE), Array(fish.give.fish[1]).fill(Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === fish.give.fish[0])));
+    f.player = { xp: 0, kept: ['merchants'] };
     assert.throws(() => applyOp(f, { type: 'merchantTrade', visit: far.id, offer: fish.id }, ctxAt(far.start + 1000)), /opens at level/);
     f.player.xp = playerXpFor(40);
     f = applyOp(f, { type: 'merchantTrade', visit: far.id, offer: fish.id }, ctxAt(far.start + 1000)).save;
@@ -240,7 +251,7 @@ test('the player picks the found materials a trade takes; the wrong ones are ref
     const coll = findVisit('collector', 'plaza');
     const ctx = ctxAt(coll.start + 1000);
     const up = poolOf('collector').find((o) => o.id === 'up:junk');
-    let s = newSave(8, BASE);
+    let s = trader(8);
     const mats = MATS_OF.junk.slice(0, 3);
     const fish = Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish');
     s.stacks = { [mats[0]]: 3, [mats[1]]: 2, [mats[2]]: 2, [fish]: 1 };
@@ -271,7 +282,7 @@ test('the player picks the fish a fishmonger\'s trade takes too; the wrong ones 
     const ctx = ctxAt(fm.start + 1000);
     const offer = poolOf('fishmonger').find((o) => o.give.fish?.[0] === 'common' && o.give.fish[1] >= 2);
     const [, n] = offer.give.fish;
-    let s = newSave(8, BASE);
+    let s = trader(8);
     const commons = Object.keys(CARDS).filter((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'common');
     const basic = Object.keys(CARDS).find((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'basic');
     const [cheap, dear] = [...commons].sort((a, b) => CARDS[a].price - CARDS[b].price || (a < b ? -1 : 1));

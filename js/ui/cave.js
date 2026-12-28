@@ -34,7 +34,9 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
     const save = () => store.save;
     const hasSquad = () => squadUnits(save()).some(Boolean);
     const next = () => stageInfo(save().progress.cleared + 1);
-    const huntOpen = () => !(save().daily.date === dateKey() && save().daily.done);
+    // (today's hunt: from its level on, till it is won; js/game/player.js)
+    const huntLevel = () => isOpen(save(), 'hunt');
+    const huntOpen = () => huntLevel() && !(save().daily.date === dateKey() && save().daily.done);
 
     /** The Deep's next stage this week. */
     const deepNext = () => deepInfo(deepNow(save(), weekKey(now())).cleared + 1);
@@ -62,7 +64,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
             ...(fighting ? [] : [{ key: 'stage', at: CAVE.words.stage, head: 'Stage', text: num(next().n) }]),
             { key: 'hunt', at: CAVE.words.hunt, head: say('Daily', null, 'sign'), text: say('Hunt', null, 'sign'), cls: `world-words--sign ${huntOpen() ? '' : 'is-done'}`.trim() },
             // today's hunt won: a stamp across the sign until it comes back at midnight
-            ...(huntOpen() ? [] : [{ key: 'huntDone', at: CAVE.words.hunt, text: say('Done', null, 'stamp'), cls: 'world-words--stamp' }]),
+            ...(huntOpen() ? [] : [{ key: 'huntDone', at: CAVE.words.hunt, text: huntLevel() ? say('Done', null, 'stamp') : `LV ${unlockLevel('hunt')}`, cls: 'world-words--stamp' }]),
         ]);
     }
 
@@ -98,6 +100,7 @@ export function createCave({ store, ui, world, scene, travel, lobby }) {
     function fight(mode) {
         if (fighting) return;
         if (!hasSquad()) { ui.toast('Your squad is empty: build one at the chest.'); return; }
+        if (mode === 'daily' && !huntLevel()) { ui.toast(`The Daily Hunt opens at level ${unlockLevel('hunt')}.`); return; }
         if (mode === 'daily' && !huntOpen()) { ui.toast('You won today\'s hunt. A new one starts at midnight.'); return; }
         if (mode === 'deep' && !isOpen(save(), 'deep')) { ui.toast(`The Deep opens at level ${unlockLevel('deep')}.`); return; }
         start({ type: 'startBattle', mode });

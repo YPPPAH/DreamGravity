@@ -42,10 +42,10 @@ function dressed(scene) {
 const FRAME = [124, 200];
 const framed = (scene) => ({ ...scene, view: FRAME });
 /** Whether this game may be in a scene: opened by its level (an upper floor or back room with its shop; Giant's Hollow
- *  with the Forest, and only while the Giant is on), the River by fishing level, and not switched off (js/data/features.js).
+ *  by its own, and only while the Giant is on), the River by fishing level, and not switched off (js/data/features.js).
  *  (Going there with a player, from the online list, too.) */
 export const sceneOpen = (save, id) => {
-    const shop = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', mine2: 'mountains', hollow: 'forest' }[id] || id;
+    const shop = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', mine2: 'mountains' }[id] || id;
     return !!SCENES[id] && featureOn(id) && featureOn(shop) && (id !== 'hollow' || featureOn('giant')) && (id === 'river' ? riverOpen(save) : isOpen(save, shop)) && (!FLOORS[id] || floorOpen(save, FLOORS[id]));
 };
 /** The mine's floors below the first, by scene (js/game/mine.js): open from their Mining level (the way down is the

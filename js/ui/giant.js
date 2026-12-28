@@ -67,7 +67,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     let ticking = 0;                     // redraws the "+25%" every second while it runs
     let firing = false;                  // the catapult is throwing (its picture: the arm up)
 
-    const on = () => featureOn('giant') && isOpen(store.save, 'forest');
+    const on = () => featureOn('giant') && isOpen(store.save, 'hollow');
     /** The player is where the Giant stands. */
     const here = () => scene() === giantScene();
     const inHollow = () => giantScene() === 'hollow' && scene() === 'hollow';

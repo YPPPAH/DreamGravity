@@ -210,6 +210,7 @@ test('time is the server\'s: the Farm earns by its clock, and an expedition cann
     save.progress.cleared = 3;
     for (const slot of save.squad) save.cards[slot.c].xp = totalXpFor(8);
     save.cards['pike#900'] = { id: 'pike', n: 900, q: { damage: 50, health: 50 }, xp: 0, at: NOW };
+    save.player.xp = playerXpFor(unlockLevel('trips'));               // (the Expeditions open at level 2 since 0.48.27)
     w.store.set(db);
     r = await w.send('ana', [{ type: 'farm', on: true, stage: 2 }, { type: 'startExpedition', tier: 'short', cards: ['pike#900'] }]);
     assert.deepEqual(r.body.results.map((x) => !!x.result), [true, true]);

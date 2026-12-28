@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"090fb7d18c095448472f482e67d32206978d9ae65c7fab0435308ef78d17f6de","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"d64958eb9596a662f127398fa621713cd31e97feea9b21c61f640d307bbe58fb","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1684,6 +1684,10 @@ var T = {
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
   // before. (No pack waits for a level here: any pack won or given opens. The Shop sells its better packs from
   // levels of its own: T.shop.from.) (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
+  // Since 0.48.27 every level from 2 to 20 opens one part of the game (the owner's B37 pick, 2026-12-28): `trips` the
+  // Expeditions, `hunt` the Daily Hunt, `town` the town's projects (and its town hall), `hollow` Giant's Hollow and its
+  // Giant, `merchants` the travelling merchants. A save from before keeps what the levels opened for it then
+  // (js/game/player.js keptOf: save.player.kept).
   player: {
     xpBase: 2500,
     xpStep: 50,
@@ -1693,7 +1697,35 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, mountains: 12, jeweler: 14, casino: 20, nightshop: 20 },
+    unlocks: {
+      trips: 2,
+      hunt: 3,
+      town: 4,
+      forest: 5,
+      clothes: 6,
+      forge: 7,
+      petshop: 8,
+      magic: 9,
+      lake: 10,
+      advent: 10,
+      market: 11,
+      swap: 11,
+      smithy: 12,
+      museum: 13,
+      jeweler: 14,
+      deep: 15,
+      mountains: 16,
+      hollow: 17,
+      merchants: 18,
+      nightshop: 19,
+      casino: 20
+    },
+    // Player XP for the other levels and for orders (B37, 0.48.28: the owner's ask; the numbers mine): every level of
+    // fishing, Mining or Luck reached gives `levelUps` % of what the player's own level takes; every order filled
+    // (the mine's board, the fisher's board at the River) `orderPct` % (js/game/levelups.js). (Fishing's levels are
+    // few and quick: an hour of it about as much as an hour of mining, a third to half of the Forest's.)
+    levelUps: { fishing: 1, mining: 4, luck: 3 },
+    orderPct: 4,
     // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
     track: playerTrack
   },
@@ -4583,8 +4615,32 @@ var winXp = {
   newStage: (stage) => T.player.newStage * Math.max(1, stage) * (stage % T.stage.areaSize === 0 ? T.player.bossTimes : 1),
   daily: (stage) => T.player.daily * Math.max(1, stage)
 };
-var unlockLevel = (what) => T.player.unlocks[what] || 1;
-var isOpen = (save, what) => playerLevel(save) >= unlockLevel(what);
+var WITH = { townhall: "town" };
+var unlockLevel = (what) => T.player.unlocks[WITH[what] || what] || 1;
+var isOpen = (save, what) => playerLevel(save) >= unlockLevel(what) || !!save?.player?.kept?.includes(WITH[what] || what);
+var BEFORE = {
+  forest: 5,
+  hollow: 5,
+  clothes: 6,
+  forge: 7,
+  magic: 7,
+  petshop: 8,
+  deep: 15,
+  lake: 10,
+  market: 10,
+  swap: 10,
+  advent: 10,
+  museum: 10,
+  smithy: 12,
+  mountains: 12,
+  jeweler: 14,
+  casino: 20,
+  nightshop: 20
+};
+function keptOf(save) {
+  const level = playerLevel(save);
+  return Object.keys(T.player.unlocks).filter((id) => T.player.unlocks[id] > level && (BEFORE[id] || 1) <= level);
+}
 var unlockList = () => Object.entries(T.player.unlocks).map(([id, level]) => ({ id, level })).sort((a, b) => a.level - b.level);
 function gainPlayerXp(save, xp) {
   xp = Math.max(0, Math.floor(xp) || 0);
@@ -7436,7 +7492,7 @@ function lendDue(save, now) {
 }
 
 // js/game/save.js
-var SAVE_VERSION = 24;
+var SAVE_VERSION = 25;
 var OWN_COUNTS = 7;
 var emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null }));
 var newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: "wooden", bait: {}, use: null, sets: [], boardDay: "", won: [], first: false, today: null, autoWater: "lake" });
@@ -7637,6 +7693,9 @@ var MIGRATIONS = {
   // chosen before still reads, as that player's cape
   // (the hat of the Event Shop, and the hairstyle and hair colour worn, chosen when they were free: kept as the player's)
   23: (s) => ({ ...s, v: 24, closet: [s.hat, ...["hair", "hairc"].map((k) => readLook(s.profile?.look)?.[k])].filter((id) => id && kindOf(id)) }),
+  // 24 -> 25: every level from 2 to 20 opens one part of the game (B37, 0.48.27): what the levels had opened for a save
+  // from before stays open for it (js/game/player.js keptOf), till its own level opens it again
+  24: (s) => ({ ...s, v: 25, player: { ...s.player || { xp: 0 }, kept: keptOf(s) } }),
   // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
   // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
   22: (s) => ({ ...s, v: 23, stacks: {} }),
@@ -8039,7 +8098,12 @@ function validate(save) {
   if (!Number.isFinite(save.clock.lastSeen)) fail("the clock is broken");
   if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail("the progress is broken");
   const paid = save.player?.paid;
-  save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0, ...Number.isInteger(paid) && paid > 1 && paid <= 1e3 ? { paid } : {} };
+  const keeps = Array.isArray(save.player?.kept) ? [...new Set(save.player.kept.filter((id) => typeof id === "string" && Object.hasOwn(T.player.unlocks, id)))] : [];
+  save.player = {
+    xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0,
+    ...Number.isInteger(paid) && paid > 1 && paid <= 1e3 ? { paid } : {},
+    ...keeps.length ? { kept: keeps } : {}
+  };
   save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
   if (save.farm.stage < 1) save.farm.on = false;
   return save;
@@ -8966,6 +9030,29 @@ function polishPrice(id, n = 1) {
   return p ? { coins: p.coins * n, needs: { [p.from]: n } } : null;
 }
 var jewelPrice = (id) => Object.hasOwn(T.jeweler.jewels, id) ? T.jeweler.jewels[id] : null;
+
+// js/game/levelups.js
+var LEVELS = {
+  fishing: (s) => masteryLevel(s?.fishing?.xp || 0),
+  mining: (s) => miningInfo(s?.mining?.xp || 0).level,
+  luck: (s) => luckLevel(s)
+};
+var playerShare = (save, pct) => Math.round(playerXpForNext(playerLevel(save)) * (pct || 0) / 100);
+var orderPlayerXp = (save) => playerShare(save, T.player.orderPct);
+function earnLevelUps(before2, s) {
+  const out = {};
+  let xp = 0;
+  for (const [k, level] of Object.entries(LEVELS)) {
+    const n = level(s) - level(before2);
+    if (n > 0) {
+      out[k] = n;
+      xp += n * playerShare(s, T.player.levelUps?.[k]);
+    }
+  }
+  if (!xp) return null;
+  gainPlayerXp(s, xp);
+  return { xp, ...out };
+}
 
 // js/game/forest.js
 var SPOTS2 = T.forest.rings.flatMap((ring, r) => Array.from({ length: ring.spots }, () => r)).map((ring, spot) => ({ spot, ring }));
@@ -10083,7 +10170,7 @@ var giantSquad = (save, now, together = false) => squadUnits(save).map((unit) =>
 function giantCan(s, ctx, week = null) {
   noBattle(s);
   if (!featureOn("giant")) throw new Error("That is not open yet.");
-  if (!isOpen(s, "forest")) throw new Error(featureOn("hollow") ? `Giant's Hollow opens at level ${unlockLevel("forest")}.` : `The Giant stands in the Forest: it opens at level ${unlockLevel("forest")}.`);
+  if (!isOpen(s, "hollow")) throw new Error(featureOn("hollow") ? `Giant's Hollow opens at level ${unlockLevel("hollow")}.` : `The Giant opens at level ${unlockLevel("hollow")}.`);
   if (swingsLeft(s, ctx.dateKey) < 1) throw new Error("No swings left today. Come back tomorrow.");
   const g = giantOf(s);
   if (week && g.week && g.week !== week && !g.done.includes(g.week)) throw new Error("The last Giant is still being counted. Try again in a moment.");
@@ -10255,7 +10342,7 @@ function shakeRoll(save, op) {
   return spot && rollShake(diceSeed(save, op), shakeKey(op.scene, op.kind, op.slot), op.gen, op.kind, 1 + treasurePct(save, "foragePct") / 100);
 }
 var starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), "star", op.star)));
-var SCENE_LOCK = { forest: "forest", lake: "lake", mountains: "mountains", hollow: "forest" };
+var SCENE_LOCK = { forest: "forest", lake: "lake", mountains: "mountains", hollow: "hollow" };
 var DOWN_HIDDEN = "Find the way down first: it is hidden in the top of the mine.";
 function mineFloor(s, op, ctx, digs) {
   const floor = op.floor ?? 1;
@@ -10507,8 +10594,9 @@ function applyOp(save, op, ctx = {}) {
   const pets2 = earnPets(s);
   earnLuck(save, s, op, result, ctx);
   bingoWeek(save, s, ctx.now);
+  const lift = earnLevelUps(save, s);
   const track = earnTrack(s);
-  const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {}, ...track.length ? { track } : {} };
+  const got = { ...earned.length ? { earned } : {}, ...pets2.length ? { pets: pets2 } : {}, ...lift ? { lift } : {}, ...track.length ? { track } : {} };
   return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 var BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
@@ -11349,6 +11437,7 @@ function run2(s, op, ctx) {
         stage = deepNow(s, week).cleared + 1;
         enemies2 = deepEnemies(week, stage);
       } else if (op.mode === "daily") {
+        if (!isOpen(s, "hunt")) throw new Error(`The Daily Hunt opens at level ${unlockLevel("hunt")}.`);
         if (s.daily.date === ctx.dateKey && s.daily.done) throw new Error("You already won today's hunt. Come back tomorrow.");
         enemies2 = dailyEnemies(s.seed, ctx.dateKey, s.progress.cleared);
       } else {
@@ -11625,6 +11714,7 @@ function run2(s, op, ctx) {
       return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player, ended };
     }
     case "startExpedition": {
+      if (!isOpen(s, "trips")) throw new Error(`Expeditions open at level ${unlockLevel("trips")}.`);
       const tier = tierOf(op.tier);
       if (!tier) throw new Error("There is no such expedition.");
       if (s.expeditions.length >= T.expedition.slots) throw new Error("All your expeditions are out. Wait for one to come back.");
@@ -11878,6 +11968,7 @@ function run2(s, op, ctx) {
     case "townGive": {
       sceneCheck(s, "plaza");
       if (!featureOn("town")) throw new Error("That is not open yet.");
+      if (!isOpen(s, "town")) throw new Error(`Town projects open at level ${unlockLevel("town")}.`);
       const week = weekKey(ctx.now), order = townOrder(week);
       const asked = givesOf(order, op.items);
       for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
@@ -12310,7 +12401,8 @@ function run2(s, op, ctx) {
       if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
       s.mining.filled++;
       const lv = miningInfo(s.mining.xp).level;
-      return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, ...rewards.length ? { rewards } : {} };
+      const player = gainPlayerXp(s, orderPlayerXp(s));
+      return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, player, ...rewards.length ? { rewards } : {} };
     }
     // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
     case "orderReroll": {
@@ -12491,6 +12583,7 @@ function run2(s, op, ctx) {
     // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
     // `times`: the trade made so many times over at once (none said: once), all of them or none.
     case "merchantTrade": {
+      if (!isOpen(s, "merchants")) throw new Error(`The travelling merchants come to you from level ${unlockLevel("merchants")}.`);
       const v = merchantAt(ctx.now, T.merchants.graceMs);
       if (!v || v.id !== op.visit) throw new Error("The merchant has moved on.");
       sceneCheck(s, v.scene);

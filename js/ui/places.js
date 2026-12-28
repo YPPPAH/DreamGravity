@@ -152,7 +152,7 @@ const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids
 export const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
 const hasSquad = (save) => squadUnits(save).some(Boolean);
 /** Whether today's Daily Hunt is still to be won. */
-const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && save.daily.done);
+const huntOpen = (save) => hasSquad(save) && isOpen(save, 'hunt') && !(save.daily.date === dateKey() && save.daily.done);
 
 /**
  * How each place stands. `status` is for a screen reader, read with the place's name. `plate` is what

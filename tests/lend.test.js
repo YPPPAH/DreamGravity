@@ -18,6 +18,7 @@ import { SWITCHES, STARTS_OFF, setLiveOff, offFor, featureOn } from '../js/data/
 import { play, forgetSwitches } from '../server/play.js';
 import { memoryDb, heldCards } from '../server/memory-db.js';
 import { adminSwitches } from '../server/admin.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
 
 const NOW = Date.parse('2026-12-22T12:00:00Z');         // (a Tuesday: the week of 2026-12-21)
 const DAY = 86400000;
@@ -214,6 +215,7 @@ function world({ on = true } = {}) {
         sv.cards = ready.cards;
         sv.squad = ready.squad;
         sv.profile = { name, look: profileOf(sv).look };
+        sv.player = { xp: playerXpFor(unlockLevel('hunt')) };            // (the Daily Hunt opens at level 3 since 0.48.27)
         for (const c of Object.values(ready.cards)) v.cards.push({ card: c.id, n: c.n, owner: user });
         if (!user.startsWith('guest')) v.seen = { ...(v.seen || {}), [user]: NOW };
         value = v;

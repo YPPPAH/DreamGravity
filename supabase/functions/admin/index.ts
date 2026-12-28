@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0d61eacee04cafe22f7269fb8ae2e4e2967cd508b0a8c07eaa12702ac0bd9659","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"dc7883c5318d854ae409382bace3f490cb92c3db44ef987e3a49b1fbd83f8556","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1684,6 +1684,10 @@ var T = {
   // `unlocks`: what opens at which level. A place of the world (by its id) cannot be walked into
   // before. (No pack waits for a level here: any pack won or given opens. The Shop sells its better packs from
   // levels of its own: T.shop.from.) (`swap`, the post box, opens with the Market: keep the two the same, tests/swap.test.js)
+  // Since 0.48.27 every level from 2 to 20 opens one part of the game (the owner's B37 pick, 2026-12-28): `trips` the
+  // Expeditions, `hunt` the Daily Hunt, `town` the town's projects (and its town hall), `hollow` Giant's Hollow and its
+  // Giant, `merchants` the travelling merchants. A save from before keeps what the levels opened for it then
+  // (js/game/player.js keptOf: save.player.kept).
   player: {
     xpBase: 2500,
     xpStep: 50,
@@ -1693,7 +1697,35 @@ var T = {
     newStage: 1e3,
     bossTimes: 2,
     daily: 1500,
-    unlocks: { forest: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10, smithy: 12, mountains: 12, jeweler: 14, casino: 20, nightshop: 20 },
+    unlocks: {
+      trips: 2,
+      hunt: 3,
+      town: 4,
+      forest: 5,
+      clothes: 6,
+      forge: 7,
+      petshop: 8,
+      magic: 9,
+      lake: 10,
+      advent: 10,
+      market: 11,
+      swap: 11,
+      smithy: 12,
+      museum: 13,
+      jeweler: 14,
+      deep: 15,
+      mountains: 16,
+      hollow: 17,
+      merchants: 18,
+      nightshop: 19,
+      casino: 20
+    },
+    // Player XP for the other levels and for orders (B37, 0.48.28: the owner's ask; the numbers mine): every level of
+    // fishing, Mining or Luck reached gives `levelUps` % of what the player's own level takes; every order filled
+    // (the mine's board, the fisher's board at the River) `orderPct` % (js/game/levelups.js). (Fishing's levels are
+    // few and quick: an hour of it about as much as an hour of mining, a third to half of the Forest's.)
+    levelUps: { fishing: 1, mining: 4, luck: 3 },
+    orderPct: 4,
     // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
     track: playerTrack
   },

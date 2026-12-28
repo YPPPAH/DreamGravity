@@ -78,6 +78,7 @@ export default {
 
     // ---- the rules (js/game/ops.js merchantTrade)
     'The merchant has moved on.': 'El mercader se fue.',
+    'The travelling merchants come to you from level {n}.': 'Los mercaderes ambulantes vienen a ti desde el nivel {n}.',
     'The merchant has no such thing for you.': 'El mercader no tiene eso para ti.',
     'You have taken all you may of that.': 'Ya tomaste todo lo que podías de eso.',
     'That is not a number of times.': 'Eso no es un número de veces.',

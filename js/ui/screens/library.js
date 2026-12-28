@@ -50,8 +50,8 @@ function packsTab() {
         h('div', { class: 'wiki-pack-text' },
             h('h2', { class: 'head head--small' }, pack.name),
             pack.contains === 'pack' ? h('p', { class: 'fact-line' }, 'Holds ', big(1), ' pack: any pack of creatures there is, or ever will be · not sold') :
-            h('p', { class: 'fact-line' }, big(packSize(id)), pack.holds.any ? ' cards of any kind' : pack.wild ? ' materials, ones found in the world too' : pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
-                pack.given === 'luck' ? [' · ', icon('luck', ''), ' each Luck level'] : SHOP_PACKS.includes(id) ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)} · ${T.shop.week[id]} a week`, shopLevel(id) > 1 ? ` · from level ${shopLevel(id)}` : null] : ' · not sold'),
+            h('p', { class: 'fact-line' }, big(packSize(id)), pack.holds.any ? ' cards of any kind' : pack.wildOnly ? ' materials, found in the world only' : pack.wild ? ' materials, ones found in the world too' : pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
+                pack.given === 'luck' ? [' · ', icon('luck', ''), ' each Luck level'] : pack.given === 'merchants' ? [' · ', 'from the travelling merchants'] : SHOP_PACKS.includes(id) ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)} · ${T.shop.week[id]} a week`, shopLevel(id) > 1 ? ` · from level ${shopLevel(id)}` : null] : ' · not sold'),
             h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),
             pack.mutation ? h('div', { class: 'wiki-odds' }, Object.entries(pack.mutation).map(([m, pct]) => h('span', { class: `odds-tag odds-tag--${m}` }, `${T.mutations[m].name} ${pct}%`))) : null,
             pack.extra ? h('div', { class: 'wiki-odds wiki-odds--extra', title: 'One extra card, in that many packs of a hundred' }, '+ ', tag(pack.extra.rarity, `${RARITY[pack.extra.rarity].name} ${pack.extra.pct}%`)) : null,

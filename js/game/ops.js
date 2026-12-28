@@ -36,6 +36,7 @@ import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { starPrice, starsOf, dustOf } from './magic.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel, earnTrack } from './player.js';
+import { earnLevelUps, orderPlayerXp } from './levelups.js';
 import { SHOP_PACKS, shopOpen, shopLevel, shopLeft, shopPrice, shopAdd } from './shop.js';
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
@@ -181,7 +182,8 @@ export const giantSquad = (save, now, together = false) => squadUnits(save).map(
 export function giantCan(s, ctx, week = null) {
     noBattle(s);
     if (!featureOn('giant')) throw new Error('That is not open yet.');
-    if (!isOpen(s, 'forest')) throw new Error(featureOn('hollow') ? `Giant's Hollow opens at level ${unlockLevel('forest')}.` : `The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
+    // (the Giant opens with its Hollow, at its level, wherever it stands: B37, 0.48.27)
+    if (!isOpen(s, 'hollow')) throw new Error(featureOn('hollow') ? `Giant's Hollow opens at level ${unlockLevel('hollow')}.` : `The Giant opens at level ${unlockLevel('hollow')}.`);
     if (swingsLeft(s, ctx.dateKey) < 1) throw new Error('No swings left today. Come back tomorrow.');
     const g = giantOf(s);
     if (week && g.week && g.week !== week && !g.done.includes(g.week)) throw new Error('The last Giant is still being counted. Try again in a moment.');
@@ -381,7 +383,7 @@ function shakeRoll(save, op) {
 const starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), 'star', op.star)));
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
-const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hollow: 'forest' };       // (Giant's Hollow: the Giant's map, open with the Forest)
+const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hollow: 'hollow' };       // (Giant's Hollow: the Giant's map, a level of its own since 0.48.27)
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 /** What a player is told when the way down is not found yet. */
 export const DOWN_HIDDEN = 'Find the way down first: it is hidden in the top of the mine.';
@@ -697,8 +699,9 @@ export function applyOp(save, op, ctx = {}) {
     // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
     earnLuck(save, s, op, result, ctx);
     bingoWeek(save, s, ctx.now);                    // (the town hall's bingo: a week's counts begin at its first move: js/game/bingo.js)
+    const lift = earnLevelUps(save, s);             // (player XP for the levels of fishing, Mining and Luck reached: js/game/levelups.js)
     const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
-    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(track.length ? { track } : {}) };
+    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(lift ? { lift } : {}), ...(track.length ? { track } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 
@@ -1546,6 +1549,7 @@ function run(s, op, ctx) {
                 stage = deepNow(s, week).cleared + 1;
                 enemies = deepEnemies(week, stage);
             } else if (op.mode === 'daily') {
+                if (!isOpen(s, 'hunt')) throw new Error(`The Daily Hunt opens at level ${unlockLevel('hunt')}.`);
                 if (s.daily.date === ctx.dateKey && s.daily.done) throw new Error('You already won today\'s hunt. Come back tomorrow.');
                 enemies = dailyEnemies(s.seed, ctx.dateKey, s.progress.cleared);
             } else {
@@ -1809,6 +1813,7 @@ function run(s, op, ctx) {
             return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player, ended };
         }
         case 'startExpedition': {
+            if (!isOpen(s, 'trips')) throw new Error(`Expeditions open at level ${unlockLevel('trips')}.`);
             const tier = tierOf(op.tier);
             if (!tier) throw new Error('There is no such expedition.');
             if (s.expeditions.length >= T.expedition.slots) throw new Error('All your expeditions are out. Wait for one to come back.');
@@ -2062,6 +2067,7 @@ function run(s, op, ctx) {
         case 'townGive': {
             sceneCheck(s, 'plaza');
             if (!featureOn('town')) throw new Error('That is not open yet.');
+            if (!isOpen(s, 'town')) throw new Error(`Town projects open at level ${unlockLevel('town')}.`);
             const week = weekKey(ctx.now), order = townOrder(week);
             const asked = givesOf(order, op.items);
             for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
@@ -2507,7 +2513,8 @@ function run(s, op, ctx) {
             if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
             s.mining.filled++;
             const lv = miningInfo(s.mining.xp).level;
-            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, ...(rewards.length ? { rewards } : {}) };
+            const player = gainPlayerXp(s, orderPlayerXp(s));          // (player XP too: B37, js/game/levelups.js)
+            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, player, ...(rewards.length ? { rewards } : {}) };
         }
         // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
         case 'orderReroll': {
@@ -2693,6 +2700,7 @@ function run(s, op, ctx) {
         // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
         // `times`: the trade made so many times over at once (none said: once), all of them or none.
         case 'merchantTrade': {
+            if (!isOpen(s, 'merchants')) throw new Error(`The travelling merchants come to you from level ${unlockLevel('merchants')}.`);
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
             sceneCheck(s, v.scene);

@@ -35,7 +35,7 @@ function ready() {
     let s = newSave(5, MON);
     s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctxAt(MON)).save;
     s = applyOp(s, { type: 'autoSquad' }, ctxAt(MON)).save;
-    s.player = { ...s.player, xp: playerXpFor(unlockLevel('forest')) };
+    s.player = { ...s.player, xp: playerXpFor(unlockLevel('hollow')) };
     return s;
 }
 
@@ -128,7 +128,7 @@ test('one Giant at a time: it stands till it falls, the next comes a day after, 
     assert.equal(giantLife([{ ...weekly, weekly: false }], MON + 3 * DAY).hp, 37500);
 });
 
-test('the move: only the server swings; switched off, closed below the Forest\'s level, or with no squad, none', (t) => {
+test('the move: only the server swings; switched off, closed below the Hollow\'s level, or with no squad, none', (t) => {
     const s = ready();
     const hit = { week: WEEK, left: 1000, used: 10, total: 10, hp: 1000, fell: false };
     on(t);

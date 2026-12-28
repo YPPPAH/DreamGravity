@@ -2,7 +2,7 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { xpCapOf, statKeys, evenQuality, uidOf, countOf, levelOf, isStack } from './cards.js';
-import { earlierXp } from './player.js';
+import { earlierXp, keptOf } from './player.js';
 import { adventPackBefore } from './advent.js';
 import { cleanName, isLook, ownLook, readLook } from './profile.js';
 import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
@@ -19,7 +19,7 @@ import { cleanLend } from './lend.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -212,6 +212,9 @@ const MIGRATIONS = {
     // chosen before still reads, as that player's cape
     // (the hat of the Event Shop, and the hairstyle and hair colour worn, chosen when they were free: kept as the player's)
     23: (s) => ({ ...s, v: 24, closet: [s.hat, ...['hair', 'hairc'].map((k) => readLook(s.profile?.look)?.[k])].filter((id) => id && kindOf(id)) }),
+    // 24 -> 25: every level from 2 to 20 opens one part of the game (B37, 0.48.27): what the levels had opened for a save
+    // from before stays open for it (js/game/player.js keptOf), till its own level opens it again
+    24: (s) => ({ ...s, v: 25, player: { ...(s.player || { xp: 0 }), kept: keptOf(s) } }),
     // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
     // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
     22: (s) => ({ ...s, v: 23, stacks: {} }),
@@ -647,7 +650,10 @@ export function validate(save) {
     if (!Number.isInteger(save.progress.cleared) || save.progress.cleared < 0) fail('the progress is broken');
     // (`paid`: the highest level whose track reward was given (T.player.track); none: not one yet, paid at the next move)
     const paid = save.player?.paid;
-    save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0, ...(Number.isInteger(paid) && paid > 1 && paid <= 1000 ? { paid } : {}) };
+    // (what a save from before 0.48.27 kept of what the levels had opened for it: names of T.player.unlocks, each once)
+    const keeps = Array.isArray(save.player?.kept) ? [...new Set(save.player.kept.filter((id) => typeof id === 'string' && Object.hasOwn(T.player.unlocks, id)))] : [];
+    save.player = { xp: Number.isFinite(save.player?.xp) && save.player.xp > 0 ? Math.floor(save.player.xp) : 0, ...(Number.isInteger(paid) && paid > 1 && paid <= 1000 ? { paid } : {}),
+        ...(keeps.length ? { kept: keeps } : {}) };
     save.farm.stage = Math.min(save.farm.stage | 0, save.progress.cleared);
     if (save.farm.stage < 1) save.farm.on = false;
     return save;

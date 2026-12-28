@@ -136,7 +136,7 @@ test('the Giant\'s Fist: a 4th swing a day, on the page', () => {
     let s = holding(['giant_fist'], 7);
     s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctxAt(MON)).save;
     s = applyOp(s, { type: 'autoSquad' }, ctxAt(MON)).save;
-    s.player = { ...s.player, xp: playerXpFor(unlockLevel('forest')) };
+    s.player = { ...s.player, xp: playerXpFor(unlockLevel('hollow')) };
     assert.equal(swingsOf(s), T.giant.swings + 1);
     assert.equal(swingsOf(newSave(7, MON)), T.giant.swings);
     const hit = { type: 'giantHit', hit: { week: WEEK, left: 1000, used: 1, total: 1, hp: 1000, fell: false }, luck: [0.3] };
@@ -314,7 +314,7 @@ test('a relic holder\'s grass fight is the same fight on an onlooker\'s screen: 
         s = applyOp(s, { type: 'openPack', pack: 'starter' }, c).save;
         s = applyOp(s, { type: 'openPack', pack: 'starter' }, c).save;
         s = applyOp(s, { type: 'autoSquad' }, c).save;
-        s.player = { xp: playerXpFor(unlockLevel('forest')) };
+        s.player = { xp: playerXpFor(unlockLevel('hollow')) };
         FIGHT.forEach((id, i) => { s.cards[`${id}#${i + 1}`] = { id, n: i + 1, q: {}, xp: 0, at: 0 }; });
         const r = applyOp(s, { type: 'forestGrass', ring: 1 }, c).result;
         const seen = cleanUnit(r.sides[0][0]);

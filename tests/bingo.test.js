@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { T } from '../js/data/tuning.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { CARDS } from '../js/data/cards.js';
 import { bingoCard, progressOf, bingoNew, linesOf, LINES, FULL, SQUARES, bingoBoard, bingoDue, cleanBingo, COUNTS, linePrize } from '../js/game/bingo.js';
 import { builtTown, setBuilt, builtList } from '../js/game/townbuilt.js';
@@ -97,7 +98,7 @@ test('a project\'s building is built for good the first time a week of it reache
     const g = server();
     const order = townOrder(WEEK), project = order.project;
     await g.send('ana', [], T0);
-    g.edit('ana', (s) => { for (const r of order.rows) s.stacks[r.id] = 1000; });
+    g.edit('ana', (s) => { for (const r of order.rows) s.stacks[r.id] = 1000; s.player.xp = playerXpFor(unlockLevel('town')); });
     // most of the order: the first two marks, nothing built
     const most = await g.send('ana', [{ type: 'townGive', items: Object.fromEntries(order.rows.map((r) => [r.id, Math.floor(r.need / 2)])) }], T0 + 1000);
     assert.deepEqual(most.built, []);

@@ -19,6 +19,7 @@ export default {
     'Your squad is empty: build one at the chest.': 'Tu grupo está vacío: forma uno en el cofre.',
     "You won today's hunt. A new one starts at midnight.": 'Ganaste la caza de hoy. Otra empieza a medianoche.',
     'The Deep opens at level {n}.': 'El Abismo abre en el nivel {n}.',
+    'The Daily Hunt opens at level {n}.': 'La Caza diaria abre en el nivel {n}.',
     'Way out': 'Salida',
 
     // ---- a fight (js/ui/screens/battle.js)

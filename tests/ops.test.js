@@ -31,6 +31,15 @@ function started(seed = 5) {
     return op(save, { type: 'autoSquad' }).save;
 }
 
+/** The save, at least at the level that opens `what` (js/game/player.js: since 0.48.27 the Expeditions open at 2, the
+ *  Daily Hunt at 3). */
+function reach(save, what) {
+    save.player.xp = Math.max(save.player.xp, playerXpFor(unlockLevel(what)));
+    return save;
+}
+/** What a level-1 save from before 0.48.27 keeps of what the old levels had opened for it (js/game/player.js keptOf). */
+const KEPT_AT_1 = ['trips', 'hunt', 'town', 'merchants'];
+
 /** Adds a card straight into a save, for tests. `q` is one quality for all its stats, or one per stat. */
 function give(save, id, n, q = 50, xp = 0) {
     const s = structuredClone(save);
@@ -158,8 +167,8 @@ test('a version 5 save comes over as it is: the new cards and the second pack ar
     const now6 = started();
     const v5 = { ...structuredClone(now6), v: 5 };
     const up = migrate(JSON.stringify(v5));
-    // (a save from before version 15 gets the places it shows were used as opened)
-    assert.deepEqual(up, { ...now6, seen: ['chest', 'shop'] });
+    // (a save from before version 15 gets the places it shows were used as opened; from before 25, what its level had opened)
+    assert.deepEqual(up, { ...now6, seen: ['chest', 'shop'], player: { ...now6.player, kept: KEPT_AT_1 } });
     // a Rare card that was at the old limit of level 30 may now go on to 35
     const lion = { id: 'sun_lion', n: 1, q: evenQuality('sun_lion', 50), xp: totalXpFor(30), at: NOW };
     assert.deepEqual([maxLevelOf(lion), isMaxLevel(lion)], [35, false]);
@@ -293,7 +302,7 @@ test('a boss gives more packs than a plain stage, and losing gives nothing', () 
 });
 
 test('the Daily Hunt pays one pack per day', () => {
-    let save = started();
+    let save = reach(started(), 'hunt');
     for (const uid of squadUids(save)) save.cards[uid].xp = totalXpFor(10);
     save = op(save, { type: 'startBattle', mode: 'daily' }).save;
     const won = op(fight(save).save, { type: 'finishBattle' });
@@ -343,7 +352,7 @@ test('about every second Daily Hunt win gives a Mutated Pack in place of the Sta
     const lucky = days.filter((day) => dailyBonus(5, day)).length;
     assert.ok(lucky > 160 && lucky < 240, `about half the days (${lucky} of 400)`);
     assert.deepEqual(dailyBonus(5, 'day-3'), dailyBonus(5, 'day-3'), 'the same day gives the same answer');
-    const base = started();
+    const base = reach(started(), 'hunt');
     for (const uid of squadUids(base)) base.cards[uid].xp = totalXpFor(10);
     const hunt = (day) => {
         const c = { now: NOW, dateKey: day };
@@ -529,6 +538,8 @@ test('levels stop at the limit of the card\'s rarity', () => {
 
 test('expeditions: spare creatures go, come back after the wait, and bring one item each', () => {
     let save = started();
+    assert.throws(() => op(give(save, 'pike', 9, 50), { type: 'startExpedition', tier: 'short', cards: ['pike#9'] }), /Expeditions open at level 2/);
+    save = reach(save, 'trips');
     save = give(save, 'ember_fox', 9, 50);
     save = give(save, 'pike', 9, 50);
     save = give(save, 'torch', 9, 50);
@@ -739,7 +750,7 @@ test('card numbers can come from the shared count instead of the save\'s own cou
     save.counters.pack = 0;
     assert.throws(() => op(save, { type: 'openPack', pack: 'starter', serials: [501, 77, 9000] }), /already in your collection/);
     // expeditions too
-    save = give(started(), 'ember_fox', 9, { damage: 22, health: 75 });
+    save = give(reach(started(), 'trips'), 'ember_fox', 9, { damage: 22, health: 75 });
     save = op(save, { type: 'startExpedition', tier: 'short', cards: ['ember_fox#9'] }).save;
     const later = { now: NOW + tierOf('short').ms, dateKey: ctx.dateKey };
     const [loot] = mintPlan(save, { type: 'claimExpedition', no: 0 });
@@ -874,7 +885,7 @@ test('teams: five squads are kept, one is in use, and a card may be in several',
     assert.throws(() => op(s, { type: 'feed', target: 'gale_hawk#4', fodder: ['pike#9'] }), /in your squad/);
     assert.ok(!('gale_hawk#4' in op(s, { type: 'feed', target: 'pike#9', fodder: ['gale_hawk#4'] }).save.cards));
     // a creature of a team that is not in use may go on an expedition; its team waits for it
-    const out = op(s, { type: 'startExpedition', tier: T.expedition.tiers[0].id, cards: [first[1].c] }).save;
+    const out = op(reach(structuredClone(s), 'trips'), { type: 'startExpedition', tier: T.expedition.tiers[0].id, cards: [first[1].c] }).save;
     assert.throws(() => op(out, { type: 'setTeam', team: 0 }), new RegExp(`${CARDS[s.cards[first[1].c].id].name} of that team is out on an expedition`));
     assert.equal(op(out, { type: 'setTeam', team: 2 }).save.team, 2);
 });
@@ -884,7 +895,7 @@ test('teams in a save: one from before them gets empty ones, and a broken list i
     const v7 = { ...structuredClone(now8), v: 7 };
     delete v7.team;
     delete v7.teams;
-    assert.deepEqual(migrate(JSON.stringify(v7)), { ...now8, seen: ['chest', 'shop'] }, 'the squad becomes the first team');
+    assert.deepEqual(migrate(JSON.stringify(v7)), { ...now8, seen: ['chest', 'shop'], player: { ...now8.player, kept: KEPT_AT_1 } }, 'the squad becomes the first team');
     const [a, b, c] = now8.squad.map((slot) => slot.c);
     const odd = structuredClone(now8);
     odd.team = 2;
@@ -1015,11 +1026,12 @@ test('the player\'s level: every win gives XP, by hand far more than on the Farm
     assert.deepEqual([save.player, playerLevel(save), isOpen(save, 'forge'), isOpen(save, 'chest')], [{ xp: 0 }, 1, false, true]);
     // gaining: the levels crossed, and what they opened
     const up = gainPlayerXp(save, playerXpFor(unlockLevel('forge')));
-    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['forest', 'clothes', 'forge', 'magic'] });
+    // (one part of the game a level, from 2 on: B37, 0.48.27)
+    assert.deepEqual(up, { xp: playerXpFor(unlockLevel('forge')), before: 1, level: unlockLevel('forge'), opened: ['trips', 'hunt', 'town', 'forest', 'clothes', 'forge'] });
     assert.deepEqual(gainPlayerXp(save, 1), { xp: 1, before: unlockLevel('forge'), level: unlockLevel('forge'), opened: [] });
     assert.equal(gainPlayerXp(save, -50).xp, 0, 'never less');
     // the day's hunt, won: the most a fight gives
-    save = started();
+    save = reach(started(), 'hunt');
     for (const uid of squadUids(save)) save.cards[uid].xp = totalXpFor(15);
     save = op(save, { type: 'startBattle', mode: 'daily' }, { dateKey: '2026-12-05' }).save;
     const hunt = op(fight(save).save, { type: 'finishBattle' }, { dateKey: '2026-12-05' });
@@ -1055,7 +1067,7 @@ test('no catching up: a card far behind the best one gains what a win gives, at 
 test('a version 10 save: the player starts with the XP of the stages beaten and the Farm fights had', () => {
     const v10 = { ...structuredClone(started()), v: 10 };
     delete v10.player;
-    assert.deepEqual(migrate(JSON.stringify(v10)).player, { xp: 0 }, 'nothing beaten: level 1');
+    assert.deepEqual(migrate(JSON.stringify(v10)).player, { xp: 0, kept: KEPT_AT_1 }, 'nothing beaten: level 1 (keeping what level 1 opened then)');
     v10.progress.cleared = 7;
     v10.counters.farm = 1000;
     const up = migrate(JSON.stringify(v10));

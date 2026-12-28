@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { CARDS } from '../js/data/cards.js';
 import { townOrder, projectOf, townState, marksOf, piecePay, pointsOf, weekKey, townDue, rowId } from '../js/game/town.js';
 import { newSave, migrate, startOver } from '../js/game/save.js';
@@ -23,11 +24,12 @@ function server() {
     const db = memoryDb(store);
     let seeds = 300;
     const send = (user, ops, now, verified = true) => play({ user, verified, ops, db, now, seed: () => seeds++ });
-    /** Makes a player with `stacks` of materials. */
+    /** Makes a player with `stacks` of materials (at the level that opens the town's projects: 4, since 0.48.27). */
     async function player(user, stacks, now = T0) {
         await send(user, [], now);
         const v = structuredClone(store.get());
         Object.assign(v.saves[user].data.stacks, stacks);
+        v.saves[user].data.player.xp = playerXpFor(unlockLevel('town'));
         store.set(v);
     }
     const saveOf = (user) => store.get().saves[user].data;
@@ -56,6 +58,9 @@ test('giving takes the pieces and pays for each; a page cannot say what was take
     const [a, b] = ORDER.rows;
     s.stacks[a.id] = 10;
     s.stacks[b.id] = 3;
+    // (from the level that opens the town's projects: 4, since 0.48.27)
+    assert.throws(() => applyOp(s, { type: 'townGive', items: { [a.id]: 4 } }, ctxAt(T0)), /Town projects open at level 4/);
+    s.player.xp = playerXpFor(unlockLevel('town'));
     const coins = s.coins;
     // (the check alone, as the server makes it before it asks the counts: nothing changes)
     const dry = applyOp(s, { type: 'townGive', items: { [a.id]: 4, [b.id]: 3 } }, ctxAt(T0));

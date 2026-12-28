@@ -11,6 +11,8 @@ export const STRICT = true;
 export const KEEP = ['BINGO'];        // (js/ui/bingo.js: the card's head, one letter in each box)
 
 export default {
+    // (before its level: js/game/ops.js townGive)
+    'Town projects open at level {n}.': 'Las obras del pueblo abren en el nivel {n}.',
     // ---- the town project (js/ui/town.js; js/data/tuning/town.js: its marks and projects)
     'Bronze': 'Bronce',
     'Silver': 'Plata',
