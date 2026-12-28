@@ -111,6 +111,9 @@ export const T = {
         materials: { name: 'Materials Pack', up: 'materials_advanced', price: null, holds: { material: 3 }, odds: { junk: 100 } },
         // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
         materials_advanced: { name: 'Advanced Materials Pack', price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
+        // found materials only, of the better tiers (`wildOnly`: none of the elements' nor the Forge Charm); the travelling
+        // merchants' only (`given`: no leaderboard prize has it) (the owner's pick 2026-12-28, B31)
+        materials_epic: { name: 'Epic Materials Pack', price: null, wild: true, wildOnly: true, given: 'merchants', holds: { material: 3 }, odds: { uncommon: 45, rare: 40, epic: 15 } },
         // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
         pack_of_packs: { name: 'Pack of Packs', price: null, contains: 'pack', holds: {}, odds: {} },
         // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights

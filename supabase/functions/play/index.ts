@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0c9203f02cade87032e040864788a07b9fabce51d01524cec2c341b9eaf4f86a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"090fb7d18c095448472f482e67d32206978d9ae65c7fab0435308ef78d17f6de","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -451,22 +451,27 @@ var merchants = {
   scenes: { plaza: 3, forest: 4, lake: 3, river: 3 },
   // (not the Outpost: no room there for a cart)
   kinds: {
-    peddler: { name: "Pack Peddler", weight: 35, offers: 4 },
-    fishmonger: { name: "Fishmonger", weight: 25, offers: 4 },
-    collector: { name: "Collector", weight: 28, offers: 4 },
-    curio: { name: "Curio Dealer", weight: 12, offers: 3 }
+    peddler: { name: "Pack Peddler", weight: 35, offers: 5 },
+    fishmonger: { name: "Fishmonger", weight: 25, offers: 5 },
+    collector: { name: "Collector", weight: 28, offers: 5 },
+    curio: { name: "Curio Dealer", weight: 12, offers: 5 }
     // the rarest
   },
   peddler: {
+    // (the materials packs: about 120% of what they hold, at the Market's worth; 150 and 600 until 0.48.26)
     pct: 80,
     limit: 3,
     mutatedTimes: 6,
     mutatedLimit: 1,
-    coins: { materials: 150, materials_advanced: 600 },
-    swap: 3,
+    coins: { materials: 50, materials_advanced: 220, materials_epic: 700 },
+    // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
+    swap: 2,
+    swapOf: { starter: 1, mutated: 1, materials: 3 },
     swapLimit: 2,
-    mystery: { coins: 300, limit: 1 }
+    mystery: { coins: 300, limit: 1 },
     // each pack as likely as 10,000 ÷ its coins here
+    mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: "epic", n: 3 } } }
+    // (a trade's id: letters and _ only, js/game/save.js)
   },
   fishmonger: {
     packs: { common: [5, "beginner"], uncommon: [3, "advanced"], rare: [2, "mutated"], superior: [1, "mutated_beginner"], epic: [1, "mutated_advanced"] },
@@ -477,21 +482,33 @@ var merchants = {
     bait: { fish: ["rare", 1], n: 10 },
     // every bait that mastery opens
     treat: { fish: ["uncommon", 3] },
-    limit: 2
+    limit: 2,
+    mid: { mutated_epic: { give: { fish: ["epic", 2] }, get: { pack: "mutated_epic" } } }
   },
   collector: {
-    up: { junk: 5, uncommon: 4, rare: 3 },
+    up: { junk: 5, uncommon: 2, rare: 3 },
     upLimit: 3,
-    packs: { materials: ["junk", 6], materials_advanced: ["uncommon", 3], advanced: ["uncommon", 3] },
+    packs: { materials: ["junk", 2], materials_advanced: ["uncommon", 2], advanced: ["uncommon", 3], materials_epic: ["rare", 3] },
     packLimit: 2,
     coins: { rare: [2, 1e3], epic: [1, 2500] },
-    rare: { pack_of_packs: { give: { mat: ["epic", 3] }, weight: 0.12, limit: 1 } }
+    rare: { pack_of_packs: { give: { mat: ["epic", 3] }, weight: 0.12, limit: 1 } },
+    mid: { mutated_epic: { give: { mat: ["epic", 4] }, get: { pack: "mutated_epic" } } }
   },
   curio: {
     boost: { coins: 400, mat: ["uncommon", 2] },
     charm: { coins: 800, mat: ["rare", 1] },
-    packs: { mutated_advanced: { coins: 2e3, mat: ["epic", 1] }, materials_advanced: { coins: 300, mat: ["rare", 1] } },
-    rare: { pack_of_packs: { give: { coins: 3e3, mat: ["epic", 2] }, weight: 0.12, limit: 1 } }
+    packs: { mutated_advanced: { coins: 1200, mat: ["epic", 1] }, materials_epic: { coins: 400, mat: ["rare", 1] } },
+    // (the Golden Scales: 150 Epic fish and 250 Epic finds, about 500,000 coins' worth at the fish shop and the Market)
+    rare: {
+      pack_of_packs: { give: { coins: 3e3, mat: ["epic", 2] }, weight: 0.12, limit: 1 },
+      golden_scales: { card: "golden_scales", give: { fish: ["epic", 150], mat: ["epic", 250] }, weight: 0.12, limit: 1 }
+    },
+    mid: { mutated_epic: { give: { coins: 3e3, mat: ["rare", 2] }, get: { pack: "mutated_epic" } } }
+  },
+  // What the merchants' treasure gives its holder, for good (one is enough, as T.fishing.treasureBonus): every merchant
+  // trade takes `merchantPct` % less of each thing it asks (coins to tens, the rest rounded, at least one).
+  treasureBonus: {
+    golden_scales: { merchantPct: 25 }
   }
 };
 
@@ -670,13 +687,13 @@ var smithy = {
 // js/data/tuning/magic.js
 var magic = {
   star: {
-    // Stardust for the star that raises the cap from L to L+1: dustBase x dustGrow ^ (L - dustFrom), rounded up
-    dustBase: 5,
-    dustGrow: 1.25,
-    dustFrom: 20,
+    // Stardust for a creature's next star: `first` (by its rarity) for its first, then `grow` times the one before
+    // (rounded up). 10 stars: a Common 133, Basic 211, Uncommon 393, Rare 652, Superior 1,301, Epic 2,598 (about two
+    // weeks of a keen player's Stardust). (An event creature as a Superior: their cap and Stardust are the same.)
+    first: { common: 5, basic: 8, uncommon: 15, rare: 25, superior: 50, epic: 100, event: 50 },
+    grow: 1.2,
     // and coins: `coins`, and `coinsPerDust` more for each Stardust it takes (the owner's pick 2026-12-25, B23: a star
-    // dearer as its cap climbs, so coins have something to go to). Cap 20 550, cap 30 970, cap 40 4,840, cap 45 13,740,
-    // cap 50 40,890 (it was 500 for every star)
+    // dearer as it climbs, so coins have something to go to). An Epic's 10 stars about 31,000 coins.
     coins: 500,
     coinsPerDust: 10,
     copyEvery: 5
@@ -1497,6 +1514,9 @@ var T = {
     materials: { name: "Materials Pack", up: "materials_advanced", price: null, holds: { material: 3 }, odds: { junk: 100 } },
     // a bigger pool: the elements' materials and the Forge Charm, and every material found in the world, of every tier
     materials_advanced: { name: "Advanced Materials Pack", price: null, wild: true, holds: { material: 3 }, odds: { junk: 60, uncommon: 28, rare: 9, epic: 3 } },
+    // found materials only, of the better tiers (`wildOnly`: none of the elements' nor the Forge Charm); the travelling
+    // merchants' only (`given`: no leaderboard prize has it) (the owner's pick 2026-12-28, B31)
+    materials_epic: { name: "Epic Materials Pack", price: null, wild: true, wildOnly: true, given: "merchants", holds: { material: 3 }, odds: { uncommon: 45, rare: 40, epic: 15 } },
     // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
     pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} },
     // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
@@ -3923,6 +3943,8 @@ var LIST = [
   { ...treasure("quake_drum", "Quake Drum", 5e3, "giant", "wood"), rarity: "epic" },
   { ...treasure("giant_fist", "Giant's Fist", 5e3, "giant", "stone"), rarity: "epic" },
   { ...treasure("giants_crown", "Giant's Crown", 2e4, "giant", "metal"), rarity: "elite" },
+  // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare)
+  treasure("golden_scales", "Golden Scales", 1e6, "merchant", "metal"),
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
@@ -6036,7 +6058,8 @@ var treasureBonuses = () => ({
   ...T.fishing.treasureBonus,
   ...T.mining?.treasureBonus || {},
   ...T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {},
-  ...T.giantRelics?.bonus || {}
+  ...T.giantRelics?.bonus || {},
+  ...T.merchants?.treasureBonus || {}
 });
 function treasurePct(save, key, now = moveNow ?? Date.now()) {
   const held = new Set(Object.values(save.cards || {}).map((c) => c.id));
@@ -8093,7 +8116,7 @@ function rollDesign(rng, pool, odds, luck3 = 0) {
   return rng.pick(pool.filter((id) => CARDS[id].rarity === rarity));
 }
 function rollDesigns(pack, rng, luck3 = 0) {
-  const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made && (!element || CARDS[id].element === element));
+  const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wildOnly ? CARDS[id].wild : pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made && (!element || CARDS[id].element === element));
   const elements = rng.shuffle(T.elements);
   const out = [];
   const kinds = pack.holds.any ? Array.from({ length: pack.holds.any }, () => Object.keys(pack.any)[rng.weighted(Object.values(pack.any))]) : [];
@@ -8922,7 +8945,7 @@ var starsOf = (card) => Number.isInteger(card?.st) && card.st > 0 ? card.st : 0;
 function starPrice(card) {
   if (CARDS[card?.id]?.kind !== "creature") return null;
   const S = T.magic.star, cap = maxLevelOf(card), next = starsOf(card) + 1;
-  const dust = Math.ceil(S.dustBase * S.dustGrow ** (cap - S.dustFrom) - 1e-9);
+  const dust = Math.ceil((S.first[CARDS[card.id].rarity] ?? S.first.epic) * S.grow ** (next - 1) - 1e-9);
   return {
     dust,
     coins: S.coins + (S.coinsPerDust || 0) * dust,
@@ -9137,16 +9160,20 @@ function poolOf3(kind) {
   const out = [];
   const add = (id, give, get, limit, weight = 1) => out.push({ id, give, get, limit, weight });
   const rare = (c) => {
-    for (const [pack, t] of Object.entries(c.rare || {})) if (T.packs[pack]) add(`rare:${pack}`, { ...t.give }, { pack }, t.limit, t.weight);
+    for (const [id, t] of Object.entries(c.rare || {})) if (t.card ? CARDS[t.card] : T.packs[id]) add(`rare:${id}`, { ...t.give }, t.card ? { card: t.card } : { pack: id }, t.limit, t.weight);
+  };
+  const mid = (c) => {
+    for (const [id, t] of Object.entries(c.mid || {})) if (!t.get.pack || T.packs[t.get.pack]) add(`mid:${id}`, { ...t.give }, { ...t.get }, t.limit ?? 1);
   };
   if (kind === "peddler") {
     const c = m.peddler;
     for (const [id, p] of Object.entries(T.packs)) {
       const coins = packCoins(id);
       if (coins != null) add(`buy:${id}`, { coins }, { pack: id }, p.mutation ? c.mutatedLimit : c.limit);
-      if (p.up && T.packs[p.up]) add(`swap:${id}`, { packs: [id, c.swap] }, { pack: p.up }, c.swapLimit);
+      if (p.up && T.packs[p.up]) add(`swap:${id}`, { packs: [id, c.swapOf?.[id] ?? c.swap] }, { pack: p.up }, c.swapLimit);
     }
     add("mystery", { coins: c.mystery.coins }, { mystery: true }, c.mystery.limit);
+    mid(c);
   } else if (kind === "fishmonger") {
     const c = m.fishmonger;
     const fish2 = CARD_IDS.filter((id) => CARDS[id].kind === "fish");
@@ -9163,6 +9190,7 @@ function poolOf3(kind) {
     }
     for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
     for (const [id, def] of Object.entries(T.items)) if ((def.farmWins || def.levels) && !def.cookOnly) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
+    mid(c);
   } else if (kind === "collector") {
     const c = m.collector;
     const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
@@ -9171,15 +9199,26 @@ function poolOf3(kind) {
     });
     for (const [pack, [t, n]] of Object.entries(c.packs)) if (T.packs[pack]) add(`matpack:${pack}`, { mat: [t, n] }, { pack }, c.packLimit);
     for (const [t, [n, coins]] of Object.entries(c.coins)) add(`matcoins:${t}`, { mat: [t, n] }, { coins }, 1);
+    mid(c);
     rare(c);
   } else if (kind === "curio") {
     const c = m.curio;
     for (const [id, def] of Object.entries(T.items)) if (def.ms && !def.relic) add(`boost:${id}`, { ...c.boost }, { item: id }, 1);
     if (CARDS.forge_charm) add("charm", { ...c.charm }, { card: "forge_charm" }, 1);
     for (const [pack, give] of Object.entries(c.packs)) if (T.packs[pack]) add(`curio:${pack}`, { ...give }, { pack }, 1);
+    mid(c);
     rare(c);
   }
   return POOLS2[kind] = out;
+}
+function pricedFor(save, offer) {
+  const pct = offer ? Math.min(90, treasurePct(save, "merchantPct")) : 0;
+  if (!pct) return offer;
+  const g = offer.give, give = { ...g };
+  const less = (n) => Math.max(1, Math.round(n * (100 - pct) / 100));
+  if (g.coins) give.coins = tens(g.coins * (100 - pct) / 100);
+  for (const k of ["fish", "mat", "packs"]) if (g[k]) give[k] = [g[k][0], less(g[k][1])];
+  return { ...offer, give, cut: pct };
 }
 function mysteryPack(seed, no) {
   const w = Object.fromEntries(Object.keys(T.packs).filter((id) => packCoins(id)).map((id) => [id, 1e4 / packCoins(id)]));
@@ -12455,7 +12494,7 @@ function run2(s, op, ctx) {
       const v = merchantAt(ctx.now, T.merchants.graceMs);
       if (!v || v.id !== op.visit) throw new Error("The merchant has moved on.");
       sceneCheck(s, v.scene);
-      const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
+      const offer = pricedFor(s, offersOf(v, s.seed).find((o) => o.id === op.offer));
       if (!offer) throw new Error("The merchant has no such thing for you.");
       const left = tradesLeft(s, v, offer);
       if (left <= 0) throw new Error("You have taken all you may of that.");
@@ -12480,7 +12519,7 @@ function run2(s, op, ctx) {
       const no = s.counters.merchant || 0;
       const each = Array.from({ length: times }, (_, k) => k);
       const out = { offer: offer.id, times, given: Object.values(given2).reduce((a, n) => a + n, 0), cards: [] };
-      const packs = each.map((k) => get.mystery ? mysteryPack(diceSeed(s, op), no + k) : get.pack).filter(Boolean);
+      const packs = each.flatMap((k) => get.mystery ? [mysteryPack(diceSeed(s, op), no + k)] : Array(get.pack ? get.n || 1 : 0).fill(get.pack)).filter(Boolean);
       for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
       if (packs.length) {
         out.pack = packs[0];
@@ -12502,6 +12541,7 @@ function run2(s, op, ctx) {
       if (ids.length) {
         const giver = serialGiver(s.serials, op.serials || null);
         const made2 = ids.map((id, k) => mint(id, makeRng(hashSeed(diceSeed(s, op), "merchant-mint", no + k)), giver.next(countOf(id)), ctx.now));
+        for (const card of made2) if (CARDS[card.id].kind === "treasure") card.by = profileOf(s).name;
         s.serials = giver.counters;
         out.cards = addCards(s, made2, ctx.now);
       }
@@ -13853,7 +13893,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
             owedGiven.push(...back.map((r) => r.id));
           }
         }
-        if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake") {
+        if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake" || op.type === "merchantTrade") {
           for (const c of out.result?.cards || []) {
             const card = save.cards[c.uid];
             if (card && CARDS[card.id]?.kind === "treasure") await quiet2(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));

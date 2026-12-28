@@ -33,6 +33,8 @@ export default {
     'The merchant has moved on. Another will come.': 'El mercader se fue. Ya vendrá otro.',
     'Leaves in {time}': 'Se va en {time}',
     'Rare find': 'Hallazgo raro',
+    // (the Golden Scales held: the sign's hint, "Balanza Dorada: 25% menos")
+    '{name}: {n}% less': '{name}: {n}% menos',
     'A mystery pack': 'Un sobre sorpresa',
     // (a material of a rarity, or fish of one: the rarity in brackets, as a variation is on a card's name)
     'A random {tier} material': 'Un material al azar ({tier})',

@@ -331,12 +331,13 @@ function rulesOf(def, card) {
                                                     : b.quake ? 'as every fight starts, one foe at random skips its first turn (Quake)'
                                                         : b.swings ? 'one more swing at the Giant every day'
                                                             : b.giantPayPct ? 'the Giant\'s letter pays twice the coins and Stardust, and a gold crown floats over your head on every map, for everybody to see'
+                                                                : b.merchantPct ? `every travelling merchant's trade asks ${b.merchantPct}% less`
                                                                 : `your creatures heal ${b.healPct}% of their health every turn`;
         // (the Lake's and the River's are fished up, the mine's dug up; the others shaken out of a stone, a tree or a bush)
         const fished = def.source === 'water' || def.source === 'river';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         const told = { water: 'A treasure fished up from the Lake.', river: 'A treasure fished up from the River.', mine: 'A treasure dug up in the mine.',
-            chest: 'A treasure found in a chest in the mine.', giant: 'A relic the Giant dropped as it fell.' }[def.source] || `A treasure shaken out of ${from}.`;
+            chest: 'A treasure found in a chest in the mine.', giant: 'A relic the Giant dropped as it fell.', merchant: 'A treasure the Curio Dealer trades, now and then.' }[def.source] || `A treasure shaken out of ${from}.`;
         return [card?.by ? h('p', { class: 'plain treasure-by' }, fished ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
             h('p', { class: 'plain' }, told),
             h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];

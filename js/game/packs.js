@@ -73,7 +73,8 @@ function rollDesign(rng, pool, odds, luck = 0) {
 function rollDesigns(pack, rng, luck = 0) {
     // (what is found in the world only, `wild`, is in a pack only when the pack says so: the Advanced Materials Pack)
     // (nor the fish run's creatures, `run`: only it gives them)
-    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made && (!element || CARDS[id].element === element));
+    // (and only what is found, `wildOnly`: the Epic Materials Pack)
+    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wildOnly ? CARDS[id].wild : pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made && (!element || CARDS[id].element === element));
     const elements = rng.shuffle(T.elements);
     const out = [];
     // (a pack of any kind, the Lucky Pack: each card's kind by `any`'s weights, then in the same order as the others)

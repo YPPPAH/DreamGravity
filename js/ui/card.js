@@ -21,7 +21,9 @@ export function treasureBonusText(id) {
                 : b.slayPct ? `Giantslayer: +${b.slayPct}% damage to bigger foes` : b.endure ? 'Endure: survives a knockout once a fight'
                     : b.shockPct ? `Aftershock: knockouts hit all foes ${b.shockPct}%` : b.thornPct ? `Thorns: hits back for ${b.thornPct}% damage`
                         : b.hornPct ? `Battle cry: +${b.hornPct}% damage for ${T.giantRelics.hornTurns} turns` : b.quake ? 'Quake: a foe skips its first turn'
-                            : b.swings ? `+${b.swings} Giant swing a day` : b.giantPayPct ? `x${1 + b.giantPayPct / 100} Giant coins and Stardust` : '';
+                            : b.swings ? `+${b.swings} Giant swing a day` : b.giantPayPct ? `x${1 + b.giantPayPct / 100} Giant coins and Stardust`
+                                // (the merchants' treasure: js/game/merchant.js pricedFor)
+                                : b.merchantPct ? `Merchants ${b.merchantPct}% cheaper` : '';
 }
 /** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
  *  smaller, as a skill's. */

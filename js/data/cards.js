@@ -811,6 +811,8 @@ const LIST = [
     { ...treasure('quake_drum', 'Quake Drum', 5000, 'giant', 'wood'), rarity: 'epic' },
     { ...treasure('giant_fist', "Giant's Fist", 5000, 'giant', 'stone'), rarity: 'epic' },
     { ...treasure('giants_crown', "Giant's Crown", 20000, 'giant', 'metal'), rarity: 'elite' },
+    // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare)
+    treasure('golden_scales', 'Golden Scales', 1000000, 'merchant', 'metal'),
 
     // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
     // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that

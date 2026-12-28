@@ -84,8 +84,10 @@ export function packChance(packId, id) {
     const n = pack.holds?.any ? pack.holds.any : pack.holds?.[d.kind] || 0;
     const share = pack.holds?.any ? (pack.any?.[d.kind] || 0) / sum(Object.values(pack.any || {})) : 1;
     let miss = 1;
-    if (n && share && (pack.wild || !d.wild) && !d.run && !d.made) {
-        const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && (pack.wild || !CARDS[x].wild) && !CARDS[x].run && !CARDS[x].made && (d.kind !== 'creature' || CARDS[x].element === d.element));
+    // (what is found in the world only in a pack that says so; only that in one that says that: js/game/packs.js rollDesigns)
+    const fits = (x) => (pack.wildOnly ? x.wild : pack.wild || !x.wild);
+    if (n && share && fits(d) && !d.run && !d.made) {
+        const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && fits(CARDS[x]) && !CARDS[x].run && !CARDS[x].made && (d.kind !== 'creature' || CARDS[x].element === d.element));
         const tiers = Object.keys(pack.odds).filter((r) => pack.odds[r] > 0 && pool.some((x) => CARDS[x].rarity === r));
         const p = ((pack.odds[d.rarity] || 0) / sum(tiers.map((r) => pack.odds[r]))) / pool.filter((x) => CARDS[x].rarity === d.rarity).length;
         // creatures: each slot another element (a pack has no more slots than there are elements); the others: every slot alike

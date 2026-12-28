@@ -40,7 +40,7 @@ import { SHOP_PACKS, shopOpen, shopLevel, shopLeft, shopPrice, shopAdd } from '.
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, geodeCutOf, SHAKE_SCENES } from './forage.js';
-import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
+import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack, pricedFor } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
 import { priceOk, askOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
@@ -2696,7 +2696,8 @@ function run(s, op, ctx) {
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
             sceneCheck(s, v.scene);
-            const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
+            // (what it asks, less with the Golden Scales held: pricedFor)
+            const offer = pricedFor(s, offersOf(v, s.seed).find((o) => o.id === op.offer));
             if (!offer) throw new Error('The merchant has no such thing for you.');
             const left = tradesLeft(s, v, offer);
             if (left <= 0) throw new Error('You have taken all you may of that.');
@@ -2721,7 +2722,7 @@ function run(s, op, ctx) {
             const no = s.counters.merchant || 0;
             const each = Array.from({ length: times }, (_, k) => k);
             const out = { offer: offer.id, times, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
-            const packs = each.map((k) => (get.mystery ? mysteryPack(diceSeed(s, op), no + k) : get.pack)).filter(Boolean);
+            const packs = each.flatMap((k) => (get.mystery ? [mysteryPack(diceSeed(s, op), no + k)] : Array(get.pack ? get.n || 1 : 0).fill(get.pack))).filter(Boolean);
             for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
             if (packs.length) { out.pack = packs[0]; out.packs = packs; }
             if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1] * times; out.bait = get.bait; }
@@ -2731,6 +2732,7 @@ function run(s, op, ctx) {
             if (ids.length) {
                 const giver = serialGiver(s.serials, op.serials || null);
                 const made = ids.map((id, k) => mint(id, makeRng(hashSeed(diceSeed(s, op), 'merchant-mint', no + k)), giver.next(countOf(id)), ctx.now));
+                for (const card of made) if (CARDS[card.id].kind === 'treasure') card.by = profileOf(s).name;      // (a treasure keeps who got it)
                 s.serials = giver.counters;
                 out.cards = addCards(s, made, ctx.now);
             }

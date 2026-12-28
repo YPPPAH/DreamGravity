@@ -140,7 +140,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
             const card = CARDS[id];
             if (!card) return;
             // (one dug up in the mine: "dug up", said of somebody: js/lang/es/mountain.js 'news::dug up')
-            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', { translate: 'no' }, name), water ? ' fished up ' : card.source === 'mine' ? [' ', t('dug up', null, 'news'), ' '] : ' found ',
+            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', { translate: 'no' }, name), water ? ' fished up ' : card.source === 'mine' ? [' ', t('dug up', null, 'news'), ' '] : card.source === 'merchant' ? [' ', t('traded for', null, 'news'), ' '] : ' found ',
                 pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), 'all', !mine);      // (to every tab: People and Drops alike)
         },
         /** This player's finds (a shake's, when the settings send them here; the mine's always): "You found" (or `verb`:

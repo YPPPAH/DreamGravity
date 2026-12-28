@@ -711,8 +711,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                         owedGiven.push(...back.map((r) => r.id));
                     }
                 }
-                // a treasure fished up or shaken out: told to everybody, with who and its number
-                if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
+                // a treasure fished up or shaken out (or traded for at a merchant: the Golden Scales): told to everybody, with who and its number
+                if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake' || op.type === 'merchantTrade') {
                     for (const c of out.result?.cards || []) {
                         const card = save.cards[c.uid];
                         if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));

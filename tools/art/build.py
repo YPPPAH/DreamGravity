@@ -162,6 +162,8 @@ ORDER = [
     'mountain_heart', 'dragon_fossil', 'swift_boots',
     # the Giant's relics: dropped as the weekly Giant falls (giantrelics.py)
     'giant_tooth', 'moss_heart', 'earthshaker_club', 'bramble_beard', 'war_horn', 'quake_drum', 'giant_fist', 'giants_crown',
+    # the travelling merchants' treasure: the Curio Dealer's, now and then (treasures.py)
+    'golden_scales',
 ]
 
 

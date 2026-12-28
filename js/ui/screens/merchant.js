@@ -3,7 +3,7 @@
 // can be taken this visit. Packs and things to use go to the chest; cards to the collection.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { offersOf, tradesLeft, heldOf } from '../../game/merchant.js';
+import { offersOf, tradesLeft, heldOf, pricedFor } from '../../game/merchant.js';
 import { tierName } from '../../game/forage.js';
 import { h, button, icon, num, duration, fill, setText } from '../dom.js';
 import { t } from '../../lang/index.js';
@@ -33,7 +33,7 @@ const fishTier = (t) => RARITY[t]?.name || t;
 
 /** What an offer gives, by name. */
 function gotName(get) {
-    if (get.pack) return T.packs[get.pack].name;
+    if (get.pack) return get.n > 1 ? `${get.n} ${T.packs[get.pack].name}s` : T.packs[get.pack].name;
     if (get.item) return T.items[get.item].name;
     if (get.card) return CARDS[get.card].name;
     if (get.coins) return `${num(get.coins)} coins`;
@@ -229,14 +229,18 @@ export function merchantScreen(ui) {
     };
 
     const [awn, stripe] = AWNING[v.kind] || AWNING.peddler;
+    // the Golden Scales held: every trade asks less (js/game/merchant.js pricedFor), said once, on a sign of its own
+    const cut = pricedFor(s, { id: '', give: { coins: 100 }, get: {} }).cut;
     return {
         el: h('section', { class: `screen event merchant merchant--${v.kind}`, style: { '--awn': awn, '--stripe': stripe } },
             h('div', { class: 'merchant-awning', 'aria-hidden': 'true' }),
             h('div', { class: 'merchant-top' },
                 h('span', { class: 'merchant-face' }, h('img', { class: 'pix', src: `assets/merchant/${v.kind}.png`, alt: '' })),
                 h('span', { class: 'merchant-says' }, h('b', null, v.name), h('span', null, ABOUT[v.kind] || '')),
-                h('span', { class: 'merchant-sign event-ends' }, `Leaves in ${duration(Math.max(60000, v.end - now()))}`)),
+                h('span', { class: 'merchant-signs' },
+                    h('span', { class: 'merchant-sign event-ends' }, `Leaves in ${duration(Math.max(60000, v.end - now()))}`),
+                    cut ? h('span', { class: 'merchant-sign merchant-cut', title: `${CARDS.golden_scales.name}: ${cut}% less` }, h('img', { class: 'pix', src: 'assets/art/golden_scales.png', alt: '' }), `−${cut}%`) : null)),
             h('div', { class: 'merchant-counter', 'aria-hidden': 'true' }),
-            h('div', { class: 'offers merchant-shelf' }, offersOf(v, s.seed).map(tile))),
+            h('div', { class: 'offers merchant-shelf' }, offersOf(v, s.seed).map((o) => tile(pricedFor(s, o))))),
     };
 }
