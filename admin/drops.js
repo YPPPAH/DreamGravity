@@ -179,14 +179,14 @@ export const SOURCES = [
             const plain = dailyPack(Number(o.level) || 1), b = T.rewards.dailyBonus, mut = b && mutatedOf(plain);
             return mut ? [{ key: `pack:${mut}`, pct: b.pct }, { key: `pack:${plain}`, pct: 100 - b.pct, avg: T.rewards.daily }] : [{ key: `pack:${plain}`, pct: 100, avg: T.rewards.daily }];
         } },
-    // the weekly Giant (js/game/giant.js giantLoot): its fall pays each player who took enough of its health, by their share;
+    // the Giant (js/game/giant.js giantLoot): its fall pays each player who took enough of its health, by their share;
     // and now and then a relic on top (js/game/giantrelics.js: relicChance, then pickOdds), likelier for the top hitter
     { group: 'Fights and casino', id: 'giant', name: 'The Giant, felled (by your share of its health)', per: 'fall',
         opts: { share: [...T.giant.bands.map((b) => [b.from, `${Math.round(b.from * 100)}% of its health${b.from === T.giant.minShare ? ' (the least that pays)' : ''}`]), [1, 'All of it (felled alone)']],
             top: [['no', 'Not the top hitter'], ['yes', 'The top hitter (the most of its health, ties too)']] },
-        note: `Paid by letter, when it falls, to every player who took ${Math.round(T.giant.minShare * 100)}% of its health or more: less pays nothing, and a Giant still standing on Monday escapes and pays nobody. `
+        note: `Paid by letter, when it falls, to every player who took ${Math.round(T.giant.minShare * 100)}% of its health or more: less pays nothing. The next comes a day after it falls. `
             + `Coins ${T.giant.coins.base} + ${T.giant.coins.per.toLocaleString('en-US')} x the share, Stardust ${T.giant.dust.base} + ${T.giant.dust.per} x the share, and the packs of the last band the share reaches. `
-            + `Its health: ${T.giant.hpPerPlayer.toLocaleString('en-US')} for each player who swung at the week before's (${T.giant.leastPlayers} at least). `
+            + `Its health: enough to last ${T.giant.lasts} days at the pace the one before fell, at most ${Math.round((T.giant.grow - 1) * 100)}% more or ${Math.round((1 - T.giant.shrink) * 100)}% less than that one's, and ${T.giant.least.toLocaleString('en-US')} at least. `
             + `A relic with it: 1 in ${T.giantRelics.top} for the top hitter, 1 in ${T.giantRelics.others} for the others from ${Math.round(T.giantRelics.from * 100)}% of its health; `
             + `of a rarity by ${Object.entries(T.giantRelics.pick).map(([r, n]) => `${RARITY[r]?.name || r} ${n}`).join(', ')} in a hundred, each of a rarity as likely. The Giant's Crown doubles the coins and Stardust (not shown here).`,
         exact: (o = {}) => {

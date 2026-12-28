@@ -58,7 +58,7 @@ export function mapScreen(ui) {
             }, wait ? h('span', { class: 'map-wait' }, h('span', { class: 'strip' }, pix('assets/icon/mark-alert.png', ''))) : null,
             h('b', null, p.name), h('i', null, shut && !here && !off ? lockTag(...lock) : state)));
     }
-    // the weekly Giant's mark by the place it stands in (the Forest, or its Hollow), with its bar (js/ui/giant.js)
+    // the Giant's mark by the place it stands in (the Forest, or its Hollow), with its bar (js/ui/giant.js)
     const giantPlace = M.places[giantScene()] || M.places.forest;
     if (ui.giant && giantPlace) land.append(ui.giant.mapMark(giantPlace));
     // at night (js/ui/main.js: the body's is-night) the land dark blue, and lit round the places open to the player

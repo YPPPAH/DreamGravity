@@ -1,13 +1,13 @@
 // Written out of js/data/tuning.js (it puts it back together as T): change the numbers here.
 // One file a feature, so that features built side by side do not change the same lines.
 
-// The Giant's relics (js/game/giantrelics.js): eight treasure cards (js/data/cards.js, source 'giant') that the weekly
+// The Giant's relics (js/game/giantrelics.js): eight treasure cards (js/data/cards.js, source 'giant') that the
 // Moss Giant (js/game/giant.js) drops as it falls, on top of its letter's loot. Held like the Swift Boots: holding one
 // is enough for it to work, however many are held (what it gives counts once: js/game/event.js treasureBonuses); the
 // spare ones are for trading (the Market, swaps). Each found one is numbered for the whole game and told to everybody,
 // as the mine's treasures are.
 //
-// Who gets one, when the Giant falls (on dice of the save's own seed and the week: the same move always gives the same):
+// Who gets one, when the Giant falls (on dice of the save's own seed and the Giant (its day): the same move always gives the same):
 // - `top`: the player who dealt the most of that Giant's health (ties: all of them), one fall in `top`;
 // - `others`: every other player the Giant pays who dealt `from` of its health or more (0..1), one fall in `others`;
 //   less than that, none.

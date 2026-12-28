@@ -426,7 +426,7 @@ export function memoryDb(store) {
             return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
                 .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place, of]) => ({ week: d.won, place, of: of ?? null })));
         },
-        // the weekly Giant (js/game/giant.js; as tools/supabase/schema.sql giant_hit, giant_look): { week: { hp, dealt,
+        // the Giant (js/game/giant.js; as tools/supabase/schema.sql giant_hit, giant_look): { week (the day it came): { hp, dealt,
         // fellAt, by: { user: { name, n, swings } } } }. A hit takes no more than the Giant has left, none once it fell.
         async giantHit(user, week, name, n, hp, now, oldest) {
             if (!Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(hp) || hp < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('giant_hit: not a hit');
@@ -453,6 +453,11 @@ export function memoryDb(store) {
             return { hp: g?.hp ?? null, dealt: g?.dealt || 0, fellAt: g?.fellAt ?? null, before: Object.keys(all[prev]?.by || {}).length,
                 by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n, at: r.at ?? null })).sort((a, b) => b.n - a.n),
                 parts: partRows(db.giantParts?.[week] || {}) };
+        },
+        // the two newest Giants (as tools/supabase/schema.sql giant_lives): [{ week, hp, dealt, fellAt }], the newest first
+        async giantLives() {
+            const all = read().giant || {};
+            return Object.keys(all).sort().reverse().slice(0, 2).map((week) => ({ week, hp: all[week].hp, dealt: all[week].dealt, fellAt: all[week].fellAt ?? null }));
         },
         // Giant's Hollow's catapult (js/game/giant.js; as tools/supabase/schema.sql giant_parts, giant_build): { week: { 'user|item':
         // { name, n } } }. A player's pieces given to a week's catapult, each row only up to what it still asks (`caps`:

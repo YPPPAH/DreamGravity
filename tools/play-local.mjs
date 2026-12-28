@@ -37,9 +37,9 @@
 //                                        ?day: never night. Without either, night is 20:00 to 06:00 in Paris
 //   http://localhost:8124/?stars       a shooting star every 20 seconds, over the Lake or the River (night life's: with ?night
 //                                        to see them by day too); while the address has it
-//   http://localhost:8124/?giantdown  this week's Giant felled at once, as if the players had (to see what a felled Giant
-//                                        shows: when the next comes, on the world map and over its place; nobody's loot
-//                                        is added); ?giantup: standing again, its health whole
+//   http://localhost:8124/?giantdown  the Giant standing felled at once, as if the players had (to see what a felled Giant
+//                                        shows: when the next comes, a day later, on the world map and over its place;
+//                                        nobody's loot is added); ?giantup: the newest standing again, its health whole
 //   Giant's Hollow is switched on here, as the owner switches it on with the publish (once: switched off on the stats
 //   page here, it stays off)
 //   http://localhost:8124/admin.html  the owner's stats page for the game played here; ?sample: a made-up month instead
@@ -279,13 +279,14 @@ const LEVEL = `
             ask.set('maps', 'on');                      // (done once; the fast bottles stay while the address has it)
         }
         if (ask.has('giantdown') || ask.has('giantup')) {
-            // this week's Giant felled at once, as if the players had (no swing of anybody's added: no loot for it), or
-            // standing again with its health whole (the stand-in's giant rows, as server/memory-db.js giantHit keeps them)
-            const { weekKey } = await import('./js/game/deep.js');
-            const { giantHp } = await import('./js/game/giant.js');
-            const week = weekKey(Date.now());
-            cloud.db.giant ||= {};
-            const g = cloud.db.giant[week] ||= { hp: giantHp(0), dealt: 0, fellAt: null, by: {} };
+            // the Giant standing felled at once, as if the players had (no swing of anybody's added: no loot for it), or the
+            // newest standing again with its health whole (the stand-in's giant rows, as server/memory-db.js giantHit keeps
+            // them; which stands: js/game/giant.js giantLife, as the server works it out)
+            const { giantLife } = await import('./js/game/giant.js');
+            const rows = cloud.db.giant ||= {};
+            const lives = Object.keys(rows).sort().reverse().slice(0, 2).map((week) => ({ week, hp: rows[week].hp, dealt: rows[week].dealt, fellAt: rows[week].fellAt ?? null }));
+            const life = giantLife(lives, Date.now());
+            const g = rows[life.week] ||= { hp: life.hp, dealt: 0, fellAt: null, by: {} };
             if (ask.has('giantdown')) Object.assign(g, { dealt: g.hp, fellAt: g.fellAt ?? Date.now() });
             else Object.assign(g, { dealt: 0, fellAt: null });
         }

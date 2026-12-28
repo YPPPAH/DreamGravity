@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"1c48e8ea094a0c7651df6c46bb93610fd6cf4bda695afc940942cfea6e8b1d2e","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ea590357fbf40c378f12419f8c3edb026ba5a1780d69a12b025b812806878f58","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1301,8 +1301,11 @@ var shop = {
 var giant = {
   swings: 3,
   rounds: 6,
-  hpPerPlayer: 15e3,
-  leastPlayers: 2,
+  rest: 24 * 3600 * 1e3,
+  lasts: 7,
+  grow: 1.25,
+  shrink: 0.8,
+  least: 3e4,
   // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
   // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
   level: 45,
@@ -1321,17 +1324,17 @@ var giant = {
     { from: 0.35, packs: { epic: 1, mutated_epic: 1 } }
   ],
   // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
-  // week is over, or the page saw it fall)
+  // page saw it fall, or the player swings at the next one)
   checkMs: 10 * 60 * 1e3,
   weeksKept: 5,
-  // the database keeps a week's hits this many weeks (a player away longer is not paid)
+  // the database keeps a Giant's hits this many weeks after the one standing came (a player away longer is not paid)
   // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
   // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
   // swing) hits `pct`% harder: its squad's damage, as Fury's.
   together: { ms: 60 * 1e3, pct: 25 },
-  // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
-  // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
-  // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+  // The catapult the players build together at the Giant, a new one for each Giant (while one is down, none is built):
+  // everybody gives into the same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every
+  // row full), every swing at that Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
   // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
   // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
   catapult: {
@@ -7066,7 +7069,6 @@ function weekKey(now) {
   const back = (d.getUTCDay() + 6) % 7;
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY4).toISOString().slice(0, 10);
 }
-var weekEnds = (now) => Date.parse(`${weekKey(now)}T00:00:00Z`) + 7 * DAY4;
 function weekFamily(week) {
   const ids = Object.keys(FAMILIES);
   const n = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY4));
@@ -9783,10 +9785,28 @@ var G = () => T.giant;
 var DAY7 = 24 * 3600 * 1e3;
 var GIANT_ID = "moss_giant";
 var GIANT_NAME = "Moss Giant";
-var prevWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - 7 * DAY7).toISOString().slice(0, 10);
 var oldestWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - (G().weeksKept - 1) * 7 * DAY7).toISOString().slice(0, 10);
 var WEEK2 = /^\d{4}-\d{2}-\d{2}$/;
-var giantHp = (players) => G().hpPerPlayer * Math.max(G().leastPlayers, Number.isInteger(players) && players > 0 ? players : 0);
+var dayKeyOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+var bornOf = (life, before2) => Math.max(Date.parse(`${life.week}T00:00:00Z`), Number.isFinite(before2?.fellAt) ? before2.fellAt + G().rest : -Infinity);
+function nextHp(last, before2) {
+  const stood = Math.max(3600 * 1e3, last.fellAt - bornOf(last, before2));
+  const want = last.hp / stood * G().lasts * DAY7;
+  const hi = Math.floor(last.hp * G().grow), lo = Math.ceil(last.hp * G().shrink);
+  return Math.max(G().least, Math.min(hi, Math.max(lo, Math.round(want / 100) * 100)));
+}
+function giantLife(lives, now) {
+  const [last, before2] = Array.isArray(lives) ? lives.filter((x) => x && WEEK2.test(x.week)) : [];
+  if (!last) {
+    const week = dayKeyOf(now);
+    return { week, hp: G().least, dealt: 0, fellAt: null, next: null, born: Date.parse(`${week}T00:00:00Z`) };
+  }
+  const born = bornOf(last, before2);
+  if (!Number.isFinite(last.fellAt)) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: null, next: null, born };
+  const next = last.fellAt + G().rest;
+  if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born };
+  return { week: dayKeyOf(next), hp: nextHp(last, before2), dealt: 0, fellAt: null, next: null, born: next };
+}
 var LEVEL_MULT = () => 1 + (G().level - 1) * T.level.statPct / 100;
 function giantUnit(left) {
   const dmg = Math.round(G().damage * LEVEL_MULT());
@@ -9836,7 +9856,7 @@ var swingsLeft = (save, dateKey) => {
 function giantDue(save, now) {
   const g = giantOf(save);
   if (!g.week || g.done.includes(g.week)) return false;
-  return weekKey(now) !== g.week || now - g.lookAt >= G().checkMs || now < g.lookAt;
+  return now - g.lookAt >= G().checkMs || now < g.lookAt;
 }
 var shareOf = (mine, hp) => hp > 0 && mine > 0 ? Math.min(1, mine / hp) : 0;
 function giantLoot(share) {
@@ -10006,13 +10026,13 @@ var giantSquad = (save, now, together = false) => squadUnits(save).map((unit) =>
   const u = withDishes(boostOn(save, "fury", now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now)));
   return together ? withTogether(u) : u;
 });
-function giantCan(s, ctx) {
+function giantCan(s, ctx, week = null) {
   noBattle(s);
   if (!featureOn("giant")) throw new Error("That is not open yet.");
   if (!isOpen(s, "forest")) throw new Error(featureOn("hollow") ? `Giant's Hollow opens at level ${unlockLevel("forest")}.` : `The Giant stands in the Forest: it opens at level ${unlockLevel("forest")}.`);
   if (swingsLeft(s, ctx.dateKey) < 1) throw new Error("No swings left today. Come back tomorrow.");
   const g = giantOf(s);
-  if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error("Last week's Giant is still being counted. Try again in a moment.");
+  if (week && g.week && g.week !== week && !g.done.includes(g.week)) throw new Error("The last Giant is still being counted. Try again in a moment.");
   if (!giantSquad(s, ctx.now).some(Boolean)) throw new Error("Put a creature in your squad first.");
 }
 var giantSeed = (save, op, week, day) => hashSeed(diceSeed(save, op), "giant", week, day, giantOf(save).day === day ? giantOf(save).n : 0);
@@ -11386,22 +11406,24 @@ function run2(s, op, ctx) {
       }
       return { n, dust };
     }
-    // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks how much health the week's Giant
-    // has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in `hit`:
-    // { week, left (the health before), used (what was counted: no more than was left), total (the bar's damage
-    // after it), hp (the Giant's whole health), fell (this swing felled it) }. The swing counts for the day either way.
+    // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks which Giant stands and how much
+    // health it has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in
+    // `hit`: { week (the Giant: the day it came), left (the health before), used (what was counted: no more than was
+    // left), total (the bar's damage after it), hp (the Giant's whole health), fell (this swing felled it) }. The swing
+    // counts for the day either way.
     case "giantHit": {
-      giantCan(s, ctx);
       const h = op.hit;
       const whole5 = (x) => Number.isSafeInteger(x) && x >= 0;
-      if (!h || typeof h !== "object" || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole5) || h.left < 1) throw new Error("Only the server can swing at the Giant.");
+      giantCan(s, ctx, typeof h?.week === "string" ? h.week : null);
+      if (!h || typeof h !== "object" || !WEEK2.test(h.week) || ![h.left, h.used, h.total, h.hp].every(whole5) || h.left < 1) throw new Error("Only the server can swing at the Giant.");
       const together = h.together === true;
       const boulder = Number.isSafeInteger(h.boulder) && h.boulder > 0 ? Math.min(h.boulder, T.giant.catapult.boulder) : 0;
       const g = giantOf(s);
       const day = ctx.dateKey;
       const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now, together), left: h.left });
       const used = Math.min(h.used, h.left);
-      s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
+      const done = g.done.includes(h.week) ? g.done.filter((w) => w !== h.week) : g.done;
+      s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now, done };
       return {
         week: h.week,
         seed: f.seed,
@@ -11419,14 +11441,15 @@ function run2(s, op, ctx) {
       };
     }
     // ---- the catapult in Giant's Hollow (js/game/giant.js): materials given into everybody's counts. Checked here first
-    // (what is asked, held), then the server gives them to the week's catapult, each row up to what it still asks, and
-    // makes the move again with what it took (`used`): only that leaves the save. Nothing is paid for it: built, it
-    // throws a boulder with every swing at that week's Giant.
+    // (what is asked, held), then the server gives them to the standing Giant's catapult (`week`: that Giant, the
+    // server's), each row up to what it still asks, and makes the move again with what it took (`used`): only that
+    // leaves the save. Nothing is paid for it: built, it throws a boulder with every swing at that Giant.
     case "giantBuild": {
       noBattle(s);
       sceneCheck(s, "hollow");
       if (!featureOn("giant")) throw new Error("That is not open yet.");
-      const week = weekKey(ctx.now);
+      const week = String(op.week || "");
+      if (!WEEK2.test(week)) throw new Error("The catapult cannot be reached now. Try again.");
       const asked = catapultGives(op.items);
       for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
       if (op.used === void 0) return { week, asked };
@@ -11442,8 +11465,8 @@ function run2(s, op, ctx) {
       if (!pieces) throw new Error("The catapult has all it needs of that.");
       return { week, used, pieces };
     }
-    // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
-    // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing.
+    // (made by the server only, once for each Giant a save swung at: it fell (`fell`), and this save took `mine` of its
+    // `hp`: its loot by that share, by letter; or, one of the weeks before, it escaped at its week's end and pays nothing.
     // `top`: this save dealt the most of its health (ties too): a relic is likelier (js/game/giantrelics.js). A relic
     // that drops is made here, numbered by the server's `serials`, and kept in the letter till it is claimed.)
     case "giantPrize": {
@@ -13691,6 +13714,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         let builtAfter = null;
         if (op.type === "giantBuild") {
+          const g = await giantCall(() => giantShared(db, now, true));
+          if (g.fellAt != null) throw new Error("The Giant is down. Build the catapult when the next one comes.");
+          op.week = g.week;
           const { result } = applyOp(save, op, ctx);
           const caps = Object.fromEntries(catapultRows().map((r2) => [r2.id, r2.need]));
           const r = await quiet2(() => db.giantBuild(user, profileOf(save).name, result.week, result.asked, caps));
@@ -13772,9 +13798,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         if (op.type === "giantHit") {
           if (!verified) throw new Error("Add an email in Settings to fight the Giant.");
           giantCan(save, ctx);
-          const week2 = weekKey(now);
-          const g = await giantCall(() => giantShared(db, week2, now, true));
-          if (g.fellAt != null) throw new Error("The Giant is down this week. A new one comes on Monday.");
+          const g = await giantCall(() => giantShared(db, now, true));
+          if (g.fellAt != null) throw new Error("The Giant is down. A new one comes a day after it falls.");
+          const week2 = g.week;
+          const had = giantOf(save);
+          if (had.week && had.week !== week2 && !had.done.includes(had.week)) await giantSettle(save, user, db, now, made2, (s) => {
+            save = s;
+          }, g);
+          giantCan(save, ctx, week2);
           op.luck = [luckOf2(seed())];
           const left = g.hp - g.dealt;
           const hollow = featureOn("hollow");
@@ -14448,22 +14479,34 @@ var GIANT_CLAIM_MS = 20 * 1e3;
 var giantCache = /* @__PURE__ */ new WeakMap();
 var LIVE2 = {};
 var giantKey = (db) => db.perRequest ? LIVE2 : db;
-async function giantShared(db, week, now, fresh = false) {
+async function giantShared(db, now, fresh = false) {
   const c = giantCache.get(giantKey(db));
-  if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
-  const r = await db.giantLook(week, prevWeek(week));
-  const v = { ...r, hp: r.hp ?? giantHp(r.before), parts: Array.isArray(r.parts) ? r.parts : [] };
-  giantCache.set(giantKey(db), { week, at: now, v });
+  if (!fresh && c && now - c.at < GIANT_CACHE_MS && now >= c.at && !(c.v.next != null && now >= c.v.next)) return c.v;
+  const life = giantLife(await db.giantLives(), now);
+  const r = await db.giantLook(life.week, "");
+  const fellAt = r.fellAt ?? life.fellAt;
+  const v = {
+    ...r,
+    week: life.week,
+    born: life.born,
+    hp: r.hp ?? life.hp,
+    dealt: r.hp == null ? 0 : r.dealt,
+    fellAt,
+    next: fellAt != null ? fellAt + T.giant.rest : null,
+    by: Array.isArray(r.by) ? r.by : [],
+    parts: Array.isArray(r.parts) ? r.parts : []
+  };
+  giantCache.set(giantKey(db), { at: now, v });
   return v;
 }
 async function giantSeen(user, db, now) {
-  const week = weekKey(now);
-  const g = await giantShared(db, week, now);
+  const g = await giantShared(db, now);
   const last = g.by.filter((x) => x.user !== user && Number.isFinite(x.at)).sort((a, b) => b.at - a.at)[0] || null;
   return {
     now,
-    week,
-    ends: weekEnds(now),
+    week: g.week,
+    next: g.next,
+    ends: g.next,
     hp: g.hp,
     dealt: g.dealt,
     fell: g.fellAt != null,
@@ -14481,10 +14524,10 @@ async function giantCall(call) {
     throw new Error("The Giant cannot be reached now. Try again later.");
   }
 }
-async function giantSettle(save, user, db, now, made2, put) {
+async function giantSettle(save, user, db, now, made2, put, life = null) {
   const g = giantOf(save);
   if (!g.week || g.done.includes(g.week)) return;
-  const r = await quiet2(() => db.giantLook(g.week, prevWeek(g.week)));
+  const r = await quiet2(() => db.giantLook(g.week, ""));
   if (!r) return;
   if (r.fellAt != null) {
     const mine = r.by.find((x) => x.user === user)?.n || 0;
@@ -14498,7 +14541,10 @@ async function giantSettle(save, user, db, now, made2, put) {
     const out = made2(op);
     const relic = out.result?.relic;
     if (relic) await quiet2(() => db.findAdd({ user, name: profileOf(save).name, card: relic.id, n: relic.n, at: now }));
-  } else if (weekKey(now) !== g.week || r.hp == null) made2({ type: "giantPrize", week: g.week, fell: false });
+    return;
+  }
+  const standing = r.hp == null ? null : life || await quiet2(() => giantShared(db, now));
+  if (r.hp == null || standing && standing.week !== g.week) made2({ type: "giantPrize", week: g.week, fell: false });
   else put({ ...save, giant: { ...g, lookAt: now } });
 }
 
@@ -14804,7 +14850,7 @@ function database(admin) {
     async deepPrizes(user, week) {
       return must(await admin.rpc("deep_prizes_due", { p_user: user, p_week: week }));
     },
-    // the weekly Giant (tools/supabase/schema.sql giant_weeks, giant_hits): one atomic add, one look
+    // the Giant (tools/supabase/schema.sql giant_weeks, giant_hits): one atomic add, one look
     async giantHit(user, week, name, n, hp, now, oldest) {
       const r = must(await admin.rpc("giant_hit", { p_user: user, p_week: week, p_name: name, p_n: n, p_hp: hp, p_now: new Date(now).toISOString(), p_oldest: oldest }));
       return { dealt: Number(r.dealt), used: Number(r.used), fell: r.fell === true, hp: Number(r.hp) };
@@ -14819,6 +14865,11 @@ function database(admin) {
         by: (r.by || []).map(([user, name, n, at2]) => ({ user, name: String(name || ""), n: Number(n) || 0, at: at2 == null ? null : Number(at2) })),
         parts: (Array.isArray(r.parts) ? r.parts : []).map(([user, name, item, n]) => [user, String(name || ""), String(item || ""), Number(n) || 0])
       };
+    },
+    // the two newest Giants (tools/supabase/schema.sql giant_lives, 0.48.21): which stands now is worked out from them
+    async giantLives() {
+      const r = must(await admin.rpc("giant_lives", {})) || [];
+      return (Array.isArray(r) ? r : []).map((x) => ({ week: String(x.week || ""), hp: Number(x.hp) || 0, dealt: Number(x.dealt) || 0, fellAt: x.fell == null ? null : Number(x.fell) }));
     },
     // Giant's Hollow's catapult (tools/supabase/schema.sql giant_parts, giant_build): a week's pieces as [[user, name, item, n]]
     async giantBuild(user, name, week, gives, caps) {

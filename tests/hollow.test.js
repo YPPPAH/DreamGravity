@@ -145,18 +145,20 @@ test('the move: giving to the catapult; off with the switch, closed below the Fo
     const [a, b] = ROWS();
     const s = ready({ [a.id]: 10, [b.id]: 2 });
     on(t, { hollow: false });
-    assert.throws(() => applyOp(s, { type: 'giantBuild', items: { [a.id]: 1 } }, ctxAt(MON)), /Giant’s Hollow is temporarily unavailable/);
+    assert.throws(() => applyOp(s, { type: 'giantBuild', week: WEEK, items: { [a.id]: 1 } }, ctxAt(MON)), /Giant’s Hollow is temporarily unavailable/);
     setLiveOff([]);
     assert.ok(featureOn('hollow'));
     const low = { ...s, player: { ...s.player, xp: 0 } };
-    assert.throws(() => applyOp(low, { type: 'giantBuild', items: { [a.id]: 1 } }, ctxAt(MON)), /opens at level/);
-    assert.throws(() => applyOp(s, { type: 'giantBuild', items: { [a.id]: 11 } }, ctxAt(MON)), /You have 10/);
+    assert.throws(() => applyOp(low, { type: 'giantBuild', week: WEEK, items: { [a.id]: 1 } }, ctxAt(MON)), /opens at level/);
+    assert.throws(() => applyOp(s, { type: 'giantBuild', week: WEEK, items: { [a.id]: 11 } }, ctxAt(MON)), /You have 10/);
+    // (to the Giant the server says stands: none named, none given to)
+    assert.throws(() => applyOp(s, { type: 'giantBuild', items: { [a.id]: 1 } }, ctxAt(MON)), /The catapult cannot be reached now/);
     // asked first (what the server gives on), then made with what it took
-    assert.deepEqual(applyOp(s, { type: 'giantBuild', items: { [a.id]: 4, [b.id]: 2 } }, ctxAt(MON)).result, { week: WEEK, asked: { [a.id]: 4, [b.id]: 2 } });
-    const r = applyOp(s, { type: 'giantBuild', items: { [a.id]: 4, [b.id]: 2 }, used: { [a.id]: 3, [b.id]: 9, gold_nugget: 5 } }, ctxAt(MON));
+    assert.deepEqual(applyOp(s, { type: 'giantBuild', week: WEEK, items: { [a.id]: 4, [b.id]: 2 } }, ctxAt(MON)).result, { week: WEEK, asked: { [a.id]: 4, [b.id]: 2 } });
+    const r = applyOp(s, { type: 'giantBuild', week: WEEK, items: { [a.id]: 4, [b.id]: 2 }, used: { [a.id]: 3, [b.id]: 9, gold_nugget: 5 } }, ctxAt(MON));
     assert.deepEqual(r.result, { week: WEEK, used: { [a.id]: 3, [b.id]: 2 }, pieces: 5 }, 'no more than asked, nothing not asked');
     assert.deepEqual([heldOf(r.save, a.id), heldOf(r.save, b.id)], [7, 0]);
-    assert.throws(() => applyOp(s, { type: 'giantBuild', items: { [a.id]: 4 }, used: {} }, ctxAt(MON)), /has all it needs of that/);
+    assert.throws(() => applyOp(s, { type: 'giantBuild', week: WEEK, items: { [a.id]: 4 }, used: {} }, ctxAt(MON)), /has all it needs of that/);
     // a swing the server says came together, with a boulder: the page plays the same fight, harder
     const hit = { week: WEEK, left: 50000, used: 10, total: 10, hp: 50000, fell: false };
     const plain = applyOp(s, { type: 'giantHit', hit, luck: [0.5] }, ctxAt(MON + 5)).result;
@@ -235,8 +237,8 @@ test('the server: the Hollow on, everybody builds one catapult; built, every swi
     assert.equal(bo.dealt, fight.dealt + bo.boulder, 'the page plays the same fight; the boulder on top');
 });
 
-test('the server: a boulder that empties the bar fells the Giant; the week after, a new catapult is to be built', async (t) => {
-    on(t, { numbers: { hpPerPlayer: 300, leastPlayers: 1 } });
+test('the server: a boulder that empties the bar fells the Giant; the next Giant, a new catapult to be built', async (t) => {
+    on(t, { numbers: { least: 600 } });
     const rows = ROWS();
     const w = world();
     const stock = Object.fromEntries(rows.map((r) => [r.id, r.need]));
@@ -255,22 +257,23 @@ test('the server: a boulder that empties the bar fells the Giant; the week after
     assert.ok(fell && boulder > 0);
     const g = w.data().giant[WEEK];
     assert.equal(g.dealt, g.hp);
-    const next = await w.look('ana', MON + 7 * 86400000 + 1000);
-    assert.deepEqual([next.catapult.built, next.catapult.stage, next.catapult.pct], [false, 0, 0], 'a new week, a new catapult');
+    // while it is down, nothing is given to a catapult; the next Giant, a day after, has a new one
+    const down = await w.give('ben', { [rows[0].id]: 1 }, g.fellAt + 1000);
+    assert.match(down.results[0].error, /The Giant is down\. Build the catapult when the next one comes\./);
+    const next = await w.look('ana', g.fellAt + T.giant.rest + 1000);
+    assert.equal(next.fell, false);
+    assert.deepEqual([next.catapult.built, next.catapult.stage, next.catapult.pct], [false, 0, 0], 'a new Giant, a new catapult');
 });
 
 test('the page: the catapult as last heard, its picture by stage, and its mark over the map while a held piece is wanted', async () => {
     const { catapultNow, takeCatapult, catapultSprite, catapultInfo, forgetCatapult } = await import('../js/ui/hollow.js');
     const { SCENES, sceneOpen } = await import('../js/ui/scenes.js');
-    const { weekKey } = await import('../js/game/giant.js');
     forgetCatapult();
-    const week = weekKey(Date.now());
+    const week = '2026-12-21';
     assert.equal(catapultNow(), null);
     const c = catapultState([['f-ana', 'Ana', 'wood_log', 20]], 'me');
-    takeCatapult(c, '2020-01-06');
-    assert.equal(catapultNow(), null, 'another week\u2019s is no catapult now');
     takeCatapult(c, week);
-    assert.equal(catapultNow(), c);
+    assert.equal(catapultNow(), c, 'the standing Giant\u2019s, as the server last said (a new Giant: its own, at the next look)');
     takeCatapult({ nonsense: 1 }, week);
     assert.equal(catapultNow(), c, 'what is not one is left out');
     // its pictures: a stage each, the season's, within the four

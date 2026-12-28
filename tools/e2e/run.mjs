@@ -1700,7 +1700,7 @@ async function walk(name) {
     }
 
     // ---- the Forest: gone to by the map; no creature stands about (they are in the tall grass), the squad's first creature behind the player
-    // (the weekly Giant aside: it stands in the Forest while its Hollow is switched off, as here: js/ui/giant.js giantScene)
+    // (the Giant aside: it stands in the Forest while its Hollow is switched off, as here: js/ui/giant.js giantScene)
     {
         await visit('map');
         await page.locator('.map-place[data-place="forest"]').click();

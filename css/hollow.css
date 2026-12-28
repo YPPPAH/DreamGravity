@@ -47,6 +47,9 @@
 
 /* ---- the rows: a card each on a flagstone, how many and Give beside it (as the town's) */
 .cat-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }          /* (its four rows two by two) */
+/* (the Giant is down: the next one's catapult is built when it comes) */
+.cat-down { margin: 0; padding: 8px 12px; text-align: center; font: 600 14px var(--read); color: #f4ecd6; background: rgba(42, 36, 24, .78);
+    box-shadow: inset 0 0 0 2px #1a140c; }
 .cat-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px;
     background: rgba(28, 34, 24, .88); box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px rgba(156, 206, 82, .3), 3px 3px 0 rgba(0, 0, 0, .3); }
 .cat-row.is-ok { box-shadow: inset 0 0 0 2px var(--line), inset 0 0 0 4px var(--gold), 3px 3px 0 rgba(0, 0, 0, .3); }

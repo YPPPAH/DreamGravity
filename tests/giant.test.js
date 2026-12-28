@@ -1,9 +1,10 @@
-// The Giant (js/game/giant.js): a weekly boss everybody wears down with a few server-played swings a day.
+// The Giant (js/game/giant.js): a boss everybody wears down with a few server-played swings a day; felled, the next comes a
+// day later, its health to last about a week at the pace the last one fell.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { setFeature, featureOn, STARTS_OFF } from '../js/data/features.js';
-import { giantFight, giantUnit, giantLoot, giantHp, giantOf, giantDue, swingsLeft, prevWeek, oldestWeek, shareOf } from '../js/game/giant.js';
+import { giantFight, giantUnit, giantLoot, giantOf, giantDue, swingsLeft, oldestWeek, shareOf, giantLife, nextHp, bornOf, dayKeyOf } from '../js/game/giant.js';
 import { applyOp, giantSquad } from '../js/game/ops.js';
 import { newSave, startOver } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -71,9 +72,7 @@ test('a swing: the squad fights the Giant for a few rounds; what it took comes o
     assert.equal(giantUnit(10).element, 'earth');
 });
 
-test('its health grows with last week\'s players; loot by share, nothing under the least share', () => {
-    assert.equal(giantHp(0), T.giant.hpPerPlayer * T.giant.leastPlayers);
-    assert.equal(giantHp(7), T.giant.hpPerPlayer * 7);
+test('loot by share, nothing under the least share', () => {
     assert.equal(giantLoot(T.giant.minShare / 2), null);
     const small = giantLoot(T.giant.minShare), big = giantLoot(0.5);
     assert.deepEqual(small.packs, T.giant.bands[0].packs);
@@ -81,8 +80,46 @@ test('its health grows with last week\'s players; loot by share, nothing under t
     assert.ok(big.coins > small.coins && big.dust > small.dust, 'more for more');
     assert.equal(shareOf(50, 100), 0.5);
     assert.equal(shareOf(500, 100), 1);
-    assert.equal(prevWeek(WEEK), '2026-12-14');
     assert.equal(oldestWeek(WEEK), new Date(MON - (T.giant.weeksKept - 1) * 7 * DAY).toISOString().slice(0, 10));
+});
+
+test('one Giant at a time: it stands till it falls, the next comes a day after, its health to last a week at the last one\'s pace, moderately', () => {
+    const H = 3600 * 1000;
+    // (the owner's ask, 2026-12-28: not locked till Monday; a day after it falls; sized to last a week; no big jumps)
+    assert.deepEqual([T.giant.rest, T.giant.lasts, T.giant.grow, T.giant.shrink, T.giant.least], [24 * H, 7, 1.25, 0.8, 30000]);
+    // none yet: the first comes the day it is first asked for, with the least health
+    assert.deepEqual(giantLife([], MON + 5 * H), { week: WEEK, hp: T.giant.least, dealt: 0, fellAt: null, next: null, born: MON });
+    // standing: as the database has it, however long
+    const stands = { week: WEEK, hp: 40000, dealt: 1000, fellAt: null };
+    assert.deepEqual(giantLife([stands], MON + 30 * DAY), { ...stands, next: null, born: MON });
+    // felled on day 3: down for a day, then a new one, on the day it comes
+    const fell = MON + 3 * DAY + 6 * H;
+    const down = { week: WEEK, hp: 40000, dealt: 40000, fellAt: fell };
+    assert.deepEqual(giantLife([down], fell + H), { ...down, next: fell + 24 * H, born: MON });
+    const next = giantLife([down], fell + 24 * H);
+    assert.deepEqual([next.week, next.dealt, next.fellAt, next.born], [dayKeyOf(fell + 24 * H), 0, null, fell + 24 * H]);
+    assert.equal(next.week, '2026-12-25');
+    // its health: felled in 3 days 6 hours, it would have lasted a week at 40,000 x 7 / 3.25 = 86,154: a quarter more at most
+    assert.equal(next.hp, 50000);
+    // a Giant that took 8 days: 40,000 x 7 / 8 = 35,000, within a fifth less
+    assert.equal(nextHp({ week: WEEK, hp: 40000, fellAt: MON + 8 * DAY }, null), 35000);
+    // much slower: a fifth less at most; never under the least
+    assert.equal(nextHp({ week: WEEK, hp: 40000, fellAt: MON + 30 * DAY }, null), 32000);
+    assert.equal(nextHp({ week: WEEK, hp: 31000, fellAt: MON + 30 * DAY }, null), T.giant.least);
+    // just right: a week, the same again
+    assert.equal(nextHp({ week: WEEK, hp: 40000, fellAt: MON + 7 * DAY }, null), 40000);
+    // one that came after another fell: counted from when it came (that fall and the day's rest), not its day's start
+    const first = { week: WEEK, hp: 40000, dealt: 40000, fellAt: MON + 2 * DAY + 18 * H };
+    const second = { week: '2026-12-24', hp: 50000, dealt: 50000, fellAt: MON + 10 * DAY + 18 * H };
+    assert.equal(bornOf(second, first), MON + 3 * DAY + 18 * H);
+    assert.equal(nextHp(second, first), 50000, 'stood 7 days: the same health');
+    assert.equal(giantLife([second, first], MON + 12 * DAY).hp, 50000);
+    // felled in its first minutes: counted as an hour, and a quarter more
+    assert.equal(nextHp({ week: WEEK, hp: 30000, fellAt: MON + 60 * 1000 }, null), 37500);
+    // from the weekly Giants before (a Monday each): counted from its Monday
+    assert.equal(bornOf({ week: '2026-12-28' }, { week: '2026-12-21', fellAt: MON + 2 * DAY }), MON + 7 * DAY);
+    // rows not of a Giant are left out
+    assert.equal(giantLife([{ week: 'monday', hp: 1, dealt: 0, fellAt: null }], MON).hp, T.giant.least);
 });
 
 test('the move: only the server swings; switched off, closed below the Forest\'s level, or with no squad, none', (t) => {
@@ -93,7 +130,7 @@ test('the move: only the server swings; switched off, closed below the Forest\'s
     assert.throws(() => applyOp(s, { type: 'giantHit', hit }, ctxAt(MON)), /not open yet/, 'switched off while it is built');
     setFeature('giant', true);
     assert.throws(() => applyOp(s, { type: 'giantHit' }, ctxAt(MON)), /Only the server/);
-    assert.throws(() => applyOp(s, { type: 'giantHit', hit: { ...hit, week: '2026-12-14' } }, ctxAt(MON)), /Only the server/);
+    assert.throws(() => applyOp(s, { type: 'giantHit', hit: { ...hit, week: 'monday' } }, ctxAt(MON)), /Only the server/);
     const low = { ...s, player: { ...s.player, xp: 0 } };
     assert.throws(() => applyOp(low, { type: 'giantHit', hit }, ctxAt(MON)), /opens at level/);
     const none = { ...s, squad: s.squad.map(() => ({ c: null, e: null, b: null })) };
@@ -124,7 +161,7 @@ test('the server: damage of several players adds up on one bar; a guest cannot s
     const w = world();
     for (const u of ['ana', 'ben']) await w.join(u);
     const first = await w.look('ana', MON + 2000);
-    assert.deepEqual([first.hp, first.dealt, first.fell, first.players], [giantHp(0), 0, false, 0]);
+    assert.deepEqual([first.hp, first.dealt, first.fell, first.players, first.week], [T.giant.least, 0, false, 0, WEEK]);
     let ana = 0, ben = 0;
     for (let i = 0; i < T.giant.swings; i++) {
         const a = await w.swing('ana', MON + 3000 + i * 100);
@@ -148,7 +185,7 @@ test('the server: damage of several players adds up on one bar; a guest cannot s
 });
 
 test('the server: the swing that fells it pays its player at once; the others by letter as they come, once; too small a share gets nothing', async (t) => {
-    on(t, { hpPerPlayer: 600, leastPlayers: 1, minShare: 0.05 });
+    on(t, { least: 600, minShare: 0.05 });
     const w = world();
     for (const u of ['ana', 'ben', 'cy']) await w.join(u);
     // cy takes a sliver: a swing at a bar with nearly all its health gone (set by hand)
@@ -176,9 +213,11 @@ test('the server: the swing that fells it pays its player at once; the others by
     assert.equal(g.dealt, g.hp, 'all of it, no more');
     const share = shareOf(g.by[feller].n, g.hp);
     assert.deepEqual([paid[0].week, paid[0].held, paid[0].coins], [WEEK, true, giantLoot(share).coins]);
-    // after it fell: no more swings this week
+    // after it fell: no more swings till the next comes, a day later
     const late = await w.swing(other, at + 1000);
-    assert.match(late.results[0].error, /down this week/);
+    assert.match(late.results[0].error, /The Giant is down\. A new one comes a day after it falls\./);
+    const seenDown = await w.look(other, at + 2000);
+    assert.deepEqual([seenDown.fell, seenDown.week, seenDown.next], [true, WEEK, g.fellAt + T.giant.rest]);
     // the other: paid when they come (at once with giantClaim, the page having seen it fall; or after checkMs)
     const back = (await w.send(other, [{ type: 'giantClaim' }], at + 60000)).body;
     assert.equal(back.save.letters.filter((l) => l.kind === 'giantWon').length, 1);
@@ -195,26 +234,67 @@ test('the server: the swing that fells it pays its player at once; the others by
     assert.equal(claim.save.dust, before.dust + paid[0].dust);
 });
 
-test('the server: a Giant still standing at the week\'s end escapes and pays nothing; the next week has a new one, sized by the players', async (t) => {
-    on(t);
+test('the server: felled, the next comes a day later, sized by how fast the last one fell; settled before swinging at it', async (t) => {
+    on(t, { least: 600, minShare: 0.05 });
     const w = world();
     for (const u of ['ana', 'ben', 'cy']) await w.join(u);
-    for (const u of ['ana', 'ben', 'cy']) assert.ok(!(await w.swing(u, MON + 2000)).results[0].error);
-    assert.equal(giantDue((await w.send('ana', [], MON + 3000)).body.save, MON + 3000), false, 'just looked: not again for a while');
-    const next = MON + 7 * DAY + 5000;
-    const s = (await w.send('ana', [], next)).body.save;
-    assert.ok(s.giant.done.includes(WEEK), 'settled');
-    assert.equal(s.letters.filter((l) => l.kind === 'giantWon').length, 0, 'it escaped: nothing');
-    const look = await w.look('ana', next);
-    assert.deepEqual([look.week, look.dealt, look.fell, look.hp], ['2026-12-28', 0, false, giantHp(3)], 'a new Giant, as big as three players');
-    const r = await w.swing('ana', next + 100);
+    // cy swings once at the first, then ana and ben fell it (its health set by hand to what is left plus one)
+    assert.ok(!(await w.swing('cy', MON + 2000)).results[0].error);
+    const v = structuredClone(w.data());
+    v.giant[WEEK].hp = v.giant[WEEK].dealt + 1;
+    w.store.set(v);
+    const fellAt = MON + 3 * DAY;
+    const felled = await w.swing('ana', fellAt);
+    assert.equal(felled.results[0].result.fell, true);
+    const hp = w.data().giant[WEEK].hp;
+    // a day's rest: no swing, no catapult
+    assert.match((await w.swing('ben', fellAt + 23 * 3600 * 1000)).results[0].error, /is down/);
+    // then a new one, on the day it came, sized to last a week at the pace the last fell (it stood 3 days: more health,
+    // a quarter at most), the catapult new too
+    const back = fellAt + T.giant.rest;
+    const look = await w.look('ben', back + 1000);
+    const week = dayKeyOf(back);
+    assert.deepEqual([look.week, look.dealt, look.fell, look.next, look.hp], [week, 0, false, null, Math.max(T.giant.least, Math.floor(hp * T.giant.grow))]);
+    assert.equal(look.hp, nextHp({ week: WEEK, hp, fellAt }, null));
+    assert.equal(look.catapult.pct, 0);
+    // cy had not come since: swinging at the new one, the first is settled first (a sliver: nothing), then the swing
+    const cy = await w.swing('cy', back + 2000);
+    assert.ok(!cy.results[0].error, cy.results[0].error);
+    assert.ok(cy.save.giant.done.includes(WEEK), 'the first settled');
+    assert.deepEqual([cy.save.giant.week, cy.results[0].result.week], [week, week]);
+    assert.equal(w.data().giant[week].hp, look.hp);
+    // the database keeps the Giants of the last weeks only: one far older is gone at the next hit
+    const v2 = structuredClone(w.data());
+    v2.giant['2026-10-05'] = { hp: 600, dealt: 600, fellAt: Date.parse('2026-10-06T00:00:00Z'), by: {} };
+    w.store.set(v2);
+    assert.ok(!(await w.swing('ben', back + 3000)).results[0].error);
+    assert.equal(w.data().giant['2026-10-05'], undefined);
+    assert.ok(w.data().giant[WEEK], 'the last one kept');
+});
+
+test('the server: from the weekly Giants before, one that still stands comes on as the one standing; one left behind by a newer escaped', async (t) => {
+    on(t);
+    const w = world();
+    for (const u of ['ana', 'ben']) await w.join(u);
+    // the week of 2026-12-14's Giant was never felled, and a new one came on the 21st (the weekly rule): ana swung at the old
+    const v = structuredClone(w.data());
+    v.giant = { '2026-12-14': { hp: 30000, dealt: 900, fellAt: null, by: { ana: { name: 'Ana', n: 900, swings: 1, at: MON - 5 * DAY } } },
+        [WEEK]: { hp: 30000, dealt: 500, fellAt: null, by: { ben: { name: 'Ben', n: 500, swings: 1, at: MON + 1000 } } } };
+    v.saves.ana.data.giant = { week: '2026-12-14', dealt: 900, day: '2026-12-16', n: 1, done: [], lookAt: MON - 5 * DAY };
+    w.store.set(v);
+    const ana = (await w.send('ana', [], MON + 2 * DAY)).body.save;
+    assert.ok(ana.giant.done.includes('2026-12-14'), 'escaped: settled with nothing');
+    assert.equal(ana.letters.filter((l) => l.kind === 'giantWon').length, 0);
+    // the 21st's stands on past its week: no Monday ends it
+    const late = await w.look('ben', MON + 12 * DAY);
+    assert.deepEqual([late.week, late.dealt, late.fell], [WEEK, 500, false]);
+    // one the weekly rule let go at its week's end (settled, nothing paid) that stands again: swung at, it is theirs again
+    const v2 = structuredClone(w.data());
+    v2.saves.ben.data.giant = { ...giantOf(v2.saves.ben.data), week: WEEK, dealt: 500, done: [WEEK], lookAt: MON + 7 * DAY };
+    w.store.set(v2);
+    const r = await w.swing('ben', MON + 12 * DAY + 1000);
     assert.ok(!r.results[0].error, r.results[0].error);
-    assert.equal(r.save.giant.week, '2026-12-28');
-    assert.equal(w.data().giant[WEEK].fellAt, null);
-    // the weeks kept: one older than that is gone at the next hit
-    const far = MON + 7 * DAY * (T.giant.weeksKept + 1);
-    await w.swing('ben', far);
-    assert.equal(w.data().giant[WEEK], undefined);
+    assert.ok(!r.save.giant.done.includes(WEEK), 'paid when it falls');
 });
 
 test('the stats page\u2019s drop tables have the Giant\u2019s loot, by share, from the game\u2019s own rule', async () => {

@@ -2612,3 +2612,17 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.giant_look(text, text) from public, anon, authenticated;
 grant execute on function public.giant_look(text, text) to service_role;
+
+-- ---------------------------------------------------------------- the Giant comes back (0.48.21)
+-- No longer one a week: a Giant stands till it is felled, and the next comes a day after (js/game/giant.js giantLife). Each
+-- keeps its row in giant_weeks (and its hits, its catapult) under the day it came, in `week` as before ('YYYY-MM-DD'; one
+-- of the weeks before keeps its Monday). The server asks for the two newest: which stands now, when the next comes and how
+-- much health it has are worked out from them. Safe to run again.
+create or replace function public.giant_lives() returns jsonb
+language sql stable security definer set search_path = public as $$
+    select coalesce(jsonb_agg(jsonb_build_object('week', w.week, 'hp', w.hp, 'dealt', w.dealt,
+        'fell', floor(extract(epoch from w.fell_at) * 1000)::bigint) order by w.week desc), '[]'::jsonb)
+    from (select g.week, g.hp, g.dealt, g.fell_at from public.giant_weeks g order by g.week desc limit 2) w;
+$$;
+revoke all on function public.giant_lives() from public, anon, authenticated;
+grant execute on function public.giant_lives() to service_role;

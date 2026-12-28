@@ -32,7 +32,7 @@
 //   'boss'        { k, w }: player k joined the fight against the Forest's boss: whoever is in the Forest
 //                 asks the server how it stands now, instead of in a while. With `w` (1): k's party beat it:
 //                 everybody, wherever they are, asks, and its notice goes.
-//                 With `g` (1), the same for the weekly Giant (js/ui/giant.js): k swung at it (whoever is in the Forest
+//                 With `g` (1), the same for the Giant (js/ui/giant.js): k swung at it (whoever is in the Forest
 //                 looks at its bar again); with `w` too, k's swing felled it (everybody looks, and hears of it).
 //
 // The record also says which opening of the game it is, when it has room for it (o: '<account tag>.<when it was opened, base 36>'; the tag is

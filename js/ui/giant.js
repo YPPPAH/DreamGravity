@@ -1,12 +1,13 @@
-// The weekly Giant on screen (the rules: js/game/giant.js). It stands in the Forest, in the glade north-west of the old
+// The Giant on screen (the rules: js/game/giant.js). It stands in the Forest, in the glade north-west of the old
 // stones, between the ring path and the west path: the one clearing among the Forest's trees wide enough for it and a
 // squad before it, by the paths everybody walks, and away from the stones where the Forest's boss comes (the two can
 // stand at once). Its plate says the swings left today; the
 // bar under its feet, the health everybody has left it. A tap walks up and swings: the server plays the swing, and it
 // is played again here, the squad before the Giant, the damage rising off it.
 //
-// Elsewhere: a mark on the world map by the Forest with the bar (felled: when the next comes, "next in 2d 5h", in place
-// of its bar: the owner's ask, 2026-12-25), and a notice in the bell while swings are left today.
+// Elsewhere: a mark on the world map by the Forest with the bar (felled: when the next comes, "next in 23h", in place
+// of its bar: the owner's ask, 2026-12-25), and a notice in the bell while swings are left today. Felled, the next comes a
+// day after (js/data/tuning/giant.js `rest`): the page asks again then, and it stands there.
 // Friends hear of each swing by the lobby's 'boss' message (js/ui/lobby.js, with g: 1): who is in the Forest sees the bar
 // move; a swing that fells it tells everybody online, who then ask the server for their share (giantClaim).
 //
@@ -20,7 +21,7 @@ import { T } from '../data/tuning.js';
 import { featureOn } from '../data/features.js';
 import { HOLLOW } from '../data/hollow.js';
 import { isOpen } from '../game/player.js';
-import { GIANT_ID, GIANT_NAME, GIANT_SIZE, giantFight, swingsLeft, swingsOf, weekKey } from '../game/giant.js';
+import { GIANT_ID, GIANT_NAME, GIANT_SIZE, giantFight, swingsLeft, swingsOf } from '../game/giant.js';
 import { h, pix, num, icon, setText } from './dom.js';
 import { t as say, tr } from '../lang/index.js';
 import { now } from './platform.js';
@@ -44,11 +45,11 @@ const MAP_FRESH_MS = 30 * 1000;          // the world map asks again when its ba
 // where the squad stands to swing, from the Giant's feet: left of it, one above the other
 const SQUAD_AT = [[-62, -14], [-72, 2], [-60, 18]];
 
-/** Days and hours to `ms` ('2d 5h', '5h', '40 min'). */
+/** Days and hours to `ms` ('2d 5h', '1d', '5h', '40 min'). */
 export function until(ms) {
     const m = Math.max(1, Math.ceil(ms / 60000));
     const d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60);
-    return d ? `${d}d ${hh}h` : hh ? `${hh}h` : `${m} min`;
+    return d ? (hh ? `${d}d ${hh}h` : `${d}d`) : hh ? `${hh}h` : `${m} min`;
 }
 
 /**
@@ -57,10 +58,11 @@ export function until(ms) {
  */
 export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     const store = ui.store;
-    let seen = null;                     // what the server last said ({ now, week, ends, hp, dealt, fell, players, mine, top, last, catapult }), and when
+    let seen = null;                     // what the server last said ({ now, week, next, hp, dealt, fell, players, mine, top, last, catapult }), and when
     let seenAt = -Infinity;
     let busy = false;                    // a swing is being made or played
     let timer = 0;
+    let comes = 0;                       // felled: asks again as the next one comes
     let mapMark = null;                  // the world map's mark, while it is open
     let ticking = 0;                     // redraws the "+25%" every second while it runs
     let firing = false;                  // the catapult is throwing (its picture: the arm up)
@@ -72,7 +74,10 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     const today = () => new Date(now()).toISOString().slice(0, 10);
     const swings = () => swingsLeft(store.save, today());
     const pct = () => (seen ? Math.max(0, Math.round((1 - seen.dealt / seen.hp) * 1000) / 10) : 100);
-    const fresh = () => seen && seen.week === weekKey(now());
+    /** Felled: when the next comes (ms; a server from before says `ends`). */
+    const nextAt = () => seen?.next ?? seen?.ends;
+    /** What the server said still holds: not a felled Giant whose next one has come since. */
+    const fresh = () => !!seen && !(seen.fell && Number.isFinite(nextAt()) && now() >= nextAt());
     /** How long the "+25%" after another player's swing still runs (ms; 0: none). Only in the Hollow, while swings are left. */
     function togetherLeft() {
         const l = seen?.last;
@@ -95,7 +100,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         const w = world();
         if (!on() || !fresh()) { w.setWords([]); return; }
         const [x, y] = giantAt();
-        if (seen.fell) { w.setWords([{ key: 'giant', at: [x, y - 40], head: 'Giant felled', text: `next in ${until(seen.ends - now())}`, cls: 'world-words--giant is-down' }]); return; }
+        if (seen.fell) { w.setWords([{ key: 'giant', at: [x, y - 40], head: 'Giant felled', text: `next in ${until(nextAt() - now())}`, cls: 'world-words--giant is-down' }]); return; }
         const list = [{ key: 'giant', at: [x, y + 6], head: '', text: `${pct()}%`, pct: pct(), cls: 'world-words--giant' }];
         const left = togetherLeft();
         if (left > 0) list.push({ key: 'giant-together', at: [x, y + 17], head: `+${T.giant.together.pct}%`, text: `${Math.ceil(left / 1000)}s`, pct: (left * 100) / T.giant.together.ms, cls: 'world-words--together' });
@@ -150,6 +155,9 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         takeCatapult(r.catapult, r.week);
         // felled since this page last looked, and this player had a part: the server pays it (asked at once)
         if (was && was.week === r.week && !was.fell && r.fell && r.mine > 0) claim();
+        // felled: asked again as the next one comes (a moment after, the server's clock and this one apart)
+        clearTimeout(comes);
+        if (r.fell && Number.isFinite(nextAt()) && nextAt() > now()) comes = setTimeout(look, Math.min(nextAt() - now() + 3000, 2 ** 31 - 1));
         draw();
         if (ui.route[0] === 'catapult') ui.refresh();
     }
@@ -162,7 +170,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     /** The player tapped the Giant: walk up to it and swing. */
     function tap() {
         if (busy || !fresh()) return;
-        if (seen.fell) { ui.toast('The Giant is down. A new one comes on Monday.'); return; }
+        if (seen.fell) { ui.toast(say('The Giant is down. A new one comes in {time}.', { time: until(nextAt() - now()) })); return; }
         if (swings() < 1) { ui.toast('No swings left today. Come back tomorrow.'); return; }
         world().approach(giantAt(), swing, 58);
     }
@@ -178,7 +186,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
             if (!r) { ui.toast('The server could not be reached.'); return; }
             if (r.error) { ui.toast(r.error); look(); return; }
             res = r.result;
-            seen = { ...seen, dealt: res.total, hp: res.hp, mine: res.mine, fell: res.fell };
+            seen = { ...seen, dealt: res.total, hp: res.hp, mine: res.mine, fell: res.fell, ...(res.fell ? { next: now() + T.giant.rest } : {}) };      // (felled: the server's word on when the next comes, at the next look)
             lobby.giant(res.fell);
             if (w !== world() || !here()) return;
             draw();
@@ -276,9 +284,9 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         // (felled: when the next comes, under it in place of its bar, as the words over its place say it)
         const next = mapMark.querySelector('.map-giant-next');
         next.hidden = !seen.fell;
-        setText(next, seen.fell ? `next in ${until(seen.ends - now())}` : '');
+        setText(next, seen.fell ? `next in ${until(nextAt() - now())}` : '');
         // (felled, its tooltip says when the next comes too)
-        mapMark.title = seen.fell ? `${tr('The Giant was felled')} · ${tr(`next in ${until(seen.ends - now())}`)}` : tr(`The Giant: ${pct()}% left`);
+        mapMark.title = seen.fell ? `${tr('The Giant was felled')} · ${tr(`next in ${until(nextAt() - now())}`)}` : tr(`The Giant: ${pct()}% left`);
     }
 
     // asked first a moment after the game is up, then by the timer

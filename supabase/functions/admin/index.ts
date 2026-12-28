@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"8494cc6c98aa652ceeea1a231dbbf3b18935a8d864190fdaba238abce81df26c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"a790e1844e49a70f71b2c4c3db962cd84eac7d7d95ecc2aa0d496e9d9779c57c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1301,8 +1301,11 @@ var shop = {
 var giant = {
   swings: 3,
   rounds: 6,
-  hpPerPlayer: 15e3,
-  leastPlayers: 2,
+  rest: 24 * 3600 * 1e3,
+  lasts: 7,
+  grow: 1.25,
+  shrink: 0.8,
+  least: 3e4,
   // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
   // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
   level: 45,
@@ -1321,17 +1324,17 @@ var giant = {
     { from: 0.35, packs: { epic: 1, mutated_epic: 1 } }
   ],
   // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
-  // week is over, or the page saw it fall)
+  // page saw it fall, or the player swings at the next one)
   checkMs: 10 * 60 * 1e3,
   weeksKept: 5,
-  // the database keeps a week's hits this many weeks (a player away longer is not paid)
+  // the database keeps a Giant's hits this many weeks after the one standing came (a player away longer is not paid)
   // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
   // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
   // swing) hits `pct`% harder: its squad's damage, as Fury's.
   together: { ms: 60 * 1e3, pct: 25 },
-  // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
-  // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
-  // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+  // The catapult the players build together at the Giant, a new one for each Giant (while one is down, none is built):
+  // everybody gives into the same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every
+  // row full), every swing at that Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
   // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
   // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
   catapult: {

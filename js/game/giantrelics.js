@@ -1,12 +1,12 @@
 // The Giant's relics (their numbers and who chose them: js/data/tuning/giantrelics.js): eight treasure cards
-// (js/data/cards.js, source 'giant') the weekly Moss Giant (js/game/giant.js) drops as it falls, on top of its letter's
+// (js/data/cards.js, source 'giant') the Moss Giant (js/game/giant.js) drops as it falls, on top of its letter's
 // loot. Held like the Swift Boots (js/game/boots.js): holding one is enough for it to work, however many are held (what
 // it gives counts once: js/game/event.js treasureBonuses, treasurePct); the spare ones are for trading.
 //
 // - Dropped: when the Giant falls, the server makes the 'giantPrize' move for each player who hit it (server/play.js
 //   giantSettle), saying whether that player dealt the most of its health (`top`: ties, all of them). A relic comes in one
 //   fall of T.giantRelics.top for the top dealer, one of `others` for every other player paid with `from` of its health or
-//   more (rollRelic), on dice of the save's own seed and the week, so the same move always gives the same. Which: its
+//   more (rollRelic), on dice of the save's own seed and the Giant (its day), so the same move always gives the same. Which: its
 //   rarity first (T.giantRelics.pick), then one of that rarity's relics, each as likely (pickOdds). The server numbers
 //   it for the whole game before it makes the move (js/game/ops.js mintPlan), the move keeps it, made, in the letter with
 //   the rest of the loot (js/game/ops.js giantPrize), and the letter gives it when it is claimed (claimLetter). Found, it
@@ -66,7 +66,7 @@ export function relicChance(share, top) {
 
 /**
  * The relic a fall of the Giant gives a player (its card's id), or null: in relicChance of the falls, then one of them
- * by pickOdds. On dice of the save's seed and the week: the same for the same move, wherever it is made.
+ * by pickOdds. On dice of the save's seed and the Giant (its day): the same for the same move, wherever it is made.
  */
 export function rollRelic(seed, week, share, top) {
     const chance = relicChance(share, top);

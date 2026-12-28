@@ -31,8 +31,6 @@ import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
 import { GIANT_ID, swingsOf } from '../../game/giant.js';
 import { GIANT_RELICS, pickOdds } from '../../game/giantrelics.js';
-import { weekEnds } from '../../game/deep.js';
-import { clockAt } from '../night.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -155,15 +153,15 @@ function idleTab(save) {
             h('ul', { class: 'facts' },
                 fact('From round', big(num(T.battle.fatigueFrom)), 'all damage rises', big(`+${T.battle.fatiguePct}%`), 'a round'),
                 fact(icon('elder', ''), 'A boss, every', big(num(T.stage.areaSize)), 'stages, acts', big(`${T.stage.bossTurns} times`), 'a round'))),
-        // the weekly Giant (js/game/giant.js), once it is out
+        // the Giant (js/game/giant.js), once it is out: one at a time, the next a day after it falls, its health to last
+        // about a week at the pace the last one fell
         featureOn('giant') ? part('The Giant',
             h('ul', { class: 'facts' },
-                fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), featureOn('hollow') ? 'One a week, in Giant\u2019s Hollow, for everybody' : 'One a week, at the Forest, for everybody'),
+                fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), featureOn('hollow') ? 'In Giant\u2019s Hollow, for everybody' : 'At the Forest, for everybody'),
                 fact(big(num(swingsOf(save))), 'swings a day, of', big(num(T.giant.rounds)), 'rounds'),
                 fact('Felled: loot by your share, from', big(`${Math.round(T.giant.minShare * 100)}%`)),
-                fact('Standing on Monday: it escapes'),
-                // (when the next comes: the week's end, Monday 00:00 UTC, as the player's own clock says it: 'Monday, 01:00' in Paris)
-                fact('A new one every', big(said(`${new Date(weekEnds(now())).toLocaleDateString(LANG, { weekday: 'long' })}, ${clockAt(weekEnds(now()))}`))))) : null,
+                fact('Felled: a new one', big(`${Math.round(T.giant.rest / 3600000)}h`), 'later'),
+                fact('Its health: to last about', big(`${T.giant.lasts} days`), 'at the pace the last one fell'))) : null,
         // the relics it drops as it falls, on top of its loot (js/game/giantrelics.js): who gets one, how likely each rarity
         // is, and what each gives while held (each relic of a rarity as likely)
         featureOn('giant') ? part('Giant\u2019s relics',

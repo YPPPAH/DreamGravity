@@ -260,7 +260,7 @@ function world() {
 test('the server: the Fist\'s 4th swing; at the fall each relic is numbered, kept in its letter, told to everybody', async (t) => {
     setFeature('giant', true);
     const was = { g: structuredClone(T.giant), r: structuredClone(T.giantRelics) };
-    Object.assign(T.giant, { hpPerPlayer: 1e6, leastPlayers: 1 });
+    Object.assign(T.giant, { least: 1e6 });
     Object.assign(T.giantRelics, { top: 1, others: 1 });         // (always, for the test)
     t.after(() => { Object.assign(T.giant, was.g); Object.assign(T.giantRelics, was.r); });
     const w = world();

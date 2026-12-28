@@ -9,7 +9,7 @@ export default {
     'The Mountains, the Giant and more': 'Las Montañas, el Gigante y más',
     'A new mine every day, dug together': 'Una mina nueva cada día, cavada entre todos',
     'Pickaxes, a smelter and a Mining level': 'Picos, una fundición y un nivel de minería',
-    'A new one every Monday, for everybody': 'Uno nuevo cada lunes, para todos',
+    'Back a day after it falls, for everybody': 'Vuelve un día después de caer, para todos',
     '3 swings a day · loot by your share': '3 golpes al día · botín según tu parte',
     'In the Cave': 'En la Cueva',
     'One family a week, each stage harder': 'Una familia por semana, cada etapa más difícil',

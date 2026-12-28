@@ -10,16 +10,20 @@ import { coinsOf } from '../js/game/cards.js';
 import { nightPackOdds, dayPackOf, forestFight, grassWild, nightPack, fallingPct } from '../js/game/forest.js';
 import { shopLevel } from '../js/game/shop.js';
 import { playerXpFor } from '../js/game/player.js';
-import { giantHp } from '../js/game/giant.js';
+import { nextHp } from '../js/game/giant.js';
 
-test('B16 the Giant: 15,000 health a player, so three of four friends, or two thirds of the swings, fell it', () => {
-    assert.equal(T.giant.hpPerPlayer, 15000);
-    const hp = giantHp(4), swing = 1400;                     // (a level-30 squad with some gear: js/data/tuning/giant.js)
-    const week = (players, share = 1) => players * T.giant.swings * 7 * share * swing;
-    assert.equal(hp, 60000);
-    assert.ok(week(3) >= hp && week(4, 2 / 3) >= hp, 'three of four, or two thirds of the swings: it falls');
-    assert.ok(week(2) < hp, 'two of four: it escapes');
-    assert.ok(Math.abs(T.giant.hpPerPlayer / swing - 11) < 0.5, 'some 11 swings a player');
+// (B16 sized the Giant by the players of the week before, 15,000 each: since 0.48.21 it is sized to last a week at the pace
+// the last one fell, within a quarter more or a fifth less each time: the owner's ask, 2026-12-28)
+test('B16 the Giant: never under 30,000 health, the first one 30,000; each next one sized to last a week, a quarter more at most', () => {
+    assert.equal(T.giant.least, 30000);
+    const MON = Date.parse('2026-12-21T00:00:00Z'), DAY = 864e5;
+    // four friends, a level-30 squad with some gear each (some 1,400 a swing: js/data/tuning/giant.js), all their swings:
+    // 30,000 falls on day 3; each next one a quarter more, till one lasts a week
+    const swing = 1400, perDay = 4 * T.giant.swings * swing;
+    let hp = T.giant.least, n = 0;
+    while (hp / perDay < 7 - 1 && n < 20) { hp = nextHp({ week: '2026-12-21', hp, fellAt: MON + (hp / perDay) * DAY }, null); n++; }
+    assert.ok(n >= 3 && n <= 8, `${n} Giants till one lasts about a week`);
+    assert.ok(hp >= 6 * perDay && hp <= 7 * perDay * T.giant.grow, `${hp}`);
 });
 
 // ---- B18: a pack won at night in the Forest is one of the creature packs, by the band and the player's level

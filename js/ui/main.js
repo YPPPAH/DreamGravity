@@ -593,7 +593,7 @@ function start(save, backend) {
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
     let online = null;                        // (made with the chat, below)
-    let giant = null;                         // (the weekly Giant, js/ui/giant.js: made with the notices, below)
+    let giant = null;                         // (the Giant, js/ui/giant.js: made with the notices, below)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         seat: seatTag(backend.user().id),          // (an older opening of this account, left away somewhere, is no second character)
@@ -684,7 +684,7 @@ function start(save, backend) {
     bingo.check();
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
-    // ---- the weekly Giant in the Forest, or in its Hollow (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
+    // ---- the Giant in the Forest, or in its Hollow (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
     giant = createGiant({ ui, world: () => world, lobby, scene: () => sceneId, redraw: () => forest.redraw(), inbox });
     ui.giant = giant;
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
