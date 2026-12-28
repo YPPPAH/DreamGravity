@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"a790e1844e49a70f71b2c4c3db962cd84eac7d7d95ecc2aa0d496e9d9779c57c","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"e494e7a1e34ed3e63f03e0d38e726f037d59ba720e4ae8e652d8bc61a697a0bf","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1306,6 +1306,8 @@ var giant = {
   grow: 1.25,
   shrink: 0.8,
   least: 3e4,
+  start: 2.5,
+  swing: 3e3,
   // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
   // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
   level: 45,
@@ -1617,10 +1619,8 @@ var T = {
   clock: {
     minGapMs: 30 * 1e3,
     // a gap this long means the game was away
-    maxTickMs: 5 * 1e3,
+    maxTickMs: 5 * 1e3
     // most open time one tick may count
-    reportMs: 10 * 60 * 1e3
-    // an absence this long gets a "while you were away" summary
   },
   // Expeditions: send creatures that are not in the squad; each brings back one equipment or blessing
   // of its own element. rarePct scales the odds of anything rarer than Common.

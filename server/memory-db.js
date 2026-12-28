@@ -433,7 +433,7 @@ export function memoryDb(store) {
             const db = read();
             db.giant ||= {};
             for (const w of Object.keys(db.giant)) if (w < oldest) delete db.giant[w];
-            const g = db.giant[week] || (db.giant[week] = { hp, dealt: 0, fellAt: null, by: {} });
+            const g = db.giant[week] || (db.giant[week] = { hp, dealt: 0, fellAt: null, weekly: false, by: {} });
             const used = g.fellAt == null ? Math.max(0, Math.min(n, g.hp - g.dealt)) : 0;
             g.dealt += used;
             const fell = g.fellAt == null && g.dealt >= g.hp;
@@ -454,10 +454,13 @@ export function memoryDb(store) {
                 by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n, at: r.at ?? null })).sort((a, b) => b.n - a.n),
                 parts: partRows(db.giantParts?.[week] || {}) };
         },
-        // the two newest Giants (as tools/supabase/schema.sql giant_lives): [{ week, hp, dealt, fellAt }], the newest first
+        // the two newest Giants (as tools/supabase/schema.sql giant_lives): [{ week, hp, dealt, fellAt, weekly }], the newest
+        // first (`weekly`: one of the weekly Giants of before: a row without the mark, made before 0.48.23, as the SQL marks
+        // every row it finds the first time it is run)
         async giantLives() {
             const all = read().giant || {};
-            return Object.keys(all).sort().reverse().slice(0, 2).map((week) => ({ week, hp: all[week].hp, dealt: all[week].dealt, fellAt: all[week].fellAt ?? null }));
+            return Object.keys(all).sort().reverse().slice(0, 2).map((week) => ({ week, hp: all[week].hp, dealt: all[week].dealt, fellAt: all[week].fellAt ?? null,
+                weekly: all[week].weekly !== false }));
         },
         // Giant's Hollow's catapult (js/game/giant.js; as tools/supabase/schema.sql giant_parts, giant_build): { week: { 'user|item':
         // { name, n } } }. A player's pieces given to a week's catapult, each row only up to what it still asks (`caps`:

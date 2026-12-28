@@ -27,7 +27,7 @@ import { leafFind, mothDust, starXp } from '../js/game/nightlife.js';
 import { playerXpFor } from '../js/game/player.js';
 import { masteryXpFor } from '../js/game/fishing.js';
 import { luckXpFor } from '../js/game/luck.js';
-import { giantLoot } from '../js/game/giant.js';
+import { giantLoot, startHp } from '../js/game/giant.js';
 import { pickOdds, relicChance } from '../js/game/giantrelics.js';
 
 const packName = (id) => T.packs[id]?.name || id;
@@ -186,7 +186,7 @@ export const SOURCES = [
             top: [['no', 'Not the top hitter'], ['yes', 'The top hitter (the most of its health, ties too)']] },
         note: `Paid by letter, when it falls, to every player who took ${Math.round(T.giant.minShare * 100)}% of its health or more: less pays nothing. The next comes a day after it falls. `
             + `Coins ${T.giant.coins.base} + ${T.giant.coins.per.toLocaleString('en-US')} x the share, Stardust ${T.giant.dust.base} + ${T.giant.dust.per} x the share, and the packs of the last band the share reaches. `
-            + `Its health: enough to last ${T.giant.lasts} days at the pace the one before fell, at most ${Math.round((T.giant.grow - 1) * 100)}% more or ${Math.round((1 - T.giant.shrink) * 100)}% less than that one's, and ${T.giant.least.toLocaleString('en-US')} at least. `
+            + `Its health: enough to last ${T.giant.lasts} days at the pace the one before fell, at most ${Math.round((T.giant.grow - 1) * 100)}% more or ${Math.round((1 - T.giant.shrink) * 100)}% less than that one's, and ${T.giant.least.toLocaleString('en-US')} at least; the first a week of every swing of ${T.giant.start} players at ${T.giant.swing.toLocaleString('en-US')} a swing (${startHp().toLocaleString('en-US')}). `
             + `A relic with it: 1 in ${T.giantRelics.top} for the top hitter, 1 in ${T.giantRelics.others} for the others from ${Math.round(T.giantRelics.from * 100)}% of its health; `
             + `of a rarity by ${Object.entries(T.giantRelics.pick).map(([r, n]) => `${RARITY[r]?.name || r} ${n}`).join(', ')} in a hundred, each of a rarity as likely. The Giant's Crown doubles the coins and Stardust (not shown here).`,
         exact: (o = {}) => {

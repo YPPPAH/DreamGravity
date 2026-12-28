@@ -46,7 +46,7 @@
 //                              `fell` when this hit felled it. Giants before `oldest` are deleted.
 //   giantLook(week, prev)   -> { hp (null: no swing yet), dealt, fellAt (ms or null), before (players who swung at the
 //                              Giant `prev`), by: [{ user, name, n }] (each player's health taken, the most first) }
-//   giantLives()            -> the two newest Giants, [{ week, hp, dealt, fellAt }], the newest first (js/game/giant.js
+//   giantLives()            -> the two newest Giants, [{ week, hp, dealt, fellAt, weekly }], the newest first (js/game/giant.js
 //                              giantLife: which stands now, or when the next comes, and its health)
 //   marketForget(user)      -> starting over: the player's orders off the book, and what their listings and bids bring
 //                              later marked given as it comes (market_forget); null when that failed

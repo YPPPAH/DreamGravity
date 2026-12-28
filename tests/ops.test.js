@@ -485,7 +485,7 @@ test('the Farm keeps going while the game is away, up to its cap, and reports wh
     assert.equal(xp(back.save), xp(save) + fought * farmXp(2));
     assert.ok(Math.abs(back.result.coins - 3 * coinsPerHour(2)) <= 2, 'three hours of wins pay three hours of coins');
     assert.equal(back.save.coins, save.coins + back.result.coins);
-    assert.deepEqual(back.save.away, { ms: 3 * H, fights: fought, wins, xp: fought * farmXp(2), pxp: fought * winXp.farm(2), coins: back.result.coins });
+    assert.equal(back.save.away, null, 'no summary (the owner, 2026-12-28): what it won is simply there');
     assert.equal(back.save.player.xp, save.player.xp + fought * winXp.farm(2), 'every Farm win gives the player a little XP too');
     assert.equal(op(back.save, { type: 'dismissAway' }).save.away, null);
     // no cap: four days away count all four days (the fights are a sample, scaled up: no slower for it)

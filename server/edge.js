@@ -225,7 +225,8 @@ function database(admin) {
         // the two newest Giants (tools/supabase/schema.sql giant_lives, 0.48.21): which stands now is worked out from them
         async giantLives() {
             const r = must(await admin.rpc('giant_lives', {})) || [];
-            return (Array.isArray(r) ? r : []).map((x) => ({ week: String(x.week || ''), hp: Number(x.hp) || 0, dealt: Number(x.dealt) || 0, fellAt: x.fell == null ? null : Number(x.fell) }));
+            return (Array.isArray(r) ? r : []).map((x) => ({ week: String(x.week || ''), hp: Number(x.hp) || 0, dealt: Number(x.dealt) || 0, fellAt: x.fell == null ? null : Number(x.fell),
+                weekly: x.weekly === true }));
         },
         // Giant's Hollow's catapult (tools/supabase/schema.sql giant_parts, giant_build): a week's pieces as [[user, name, item, n]]
         async giantBuild(user, name, week, gives, caps) {

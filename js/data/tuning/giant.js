@@ -9,7 +9,10 @@
 // Its health is set as it comes, from the one before it: enough to last `lasts` days at the pace that one was worn down
 // (its health over the time it stood), so it follows how many swing at it and how hard; but no more than `grow` times the
 // one before's health, nor less than `shrink` times it (the owner: moderate changes, no big jumps), nor under `least`.
-// The first of all (or the first after a database with none) has `least`. A Giant keeps the health it came with.
+// The first of all, and the first after the weekly Giants of before (0.48.21), start afresh: a week of every swing of
+// `start` players (the owner's "around 2,5 players", 2026-12-28) at `swing` a swing: 157,500. (Not measured on the
+// weekly Giant's swings: a few strong squads made it some 390,000, two weeks for one player; too big corrects slowly, too
+// small within a few Giants.) A Giant keeps the health it came with.
 // A swing takes about 250 health with a squad of level-10 Commons, 1,400 with level-30 Superiors, 3,700 with level-45
 // Epics (with some gear; played 300 times each). (Before: 15,000 for each player who swung at the week before's,
 // 2 at least, the owner's pick of 2026-12-25; a strong squad took a quarter of the smallest in one swing.)
@@ -21,6 +24,8 @@ export const giant = {
     grow: 1.25,
     shrink: 0.8,
     least: 30000,
+    start: 2.5,
+    swing: 3000,
     // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
     // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
     level: 45,

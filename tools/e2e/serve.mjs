@@ -12,8 +12,9 @@ const TYPES = {
 /** Serves `root` on a free local port. @returns {Promise<{url: string, close: () => Promise<void>}>} */
 // Put in front of the game's own script on the test server only: it hands the game a stand-in server
 // (the real server code, on a database inside the browser) and switches on the hooks the walk-through
-// drives it with. The real site never has this.
-const TEST_MODE = `<script>window.__dgTest = {};</script>\n    <script type="module">import { fakeBackend } from './tools/e2e/cloud-fake.js'; window.__dgTest.cloud = fakeBackend();</script>\n    `;
+// drives it with. The real site never has this. (`cover`: how long the loading screen shows between places, js/ui/loading.js;
+// the walk-through has none, but where it looks at it; played locally, as the real site.)
+const TEST_MODE = (cover) => `<script>window.__dgTest = {${cover == null ? '' : ` cover: ${Number(cover)} `}};</script>\n    <script type="module">import { fakeBackend } from './tools/e2e/cloud-fake.js'; window.__dgTest.cloud = fakeBackend();</script>\n    `;
 
 // The same for the owner's stats page: the numbers come from the stand-in database (tools/e2e/admin-fake.js).
 const TEST_ADMIN = `<script type="module">import { fakeAdmin } from './tools/e2e/admin-fake.js'; window.__dgTest = fakeAdmin();</script>\n`;
@@ -78,7 +79,7 @@ function lobbyRelay() {
     };
 }
 
-export function startServer(root, { test = false, port = 0, extra = '' } = {}) {
+export function startServer(root, { test = false, port = 0, extra = '', cover = null } = {}) {
     const base = resolve(root);
     const relay = test ? lobbyRelay() : null;
     const server = createServer(async (req, res) => {
@@ -100,7 +101,7 @@ export function startServer(root, { test = false, port = 0, extra = '' } = {}) {
             const file = normalize(join(base, path));
             if (file !== base && !file.startsWith(base + sep)) throw Object.assign(new Error('outside root'), { code: 'ENOENT' });
             let body = await readFile(file);
-            if (test && path === '/index.html') body = String(body).replace('<script type="module" src="js/ui/main.js">', `${TEST_MODE}<script type="module" src="js/ui/main.js">`).replace('</body>', `${extra}</body>`);
+            if (test && path === '/index.html') body = String(body).replace('<script type="module" src="js/ui/main.js">', `${TEST_MODE(cover)}<script type="module" src="js/ui/main.js">`).replace('</body>', `${extra}</body>`);
             if (test && path === '/admin.html') body = String(body).replace('<script type="module" src="admin/admin.js">', `${TEST_ADMIN}<script type="module" src="admin/admin.js">`);
             res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
             res.end(body);

@@ -218,9 +218,9 @@ test('time is the server\'s: the Farm earns by its clock, and an expedition cann
     r = await w.send('ana', [], NOW + 40000);
     assert.ok(r.body.save.farm.wins >= 1 && r.body.save.away === null);
     assert.match((await w.send('ana', [{ type: 'claimExpedition', no: 0 }], NOW + 60000)).body.results[0].error, /not back yet/);
-    // three hours later: the Farm kept going, the summary waits, the expedition is back with a numbered item
+    // three hours later: the Farm kept going (no summary: the owner, 2026-12-28), the expedition is back with a numbered item
     r = await w.send('ana', [{ type: 'claimExpedition', no: 0 }], NOW + 3 * H);
-    assert.ok(r.body.save.coins > coins && r.body.save.away.fights > 100);
+    assert.ok(r.body.save.coins > coins && r.body.save.farm.wins > 100 && r.body.save.away === null);
     const [loot] = r.body.results[0].result.cards;
     assert.equal(CARDS[r.body.save.cards[loot.uid].id].element, 'water');
     assert.ok(w.data().cards.some((c) => `${c.card}#${c.n}` === loot.uid && c.owner === 'ana'));

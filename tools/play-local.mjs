@@ -39,7 +39,8 @@
 //                                        to see them by day too); while the address has it
 //   http://localhost:8124/?giantdown  the Giant standing felled at once, as if the players had (to see what a felled Giant
 //                                        shows: when the next comes, a day later, on the world map and over its place;
-//                                        nobody's loot is added); ?giantup: the newest standing again, its health whole
+//                                        nobody's loot is added); ?giantup: the newest standing again, its health whole;
+//                                        ?giantnext: felled a day ago, so the next one stands now (its health as it comes)
 //   Giant's Hollow is switched on here, as the owner switches it on with the publish (once: switched off on the stats
 //   page here, it stays off)
 //   http://localhost:8124/admin.html  the owner's stats page for the game played here; ?sample: a made-up month instead
@@ -123,7 +124,7 @@ const LEVEL = `
     const purse = Number(ask.get('coins'));
     const luckAt = Number(ask.get('luck'));
     const miningAt = Number(ask.get('mining'));
-    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('giantdown') || ask.has('giantup') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('giantdown') || ask.has('giantup') || ask.has('giantnext') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -278,22 +279,25 @@ const LEVEL = `
             r.bottleAt = 0;
             ask.set('maps', 'on');                      // (done once; the fast bottles stay while the address has it)
         }
-        if (ask.has('giantdown') || ask.has('giantup')) {
+        if (ask.has('giantdown') || ask.has('giantup') || ask.has('giantnext')) {
             // the Giant standing felled at once, as if the players had (no swing of anybody's added: no loot for it), or the
             // newest standing again with its health whole (the stand-in's giant rows, as server/memory-db.js giantHit keeps
             // them; which stands: js/game/giant.js giantLife, as the server works it out)
             const { giantLife } = await import('./js/game/giant.js');
+            const { T } = await import('./js/data/tuning.js');
             const rows = cloud.db.giant ||= {};
-            const lives = Object.keys(rows).sort().reverse().slice(0, 2).map((week) => ({ week, hp: rows[week].hp, dealt: rows[week].dealt, fellAt: rows[week].fellAt ?? null }));
+            const lives = Object.keys(rows).sort().reverse().slice(0, 2).map((week) => ({ week, hp: rows[week].hp, dealt: rows[week].dealt, fellAt: rows[week].fellAt ?? null,
+                weekly: rows[week].weekly !== false }));
             const life = giantLife(lives, Date.now());
-            const g = rows[life.week] ||= { hp: life.hp, dealt: 0, fellAt: null, by: {} };
+            const g = rows[life.week] ||= { hp: life.hp, dealt: 0, fellAt: null, weekly: false, by: {} };
             if (ask.has('giantdown')) Object.assign(g, { dealt: g.hp, fellAt: g.fellAt ?? Date.now() });
+            else if (ask.has('giantnext')) Object.assign(g, { dealt: g.hp, fellAt: Date.now() - T.giant.rest - 1000 });
             else Object.assign(g, { dealt: 0, fellAt: null });
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('giantnext'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

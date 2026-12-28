@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ea590357fbf40c378f12419f8c3edb026ba5a1780d69a12b025b812806878f58","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"4e3165d13cd97648b03a672c959a68c1d490a104470d1bf4c14e66108b32ebeb","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1306,6 +1306,8 @@ var giant = {
   grow: 1.25,
   shrink: 0.8,
   least: 3e4,
+  start: 2.5,
+  swing: 3e3,
   // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
   // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
   level: 45,
@@ -1617,10 +1619,8 @@ var T = {
   clock: {
     minGapMs: 30 * 1e3,
     // a gap this long means the game was away
-    maxTickMs: 5 * 1e3,
+    maxTickMs: 5 * 1e3
     // most open time one tick may count
-    reportMs: 10 * 60 * 1e3
-    // an absence this long gets a "while you were away" summary
   },
   // Expeditions: send creatures that are not in the squad; each brings back one equipment or blessing
   // of its own element. rarePct scales the odds of anything rarer than Common.
@@ -9795,17 +9795,19 @@ function nextHp(last, before2) {
   const hi = Math.floor(last.hp * G().grow), lo = Math.ceil(last.hp * G().shrink);
   return Math.max(G().least, Math.min(hi, Math.max(lo, Math.round(want / 100) * 100)));
 }
+var startHp = () => Math.max(G().least, Math.round(G().start * G().swings * G().lasts * G().swing / 100) * 100);
 function giantLife(lives, now) {
   const [last, before2] = Array.isArray(lives) ? lives.filter((x) => x && WEEK2.test(x.week)) : [];
   if (!last) {
     const week = dayKeyOf(now);
-    return { week, hp: G().least, dealt: 0, fellAt: null, next: null, born: Date.parse(`${week}T00:00:00Z`) };
+    return { week, hp: startHp(), dealt: 0, fellAt: null, next: null, born: Date.parse(`${week}T00:00:00Z`) };
   }
   const born = bornOf(last, before2);
   if (!Number.isFinite(last.fellAt)) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: null, next: null, born };
   const next = last.fellAt + G().rest;
   if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born };
-  return { week: dayKeyOf(next), hp: nextHp(last, before2), dealt: 0, fellAt: null, next: null, born: next };
+  const hp = last.weekly ? startHp() : nextHp(last, before2);
+  return { week: dayKeyOf(next), hp, dealt: 0, fellAt: null, next: null, born: next };
 }
 var LEVEL_MULT = () => 1 + (G().level - 1) * T.level.statPct / 100;
 function giantUnit(left) {
@@ -11565,11 +11567,8 @@ function run2(s, op, ctx) {
       if (s.farm.on && ms > 0) {
         s.farm.creditMs += ms;
         done = farmRun(s, [op.wall - ms, op.wall]);
-        if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
-          const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, pxp: 0, coins: 0 };
-          s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, pxp: (a.pxp || 0) + done.player.xp, coins: a.coins + done.coins };
-        }
       }
+      if (s.away) s.away = null;
       const ended = settleEvent(s, op.wall);
       return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player, ended };
     }
@@ -11603,6 +11602,7 @@ function run2(s, op, ctx) {
       s.serials = loot.serials;
       return { cards: addCards(s, loot.cards, ctx.now) };
     }
+    // (the "While you were away" summary closed: a page from before 0.48.23 still sends it)
     case "dismissAway": {
       s.away = null;
       return {};
@@ -11786,7 +11786,7 @@ function run2(s, op, ctx) {
       return { coins: held.coins, dust: held.dust };
     }
     // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them (not to the museum),
-    // for coins and a little Stardust, which the dragon holds till they are claimed there, as a gift's pay is. Each
+    // for coins and a little Stardust, paid at once (no longer held by the dragon: the owner, 2026-12-28). Each
     // visitor once a day.
     case "museumWish": {
       if (!isOpen(s, "museum")) throw new Error(`The museum opens at level ${unlockLevel("museum")}.`);
@@ -11797,9 +11797,10 @@ function run2(s, op, ctx) {
       takeStack(s, id);
       const done = s.museum.wish.day === ctx.dateKey ? s.museum.wish.done : [];
       s.museum.wish = { day: ctx.dateKey, done: [...done, op.n] };
-      const W = T.museum.wish, held = dragonHeld(s);
-      s.museum.held = { coins: held.coins + W.coins, dust: held.dust + W.dust };
-      return { find: id, coins: W.coins, dust: W.dust, held: { ...s.museum.held } };
+      const W = T.museum.wish;
+      s.coins += W.coins;
+      s.dust += W.dust;
+      return { find: id, coins: W.coins, dust: W.dust };
     }
     // (made by the server only: the player was the first of everybody to give `find` (the Hall of Firsts). Its prize
     // comes by letter, one letter for all such gifts until it is claimed.)
@@ -14869,7 +14870,13 @@ function database(admin) {
     // the two newest Giants (tools/supabase/schema.sql giant_lives, 0.48.21): which stands now is worked out from them
     async giantLives() {
       const r = must(await admin.rpc("giant_lives", {})) || [];
-      return (Array.isArray(r) ? r : []).map((x) => ({ week: String(x.week || ""), hp: Number(x.hp) || 0, dealt: Number(x.dealt) || 0, fellAt: x.fell == null ? null : Number(x.fell) }));
+      return (Array.isArray(r) ? r : []).map((x) => ({
+        week: String(x.week || ""),
+        hp: Number(x.hp) || 0,
+        dealt: Number(x.dealt) || 0,
+        fellAt: x.fell == null ? null : Number(x.fell),
+        weekly: x.weekly === true
+      }));
     },
     // Giant's Hollow's catapult (tools/supabase/schema.sql giant_parts, giant_build): a week's pieces as [[user, name, item, n]]
     async giantBuild(user, name, week, gives, caps) {

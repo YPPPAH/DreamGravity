@@ -238,7 +238,7 @@ test('the server: the Hollow on, everybody builds one catapult; built, every swi
 });
 
 test('the server: a boulder that empties the bar fells the Giant; the next Giant, a new catapult to be built', async (t) => {
-    on(t, { numbers: { least: 600 } });
+    on(t, { numbers: { least: 600, start: 0 } });
     const rows = ROWS();
     const w = world();
     const stock = Object.fromEntries(rows.map((r) => [r.id, r.need]));

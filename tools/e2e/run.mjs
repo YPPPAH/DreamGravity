@@ -39,7 +39,7 @@ async function openHeld(pg) {
     await pg.locator('.held-pack[data-pack]').first().click();
 }
 const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
-const server = await startServer(ROOT, { test: true });
+const server = await startServer(ROOT, { test: true, cover: 0 });
 const NEW_LOOK = 'short.auburn.tan.white.black.gold.tall';          // what the lobby walk changes into (js/game/profile.js writeLook)
 const browser = await launchBrowser();
 let failed = false;
@@ -897,9 +897,9 @@ async function walk(name) {
     const coins0 = await dg('__dg.store.save.coins');
     const xpAway0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
     await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(5 * 3600 * 1000); await __dg.store.sync(); })()');
-    await page.waitForSelector('.away');
-    await shot('away');
-    await click('Collect');
+    // (no "While you were away" since 0.48.23: what the Farm won is simply there)
+    await page.waitForTimeout(1500);
+    check(await page.locator('.away').count() === 0, 'no "While you were away" window should open');
     const coins1 = await dg('__dg.store.save.coins');
     check(coins1 > coins0, 'five hours of Farm while away should pay coins');
     check(await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)') > xpAway0, 'and XP');
@@ -952,8 +952,6 @@ async function walk(name) {
     // ---- the Beginner Pack: won (given here, as the Cave would), it holds nothing Common
     await visit('shop');
     await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(8 * 3600 * 1000); await __dg.store.sync(); })()');
-    await page.waitForSelector('.away');
-    await click('Collect');
     await dg('__dg.store.sync()');
     await page.evaluate(() => {
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -1693,10 +1691,8 @@ async function walk(name) {
         await page.waitForFunction(() => !window.__dg.world.hero.walking, null, { timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(1500);           // (the hero walks in from the Forest's side: the land stops moving)
         check(await page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a notice should go once what it told of is over (the boss gone)');
-        // (the clock went on past the boss: what the Farm won meanwhile is shown, and collected)
-        const collect = page.getByRole('button', { name: 'Collect' });
-        if (await collect.count()) await collect.first().click();
-        await page.waitForTimeout(300);
+        // (the clock went on past the boss: what the Farm won meanwhile is simply there, no window since 0.48.23)
+        check(await page.locator('.away').count() === 0, 'no "While you were away" window should open');
     }
 
     // ---- the Forest: gone to by the map; no creature stands about (they are in the tall grass), the squad's first creature behind the player
@@ -2243,13 +2239,17 @@ async function walk(name) {
         const ms = await page.evaluate(async (want) => { const n = await import('./js/game/night.js'); const t = window.__dg.now(); return n.isNight(t) === want ? 0 : n.nightTurn(t) - t + 3600 * 1000; }, night);
         if (!ms) return;
         await dg(`(async () => { await __dg.store.sync(); __dg.shiftClock(${ms}); await __dg.store.sync(); })()`);
-        // (hours gone by: what the Farm won meanwhile may be shown, depending on the hour the walk-through runs at; collected)
-        await page.waitForTimeout(1200);
-        const collect = page.getByRole('button', { name: 'Collect' });
-        if (await collect.count()) { await collect.first().click(); await page.waitForTimeout(300); }
     };
     await leave();
-    await dg('__dg.ui.travel("plaza")');
+    // ---- going to another place: the loading screen for a second (the owner, 2026-12-28; none in the rest of the walk-through)
+    {
+        await dg('(window.__dgTest.cover = 1000, __dg.ui.travel("plaza"))');
+        const seen = await page.evaluate(() => { const el = document.querySelector('.loading--travel'); return el && { scene: el.dataset.scene, scenes: el.dataset.scenes, top: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.loading--travel') === el }; });
+        check(!!seen && seen.scenes.split(' ').includes(seen.scene) && seen.top, `going to the Plaza should show the loading screen over everything (${JSON.stringify(seen)})`);
+        await shot('travel-cover');           // (at once: it fades out over its last 150 ms)
+        await page.waitForSelector('.loading--travel', { state: 'detached', timeout: 2000 }).catch(() => check(false, 'and it should be gone after a second'));
+        await dg('window.__dgTest.cover = 0');
+    }
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'the night: the walk should get to the Plaza'));
     await clockTo(true);
     const noBanners = async () => { for (const x of await page.locator('.notice .notice-x').all()) await x.click().catch(() => {}); };

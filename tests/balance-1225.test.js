@@ -10,20 +10,27 @@ import { coinsOf } from '../js/game/cards.js';
 import { nightPackOdds, dayPackOf, forestFight, grassWild, nightPack, fallingPct } from '../js/game/forest.js';
 import { shopLevel } from '../js/game/shop.js';
 import { playerXpFor } from '../js/game/player.js';
-import { nextHp } from '../js/game/giant.js';
+import { nextHp, startHp } from '../js/game/giant.js';
 
 // (B16 sized the Giant by the players of the week before, 15,000 each: since 0.48.21 it is sized to last a week at the pace
-// the last one fell, within a quarter more or a fifth less each time: the owner's ask, 2026-12-28)
-test('B16 the Giant: never under 30,000 health, the first one 30,000; each next one sized to last a week, a quarter more at most', () => {
-    assert.equal(T.giant.least, 30000);
+// the last one fell, within a quarter more or a fifth less each time; the first a week of about 2,5 players' swings: the
+// owner's asks, 2026-12-28)
+test('B16 the Giant: the first a week of 2,5 players at 3,000 a swing; each next one sized to last a week, a quarter more or a fifth less at most', () => {
+    assert.deepEqual([T.giant.least, startHp()], [30000, 157500]);
     const MON = Date.parse('2026-12-21T00:00:00Z'), DAY = 864e5;
-    // four friends, a level-30 squad with some gear each (some 1,400 a swing: js/data/tuning/giant.js), all their swings:
-    // 30,000 falls on day 3; each next one a quarter more, till one lasts a week
-    const swing = 1400, perDay = 4 * T.giant.swings * swing;
-    let hp = T.giant.least, n = 0;
-    while (hp / perDay < 7 - 1 && n < 20) { hp = nextHp({ week: '2026-12-21', hp, fellAt: MON + (hp / perDay) * DAY }, null); n++; }
-    assert.ok(n >= 3 && n <= 8, `${n} Giants till one lasts about a week`);
-    assert.ok(hp >= 6 * perDay && hp <= 7 * perDay * T.giant.grow, `${hp}`);
+    const weeks = (perDay) => {
+        let hp = startHp(), n = 0;
+        while (Math.abs(hp / perDay - 7) > 1 && n < 30) { hp = nextHp({ week: '2026-12-21', hp, fellAt: MON + (hp / perDay) * DAY }, null); n++; }
+        return [n, hp];
+    };
+    // one strong squad alone (7,800 a swing, as the owner's): 157,500 lasts 6.7 days, a week already
+    assert.deepEqual(weeks(3 * 7800), [0, 157500]);
+    // four friends at 1,400 a swing: it shrinks a fifth a Giant till one lasts a week
+    const [n4, hp4] = weeks(4 * 3 * 1400);
+    assert.ok(n4 >= 1 && n4 <= 4 && hp4 < 157500, `${n4} Giants, ${hp4}`);
+    // the owner and three friends at 3,000: it grows a quarter a Giant
+    const [n5, hp5] = weeks(3 * 7800 + 3 * 3 * 3000);
+    assert.ok(n5 >= 1 && n5 <= 4 && hp5 > 157500, `${n5} Giants, ${hp5}`);
 });
 
 // ---- B18: a pack won at night in the Forest is one of the creature packs, by the band and the player's level

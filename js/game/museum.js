@@ -3,7 +3,7 @@
 // materials, fish) and every item, but treasures and relics. Every gift pays the same, more the more were given
 // before it; nothing comes at once: the dragon holds what the gifts pay till the player claims it there. The things
 // stand in wings: the Lake's and the River's tank, the stones' desk, the gems' case, and five cases of the lower
-// gallery. Visitors each want one find a day, and look new every day (what they pay, the dragon holds too). The first
+// gallery. Visitors each want one find a day, and look new every day (they pay at once). The first
 // player of all to give a thing is named in the Hall of Firsts (the server: museum_firsts).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
@@ -49,7 +49,8 @@ const WING_OF = Object.fromEntries(WINGS.flatMap((w) => WING_THINGS[w].map((id) 
 export const wingOf = (id) => WING_OF[id] || null;
 
 /** A save's museum with nothing given. `wish`: the day ('YYYY-MM-DD') and which visitors (0, 1, 2) were given their find
- *  that day. `held`: what the dragon holds for the player, the pay of their gifts (and visitors' finds) since they last claimed it. */
+ *  that day. `held`: what the dragon holds for the player, the pay of their gifts since they last claimed it (and, before
+ *  0.48.23, of visitors' finds). */
 export const newMuseum = () => ({ given: [], firsts: [], wish: { day: '', done: [] }, held: { coins: 0, dust: 0 } });
 /** Whether this thing is in the player's museum. */
 export const given = (save, id) => save.museum.given.includes(id);

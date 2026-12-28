@@ -3,7 +3,8 @@
 // css/loading-<scene>.css and its markup tools/art/loading_<scene>.html (one .loading-scene--<scene>, pictures as CSS
 // backgrounds only: the scenes not shown fetch nothing). This puts them all in index.html between its markers: the
 // style sheets, the markup, and the few lines that pick one each time the page opens: one at random, the snowman's
-// snowy night at the Outpost only in the game's winter (T.seasons.winter); ?scene=lake shows that one.
+// snowy night at the Outpost only in the game's winter (T.seasons.winter); ?scene=lake shows that one. The scenes that
+// may show are kept on it (data-scenes): the screen shown again between places picks among them (js/ui/loading.js).
 //
 //   node tools/loading-scenes.mjs            writes index.html
 //   node tools/loading-scenes.mjs --check    only says whether index.html is up to date (tests/loading.test.js)
@@ -40,6 +41,7 @@ export function build(html) {
     var can = all.filter(function (s) { return !seasons[s] || inSpan(seasons[s]); });
     var q = new URLSearchParams(location.search).get('scene');
     var from = can.length ? can : all;
+    el.dataset.scenes = from.join(' ');
     el.dataset.scene = all.indexOf(q) >= 0 ? q : from[Math.floor(Math.random() * from.length)];
 })(document.currentScript.parentNode);</script>`;
     let out = between(html, 'loading styles', `\n${links.join('\n')}${links.length ? '\n' : ''}`);

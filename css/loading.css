@@ -2,6 +2,10 @@
    its own css/loading-<scene>.css), the title, and a line saying what is waited on (js/ui/loading.js). The game's screen
    takes its place after. */
 .loading { position: fixed; inset: 0; overflow: hidden; background: #2a3358; display: grid; place-items: center; }
+/* shown again for a moment between places (js/ui/loading.js travelCover): over everything, fading out at its end */
+.loading--travel { z-index: 200000; transition: opacity .15s linear; }
+.loading--travel.is-going { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .loading--travel { transition: none; } }
 /* the scenes (tools/loading-scenes.mjs puts them in index.html, and picks one as the page opens: data-scene): only the
    one picked shows, and only its pictures are fetched (CSS backgrounds) */
 .loading-scene { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

@@ -1801,12 +1801,10 @@ function run(s, op, ctx) {
             if (s.farm.on && ms > 0) {
                 s.farm.creditMs += ms;
                 done = farmRun(s, [op.wall - ms, op.wall]);
-                // what happened while the game was away waits in a summary until it has been seen
-                if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
-                    const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, pxp: 0, coins: 0 };
-                    s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, pxp: (a.pxp || 0) + done.player.xp, coins: a.coins + done.coins };
-                }
             }
+            // (no "While you were away" any more, the owner's ask of 2026-12-28: what the Farm won is simply there. A
+            // summary a save still had from before is let go.)
+            if (s.away) s.away = null;
             const ended = settleEvent(s, op.wall);           // an event that is over: what was left of its currency becomes coins
             return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player, ended };
         }
@@ -1841,6 +1839,7 @@ function run(s, op, ctx) {
             s.serials = loot.serials;
             return { cards: addCards(s, loot.cards, ctx.now) };
         }
+        // (the "While you were away" summary closed: a page from before 0.48.23 still sends it)
         case 'dismissAway': {
             s.away = null;
             return {};
@@ -2022,7 +2021,7 @@ function run(s, op, ctx) {
             return { coins: held.coins, dust: held.dust };
         }
         // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them (not to the museum),
-        // for coins and a little Stardust, which the dragon holds till they are claimed there, as a gift's pay is. Each
+        // for coins and a little Stardust, paid at once (no longer held by the dragon: the owner, 2026-12-28). Each
         // visitor once a day.
         case 'museumWish': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
@@ -2033,9 +2032,10 @@ function run(s, op, ctx) {
             takeStack(s, id);
             const done = s.museum.wish.day === ctx.dateKey ? s.museum.wish.done : [];
             s.museum.wish = { day: ctx.dateKey, done: [...done, op.n] };
-            const W = T.museum.wish, held = dragonHeld(s);
-            s.museum.held = { coins: held.coins + W.coins, dust: held.dust + W.dust };
-            return { find: id, coins: W.coins, dust: W.dust, held: { ...s.museum.held } };
+            const W = T.museum.wish;
+            s.coins += W.coins;
+            s.dust += W.dust;
+            return { find: id, coins: W.coins, dust: W.dust };
         }
         // (made by the server only: the player was the first of everybody to give `find` (the Hall of Firsts). Its prize
         // comes by letter, one letter for all such gifts until it is claimed.)

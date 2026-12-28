@@ -5,7 +5,7 @@
 //   the dragon       its bones go up as the whole museum fills; it holds what every gift pays (the same, more as it
 //                    fills) till the player claims it there: nothing is paid at once
 //   Hall of Firsts   who gave each thing first, of everybody (the server's)
-//   three visitors   each wants one find a day, and looks new every day; what they pay, the dragon holds too
+//   three visitors   each wants one find a day, and looks new every day; they pay at once
 // What is given shows in the room (world.setWhen): each fish, stone and gem over its place; the cases fill by quarters.
 import { T } from '../data/tuning.js';
 import { MUSEUM, MUSEUM_CASES } from '../data/museum.js';
@@ -105,8 +105,7 @@ export function createMuseum({ ui, store, world, onChange }) {
     }
     const says = (said, face = FACE) => h('div', { class: 'smith-top' }, h('span', { class: 'tailor-face' }, heroPicture(face)), h('div', { class: 'tailor-says' }, ...[].concat(said).map((t) => (typeof t === 'string' ? h('p', null, t) : t))));
 
-    /** One thing given, for its reward: the dragon holds it, to claim there (the wing's panel says how much it holds now). A
-     * card with a number: the copy picked. */
+    /** One thing given, for its reward: the dragon holds it, to claim there. A card with a number: the copy picked. */
     function give(id, place, uid = null) {
         const out = ui.act({ type: 'museumGive', find: id, ...(uid ? { uid } : {}) });
         if (!out) return;
@@ -157,7 +156,6 @@ export function createMuseum({ ui, store, world, onChange }) {
         panel(h('div', { class: 'tailor mu', role: 'dialog', 'aria-label': WING_NAME[w] },
             h('div', { class: 'mu-head' }, h('b', null, WING_NAME[w]), h('span', null, `${givenIn(s, w)} of ${all.length} given`)),
             h('div', { class: 'mu-next' }, h('span', null, 'Next gift, whatever it is.'), nextLine(s)),
-            dragonHolds(s) ? h('div', { class: 'mu-next mu-next--held' }, heldPics(dragonHeld(s))) : null,
             h('p', { class: 'mu-soft' }, 'One of each, given for good. Every gift pays the same, a little more each time: claim it at the dragon. The first player to give a thing is named in the Hall of Firsts, and gets its rewards twice more.'),
             h('div', { class: 'mu-grid' }, all.map(tile))), place);
     }
@@ -217,8 +215,8 @@ export function createMuseum({ ui, store, world, onChange }) {
             body), 'hall_firsts');
     }
 
-    // ------------------------------------------------------------ the visitors: one find a day each (what it pays, the dragon
-    // holds: it shows under, as in a wing's panel)
+    // ------------------------------------------------------------ the visitors: one find a day each, paid at once (its coins
+    // and Stardust float up under the top bar's money: js/ui/purse.js)
     function visitor(place, said = null) {
         const s = save(), day = dateKey(), i = VISITORS.indexOf(place), id = wishesOf(day)[i];
         if (!id) return;
@@ -232,8 +230,7 @@ export function createMuseum({ ui, store, world, onChange }) {
                     if (!out) return;
                     onChange();
                     visitor(place, 'Oh, wonderful! Thank you!');
-                }, { cls: have ? 'btn--go' : '', disabled: !have })),
-            dragonHolds(s) ? h('div', { class: 'mu-next mu-next--held' }, heldPics(dragonHeld(s))) : null), place);
+                }, { cls: have ? 'btn--go' : '', disabled: !have }))), place);
     }
 
     function open(place) {
