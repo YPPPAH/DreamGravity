@@ -50,8 +50,6 @@ function playFair() {
 }
 
 // ---- drawing
-const PARTS = CATS.flatMap((c) => c[4]);
-const NUMBER = new Map([...PARTS.filter((p) => !p[4]).map((p, i) => [p[0], i + 1]), ...PARTS.filter((p) => p[4]).map((p) => [p[0], p[4]])]);
 const open = () => {
     const h = location.hash.slice(1), g = !CATS.some((c) => c[0] === h) && GROUPS.find((x) => x[0] === h);
     return CATS.find((c) => c[0] === (g ? g[3][0] : h)) || CATS[0];
@@ -83,7 +81,7 @@ function draw() {
     $('#main').innerHTML = `<p class="for">${line}</p>
     ${spans ? `<div class="bar">${seg('days', [[1, '24 hours'], [7, '7 days'], [30, '30 days'], [0, 'All time']])}</div>` : ''}
     ${id === 'power' ? `<div class="bar">${seg('mode', [['hand', 'By hand'], ['farm', 'Farm'], ['forest', 'Forest'], ['all', 'All']])}${ui.mode === 'farm' ? '' : `<button type="button" class="btn" id="even" ${pressed(ui.even)}>Even fights only</button><p>${ui.even ? 'Counts fights with a 25% to 75% chance of winning' : 'Counts easy and hopeless fights too'}</p>`}</div>` : ''}
-    <div class="grid">${parts.map((p) => `<section class="part w${p[1]}" data-part="${p[0]}"><div class="head"><span class="no">${NUMBER.get(p[0])}</span><h2>${p[0]}</h2>${p[3] ? `<span class="when">${since(p[3], c.b)}</span>` : ''}</div><div class="body">${partBody(p, c)}</div></section>`).join('')}</div>`;
+    <div class="grid">${parts.map((p) => `<section class="part w${p[1]}" data-part="${p[0]}"><div class="head"><span class="no">${p[4]}</span><h2>${p[0]}</h2>${p[3] ? `<span class="when">${since(p[3], c.b)}</span>` : ''}</div><div class="body">${partBody(p, c)}</div></section>`).join('')}</div>`;
     if (id === 'power') playFair();
     if (id === 'polls' && !pollsAsked) { pollsAsked = true; polls.load(); }
     if (id === 'messages' && !msgsAsked) { msgsAsked = true; msgs.load(); }

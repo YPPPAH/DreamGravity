@@ -53,6 +53,18 @@ test('every part draws: a full month, the first day, and a game nobody has playe
     assert.equal(CATS.flatMap((c) => c[4]).length, 54, 'every part: with Drop chances, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness) and the trades');
 });
 
+test('every part has a number of its own, kept when parts are added: no two share one', () => {
+    const parts = CATS.flatMap((c) => c[4]), no = parts.map((p) => p[4]);
+    assert.ok(no.every((n) => Number.isInteger(n) && n > 0), 'each part names its own number');
+    assert.equal(new Set(no).size, parts.length, 'no number twice');
+    assert.equal(new Set(parts.map((p) => p[0])).size, parts.length, 'no title twice (the page finds a part by it)');
+    // numbers the owner already knows stay where they were (0.48.20 moved the eight that were shared, to 47-54)
+    const of = Object.fromEntries(parts.map((p) => [p[0], p[4]]));
+    assert.deepEqual([of['Every casino table'], of['Every card there is'], of['New poll'], of.Messages, of['Drop chances'], of['Town buildings'], of['The mine, day by day'], of['Last trades']], [30, 31, 32, 34, 35, 37, 29, 46]);
+    assert.deepEqual([of['What was dug'], of['Cart: what it pays'], of['Server speed']], [47, 53, 54]);
+    assert.deepEqual([...no].sort((a, b) => a - b), parts.map((_, i) => i + 1), 'one to the last, none skipped');
+});
+
 test('every heading sits in one category, and no category is empty', () => {
     const ids = GROUPS.flatMap((g) => g[3]);
     assert.deepEqual([...ids].sort(), CATS.map((c) => c[0]).sort(), 'each heading once, and only headings');

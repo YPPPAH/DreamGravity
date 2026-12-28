@@ -1,6 +1,8 @@
-// The stats page's parts, in their order under each heading. A part: [title, width, draw(c), counted?]. draw gives
+// The stats page's parts, in their order under each heading. A part: [title, width, draw(c), counted, number]. draw gives
 // its HTML from c = { b: the server's answer, p: its players (numbers.js people), ui: what is picked on the page,
-// fair: the fair test so far }. counted: it starts on the day the counting went live (the part says so).
+// fair: the fair test so far }. counted: it starts on the day the counting went live (the part says so; 0: it does not).
+// number: the part's own, on its corner; the owner names parts by it ("move the 23"), so it never changes, and a new
+// part takes the next one free (tests/admin.test.js checks that no two share one).
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
 import { kgText } from '../js/game/fishing.js';
@@ -444,25 +446,25 @@ const joined = (c) => {
     return plot(days, [{ name: 'players', short: 'Players', color: A, last: true, values: Object.fromEntries(days.map((d) => [d, all += n[d] || 0])) }], { fmt: num });
 };
 
-/** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. A part's fifth: its number, for one added later (the others keep theirs). */
+/** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. A part's fifth: its number (see the top of this file). */
 export const CATS = [
-    ['overview', 'star', 'Overview', 'What to look at first.', [['Right now', 12, rightNow], ['Looks unusual', 12, unusual]]],
-    ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1], ['What people play', 12, whatPlayed, 1], ['Where players get stuck', 12, stuck, 1], ['Every player', 12, everyPlayer]], 1],
-    ['coins', 'coin', 'Coins', 'Whether the game gives out too many or too few.', [['Coins earned and spent', 12, coins, 1]], 1],
-    ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance], ['Coins traded per day', 7, perDay], ['Prices far from worth', 5, farFrom], ['Most traded', 7, mostTraded], ['Bazaar: what waits', 5, book], ['For sale now', 7, forSale], ['Who trades', 5, traders], ['Last sales', 12, lastSales]], 1],
+    ['overview', 'star', 'Overview', 'What to look at first.', [['Right now', 12, rightNow, 0, 1], ['Looks unusual', 12, unusual, 0, 2]]],
+    ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1, 3], ['What people play', 12, whatPlayed, 1, 4], ['Where players get stuck', 12, stuck, 1, 5], ['Every player', 12, everyPlayer, 0, 6]], 1],
+    ['coins', 'coin', 'Coins', 'Whether the game gives out too many or too few.', [['Coins earned and spent', 12, coins, 1, 7]], 1],
+    ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance, 0, 8], ['Coins traded per day', 7, perDay, 0, 9], ['Prices far from worth', 5, farFrom, 0, 10], ['Most traded', 7, mostTraded, 0, 11], ['Bazaar: what waits', 5, book, 0, 12], ['For sale now', 7, forSale, 0, 13], ['Who trades', 5, traders, 0, 14], ['Last sales', 12, lastSales, 0, 15]], 1],
     ['trades', 'trade', 'Trades', 'What players give each other: swaps and gifts, live or by the post box.', [['Trades at a glance', 12, tradeGlance, 0, 41], ['Trades per day', 7, tradesPerDay, 0, 42],
         ['One-way trades', 5, oneWayPart, 0, 43], ['Who gives, who gets', 5, tradeFolkPart, 0, 44], ['Most swapped and given', 7, tradedThingsPart, 0, 45], ['Last trades', 12, lastTrades, 0, 46]], 1],
-    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['What packs give', 12, packGive, 1], ['Cards that exist', 12, exist], ['Where bag worth comes from', 12, worthFrom], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
+    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1, 16], ['What packs give', 12, packGive, 1, 17], ['Cards that exist', 12, exist, 0, 18], ['Where bag worth comes from', 12, worthFrom, 0, 19], ['Created and removed', 12, madeGone, 'Removed cards', 20], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials', 21]], 1],
     ['all', 'kind-creature', 'All cards', 'Every card of the game, and everything about it; the clothes too, and where each comes from.', [['Every card there is', 12, gallery, 0, 31]]],
     ['drops', 'luck', 'Drop chances', 'What everything gives, and how often, worked out from the game itself.', [['Drop chances', 12, dropsPart, 0, 35]]],
-    ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
-    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Shaking', 12, shakePart, 1], ['Every casino table', 12, perTable, 1, 30]], 1],
+    ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1, 22], ['Fair test', 12, fairPart, 0, 23], ['Cards worth a look', 12, worthLook, 1, 24], ['How used and how strong', 12, usedStrong, 1, 25]], 1],
+    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino, 0, 26], ['Treasures found', 6, treasures, 0, 27], ['Shaking', 12, shakePart, 1, 28], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['mountains', 'spade', 'Mountains', 'How far the mine is dug each day (is it the right size?), who mines, and every trade there: orders, the cart, recipes.', MOUNTAIN_PARTS],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
     ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
-    ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
-    ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],
+    ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1, 54]], 1],
+    ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began, 0, 38], ['Records', 7, records, 0, 39], ['Players who joined', 5, joined, 0, 40]]],
 ];
 /** The categories over the headings: [id, picture, name, its headings' ids]. The address keeps the heading (#power), so an old link opens its category too;
  *  a category's own id (#economy) opens its first heading. Each heading is in one category. */

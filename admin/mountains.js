@@ -144,6 +144,6 @@ export function hardPart() {
         `<tr><td>${esc(k)}</td>${floors.map((f) => (lies(k, f) ? `<td>${num(hardOf(k, f))}</td>${PICK_IDS.map((id) => { const n = swingsFor(id, k, f); return `<td>${n === Infinity ? '–' : num(n)}</td>`; }).join('')}` : `<td></td>${PICK_IDS.map(() => '<td></td>').join('')}`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-/** The Mountains' parts, for admin/parts.js CATS. */
-export const MOUNTAIN_PARTS = [['The mine, day by day', 12, mineDaysPart], ['What was dug', 12, mineMapPart], ['Who mines', 12, minersPart],
-    ['Order board: every order', 12, ordersPart], ['Smelter and tool shed', 12, recipesPart], ['Pickaxes', 12, picksPart], ['Hardness: the swings a rock takes', 12, hardPart], ['Cart: what it pays', 6, scrapPart]];
+/** The Mountains' parts, for admin/parts.js CATS (a part's fifth: its number, see the top of parts.js). */
+export const MOUNTAIN_PARTS = [['The mine, day by day', 12, mineDaysPart, 0, 29], ['What was dug', 12, mineMapPart, 0, 47], ['Who mines', 12, minersPart, 0, 48],
+    ['Order board: every order', 12, ordersPart, 0, 49], ['Smelter and tool shed', 12, recipesPart, 0, 50], ['Pickaxes', 12, picksPart, 0, 51], ['Hardness: the swings a rock takes', 12, hardPart, 0, 52], ['Cart: what it pays', 6, scrapPart, 0, 53]];
