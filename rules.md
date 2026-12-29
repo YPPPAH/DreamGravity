@@ -18,7 +18,7 @@ Each rule keeps its number for good, so "rule 4" always means the same rule, and
 
 ## Rule 4
 
-**2026-12-14**: When drawing, the point is not adding more things but drawing them properly.
+**2026-12-14, changed 2026-12-29**: When asked to build something, build the final result, not a sketch.
 
 ## Rule 5
 
