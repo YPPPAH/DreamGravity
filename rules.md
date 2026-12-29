@@ -43,3 +43,15 @@ Each rule keeps its number for good, so "rule 4" always means the same rule, and
 ## Rule 10
 
 **2026-12-24**: When I say I want to change items from a list, ask me how to do each one before building.
+
+## Rule 11
+
+**2026-12-29**: The Forest boss can't be done alone: 2 players at least.
+
+## Rule 12
+
+**2026-12-29**: Every place you can interact with should have its tooltip.
+
+## Rule 13
+
+**2026-12-29**: Locked cards are indestructible, but usable.
