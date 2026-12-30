@@ -62,8 +62,9 @@ export const fishing = {
         carbon: { name: 'Carbon Rod', rarity: 'rare', mastery: 25, price: 10000, zone: 8, rare: 1.5, autoMs: 90 * 1000 },
         golden: { name: 'Golden Rod', rarity: 'superior', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000 },
         // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
-        // coins. As good as the Golden Rod, and for its owner the fish run counts `runWide` times as wide.)
-        leaping: { name: 'Leaping Salmon Rod', rarity: 'epic', mastery: 30, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000, built: true, runWide: 2 },
+        // coins. A little better than the Golden Rod (zone 14, rare x2.25: the owner's pick, 2026-12-30), and for its owner
+        // the fish run counts `runWide` times as wide.)
+        leaping: { name: 'Leaping Salmon Rod', rarity: 'epic', mastery: 30, price: 50000, zone: 14, rare: 2.25, autoMs: 60 * 1000, built: true, runWide: 2 },
     },
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
     // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many

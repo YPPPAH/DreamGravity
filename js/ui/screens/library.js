@@ -306,7 +306,7 @@ function riverTab() {
                     h('tr', null, h('td', null, `${R.run.roeN} ${roe.name}`), h('td', null, `1 in ${num(R.run.roeIn)}`)))),
             h('ul', { class: 'facts' },
                 fact(icon('bait-roe', ''), roe.name, ': bait, rare fish', big(`x${roe.rare}`), '· fish', big(`x${roe.big}`), 'heavier'),
-                leap ? fact(leap.name, ': the four parts and', icon('coin', 'Coins'), big(num(leap.price)), 'at the mill · as good as the Golden Rod, fishing spots', big(`x${leap.runWide}`), 'as wide for you') : null)),
+                leap ? fact(leap.name, ': the four parts and', icon('coin', 'Coins'), big(num(leap.price)), 'at the mill · better than the Golden Rod, fishing spots', big(`x${leap.runWide}`), 'as wide for you') : null)),
         part('Otters',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Found'), h('th', null, 'A catch'), h('th', null, 'Basket'))),

@@ -158,7 +158,7 @@ export default {
     '· fish': '· peces',
     'heavier': 'más pesados',
     ': the four parts and': ': las cuatro piezas y',
-    'at the mill · as good as the Golden Rod, fishing spots': 'en el molino · tan buena como la Caña Dorada, sitios de pesca',
+    'at the mill · better than the Golden Rod, fishing spots': 'en el molino · mejor que la Caña Dorada, sitios de pesca',
     'as wide for you': 'más anchos para ti',
     'Found': 'Aparece',
     'A catch': 'Por captura',
