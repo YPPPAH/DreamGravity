@@ -263,3 +263,13 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .rule b{color:var(--text);font-weight:500;font-size:15px}
 .rule p{color:var(--soft);font-size:14px}
 .rule.gone .rn{border-color:var(--soft);color:var(--soft)}.rule.gone b{color:var(--soft);text-decoration:line-through}
+/* the switches by map (admin/switches.js switchGroups): on the left the map's picture from the world map, its name and how
+   many of its switches are off; its switches on the right. On a narrow screen the map's name goes above them */
+.switch-map{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;align-items:start;padding:12px 0;border-top:2px solid var(--line)}
+.switch-map:first-of-type{padding-top:0;border-top:0}
+.switch-map .switches{margin:0}
+.map-head{display:grid;justify-items:start;gap:6px;margin:0;padding-top:4px}
+.map-head .map-pic{display:grid;place-items:center;width:56px;height:40px;background:var(--line)}
+.map-head .map-pic .ic{width:21px;height:21px}
+.map-head small.is-off{color:#ffb3bd}
+@media(max-width:699px){.switch-map{grid-template-columns:minmax(0,1fr)}.map-head{display:flex;align-items:center;gap:10px;padding:0}}

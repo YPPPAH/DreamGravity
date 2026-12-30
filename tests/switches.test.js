@@ -11,6 +11,8 @@ import { applyOp } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
 import { SOURCES, rollSource, optsOf, labelOf } from '../admin/drops.js';
 import { T } from '../js/data/tuning.js';
+import { SWITCH_MAPS, switchGroups, switchList, switchState } from '../admin/switches.js';
+import { WORLDMAP } from '../js/data/worldmap.js';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 // (the switches off till the owner first switches them on are in every answer too: tests/townbuilt.test.js)
@@ -188,4 +190,24 @@ test('a switch that starts off (its SQL first): off with no row in the database,
     await g.admin({ do: 'set', id: 'hollow', off: true });
     forgetSwitches();
     assert.ok((await g.player('ana', [], NOW + 2000)).off.includes('hollow'), 'and off again like any other');
+});
+
+test('the stats page shows the switches by map: each under one map, or under Everywhere (0.48.33)', () => {
+    const top = SWITCHES.filter((w) => !w.parent).map((w) => w.id), listed = SWITCH_MAPS.flatMap(([, ids]) => ids);
+    for (const [map] of SWITCH_MAPS) assert.ok(WORLDMAP.places[map]?.open, `${map} is a map of the world map`);
+    for (const id of listed) assert.ok(top.includes(id), `${id} is a place's switch (not a bench, not gone)`);
+    assert.equal(new Set(listed).size, listed.length, 'no switch under two maps');
+    const groups = switchGroups(), drawn = groups.flatMap((g) => g[2].map((w) => w.id));
+    assert.deepEqual([...drawn].sort(), [...top].sort(), 'every switch is drawn once');
+    assert.deepEqual(groups.map((g) => g[0]), ['Outpost', 'Plaza', 'Forest', 'Lake', 'River', 'Mountains', 'Giant\'s Hollow', 'Everywhere']);
+    // what is under Everywhere has no map of its own: a new switch with a place there should be put under its map
+    assert.deepEqual(groups.at(-1)[2].map((w) => w.id), ['merchants', 'swap', 'luck', 'badges', 'lend', 'lang']);
+    // drawn: a map with a bench off counts it, one with none off says so
+    Object.assign(switchState, { got: { now: NOW, switches: [{ id: 'casinoslots', off: true, at: NOW - 60000 }, { id: 'hollow', off: false, at: NOW }, { id: 'buildings', off: false, at: NOW }, { id: 'bingo', off: false, at: NOW }, { id: 'lend', off: false, at: NOW }] }, said: '', bad: false, busy: '' });
+    const html = switchList(), head = (name) => new RegExp(`<b>${name}</b><small class="([^"]*)">([^<]*)</small>`).exec(html)?.slice(1);
+    assert.deepEqual(head('Plaza'), ['is-off', '1 off']);
+    assert.deepEqual(head('Outpost'), ['', 'All on']);
+    assert.ok(html.includes('src="assets/map/hollow.png" alt="" width="42" height="32"'), 'a small map picture is drawn twice as big');
+    assert.ok(!/undefined|NaN/.test(html));
+    switchState.got = null;
 });
