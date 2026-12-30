@@ -31,7 +31,7 @@ from px import D, Img, blend, col, hx, lcg, sheet                         # noqa
 from world import (CELL, DIRT, DIRT_D, DIRT_DD, DIRT_L, FAR_LINE, GRASS, LEAF, LEAF_D, LEAF_DD, LEAF_L, WATER, WATER_D,   # noqa: E402
                    WATER_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, cast, crop, darken, dither, edge, ell, fit, flip, hero_sheet,
                    lantern, noise, outline, over, paint, poly, rect, shadow, strip, stroke, torch)
-from plaza import SNOW_D, SNOW_L, forest_tile, snowfield                    # noqa: E402
+from plaza import SNOW_D, SNOW_L, snowfield                                 # noqa: E402
 from world import path as world_path, _flame                               # noqa: E402
 from giant import STONE, SEAM, MOSS, RUNE                                  # noqa: E402
 
@@ -904,23 +904,6 @@ def root(img, x, y, n, seed=0):
             img.put(x + 1, y + j, WOOD_DD)
 
 
-def leaf_lip(img, pts, seed=0, down=True):
-    """The wood's leaves spilling over an edge: small clumps of the canopy's greens, outlined, along the points."""
-    rnd = lcg(seed + 5)
-    for x, y in pts:
-        if next(rnd) < .22:
-            r = 2 + next(rnd) * 2.4
-            cy = y + (r * .5 if down else -r * .5)
-            body = ell(x, cy, r, r * .85)
-            for px_, py_ in body:
-                if 0 <= px_ < img.w and 0 <= py_ < img.h:
-                    a = (px_ + .5 - x) + (py_ + .5 - cy)
-                    img.put(px_, py_, hx('#357c40') if a < -r * .5 else hx('#2a6a3a') if a < r * .4 else hx('#215433'))
-            for px_, py_ in edge(body, 0, 1) | edge(body, 1, 0):
-                if 0 <= px_ + 1 < img.w and 0 <= py_ + 1 < img.h and (px_, py_ + 1) not in body:
-                    img.put(px_, py_ + 1, FAR_LINE)
-
-
 def floor_paint(g, region, seed=3):
     """The valley's floor: deep moss, lighter cushions of it, darker hollows; small tufts, clover and flowers."""
     rnd = lcg(seed)
@@ -1357,9 +1340,23 @@ def dress(g, free, seed=8, snow=False):
     some(14, 3, shrooms)
 
 
+BEYOND_STONE = dict(width=(8, 18), cut=(10, 24), light=lambda y: -1)      # the rock round the valley: columns as the back cliff's, narrower, a step darker
+BEYOND = set()                          # that rock's pixels, as land() paints it
+
+
+def rock_tile(snow):
+    """What fills the page past the picture (a screen wider than the valley): the dark of the seams between that
+    rock's blocks, plain, so no pattern shows; the picture's outermost pixels are that too (land()), so the two meet
+    with no line between them."""
+    tile = Img(32, 32)
+    for ty in range(32):
+        tile.p[ty] = [SEAM] * 32
+    return tile
+
+
 def land(snow):
     """The ground and the layer that goes over the walkers, in one season. Returns them and the tile."""
-    tile = forest_tile(snow)
+    tile = rock_tile(snow)
     g, front = Img(W, H), Img(W, H)
     for y in range(H):
         for x in range(W):
@@ -1381,6 +1378,23 @@ def land(snow):
         snowfield(g, walls_foot, 8)
     else:
         floor_paint(g, walls_foot, 4)
+    # beyond the rim: the rock the valley is cut into, the Giant's stone as in the back cliff, so nothing of a wood (or
+    # of the page's tile) shows round it (the owner, 2026-12-30: "on the hollow i can still see the background"). The
+    # stairs up to the River and the path out keep their ground down to the picture's foot.
+    out_ground = {(x, y) for x, y in stroke_set(set(stroke(SIDE, 5)), 4) | rect(UP[0] - 6, UP[2], UP[1] + 6, H - 1)
+                  if 0 <= x < W and 0 <= y < H and (x, y) not in h_}
+    if snow:
+        snowfield(g, out_ground, 9)
+    else:
+        floor_paint(g, out_ground, 5)
+    BEYOND.clear()
+    BEYOND.update((x, y) for y in range(H) for x in range(W) if (x, y) not in h_ and (x, y) not in out_ground)
+    face, _, masks = blocks(W, H, columns(BEYOND, 37, **BEYOND_STONE), clip=BEYOND)
+    g.paste(face)
+    rnd = lcg(19)
+    for i, m in enumerate(masks):
+        if m and next(rnd) < .4:
+            moss_top(g, m, 1 + int(next(rnd) * 2), seed=i + 50)
     # the back cliff: tall columns of the Giant's stone, lighter up where the sky reaches, darker down at its foot
     parts = columns(back, 11, width=(10, 24), cut=(16, 40), light=lambda y: 1 if y < 58 else 0 if y < 96 else -1)
     face, owner, masks = blocks(W, H, parts, clip=back)
@@ -1436,10 +1450,9 @@ def land(snow):
     # the rim: a dark line where the wood stops, its leaves spilling over
     rim = {(x, y) for x, y in h_ if any((x + dx, y + dy) not in h_ for dx, dy in ((0, -1), (-1, 0), (1, 0)))} - bank
     paint(g, rim, FAR_LINE)
-    top = sorted((x, top_rim(x)) for x in range(left_rim(40), right_rim(40) + 1))
     before = Img(W, H)
     before.paste(g)
-    leaf_lip(g, top, 3)
+    # (no leaves spill over the back cliff's top: rock lies above it, as round the rest of the valley)
     leaf_px = [(x, y) for y in range(0, 60) for x in range(W) if g.p[y][x] != before.p[y][x]]
     niche(g)
     groove(g)
@@ -1457,8 +1470,8 @@ def land(snow):
     dress(g, free, snow=snow)
     if snow:
         runes = set(RUNE)
-        valley = h_ | path_m | rect(UP[0], UP[2], UP[1], H - 2)
-        rock = back | set(BLOCKED)
+        valley = h_ | path_m | rect(UP[0], UP[2], UP[1], H - 2) | out_ground
+        rock = back | set(BLOCKED) | BEYOND
         g = winter.recolour(g, where=lambda x, y: (x, y) in valley and (x, y) not in rock and g.p[y][x] not in runes, grass='all')
         g = winter.recolour(g, where=lambda x, y: (x, y) in rock and g.p[y][x] not in runes)
         swap = {hx('#357c40'): hx('#f6f9fd'), hx('#2a6a3a'): hx('#d3deec'), hx('#215433'): hx('#7f9ab0')}
@@ -1471,6 +1484,11 @@ def land(snow):
             c = g.p[y][x]
             if c in swap:
                 g.p[y][x] = swap[c]
+    # (the outermost pixels: the tile's dark, as the seams between the rock's blocks)
+    for x in range(W):
+        g.p[0][x] = g.p[H - 1][x] = tile.p[0][x % 32]
+    for y in range(H):
+        g.p[y][0] = g.p[y][W - 1] = tile.p[y % 32][0]
     return g, front, tile
 
 
