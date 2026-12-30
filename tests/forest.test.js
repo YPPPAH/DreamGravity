@@ -368,4 +368,10 @@ test('the server: a party gathering when the boss\'s time is up fights it then, 
     assert.equal(again.letters.filter((l) => l.kind === 'bossWon').length, 1, 'paid once');
     const benAfter = (await w.send('ben', [], boss.end + T.forest.boss.payMs + 5000)).body.save;
     assert.equal(benAfter.letters.filter((l) => l.kind === 'bossWon').length, 0, 'who took it there gets no letter');
+    // the stats page counts both claims, the one paid by letter too, by the party's size; she was not at the Forest for it
+    const { dateKeyOf } = await import('../server/play.js');
+    const day = dateKeyOf(boss.end + T.forest.boss.payMs + 1000), stats = w.data().stats;
+    assert.deepEqual([stats.days[day]['boss.claim'], stats.days[day]['boss.party.2']], [2, 2]);
+    assert.equal(stats.users[day].ana.forest, undefined, 'paid away from the Forest');
+    assert.ok(stats.users[day].ben.forest > 0);
 });

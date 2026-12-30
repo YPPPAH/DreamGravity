@@ -395,9 +395,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         // a boss fight this player was in and won, that they did not come to take: paid now, with a letter
         if (save.forest?.joined) {
-            const was = save;
-            save = await payBoss(save, user, db, now, ctx);
-            try { if (save.letters !== was.letters) rec.move(was, save, { type: 'forestClaim' }, {}, now); } catch { /* (only the stats page's count) */ }
+            // (each loot paid counted as the claim it is, the player not at the Forest for it)
+            save = await payBoss(save, user, db, now, ctx, (a, b, op, r) => { try { rec.move(a, b, { ...op, away: true }, r, now); } catch { /* (only the stats page's count) */ } });
         }
         // the fishing leaderboard's prizes: looked for once a day (the day's first look by anyone decides the winners)
         let boardNew = false;
@@ -1213,9 +1212,10 @@ async function bossFor(id, db, now) {
 /**
  * The boss fights a player joined and won but did not take the loot of (they walked away, or the game
  * was shut): `payMs` after such a fight started, its loot is given here, and a letter says what it was.
- * Until every fight of that boss they were in is settled, the save keeps which boss it was.
+ * Until every fight of that boss they were in is settled, the save keeps which boss it was. `paid(before, after, op,
+ * result)` is told of each claim made (for the stats page's count).
  */
-async function payBoss(save, user, db, now, ctx) {
+async function payBoss(save, user, db, now, ctx, paid = () => {}) {
     const boss = await bossFor(save.forest.joined, db, now);
     if (!boss) return { ...save, forest: { ...save.forest, joined: null } };
     const st = bossState(boss, await db.forestJoins(boss.id), now);
@@ -1231,6 +1231,7 @@ async function payBoss(save, user, db, now, ctx) {
         op.serials = await mintAll(db, user, counts);
         const out = applyOp(save, op, ctx);
         const r = out.result;
+        paid(save, out.save, op, r);
         save = out.save;
         save.letters = keepLetters([...(save.letters || []), { at: now, kind: 'bossWon', boss: boss.cardId, pack: r.pack, coins: r.coins, flakes: r.flakes || 0,
             cards: (r.cards || []).map((c) => gotCard(save, c)?.id).filter(Boolean), read: false }]);

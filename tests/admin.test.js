@@ -143,11 +143,11 @@ test('each feature\'s own part draws what server/record.js counts for it (rule 1
         'forest.n.0': 30, 'forest.won.0': 22, 'forest.n.2': 10, 'forest.won.2': 3, 'boss.claim': 4, 'boss.party.2': 3, 'boss.party.3': 1,
         'deep.try.1': 12, 'deep.won.1': 11, 'deep.try.10': 6, 'deep.won.10': 1, 'deep.left': 2, 'deep.dust': 300, 'deep.prize.1': 1,
         'fish.cast.lake': 80, 'fish.cast.river': 20, 'fish.land.hand.lake.common': 30, 'fish.lost.hand.lake.common': 10, 'fish.land.auto.river.rare': 4, 'fish.lost.hand.river.epic': 2, 'fish.kind.card': 30, 'fish.kind.otter': 1, 'fish.bait.worms': 6, 'fish.xp': 900, 'fish.level': 2,
-        'river.n.dam': 5, 'river.got.dam': 9, 'river.n.campfire': 3, 'river.dish.fish_stew': 3,
-        'museum.give': 7, 'museum.wing.creatures': 4, 'museum.wish': 3, 'museum.first': 1, 'coin+.museumClaim': 500, 'dust+.museumClaim': 40,
+        'river.n.dam': 5, 'river.got.dam': 9, 'river.n.campfire': 3, 'river.dish.fish_stew': 3, 'river.n.hut': 2, 'river.got.hut': 1, 'river.coins.hut': 480,
+        'museum.give': 7, 'museum.wing.creatures': 4, 'museum.wish': 3, 'museum.first': 1, 'coin+.museumClaim': 500, 'dust+.museumClaim': 40, 'museum.first.coins': 300, 'museum.first.dust': 12,
         'magic.star.3': 2, 'magic.copy': 1, 'magic.dusted': 8, 'magic.dust': 120, 'dust-.magicStar': 90, 'up.magic.2.try': 4, 'up.magic.2.ok': 3,
         'up.forge.1.try': 10, 'up.forge.1.ok': 9, 'up.anvil.5.try': 6, 'up.anvil.5.ok': 2, 'up.anvil.5.two': 1, 'craft.totem': 2, 'reroll.up': 3, 'reroll.down': 1, 'smelt.hits.3': 2, 'jewel.polish.ruby': 2, 'jewel.make.gold_ring': 1,
-        'pet.buy.cat': 2, 'pet.tag.star': 1, 'pet.feed': 9, 'pet.grown': 1, 'pet.made.kibble': 3, 'pet.bought.kibble': 2, 'pet.pat.pack': 2, 'pet.pat.nothing': 3, 'clothes.tophat': 2, 'coin-.clothesBuy': 300,
+        'pet.buy.cat': 2, 'pet.tag.star': 1, 'pet.feed': 9, 'pet.grown': 1, 'pet.made.kibble': 3, 'pet.bought.plain': 20, 'pet.pat.pack': 2, 'pet.pat.nothing': 3, 'clothes.tophat': 2, 'coin-.clothesBuy': 300,
         'merch.peddler': 4, 'merch.collector': 1, 'night.buy.epic': 1, 'night.moth': 6, 'night.leaf': 2, 'night.star.gold': 1,
         'town.give.clocktower': 9, 'town.pieces.clocktower': 40, 'town.mark.bronze': 2, 'bingo.line': 3,
         'luck.lv': 2, 'luck.xp': 400, 'lend.set': 2, 'lend.fight': 5, 'lend.win': 3, 'badge.got.cave-boss': 1, 'badge.wear.cave-boss': 1, 'seen.chest': 4, 'seen.cave': 2,
@@ -164,6 +164,9 @@ test('each feature\'s own part draws what server/record.js counts for it (rule 1
     assert.match(text(58), /Wild fights 40/);
     assert.match(text(59), /10 Boss 6 16.7%/);
     assert.match(text(60), /Landed by hand 71% 30 of 42 bites/);
+    assert.match(text(61), /Old fisher&#39;s orders 2 1 480/, 'what the old fisher paid');
+    assert.match(text(62), /Paid 800 and 52 Stardust/, 'the firsts\' pay with the rest');
+    assert.match(text(65), /Made at the mixing table 3 Bought 20/, 'meals');
     assert.match(text(68), /Español 1/);
 });
 
@@ -274,4 +277,12 @@ test('the townsfolk\'s trades (70) and the loading screens (71): what may be off
     assert.deepEqual(scenesFor('mountains', all), ['mine', 'snow']);
     assert.deepEqual(scenesFor('mine3', ['road', 'mine']), ['mine'], 'out of season: only its own');
     assert.deepEqual(scenesFor('cave', all), all, 'a place with none of its own: any');
+});
+
+test('the search at the top has classes of its own: the tables\' search boxes keep their look', () => {
+    const css = readFileSync(join(ROOT, 'admin/admin.css'), 'utf8'), js = readFileSync(join(ROOT, 'admin/admin.js'), 'utf8');
+    const top = /<header class="top">.*?<\/header>/.exec(js)[0];
+    assert.deepEqual([...top.matchAll(/class="([^"]+)"/g)].map((m) => m[1]).filter((c) => /find|found|hit|seek/.test(c)), ['seek-box', 'seek-list']);
+    assert.ok(!/\.(found|hit)\b/.test(css), 'no rule left for the old names');
+    assert.ok(!/(^|[\s,}])\.find\b[^{]*\{[^}]*position/m.test(css), 'the tables\' boxes (.find, admin/view.js grid) are not placed as the top one is');
 });

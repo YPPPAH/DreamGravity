@@ -47,9 +47,13 @@ import { featureOn } from '../js/data/features.js';
 import { T } from '../js/data/tuning.js';
 import { merchantAt } from '../js/game/merchant.js';
 import { wingOf } from '../js/game/museum.js';
+import { masteryLevel } from '../js/game/fishing.js';
 
-/** Moves that only hand things from one player to another: the cards and packs in them are not made or used up. */
-const TRADE = new Set(['tradeList', 'tradeCancel', 'tradeBuy', 'tradeBid', 'bazaarSell', 'bazaarBuy', 'bazaarOrder', 'bazaarCancel', 'marketGot']);
+/** The Market's moves. */
+const MARKET = ['tradeList', 'tradeCancel', 'tradeBuy', 'tradeBid', 'bazaarSell', 'bazaarBuy', 'bazaarOrder', 'bazaarCancel'];
+/** Moves that only hand things from one player to another: the cards and packs in them are not made or used up. (The
+ * post box's swaps and gifts too: the stats page counts them by its own rows, server/admin.js swaps.) */
+const TRADE = new Set([...MARKET, 'marketGot', 'swapOffer', 'swapAccept', 'swapCancel', 'swapDecline']);
 /** Where in the game a move is made. (Moves not here are not counted: they come by themselves, or say little.) */
 export const PLACE = {
     startBattle: 'cave', farm: 'cave', forestFight: 'forest', forestClaim: 'forest', startExpedition: 'expeditions',
@@ -61,7 +65,7 @@ export const PLACE = {
     petBuy: 'pets', petTagBuy: 'pets', petFoodBuy: 'pets', petFoodMake: 'pets', petFeed: 'pets', petPat: 'pets', clothesBuy: 'clothes', outfitBuy: 'clothes',
     dry: 'water', shedTake: 'water', cookTake: 'water', rackAdd: 'water', panAdd: 'water', buildRod: 'water',
     buyPack: 'shop', craft: 'forge', upgrade: 'forge', nightBuy: 'night', leafPick: 'night', mothCatch: 'night', starCatch: 'night', merchantTrade: 'merchant', shake: 'forage', pickGift: 'forage',
-    ...Object.fromEntries([...TRADE].filter((t) => t !== 'marketGot').map((t) => [t, 'market'])),
+    ...Object.fromEntries(MARKET.map((t) => [t, 'market'])),
     ...Object.fromEntries(['Flip', 'Slots', 'Shell', 'Wheel', 'Roulette', 'Deal', 'HiLo', 'Dice', 'Duel'].map((g) => [`casino${g}`, 'casino'])),
 };
 /** The casino's tables: the moves made at each (js/game/casino.js casinoPaid names them the same). */
@@ -153,6 +157,7 @@ export function recorder() {
             add(all, `forest.n.${ring}`);
             if (r.won) add(all, `forest.won.${ring}`);
         }
+        // (loot paid by letter, the player away: server/play.js payBoss, counted the same)
         if (t === 'forestClaim' && (r.pack || r.coins)) { add(all, 'boss.claim'); if (Array.isArray(op.party)) add(all, `boss.party.${op.party.length}`); }
         // the Deep: tries and wins by stage, those who left, its dust and prizes
         const mode = before.battle?.mode;
@@ -163,24 +168,32 @@ export function recorder() {
         }
         if (t === 'leaveBattle' && mode === 'deep') add(all, 'deep.left');
         if (t === 'deepPrize' && !r.again && op.place) add(all, `deep.prize.${op.place}`);
-        // fishing: casts by water, what bit and whether it was landed (by hand or the auto rod), the fishing XP
+        // fishing: casts by water, what bit and whether it was landed (by hand or the auto rod); the fishing XP of any
+        // move (a catch, the old fisher's orders, a shooting star) and the fishing levels it reached, from the save
         if (t === 'fishCast') { add(all, `fish.cast.${op.water === 'river' ? 'river' : 'lake'}`); if (r.bait) add(all, `fish.bait.${r.bait}`); }
         if (t === 'fishReel' || t === 'fishAuto') {
             const water = (t === 'fishAuto' ? before.fishing?.autoWater : before.fishing?.pending?.water) === 'river' ? 'river' : 'lake';
             const how = t === 'fishAuto' ? 'auto' : 'hand';
             if (r.rarity) add(all, `fish.${r.caught ? 'land' : 'lost'}.${how}.${water}.${r.rarity}`);
             if (r.caught && r.kind) add(all, `fish.kind.${r.kind}`);
-            add(all, 'fish.xp', n(r.xp));
-            if (r.levelUp) add(all, 'fish.level');
         }
-        // the River's work places: each use, and what it gave
+        const fxp = n(after.fishing?.xp) - n(before.fishing?.xp);
+        if (fxp > 0) { add(all, 'fish.xp', fxp); add(all, 'fish.level', masteryLevel(after.fishing.xp) - masteryLevel(before.fishing.xp)); }
+        // the River's work places: each use, what it gave (cards, packs, dishes, bait, map pieces) and the coins it paid
         const RIVER = { otterWork: 'otters', otterBasket: 'basket', hutGive: 'hut', damTap: 'dam', dry: 'shed', cook: 'campfire', riverBottle: 'bottle', riverDig: 'dig', buildRod: 'rod', buyOtterRod: 'otterrod', rackAdd: 'shedup', panAdd: 'campfireup' };
-        if (RIVER[t]) { add(all, `river.n.${RIVER[t]}`); add(all, `river.got.${RIVER[t]}`, Array.isArray(r.cards) ? r.cards.length : n(r.n)); }
+        if (RIVER[t]) {
+            const packs = Object.values(r.packs && typeof r.packs === 'object' ? r.packs : {}).reduce((a, k) => a + n(k), 0) + (typeof r.pack === 'string' ? 1 : 0);
+            const got = (Array.isArray(r.cards) ? r.cards.length : 0) + packs + (t === 'cook' ? n(r.n) : 0) + (Array.isArray(r.bait) ? n(r.bait[1]) : 0) + (r.piece ? 1 : 0);
+            add(all, `river.n.${RIVER[t]}`);
+            add(all, `river.got.${RIVER[t]}`, got);
+            if (after.coins > before.coins) add(all, `river.coins.${RIVER[t]}`, after.coins - before.coins);
+        }
         if (t === 'cook' && r.dish) add(all, `river.dish.${r.dish}`, n(r.n) || 1);
         // the Museum
         if (t === 'museumGive' && r.find) { add(all, 'museum.give'); add(all, `museum.wing.${wingOf(r.find) || 'other'}`); }
         if (t === 'museumWish' && r.find) add(all, 'museum.wish');
-        if (t === 'museumFirst' && r.find && !r.again) add(all, 'museum.first');
+        // (a first's pay waits in a letter, claimed later: counted here, as the letter's claim is counted as claimLetter)
+        if (t === 'museumFirst' && r.find && !r.again) { add(all, 'museum.first'); add(all, 'museum.first.coins', n(r.coins)); add(all, 'museum.first.dust', n(r.dust)); }
         // the Magic tower (its font: the upgrades below, at 'magic')
         if (t === 'magicStar' && r.stars) { add(all, `magic.star.${r.stars}`); if (r.copy) add(all, 'magic.copy'); }
         if (t === 'magicDust') { add(all, 'magic.dusted', n(r.n)); add(all, 'magic.dust', n(r.dust)); }
@@ -203,8 +216,9 @@ export function recorder() {
         // the pets and the clothes
         if (t === 'petBuy' && r.pet) add(all, `pet.buy.${r.pet}`);
         if (t === 'petTagBuy' && r.tag) add(all, `pet.tag.${r.tag}`);
-        if (t === 'petFoodBuy' && r.food) add(all, `pet.bought.${r.food}`);
-        if (t === 'petFoodMake' && r.food) add(all, `pet.made.${r.food}`, n(r.made) || 1);
+        // (pet food in meals: the shop's own, and each recipe's made at the table)
+        if (t === 'petFoodBuy' && r.price) add(all, 'pet.bought.plain', n(op.n));
+        if (t === 'petFoodMake' && r.made && typeof op.recipe === 'string') add(all, `pet.made.${op.recipe}`, n(r.made));
         if (t === 'petFeed') { add(all, 'pet.feed'); if (r.grown) add(all, 'pet.grown'); }
         if (t === 'petPat') add(all, `pet.pat.${r.pack ? 'pack' : r.material ? 'material' : 'nothing'}`);
         if (t === 'clothesBuy') for (const id of Array.isArray(r.items) ? r.items : []) if (typeof id === 'string') add(all, `clothes.${id}`);
@@ -241,7 +255,8 @@ export function recorder() {
             const coins = after.coins - before.coins;
             add(all, `${TRADE.has(t) ? 'trade' : 'coin'}${coins > 0 ? '+' : '-'}.${t}`, Math.abs(coins));
             if (coins > 0) add(me, 'max.coins', coins);
-            const place = (t === 'startBattle' && op.mode === 'deep') ? 'deep' : PLACE[t];
+            // (a move the server made for a player away, op.away: no place of theirs)
+            const place = op.away ? null : (t === 'startBattle' && op.mode === 'deep') ? 'deep' : PLACE[t];
             if (place) add(me, place);
             if (t === 'openPack') { add(all, `pack-.${op.pack}`); add(me, 'opened'); packOut(op, result, after); }
             if (t === 'shake') {

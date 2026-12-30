@@ -247,7 +247,7 @@ test('each feature\'s own counts, for its part on the stats page (rule 15)', asy
     const mv = (op, result, change = {}, before = base) => rec.move(before, { ...before, ...change }, op, result, NOW);
     mv({ type: 'giantHit' }, { dealt: 1200, fell: true, together: true });
     mv({ type: 'fishCast', water: 'river' }, { rarity: 'rare', bait: 'worms' });
-    mv({ type: 'fishReel' }, { caught: true, rarity: 'rare', kind: 'card', xp: 30 }, {}, { ...base, fishing: { pending: { water: 'river' } } });
+    mv({ type: 'fishReel' }, { caught: true, rarity: 'rare', kind: 'card', xp: 30 }, { fishing: { xp: 30 } }, { ...base, fishing: { pending: { water: 'river' }, xp: 0 } });
     mv({ type: 'fishReel' }, { caught: false, rarity: 'epic' }, {}, { ...base, fishing: { pending: { water: 'lake' } } });
     mv({ type: 'magicDust' }, { dust: 40, n: 2 }, { dust: 50 });
     mv({ type: 'upgrade' }, { ok: false, from: 4, at: 'anvil' });
@@ -271,4 +271,41 @@ test('each feature\'s own counts, for its part on the stats page (rule 15)', asy
     assert.equal(all['deep.left'], 1, 'a Deep fight left');
     assert.ok(me['lang.es'] > 0 && !me['lang.en'], 'the language played in, once the page said it');
     assert.equal(PLACE.forestGrass, 'forest', 'the wild fights in the tall grass are the Forest\'s');
+});
+
+test('the stats page\'s counts read what a move did: fishing XP from anywhere, the River\'s pay, a first\'s letter, meals, the post box', async () => {
+    const { recorder } = await import('../server/record.js');
+    const { masteryXpFor } = await import('../js/game/fishing.js');
+    const rec = recorder();
+    const base = { coins: 100, packs: {}, cards: {}, stacks: {}, dust: 0, settings: {}, badges: [], seen: [], luck: { xp: 0, paid: 0 }, fishing: { xp: 0 } };
+    const mv = (op, result, change = {}, before = base) => rec.move(before, { ...before, ...change }, op, result, NOW);
+    // the old fisher's order: its coins, its pack, and fishing XP enough for two levels at once; a shooting star's fishing XP
+    const two = masteryXpFor(1) + masteryXpFor(2);
+    mv({ type: 'hutGive', slot: 0 }, { slot: 0, coins: 240, pack: 'materials', cards: [], xp: two, levelUp: 3 }, { coins: 340, packs: { materials: 1 }, fishing: { xp: two } });
+    mv({ type: 'starCatch', star: 4 }, { star: 4, kind: 'fishing', xp: 5, cards: [] }, { fishing: { xp: 5 } });
+    // a bottle (a pack, bait, a map piece), a dig (coins, packs, a find), the otters' basket (cards and packs)
+    mv({ type: 'riverBottle' }, { note: 'x', pack: 'starter', bait: ['worms', 3], piece: true, pieces: 1 }, { packs: { starter: 1 } });
+    mv({ type: 'riverDig', spot: 1 }, { coins: 500, packs: { advanced: 2 }, cards: [{ id: 'river_mud' }] }, { coins: 600 });
+    mv({ type: 'otterBasket' }, { n: 3, cards: [{ id: 'perch' }, { id: 'perch' }], packs: { starter: 1 }, sets: [] });
+    // a first in the Museum: its pay waits in a letter (the coins and dust are not in the save yet)
+    mv({ type: 'museumFirst', find: 'perch' }, { find: 'perch', coins: 300, dust: 12 });
+    mv({ type: 'museumFirst', find: 'perch' }, { find: 'perch', coins: 0, dust: 0, again: true });
+    // pet food: bought and made, in meals (the result's food is the meals held)
+    mv({ type: 'petFoodBuy', n: 10 }, { food: 10, price: 2000 });
+    mv({ type: 'petFoodBuy', n: 5 }, { food: 15, price: 1000 });
+    mv({ type: 'petFoodMake', recipe: 'kibble', n: 2 }, { food: 19, made: 4 });
+    // the post box: a torch and 30 copper ore given to a friend, who takes them
+    const torch = { ...base, cards: { u1: { id: 'torch', n: 1 } }, stacks: { copper_ore: 30 } };
+    mv({ type: 'swapOffer', to: 'ben', give: {}, ask: {} }, { id: 1, gift: true, n: 31 }, { cards: {}, stacks: {} }, torch);
+    mv({ type: 'swapAccept', id: 1 }, { id: 1, cards: ['u2'], stacks: { copper_ore: 30 } }, { cards: { u2: { id: 'torch', n: 1 } }, stacks: { copper_ore: 30 } });
+    const { all, me } = rec.rows();
+    assert.deepEqual([all['fish.xp'], all['fish.level']], [two + 5, 2], 'every fishing XP counted, and each level it reached');
+    assert.deepEqual([all['river.got.hut'], all['river.coins.hut']], [1, 240], 'the order\'s pack, and its coins');
+    assert.deepEqual([all['river.got.bottle'], all['river.got.dig'], all['river.coins.dig'], all['river.got.basket']], [5, 3, 500, 3]);
+    assert.deepEqual([all['museum.first'], all['museum.first.coins'], all['museum.first.dust']], [1, 300, 12], 'a first\'s pay, once');
+    assert.deepEqual([all['pet.bought.plain'], all['pet.made.kibble']], [15, 4], 'meals, by the food');
+    assert.ok(!Object.keys(all).some((k) => /^pet\.(bought|made)\.\d+$/.test(k)), 'no key by the meals held');
+    assert.ok(!Object.keys(all).some((k) => /^(gone|in|out)\./.test(k) && /swap|torch|copper_ore/.test(k)), `the post box makes and uses up nothing: ${Object.keys(all).filter((k) => /^(gone|in|out)\./.test(k))}`);
+    assert.equal(me.market, undefined, 'and is not the Market');
+    assert.equal(PLACE.swapOffer, undefined);
 });

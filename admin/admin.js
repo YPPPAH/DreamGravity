@@ -2,6 +2,7 @@
 // (parts.js) and listens to the buttons. It changes nothing in the game but the polls (polls.js), the switches (switches.js) and the town buildings (town.js).
 import { FILES } from '../js/data/build.js';
 import { CARDS } from '../js/data/cards.js';
+import { rarityName } from '../js/game/uses.js';
 import { openLink } from './link.js';
 import { people } from './numbers.js';
 import { CATS, GROUPS, playerBox, cardBox } from './parts.js';
@@ -127,7 +128,7 @@ const polls = pollButtons({
     shut: () => box.close(),
 });
 function frame() {
-    page.innerHTML = `<header class="top"><div class="wrap"><h1>Game stats</h1><span class="fresh" id="fresh" role="status"></span><div class="find"><input type="search" id="find" placeholder="Find a part, a player, a card" aria-label="Find a part, a heading, a player or a card" title="Find a part (its name or number), a heading, a player or a card. Press / to come here." autocomplete="off" aria-controls="found" aria-expanded="false"><div class="found" id="found" role="listbox" hidden></div></div><button type="button" class="btn" id="refresh">Refresh</button></div></header>
+    page.innerHTML = `<header class="top"><div class="wrap"><h1>Game stats</h1><span class="fresh" id="fresh" role="status"></span><div class="seek-box"><input type="search" id="find" placeholder="Find a part, a player, a card" aria-label="Find a part, a heading, a player or a card" title="Find a part (its name or number), a heading, a player or a card. Press / to come here." autocomplete="off" aria-controls="found" aria-expanded="false"><div class="seek-list" id="found" role="listbox" hidden></div></div><button type="button" class="btn" id="refresh">Refresh</button></div></header>
     <div class="tabs"><nav class="cats" aria-label="Categories"><div class="wrap" id="tabs">${GROUPS.map(([g, pic, name, ids]) => `<a href="#${ids[0]}" data-group="${g}">${icon(pic)}${name}</a>`).join('')}</div></nav><nav class="subs" aria-label="Headings"><div class="wrap" id="subs"></div></nav></div><main class="wrap" id="main"></main>`;
 }
 const told = () => { const at = got[ui.days]?.at; if (at) $('#fresh').textContent = `Updated at ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; };
@@ -209,7 +210,7 @@ function finds(q) {
     if (!no) {
         const c = got[ui.days] || Object.values(got)[0];
         if (c) people(c.body).forEach((p, i) => { if (hit(p.name)) out.push({ btn: `data-who="${i}"`, pic: icon('people'), a: p.name, b: `Player, level ${p.level}` }); });
-        for (const [id, card] of Object.entries(CARDS)) if (card.name && hit(card.name)) out.push({ btn: `data-card="${id}"`, pic: `<img class="art" src="assets/art/${id}.png" alt="" loading="lazy">`, a: card.name, b: `Card, ${card.rarity || card.kind || ''}` });
+        for (const [id, card] of Object.entries(CARDS)) if (card.name && hit(card.name)) out.push({ btn: `data-info="${id}"`, pic: `<img class="art" src="assets/art/${id}.png" alt="" loading="lazy">`, a: card.name, b: `Card, ${rarityName(card.rarity)}` });
     }
     return out.slice(0, 14);
 }
@@ -219,7 +220,7 @@ function drawFinds() {
     const all = finds(input.value);
     list.hidden = !input.value.trim();
     input.setAttribute('aria-expanded', String(!list.hidden));
-    list.innerHTML = all.length ? all.map((f) => `<${f.btn ? `button type="button" ${f.btn}` : `a ${f.at}`} class="hit" role="option">${f.pic}<span><b>${esc(f.a)}</b><small>${esc(f.b)}</small></span></${f.btn ? 'button' : 'a'}>`).join('')
+    list.innerHTML = all.length ? all.map((f) => `<${f.btn ? `button type="button" ${f.btn}` : `a ${f.at}`} class="seek-hit" role="option">${f.pic}<span><b>${esc(f.a)}</b><small>${esc(f.b)}</small></span></${f.btn ? 'button' : 'a'}>`).join('')
         : '<p class="quiet">Nothing found</p>';
 }
 function closeFinds() { const list = $('#found'); if (list) list.hidden = true; $('#find')?.setAttribute('aria-expanded', 'false'); }
@@ -234,17 +235,18 @@ function toPart(title) {
 document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.target.closest?.('input, textarea, [contenteditable]') && $('#find')) { e.preventDefault(); $('#find').focus(); $('#find').select(); }
     else if (e.target.id === 'find' && e.key === 'Escape') { e.target.value = ''; closeFinds(); }
-    else if (e.target.id === 'find' && e.key === 'Enter') { e.preventDefault(); $('#found .hit')?.click(); }
-    else if (e.target.id === 'find' && e.key === 'ArrowDown') { e.preventDefault(); $('#found .hit')?.focus(); }
+    else if (e.target.id === 'find' && e.key === 'Enter') { e.preventDefault(); $('#found .seek-hit')?.click(); }
+    else if (e.target.id === 'find' && e.key === 'ArrowDown') { e.preventDefault(); $('#found .seek-hit')?.focus(); }
+    else if (e.target.closest?.('#found') && e.key === 'Escape') { closeFinds(); $('#find').focus(); }
     else if (e.target.closest?.('#found') && /^Arrow(Up|Down)$/.test(e.key)) {
         e.preventDefault();
-        const hits = $$('#found .hit'), i = hits.indexOf(e.target.closest('.hit')), to = i + (e.key === 'ArrowDown' ? 1 : -1);
+        const hits = $$('#found .seek-hit'), i = hits.indexOf(e.target.closest('.seek-hit')), to = i + (e.key === 'ArrowDown' ? 1 : -1);
         if (to < 0) $('#find').focus(); else hits[Math.min(hits.length - 1, to)]?.focus();
     }
 });
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.find')) closeFinds(); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.seek-box')) closeFinds(); });
 document.addEventListener('click', (e) => {
-    const a = e.target.closest?.('#found a.hit');
+    const a = e.target.closest?.('#found a.seek-hit');
     if (!a) return;
     const title = a.dataset.goto, to = a.getAttribute('href');
     closeFinds();

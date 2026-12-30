@@ -98,11 +98,12 @@ const fishPart = (c) => {
 const RIVER_NAMES = { otters: 'Otters sent to work', basket: 'Otter baskets emptied', hut: 'Old fisher\'s orders', dam: 'Beaver dam', shed: 'Drying shed', campfire: 'Campfire', bottle: 'Bottles opened', dig: 'Digging (map)',
     rod: 'Leaping rods built', otterrod: 'Otter rods bought', shedup: 'Shed upgrades', campfireup: 'Campfire upgrades' };
 const riverPart = (c) => {
-    const b = c.b, uses = N.keyed(b, 'river.n.'), got = N.keyed(b, 'river.got.'), dishes = N.keyed(b, 'river.dish.');
+    const b = c.b, uses = N.keyed(b, 'river.n.'), got = N.keyed(b, 'river.got.'), coins = N.keyed(b, 'river.coins.'), dishes = N.keyed(b, 'river.dish.');
     if (!total(uses)) return empty(FROM);
-    const list = Object.keys(uses).map((k) => ({ k, n: uses[k], got: got[k] || 0 }));
+    const list = Object.keys(uses).map((k) => ({ k, n: uses[k], got: got[k] || 0, coins: coins[k] || 0 }));
     return `${grid('riverplaces', { by: 'n', list, cols: [{ k: 'k', n: 'Place', show: (r) => esc(RIVER_NAMES[r.k] || words(r.k)) }, { k: 'n', n: 'Times used', show: (r) => num(r.n) },
-        { k: 'got', n: 'Things got', show: (r) => (r.got ? num(r.got) : '–') }] })}
+        { k: 'got', n: 'Things got', show: (r) => (r.got ? num(r.got) : '–') }, { k: 'coins', n: 'Coins paid', show: (r) => (r.coins ? num(r.coins) : '–') }] })}
+    <p class="quiet">Things got: cards, packs, dishes, bait and map pieces.</p>
     ${total(dishes) ? `<p class="sub">Cooked at the campfire</p>${countGrid('riverdishes', dishes, 'Dish')}` : ''}`;
 };
 
@@ -110,7 +111,8 @@ const riverPart = (c) => {
 const museumPart = (c) => {
     const b = c.b, gives = N.one(b, 'museum.give'), wings = N.keyed(b, 'museum.wing.');
     if (!gives && !N.one(b, 'museum.wish')) return empty(FROM);
-    const coins = N.one(b, 'coin+.museumClaim') + N.one(b, 'coin+.museumWish') + N.one(b, 'coin+.museumFirst'), dust = N.one(b, 'dust+.museumClaim') + N.one(b, 'dust+.museumWish') + N.one(b, 'dust+.museumFirst');
+    // (a first's pay comes by letter: what it held is counted with the first, museum.first.)
+    const coins = N.one(b, 'coin+.museumClaim') + N.one(b, 'coin+.museumWish') + N.one(b, 'museum.first.coins'), dust = N.one(b, 'dust+.museumClaim') + N.one(b, 'dust+.museumWish') + N.one(b, 'museum.first.dust');
     return `${tiles([playersTile(c, 'museum', 'type-relic'), ['type-relic', 'Things given', num(gives), per(b)], ['people', 'Visitors served', num(N.one(b, 'museum.wish')), `${num(N.one(b, 'museum.first'))} firsts in the game`],
         ['coin', 'Paid', num(coins), `and ${num(dust)} Stardust`]])}
     ${total(wings) ? `<p class="sub">Given, by wing</p>${barList(wings, (w) => esc(words(w)))}` : ''}`;
