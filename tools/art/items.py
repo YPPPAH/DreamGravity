@@ -1799,7 +1799,7 @@ def squall_blessing():
         s.rect(x0, y0, x0 + nn, y0, '#ffffff')
     return s
 
-# ---------------------------------------------------------------- the First Winter (event cards, drafted with tools/art/draft.mjs)
+# ---------------------------------------------------------------- Winter 2026 (event cards, drafted with tools/art/draft.mjs)
 
 def peppermint_blade():
     s = scenes.water(3, 'under')

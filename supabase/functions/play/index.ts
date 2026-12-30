@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"96ad71d6c7dd7ac07639d710db07e4cdb5cd7d49f79976d4ff60157744455169","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"895ccc91b74b10c4337c277b128ef664a2d8bbc643a9c84a1e3500d8c216bd5a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4296,9 +4296,9 @@ var LIST = [
   // ---------------------------------------------------------------- the Forge Charm: used up on an upgrade at the Forge
   // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
   material("forge_charm", "Forge Charm", "any", "uncommon"),
-  // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
+  // ---------------------------------------------------------------- Winter 2026 (the winter event of 2026; its edition was named "First Winter" till 0.48.34)
   // Candy Canes are sold in the event's shop; the Forge makes the rest of them, a creature of each element among them.
-  edition(material("candy_cane", "Candy Cane", "any", "event"), "First Winter"),
+  edition(material("candy_cane", "Candy Cane", "any", "event"), "Winter 2026"),
   edition(creature(
     "frost_stag",
     "Frost Stag",
@@ -4308,7 +4308,7 @@ var LIST = [
     { name: "Frost Charge", cost: 3, target: "enemy", ai: "always", effects: [hit(190), { op: "status", to: "target", id: "weaken", turns: 2, power: 30 }] },
     { name: "Winter Coat", mods: [{ mod: "takePct", pct: -15 }], triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: 3 }] }] },
     "event"
-  ), "First Winter"),
+  ), "Winter 2026"),
   edition(creature(
     "ginger_golem",
     "Ginger Golem",
@@ -4318,7 +4318,7 @@ var LIST = [
     { name: "Crumble Slam", cost: 4, target: "enemy", ai: "always", effects: [hit(200), { op: "shield", to: "self", pctMax: 20 }] },
     { name: "Sweet Crust", triggers: [{ on: "damaged", effects: [{ op: "heal", to: "self", pctMax: 3 }] }] },
     "event"
-  ), "First Winter"),
+  ), "Winter 2026"),
   edition(creature(
     "yule_boar",
     "Yule Boar",
@@ -4328,7 +4328,7 @@ var LIST = [
     { name: "Ember Tusks", cost: 3, target: "enemy", ai: "always", effects: [hit(180), { op: "status", to: "target", id: "burn", turns: 2, power: 40 }] },
     { name: "Yule Fire", mods: [{ mod: "dealPct", pct: 25, when: "targetBurning" }] },
     "event"
-  ), "First Winter"),
+  ), "Winter 2026"),
   edition(creature(
     "holly_robin",
     "Holly Robin",
@@ -4338,8 +4338,8 @@ var LIST = [
     { name: "Berry Peck", cost: 3, target: "enemy", ai: "always", effects: [hit(80, { hits: 3 })] },
     { name: "Quick Wings", mods: [{ mod: "evadeFirstHit", pct: 40 }] },
     "event"
-  ), "First Winter"),
-  edition(equipment("peppermint_blade", "Peppermint Blade", "any", { damage: 8, health: 10 }, "event"), "First Winter"),
+  ), "Winter 2026"),
+  edition(equipment("peppermint_blade", "Peppermint Blade", "any", { damage: 8, health: 10 }, "event"), "Winter 2026"),
   edition(blessing(
     "yule_blessing",
     "Yule Blessing",
@@ -4349,7 +4349,7 @@ var LIST = [
     "Yule",
     { name: "Yule", triggers: [{ on: "turnStart", effects: [{ op: "heal", to: "self", pctMax: "$" }] }] },
     "event"
-  ), "First Winter")
+  ), "Winter 2026")
 ];
 var CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));
 var CARD_IDS = LIST.map((c) => c.id);
@@ -7637,7 +7637,7 @@ function newSave(seed, now) {
     // what was bought at the night market, the night it was in (js/game/night.js): { key ('YYYY-MM-DD'), bought: { offer id: n } }
     // (and night life's own that night: leaf, moths, stars: js/game/nightlife.js)
     badges: [],
-    // badges kept for good once earned (js/game/sheet.js BADGES: 'first-winter', 'advent')
+    // badges kept for good once earned (js/game/sheet.js BADGES: 'first-winter', 'giant', 'town-gold')
     event: null,
     // the event the player took part in: { id ('winter-2026'), flakes (its currency), bought: { shop item: n } this week, week (its Monday, 'YYYY-MM-DD') }
     items: {},
@@ -7913,7 +7913,6 @@ function validate(save) {
   {
     const kept3 = Array.isArray(save.badges) ? save.badges.filter((b) => typeof b === "string" && b.length <= 32) : [];
     if (save.event?.id === "winter-2026") kept3.push("first-winter");
-    if (save.advent.days.length >= T.advent.days) kept3.push("advent");
     save.badges = [...new Set(kept3)].slice(0, 64);
   }
   const fo = isObj2(save.forest) ? save.forest : {};
@@ -10157,8 +10156,9 @@ var BADGES = [
   { id: "perfect", group: "Collection", name: "A perfect card", icon: "star", plate: "#e8ecf4", has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
   { id: "golden", group: "Collection", name: "Found a golden card", icon: "star", plate: "#ffd24a", has: (s) => ever2(s, "gold") },
   { id: "rainbow", group: "Collection", name: "Found a rainbow card", icon: "star", plate: "rainbow", has: (s) => ever2(s, "rainbow") },
-  { id: "advent", group: "Event", name: "Every advent door", icon: "gift-0", plate: "#c8382a", has: (s) => (s.badges || []).includes("advent") || (s.advent?.days || []).length >= T.advent.days },
-  { id: "first-winter", group: "Event", name: "First Winter", icon: "edition-first-winter", plate: "#6fc3ff", has: (s) => (s.badges || []).includes("first-winter") || s.event?.id === "winter-2026" },
+  // (Every advent door, a badge for all the calendar's doors: taken out at the owner's word, 2026-12-30. A save that kept
+  // its id keeps it, shown nowhere: js/game/save.js)
+  { id: "first-winter", group: "Event", name: "Winter 2026", icon: "edition-winter-2026", plate: "#6fc3ff", has: (s) => (s.badges || []).includes("first-winter") || s.event?.id === "winter-2026" },
   { id: "champion", group: "Leaderboard", name: "First on the fishing leaderboard", icon: "cup", plate: "#ffd24a", has: (s) => s.fishing?.first === true },
   { id: "high-roller", group: "Leaderboard", name: "First on the casino leaderboard", icon: "chip", plate: "#8a4fc8", has: (s) => s.casino?.first === true },
   { id: "deepest", group: "Leaderboard", name: "Deepest of a week in the Deep", icon: "cup", plate: "#3a6ae8", has: (s) => s.deep?.first === true },
@@ -10723,7 +10723,6 @@ function run2(s, op, ctx) {
       const pack = adventPack(s.seed, adventDate(today2.year, day));
       const got = s.advent.year === today2.year ? s.advent.got : {};
       s.advent = { year: today2.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
-      if (s.advent.days.length >= T.advent.days) keepBadge(s, "advent");
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
     }

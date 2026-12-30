@@ -62,7 +62,7 @@ test('badges come from what the save keeps', () => {
     const first = Object.keys(s.index)[0];
     s.index[first].gold = 1;
     const p = sheetOf(s);
-    assert.deepEqual(p.b, ['cave-boss', 'fish-lake', 'treasure', 'golden', 'advent', 'first-winter', 'champion']);
+    assert.deepEqual(p.b, ['cave-boss', 'fish-lake', 'treasure', 'golden', 'first-winter', 'champion'], 'every advent door gives no badge since 0.48.34');
     assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 4, by: 'Ana' }]);
     // a leaderboard's: for a first place only, kept for good; one from before that was kept is told by its letter
     s.fishing.first = false;

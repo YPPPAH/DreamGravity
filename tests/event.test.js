@@ -177,7 +177,7 @@ test('the shop: prices in snowflakes, the day\'s deal at half, limits for one we
 test('the event\'s cards: rarity Event, an edition, a level limit of 40, from the shop and the Forge only', async () => {
     const ids = CARD_IDS.filter((id) => CARDS[id].rarity === 'event');
     assert.deepEqual(ids, ['candy_cane', 'frost_stag', 'ginger_golem', 'yule_boar', 'holly_robin', 'peppermint_blade', 'yule_blessing']);
-    for (const id of ids) assert.equal(CARDS[id].edition, 'First Winter', id);
+    for (const id of ids) assert.equal(CARDS[id].edition, 'Winter 2026', id);
     const { existsSync } = await import('node:fs');
     const { editionIcon } = await import('../js/ui/card.js');
     for (const ed of new Set(CARD_IDS.map((id) => CARDS[id].edition).filter(Boolean))) {

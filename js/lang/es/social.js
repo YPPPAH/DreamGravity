@@ -93,7 +93,6 @@ export default {
     'A perfect card': 'Una carta perfecta',
     'Found a golden card': 'Encontró una carta dorada',
     'Found a rainbow card': 'Encontró una carta arcoíris',
-    'Every advent door': 'Todas las puertas del Adviento',
     'First on the fishing leaderboard': 'Primer puesto del ranking de pesca',
     'First on the casino leaderboard': 'Primer puesto del ranking del casino',
     'Deepest of a week in the Deep': 'Primer puesto de una semana en el Abismo',

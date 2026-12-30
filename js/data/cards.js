@@ -3,7 +3,7 @@
 // Uncommon, one Rare), six blessings (three Common, one Basic, two Uncommon) and one crafting material. Creatures come from packs; equipment and blessings come back
 // from expeditions; a material is a rare extra in some packs, and the Forge makes one piece of equipment
 // from the four of them.
-// Then the cards of events (rarity Event): each carries the `edition` it came from ("First Winter"), and is
+// Then the cards of events (rarity Event): each carries the `edition` it came from ("Winter 2026"), and is
 // as strong as its event makes it, not by a rule of the tier. They come from the event's shop and the Forge.
 // The theme, up to Superior, is fantasy very close to real things: every creature is a real animal with a touch
 // of its element (a lion with a mane like the sun, a falcon with fire on its wings), not a beast out of a myth.
@@ -913,24 +913,24 @@ const LIST = [
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
     material('forge_charm', 'Forge Charm', 'any', 'uncommon'),
 
-    // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
+    // ---------------------------------------------------------------- Winter 2026 (the winter event of 2026; its edition was named "First Winter" till 0.48.34)
     // Candy Canes are sold in the event's shop; the Forge makes the rest of them, a creature of each element among them.
-    edition(material('candy_cane', 'Candy Cane', 'any', 'event'), 'First Winter'),
+    edition(material('candy_cane', 'Candy Cane', 'any', 'event'), 'Winter 2026'),
     edition(creature('frost_stag', 'Frost Stag', 'water', 31, 124,
         { name: 'Frost Charge', cost: 3, target: 'enemy', ai: 'always', effects: [hit(190), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 30 }] },
-        { name: 'Winter Coat', mods: [{ mod: 'takePct', pct: -15 }], triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+        { name: 'Winter Coat', mods: [{ mod: 'takePct', pct: -15 }], triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'Winter 2026'),
     edition(creature('ginger_golem', 'Ginger Golem', 'earth', 26, 142,
         { name: 'Crumble Slam', cost: 4, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'shield', to: 'self', pctMax: 20 }] },
-        { name: 'Sweet Crust', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+        { name: 'Sweet Crust', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'Winter 2026'),
     edition(creature('yule_boar', 'Yule Boar', 'fire', 33, 130,
         { name: 'Ember Tusks', cost: 3, target: 'enemy', ai: 'always', effects: [hit(180), { op: 'status', to: 'target', id: 'burn', turns: 2, power: 40 }] },
-        { name: 'Yule Fire', mods: [{ mod: 'dealPct', pct: 25, when: 'targetBurning' }] }, 'event'), 'First Winter'),
+        { name: 'Yule Fire', mods: [{ mod: 'dealPct', pct: 25, when: 'targetBurning' }] }, 'event'), 'Winter 2026'),
     edition(creature('holly_robin', 'Holly Robin', 'air', 30, 118,
         { name: 'Berry Peck', cost: 3, target: 'enemy', ai: 'always', effects: [hit(80, { hits: 3 })] },
-        { name: 'Quick Wings', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'event'), 'First Winter'),
-    edition(equipment('peppermint_blade', 'Peppermint Blade', 'any', { damage: 8, health: 10 }, 'event'), 'First Winter'),
+        { name: 'Quick Wings', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'event'), 'Winter 2026'),
+    edition(equipment('peppermint_blade', 'Peppermint Blade', 'any', { damage: 8, health: 10 }, 'event'), 'Winter 2026'),
     edition(blessing('yule_blessing', 'Yule Blessing', 'any', 8, 3.5, 'Yule',
-        { name: 'Yule', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'event'), 'First Winter'),
+        { name: 'Yule', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'event'), 'Winter 2026'),
 ];
 
 export const CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));

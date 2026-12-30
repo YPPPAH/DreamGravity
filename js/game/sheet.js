@@ -50,8 +50,9 @@ export const BADGES = [
     { id: 'perfect', group: 'Collection', name: 'A perfect card', icon: 'star', plate: '#e8ecf4', has: (s) => Object.values(s.cards).some((c) => CARDS[c.id] && isPerfect(c)) },
     { id: 'golden', group: 'Collection', name: 'Found a golden card', icon: 'star', plate: '#ffd24a', has: (s) => ever(s, 'gold') },
     { id: 'rainbow', group: 'Collection', name: 'Found a rainbow card', icon: 'star', plate: 'rainbow', has: (s) => ever(s, 'rainbow') },
-    { id: 'advent', group: 'Event', name: 'Every advent door', icon: 'gift-0', plate: '#c8382a', has: (s) => (s.badges || []).includes('advent') || (s.advent?.days || []).length >= T.advent.days },
-    { id: 'first-winter', group: 'Event', name: 'First Winter', icon: 'edition-first-winter', plate: '#6fc3ff', has: (s) => (s.badges || []).includes('first-winter') || s.event?.id === 'winter-2026' },
+    // (Every advent door, a badge for all the calendar's doors: taken out at the owner's word, 2026-12-30. A save that kept
+    // its id keeps it, shown nowhere: js/game/save.js)
+    { id: 'first-winter', group: 'Event', name: 'Winter 2026', icon: 'edition-winter-2026', plate: '#6fc3ff', has: (s) => (s.badges || []).includes('first-winter') || s.event?.id === 'winter-2026' },
     { id: 'champion', group: 'Leaderboard', name: 'First on the fishing leaderboard', icon: 'cup', plate: '#ffd24a', has: (s) => s.fishing?.first === true },
     { id: 'high-roller', group: 'Leaderboard', name: 'First on the casino leaderboard', icon: 'chip', plate: '#8a4fc8', has: (s) => s.casino?.first === true },
     { id: 'deepest', group: 'Leaderboard', name: 'Deepest of a week in the Deep', icon: 'cup', plate: '#3a6ae8', has: (s) => s.deep?.first === true },

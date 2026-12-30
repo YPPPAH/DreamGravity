@@ -216,7 +216,7 @@ export function upgradeCost(card) {
     if (!isUpgradable(card) || to > T.upgrade.max) return null;
     const def = CARDS[card.id];
     const coins = Math.round(T.upgrade.coins * to * (T.upgrade.rarityTimes[def.rarity] ?? 1) / 5) * 5;
-    // (an event's card takes its event's own material, the one of its edition (First Winter's: the Candy Cane), not any
+    // (an event's card takes its event's own material, the one of its edition (Winter 2026's: the Candy Cane), not any
     // material: the owner, 2026-12-25; js/game/ops.js upgradeMaterial)
     const material = def.rarity === 'event' ? eventMaterialOf(def) : null;
     return { to, coins, element: def.element, ...(material ? { material } : {}) };

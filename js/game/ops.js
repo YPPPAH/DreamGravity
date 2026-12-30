@@ -770,7 +770,6 @@ function run(s, op, ctx) {
             const pack = adventPack(s.seed, adventDate(today.year, day));
             const got = s.advent.year === today.year ? s.advent.got : {};
             s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
-            if (s.advent.days.length >= T.advent.days) keepBadge(s, 'advent');      // (kept: next December's doors start again)
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
         }

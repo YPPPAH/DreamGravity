@@ -39,7 +39,7 @@ export const materialText = (def) => (def.id === 'geode' || def.id === 'small_ge
 /** The frame of a card: a material of a higher tier wears the Material frame with a rim of its tier's metal. */
 const frameOf = (def) => (def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}` : def.rarity);
 
-/** The picture of an edition's rosette: 'First Winter' -> 'edition-first-winter'. */
+/** The picture of an edition's rosette: 'Winter 2026' -> 'edition-winter-2026'. */
 export const editionIcon = (edition) => `edition-${edition.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
 function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` }) {

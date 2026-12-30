@@ -308,9 +308,9 @@ def _sleep():
 
 
 # ------------------------------------- editions, 9x12: the rosette an event's cards wear over their picture
-# One per edition (`edition` of a card in js/data/cards.js), named by it: 'First Winter' -> edition-first-winter.
+# One per edition (`edition` of a card in js/data/cards.js), named by it: 'Winter 2026' -> edition-winter-2026.
 EDITIONS = {
-    'first-winter': ([
+    'winter-2026': ([
         # a round medal, 9 by 9, the same mirrored left to right and top to bottom, and its two ribbons
         "..ooooo..",
         ".oLLWLLo.",
