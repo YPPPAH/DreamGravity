@@ -2412,6 +2412,7 @@ function run(s, op, ctx) {
             const claimed = Array.isArray(op.claims) && op.claims.length > 0;
             // (Fortune: the Heart's, the Prospector's Pan's and the Lucky Brew's, one roll: js/game/mineitems.js fortuneAt)
             const fortune = claimed ? fortuneAt(s, ctx.now) : 0, fossil = claimed ? treasurePct(s, 'mineXpPct', ctx.now) : 0;
+            const charm = claimed ? treasurePct(s, 'geodePct', ctx.now) : 0;      // (before the chests: as the page rolled them)
             const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
             logFinds(s, dug.map((t) => t.id));                     // (the Mine log: js/game/minelog.js)
             for (const c of Array.isArray(op.claims) ? op.claims : []) {
@@ -2425,7 +2426,7 @@ function run(s, op, ctx) {
                 got.push(cell);
                 if (!broke) continue;                                       // (a hit on it, not the one that broke it: nothing)
                 // (and the Geode Charm's Geode, after Fortune: js/game/relics.js)
-                const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at), s.seed, day, cell, at, fortune), s, day, cell, at, ctx.now);
+                const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at), s.seed, day, cell, at, fortune), s, day, cell, at, ctx.now, charm);
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
                 const cards = mintIds(s, r.cards, null, at > 1 ? ['mine', day, cell, at] : ['mine', day, cell], ctx.now);

@@ -46,6 +46,10 @@ export const fortuneAt = (save, now) => treasurePct(save, 'fortunePct', now) + (
 /** Why a Flare cannot be lit on a floor of a day ('' : it can, if nobody lit one there yet). */
 export const flareWhy = (day, floor) => (mineLayout(day, floor).gate === null ? 'There is no way down from this floor.' : '');
 export const FLARE_LIT = 'A flare burns on this floor already today.';
+/** A Flare on a floor whose way down is broken already (kept: bug hunt 5; the page and server/play.js mineUseDo say it). */
+export const FLARE_OPEN = 'The way down is open already.';
+/** A Warp Stone at the rope (kept: the page says it before sending). */
+export const WARP_HERE = 'You are at the rope already.';
 
 /**
  * An item of USE_KINDS used on a floor (`s` the save, changed): what the move answers besides { kind, floor } (the Rope

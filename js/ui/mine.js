@@ -35,7 +35,7 @@ import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, 
     geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt } from '../game/mine.js';
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf, tooHardFor } from '../game/minework.js';
 import { pickOf, swingHits, swingCut, pickFor } from '../game/pickaxes.js';
-import { PUT_KINDS, BLAST_KINDS, USE_KINDS, FLARE_CELL, bellOn, runs, fortuneAt } from '../game/mineitems.js';
+import { PUT_KINDS, BLAST_KINDS, USE_KINDS, FLARE_CELL, FLARE_OPEN, WARP_HERE, bellOn, runs, fortuneAt } from '../game/mineitems.js';
 import { rollRelic, withCharm } from '../game/relics.js';
 import { rollBoots } from '../game/boots.js';
 import { rollTreasure, withFortune, rockXp } from '../game/minetreasure.js';
@@ -489,6 +489,9 @@ export function createMine({ ui, store, world, lobby }) {
     /** An item of the deep floors used at the tap (js/game/mineitems.js): what it does once the server says so. */
     async function useKit(kind) {
         if (using || blasting || haveOf(kind) <= 0) return;
+        // (nothing it would do: kept, not sent: bug hunt 5)
+        if (kind === 'warp' && world().standsAt?.('out')) { ui.toast(WARP_HERE); return; }
+        if (kind === 'flare' && lay?.gate != null && reached.has(lay.gate)) { ui.toast(FLARE_OPEN); return; }
         using = kind;
         drawKit();
         await settle();
@@ -611,7 +614,8 @@ export function createMine({ ui, store, world, lobby }) {
         }
         if (blastKind) { ui.toast(blastKind === 'dynamite' ? `Too hard: needs a ${KIT_NAMES.charge}` : `Too hard for a ${KIT_NAMES[blastKind]}.`); return; }
         const need = pickFor(hardAt(lay, i));
-        ui.toast(need ? `Too hard: needs a ${T.pickaxes.tiers[need].name}` : 'Too hard for any pickaxe.');
+        const name = need ? T.pickaxes.tiers[need].name : '';           // ("an Iron", "an Obsidian", "an Orichalcum": bug hunt 5)
+        ui.toast(!need ? 'Too hard for any pickaxe.' : /^[aeiou]/i.test(name) ? `Too hard: needs an ${name}` : `Too hard: needs a ${name}`);
     }
     function startDig(i) {
         if (dig?.cell === i) return;                            // (tapping the rock being dug again: no extra swing)

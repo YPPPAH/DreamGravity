@@ -171,6 +171,7 @@ export default {
     'Collapses in {time}': 'Se derrumba en {time}',
     '{name}: hits x{n}, hardness {n2}': '{name}: golpes x{n}, dureza {n2}',
     'Too hard: needs a {name}': 'Demasiado dura: necesitas un {name}',
+    'Too hard: needs an {name}': 'Demasiado dura: necesitas un {name}',
     'Too hard for any pickaxe.': 'Demasiado dura para cualquier pico.',
     'Dig your way there first.': 'Primero cava hasta allí.',
     'That goes on the dug floor.': 'Eso va en el suelo excavado.',
@@ -307,6 +308,8 @@ export default {
     // (the deep floors' items: js/game/mineitems.js useItem, js/game/ops.js mineUse)
     'There is no way down from this floor.': 'Este piso no tiene bajada.',
     'A flare burns on this floor already today.': 'Hoy ya brilla un destello en este piso.',
+    'The way down is open already.': 'La bajada ya está abierta.',
+    'You are at the rope already.': 'Ya estás en la cuerda.',
     'You are as deep as you went today.': 'Ya estás tan abajo como llegaste hoy.',
     'Climb down a floor first: the ladder goes to the deepest you reached today.': 'Primero baja un piso: la escala lleva al piso más hondo al que llegaste hoy.',
     'The bell is still ringing.': 'La campana aún suena.',

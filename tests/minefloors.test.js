@@ -178,16 +178,17 @@ test('each floor its own shared rock: its own key in the database, kept as long 
     assert.equal(MINE_V, 5);
     const k1 = mineKey(DAY), k2 = mineKey(DAY, 2);
     assert.equal(k1, `${DAY}v5`);
-    assert.equal(k2, `${DAY}v502`);
+    assert.equal(k2, `${DAY}v602`, 'the floors below: their own version since the deeper floors (DEEP_V)');
     for (const k of [k1, k2]) assert.match(k, /^[0-9]{4}-[0-9]{2}-[0-9]{2}v[0-9]+$/, 'as the tables take it');
     // (the database deletes the days before yesterday's first floor's key: a floor below goes with its day)
     assert.ok(k2 > k1 && k2 < mineKey('2027-03-11') && mineKey('2027-03-09', 2) < k1);
     assert.deepEqual(keyOf(k1), { day: DAY, floor: 1 });
     assert.deepEqual(keyOf(k2), { day: DAY, floor: 2 });
     assert.equal(keyOf(`${DAY}v4`), null, 'an older layout\'s');
-    assert.deepEqual(keyOf(`${DAY}v503`), { day: DAY, floor: 3 });
-    assert.deepEqual(keyOf(`${DAY}v506`), { day: DAY, floor: 6 });
-    assert.equal(keyOf(`${DAY}v507`), null, 'no such floor');
+    assert.equal(keyOf(`${DAY}v502`), null, 'floor 2 of before its way down');
+    assert.deepEqual(keyOf(`${DAY}v603`), { day: DAY, floor: 3 });
+    assert.deepEqual(keyOf(`${DAY}v606`), { day: DAY, floor: 6 });
+    assert.equal(keyOf(`${DAY}v607`), null, 'no such floor');
     assert.deepEqual([gotKey(DAY), gotKey(DAY, 2)], [DAY, `${DAY}/2`]);
     // a save's mining: the cells taken of each floor, the floors climbed down to by day; what is not sound dropped
     const m = cleanMining({ ...newMining(), got: { [DAY]: [3, 99999], [`${DAY}/2`]: [5, SIZE + 10, 99999], [`${DAY}/7`]: [1], [`${DAY}/1`]: [2], nonsense: [1] },

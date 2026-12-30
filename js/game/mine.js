@@ -283,7 +283,7 @@ export function mineLayout(day, floor = 1) {
     }
     const out = { day, floor, g, kinds, gate, gateLook };
     layouts.set(key, out);
-    if (layouts.size > 6) layouts.delete(layouts.keys().next().value);
+    if (layouts.size > 14) layouts.delete(layouts.keys().next().value);       // (six floors of two days, and room: bug hunt 5)
     return out;
 }
 /** The cell of a day's floor that is the way down to the next, or null (the deepest floor). */
@@ -353,9 +353,13 @@ export function hitsAllowed(m, now) {
  *  (4: the hits counted in quarters, UNIT, for the pickaxes; 5: the way down hidden in the first floor, the floors below,
  *  and the hits counted in eighths for the hardness) */
 export const MINE_V = 5;
-/** The key a day's floor is kept under in the database: '2026-12-25v5' (the first floor), '2026-12-25v502' (floor 2:
+/** The floors below the first: a version of their own, 6 since the deeper floors (floor 2 got its way down, anywhere in the
+ *  rock): so that on the day they come out, the floor 2 dug that morning under the old layout is not read on the new one
+ *  (a way down in a tunnel dug through, the tunnel beyond cut off: bug hunt 5). That day's floor 2 starts afresh. */
+export const DEEP_V = 6;
+/** The key a day's floor is kept under in the database: '2026-12-25v5' (the first floor), '2026-12-25v602' (floor 2:
  *  digits only, as the tables take; it sorts after its day's first floor, so it is kept as long). */
-export const mineKey = (day, floor = 1) => `${day}v${MINE_V}${floor > 1 ? String(floor).padStart(2, '0') : ''}`;
+export const mineKey = (day, floor = 1) => (floor > 1 ? `${day}v${DEEP_V}${String(floor).padStart(2, '0')}` : `${day}v${MINE_V}`);
 /** A database key back to its day and floor: { day, floor }, or null when it is another layout's. */
 export function keyOf(key) {
     if (typeof key !== 'string') return null;

@@ -82,7 +82,12 @@
    of its own, the supplies beside it in their box; between the chat and online buttons (over them on a narrow phone).
    The view goes that much further down in the mine (js/ui/mine.js fitRoom): the character coming in at the map's bottom
    edge stands above the bar, not hidden behind it (the second hunt, 2026-12-25) */
-.mine-kit { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 5; display: flex; align-items: flex-end; gap: 8px; }
+/* (as wide as it needs and never wider than the screen: with the deeper floors' items a player can hold 12 kinds, and
+   the supplies then wrap onto a row above, every one in reach: bug hunt 5) */
+.mine-kit { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 5; display: flex; align-items: flex-end; gap: 8px;
+    width: max-content; max-width: calc(100% - 16px); }
+.mine-kit-box:not(.is-pick) { flex-wrap: wrap; min-width: 0; flex: 0 1 auto; }
+.mine-kit-box.is-pick { flex: none; }
 .mine-kit-box { display: flex; gap: 6px; align-items: center; justify-content: center;
     padding: 0 2px; border: 12px solid transparent; border-image: url(../assets/mine/kit-bar.png) 6 fill / 12px; image-rendering: pixelated;
     color: #f1e6d2; font-family: var(--pixel); font-size: 13px; box-sizing: border-box; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
@@ -95,7 +100,8 @@
 .mine-kit-n { position: absolute; right: -6px; bottom: -7px; font-family: var(--pixel); font-size: 11px; color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
 .mine-kit-none { color: #b8aec8; padding: 0 4px; width: max-content; max-width: 170px; text-align: center; line-height: 1.3; }
 @media (max-width: 640px) {
-    .mine-kit { gap: 6px; }
+    /* (in the room right of the chat button, which stands in the bottom left corner: from 64 px to 8 px short of the right) */
+    .mine-kit { gap: 6px; left: calc(50% + 28px); max-width: calc(100% - 72px); }
     .mine-kit-box { padding: 0; gap: 4px; }
     .mine-kit-btn { width: 40px; height: 40px; }
     .mine-kit-btn > img { width: 28px; height: 28px; }

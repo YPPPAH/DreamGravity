@@ -33,10 +33,10 @@ export function rollRelic(seed, day, cell, kind, floor = 1) {
     return rng.next() * 100 < pct ? rng.pick(ids) : null;
 }
 
-/** Whether the Geode Charm (held) puts a Geode in a rock this save broke: on dice of their own. */
-export function charmOn(save, day, cell, floor, now) {
-    const pct = treasurePct(save, 'geodePct', now);
+/** Whether the Geode Charm (held) puts a Geode in a rock this save broke: on dice of their own. (`pct`: the charm's as it
+ *  was before the move, js/game/ops.js mineHit: a charm out of a chest of the same move counts from the next: bug hunt 5) */
+export function charmOn(save, day, cell, floor, now, pct = treasurePct(save, 'geodePct', now)) {
     return pct > 0 && makeRng(hashSeed(save.seed, 'mine-geode', day, cell, floor)).next() * 100 < pct;
 }
 /** A rock's finds with the Geode Charm's: a Geode more when its dice say so (after Fortune: never twice). */
-export const withCharm = (r, save, day, cell, floor, now) => (charmOn(save, day, cell, floor, now) ? { ...r, cards: [...r.cards, 'geode'] } : r);
+export const withCharm = (r, save, day, cell, floor, now, pct) => (charmOn(save, day, cell, floor, now, pct) ? { ...r, cards: [...r.cards, 'geode'] } : r);

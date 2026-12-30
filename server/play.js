@@ -92,7 +92,7 @@ import { recorder } from './record.js';
 import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen, geoOf, HIT_MOST } from '../js/game/mine.js';
 import { downHidden } from '../js/game/ops.js';
 import { canPut, toolCells, tooHardFor, THING_CODE, CODE_THING, KIT_NAMES } from '../js/game/minework.js';
-import { BLAST_KINDS, DIRS, FLARE_CELL, FLARE_LIT } from '../js/game/mineitems.js';
+import { BLAST_KINDS, DIRS, FLARE_CELL, FLARE_LIT, FLARE_OPEN } from '../js/game/mineitems.js';
 import { swingHits } from '../js/game/pickaxes.js';
 import { townOrder, townState, townDue, townKey, townBack } from '../js/game/town.js';
 import { lendLook, lendFight, lendWon, lendSettle, lendSeen, lendShare } from './lend.js';
@@ -1111,6 +1111,9 @@ async function mineUseDo(save, user, op, db, ctx) {
     if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error('A new mine has opened: what you hold is still yours.');
     if (op.kind !== 'flare') return;
     applyOp(save, { ...op, lit: true }, ctx);                       // (held, on that floor, a way down there: before the database is asked)
+    // (its way down broken already: nothing to light, the Flare kept: bug hunt 5)
+    const lay = mineLayout(ctx.dateKey, op.floor ?? 1);
+    if (reachedFloor(lay, new Map((await db.mineLook(mineKey(ctx.dateKey, op.floor ?? 1))).hits)).has(lay.gate)) throw new Error(FLARE_OPEN);
     const r = await db.mineHit(user, mineKey(ctx.dateKey, op.floor ?? 1), FLARE_CELL, 1, 1, mineKey(mineDays(ctx.now).at(-1)));
     if (!r.used) throw new Error(FLARE_LIT);
     op.lit = true;

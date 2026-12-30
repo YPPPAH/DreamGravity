@@ -2124,6 +2124,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (ms && f > 1) { p.img.style.animation = 'none'; void p.img.offsetWidth; p.img.style.animation = `strip-run ${f * ms}ms steps(${f}) infinite`; }
         },
         /** Stands the hero at a place at once (when a menu was opened some other way than by walking). */
+        /** Whether the hero stands at a place's spot (as close as `put` leaves it be). */
+        standsAt(id) {
+            const p = places[id];
+            return !!p && Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NEAR;
+        },
         put(id) {
             const p = places[id];
             if (!p || Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NEAR) return;

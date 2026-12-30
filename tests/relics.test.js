@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature } from '../js/data/features.js';
-import { mineLayout, newMining, lastFloor } from '../js/game/mine.js';
+import { mineLayout, newMining, lastFloor, hpAt } from '../js/game/mine.js';
 import { RELICS, isRelic, relicsOf, relicIn, rollRelic, charmOn, withCharm } from '../js/game/relics.js';
 import { BOOTS } from '../js/game/boots.js';
 import { claimTreasures } from '../js/game/minetreasure.js';
@@ -16,6 +16,9 @@ import { boardOrders } from '../js/game/minework.js';
 import { fortuneAt } from '../js/game/mineitems.js';
 import { treasurePct } from '../js/game/event.js';
 import { newSave } from '../js/game/save.js';
+import { applyOp } from '../js/game/ops.js';
+import { hashSeed, makeRng } from '../js/game/rng.js';
+import { playerXpFor, unlockLevel } from '../js/game/player.js';
 
 setFeature('mountains', true);
 const NOW = Date.UTC(2027, 2, 10, 12);
@@ -149,4 +152,21 @@ test('the Miner\'s Helmet, the Deep Map, the Void Lens: what they show is held a
     assert.equal(treasurePct(holding(['void_lens']), 'chestSee', NOW), 12);
     assert.equal(treasurePct(holding(['void_lens', 'void_lens']), 'chestSee', NOW), 12, 'once');
     assert.equal(treasurePct(holding(), 'oreSee', NOW), 0);
+});
+
+test('the Geode Charm counts from the move after its chest, not in the move that opens it (bug hunt 5)', () => {
+    const lay = mineLayout(DAY, 6), ctx = { now: NOW, dateKey: DAY };
+    const chests = lay.kinds.map((k, i) => (k === 'chest' ? i : -1)).filter((i) => i >= 0);
+    let seed = null, chest = null;
+    for (let sd = 1; sd < 5000 && seed === null; sd++) for (const c of chests) if (rollRelic(sd, DAY, c, 'chest', 6) === 'geode_charm') { seed = sd; chest = c; break; }
+    const stone = lay.kinds.findIndex((k, i) => k === 'stone' && makeRng(hashSeed(seed, 'mine-geode', DAY, i, 6)).next() * 100 < L.geode_charm.bonus.geodePct);
+    assert.ok(seed !== null && stone >= 0);
+    const base = () => { const s = newSave(seed, NOW); s.player.xp = playerXpFor(unlockLevel('mountains')); s.mining = { ...newMining(), pick: 'orichalcum', down: { [DAY]: 6 } }; return s; };
+    const claim = (c) => [DAY, c, hpAt(lay, c), true, 6];
+    const cardsOf = (r, c) => r.result.finds.find((f) => f.cell === c).cards.map((x) => x.id ?? x);
+    const alone = applyOp(base(), { type: 'mineHit', hits: [], done: [], claims: [claim(stone)], swings: 0, floor: 6, day: DAY }, ctx);
+    const both = applyOp(base(), { type: 'mineHit', hits: [], done: [], claims: [claim(stone), claim(chest)], swings: 0, floor: 6, day: DAY, serials: [1] }, ctx);
+    assert.deepEqual(cardsOf(both, stone), cardsOf(alone, stone), 'no Geode yet');
+    assert.ok(Object.values(both.save.cards).some((c) => c.id === 'geode_charm'), 'the charm out of the chest');
+    assert.equal(withCharm({ cards: [] }, both.save, DAY, stone, 6, NOW).cards.includes('geode'), true, 'held: it counts from now');
 });

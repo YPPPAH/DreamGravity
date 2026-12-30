@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"b61c4ea0d8865d5a9c64de9be5e27bc04459efcf76e9332d7b5c6dc5c236a327","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"77c2d3447d30ba41f897eb40883f7b756b0d2a2a9679664870f0cbe821ea6e7d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -7545,7 +7545,7 @@ function mineLayout(day, floor = 1) {
   }
   const out = { day, floor, g, kinds, gate, gateLook };
   layouts.set(key, out);
-  if (layouts.size > 6) layouts.delete(layouts.keys().next().value);
+  if (layouts.size > 14) layouts.delete(layouts.keys().next().value);
   return out;
 }
 var broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpAt(lay, i);
@@ -7570,7 +7570,8 @@ function hitsAllowed(m, now) {
   return Math.max(0, Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack));
 }
 var MINE_V = 5;
-var mineKey = (day, floor = 1) => `${day}v${MINE_V}${floor > 1 ? String(floor).padStart(2, "0") : ""}`;
+var DEEP_V = 6;
+var mineKey = (day, floor = 1) => floor > 1 ? `${day}v${DEEP_V}${String(floor).padStart(2, "0")}` : `${day}v${MINE_V}`;
 function keyOf(key) {
   if (typeof key !== "string") return null;
   const day = key.slice(0, 10);
@@ -10426,11 +10427,10 @@ function rollRelic2(seed, day, cell, kind, floor = 1) {
   const rng = makeRng(hashSeed(seed, "mine-relic2", day, cell, floor));
   return rng.next() * 100 < pct ? rng.pick(ids) : null;
 }
-function charmOn(save, day, cell, floor, now) {
-  const pct = treasurePct(save, "geodePct", now);
+function charmOn(save, day, cell, floor, now, pct = treasurePct(save, "geodePct", now)) {
   return pct > 0 && makeRng(hashSeed(save.seed, "mine-geode", day, cell, floor)).next() * 100 < pct;
 }
-var withCharm = (r, save, day, cell, floor, now) => charmOn(save, day, cell, floor, now) ? { ...r, cards: [...r.cards, "geode"] } : r;
+var withCharm = (r, save, day, cell, floor, now, pct) => charmOn(save, day, cell, floor, now, pct) ? { ...r, cards: [...r.cards, "geode"] } : r;
 
 // js/game/minetreasure.js
 var MINE_TREASURES = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "mine");
@@ -10487,6 +10487,7 @@ var bellOn = (save, day, floor, now) => {
 var fortuneAt = (save, now) => treasurePct(save, "fortunePct", now) + (runs(save, "brew", now) ? K().brew.pct : 0);
 var flareWhy = (day, floor) => mineLayout(day, floor).gate === null ? "There is no way down from this floor." : "";
 var FLARE_LIT = "A flare burns on this floor already today.";
+var FLARE_OPEN = "The way down is open already.";
 function useItem(s, kind, floor, op, ctx) {
   const k = K()[kind], now = ctx.now, day = ctx.dateKey;
   if (kind === "flare") {
@@ -13088,6 +13089,7 @@ function run2(s, op, ctx) {
       const veins = Array.isArray(op.veins) ? op.veins.filter((v) => Array.isArray(v) && v.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(v[1])) : [];
       const claimed = Array.isArray(op.claims) && op.claims.length > 0;
       const fortune = claimed ? fortuneAt(s, ctx.now) : 0, fossil = claimed ? treasurePct(s, "mineXpPct", ctx.now) : 0;
+      const charm = claimed ? treasurePct(s, "geodePct", ctx.now) : 0;
       const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
       logFinds(s, dug.map((t) => t.id));
       for (const c of Array.isArray(op.claims) ? op.claims : []) {
@@ -13100,7 +13102,7 @@ function run2(s, op, ctx) {
         if (got.includes(cell)) continue;
         got.push(cell);
         if (!broke) continue;
-        const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at2), s.seed, day, cell, at2, fortune), s, day, cell, at2, ctx.now);
+        const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at2), s.seed, day, cell, at2, fortune), s, day, cell, at2, ctx.now, charm);
         s.coins += r.coins;
         for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
         const cards2 = mintIds(s, r.cards, null, at2 > 1 ? ["mine", day, cell, at2] : ["mine", day, cell], ctx.now);
@@ -15203,6 +15205,8 @@ async function mineUseDo(save, user, op, db, ctx) {
   if ((op.day ?? ctx.dateKey) !== ctx.dateKey) throw new Error("A new mine has opened: what you hold is still yours.");
   if (op.kind !== "flare") return;
   applyOp(save, { ...op, lit: true }, ctx);
+  const lay = mineLayout(ctx.dateKey, op.floor ?? 1);
+  if (reachedFloor(lay, new Map((await db.mineLook(mineKey(ctx.dateKey, op.floor ?? 1))).hits)).has(lay.gate)) throw new Error(FLARE_OPEN);
   const r = await db.mineHit(user, mineKey(ctx.dateKey, op.floor ?? 1), FLARE_CELL, 1, 1, mineKey(mineDays(ctx.now).at(-1)));
   if (!r.used) throw new Error(FLARE_LIT);
   op.lit = true;
