@@ -110,9 +110,11 @@ export async function adminSwitches({ user, verified, sw, now, db }) {
 
 /**
  * Town buildings (js/game/townbuilt.js): { do: 'list' }, { do: 'set', id, built } to build one for good (a test) or take
- * it down again (its project starts again from nothing), or { do: 'pick', id } to put a project on the lot ('' for none:
- * the first not built, in order). The play function reads them within a minute (server/play.js builtNow).
- * @returns body: { now, built: [{ id, week, at }], pick } (week: the week a town project built it; '' when set here)
+ * it down again (its project starts again from nothing), or { do: 'pick', id } to put a project up next ('' for none:
+ * the next in order). The play function reads them within a minute (server/play.js builtNow).
+ * @returns body: { now, built: [{ id, week, at }], pick, begun, board } (week: the week a town project built it; '' when
+ *   set here; begun: the projects somebody gave to; board: whether town buildings are switched on, so that the town hall,
+ *   built, posts the projects on its board: js/game/town.js townPosted)
  */
 export async function adminTown({ user, verified, town, now, db }) {
     if (!verified) return no;
@@ -126,7 +128,9 @@ export async function adminTown({ user, verified, town, now, db }) {
     } else if (town?.do !== 'list') return { status: 400, body: { error: 'Buildings cannot do that.' } };
     const rows = await db.townBuiltAdmin(user, id, built, now);
     const picked = rows && await db.townPickAdmin(user, pick, now);
-    return rows && picked ? { status: 200, body: { now, built: rows, pick: picked.pick || null } } : no;
+    const switches = picked && await db.switchAdmin(user, null, false, now);
+    const told = switches && await db.townNow();
+    return told ? { status: 200, body: { now, built: rows, pick: picked.pick || null, begun: told.begun || [], board: switches.some((w) => w.id === 'buildings' && w.off === false) } } : no;
 }
 
 /**

@@ -50,6 +50,7 @@ import { awake, createLooks, onWake, setAway as setLooksAway } from './looks.js'
 import { createForage } from './forage.js';
 import { createNightLife } from './nightlife.js';
 import { createTown } from './town.js';
+import { builtNews } from './townnews.js';
 import { createBingo } from './bingo.js';
 import { dressBuilt, clearOf } from './townbuilt.js';
 import { createMerchants } from './merchants.js';
@@ -536,7 +537,7 @@ function start(save, backend) {
             gifts.setScene(id);
             forage.setScene(id);
             nightThings.setScene(id);
-            town.setHere(id === 'plaza');
+            town.setHere(id);                     // (the Plaza's lot, or the board in the town hall)
             merchants.setScene(id);
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
@@ -554,10 +555,14 @@ function start(save, backend) {
     let rebuild = null, rebuildTimer = 0;
     function builtAnew() {
         if (dressBuilt().includes(sceneId)) rebuild = sceneId;
+        const out = !sceneOpen(store.save, sceneId) && sceneId === 'townhall';      // (the town hall taken down with the player in it)
+        if (out) rebuild = sceneId;
         clearTimeout(rebuildTimer);
+        town.refresh();                               // (the projects posted on the board in the town hall move up)
         if (rebuild !== sceneId) { rebuild = null; return; }
         if (shown || cave.fighting || ui.busy) { rebuildTimer = setTimeout(builtAnew, 2000); return; }
         rebuild = null;
+        if (out) { travel('plaza'); return; }
         travel(sceneId, true);
         town.refresh();                               // (the lot as it stands, on the world drawn anew)
     }
@@ -710,6 +715,7 @@ function start(save, backend) {
     const nightThings = createNightLife({ ui, world: () => world });
     // ---- the travelling merchant, when one is about (js/ui/merchants.js)
     const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add, onGone: inbox.drop });
+    const townNews = builtNews({ el: banners, onNote: inbox.add });          // (a town building built: a gold banner, once)
     ui.merchant = () => merchants.now;
     ui.placesNow = () => placesNow(false);             // (how each place stands, with the mailbox's questions: the world map's marks)
     let petShown = null;
@@ -1255,7 +1261,7 @@ function start(save, backend) {
     function shutOut() {
         // (in a fight in the Deep: sent out once it is over, the fight's panel going with the world otherwise)
         if (cave.fighting) { setTimeout(shutOut, 2000); return; }
-        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains' };
+        const roomOf = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', townhall: 'buildings' };      // (the town hall stands while the town's buildings are on)
         const w = offSwitch(sceneId) || offSwitch(roomOf[sceneId] || (floorOfScene(sceneId) > 1 ? 'minedeep' : sceneId));
         if (w && sceneId !== HOME) {
             // out by the way in: the first open scene with a door to it (up the floors: the Casino's upper one to the Plaza)
@@ -1286,7 +1292,7 @@ function start(save, backend) {
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
         if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); giant.moved(); relang(); return; }       // (and badges switched off or on: js/ui/badges.js)
-        if (op.type === 'built') { builtAnew(); return; }
+        if (op.type === 'built') { townNews.heard(); builtAnew(); return; }
         header();
         mailNote();
         marketNote();
@@ -1404,7 +1410,7 @@ function start(save, backend) {
     gifts.setScene(sceneId);
     forage.setScene(sceneId);
     nightThings.setScene(sceneId);
-    town.setHere(sceneId === 'plaza');
+    town.setHere(sceneId);
     merchants.start();
     if (goOn) {
         // (as travel() does for a place, but the world is already the one they were in)

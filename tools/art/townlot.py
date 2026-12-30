@@ -27,7 +27,7 @@ W, H = 120, 96                     # the canvas of every stage: the top row's mi
 PROJECTS = ('townhall', 'clocktower', 'garden')     # (as js/data/tuning/town.js projects)
 STAGES = 4
 # The clock tower, the garden and the board were drawn for the lot's first canvas (72 x 78, at the Plaza's left side):
-# they keep their numbers there (FOOT, CX) and are moved by OLD onto this one. The town hall is drawn on this one (CXN).
+# they keep their numbers there (FOOT, CX) and are moved by OLD onto this one. The town hall is drawn on this one (HC).
 OLD = (28, 18)
 BOARD_AT = (0, 18)                 # (the board keeps the front left corner)
 FOOT = 72                          # the old canvas's front edge, where things stand
@@ -230,8 +230,14 @@ def bunting(x0, x1, y, sag=3, colors=(RED, GOLD_L, '#3f9cc0', CREAM)):
 
 
 # ------------------------------------------------------------------ the town hall: drawn on the whole canvas (the others: on the old one, moved)
-HX0, HX1 = CXN - 37, CXN + 37                        # its front wall (the board stands left of it)
+# (2026-12-30, the owner: "the th does not occupy all the space on the middle space": drawn in the middle of the plot since,
+# HC, with a lower wing either side, WING wide, so that built it fills the plot from side to side)
+HC = W // 2                                          # its middle
+HX0, HX1 = HC - 37, HC + 37                          # its middle block's front wall
+WING = 17                                            # each wing's width, beyond the middle block
+WX0, WX1 = HX0 - WING, HX1 + WING                    # the wings' outer ends
 WT = 40                                              # the top of its walls
+WWT = 60                                             # the top of the wings' walls (one floor)
 WALL, WALL_D, WALL_DD = '#efe2c6', '#cdbc98', '#a8966e'
 GLASS, GLASS_L = '#34588a', '#7fa8d8'
 TILE, TILE_L, TILE_D = '#b8442e', '#d8664a', '#7a2a1e'
@@ -239,20 +245,20 @@ SHADOW = '#454053'
 
 
 def hall_base():
-    """Its plinth of grey stone the width of the hall, and three wide steps up to the door."""
+    """Its plinth of grey stone the width of the hall and its wings, and three wide steps up to the door."""
     im = Img(W, H)
-    paint(im, rect(HX0 - 2, 80, HX1 + 2, 87), STONE)
-    paint(im, rect(HX0 - 2, 80, HX1 + 2, 80), STONE_L)
-    paint(im, rect(HX0 - 2, 84, HX1 + 2, 84), STONE_D)
-    for x in range(HX0 - 2, HX1 + 3):
-        if (x - HX0) % 8 == 0:
+    paint(im, rect(WX0 - 2, 80, WX1 + 2, 87), STONE)
+    paint(im, rect(WX0 - 2, 80, WX1 + 2, 80), STONE_L)
+    paint(im, rect(WX0 - 2, 84, WX1 + 2, 84), STONE_D)
+    for x in range(WX0 - 2, WX1 + 3):
+        if (x - WX0) % 8 == 0:
             paint(im, rect(x, 81, x, 83), STONE_D)
-        if (x - HX0) % 8 == 4:
+        if (x - WX0) % 8 == 4:
             paint(im, rect(x, 85, x, 87), STONE_D)
-    paint(im, rect(HX1 - 2, 81, HX1 + 2, 87), STONE_D)
+    paint(im, rect(WX1 - 2, 81, WX1 + 2, 87), STONE_D)
     for k, (w, y) in enumerate(((8, 88), (10, 90), (12, 92))):        # the steps, wider as they come down
-        paint(im, rect(CXN - w, y, CXN + w, y + 1), STONE_L if k % 2 == 0 else STONE)
-        paint(im, rect(CXN - w, y + 1, CXN + w, y + 1), STONE_D)
+        paint(im, rect(HC - w, y, HC + w, y + 1), STONE_L if k % 2 == 0 else STONE)
+        paint(im, rect(HC - w, y + 1, HC + w, y + 1), STONE_D)
     return outline(im)
 
 
@@ -268,6 +274,9 @@ def hall_window(im, x, y, h=10):
     paint(im, rect(x - 1, y + h + 1, x + 7, y + h + 1), WALL_DD)
 
 
+WINDOWS = (HX0 + 4, HX0 + 14, HX1 - 20, HX1 - 10)                    # the middle block's windows, each 7 wide
+
+
 def hall_walls(done=True):
     """The front wall from the plinth up to WT: cream plaster in courses, stone quoins at its corners and round the
     middle bay, the right side in shadow, a band between the floors. Done: its windows, the doorway between two
@@ -277,10 +286,10 @@ def hall_walls(done=True):
     for y in range(WT, 80):
         if (y - WT) % 5 == 4:
             paint(im, rect(HX0, y, HX1, y), WALL_D)
-    for x0 in (HX0, CXN - 14, CXN + 12, HX1 - 2):                   # quoins: the corners and the middle bay's edges
+    for x0 in (HX0, HC - 14, HC + 12, HX1 - 2):                   # quoins: the corners and the middle bay's edges
         for y in range(WT, 80):
             long = ((y - WT) // 4) % 2 == 0
-            xs = rect(x0, y, x0 + 2, y) if x0 in (HX0, CXN - 14) or not long else rect(x0 - 1 if x0 == HX1 - 2 else x0, y, x0 + 2, y)
+            xs = rect(x0, y, x0 + 2, y) if x0 in (HX0, HC - 14) or not long else rect(x0 - 1 if x0 == HX1 - 2 else x0, y, x0 + 2, y)
             if long and x0 == HX0:
                 xs = rect(x0, y, x0 + 3, y)
             if long and x0 == HX1 - 2:
@@ -294,40 +303,101 @@ def hall_walls(done=True):
     paint(im, rect(HX0, 56, HX1, 57), WALL_D)                        # the band between the floors
     paint(im, rect(HX0, 56, HX1, 56), '#ffffff')
     if not done:
-        for x in (38, 48, CXN + 17, CXN + 27):                       # the window holes, not glazed yet
+        for x in WINDOWS:                                            # the window holes, not glazed yet
             paint(im, rect(x, 44, x + 6, 53) | rect(x, 63, x + 6, 73), WALL_DD)
-        paint(im, rect(CXN - 6, 64, CXN + 6, 79), WALL_DD)
+        paint(im, rect(HC - 6, 64, HC + 6, 79), WALL_DD)
         return outline(im)
-    for x in (38, 48, CXN + 17, CXN + 27):                           # (38: HX0 + 4; mirrored about CXN)
+    for x in WINDOWS:                                                # (mirrored about HC)
         hall_window(im, x, 44)
         hall_window(im, x, 63)
     # the doorway: an arch, a fanlight, two leaves of dark wood
-    arch = rect(CXN - 6, 66, CXN + 6, 79) | (ell(CXN, 66, 6.5, 4.5) & rect(CXN - 6, 61, CXN + 6, 66))
+    arch = rect(HC - 6, 66, HC + 6, 79) | (ell(HC, 66, 6.5, 4.5) & rect(HC - 6, 61, HC + 6, 66))
     paint(im, arch, WALL_DD)
-    paint(im, rect(CXN - 5, 67, CXN + 5, 79), WOOD)
-    paint(im, rect(CXN, 67, CXN, 79), WOOD_DD)
-    paint(im, rect(CXN - 5, 67, CXN - 5, 79), WOOD_L)
-    paint(im, rect(CXN - 4, 69, CXN - 2, 72) | rect(CXN + 2, 69, CXN + 4, 72) | rect(CXN - 4, 74, CXN - 2, 77) | rect(CXN + 2, 74, CXN + 4, 77), WOOD_D)
-    paint(im, {(CXN - 1, 73), (CXN + 1, 73)}, GOLD_L)                # the handles
-    paint(im, ell(CXN, 66, 5, 3.2) & rect(CXN - 5, 62, CXN + 5, 66), GLASS)
-    paint(im, {(CXN - 2, 64), (CXN - 1, 63)}, GLASS_L)
-    paint(im, rect(CXN - 5, 66, CXN + 5, 66), WALL_DD)
-    for cx in (CXN - 10, CXN + 10):                                  # the columns either side, holding the balcony
+    paint(im, rect(HC - 5, 67, HC + 5, 79), WOOD)
+    paint(im, rect(HC, 67, HC, 79), WOOD_DD)
+    paint(im, rect(HC - 5, 67, HC - 5, 79), WOOD_L)
+    paint(im, rect(HC - 4, 69, HC - 2, 72) | rect(HC + 2, 69, HC + 4, 72) | rect(HC - 4, 74, HC - 2, 77) | rect(HC + 2, 74, HC + 4, 77), WOOD_D)
+    paint(im, {(HC - 1, 73), (HC + 1, 73)}, GOLD_L)                # the handles
+    paint(im, ell(HC, 66, 5, 3.2) & rect(HC - 5, 62, HC + 5, 66), GLASS)
+    paint(im, {(HC - 2, 64), (HC - 1, 63)}, GLASS_L)
+    paint(im, rect(HC - 5, 66, HC + 5, 66), WALL_DD)
+    for cx in (HC - 10, HC + 10):                                  # the columns either side, holding the balcony
         paint(im, rect(cx - 1, 62, cx + 1, 79), '#fbf6ea')
         paint(im, rect(cx + 1, 62, cx + 1, 79), WALL_D)
         paint(im, rect(cx - 1, 62, cx - 1, 79), '#ffffff')
         paint(im, rect(cx - 2, 61, cx + 2, 61) | rect(cx - 2, 79, cx + 2, 79), STONE_L)
     # upstairs in the middle: a tall door onto the balcony, the balcony on its slab
-    paint(im, rect(CXN - 4, 45, CXN + 4, 57) | (ell(CXN, 45, 4.5, 3) & rect(CXN - 4, 42, CXN + 4, 45)), WALL_DD)
-    paint(im, rect(CXN - 3, 46, CXN + 3, 57) | (ell(CXN, 45.5, 3.5, 2.2) & rect(CXN - 3, 43, CXN + 3, 46)), GLASS)
-    paint(im, rect(CXN, 44, CXN, 57) | rect(CXN - 3, 50, CXN + 3, 50), WALL)
-    paint(im, {(CXN - 2, 45), (CXN - 3, 46), (CXN - 3, 47)}, GLASS_L)
-    paint(im, rect(CXN - 12, 58, CXN + 12, 60), STONE)
-    paint(im, rect(CXN - 12, 58, CXN + 12, 58), STONE_L)
-    paint(im, rect(CXN - 12, 60, CXN + 12, 60), STONE_D)
-    paint(im, rect(CXN - 12, 52, CXN + 12, 52), '#ffffff')         # its rail and balusters
-    for x in range(CXN - 11, CXN + 12, 2):
+    paint(im, rect(HC - 4, 45, HC + 4, 57) | (ell(HC, 45, 4.5, 3) & rect(HC - 4, 42, HC + 4, 45)), WALL_DD)
+    paint(im, rect(HC - 3, 46, HC + 3, 57) | (ell(HC, 45.5, 3.5, 2.2) & rect(HC - 3, 43, HC + 3, 46)), GLASS)
+    paint(im, rect(HC, 44, HC, 57) | rect(HC - 3, 50, HC + 3, 50), WALL)
+    paint(im, {(HC - 2, 45), (HC - 3, 46), (HC - 3, 47)}, GLASS_L)
+    paint(im, rect(HC - 12, 58, HC + 12, 60), STONE)
+    paint(im, rect(HC - 12, 58, HC + 12, 58), STONE_L)
+    paint(im, rect(HC - 12, 60, HC + 12, 60), STONE_D)
+    paint(im, rect(HC - 12, 52, HC + 12, 52), '#ffffff')         # its rail and balusters
+    for x in range(HC - 11, HC + 12, 2):
         paint(im, rect(x, 53, x, 57), '#fbf6ea')
+    return outline(im)
+
+
+def wing_walls(done=True):
+    """The two wings either side of the middle block: one floor of cream plaster in courses up to WWT, stone quoins at
+    their outer corners, a tall window in each (its hole only while building), the right one's far end in shadow."""
+    im = Img(W, H)
+    wings = ((WX0, HX0 - 1), (HX1 + 1, WX1))
+    for x0, x1 in wings:
+        paint(im, rect(x0, WWT, x1, 79), WALL)
+        for y in range(WWT, 80):
+            if (y - WWT) % 5 == 4:
+                paint(im, rect(x0, y, x1, y), WALL_D)
+    for y in range(WWT, 80):                                         # quoins at the outer corners
+        long = ((y - WWT) // 4) % 2 == 0
+        c = STONE_L if (y - WWT) % 4 else STONE
+        paint(im, rect(WX0, y, WX0 + (3 if long else 2), y) | rect(WX1 - (3 if long else 2), y, WX1, y), c)
+    for x, y in rect(WX1 - 5, WWT, WX1, 79):                         # the right one's end in shadow, as the hall's
+        c = im.get(x, y)
+        if c[3]:
+            im.put(x, y, blend(c, col(SHADOW), .22))
+    for x0, x1 in wings:
+        wx = (x0 + x1 + 1) // 2 - 3
+        if done:
+            hall_window(im, wx, 65, 10)
+        else:
+            paint(im, rect(wx, 65, wx + 6, 74), WALL_DD)
+    return outline(im)
+
+
+def wing_roofs():
+    """Each wing's low hipped roof of red tiles, its inner end against the middle block, white eaves under it."""
+    im = Img(W, H)
+    top = WWT - 8
+    for left in (True, False):
+        x0, x1 = (WX0, HX0 - 1) if left else (HX1 + 1, WX1)
+        pts = ([(x0 - 2, WWT + .5), (x0 + 6, top + .5), (x1 + 1, top + .5), (x1 + 1, WWT + .5)] if left
+               else [(x0 - 1, WWT + .5), (x0 - 1, top + .5), (x1 - 6, top + .5), (x1 + 2, WWT + .5)])
+        for x, y in poly(pts):
+            c = TILE if (y - top) % 3 else TILE_D
+            if c == TILE and (x + ((y - top) // 3) * 2) % 4 == 0:
+                c = TILE_L
+            if not left and x > x1 - 6 + (y - top) * .9:              # the right one's far slope in shadow
+                c = TILE_D
+            im.put(x, y, c)
+        paint(im, rect(x0 + 6 if left else x0, top, x1 if left else x1 - 6, top), TILE_L)
+        paint(im, rect(x0 - 2 if left else x0, WWT, x1 if left else x1 + 2, WWT + 1), WALL_D)      # the eaves
+        paint(im, rect(x0 - 2 if left else x0, WWT, x1 if left else x1 + 2, WWT), '#ffffff')
+    return outline(im)
+
+
+def wing_rafters():
+    """The wings' roofs before their tiles: a beam along the eaves, rafters up to a ridge beam."""
+    im = Img(W, H)
+    for left in (True, False):
+        x0, x1 = (WX0, HX0 - 1) if left else (HX1 + 1, WX1)
+        paint(im, rect(x0 - 2 if left else x0, WWT - 1, x1 if left else x1 + 2, WWT), WOOD)
+        paint(im, rect(x0 - 2 if left else x0, WWT - 1, x1 if left else x1 + 2, WWT - 1), WOOD_L)
+        paint(im, rect(x0 + 5 if left else x0, WWT - 8, x1 if left else x1 - 5, WWT - 7), WOOD_D)
+        for x in range(x0 + 3, x1, 4):
+            paint(im, rect(x, WWT - 6, x, WWT - 2), WOOD)
     return outline(im)
 
 
@@ -347,8 +417,8 @@ def hall_rafters():
     line(HX1 + 3, WT - 1, HX1 - 9, 27)
     for x in range(HX0 + 6, HX1 - 4, 6):
         paint(im, rect(x, 28, x, WT - 2), WOOD)
-    line(CXN - 17, WT - 1, CXN, 24, WOOD_D)
-    line(CXN + 17, WT - 1, CXN, 24, WOOD_D)
+    line(HC - 17, WT - 1, HC, 24, WOOD_D)
+    line(HC + 17, WT - 1, HC, 24, WOOD_D)
     return outline(im)
 
 
@@ -372,46 +442,47 @@ def hall_roof():
 def hall_pediment():
     """The pediment over the middle bay, in front of the roof: cream in a white cornice, the town's clock in it."""
     im = Img(W, H)
-    ped = poly([(CXN + .5, 22.5), (CXN + 18.5, WT + .5), (CXN - 17.5, WT + .5)])
+    ped = poly([(HC + .5, 22.5), (HC + 18.5, WT + .5), (HC - 17.5, WT + .5)])
     paint(im, ped, WALL)
-    paint(im, {(x, y) for x, y in ped if x > CXN + 6 and y > 30}, blend(col(WALL), col(SHADOW), .12))
+    paint(im, {(x, y) for x, y in ped if x > HC + 6 and y > 30}, blend(col(WALL), col(SHADOW), .12))
     paint(im, edge(ped, 0, -1) | edge(ped, -1, 0) | edge(ped, 1, 0), '#ffffff')
-    paint(im, ell(CXN + .5, 33, 5.2), GOLD_D)                       # the clock: a gold ring, a white face
-    paint(im, ell(CXN + .5, 33, 4.6), GOLD)
-    paint(im, ell(CXN + .5, 33, 3.8), '#fbf6ea')
-    for a, b in ((CXN, 29), (CXN + 1, 29), (CXN, 37), (CXN + 1, 37), (CXN - 3, 33), (CXN + 4, 33)):
+    paint(im, ell(HC + .5, 33, 5.2), GOLD_D)                       # the clock: a gold ring, a white face
+    paint(im, ell(HC + .5, 33, 4.6), GOLD)
+    paint(im, ell(HC + .5, 33, 3.8), '#fbf6ea')
+    for a, b in ((HC, 29), (HC + 1, 29), (HC, 37), (HC + 1, 37), (HC - 3, 33), (HC + 4, 33)):
         im.put(a, b, '#3a2a1c')
-    paint(im, rect(CXN, 30, CXN, 33) | {(CXN + 1, 33), (CXN + 2, 34)}, '#1a1020')
-    im.put(CXN - 1, 31, GOLD_L)
+    paint(im, rect(HC, 30, HC, 33) | {(HC + 1, 33), (HC + 2, 34)}, '#1a1020')
+    im.put(HC - 1, 31, GOLD_L)
     return outline(im)
 
 
 def hall_cupola():
     """The bell tower on the ridge, behind the pediment: a square base, an open belfry with its bell, a red dome."""
     im = Img(W, H)
-    paint(im, rect(CXN - 6, 20, CXN + 7, 27), WALL)
-    paint(im, rect(CXN + 4, 20, CXN + 7, 27), blend(col(WALL), col(SHADOW), .22))
-    paint(im, rect(CXN - 6, 20, CXN + 7, 20), '#ffffff')
-    paint(im, rect(CXN - 5, 12, CXN + 6, 19), '#2a2438')
-    paint(im, rect(CXN - 5, 12, CXN - 4, 19) | rect(CXN + 5, 12, CXN + 6, 19), '#fbf6ea')
-    paint(im, ell(CXN + .5, 16.5, 2.4, 2.2), GOLD)
-    paint(im, {(CXN - 1, 15), (CXN, 15)}, GOLD_L)
-    paint(im, rect(CXN, 19, CXN + 1, 19), GOLD_D)
-    paint(im, rect(CXN - 6, 11, CXN + 7, 11), WALL_D)
-    dome = ell(CXN + .5, 11, 6.5, 4.5) & rect(CXN - 6, 6, CXN + 7, 10)
+    paint(im, rect(HC - 6, 20, HC + 7, 27), WALL)
+    paint(im, rect(HC + 4, 20, HC + 7, 27), blend(col(WALL), col(SHADOW), .22))
+    paint(im, rect(HC - 6, 20, HC + 7, 20), '#ffffff')
+    paint(im, rect(HC - 5, 12, HC + 6, 19), '#2a2438')
+    paint(im, rect(HC - 5, 12, HC - 4, 19) | rect(HC + 5, 12, HC + 6, 19), '#fbf6ea')
+    paint(im, ell(HC + .5, 16.5, 2.4, 2.2), GOLD)
+    paint(im, {(HC - 1, 15), (HC, 15)}, GOLD_L)
+    paint(im, rect(HC, 19, HC + 1, 19), GOLD_D)
+    paint(im, rect(HC - 6, 11, HC + 7, 11), WALL_D)
+    dome = ell(HC + .5, 11, 6.5, 4.5) & rect(HC - 6, 6, HC + 7, 10)
     paint(im, dome, TILE)
-    paint(im, {(x, y) for x, y in dome if x > CXN + 3}, TILE_D)
-    paint(im, {(CXN - 3, 8), (CXN - 2, 7)}, TILE_L)
-    paint(im, ell(CXN + .5, 5.5, 1.4), GOLD)
+    paint(im, {(x, y) for x, y in dome if x > HC + 3}, TILE_D)
+    paint(im, {(HC - 3, 8), (HC - 2, 7)}, TILE_L)
+    paint(im, ell(HC + .5, 5.5, 1.4), GOLD)
     return outline(im)
 
 
 def townhall(stage):
+    # (the wings before the middle block: its outline is the seam between them)
     if stage == 1:
-        return [hall_base(), stones(44, 93, 3), stones(92, 93, 2), planks(96, 79, 3, 12), crate(36, 78), sacks(104, 94)]
+        return [hall_base(), stones(36, 93, 3), stones(84, 93, 2), planks(88, 79, 3, 12), crate(30, 78), sacks(100, 94)]
     if stage == 2:
-        return [hall_base(), hall_walls(False), hall_rafters(), scaffold(HX1 - 13, HX1, 30, 80, 3, ladder=True), planks(30, 95, 2, 10), sacks(100, 95)]
-    return [hall_base(), hall_walls(), hall_cupola(), hall_roof(), hall_pediment(), pennant(CXN, 5, RED, 5)]
+        return [hall_base(), wing_walls(False), wing_rafters(), hall_walls(False), hall_rafters(), scaffold(HX1 - 13, HX1, 30, 80, 3, ladder=True), planks(32, 95, 2, 10), sacks(102, 95)]
+    return [hall_base(), wing_walls(), wing_roofs(), hall_walls(), hall_cupola(), hall_roof(), hall_pediment(), pennant(HC, 5, RED, 5)]
 
 
 # ------------------------------------------------------------------ the clock tower: stone, a clock face, a slate spire

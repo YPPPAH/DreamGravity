@@ -50,8 +50,8 @@ const prizeWords = (p) => [p.coins ? `+${num(p.coins)} coins` : '', ...Object.ke
 /** The bingo's part of the page: the shared checks while its window is open, and what the server's answers bring told. */
 export function createBingo({ ui, store, looks }) {
     let seen = null;                     // { week, did, paid } as last seen: what grew since is told
-    onChange = () => { if (ui.route[0] === 'townhall') ui.refresh(); };
-    looks?.add({ op: () => (ui.route[0] === 'townhall' && featureOn('bingo') && builtTown('townhall') ? { type: 'bingoLook' } : null), take });
+    onChange = () => { if (ui.route[0] === 'bingo') ui.refresh(); };
+    looks?.add({ op: () => (ui.route[0] === 'bingo' && featureOn('bingo') && builtTown('townhall') ? { type: 'bingoLook' } : null), take });
     return {
         /** The save changed: the squares this player did and the lines paid to them since are told. */
         check() {
@@ -75,7 +75,7 @@ export function createBingo({ ui, store, looks }) {
 /** What the town hall says of itself over the map: how many squares of the week everybody did. */
 export function bingoInfo() {
     const d = bingoNow();
-    return { townhall: { status: d ? `Bingo: ${num(d.done.length)}/${num(SIDE * SIDE)}` : 'Bingo' } };
+    return { bingo: { status: d ? `Bingo: ${num(d.done.length)}/${num(SIDE * SIDE)}` : 'Bingo' } };
 }
 
 /** A face stamped on a square: the first one's head and shoulders, in a gold ring. */

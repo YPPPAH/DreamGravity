@@ -24,6 +24,9 @@ export const town = {
         { id: 'gold', name: 'Gold', at: 100, coins: 5000, packs: { epic: 1 }, dust: 25 },
     ],
     top: 5,                         // names on the plaque
+    // projects on the board in the town hall at once, once it stands (the owner, 2026-12-30: "3"): those begun first, then
+    // the owner's pick (the stats page), then the next in line (js/game/town.js townPosted)
+    posted: 3,
     most: 500,                      // pieces of one row given in one go at most
     checkMs: 5 * 60 * 1000,         // a player who gave is looked for marks reached since by others at most this often (server/play.js)
     // The projects, one a week in turn from the week's Monday (js/game/town.js projectOf): what is built (its pictures:

@@ -59,7 +59,7 @@ export function openMenu(x, y, items, label = 'Player', cls = '', { asIs = false
     addEventListener('blur', closeMenu, { signal: off.signal });
 }
 
-export const placeName = (id) => (/^mine\d+$/.test(id) ? `the mine, floor ${id.slice(4)}` : id === 'library' ? 'the Library' : id === 'casino' || id === 'casinoup' ? 'the Casino' : id === 'cave' ? 'the Cave' : id === 'clothes' || id === 'clothesback' ? 'the Clothes shop' : id === 'petshop' ? 'the Pet shop' : id === 'smithy' ? 'the Blacksmith' : id === 'jeweler' ? 'the Jeweler' : id === 'magicroom' ? 'the Magic shop' : id === 'museum' ? 'the Museum' : id === 'hollow' ? WORLDMAP.places.hollow.name : `the ${WORLDMAP.places[id]?.name || id}`);
+export const placeName = (id) => (/^mine\d+$/.test(id) ? `the mine, floor ${id.slice(4)}` : id === 'library' ? 'the Library' : id === 'casino' || id === 'casinoup' ? 'the Casino' : id === 'cave' ? 'the Cave' : id === 'clothes' || id === 'clothesback' ? 'the Clothes shop' : id === 'petshop' ? 'the Pet shop' : id === 'smithy' ? 'the Blacksmith' : id === 'jeweler' ? 'the Jeweler' : id === 'magicroom' ? 'the Magic shop' : id === 'museum' ? 'the Museum' : id === 'townhall' ? 'the Town hall' : id === 'hollow' ? WORLDMAP.places.hollow.name : `the ${WORLDMAP.places[id]?.name || id}`);
 // (the day in the player's language: '14 Dec 2026', '14 dic 2026')
 const since = (ms) => new Date(ms).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 /** A card of theirs keeps the card itself, for its sheet on a right click (js/ui/cardmenu.js). */

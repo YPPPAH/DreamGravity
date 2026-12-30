@@ -2502,11 +2502,15 @@ alter table public.town_pick enable row level security;
 revoke all on public.town_pick from anon, authenticated;
 grant select, insert, update, delete on public.town_pick to service_role;
 
--- What the "play" function reads every minute: { built: [ids], pick: id or null }.
+-- What the "play" function reads every minute: { built: [ids], pick: id or null, begun: [ids] }. (0.48.48) `begun`: the
+-- projects somebody gave to, built or not: a project begun keeps its place on the town hall's board till it is built
+-- (js/game/town.js townPosted).
 create or replace function public.town_now() returns jsonb
 language sql stable security definer set search_path = public as $$
     select jsonb_build_object('built', (select coalesce(jsonb_agg(id order by id), '[]'::jsonb) from public.town_built),
-        'pick', (select id from public.town_pick limit 1));
+        'pick', (select id from public.town_pick limit 1),
+        'begun', (select coalesce(jsonb_agg(w order by w), '[]'::jsonb) from
+            (select distinct g.week as w from public.town_gives g where g.week ~ '^[a-z]{1,24}$' and g.n > 0) b));
 $$;
 revoke all on function public.town_now() from public, anon, authenticated;
 grant execute on function public.town_now() to service_role;

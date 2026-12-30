@@ -526,7 +526,9 @@ export function memoryDb(store) {
         // (as town_now, town_pick, town_pick_admin: the buildings standing and the project the owner put on the lot)
         async townNow() {
             const db = read();
-            return { built: Object.keys(db.townBuilt || {}).sort(), pick: db.townPick?.id || null };
+            // (`begun`: the projects somebody gave to, as town_now: their places on the town hall's board)
+            const begun = Object.entries(db.town || {}).filter(([k, w]) => /^[a-z]{1,24}$/.test(k) && Object.values(w).some((g) => g.n > 0)).map(([k]) => k).sort();
+            return { built: Object.keys(db.townBuilt || {}).sort(), pick: db.townPick?.id || null, begun };
         },
         async townPickAdmin(user, id, now) {
             const db = read();

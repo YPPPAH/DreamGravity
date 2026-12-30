@@ -8,11 +8,17 @@
 // Till 0.48.36 it was one project a week (its order keyed by the week's Monday, js/game/deep.js weekKey), and a week that
 // missed the last mark left its building unbuilt: the owner's word, 2026-12-30, was to keep the gifts till it is built.
 // An order's key is now its project's id; a week's key still reads (a save, a letter of before), as the week it was.
+//
+// Once the town hall stands, the projects are given at the board inside it (the owner, 2026-12-30: "inside the th we could
+// do a board where multiple projects are posted and when one is fulfilled it drops in the game"): T.town.posted of them at
+// once (townPosted), each with its own counts, marks and plaque; one reaching its last mark is built at once and the next
+// goes up: the owner's pick if there is one, else the next in line. A save keeps a part of each project it gave to (`parts`).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
+import { featureOn } from '../data/features.js';
 import { hashSeed } from './rng.js';
 import { weekKey, weekEnds } from './deep.js';
-import { builtList, townPick } from './townbuilt.js';
+import { builtList, townPick, townBegun } from './townbuilt.js';
 
 export { weekKey, weekEnds };
 const DAY = 24 * 3600 * 1000;
@@ -35,8 +41,32 @@ export function townCurrent(now, built = builtList(), pick = townPick()) {
     const open = T.town.projects.filter((p) => (!p.from || p.from <= week) && !built.includes(p.id));
     return (open.find((p) => p.id === pick) || open[0])?.id || null;
 }
-/** The key of the order the lot works on now (townCurrent), null when it rests. */
-export const townKey = (now) => townCurrent(now);
+/** Whether the projects are given at the board inside the town hall: it stands (and town buildings show; `shown`: whether
+ *  they do, the switch's word by default). Till then at the Plaza's lot, one at a time (townCurrent). */
+export const boardOn = (built = builtList(), shown = featureOn('buildings')) => shown && built.includes('townhall');
+
+/**
+ * The projects that can be given to now, their orders' keys in T.town.projects' order (so each keeps its place). Before the
+ * town hall stands: the one the lot works on (townCurrent). Once it stands: T.town.posted of those not built, on its board:
+ * the begun ones first (somebody gave to them: they stay till built), then the owner's pick, then the next in line (the
+ * owner, 2026-12-30: "Your pick, else next"). None when every one is built. `begun`: as the server says it (town_now);
+ * `shown`: whether town buildings show (the stats page, which keeps no switches of its own, says it).
+ */
+export function townPosted(now, built = builtList(), pick = townPick(), begun = townBegun(), shown = featureOn('buildings')) {
+    if (!boardOn(built, shown)) {
+        const one = townCurrent(now, built, pick);
+        return one ? [one] : [];
+    }
+    const week = weekKey(now);
+    const open = T.town.projects.filter((p) => (!p.from || p.from <= week) && !built.includes(p.id)).map((p) => p.id);
+    const most = T.town.posted;
+    const on = open.filter((id) => begun.includes(id)).slice(0, most);
+    if (pick && open.includes(pick) && !on.includes(pick) && on.length < most) on.push(pick);
+    for (const id of open) if (on.length < most && !on.includes(id)) on.push(id);
+    return open.filter((id) => on.includes(id));
+}
+/** The key of the first order that can be given to now (townPosted), null when every one is built. */
+export const townKey = (now) => townPosted(now)[0] ?? null;
 
 /** Whether a project, or a row's material, is in the order of `week`: one added later says `from`, its first week
  *  (a Monday), so that a week already running, and those before, keep their order. */
@@ -135,50 +165,68 @@ export function givesOf(order, items) {
     return out;
 }
 
-/** A save's part in the town projects, nothing given yet: the order of its last gift (`week`: its key, a project's id), its
- *  points in it, marks paid of it. `wk`, `wkPts` (only once given): the week of its last gift (its Monday) and the points
- *  it gave in that week, whatever the project (the bingo's town square: js/game/bingo.js COUNTS). `paidOf` ({ project: marks paid }, only when there is one): the marks paid of a project
- *  the lot left before it was built (the owner put another on it), so that coming back to it pays none twice. */
-export const newTown = () => ({ week: '', pts: 0, paid: 0, at: 0, closed: false });
+/** A save's part in the town projects: `parts`, one for each order it gave to (its key: a project's id, or a week's
+ *  Monday for an order of before 0.48.36): { pts: its points in it, paid: its marks paid, at: when they were last looked
+ *  for, closed: nothing more to look for (the project left the board, or an order of before), done: its project was built
+ *  and the marks looked for after it }. `wk`, `wkPts` (only once given): the week of its last gift (its Monday) and the
+ *  points it gave in that week, whatever the project (the bingo's town square: js/game/bingo.js COUNTS).
+ *  (Till 0.48.48 a save had one part, the order of its last gift: `week`, `pts`, `paid`, `at`, `closed`, and `paidOf`, the
+ *  marks paid of the projects it left: cleanTown reads it into `parts`, nothing of it lost.) */
+export const newTown = () => ({ parts: {} });
 /** The save's (one from before has none). */
 export const townOf = (s) => s.town || newTown();
-/** A save's part as read (save.js validate): whole numbers, an order's key. One in a week whose gifts went on to a project
+const newPart = () => ({ pts: 0, paid: 0, at: 0, closed: false });
+/** A save's part in order `key` (`t`: its town part), a new one when it gave nothing to it. */
+export const partOf = (t, key) => t?.parts?.[key] || newPart();
+/** A save's part as read (save.js validate): whole numbers, orders' keys. One in a week whose gifts went on to a project
  *  (CARRIED) is in that project now, open again: its points and the marks it was paid go with it. */
 export function cleanTown(t) {
     if (!t || typeof t !== 'object') return undefined;
     const whole = (n, most) => (Number.isInteger(n) && n >= 0 ? Math.min(n, most) : 0);
-    const week = isTownKey(t.week) ? t.week : '';
-    if (!week) return undefined;
-    const on = CARRIED[week];
-    const out = { week: on || week, pts: whole(t.pts, 1e9), paid: whole(t.paid, T.town.marks.length), at: Number.isFinite(t.at) && t.at >= 0 ? t.at : 0, closed: !on && t.closed === true };
-    const left = t.paidOf && typeof t.paidOf === 'object' ? Object.entries(t.paidOf).filter(([id]) => T.town.projects.some((p) => p.id === id)) : [];
-    if (left.length) out.paidOf = Object.fromEntries(left.map(([id, n]) => [id, whole(n, T.town.marks.length)]));
+    const M = T.town.marks.length;
+    const part = (p, closed) => ({ pts: whole(p.pts, 1e9), paid: whole(p.paid, M), at: Number.isFinite(p.at) && p.at >= 0 ? p.at : 0, closed, ...(p.done === true ? { done: true } : {}) });
+    const parts = {};
+    if (t.parts && typeof t.parts === 'object' && !Array.isArray(t.parts)) {
+        for (const [key, p] of Object.entries(t.parts)) {
+            if (!isTownKey(key) || !p || typeof p !== 'object') continue;
+            const on = CARRIED[key];
+            if (!on || !parts[on]) parts[on || key] = part(p, !on && p.closed === true);
+        }
+    } else {
+        // (a save of before 0.48.48: the marks paid of the projects it left, then the part of its last gift)
+        const left = t.paidOf && typeof t.paidOf === 'object' ? Object.entries(t.paidOf).filter(([id]) => T.town.projects.some((p) => p.id === id)) : [];
+        for (const [id, n] of left) parts[id] = { ...newPart(), paid: whole(n, M), closed: true };
+        if (isTownKey(t.week)) {
+            const on = CARRIED[t.week];
+            parts[on || t.week] = part(t, !on && t.closed === true);
+        }
+    }
+    const out = { parts };
     if (WEEK_RE.test(t.wk) && whole(t.wkPts, 1e9)) Object.assign(out, { wk: t.wk, wkPts: whole(t.wkPts, 1e9) });
-    return out;
+    return Object.keys(parts).length || out.wk ? out : undefined;
 }
 /** The points a save's part gave in week `wk` (its Monday), to whatever project (one of before 0.48.36: its week's order's). */
-export const weekPts = (t, wk) => (t?.wk === wk ? t.wkPts : t?.week === wk ? t.pts : 0) || 0;
-/** The save's part for a gift to order `key`: the one it is in (open again, if the lot left it and came back), or a new one
- *  with the marks it was paid of that project before (`paidOf`, which keeps the part it leaves too). The week's points
- *  (`wk`, `wkPts`: the bingo's) go with it. */
-export function townFor(t, key) {
-    // (a building the owner took down starts again from nothing: one paid in full is a new part, from no mark)
-    if (t?.week === key && !(t.closed && t.paid >= T.town.marks.length)) return { ...t, closed: false };
-    const isProject = (id) => T.town.projects.some((p) => p.id === id);
-    const paidOf = { ...(t?.paidOf || {}), ...(t?.week && isProject(t.week) ? { [t.week]: t.paid || 0 } : {}) };
-    const was = paidOf[key] || 0;
-    return { ...newTown(), week: key, paid: was >= T.town.marks.length ? 0 : was, ...(Object.keys(paidOf).length ? { paidOf } : {}), ...(t?.wk ? { wk: t.wk, wkPts: t.wkPts } : {}) };
+export const weekPts = (t, wk) => (t?.wk === wk ? t.wkPts : t?.parts?.[wk]?.pts) || 0;
+/** A save's part in order `key` before a gift to it: its own, or a new one when its project's building was taken down
+ *  after it was built (the owner's test: it starts again from nothing, no mark paid). */
+export function partFor(t, key, built = builtList()) {
+    const p = partOf(t, key);
+    return (p.done || (p.closed && p.paid >= T.town.marks.length)) && !built.includes(key) ? newPart() : p;
 }
-/** Whether a save gave to project `key` before (`paidOf` has it: the marks it was paid there, maybe none) and is not in
- *  an open part of it now (its part closed when the lot left it, or a part of another project): the server counts it in
- *  `key` again when the lot comes back to it (server/play.js), once the part it is in owes nothing more (townDue). (Until
- *  0.48.38 only a closed part was counted back: a gift of a few pieces to the owner's pick in between left a giver out of
- *  the project for good: bug hunt 5, B2.) */
-export const townBack = (t, key) => !!(key && t?.week && (t.week !== key || t.closed) && t.paidOf && Object.hasOwn(t.paidOf, key) && t.paidOf[key] < T.town.marks.length);
-/** Whether the server should look again for marks a save is owed: it gave enough to an order whose marks are not all paid
- *  (`key`: the order the lot works on now, townKey; one before it is looked at once more, and closed). */
-export function townDue(s, now, key) {
-    const t = s.town;
-    if (!t?.week || t.closed || t.paid >= T.town.marks.length || t.pts < T.town.least) return false;
-    return t.week !== key || !(now - t.at < T.town.checkMs && now >= t.at);
+/**
+ * The order a save is owed a look at, for the marks reached by everybody's gifts since (server/play.js, by letter): its
+ * key, or null. A project on the board: at most every T.town.checkMs once it gave T.town.least points (and at once when
+ * its part was closed: the project came back onto the board); one built: once more, and done; any other (it left the
+ * board, an order of before): once more, and closed. The one looked at longest ago first.
+ */
+export function townDueKey(t, now, posted = townPosted(now), built = builtList()) {
+    let best = null;
+    for (const [key, p] of Object.entries(t?.parts || {})) {
+        if (p.paid >= T.town.marks.length) continue;
+        const due = built.includes(key) ? !p.done
+            : posted.includes(key) ? p.closed || (p.pts >= T.town.least && !(now - p.at < T.town.checkMs && now >= p.at))
+                : !p.closed && p.pts >= T.town.least;
+        if (due && (!best || p.at < best.at)) best = { key, at: p.at };
+    }
+    return best?.key ?? null;
 }

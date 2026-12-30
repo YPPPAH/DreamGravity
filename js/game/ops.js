@@ -17,7 +17,7 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, d
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld, wishesOf, wishDone } from './museum.js';
-import { townOrder, givesOf, piecePay, pointsOf, townOf, townKey, townFor, townBack, weekPts } from './town.js';
+import { townOrder, givesOf, piecePay, pointsOf, townOf, townPosted, partOf, partFor, weekPts, isTownKey } from './town.js';
 import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
@@ -2098,24 +2098,23 @@ function run(s, op, ctx) {
             }
             return { find: id, coins, dust };
         }
-        // ---- town projects at the Plaza's lot (js/game/town.js; its numbers: js/data/tuning/town.js)
-        // Materials given to the order of the project the lot works on (`items`: { id: n }; js/game/town.js townKey: kept
-        // till its building is built). The counts are everybody's, the server's (server/play.js): `used` ({ id: n }) is what
-        // they took (a row full takes no more), `pts` the player's points in it after it. Without `used` it is only checked
-        // (the server's look before it asks the counts). Each piece pays at once.
+        // ---- town projects at the Plaza's lot, or on the board in the town hall once it stands (js/game/town.js; its
+        // numbers: js/data/tuning/town.js)
+        // Materials given to the order of a project on the board (`project`: its key; none, from a page of before 0.48.48:
+        // the first; js/game/town.js townPosted: each kept till its building is built). The counts are everybody's, the
+        // server's (server/play.js): `used` ({ id: n }) is what they took (a row full takes no more), `pts` the player's points
+        // in it after it. Without `used` it is only checked (the server's look before it asks the counts). Each piece pays at once.
         case 'townGive': {
             sceneCheck(s, 'plaza');
             if (!featureOn('town')) throw new Error('That is not open yet.');
             if (!isOpen(s, 'town')) throw new Error(`Town projects open at level ${unlockLevel('town')}.`);
-            const week = townKey(ctx.now);
-            if (!week) throw new Error('Every building in town is built. New ones are coming.');
+            const posted = townPosted(ctx.now);
+            if (!posted.length) throw new Error('Every building in town is built. New ones are coming.');
+            const week = op.project === undefined ? posted[0] : op.project;
+            if (!posted.includes(week)) throw new Error('The town does not need that now.');
             const order = townOrder(week);
             const asked = givesOf(order, op.items);
             for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
-            // (an older order's marks still to be looked for, as the Giant's: a gift to the new one would put it out of reach.
-            // The server looks again at the next request: js/game/town.js townDue)
-            const was = townOf(s);
-            if (was.week && was.week !== week && !was.closed && was.pts >= T.town.least && was.paid < T.town.marks.length) throw new Error('Your last town project is still being counted. Try again in a moment.');
             if (op.used === undefined) return { week, asked };
             const used = {};
             let coins = 0, pieces = 0, pts = 0;
@@ -2130,19 +2129,18 @@ function run(s, op, ctx) {
             }
             if (!pieces) throw new Error('The town has all it needs of that.');
             s.coins += coins;
-            const had = townFor(townOf(s), week), wk = weekKey(ctx.now);
-            s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0), wk, wkPts: weekPts(townOf(s), wk) + pts };
-            return { week, used, coins, pieces, pts: s.town.pts };
+            const t = townOf(s), had = partFor(t, week), wk = weekKey(ctx.now);
+            const part = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0), closed: false };
+            s.town = { ...t, parts: { ...(t.parts || {}), [week]: part }, wk, wkPts: weekPts(t, wk) + pts };
+            return { week, used, coins, pieces, pts: part.pts };
         }
-        // (made by the server only: server/play.js) The marks the order of the player's gifts has reached (`reached`, by
-        // everybody's; `pts`: the player's points in it): each one not paid yet pays them, once they gave T.town.least
-        // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the order
-        // is over (its building built, or a week of before), and nothing more is looked for.
+        // (made by the server only: server/play.js) The marks order `week` has reached (`reached`, by everybody's; `pts`: the
+        // player's points in it): each one not paid yet pays them, once they gave T.town.least points, by letter (`letter`:
+        // they were away) or at once (they gave the piece that reached it). `closed`: nothing more to look for while its
+        // project is off the board (or it is an order of before); `settled`: its project is built, and this was the look after.
         case 'townMarks': {
-            // (the lot came back to a project the player left before it was built: counted in it again, its marks paid kept;
-            // or a save of before 0.48.36 counted in the project that carries its old week on, `before`: server/play.js)
-            const t = townBack(townOf(s), op.week) || (Number.isInteger(op.before) && townOf(s).week !== op.week) ? townFor(townOf(s), op.week) : townOf(s);
-            if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
+            if (!isTownKey(op.week)) return { week: op.week, paid: [] };
+            const was = townOf(s), t = partOf(was, op.week);
             const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
             const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
             // (`before`: the server's word, the marks of this project the player was paid in its week before 0.48.36, when a
@@ -2150,13 +2148,13 @@ function run(s, op, ctx) {
             const before = Number.isInteger(op.before) ? Math.min(Math.max(op.before, 0), T.town.marks.length) : 0;
             const from = Math.max(t.paid, before);
             const due = pts >= T.town.least ? Math.max(reached, from) : from;
-            const project = townOrder(t.week).project;
+            const project = townOrder(op.week).project;
             const paid = [];
             for (let k = from; k < due; k++) {
                 const m = T.town.marks[k];
                 const prize = { coins: m.coins || 0, dust: m.dust || 0, packs: { ...(m.packs || {}) } };
                 // (`board`: which mark, so each letter of the same moment is claimed on its own: claimLetter)
-                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'townMark', board: m.id, week: t.week, project, ...prize, read: false, held: true }]);
+                if (op.letter) s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'townMark', board: m.id, week: op.week, project, ...prize, read: false, held: true }]);
                 else {
                     s.coins += prize.coins;
                     s.dust += prize.dust;
@@ -2164,13 +2162,10 @@ function run(s, op, ctx) {
                 }
                 paid.push({ mark: m.id, ...prize });
             }
-            s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
-            // (what each project paid is kept, so that a part of it again (the lot left it before it was built, the owner's
-            // pick, and came back) pays none twice: townFor, townBack)
-            // (`settled`, the server's word: the project is built, and this was the look after it: nothing more to look for)
-            if (T.town.projects.some((p) => p.id === t.week)) s.town.paidOf = { ...(t.paidOf || {}), [t.week]: op.settled === true ? T.town.marks.length : due };
+            const part = { pts, paid: due, at: ctx.now, closed: op.closed === true, ...(op.settled === true || t.done ? { done: true } : {}) };
+            s.town = { ...was, parts: { ...(was.parts || {}), [op.week]: part } };
             if (due >= T.town.marks.length) keepBadge(s, 'town-gold');          // (kept for good: the badge, js/game/sheet.js)
-            return { week: t.week, paid, letter: !!op.letter };
+            return { week: op.week, paid, letter: !!op.letter };
         }
         // (made by the server only: server/play.js) The town hall's bingo (js/game/bingo.js): the squares of `week` the
         // player did and told just now (`did`), and every square anybody did (`done`, the server's card): each line they

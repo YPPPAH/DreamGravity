@@ -148,11 +148,11 @@ test('B18 forestFight at night: the pack by the odds of the creature\'s band and
 // ---- B19, B22
 
 test('B19 the town: 40 points to share the marks', async () => {
-    const { townDue } = await import('../js/game/town.js');
+    const { townDueKey } = await import('../js/game/town.js');
     assert.equal(T.town.least, 40);
-    const week = '2026-12-21', now = Date.UTC(2026, 11, 28, 12);
-    assert.equal(townDue({ town: { week, pts: 39, paid: 0, at: 0, closed: false } }, now), false, '39 points: too little');
-    assert.equal(townDue({ town: { week, pts: 40, paid: 0, at: 0, closed: false } }, now), true, '40 points: its marks are looked for');
+    const week = '2026-12-28', now = Date.UTC(2027, 0, 4, 12);
+    assert.equal(townDueKey({ parts: { [week]: { pts: 39, paid: 0, at: 0, closed: false } } }, now, [], []), null, '39 points: too little');
+    assert.equal(townDueKey({ parts: { [week]: { pts: 40, paid: 0, at: 0, closed: false } } }, now, [], []), week, '40 points: its marks are looked for');
 });
 
 test('B22 the night market: the Pack of Packs and the Superior cards a quarter cheaper', () => {

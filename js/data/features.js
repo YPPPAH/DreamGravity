@@ -60,7 +60,7 @@ export const SWITCHES = [
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
     { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
-    { id: 'town', name: 'Town projects', covers: ['town'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot: js/game/town.js; marks reached are still paid)
+    { id: 'town', name: 'Town projects', covers: ['town', 'town2', 'town3'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot, or the posters on the board in the town hall: js/game/town.js; marks reached are still paid)
     // (trading with another player: no trade made or taken while it is off; an offer still waiting can be taken back or
     // declined, its things come back)
     { id: 'swap', name: 'Trading', covers: ['swap'], ops: (op) => op.type === 'swapOffer' || op.type === 'swapAccept' },
@@ -80,9 +80,10 @@ export const SWITCHES = [
     // switches table has no row for it, the server counts it off. Town buildings: a project's building stands in town for
     // good once a week of it reached its last mark (js/game/townbuilt.js); off, none stands, and none is looked for.
     // Town bingo: the town hall's weekly card (js/game/bingo.js), once the town hall is built; it has no move of its own
-    // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
+    // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and its board in the hall
+    // is shut (the hall stays open while it stands: the town's projects are posted in it).)
     { id: 'buildings', name: 'Town buildings', covers: [], ops: () => false, start: 'off' },
-    { id: 'bingo', name: 'Town bingo', covers: ['townhall'], ops: () => false, start: 'off' },
+    { id: 'bingo', name: 'Town bingo', covers: ['bingo'], ops: () => false, start: 'off' },
     // (the game in another language than English, js/lang/index.js: while off every page is in English, whatever was chosen,
     // and the Settings have no Language row. No move of its own, no SQL: a page sees it at the server's next answer)
     { id: 'lang', name: 'Languages', are: true, covers: [], ops: () => false },

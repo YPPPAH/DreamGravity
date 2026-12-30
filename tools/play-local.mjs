@@ -40,6 +40,11 @@
 //   http://localhost:8124/?spots       a cast on a River fishing spot often hooks its own things: an otter,
 //                                        a rod part or Golden Roe 1 in 4 each, a creature 1 in 10; while the address has it
 //   http://localhost:8124/?features=on  every feature switched off while it is built (js/data/features.js) on; or ?features=river,casino
+//   http://localhost:8124/?townhall    the town hall standing, as if a project had built it, with town buildings and bingo
+//                                        switched on (as the owner does on the stats page): its door on the Plaza leads into
+//                                        its room, the town's projects posted on the board there (to give to them:
+//                                        /?level=15&townhall&goods). Taken down or switched off on the stats page here, it
+//                                        stays so till an address asks again
 //   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
 //   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20, night life:
 //                                        the Forest's night creatures, the night fish, fireflies over the Plaza);
@@ -140,7 +145,7 @@ const LEVEL = `
     const purse = Number(ask.get('coins'));
     const luckAt = Number(ask.get('luck'));
     const miningAt = Number(ask.get('mining'));
-    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('pick') || ask.has('giantdown') || ask.has('giantup') || ask.has('giantnext') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('pick') || ask.has('giantdown') || ask.has('giantup') || ask.has('giantnext') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || ask.has('townhall') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -318,10 +323,18 @@ const LEVEL = `
             else if (ask.has('giantnext')) Object.assign(g, { dealt: g.hp, fellAt: Date.now() - T.giant.rest - 1000 });
             else Object.assign(g, { dealt: 0, fellAt: null });
         }
+        if (ask.has('townhall')) {
+            // (the stand-in's town_built and switches, as server/memory-db.js keeps them; read again at the next answer)
+            cloud.db.townBuilt = { ...cloud.db.townBuilt, townhall: cloud.db.townBuilt?.townhall || { week: '', at: Date.now() } };
+            cloud.db.switches = { ...cloud.db.switches, buildings: { off: false, at: Date.now() }, bingo: { off: false, at: Date.now() } };
+            const { forgetBuilt, forgetSwitches } = await import('./server/play.js');
+            forgetBuilt();
+            forgetSwitches();
+        }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('pick'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('giantnext'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast, ?spots and ?instamine stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('pick'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('giantnext'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters'); ask.delete('townhall');          // (?treasure, ?regrow, ?merchant, ?otterfast, ?spots and ?instamine stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

@@ -33,8 +33,11 @@ const NOTES = {
     clothes: ['Clothes shop', 'A new look'],
     casino: ['Casino', 'Games for chips'],
     nightshop: ['Night market', 'Rare packs, at night'],
-    town: ['Town project', 'One building at a time, built together'],
-    townhall: ['Town hall', 'A bingo card each week, for everybody'],       // (once a town project built it: js/ui/townbuilt.js)
+    town: ['Town project', 'Built together'],                         // (the Plaza's lot, or the first poster on the board in the town hall)
+    townhall: ['Town hall', 'The town\'s projects, and bingo'],       // (once a town project built it: js/ui/townbuilt.js; its room: js/data/townhall.js)
+    town2: ['Town project', 'Built together'],                       // (the board's other posters: js/ui/town.js)
+    town3: ['Town project', 'Built together'],
+    bingo: ['Bingo', 'A bingo card each week, for everybody'],
     deep: ['The Deep', 'A new challenge each week'],
     deepboard: ['Deepest', 'Leaderboard: this week (prizes) and all time'],
     advent: ['Advent', 'A gift each day'],

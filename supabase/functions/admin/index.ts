@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"9788d417b8d82f73a0a65990f40bf217ab9d1a517d09f250781003f4d711cb94","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"d80d757f08211251966050c335dbe048e252de25b82ac69c379ffe4d0038748b","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1445,6 +1445,9 @@ var town = {
   ],
   top: 5,
   // names on the plaque
+  // projects on the board in the town hall at once, once it stands (the owner, 2026-12-30: "3"): those begun first, then
+  // the owner's pick (the stats page), then the next in line (js/game/town.js townPosted)
+  posted: 3,
   most: 500,
   // pieces of one row given in one go at most
   checkMs: 5 * 60 * 1e3,
@@ -4723,8 +4726,8 @@ var SWITCHES = [
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
   { id: "mine", name: "The mine (Mountains)", covers: ["mine", "smelter", "toolshed", "orders", "cart", "geodes"], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
-  { id: "town", name: "Town projects", covers: ["town"], ops: (op) => op.type === "townGive" },
-  // (the Plaza's lot: js/game/town.js; marks reached are still paid)
+  { id: "town", name: "Town projects", covers: ["town", "town2", "town3"], ops: (op) => op.type === "townGive" },
+  // (the Plaza's lot, or the posters on the board in the town hall: js/game/town.js; marks reached are still paid)
   // (trading with another player: no trade made or taken while it is off; an offer still waiting can be taken back or
   // declined, its things come back)
   { id: "swap", name: "Trading", covers: ["swap"], ops: (op) => op.type === "swapOffer" || op.type === "swapAccept" },
@@ -4745,9 +4748,10 @@ var SWITCHES = [
   // switches table has no row for it, the server counts it off. Town buildings: a project's building stands in town for
   // good once a week of it reached its last mark (js/game/townbuilt.js); off, none stands, and none is looked for.
   // Town bingo: the town hall's weekly card (js/game/bingo.js), once the town hall is built; it has no move of its own
-  // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and the hall is shut.)
+  // (the server tells the squares a player did, and pays the lines): off, none is told or paid, and its board in the hall
+  // is shut (the hall stays open while it stands: the town's projects are posted in it).)
   { id: "buildings", name: "Town buildings", covers: [], ops: () => false, start: "off" },
-  { id: "bingo", name: "Town bingo", covers: ["townhall"], ops: () => false, start: "off" },
+  { id: "bingo", name: "Town bingo", covers: ["bingo"], ops: () => false, start: "off" },
   // (the game in another language than English, js/lang/index.js: while off every page is in English, whatever was chosen,
   // and the Settings have no Language row. No move of its own, no SQL: a page sees it at the server's next answer)
   { id: "lang", name: "Languages", are: true, covers: [], ops: () => false },
@@ -4955,7 +4959,9 @@ async function adminTown({ user, verified, town: town2, now, db }) {
   } else if (town2?.do !== "list") return { status: 400, body: { error: "Buildings cannot do that." } };
   const rows = await db.townBuiltAdmin(user, id, built, now);
   const picked = rows && await db.townPickAdmin(user, pick, now);
-  return rows && picked ? { status: 200, body: { now, built: rows, pick: picked.pick || null } } : no;
+  const switches = picked && await db.switchAdmin(user, null, false, now);
+  const told = switches && await db.townNow();
+  return told ? { status: 200, body: { now, built: rows, pick: picked.pick || null, begun: told.begun || [], board: switches.some((w) => w.id === "buildings" && w.off === false) } } : no;
 }
 async function adminFeedback({ user, verified, feedback, now, db }) {
   if (!verified) return no;

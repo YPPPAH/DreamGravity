@@ -482,6 +482,8 @@ def main():
     hall += '; ' + smithy.build(ROOT, SHEETS)          # the blacksmith's inside: js/data/smithy.js
     import jeweler
     hall += '; ' + jeweler.build(ROOT, SHEETS)         # the jeweler's inside: js/data/jeweler.js
+    import townhall
+    hall += '; ' + townhall.build(ROOT, SHEETS)        # the town hall's inside: js/data/townhall.js (its posters: the buildings' pictures)
     import market
     hall += '; ' + market.build(ROOT, SHEETS)          # the Market's window: its price tags
     import cave

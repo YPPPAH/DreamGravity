@@ -94,9 +94,9 @@ import { downHidden } from '../js/game/ops.js';
 import { canPut, toolCells, tooHardFor, THING_CODE, CODE_THING, KIT_NAMES } from '../js/game/minework.js';
 import { BLAST_KINDS, DIRS, FLARE_CELL, FLARE_LIT, FLARE_OPEN } from '../js/game/mineitems.js';
 import { swingHits } from '../js/game/pickaxes.js';
-import { townOrder, townState, townDue, townKey, townBack, ORDER_WEEK } from '../js/game/town.js';
+import { townOrder, townState, townDueKey, townPosted, ORDER_WEEK } from '../js/game/town.js';
 import { lendLook, lendFight, lendWon, lendSettle, lendSeen, lendShare } from './lend.js';
-import { builtTown, builtList, setBuilt, isBuilding, setTownPick, townPick } from '../js/game/townbuilt.js';
+import { builtTown, builtList, setBuilt, isBuilding, setTownPick, townPick, setTownBegun, townBegun } from '../js/game/townbuilt.js';
 import { bingoNew, bingoDue, bingoBoard } from '../js/game/bingo.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
@@ -147,7 +147,7 @@ const MOVES = {
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'uids', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
     museumGive: ['find', 'uid'], museumWish: ['n'], museumClaim: [],
-    townGive: ['items'],
+    townGive: ['items', 'project'],
     giantHit: [],
     giantBuild: ['items'],              // (the catapult in Giant's Hollow: js/game/giant.js)
     fishCast: ['water', 'at'],
@@ -286,16 +286,17 @@ async function offNow(db) {
 
 // ---- town buildings (js/game/townbuilt.js): which stand, and the project the owner put on the lot, read at most every
 // BUILT_MS on each server instance while the town's projects or its buildings are switched on: which project the lot works
-// on hangs on them (js/game/town.js townKey). Every answer says which stand ({ built }), and the owner's pick ({ townPick }).
+// on hangs on them (js/game/town.js townKey). Every answer says which stand ({ built }), and the owner's pick ({ townPick }),
+// and the projects begun ({ townBegun }: their places on the town hall's board, js/game/town.js townPosted).
 const BUILT_MS = 60 * 1000;
 let builtRead = -Infinity;
 /** For the tests: the buildings are read again at the next request (and none stands till then). */
-export const forgetBuilt = () => { builtRead = -Infinity; setBuilt([]); setTownPick(null); };
+export const forgetBuilt = () => { builtRead = -Infinity; setBuilt([]); setTownPick(null); setTownBegun([]); };
 async function builtNow(db, now) {
     if (!(featureOn('town') || featureOn('buildings')) || (now - builtRead < BUILT_MS && now >= builtRead)) return;
     builtRead = now;
     const got = await quiet(() => db.townNow());
-    if (got) { setBuilt(got.built); setTownPick(got.pick); }
+    if (got) { setBuilt(got.built); setTownPick(got.pick); setTownBegun(got.begun); }
 }
 /** An order reached its last mark (`st`: townState): its project's building is built for good, the first time, whatever
  *  the buildings' switch (it only says whether they show), and the lot goes on to the next project. */
@@ -310,7 +311,7 @@ export async function play(args) {
     setLiveOff(off);
     await builtNow(args.db, args.now);
     const out = await playMoves(args);
-    if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList(), ...(townPick() ? { townPick: townPick() } : {}) });
+    if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList(), ...(townPick() ? { townPick: townPick() } : {}), ...(townBegun().length ? { townBegun: townBegun() } : {}) });
     return out;
 }
 
@@ -416,32 +417,29 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 deepNew = true;
             }
         }
-        // town projects: the marks reached by everybody's gifts since, of the order the player last gave to (by letter): looked
-        // for at most every T.town.checkMs while the lot works on it, and once more after it (js/game/town.js townDue). A
-        // project the lot comes back to (the owner's pick took it off before it was built) counts its givers in again (townBack)
-        // (a part still owed marks is looked at first; then a project the player gave to before is looked at again, the one
-        // the lot works on now or one built since: townBack)
-        const townNowKey = townKey(now), townOld = save.town?.week;
-        // A save of before 0.48.36 whose part is an order of a week after the Town hall's (ORDER_WEEK): it gave that week's
+        // town projects: the marks reached by everybody's gifts since, of an order the player gave to (by letter): one order a
+        // request, the one looked at longest ago of those owed a look (js/game/town.js townDueKey): a project on the board at
+        // most every T.town.checkMs, one built or gone off the board once more.
+        const townParts = save.town?.parts || {};
+        // A save of before 0.48.36 whose part was an order of a week after the Town hall's (ORDER_WEEK): it gave that week's
         // part up for it, and the rules paid that part every mark it reached first (it could not give to the next order
         // before). Those marks are paid already: `before`, for the project that carries that week's gifts on. (A save still
         // in that week's part is in the project's (cleanTown), paid as it was.) Bug hunt 5, B1.
-        const townLegacy = /^\d{4}-\d{2}-\d{2}$/.test(townOld || '') ? Object.keys(ORDER_WEEK).find((p) => townOld > ORDER_WEEK[p] && !Object.hasOwn(save.town?.paidOf || {}, p)) : undefined;
+        const townLegacy = Object.keys(ORDER_WEEK).find((p) => !townParts[p] && Object.keys(townParts).some((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k > ORDER_WEEK[p]));
         let townBefore;
         if (townLegacy) {
             const rows = await quiet(() => db.townLook(ORDER_WEEK[townLegacy]));
             if (rows) { const st = townState(ORDER_WEEK[townLegacy], rows, user); townBefore = st.mine >= T.town.least ? st.reached : 0; }
         }
-        const townOwed = townDue(save, now, townNowKey);
-        const townTo = townOwed ? save.town.week : [townNowKey, ...builtList()].find((p) => p && townBack(save.town, p)) || (townBefore !== undefined ? townLegacy : null);
+        const townTo = townDueKey(save.town, now) || (townBefore !== undefined ? townLegacy : null);
         if (townTo) {
             const rows = await quiet(() => db.townLook(townTo));
             if (rows) {
                 const st = townState(townTo, rows, user);
                 await townBuild(db, st, now);
-                // (`settled`: a project built: nothing more to look for in it, ever; `before`, above)
-                made({ type: 'townMarks', week: townTo, reached: st.reached, pts: st.mine, letter: true, closed: townTo !== townKey(now),
-                    ...(builtList().includes(townTo) ? { settled: true } : {}), ...(!townOwed && townTo === townLegacy && townBefore !== undefined ? { before: townBefore } : {}) });
+                // (`settled`: a project built: nothing more to look for in it, ever; `closed`: off the board; `before`, above)
+                made({ type: 'townMarks', week: townTo, reached: st.reached, pts: st.mine, letter: true, closed: !townPosted(now).includes(townTo),
+                    ...(builtList().includes(townTo) ? { settled: true } : {}), ...(townTo === townLegacy && townBefore !== undefined ? { before: townBefore } : {}) });
             }
         }
         // the town hall's bingo (js/game/bingo.js): the lines everybody's squares filled since, of a week the player did a
@@ -602,6 +600,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     townAfter = townState(result.week, r.rows, user);
                     op.used = r.used;
                     op.pts = townAfter.mine;
+                    op.project = result.week;
+                    setTownBegun([...townBegun(), result.week]);      // (begun: it keeps its place on the board, town_now says so too)
                 }
                 // the catapult in Giant's Hollow: checked by the rules first, then given into everybody's counts (each row up to
                 // what it asks), then the move with what they took
@@ -725,7 +725,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (townAfter) {
                     // (the gift that reached the last mark: built for good, once the gift is the save's, as the lot goes on)
                     await townBuild(db, townAfter, now);
-                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine, closed: townAfter.reached >= T.town.marks.length,
+                    const done = builtList().includes(townAfter.week);
+                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine, closed: done, ...(done ? { settled: true } : {}),
                         ...(townBefore !== undefined && townAfter.week === townLegacy ? { before: townBefore } : {}) });
                     out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
                 }
@@ -921,14 +922,15 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             const rows = await quiet(() => db.museumFirsts());
             return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: 'The Hall of Firsts cannot be read now. Try again later.' };
         }
-        case 'townLook': {                  // (the Plaza's lot: the project's order, how far everybody got, the plaque)
-            const key = townKey(now);
-            if (!key) return { result: { now, rest: true } };          // (every building built: the lot rests)
-            const rows = await quiet(() => db.townLook(key));
-            if (!rows) return { error: 'The town board cannot be read now. Try again later.' };
-            const st = townState(key, rows, user);
-            await townBuild(db, st, now);            // (an order that reached its last mark: its building stands, if it did not yet)
-            return { result: { now, ...townLook(st) } };
+        case 'townLook': {                  // (the Plaza's lot, or the town hall's board: each project's order, how far everybody got, its plaque)
+            const keys = townPosted(now);
+            if (!keys.length) return { result: { now, rest: true } };          // (every building built: the lot rests)
+            const all = await Promise.all(keys.map((key) => quiet(() => db.townLook(key))));
+            if (all.some((rows) => !rows)) return { error: 'The town board cannot be read now. Try again later.' };
+            const sts = keys.map((key, i) => townState(key, all[i], user));
+            for (const st of sts) await townBuild(db, st, now);            // (an order that reached its last mark: its building stands, if it did not yet)
+            // (the first at the top, as a page of before 0.48.48 reads it; every one in `boards`)
+            return { result: { now, ...townLook(sts[0]), boards: sts.map(townLook) } };
         }
         case 'bingoLook': {                 // (the town hall: the week's card, who did each square first, the lines full)
             if (!featureOn('bingo') || !builtTown('townhall')) return { error: 'That is not open yet.' };

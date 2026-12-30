@@ -264,7 +264,7 @@ function database(admin) {
         // (the buildings standing and the project the owner put on the lot: town_now)
         async townNow() {
             const r = must(await admin.rpc('town_now'));
-            return { built: (r?.built || []).sort(), pick: r?.pick || null };
+            return { built: (r?.built || []).sort(), pick: r?.pick || null, begun: (r?.begun || []).sort() };      // (begun: the projects somebody gave to, js/game/town.js townPosted)
         },
         async bingoDo(user, name, look, hat, week, squares) {
             return must(await admin.rpc('bingo_do', { p_user: user, p_name: name, p_look: look, p_hat: hat, p_week: week, p_squares: squares })) || [];

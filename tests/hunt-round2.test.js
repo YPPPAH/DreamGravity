@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { applyOp } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
-import { weekKey, townOrder, townKey } from '../js/game/town.js';
+import { weekKey, townOrder, townKey, pointsOf } from '../js/game/town.js';
 import { DICE, forgetGiant } from '../server/play.js';
 import { setFeature } from '../js/data/features.js';
 import { play } from '../server/play.js';
@@ -14,24 +14,19 @@ import { memoryDb } from '../server/memory-db.js';
 const MON = Date.UTC(2026, 11, 21, 12), NEXT = MON + 7 * 86400000;
 const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 
-test('a gift to another town project waits while the last one\'s marks are still owed', () => {
+test('a gift to another town project goes in while the last one\'s marks are still owed: each keeps its own part (0.48.48)', () => {
     const s = newSave(3, NEXT);
     s.scene = 'plaza';
     s.player.xp = 1e9;
-    // (an order of before 0.48.36, one a week: the week of 28 December's)
-    s.town = { week: weekKey(MON + 7 * 86400000), pts: T.town.least, paid: 0, at: MON, closed: false };
+    // (an order of before 0.48.36, one a week: the week of 28 December's; till 0.48.48 a gift elsewhere waited for its look)
+    const week = weekKey(MON + 7 * 86400000);
+    s.town = { parts: { [week]: { pts: T.town.least, paid: 0, at: MON, closed: false } } };
     const order = townOrder(townKey(NEXT));
     const id = order.rows[0].id;
     s.stacks = { ...(s.stacks || {}), [id]: 99 };
-    {
-        assert.throws(() => applyOp(s, { type: 'townGive', items: { [id]: 1 }, used: { [id]: 1 } }, ctxAt(NEXT)), /still being counted/);
-        assert.equal(s.town.week, '2026-12-28', 'the last one kept');
-        // once the server has closed it, the gift goes in
-        s.town.closed = true;
-        let ok = true;
-        try { applyOp(s, { type: 'townGive', items: { [id]: 1 }, used: { [id]: 1 } }, ctxAt(NEXT)); } catch (e) { ok = !/still being counted/.test(e.message); }
-        assert.ok(ok);
-    }
+    const out = applyOp(s, { type: 'townGive', items: { [id]: 1 }, used: { [id]: 1 } }, ctxAt(NEXT));
+    assert.deepEqual(out.save.town.parts[week], s.town.parts[week], 'the last one kept, still owed its look');
+    assert.equal(out.save.town.parts[order.week].pts, pointsOf(id), 'the gift in its own part');
 });
 
 test('the pat\'s gift and a sparkle\'s shake are the server\'s dice', () => {

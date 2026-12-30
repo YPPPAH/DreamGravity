@@ -10,6 +10,16 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
+What changed between 0.48.40 and 0.48.48, for step 1 (the big ones first):
+
+- 0.48.48: the Town hall is wider and has a room inside: a board with up to three town projects at once, a gold
+  "Built!" banner for everybody when one is built; the bingo board moved in there (a big one: worth a picture).
+- 0.48.47: the mine's way down sits in a small room of its own, with a boosted chest beside the ladder.
+- 0.48.46: the Leaping Salmon Rod a little better than the Golden Rod.
+- 0.48.45: the furnace smelts several pieces at once, as the cauldron does.
+- 0.48.41: Giant's Hollow walled by rock (no background round it).
+- (0.48.42 to 0.48.44: rules and the stats page only, nothing for players.)
+
 The four pictures are in the repo already, unused till then: `assets/news/floors.png`, `pickaxes.png`,
 `mineitems.png`, `deeprelics.png` (168 x 100, taken from the game at x2; how: the shoot script of 2026-12-30 hid the
 counts and the bar's numbers, and used the cavern's sides for the pickaxes and plain dark for the relics).

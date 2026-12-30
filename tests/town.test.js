@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { CARDS } from '../js/data/cards.js';
-import { townOrder, projectOf, townState, marksOf, piecePay, pointsOf, weekKey, townDue, rowId, townCurrent, townKey, isTownKey, weekPts, townFor, townBack } from '../js/game/town.js';
+import { townOrder, projectOf, townState, marksOf, piecePay, pointsOf, weekKey, townDueKey, rowId, townCurrent, townKey, townPosted, isTownKey, weekPts, cleanTown } from '../js/game/town.js';
 import { COUNTS } from '../js/game/bingo.js';
-import { setBuilt } from '../js/game/townbuilt.js';
+import { setBuilt, setTownPick, setTownBegun } from '../js/game/townbuilt.js';
 import { newSave, migrate, startOver } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
-import { play, forgetBuilt } from '../server/play.js';
+import { play, forgetBuilt, forgetSwitches } from '../server/play.js';
 import { adminTown } from '../server/admin.js';
 import { memoryDb } from '../server/memory-db.js';
 import { setLiveOff } from '../js/data/features.js';
@@ -23,9 +23,14 @@ const ORDER = townOrder(KEY);
 const BUILT_MS = 60 * 1000;                          // (how often a server reads the buildings and the owner's pick: server/play.js)
 const caps = Object.fromEntries(ORDER.rows.map((r) => [r.id, r.need]));
 
-function server() {
+/** A part of a save's town (`key`: its order's). */
+const partIn = (save, key = KEY) => save.town?.parts?.[key];
+
+function server({ on = [], built = [] } = {}) {
+    forgetSwitches();
     forgetBuilt();                                   // (the buildings and the pick are the module's: none, at each test's start)
-    let value = null;
+    // (`on`: switches the owner switched on, such as 'buildings': then the town hall built gives the projects on its board)
+    let value = on.length || built.length ? { switches: Object.fromEntries(on.map((id) => [id, { off: false, at: 0 }])), townBuilt: Object.fromEntries(built.map((id) => [id, { week: '', at: 0 }])) } : null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
     let seeds = 300;
@@ -99,15 +104,17 @@ test('giving takes the pieces and pays for each; a page cannot say what was take
     assert.equal(out.save.stacks[a.id], 6);
     assert.equal(out.save.stacks[b.id], 1);
     assert.equal(out.save.coins - coins, 4 * piecePay(a.id) + 2 * piecePay(b.id));
-    assert.equal(out.save.town.pts, 4 * pointsOf(a.id) + 2 * pointsOf(b.id));
-    assert.equal(out.save.town.week, KEY);
+    const pts = 4 * pointsOf(a.id) + 2 * pointsOf(b.id);
+    assert.deepEqual(out.save.town.parts, { [KEY]: { pts, paid: 0, at: 0, closed: false } });
     // the week's points, for the bingo's town square: the week's gifts, whatever the project (an order of before: its week's)
-    assert.deepEqual([out.save.town.wk, out.save.town.wkPts], [weekKey(T0), out.save.town.pts]);
-    assert.equal(COUNTS.town.weekly(out.save, weekKey(T0)), out.save.town.pts);
+    assert.deepEqual([out.save.town.wk, out.save.town.wkPts], [weekKey(T0), pts]);
+    assert.equal(COUNTS.town.weekly(out.save, weekKey(T0)), pts);
     assert.equal(COUNTS.town.weekly(out.save, weekKey(T0 + 7 * DAY)), 0, 'the next week: none yet');
-    assert.equal(weekPts({ week: '2026-12-28', pts: 7 }, '2026-12-28'), 7);
+    assert.equal(weekPts({ parts: { '2026-12-28': { pts: 7 } } }, '2026-12-28'), 7);
     const next = applyOp(out.save, { type: 'townGive', items: { [a.id]: 1 }, used: { [a.id]: 1 } }, ctxAt(T0 + 7 * DAY));
-    assert.deepEqual([next.save.town.wk, next.save.town.wkPts, next.save.town.pts], [weekKey(T0 + 7 * DAY), pointsOf(a.id), out.save.town.pts + pointsOf(a.id)]);
+    assert.deepEqual([next.save.town.wk, next.save.town.wkPts, partIn(next.save).pts], [weekKey(T0 + 7 * DAY), pointsOf(a.id), pts + pointsOf(a.id)]);
+    // a project not on the lot (nor the board): refused
+    assert.throws(() => applyOp(s, { type: 'townGive', project: 'garden', items: { [a.id]: 1 } }, ctxAt(T0)), /does not need that now/);
     // more than is held, things the order does not ask for, odd numbers: refused
     assert.throws(() => applyOp(s, { type: 'townGive', items: { [a.id]: 11 } }, ctxAt(T0)), /You have 10/);
     assert.throws(() => applyOp(s, { type: 'townGive', items: { ember_fox: 1 } }, ctxAt(T0)), /does not need/);
@@ -131,7 +138,7 @@ test('the counts add up across players, a full row takes no more, and the plaque
     // (what the page says was taken is not listened to: the counts say)
     const r2 = await send('ben', [{ type: 'townGive', items: { [a.id]: 30 }, used: { [a.id]: 400 }, pts: 9999 }], T0 + 2000);
     assert.equal(saveOf('ben').stacks[a.id], 470);
-    assert.equal(saveOf('ben').town.pts, 30 * pointsOf(a.id));
+    assert.equal(partIn(saveOf('ben')).pts, 30 * pointsOf(a.id));
     const town = r2.body.results[0].result.town;
     assert.equal(town.rows.find((r) => r.id === a.id).got, 70);
     assert.equal(town.rows.find((r) => r.id === a.id).mine, 30);
@@ -181,7 +188,7 @@ test('the marks pay once: the giver who reached one at once, the others who gave
     const letters = saveOf('ben').letters.filter((l) => l.kind === 'townMark');
     assert.deepEqual(letters.map((l) => l.board), ['bronze', 'silver', 'gold']);
     assert.ok(letters.every((l) => l.held && l.week === KEY && l.project === 'townhall'));
-    assert.equal(saveOf('ben').town.closed, true);
+    assert.deepEqual([partIn(saveOf('ben')).closed, partIn(saveOf('ben')).done], [true, true]);
     const c0 = saveOf('ben').coins;
     await send('ben', [{ type: 'claimLetter', at: letters[0].at, kind: 'townMark', board: 'bronze' }], T0 + 3001);
     assert.equal(saveOf('ben').coins - c0, T.town.marks[0].coins);
@@ -189,7 +196,7 @@ test('the marks pay once: the giver who reached one at once, the others who gave
     // never twice: another look later pays nothing more
     await send('ben', [], T0 + 1000 + 3 * T.town.checkMs);
     assert.equal(saveOf('ben').letters.filter((l) => l.kind === 'townMark').length, 3);
-    assert.equal(townDue(saveOf('ben'), T0 + 1000 + 4 * T.town.checkMs, townKey(T0)), false, 'all its marks are paid: nothing more is asked');
+    assert.equal(townDueKey(saveOf('ben').town, T0 + 1000 + 4 * T.town.checkMs), null, 'all its marks are paid: nothing more is asked');
     // cy gave too little: no letter
     await send('cy', [], T0 + 3000);
     assert.equal(saveOf('cy').letters.filter((l) => l.kind === 'townMark').length, 0);
@@ -221,7 +228,7 @@ test('a project goes on over the weeks till it is built, its givers paid as its 
     assert.equal(saveOf('ben').letters.filter((l) => l.kind === 'townMark').length, 0);
     await send('ben', [], T0 + 1000 + T.town.checkMs + 1);
     assert.deepEqual(saveOf('ben').letters.filter((l) => l.kind === 'townMark').map((l) => l.board), ['bronze']);
-    assert.equal(saveOf('ben').town.closed, false);
+    assert.equal(partIn(saveOf('ben')).closed, false);
     // the next week, and the one after: the same project, what was given still counted (it was one a week before 0.48.36)
     for (const k of [1, 2]) {
         const look = (await send('ana', [{ type: 'townLook' }], T0 + k * 7 * DAY)).body.results[0].result;
@@ -237,13 +244,14 @@ test('a project goes on over the weeks till it is built, its givers paid as its 
     assert.deepEqual(g.body.built, ['townhall']);
     await send('ben', [], later + 1000);
     assert.deepEqual(saveOf('ben').letters.filter((l) => l.kind === 'townMark').map((l) => l.board), ['bronze', 'silver', 'gold']);
-    assert.equal(saveOf('ben').town.closed, true);
+    assert.equal(partIn(saveOf('ben')).done, true);
     // the next project: the Clock tower, from nothing; his gift to it is counted there
     const next = townOrder('clocktower');
     await player('ben', { [next.rows[0].id]: 50 }, later + 2000);
     const n = await send('ben', [{ type: 'townGive', items: { [next.rows[0].id]: 5 } }], later + 3000);
     assert.equal(n.body.results[0].error, undefined);
-    assert.deepEqual([saveOf('ben').town.week, saveOf('ben').town.paid, saveOf('ben').town.closed], ['clocktower', 0, false]);
+    assert.deepEqual([partIn(saveOf('ben'), 'clocktower').paid, partIn(saveOf('ben'), 'clocktower').closed], [0, false]);
+    assert.equal(partIn(saveOf('ben')).paid, T.town.marks.length, 'his Town hall part kept beside it');
     // the last two built (here by the owner): the lot rests, and says so
     await owner({ do: 'set', id: 'clocktower', built: true }, later + 4000);
     await owner({ do: 'set', id: 'garden', built: true }, later + 4000);
@@ -277,7 +285,7 @@ test('the owner puts another project on the lot: its givers keep what it paid th
     // ben, back: the Town hall's bronze by letter, his part in it closed, what it paid him kept
     await send('ben', [], at + 1000);
     assert.deepEqual(saveOf('ben').letters.filter((l) => l.kind === 'townMark').map((l) => l.board), ['bronze']);
-    assert.deepEqual([saveOf('ben').town.week, saveOf('ben').town.closed, saveOf('ben').town.paidOf], [KEY, true, { townhall: 1 }]);
+    assert.deepEqual([partIn(saveOf('ben')).closed, partIn(saveOf('ben')).paid], [true, 1]);
     // the pick taken back: the lot is on the Town hall again, its gifts as they were
     await owner({ do: 'pick', id: '' }, at + 2000);
     const back = at + 2000 + BUILT_MS;
@@ -285,7 +293,7 @@ test('the owner puts another project on the lot: its givers keep what it paid th
     assert.deepEqual([again.project, again.reached], ['townhall', 1]);
     // ben is counted in it again at his next visit, with bronze paid already
     await send('ben', [], back + 1000);
-    assert.deepEqual([saveOf('ben').town.week, saveOf('ben').town.closed, saveOf('ben').town.paid], [KEY, false, 1]);
+    assert.deepEqual([partIn(saveOf('ben')).closed, partIn(saveOf('ben')).paid], [false, 1]);
     // ana builds it; ben gets silver and gold, bronze not twice
     await send('ana', [{ type: 'townGive', items: Object.fromEntries(ORDER.rows.map((x) => [x.id, x.need])) }], back + 2000);
     await send('ben', [], back + 3000);
@@ -298,19 +306,25 @@ test('the owner puts another project on the lot: its givers keep what it paid th
     assert.deepEqual([fresh.project, fresh.reached, fresh.givers], ['townhall', 0, 0]);
 });
 
-test('a save keeps its town part, and starting over keeps the marks paid', () => {
+test('a save keeps its town part, and starting over keeps the marks paid; a part of before 0.48.48 is read into parts, nothing lost', () => {
     const s = newSave(1, T0);
     s.town = { week: KEY, pts: 30, paid: 2, at: T0, closed: false, junk: 1, paidOf: { garden: 1, castle: 2, clocktower: 9 }, wk: '2026-12-28', wkPts: 12 };
     s.letters = [{ at: T0, kind: 'townMark', board: 'bronze', week: KEY, coins: 1000, packs: {}, dust: 0, read: false, held: true }];
     const m = migrate(JSON.parse(JSON.stringify(s)));
-    assert.deepEqual(m.town, { week: KEY, pts: 30, paid: 2, at: T0, closed: false, paidOf: { garden: 1, clocktower: T.town.marks.length }, wk: '2026-12-28', wkPts: 12 });
+    // (the part it was in, and each project it left with the marks it was paid there: closed, looked at again when on the board)
+    const M = T.town.marks.length;
+    assert.deepEqual(m.town, { parts: { garden: { pts: 0, paid: 1, at: 0, closed: true }, clocktower: { pts: 0, paid: M, at: 0, closed: true }, [KEY]: { pts: 30, paid: 2, at: T0, closed: false } }, wk: '2026-12-28', wkPts: 12 });
+    assert.deepEqual(migrate(JSON.parse(JSON.stringify(m))).town, m.town, 'read again: the same');
     // a part in the week of 21 December (the Town hall's, kept for it): in the Town hall now, open again, its marks paid kept
     const old = newSave(1, T0);
     old.town = { week: '2026-12-21', pts: 60, paid: 1, at: T0, closed: true };
-    assert.deepEqual(migrate(JSON.parse(JSON.stringify(old))).town, { week: KEY, pts: 60, paid: 1, at: T0, closed: false });
+    assert.deepEqual(migrate(JSON.parse(JSON.stringify(old))).town, { parts: { [KEY]: { pts: 60, paid: 1, at: T0, closed: false } } });
     // another week's stays that week's (its marks still looked for once, then closed)
     old.town = { week: '2026-12-28', pts: 60, paid: 1, at: T0, closed: false };
-    assert.deepEqual(migrate(JSON.parse(JSON.stringify(old))).town, old.town);
+    assert.deepEqual(migrate(JSON.parse(JSON.stringify(old))).town, { parts: { '2026-12-28': { pts: 60, paid: 1, at: T0, closed: false } } });
+    // the new shape: odd keys and numbers dropped, a project built and settled stays `done`
+    assert.deepEqual(cleanTown({ parts: { garden: { pts: 5, paid: 7, at: -1, closed: 'yes', done: true }, Castle: { pts: 1 }, x: 3 }, wk: 'soon', wkPts: 4 }),
+        { parts: { garden: { pts: 5, paid: M, at: 0, closed: false, done: true } } });
     assert.equal(m.letters[0].held, true, 'its letter still holds its prize');
     const bad = newSave(1, T0);
     bad.town = { week: 'soon', pts: -3 };
@@ -345,7 +359,8 @@ test('B1: a save that gave its 21 December part up for the next week\'s order (b
     const NOW = T0 + 9 * DAY;
     // his next visit counts him in the Town hall with bronze paid already: no letter
     await send('ben', [], NOW);
-    assert.deepEqual([saveOf('ben').town.week, saveOf('ben').town.paid, saveOf('ben').town.paidOf], [KEY, 1, { townhall: 1 }]);
+    assert.deepEqual([partIn(saveOf('ben')).paid, partIn(saveOf('ben')).closed], [1, false]);
+    assert.equal(partIn(saveOf('ben'), '2026-12-28').pts, 3, 'his part of that week kept');
     assert.deepEqual(townLetters(saveOf('ben')), []);
     // a gift to it: no mark paid twice
     const r = await send('ben', [{ type: 'townGive', items: { [a.id]: 1 } }], NOW + 1000);
@@ -366,7 +381,7 @@ test('B1: a save that gave its 21 December part up for the next week\'s order (b
     await send('cat', [], NOW + 5000);
     await send('cat', [], NOW + 6000 + T.town.checkMs);
     assert.deepEqual(townLetters(saveOf('cat')), ['silver@townhall', 'gold@townhall']);
-    assert.deepEqual(saveOf('cat').town.paidOf, { townhall: T.town.marks.length }, 'settled: never looked at again');
+    assert.deepEqual([partIn(saveOf('cat')).paid, partIn(saveOf('cat')).done], [T.town.marks.length, true], 'settled: never looked at again');
 });
 
 test('B2: a giver who gave a few pieces to the owner\'s pick is counted in again when the lot comes back, paid the rest once', async () => {
@@ -381,8 +396,8 @@ test('B2: a giver who gave a few pieces to the owner\'s pick is counted in again
     const t = T0 + 3000 + BUILT_MS;
     // ben's next move: 5 pieces to the garden (the look before it settles his Town hall part: bronze)
     await send('ben', [{ type: 'townGive', items: { [G.rows[0].id]: 5 } }], t);
-    assert.equal(saveOf('ben').town.week, 'garden');
-    assert.equal(saveOf('ben').town.paidOf.townhall, 1);
+    assert.ok(partIn(saveOf('ben'), 'garden').pts > 0);
+    assert.equal(partIn(saveOf('ben')).paid, 1);
     // ana builds the garden; the lot goes back to the Town hall by itself, and ana builds that too
     await send('ana', [{ type: 'townGive', items: Object.fromEntries(G.rows.map((x) => [x.id, x.need])) }], t + 1000);
     assert.equal((await send('ana', [{ type: 'townLook' }], t + 2000)).body.results[0].result.project, KEY);
@@ -393,14 +408,103 @@ test('B2: a giver who gave a few pieces to the owner\'s pick is counted in again
     assert.ok(saveOf('ben').badges.includes('town-gold'));
 });
 
-test('B3: counted in a project again, a save keeps the week\'s points of the bingo\'s town square', () => {
-    const t = { week: 'garden', pts: 50, paid: 1, at: 1, closed: false, wk: '2027-01-11', wkPts: 10, paidOf: { clocktower: 1, garden: 1 } };
-    assert.ok(townBack(t, 'clocktower'));
-    const back = townFor(t, 'clocktower');
-    assert.deepEqual([back.week, back.paid, back.wk, back.wkPts, back.paidOf], ['clocktower', 1, '2027-01-11', 10, { clocktower: 1, garden: 1 }]);
-    assert.equal(weekPts(back, '2027-01-11'), 10);
-    // not counted back into a project paid in full, nor into the open part it is in
-    assert.ok(!townBack({ ...t, paidOf: { clocktower: 3 } }, 'clocktower'));
-    assert.ok(!townBack(t, 'garden'));
-    assert.ok(townBack({ ...t, closed: true }, 'garden'), 'its own part, closed when the lot left it');
+
+test('the board in the town hall: three projects at once, the begun ones first, then the owner\'s pick, then the next in line', () => {
+    const was = T.town.projects;
+    T.town.projects = [...was, { id: 'well', name: 'Well', rows: was[0].rows }, { id: 'bridge', name: 'Bridge', rows: was[1].rows }];
+    try {
+        setLiveOff([]);
+        assert.equal(T.town.posted, 3);
+        // before the town hall stands: the lot's one project
+        assert.deepEqual(townPosted(T0, [], null, []), ['townhall']);
+        assert.deepEqual(townPosted(T0, [], 'garden', ['townhall']), ['garden']);
+        // the town hall built: three on its board, in the projects' order
+        assert.deepEqual(townPosted(T0, ['townhall'], null, []), ['clocktower', 'garden', 'well']);
+        // a project begun keeps its place; the owner's pick goes up before the next in line, never over a begun one
+        assert.deepEqual(townPosted(T0, ['townhall'], null, ['bridge']), ['clocktower', 'garden', 'bridge']);
+        assert.deepEqual(townPosted(T0, ['townhall'], 'bridge', []), ['clocktower', 'garden', 'bridge']);
+        assert.deepEqual(townPosted(T0, ['townhall'], 'bridge', ['clocktower', 'garden', 'well']), ['clocktower', 'garden', 'well'], 'three begun: the pick waits');
+        // one built: the pick goes up in its place, else the next
+        assert.deepEqual(townPosted(T0, ['townhall', 'garden'], 'bridge', ['clocktower', 'garden', 'well']), ['clocktower', 'well', 'bridge']);
+        assert.deepEqual(townPosted(T0, ['townhall', 'clocktower', 'garden'], null, ['well']), ['well', 'bridge']);
+        assert.deepEqual(townPosted(T0, T.town.projects.map((p) => p.id), 'bridge', []), [], 'all built: none');
+        // the town buildings switched off: the lot again, one at a time
+        setLiveOff(['buildings']);
+        assert.deepEqual(townPosted(T0, ['townhall'], null, ['garden']), ['clocktower']);
+    } finally {
+        T.town.projects = was;
+        setLiveOff([]);
+    }
+});
+
+test('the board: a player gives to two projects at once, each counted on its own; one filled is built at once, told in every answer, the board goes on', async () => {
+    const { send, player, saveOf, store } = server({ on: ['buildings'], built: ['townhall'] });
+    const C = townOrder('clocktower'), G = townOrder('garden');
+    await player('ana', stock('clocktower', 'garden'));
+    await player('ben', stock('clocktower', 'garden'));
+    // the board: both projects left, each with its own counts
+    const look = (await send('ana', [{ type: 'townLook' }], T0)).body;
+    assert.deepEqual(look.results[0].result.boards.map((b) => [b.project, b.reached]), [['clocktower', 0], ['garden', 0]]);
+    assert.equal(look.results[0].result.project, 'clocktower', 'the first at the top, as a page of before reads it');
+    assert.deepEqual(look.built, ['townhall']);
+    // ben gives his share to both
+    const r1 = (await send('ben', [{ type: 'townGive', project: 'clocktower', items: { [C.rows[0].id]: share(C.rows[0]) } },
+        { type: 'townGive', project: 'garden', items: { [G.rows[0].id]: share(G.rows[0]) } }], T0 + 1000)).body;
+    assert.deepEqual(r1.results.map((x) => x.error), [undefined, undefined]);
+    assert.deepEqual(r1.results.map((x) => x.result.town.project), ['clocktower', 'garden']);
+    assert.deepEqual(Object.keys(saveOf('ben').town.parts).sort(), ['clocktower', 'garden']);
+    assert.deepEqual(r1.townBegun, ['clocktower', 'garden'], 'begun: they keep their places');
+    assert.deepEqual(Object.keys(store.get().town).sort(), ['clocktower', 'garden']);
+    // a project not on the board: refused
+    const no = (await send('ben', [{ type: 'townGive', project: 'townhall', items: { [ORDER.rows[0].id]: 1 } }], T0 + 1500)).body;
+    assert.match(no.results[0].error, /does not need that now/);
+    // ana fills the garden: its marks to her at once, built at once, every answer says so; the clock tower alone on the board
+    const r2 = (await send('ana', [{ type: 'townGive', project: 'garden', items: Object.fromEntries(G.rows.map((x) => [x.id, x.need])) }], T0 + 2000)).body;
+    assert.deepEqual(r2.results[0].result.marks.map((m) => m.mark), ['bronze', 'silver', 'gold']);
+    assert.deepEqual(r2.built, ['garden', 'townhall']);
+    const after = (await send('cy', [{ type: 'townLook' }], T0 + 3000)).body;
+    assert.deepEqual(after.results[0].result.boards.map((b) => b.project), ['clocktower']);
+    assert.deepEqual(after.built, ['garden', 'townhall']);
+    // ben: the garden's marks by letter, once; his clock tower part as it was (looked at in its own time)
+    await send('ben', [], T0 + 4000);
+    await send('ben', [], T0 + 5000);
+    assert.deepEqual(townLetters(saveOf('ben')), ['bronze@garden', 'silver@garden', 'gold@garden']);
+    assert.deepEqual([partIn(saveOf('ben'), 'garden').done, partIn(saveOf('ben'), 'clocktower').paid], [true, 0]);
+    // the clock tower's bronze, reached by ana: ben's by letter after the check's wait
+    const bronze = toBronze(C, C.rows[1]);
+    await send('ana', [{ type: 'townGive', project: 'clocktower', items: { [C.rows[1].id]: bronze } }], T0 + 6000);
+    await send('ben', [], T0 + 1000 + T.town.checkMs + 1);
+    assert.deepEqual(townLetters(saveOf('ben')).slice(3), ['bronze@clocktower']);
+    // a gift with no project named (a page of before 0.48.48): the first on the board
+    const old = (await send('ben', [{ type: 'townGive', items: { [C.rows[0].id]: 1 } }], T0 + 7000)).body;
+    assert.equal(old.results[0].result.town.project, 'clocktower');
+});
+
+test('the marks looked for: a project on the board every so often, one built or gone off the board once more, the longest waiting first', () => {
+    const M = T.town.marks.length, least = T.town.least, wait = T.town.checkMs;
+    const t = { parts: {
+        clocktower: { pts: least, paid: 1, at: T0, closed: false },
+        garden: { pts: least, paid: 0, at: T0 - 1, closed: true },
+        townhall: { pts: 0, paid: 0, at: 0, closed: true },
+        '2026-12-28': { pts: least, paid: 0, at: T0 - 5, closed: false },
+    } };
+    // on the board: the clock tower and the garden (closed: back on the board, looked at at once); the old week's, open
+    assert.equal(townDueKey(t, T0 + 10, ['clocktower', 'garden'], []), '2026-12-28', 'the longest waiting first');
+    t.parts['2026-12-28'].closed = true;
+    assert.equal(townDueKey(t, T0 + 10, ['clocktower', 'garden'], []), 'garden');
+    t.parts.garden.closed = false;
+    assert.equal(townDueKey(t, T0 + 10, ['clocktower', 'garden'], []), null, 'both looked at a moment ago');
+    assert.equal(townDueKey(t, T0 + wait, ['clocktower', 'garden'], []), 'garden');
+    // the Town hall built: once more (a part of a project it left, its points to be read), then done
+    assert.equal(townDueKey(t, T0 + 10, ['clocktower', 'garden'], ['townhall']), 'townhall');
+    t.parts.townhall.done = true;
+    assert.equal(townDueKey(t, T0 + 10, ['clocktower', 'garden'], ['townhall']), null);
+    // gone off the board, not built: once more if it gave its share, then closed; all paid: never
+    t.parts.clocktower.at = 0;
+    assert.equal(townDueKey(t, T0 + 10, ['garden'], ['townhall']), 'clocktower');
+    t.parts.clocktower.closed = true;
+    assert.equal(townDueKey(t, T0 + 10, ['garden'], ['townhall']), null);
+    t.parts.garden = { pts: least, paid: M, at: 0, closed: false };
+    assert.equal(townDueKey(t, T0 + wait * 9, ['garden'], ['townhall']), null);
+    assert.equal(townDueKey(undefined, T0), null);
 });

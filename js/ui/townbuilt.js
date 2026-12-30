@@ -1,8 +1,8 @@
 // Town buildings on screen (the rules: js/game/townbuilt.js; where each stands: js/data/townbuilt.js, drawn by
 // tools/art/townbuilt.py). A scene is dressed with the buildings standing in it: each a place (the town hall: its door
-// opens its window) or a prop, in the season's picture, the ground under it closed (nobody walks through it, nor behind
-// its walls). One built on the town lot's plot (the town hall, `lot`) stands where it was built, and the lot goes on in
-// the side lot, in its smaller pictures (js/ui/town.js picks the week's from the `stages` of the place as it is now).
+// leads into its room, js/data/townhall.js) or a prop, in the season's picture, the ground under it closed (nobody walks
+// through it, nor behind its walls). One built on the town lot's plot (the town hall) takes the lot's place away (`takes`):
+// the town's projects are posted inside it from then on (js/ui/town.js).
 // When the server says other buildings stand (js/ui/store.js tells 'built'), the scene is dressed anew, and
 // js/ui/main.js draws it again where the player stands.
 import { TOWN_BUILT } from '../data/townbuilt.js';
@@ -26,15 +26,10 @@ function withBuilt(scene, ids) {
     for (const id of ids) {
         const b = TOWN_BUILT[id];
         const pic = { sprite: season(b.sprite), at: b.at, size: b.size, base: b.base };
-        if (b.place) places[b.place] = { ...pic, name: b.name, spot: b.spot, face: b.face, label: b.label };
+        if (b.place) places[b.place] = { ...pic, name: b.name, spot: b.spot, face: b.face, label: b.label, ...(b.to ? { to: b.to } : {}) };
         else props.push(pic);
         close(b.block);
-        if (b.lot && places.town) {
-            const { at, size, base, spot, face, label, block, sprite, stages } = b.lot;
-            places.town = { ...places.town, at, size, base, spot, face, label, sprite: season(sprite),
-                stages: Object.fromEntries(Object.entries(stages).map(([p, list]) => [p, list.map(season)])) };
-            close(block);
-        }
+        if (b.takes) delete places[b.takes];
     }
     return { ...scene, places, props, walk: walk.map((row) => row.join('')) };
 }
@@ -59,9 +54,8 @@ export function dressBuilt() {
 export function clearOf(sc, [x, y]) {
     for (const [id, b] of Object.entries(TOWN_BUILT)) {
         if (b.scene !== sc || !builtTown(id)) continue;
-        for (const [x0, y0, x1, y1] of [b.block, b.lot?.block].filter(Boolean)) {      // (and the lot, gone on in the side lot)
-            if (x >= x0 - 4 && x <= x1 + 4 && y >= y0 - 4 && y <= y1 + 4) return [Math.round((x0 + x1) / 2), y1 + 8];
-        }
+        const [x0, y0, x1, y1] = b.block;
+        if (x >= x0 - 4 && x <= x1 + 4 && y >= y0 - 4 && y <= y1 + 4) return [Math.round((x0 + x1) / 2), y1 + 8];
     }
     return [x, y];
 }

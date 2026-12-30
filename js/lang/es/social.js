@@ -58,6 +58,7 @@ export default {
     'the Jeweler': 'la Joyería',
     'the Magic shop': 'la Tienda de magia',
     'the Museum': 'el Museo',
+    'the Town hall': 'el Ayuntamiento',
     // the live channel (js/ui/lobby.js), said in the Settings' line about the other players
     'This game has no live channel.': 'Este juego no tiene canal en vivo.',
 

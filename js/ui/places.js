@@ -134,8 +134,10 @@ export const PLACES = {
     market: { title: 'Market', screen: marketScreen },          // (the Plaza's stall)
     swap: { title: 'Trade', screen: swapScreen },               // (a live trade's window: js/ui/livetrade.js; no place in the world opens it)
     ranks: { title: 'Leaderboards', screen: ranksScreen },      // (the Plaza's board: every leaderboard in one place)
-    town: { title: 'Town project', screen: townScreen },         // (the Plaza's lot: the week's shared order, js/ui/town.js)
-    townhall: { title: 'Town hall', screen: bingoScreen },       // (the town hall, once built for good: the week's bingo, js/ui/bingo.js)
+    town: { title: 'Town project', screen: townScreen },         // (the Plaza's lot, or the first poster on the board in the town hall: js/ui/town.js)
+    town2: { title: 'Town project', screen: townScreen },        // (the board's second and third posters)
+    town3: { title: 'Town project', screen: townScreen },
+    bingo: { title: 'Bingo', screen: bingoScreen },              // (in the town hall, once built for good: the week's card, js/ui/bingo.js)
     catapult: { title: 'Catapult', screen: catapultScreen },    // (Giant's Hollow: built together for the week's Giant, js/ui/hollow.js)
 };
 
@@ -188,8 +190,9 @@ export function worldInfo(save, { verified = true } = {}) {
         // (a whole row or family page of the Index to claim: the alert mark over the Library, and over the lectern inside)
         library: claims ? { status: 'A reward to claim in the Index', plate: { mark: 'alert' } } : { status: 'Go in' }, magic: { status: 'Go in' }, altar: { status: 'Stars' }, cauldron: { status: `${num(save.dust || 0)} Stardust` }, font: { status: 'Blessings' }, market: marketInfo(save), ranks: { status: 'Every leaderboard' },
         ...museumInfo(save),             // (the museum, and what is inside it)
-        ...townInfo(save),               // (the town's lot: the week's project)
-        ...bingoInfo(save),              // (the town hall, once built: its bingo)
+        ...townInfo(save),               // (the town's lot, or the posters on the board in the town hall)
+        ...bingoInfo(save),              // (in the town hall, once built: its bingo)
+        townhall: { status: 'Go in' },
         ...catapultInfo(save),           // (Giant's Hollow: the catapult, as far as it is built)
         clothes: { status: 'Go in' }, mirror: { status: 'Change your look' }, tailor: { status: 'Pay here' }, ...standInfo(save, now()),        // (the clothes shop, and what stands inside it)
         ...petShopInfo(save, now()),     // (the pet shop, and what is inside it)

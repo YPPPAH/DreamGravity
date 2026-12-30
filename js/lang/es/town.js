@@ -1,14 +1,16 @@
-// Spanish: the town project on the Plaza's lot (and its marks), the buildings it leaves, the town hall's bingo.
+// Spanish: the town project on the Plaza's lot (and its marks), the buildings it leaves, the town hall (its board of
+// projects, its bingo), the news of a building built.
 // Glossary: js/lang/es/core.js. A town project is an "obra del pueblo", the week's order a "pedido", a mark a "marca" (de
 // bronce, de plata, de oro), the plaque of the top givers a "placa"; the bingo card is a "cartón" (a game card is a carta), a
 // square a "casilla", a line a "línea" (fila, columna, diagonal).
 export const FILES = ['js/ui/town.js', 'js/game/town.js', 'js/data/tuning/town.js', 'js/ui/townbuilt.js', 'js/game/townbuilt.js', 'js/data/townbuilt.js',
-    'js/ui/bingo.js', 'js/game/bingo.js', 'js/data/tuning/bingo.js'];
+    'js/ui/bingo.js', 'js/game/bingo.js', 'js/data/tuning/bingo.js', 'js/data/townhall.js', 'js/ui/townnews.js'];
 export const OPS = ['townGive', 'townMarks'];
 export const STRICT = true;
 
 /** Texts the scanner finds that are not words on screen. */
-export const KEEP = ['BINGO'];        // (js/ui/bingo.js: the card's head, one letter in each box)
+export const KEEP = ['BINGO',        // (js/ui/bingo.js: the card's head, one letter in each box)
+    'built:{}'];                       // (the key of the bell's notice of a building built: js/ui/townnews.js)
 
 export default {
     // (before its level: js/game/ops.js townGive)
@@ -26,6 +28,13 @@ export default {
     // (every building built: the lot rests, js/ui/town.js; its plate over the map says 'All built')
     'Every building in town is built. New ones are coming.': 'Todos los edificios del pueblo están construidos. Llegarán otros nuevos.',
     'All built': 'Todo construido',
+    // (the board in the town hall, js/ui/town.js: a place on it with no project posted, while others are)
+    'Nothing posted': 'Nada colgado',
+    'More buildings are coming.': 'Llegarán más edificios.',
+    // ---- a building built (js/ui/townnews.js): the gold banner, and its notice under the bell
+    'Built!': '¡Construido!',
+    'In the Plaza': 'En la Plaza',
+    '{}, in the Plaza': '{}, en la Plaza',
     'Top givers': 'Mayores donantes',
     'Cannot be read now.': 'No se puede leer ahora.',
     // a mark reached by the player's own gift (the toast)

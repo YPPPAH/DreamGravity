@@ -38,8 +38,8 @@ export const winXp = {
     daily: (stage) => T.player.daily * Math.max(1, stage),
 };
 
-/** What opens with another part (its level, and kept with it): the town hall with the town's projects. */
-const WITH = { townhall: 'town' };
+/** What opens with another part (its level, and kept with it): the town hall, its posters and its bingo with the town's projects. */
+const WITH = { townhall: 'town', town2: 'town', town3: 'town', bingo: 'town' };
 /** The level something opens at (1 for what is open from the start). */
 export const unlockLevel = (what) => T.player.unlocks[WITH[what] || what] || 1;
 /** Whether the save may use it: its level reached, or kept from before the levels moved (keptOf). */
