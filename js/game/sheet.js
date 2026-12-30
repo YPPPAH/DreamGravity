@@ -7,8 +7,9 @@
 //     b: [badge ids],                           the badges they have (BADGES)
 //     w?: badge id,                             the one they wear by their name (wornBadge)
 //     col: { element: creatures found },        the monster collection, by element
-//     s: { fights, packs, fish, mastery, trips, crafts, hearts, best? },   their numbers (best: the dearest fish of the rarest rarity caught;
-//                                               hearts: from gifts between friends, the post box)
+//     s: { fights, packs, fish, mastery, mining?, luck?, trips, crafts, hearts, best? },   their numbers (best: the dearest fish of the
+//                                               rarest rarity caught; hearts: from gifts between friends, the post box; mining, luck:
+//                                               the Mining and Luck levels, since 0.48.30: none in a sheet from an older game)
 //     sq: [[creature, equipment, blessing]],    the squad they fight with: cards, or null for an empty slot
 //     tr: [{ id, n, by? }] }                    the treasures they hold
 import { HAT_NAMES } from '../data/looks.js';
@@ -19,6 +20,8 @@ import { playerLevel } from './player.js';
 import { isPerfect, statKeys, isShownTreasure } from './cards.js';
 import { heartsOf } from './trade.js';
 import { masteryLevel, boardStats, FISH_IDS, setKey } from './fishing.js';
+import { miningInfo } from './mine.js';
+import { luckLevel } from './luck.js';
 import { FAMILY_IDS, hasCrest } from './book.js';
 import { FAMILIES } from '../data/families.js';
 import { liveOff } from '../data/features.js';
@@ -106,6 +109,7 @@ export function sheetOf(save) {
         s: {
             fights: (s.counters.farm || 0) + (s.counters.battle || 0) + (s.counters.forest || 0),
             packs: s.counters.pack || 0, fish: board.fish, mastery: masteryLevel(s.fishing?.xp || 0),
+            mining: miningInfo(s.mining?.xp || 0).level, luck: luckLevel(s),
             trips: s.counters.expedition || 0, crafts: s.counters.craft || 0, ...(heartsOf(s) ? { hearts: heartsOf(s) } : {}),
             ...(board.bestFish ? { best: board.bestFish } : {}),
         },
@@ -158,6 +162,7 @@ export function cleanSheet(raw) {
         s: {
             fights: count(stats.fights), packs: count(stats.packs), fish: count(stats.fish),
             mastery: int(stats.mastery, 1, 10000) ?? 1, trips: count(stats.trips), crafts: count(stats.crafts),
+            ...(int(stats.mining, 1, 10000) ? { mining: stats.mining } : {}), ...(int(stats.luck, 1, 1e6) ? { luck: stats.luck } : {}),
             ...(count(stats.hearts) ? { hearts: count(stats.hearts) } : {}),
             ...(FISH_IDS.includes(stats.best) ? { best: stats.best } : {}),
         },

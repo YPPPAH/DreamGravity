@@ -12,6 +12,8 @@ import { cardEl } from './card.js';
 import { heroPicture } from './hero.js';
 import { plateEl, plateSrc, badgesOn } from './badges.js';
 import { LANG } from '../lang/index.js';
+import { featureOn } from '../data/features.js';
+import { luckOff } from '../game/luck.js';
 
 let menuEl = null;
 let menuOff = null;
@@ -71,8 +73,9 @@ export function sheetView(p, where = null, own = null) {
     const total = Object.values(CREATURES_BY_ELEMENT).reduce((a, ids) => a + ids.length, 0);
     const have = Object.values(p.col).reduce((a, n) => a + n, 0);
     const look = p.hat ? `${p.look}-${p.hat}` : p.look;
-    // (a number under its title)
-    const stat = (ico, value, title) => h('div', { class: 'prof-stat' }, icon(ico, ''), h('h4', { class: 'prof-stat-k' }, title), h('b', null, value));
+    // (a number under its title, its icon (or a picture) beside them)
+    const stat = (ico, value, title, cls = '') => h('div', { class: `prof-stat ${cls}`.trim() }, typeof ico === 'string' ? icon(ico, '') : ico,
+        h('h4', { class: 'prof-stat-k' }, title), h('b', null, value));
     const best = p.s.best ? CARDS[p.s.best] : null;
     const pick = !!own && badgesOn();             // (badges to wear: none while the owner has them switched off)
     return h('div', { class: 'prof' },
@@ -107,8 +110,13 @@ export function sheetView(p, where = null, own = null) {
         section('Numbers',
             h('div', { class: 'prof-stats' },
                 stat('dmg', num(p.s.fights), 'Fights'), stat('pack', num(p.s.packs), 'Packs opened'), stat('fish', num(p.s.fish), 'Fish caught'),
-                stat('fxp', num(p.s.mastery), 'Fishing level'), stat('compass-arrow', num(p.s.trips), 'Expeditions'), stat('anvil', num(p.s.crafts), 'Crafted'), stat('heart', num(p.s.hearts || 0), 'Hearts')),
-            best ? h('p', { class: 'prof-soft prof-best' }, 'Best catch: ', h('b', { style: { color: RARITY[best.rarity].colors.tag } }, best.name)) : null),
+                // (the player's other levels, with the top bar's icons: Mining and Luck only from a game of 0.48.30 on, each while it is on)
+                stat('fxp', num(p.s.mastery), 'Fishing level'),
+                p.s.mining && featureOn('mountains') ? stat('mxp', num(p.s.mining), 'Mining level') : null,
+                p.s.luck && !luckOff() ? stat('luck', num(p.s.luck), 'Luck level') : null,
+                stat('compass-arrow', num(p.s.trips), 'Expeditions'), stat('anvil', num(p.s.crafts), 'Crafted'), stat('heart', num(p.s.hearts || 0), 'Hearts'),
+                // (the best catch: the fish's own picture, its name in its rarity's colour; a row of its own where there are three across)
+                best ? stat(pix(`assets/art/${p.s.best}.png`, '', 'prof-fish'), h('span', { style: { color: RARITY[best.rarity].colors.tag } }, best.name), 'Best catch', 'prof-stat--best') : null)),
         section('Squad',
             // (the creature, and its equipment and blessing small under it; a right click or long press on any: its sheet)
             p.sq.some((slot) => slot[0]) ? h('div', { class: 'prof-squad' }, p.sq.map(([c, e, b]) => h('div', { class: 'prof-slot' },

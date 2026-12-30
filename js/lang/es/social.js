@@ -75,7 +75,6 @@ export default {
     'Fish caught': 'Capturas',
     'Crafted': 'Fabricados',
     'Hearts': 'Corazones',
-    'Best catch: ': 'Mejor captura: ',
     'No squad yet.': 'Aún sin grupo.',
     'Treasures {n}': 'Tesoros {n}',
     'None yet.': 'Ninguno aún.',

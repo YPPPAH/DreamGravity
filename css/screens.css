@@ -471,7 +471,8 @@ button.unit { cursor: default; }
 .prof-stat .ico { grid-row: span 2; justify-self: center; height: 20px; }
 .prof-stat-k { margin: 0 0 3px; font: 400 10px/1.1 var(--pixel); letter-spacing: .04em; text-transform: uppercase; color: var(--plain); }
 .prof-stat b { font: 700 16px/1.1 var(--read); color: var(--text); }
-.prof-best { margin-top: 8px; }
+.prof-stat--best { grid-column: 1 / -1; grid-template-columns: 48px minmax(0, 1fr); }
+.prof-stat .prof-fish { grid-row: span 2; justify-self: center; width: 48px; height: 36px; }
 .prof-squad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; container-type: inline-size; }
 /* three cards across whatever the width: the art pixel is worked out from the room (as in the Items tab) */
 .prof-slot { --pu: clamp(1.2px, calc((100cqw - 12px) / 3 / 58), 2.5px); }
@@ -492,6 +493,7 @@ button.unit { cursor: default; }
 .prof-sheet .row { margin-top: 12px; }
 @media (max-width: 460px) {
     .prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .prof-stat--best { grid-column: auto; }
     .prof-outfit .heropic { --s: 3; }
 }
 /* the Plaza's leaderboards (js/ui/screens/ranks.js): a tab for each board, the board under it */

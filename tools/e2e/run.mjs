@@ -3042,11 +3042,12 @@ async function lobbyWalk() {
         const prof = await ana.page.evaluate(() => ({
             name: document.querySelector('.prof-name')?.textContent, line: document.querySelector('.prof-line')?.textContent,
             parts: [...document.querySelectorAll('.prof-title')].map((t) => t.textContent), badges: document.querySelectorAll('.prof-badge').length,
-            rows: document.querySelectorAll('.prof-colrow').length, stats: document.querySelectorAll('.prof-stat').length, outfit: !!document.querySelector('.prof-outfit .heropic canvas'),
+            rows: document.querySelectorAll('.prof-colrow').length, stats: [...document.querySelectorAll('.prof-stat-k')].map((k) => k.textContent), outfit: !!document.querySelector('.prof-outfit .heropic canvas'),
             menu: !!document.querySelector('.pmenu'),
         }));
         check(prof.name === other.name && /^LV \d+ Stage \d+$/.test(prof.line) && prof.outfit && !prof.menu, `the profile should have their outfit, name, level and stage (${JSON.stringify(prof)})`);
-        check(prof.parts.length === 5 && new RegExp(`^Badges \\d+/${BADGES.length}$`).test(prof.parts[0]) && /^Collection \d+\/\d+$/.test(prof.parts[1]) && prof.badges === BADGES.length && prof.rows === 4 && prof.stats === 7,
+        check(prof.parts.length === 5 && new RegExp(`^Badges \\d+/${BADGES.length}$`).test(prof.parts[0]) && /^Collection \d+\/\d+$/.test(prof.parts[1]) && prof.badges === BADGES.length && prof.rows === 4
+            && prof.stats.join() === 'Fights,Packs opened,Fish caught,Fishing level,Mining level,Luck level,Expeditions,Crafted,Hearts',
             `and their badges, collection, numbers, squad and treasures (${JSON.stringify(prof)})`);
         await ana.page.waitForTimeout(300);
         await shoot(ana.page, 'lobby-04c-profile');
