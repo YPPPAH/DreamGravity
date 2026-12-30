@@ -4,7 +4,19 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { mint, serialGiver, countOf, statKeys } from './cards.js';
 
-const KINDS = ['creature', 'equipment', 'blessing', 'material'];      // (in this order: a pack's rolls come out the same as before materials)
+const KINDS = ['creature', 'equipment', 'blessing', 'material', 'fish'];      // (in this order: a pack's rolls come out the same as before materials, and fish)
+
+/**
+ * The designs of a kind a pack can hold (for a creature's slot, of `element` only): the ones it names (`cards`: the
+ * fishing and mining packs' ores), or every one of the kind but what is found in the world only, `wild` (in a pack that
+ * says so only: the Advanced Materials Pack; only that in one that says that, `wildOnly`: the Epic Materials Pack), the
+ * fish run's creatures (`run`: only it gives them) and what is made (`made`).
+ */
+export function packPool(pack, kind, element = null) {
+    const ok = (id) => CARDS[id]?.kind === kind && (!element || CARDS[id].element === element);
+    if (pack.cards) return pack.cards.filter(ok);
+    return CARD_IDS.filter((id) => ok(id) && (pack.wildOnly ? CARDS[id].wild : pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made);
+}
 
 function packOf(packId) {
     const pack = T.packs[packId];
@@ -71,10 +83,7 @@ function rollDesign(rng, pool, odds, luck = 0) {
  * Last, in a few packs, the extra card: it comes on top of what the pack holds.
  */
 function rollDesigns(pack, rng, luck = 0) {
-    // (what is found in the world only, `wild`, is in a pack only when the pack says so: the Advanced Materials Pack)
-    // (nor the fish run's creatures, `run`: only it gives them)
-    // (and only what is found, `wildOnly`: the Epic Materials Pack)
-    const of = (kind, element) => CARD_IDS.filter((id) => CARDS[id].kind === kind && (pack.wildOnly ? CARDS[id].wild : pack.wild || !CARDS[id].wild) && !CARDS[id].run && !CARDS[id].made && (!element || CARDS[id].element === element));
+    const of = (kind, element) => packPool(pack, kind, element);
     const elements = rng.shuffle(T.elements);
     const out = [];
     // (a pack of any kind, the Lucky Pack: each card's kind by `any`'s weights, then in the same order as the others)
@@ -113,6 +122,14 @@ export function openPack(packId, { seed, packNo, serials, given = null, now, luc
     if (pack.mutation) {                                 // every card of such a pack is a variation (luck: the last, rainbow, likelier)
         const kinds = Object.keys(pack.mutation);
         for (const card of cards) if (statKeys(card.id).length) card.m = kinds[rng.weighted(lean(kinds.map((kind) => pack.mutation[kind]), luck))];
+    }
+    // a pack whose cards come by the handful (`many`, by rarity: the mining packs' ores): how many of each, `x`
+    if (pack.many) {
+        for (const card of cards) {
+            const [lo, hi] = pack.many[CARDS[card.id].rarity] || [1, 1];
+            const x = lo + rng.int(hi - lo + 1);
+            if (x > 1) card.x = x;
+        }
     }
     // numbers last: a variation is numbered in a count of its own
     for (const card of cards) card.n = giver.next(countOf(card.id, card.m));

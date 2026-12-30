@@ -3,17 +3,19 @@
 // were found in the mine, the ones not found yet as outlines. The Swift Boots on a row of their own, Relic, between
 // Epic and Treasure (the owner's ask, 2026-12-25).
 // The leaderboard: the most blocks broken and the Mining level (the most Mining XP), of the day and of all time, as the
-// fishing leaderboard; only players signed in with a confirmed email are on it. No prizes.
-import { RARITY } from '../../data/tuning.js';
+// fishing leaderboard; only players signed in with a confirmed email are on it. The day's first three on each tab get a
+// prize by letter (since 0.48.56: js/game/ops.js minePrize), shown as the fishing one's.
+import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { MINE_FINDS, loggedOf, mineStats } from '../../game/minelog.js';
 import { isRelic } from '../../game/relics.js';
 import { miningInfo } from '../../game/mine.js';
-import { dateKey } from '../platform.js';
+import { dateKey, now } from '../platform.js';
 import { designEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
-import { tr } from '../../lang/index.js';
 import { prizeClock, boardName } from './fishing.js';
+import { prizeFor, nextDayKey } from '../../game/prizes.js';
+import { packImg } from './packs.js';
 
 /** "12/27": the mine's finds a save found. */
 export const minelogStatus = (save) => `${MINE_FINDS.filter((id) => loggedOf(save, id) > 0).length}/${MINE_FINDS.length}`;
@@ -75,12 +77,11 @@ function value(tab, r, when) {
     return h('span', { class: 'fb-val fb-num', title: 'Mining XP in all' }, h('small', { class: 'mb-lv' }, `Level ${miningInfo(r.xp).level}`), icon('mxp', 'Mining XP'), ` ${num(r.xp)} XP`);
 }
 
-/** The time to a new day's board (midnight UTC), as the fishing leaderboard's line: no prize comes with it. */
-function newDay() {
-    const el = prizeClock();
-    el.setAttribute('title', tr('At midnight UTC everyone starts again from 0'));
-    return el;
-}
+/** The day's prizes, as a picture (as the fishing leaderboard's): #1, #2, #3 -> their pack, and the time to a new day. */
+const prizesOf = (tab) => h('div', { class: 'fb-prize cb-prize', title: `The first three when the day changes (midnight UTC): this, by letter (rows even share a place). Fewer than ${T.prizes.quiet} on the tab: a smaller pack` },
+    ...T.mining.board.prizes.map((b, i) => prizeFor('daily', `mine.${tab}`, nextDayKey(now()), i + 1, null, b)).map((p, i) => h('span', { class: 'fb-thing' }, h('span', { class: `fb-cup cb-${i + 1}` }, `#${i + 1}`),
+        ...Object.entries(p.packs || {}).map(([id, n]) => [packImg(id, 'fb-pack'), n > 1 ? `x${n}` : '']))),
+    prizeClock());
 
 export function mineBoardScreen(ui) {
     const tab = TABS[ui.route[1]] ? ui.route[1] : 'blocks';
@@ -103,7 +104,7 @@ export function mineBoardScreen(ui) {
         el: h('section', { class: 'screen fishboard mineboard' },
             h('div', { class: 'seg fb-when' }, whenB('day', 'Today'), whenB('ever', 'All time')),
             h('div', { class: 'seg' }, Object.keys(TABS).map(seg)),
-            h('div', { class: 'fb-prize' }, when === 'day' ? newDay() : h('span', { class: 'fb-daily' }, 'All time · no prizes')),
+            when === 'day' ? prizesOf(tab) : h('div', { class: 'fb-prize' }, h('span', { class: 'fb-daily' }, 'All time · no prizes')),
             !board.data ? h('p', { class: 'plain fb-wait' }, board.failed ? 'The leaderboard cannot be read now.' : 'Loading...')
                 : d[tab].length ? h('div', { class: 'fb-list' }, d[tab].map((r, i) => row(r, r.k ?? i + 1)))
                     : h('p', { class: 'plain fb-wait' }, when === 'day' ? 'Nobody yet today.' : 'Nobody yet.'),

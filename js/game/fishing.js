@@ -224,7 +224,7 @@ export function boardRanks(rows, tab) {
 export const perksOf = (level) => ({ rare: 1 + (level - 1) * F().rarePerLevel / 100, zone: (level - 1) * F().zonePerLevel });
 
 // ------------------------------------------------------------------ a cast
-const RARE = new Set(['uncommon', 'rare', 'superior', 'epic']);
+const RARE = new Set(['uncommon', 'rare', 'superior', 'epic', 'heroic']);
 
 /**
  * In how many casts of a hundred each fish rarity comes, with the mastery perk, the auto rod's handicap,

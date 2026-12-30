@@ -411,7 +411,7 @@ const shakePart = (c) => {
 };
 
 // ---- packs: what came out of them, set against what the pack says
-const PACK_TIERS = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'junk'];
+const PACK_TIERS = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'heroic', 'junk'];
 const packGive = (c) => {
     const l = N.packsGive(c.b);
     if (!l.length) return empty('Counted from version 0.47.18 on: no pack was counted yet.');

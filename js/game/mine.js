@@ -399,7 +399,9 @@ export const gateOpen = (lay, hits, reached = reachedFloor(lay, hits)) => lay.ga
 // running, once used: js/game/mineitems.js)
 // (`log`: the cards found in the mine, how many of each: the Mine log; `today`: { d, cells, xp }, the blocks broken and
 // the Mining XP got on the day d, for the leaderboard: js/game/minelog.js)
-export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: 'wooden', log: {}, today: null });
+// (`boardDay`, `won`: the leaderboard's prizes, as the fishing and casino ones: the day they were last looked for, and the
+// ones paid, 'day/tab'; since 0.48.56)
+export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: 'wooden', log: {}, today: null, boardDay: '', won: [] });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
 export function hitsAllowed(m, now) {
@@ -566,6 +568,8 @@ export function cleanMining(m) {
         kit, orders, filled: whole(o.filled), scrapped: whole(o.scrapped), smelted: whole(o.smelted), put: whole(o.put), veins: whole(o.veins), down,
         pick: typeof o.pick === 'string' && Object.hasOwn(T.pickaxes.tiers, o.pick) ? o.pick : 'wooden',
         log, today,
+        boardDay: typeof o.boardDay === 'string' ? o.boardDay.slice(0, 10) : '',          // (the day the leaderboard's prizes were last looked for)
+        won: (Array.isArray(o.won) ? o.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-200),     // (the prizes paid: 'day/tab')
         ...(until(o.tonic) ? { tonic: o.tonic } : {}), ...(until(o.brew) ? { brew: o.brew } : {}), ...(bell ? { bell } : {}),
     };
 }

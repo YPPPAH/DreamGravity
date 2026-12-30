@@ -6,7 +6,7 @@ import { bossTurn } from '../js/game/forest.js';
 import { BOARDS, boardRanks } from '../js/game/fishing.js';
 import { CASINO_BOARDS, casinoRanks } from '../js/game/casino.js';
 import { deepRanks } from '../js/game/deep.js';
-import { MINE_BOARDS, mineRanks } from '../js/game/minelog.js';
+import { MINE_BOARDS, MINE_BOARD_ON, mineRanks } from '../js/game/minelog.js';
 import { countOf } from '../js/game/cards.js';
 import { T } from '../js/data/tuning.js';
 import { nextBid, afterFee } from '../js/game/trade.js';
@@ -379,6 +379,25 @@ export function memoryDb(store) {
             const db = read();
             (db.mineBoard ||= {})[user] = { date: e.date, name: e.name, day: e.day || null, ever: e.ever || null };
             store.set(db);
+        },
+        // a day's first look decides the first three on each tab of the day before (the last day mined, as the casino's;
+        // a tab's number above nothing); a player is told theirs of the last 30 days ([{ day, board, place, of }])
+        async minePrizes(user, day) {
+            const db = read();
+            const won = (db.minePrizes ||= {});
+            if (!won[day]) {
+                const rows0 = Object.entries(db.mineBoard || {});
+                const before = lastPlayed(rows0.map(([, r]) => r.date), Object.keys(won), day);
+                const rows = rows0.filter(([, r]) => r.date === before && r.day).map(([u, r]) => ({ user: u, name: r.name, ...r.day }));
+                won[day] = Object.fromEntries(Object.keys(MINE_BOARDS).map((tab) => {
+                    const on = rows.filter(MINE_BOARD_ON[tab]);
+                    return [tab, mineRanks(on, tab).filter((r) => r.k <= 3).map((r) => [r.user, r.k, on.length])];
+                }));
+                store.set(db);
+            }
+            const from = new Date(Date.parse(day) - 30 * 86400000).toISOString().slice(0, 10);
+            return Object.entries(won).filter(([d]) => d >= from && d <= day)
+                .flatMap(([d, tabs]) => Object.entries(tabs).flatMap(([board, list]) => list.filter(([u]) => u === user).map(([, place, of]) => ({ day: d, board, place, of: of ?? null }))));
         },
         // the first n rows of each tab, of the day `date` (`day`) and of all time (`ever`), and where `user` stands on each
         async mineBoardTop(user, n, date) {

@@ -12,7 +12,7 @@ import { hashSeed, makeRng } from './rng.js';
 import { PARTS, writeLook } from './profile.js';
 import { isStack, uidOf, upgradeOf } from './cards.js';
 
-const RARITY = ['junk', 'common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'event'];
+const RARITY = ['junk', 'common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'heroic', 'event'];
 /** The wings, in the order the curator lists them. */
 export const WINGS = ['lake', 'river', 'stones', 'gems', ...MUSEUM_CASES];
 export const BONES = MUSEUM_BONES;

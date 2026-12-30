@@ -14,7 +14,7 @@ import { packImg, packName } from './packs.js';
 import { lockTag } from '../locks.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'treasure'];      // (the last row: the treasures)
+const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'heroic', 'treasure'];      // (the last row: the treasures)
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
 /** The shop's tabs and their addresses: at the Lake's shop (`fishshop`) or the River's mill (`mill`). */

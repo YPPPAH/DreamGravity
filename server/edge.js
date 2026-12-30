@@ -205,6 +205,9 @@ function database(admin) {
         async mineBoardTop(user, n, day) {
             return must(await admin.rpc('mine_board_top', { p_user: user, p_n: n, p_day: day }));
         },
+        async minePrizes(user, day) {
+            return must(await admin.rpc('mine_prizes_due', { p_user: user, p_day: day }));
+        },
         // the Deep's leaderboard (tools/supabase/schema.sql deep_board)
         async deepSet(user, e) {
             must(await admin.from('deep_board').upsert({ user_id: user, name: e.name, week: e.week, stage: e.stage, reached_ms: Math.round(e.at), ...(e.ever?.stage ? { e_stage: e.ever.stage, e_ms: Math.round(e.ever.at) } : {}), updated_at: new Date().toISOString() }));

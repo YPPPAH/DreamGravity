@@ -9,7 +9,7 @@ import { cardEl, cardBack } from '../card.js';
 import { gotCard } from '../../game/cards.js';
 
 const ORDER = Object.keys(T.packs);
-const KIND_WORDS = { creature: ['creature', 'creatures'], equipment: ['equipment', 'equipment'], blessing: ['blessing', 'blessings'], material: ['material', 'materials'], any: ['card of any kind', 'cards of any kind'] };
+const KIND_WORDS = { creature: ['creature', 'creatures'], equipment: ['equipment', 'equipment'], blessing: ['blessing', 'blessings'], material: ['material', 'materials'], fish: ['fish', 'fish'], any: ['card of any kind', 'cards of any kind'] };
 export const packName = (id) => T.packs[id].name;
 export const packImg = (id, cls = '') => pix(`assets/pack/${id}.png`, packName(id), `pack-img ${cls}`.trim());
 /** "a Starter Pack" or "2 Starter Packs". */

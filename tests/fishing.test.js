@@ -19,17 +19,19 @@ function angler(level = unlockLevel('lake')) {
 }
 
 test('fish: five of each rarity, of kind fish, water, with a price; sold for that price', () => {
-    assert.equal(FISH_IDS.length, 60, 'the Lake\'s 30 and the River\'s 30');
+    assert.equal(FISH_IDS.length, 70, 'the Lake\'s 35 and the River\'s 35 (the Heroic ones since 2026-12-30)');
     for (const w of ['lake', 'river']) {
-        for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic']) assert.equal(fishOf(w).filter((id) => CARDS[id].rarity === r).length, 5, `${w} ${r}`);
+        for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'heroic']) assert.equal(fishOf(w).filter((id) => CARDS[id].rarity === r).length, 5, `${w} ${r}`);
     }
     assert.ok(fishOf('lake').every((id) => !fishOf('river').includes(id)), 'none of the Lake\'s fish are at the River');
     // the same worth: each rarity's prices at the River are the Lake's
-    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic']) {
+    for (const r of ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'heroic']) {
         const prices = (w) => fishOf(w).filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price).sort((a, b) => a - b);
         assert.deepEqual(prices('river'), prices('lake'), r);
     }
     assert.ok(T.fishing.sets.epic && T.fishing.xp.epic > T.fishing.xp.superior && needleOf('epic').zonePct < needleOf('superior').zonePct, 'Epic: a set, more XP, a harder needle');
+    assert.ok(T.fishing.sets.heroic && T.fishing.river.sets.heroic && T.fishing.xp.heroic > T.fishing.xp.epic && needleOf('heroic').zonePct < needleOf('epic').zonePct
+        && T.fishing.fish.heroic < T.fishing.fish.epic && T.fishing.kg.heroic[0] > T.fishing.kg.epic[0], 'Heroic: rarer than Epic, heavier, a set at both waters, more XP, a harder needle');
     for (const id of FISH_IDS) assert.deepEqual([CARDS[id].kind, CARDS[id].element, CARDS[id].price > 0], ['fish', 'water', true]);
     assert.equal(coinsOf({ id: 'arapaima', n: 1, q: {}, xp: 0 }), CARDS.arapaima.price);
     assert.ok(CARDS.arapaima.price > CARDS.sturgeon.price && CARDS.sturgeon.price > CARDS.minnow.price);

@@ -133,7 +133,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     const plain = def.kind === 'material' || def.kind === 'fish' || def.kind === 'treasure';     // nothing rolled, no levels
     const numbered = def.kind === 'treasure';          // (a treasure is so rare that its number is shown)
     el.append(
-        h('span', { class: 'card-value' }, plain ? '' : num(value)),
+        // (a material or fish that came by the handful, `x`: a mining pack's ores: how many, as gearEl's count)
+        h('span', { class: 'card-value' }, plain ? (card.x > 1 ? `x${num(card.x)}` : '') : num(value)),
         // (a material is one of many alike: it has no level and no number either. An equipment or blessing
         // has no level: its upgrades at the Forge, +1 and on, when it has some)
         h('span', { class: 'card-meta' },

@@ -13,7 +13,7 @@ export const FILES = [
     'js/game/minelog.js', 'js/ui/screens/minelog.js', 'js/ui/screens/mininglevel.js', 'js/ui/levelup.js',
     'js/game/mineitems.js', 'js/game/relics.js', 'js/data/tuning/relics.js',          // (the deep floors' items and relics)
 ];
-export const OPS = ['DOWN_HIDDEN', 'downHidden', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'mineUse', 'orderFill', 'orderReroll', 'scrapSell'];
+export const OPS = ['minePrize', 'DOWN_HIDDEN', 'downHidden', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'mineUse', 'orderFill', 'orderReroll', 'scrapSell'];
 export const STRICT = true;
 
 /** Texts the scanner finds that are code. */

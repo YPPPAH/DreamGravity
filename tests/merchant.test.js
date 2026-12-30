@@ -106,7 +106,7 @@ test('the trades are made from what the game has: every one gives something ther
     const ids = (kind) => poolOf(kind).map((o) => o.id);
     // every pack is sold (each with a price), and swapped for one of its next tier: a Starter (plain or mutated) one for
     // one, three Materials Packs, two of the others (B31, 2026-12-28: three of each before)
-    const SWAPS = { starter: 1, beginner: 2, advanced: 2, mutated: 1, mutated_beginner: 2, mutated_advanced: 2, materials: 3 };
+    const SWAPS = { starter: 1, beginner: 2, advanced: 2, mutated: 1, mutated_beginner: 2, mutated_advanced: 2, materials: 3, fishing: 2, mining: 2 };
     for (const [id, p] of Object.entries(T.packs)) {
         // (the Lucky Pack is given by Luck levels only: js/data/tuning/luck.js)
         assert.equal(ids('peddler').includes(`buy:${id}`), !p.contains && p.given !== 'luck', `the Peddler sells the ${p.name}${p.contains ? ': no, it is a rare trade' : p.given === 'luck' ? ': no, Luck levels give it' : ''}`);
@@ -223,7 +223,7 @@ test('the Pack of Packs: one other pack, each as likely; a rare trade of the Col
         got[r.pack] = (got[r.pack] || 0) + 1;
     }
     assert.deepEqual(Object.keys(got).sort(), PACK_OF_PACKS_POOL().sort(), 'every pack of creatures, never itself');
-    assert.deepEqual(PACKS_IN_PACK().filter((id) => !PACK_OF_PACKS_POOL().includes(id)), ['materials', 'materials_advanced', 'materials_epic', 'lucky'], 'and never a pack of materials, nor the Lucky Pack');
+    assert.deepEqual(PACKS_IN_PACK().filter((id) => !PACK_OF_PACKS_POOL().includes(id)), ['materials', 'materials_advanced', 'materials_epic', 'lucky', 'fishing', 'fishing_advanced', 'mining', 'mining_advanced'], 'and never a pack of materials, nor the Lucky Pack, nor a fishing or mining one');
     for (const n of Object.values(got)) assert.ok(Math.abs(n - 4000 / PACK_OF_PACKS_POOL().length) < 120, JSON.stringify(got));
     // opened as a move: the pack it holds goes to the chest
     let s = newSave(3, BASE);

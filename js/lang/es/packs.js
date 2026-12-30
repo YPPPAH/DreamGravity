@@ -1,5 +1,5 @@
 // Spanish: the Shop and opening packs; the packs' names. Glossary: js/lang/es/core.js.
-export const FILES = ['js/ui/screens/shop.js', 'js/ui/screens/packs.js', 'js/game/shop.js', 'js/game/packs.js', 'js/data/tuning/shop.js'];
+export const FILES = ['js/ui/screens/shop.js', 'js/ui/screens/packs.js', 'js/game/shop.js', 'js/game/packs.js', 'js/data/tuning/shop.js', 'js/data/tuning/boardpacks.js'];
 export const OPS = ['openPack', 'buyPack'];
 export const STRICT = true;
 
@@ -18,6 +18,10 @@ export default {
     'Epic Materials Pack': 'Sobre de Materiales Épico',
     'Pack of Packs': 'Sobre de Sobres',
     'Lucky Pack': 'Sobre de la Suerte',
+    'Fishing Pack': 'Sobre de Pesca',
+    'Advanced Fishing Pack': 'Sobre de Pesca Avanzado',
+    'Mining Pack': 'Sobre de Minería',
+    'Advanced Mining Pack': 'Sobre de Minería Avanzado',
     // a pack or some, in a sentence ("It held a Starter Pack!"; plural pack names are not made in Spanish: "2 × Sobre Inicial")
     'a {pack}': 'un {pack}',
     'an {pack}': 'un {pack}',

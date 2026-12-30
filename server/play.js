@@ -418,6 +418,17 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 casinoNew = true;
             }
         }
+        // the mine's leaderboard's prizes: the same, once a day (the first three of each tab, the blocks and the Mining XP, of
+        // the day before)
+        let mineNew = false;
+        if (save.mining.boardDay !== ctx.dateKey) {
+            const due = await quiet(() => db.minePrizes(user, ctx.dateKey));
+            if (due) {
+                for (const p of due) made({ type: 'minePrize', board: p.board, day: p.day, place: p.place, of: p.of ?? null });
+                save.mining.boardDay = ctx.dateKey;
+                mineNew = true;
+            }
+        }
         // the Deep's prizes: looked for once a week (the week's first look by anyone decides the week before's first three)
         let deepNew = false;
         const week = weekKey(now);
@@ -821,9 +832,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 await quiet(() => db.casinoSet(user, { name, date: ctx.dateKey, day: casino.day, ever: casino.ever }));
             }
             // the mine's leaderboard (js/game/minelog.js): the blocks a confirmed player broke and the Mining XP they got,
-            // today and of all time, when it changed (no prizes: nothing to wait for)
+            // today and of all time, when it changed (once the day's prizes were looked for, as the casino's)
             const mined = mineStats(save, ctx.dateKey);
-            if (verified && mined.ever && JSON.stringify(mined) !== mineBefore) {
+            if (verified && mined.ever && save.mining.boardDay === ctx.dateKey && (mineNew || JSON.stringify(mined) !== mineBefore)) {
                 await quiet(() => db.mineBoardSet(user, { name, date: ctx.dateKey, day: mined.day, ever: mined.ever }));
             }
             // the Deep: how deep a confirmed player got this week, when it changed (once this week's prizes were looked for)

@@ -20,7 +20,7 @@ const words = (id) => String(id).replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/
 const named = (id) => CARDS[id]?.name || T.items?.[id]?.name || T.packs?.[id]?.name || words(id);
 const pic = (id, text = named(id)) => `<span class="lab">${CARDS[id] ? art(id) : ''}<span>${esc(text)}</span></span>`;
 const per = (b) => (b.days === 1 ? 'today' : b.days ? `in ${b.days} days` : 'in all');
-const RARITIES = ['junk', 'basic', 'common', 'uncommon', 'rare', 'superior', 'epic', 'exotic', 'mythic', 'legendary'];
+const RARITIES = ['junk', 'basic', 'common', 'uncommon', 'rare', 'superior', 'exotic', 'epic', 'heroic', 'mythic', 'legendary'];
 const byRarity = (a, b) => RARITIES.indexOf(a) - RARITIES.indexOf(b);
 /** The players a day at a place (admin/numbers.js places), or null. */
 const daily = (c, id) => N.places(c.b).find((x) => x.id === id) || null;

@@ -19,6 +19,7 @@ import { t, tr, said as ready, LANG } from '../../lang/index.js';          // (s
 // the leaderboards' tabs, by name
 const FISH_TABS = { best: 'Best catch', most: 'Most fish', mastery: 'Fishing level' };
 const CASINO_TABS = { win: 'Biggest win', net: 'Net won', bet: 'Total bet' };
+const MINE_TABS = { blocks: 'Most blocks broken', level: 'Mining level' };
 
 /** One thing given, in the Reward line: its picture and its name or amount. */
 const thing = (pic, text) => h('span', { class: 'mail-thing' }, pic, text);
@@ -43,6 +44,9 @@ function letterParts(l) {
         case 'casinoWon':
             // on the casino's leaderboard when the day changed (server/play.js)
             return { from: 'Casino leaderboard', subject: on(CASINO_TABS), reward: [...packsOf(l.packs), l.chips ? thing(icon('chip', ''), `${num(l.chips)} chips`) : null] };
+        case 'mineWon':
+            // on the mine's leaderboard when the day changed (server/play.js; since 0.48.56)
+            return { from: 'Mining leaderboard', subject: on(MINE_TABS), reward: [...packsOf(l.packs), coinsOf(l.coins)] };
         case 'deepWon':
             // among the first three of the Deep's week before, when a new one started (server/play.js)
             return { from: 'The Deep', subject: `#${l.place || 1} of the week of ${short(Date.parse(l.week), true)}`,
@@ -120,7 +124,7 @@ function marketLine(x) {
 }
 
 // the filters over the letters: all, the ones still to claim, or one sender's (shown only when it sent some)
-const SENDERS = { swap: ['Trade', ['swap']], fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark', 'bingoLine']], forest: ['Forest', ['bossWon', 'giantWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']], lend: ['Helper', ['lendWon']] };
+const SENDERS = { swap: ['Trade', ['swap']], fishing: ['Fishing', ['boardWon']], casino: ['Casino', ['casinoWon']], mine: ['Mining', ['mineWon']], deep: ['The Deep', ['deepWon']], museum: ['Museum', ['museumFirst']], town: ['Town', ['townMark', 'bingoLine']], forest: ['Forest', ['bossWon', 'giantWon']], market: ['Market', ['market']], events: ['Events', ['eventEnd']], lend: ['Helper', ['lendWon']] };
 let filter = 'all';                     // (kept while the page is open)
 const shows = (f, l) => f === 'all' || (f === 'claim' ? !!l.held : SENDERS[f]?.[1].includes(l.kind));
 

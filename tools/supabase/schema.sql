@@ -1774,7 +1774,8 @@ $$;
 revoke all on function public.mine_mine(uuid, text[], jsonb) from public, anon, authenticated;
 grant execute on function public.mine_mine(uuid, text[], jsonb) to service_role;
 
--- The mine's leaderboard, by the mine (js/game/minelog.js). Written and read only by the "play" function. No prizes.
+-- The mine's leaderboard, by the mine (js/game/minelog.js). Written and read only by the "play" function. Its prizes
+-- (since 0.48.56): mine_prizes_due, below.
 -- One row a player: `day` (UTC) and that day's numbers (d_*: null when they did not mine that day), and those of all
 -- time (e_*): the blocks broken by their hits, and the Mining XP got (of all time: their Mining level). Safe to run again.
 create table if not exists public.mine_board (
@@ -1821,6 +1822,47 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.mine_board_top(uuid, int, text) from public, anon, authenticated;
 grant execute on function public.mine_board_top(uuid, int, text) to service_role;
+
+-- The mine's leaderboard's prizes (0.48.56, the owner's ask of 2026-12-30): the first three on each tab, the blocks and the
+-- Mining XP, when a day began (decided by that day's first look), as the casino's (casino_prizes_due). Safe to run again.
+create table if not exists public.mine_prize_days (day text primary key check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+create table if not exists public.mine_prizes (
+    day     text not null references public.mine_prize_days (day) on delete cascade,
+    board   text not null check (board in ('blocks', 'level')),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    place   int not null check (place between 1 and 3),
+    players int,
+    primary key (day, board, user_id)
+);
+alter table public.mine_prize_days enable row level security;
+alter table public.mine_prizes enable row level security;
+revoke all on public.mine_prize_days, public.mine_prizes from anon, authenticated;
+grant select, insert, update, delete on public.mine_prize_days, public.mine_prizes to service_role;
+
+-- A day's first call decides the first three on each tab of the day before (the last day mined, never one an earlier day
+-- already decided; a tab's number above nothing; rows even share a place); every call gives p_user's prizes of the last
+-- 30 days ([{ day, board, place, of }]).
+create or replace function public.mine_prizes_due(p_user uuid, p_day text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+    v_before text;
+begin
+    insert into public.mine_prize_days (day) values (p_day) on conflict (day) do nothing;
+    if found then
+        select max(b.day) into v_before from public.mine_board b
+            where b.day < p_day and b.day >= coalesce((select max(d.day) from public.mine_prize_days d where d.day < p_day), '');
+        insert into public.mine_prizes (day, board, user_id, place, players)
+            select p_day, 'blocks', user_id, k, n from (select user_id, rank() over (order by d_cells desc) as k, count(*) over () as n
+                from public.mine_board where day = v_before and d_cells > 0) x where k <= 3
+            union all
+            select p_day, 'level', user_id, k, n from (select user_id, rank() over (order by d_xp desc) as k, count(*) over () as n
+                from public.mine_board where day = v_before and d_xp > 0) x where k <= 3;
+    end if;
+    return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'board', board, 'place', place, 'of', players)) from public.mine_prizes
+        where user_id = p_user and day <= p_day and day >= to_char(p_day::date - 30, 'YYYY-MM-DD')), '[]'::jsonb);
+end $$;
+revoke all on function public.mine_prizes_due(uuid, text) from public, anon, authenticated;
+grant execute on function public.mine_prizes_due(uuid, text) to service_role;
 -- ---------------------------------------------------------------- town projects
 -- The Plaza's lot (js/game/town.js): one project at a time, the same for everybody, filled by everybody's gifts for as
 -- many weeks as it takes (till 0.48.36: one a week). town_gives: how many of a material each player gave to an order

@@ -128,7 +128,9 @@ export function folkJobs(save, day) {
     const pack = dailyPack(level);
     const xpOf = (pct) => Math.round((playerXpForNext(level) * pct) / 100);      // (as js/game/levelups.js playerShare, at the board's level)
     const out = {};
-    const giftOf = (who) => drawBonus(at, makeRng(hashSeed(save.seed, 'folk-gift', day, who)), { pack });
+    // (the sailor's and the miner's pack: one of their work, T.folk.people `packs`, by the board's level)
+    const packOf = (who) => (person(who).packs || []).filter(([lv, id]) => level >= lv && T.packs[id]).at(-1)?.[1] || pack;
+    const giftOf = (who) => drawBonus(at, makeRng(hashSeed(save.seed, 'folk-gift', day, who)), { pack: packOf(who) });
     const askers = FOLK.filter((id) => person(id).asks?.some((x) => canGet(at, x, river)));
     for (const who of rng.shuffle(askers).slice(0, F().asks)) {
         const ids = person(who).asks.filter((x) => canGet(at, x, river));

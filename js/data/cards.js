@@ -590,7 +590,7 @@ const LIST = [
     equipment('elemental_totem', 'Elemental Totem', 'any', { damage: 5, health: 12 }, 'rare'),
 
     // ---------------------------------------------------------------- fish (the Lake: js/game/fishing.js)
-    // five of each rarity, Common to Epic
+    // five of each rarity, Common to Heroic
     fish('minnow', 'Minnow', 'common', 10),
     fish('perch', 'Perch', 'common', 12),
     fish('bluegill', 'Bluegill', 'common', 11),
@@ -622,13 +622,20 @@ const LIST = [
     fish('storm_eel', 'Storm Eel', 'epic', 1600),
     fish('abyss_angler', 'Abyss Angler', 'epic', 1800),
     fish('sunscale_dragonfish', 'Sun Dragonfish', 'epic', 2000),
+    // Heroic: the grandest fish of fantasy, a rarity above (the owner, 2026-12-30: "create a new rarity of fishes for both
+    // fishing spots"; names and prices mine, about three times the Epic ones as each rarity is the one under it)
+    fish('crowned_carp', 'Crowned Carp', 'heroic', 4000),
+    fish('aurora_sturgeon', 'Aurora Sturgeon', 'heroic', 4400),
+    fish('phoenix_koi', 'Phoenix Koi', 'heroic', 4800),
+    fish('moonveil_ray', 'Moonveil Ray', 'heroic', 5400),
+    fish('lake_leviathan', 'Lake Leviathan', 'heroic', 6000),
     // treasures: one cast in a million (T.fishing.treasureIn)
     treasure('sunken_crown', 'Sunken Crown', 1000000, 'water', 'metal'),
     treasure('tide_pearl', 'Tide Pearl', 1000000, 'water', 'gem'),
     treasure('drowned_idol', 'Drowned Idol', 1000000, 'water', 'magic'),
 
     // ---------------------------------------------------------------- the River's fish (js/game/fishing.js): none live in the Lake
-    // five of each rarity, Common to Epic, priced like the Lake's of each rarity (fishing at either is worth the same)
+    // five of each rarity, Common to Heroic, priced like the Lake's of each rarity (fishing at either is worth the same)
     riverFish('dace', 'Dace', 'common', 10),
     riverFish('gudgeon', 'Gudgeon', 'common', 12),
     riverFish('bleak', 'Bleak', 'common', 11),
@@ -660,6 +667,12 @@ const LIST = [
     riverFish('ember_trout', 'Ember Trout', 'epic', 1600),
     riverFish('mossback_pike', 'Mossback Pike', 'epic', 1800),
     riverFish('crystal_gar', 'Crystal Gar', 'epic', 2000),
+    // Heroic (2026-12-30, as the Lake's)
+    riverFish('wisp_eel', 'Wisp Eel', 'heroic', 4000),
+    riverFish('thunder_salmon', 'Thunder Salmon', 'heroic', 4400),
+    riverFish('jade_arowana', 'Jade Arowana', 'heroic', 4800),
+    riverFish('stonejaw_catfish', 'Stonejaw Catfish', 'heroic', 5400),
+    riverFish('dragon_carp', 'Dragon Gate Carp', 'heroic', 6000),
     // the fish run's own creatures: a cast into the run only (T.fishing.river.run)
     runCreature('giant_otter', 'Giant Otter', 'water', 29, 104,
         { name: 'Pack Hunt', cost: 3, target: 'none', ai: 'always', effects: [{ op: 'damage', to: 'randomEnemy', pct: 80, hits: 3 }] },
