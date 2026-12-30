@@ -510,10 +510,23 @@ export function veinsOf(day, night) {
  *  their own, by their save's seed, the day and the cell, as rollFinds). */
 export const rollVein = (seed, day, cell) => rollLoot(makeRng(hashSeed(seed, 'mine-vein', day, cell)), M().veins.loot);
 
+/** The swings that wait on each cell ([[cell, swings]]) as one sending's hits, as cleanHits takes them: a cell's swings
+ *  past HIT_SWINGS in more of its own (swings piled up while sendings got nowhere, or an answer was slow: the whole move
+ *  was refused till then, and the page dropped them), at most HIT_LIST of them; the swings that do not fit wait for the
+ *  next sending. */
+export const HIT_SWINGS = 40, HIT_LIST = 60;
+export function hitsToSend(list) {
+    const out = [];
+    for (const [cell, n] of list) {
+        for (let left = n; left > 0 && out.length < HIT_LIST; left -= HIT_SWINGS) out.push([cell, Math.min(left, HIT_SWINGS)]);
+        if (out.length >= HIT_LIST) break;
+    }
+    return out;
+}
 /** The hits a page sends, cleaned: [[cell, n]] with whole n of 1 to `most` (swings: 40), at most 60 of them, cells of the
  *  floor's grid. (What the server counted on the rock is in eighths of a hit: up to a cell's hpOf.) */
-export function cleanHits(list, most = 40, floor = 1) {
-    if (!Array.isArray(list) || list.length > 60 || !isFloor(floor)) return null;
+export function cleanHits(list, most = HIT_SWINGS, floor = 1) {
+    if (!Array.isArray(list) || list.length > HIT_LIST || !isFloor(floor)) return null;
     const size = geoOf(floor).size;
     const out = [];
     for (const h of list) {

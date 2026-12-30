@@ -147,7 +147,7 @@ export function fisherOrderAt(key, level) {
     return { key, type: k.type, needs, coins: Math.round((sum((c) => c.price) * o.times) / 5) * 5, xp: sum((c) => T.fishing.xp[c.rarity]) * o.xp };
 }
 /** An order drawn for a slot, from the save's seed, the day, the slot and how many draws: its key (no fish of `not`, the
- *  board's other orders, when there are others to ask for). */
+ *  board's orders drawn before it, or on a reroll all of them, when there are others to ask for). */
 function drawFisherOrder(seed, day, slot, roll, not) {
     const rng = makeRng(hashSeed(seed, 'fisher', day, slot, roll));
     const type = rng.next() * 100 < B().catchPct ? 'catch' : 'bring';
@@ -190,11 +190,12 @@ export const catchNeed = (o) => Object.values(o.needs)[0];
 export const fisherReady = (save, o) => !o.done && (o.type === 'catch' ? o.taken && o.got >= catchNeed(o) : Object.entries(o.needs).every(([id, n]) => heldOf(save, id) >= n));
 /** What the next reroll costs (the first of a day is free). */
 export const fisherRerollCost = (save, day) => (fisherBoard(save, day).rerolls ? B().reroll : 0);
-/** A board with one slot drawn again (a new board; the slot's order asks for no fish the others ask for). */
+/** A board with one slot drawn again (a new board; the slot's order asks for no fish the board asks for, its own old
+ *  order's included: a paid reroll never gives the same order back, as the mine's: js/game/minework.js rerolled). */
 export function fisherRerolled(save, day, slot) {
     const b = fisherBoard(save, day);
     const rolls = b.rolls.map((r, k) => (k === slot ? r + 1 : r));
-    const keys = b.keys.map((key, k) => (k === slot ? drawFisherOrder(save.seed, day, slot, rolls[slot], b.keys.filter((x, j) => j !== slot)) : key));
+    const keys = b.keys.map((key, k) => (k === slot ? drawFisherOrder(save.seed, day, slot, rolls[slot], b.keys) : key));
     return { ...b, keys, rolls, done: [...b.done], taken: b.taken.map((x, k) => x && k !== slot), got: b.got.map((n, k) => (k === slot ? 0 : n)), rerolls: b.rerolls + 1 };
 }
 /** A fish caught on a day: counted on that day's catch orders for it that are taken on and not given (up to what they

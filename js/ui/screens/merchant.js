@@ -68,7 +68,7 @@ function gives(save, give) {
     if (give.packs) {
         const [id, n] = give.packs;
         const held = save.packs[id] || 0;
-        out.push([icon('pack', 'Packs'), `${n} ${T.packs[id].name}s`, held >= n, `${num(held)} held`]);
+        out.push([icon('pack', 'Packs'), n === 1 ? t('{n} {pack}', { n, pack: T.packs[id].name }, 'merchant') : `${n} ${T.packs[id].name}s`, held >= n, `${num(held)} held`]);
     }
     if (give.fish) {
         const [tier, n] = give.fish;

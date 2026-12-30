@@ -60,14 +60,14 @@ export function claimTreasures(save, op) {
     for (const c of Array.isArray(op.claims) ? op.claims : []) {
         const [day, cell, n, broke, at = 1] = Array.isArray(c) ? c : [];
         if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(cell) || !Number.isInteger(n) || !isFloor(at)) continue;
-        if (!isRock(mineLayout(day, at).kinds[cell])) continue;
+        const kind = mineLayout(day, at).kinds[cell];
+        if (!isRock(kind)) continue;
         const key = gotKey(day, at), at2 = `${key}#${cell}`;
         if (seen.has(at2) || save.mining?.got?.[key]?.includes(cell)) continue;
         seen.add(at2);
-        if (!broke) continue;
+        if (!broke || kind === 'gate') continue;                  // (the way down: a ladder, nothing in it)
         const id = rollTreasure(save.seed, day, cell, at);
         if (id) out.push({ id, day, cell, floor: at });
-        const kind = mineLayout(day, at).kinds[cell];
         const boots = rollBoots(save.seed, day, cell, kind, at);
         if (boots) out.push({ id: boots, day, cell, floor: at });
         const relic = rollRelic(save.seed, day, cell, kind, at);

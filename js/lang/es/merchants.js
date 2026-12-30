@@ -44,6 +44,8 @@ export default {
     '{n} {tier} materials': '{n} materiales ({tier})',
     // (bait: how many, and its name; only the merchant's screen asks for it: js/ui/screens/merchant.js gotName)
     'bait::{n} {bait}': '{n} {bait}',
+    // (the one pack a trade takes: '1 Starter Pack'; more are '{n} {pack}s', packs.js)
+    'merchant::{n} {pack}': '{n} × {pack}',
     '{n} held': 'tienes {n}',
     'Buy x{n}': 'Comprar x{n}',
     // (a merchant's button holds the verb and how many are left: "Cambiar", short; "hay 3", not "quedan 3")
@@ -85,6 +87,7 @@ export default {
     'You may take that {n} more times.': 'Puedes tomarlo {n} veces más.',
     'You may take that 1 more time.': 'Puedes tomarlo 1 vez más.',
     'You need {n} {pack}s.': 'Necesitas {n} × {pack}.',
+    'You need 1 {pack}.': 'Necesitas 1 × {pack}.',
     'Those are not cards to trade.': 'Esas no son cartas para cambiar.',
     'Those cards are not what the merchant asks for.': 'Esas cartas no son las que pide el mercader.',
     'You do not have enough to trade.': 'No tienes suficiente para cambiar.',
