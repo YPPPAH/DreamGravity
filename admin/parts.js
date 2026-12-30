@@ -16,6 +16,7 @@ import { msgList } from './feedback.js';
 import { dropsPart } from './drops-run.js';
 import { switchList } from './switches.js';
 import { MOUNTAIN_PARTS } from './mountains.js';
+import { FEATURE_CATS } from './features.js';
 import { townList } from './town.js';
 import { RULES } from './rules.js';
 import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
@@ -487,7 +488,8 @@ export const CATS = [
     ['all', 'kind-creature', 'All cards', 'Every card of the game, and everything about it; the clothes too, and where each comes from.', [['Every card there is', 12, gallery, 0, 31]]],
     ['drops', 'luck', 'Drop chances', 'What everything gives, and how often, worked out from the game itself.', [['Drop chances', 12, dropsPart, 0, 35]]],
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1, 22], ['Fair test', 12, fairPart, 0, 23], ['Cards worth a look', 12, worthLook, 1, 24], ['How used and how strong', 12, usedStrong, 1, 25]], 1],
-    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, what falls from what is shaken, and the townsfolk\'s jobs.', [['Casino today', 6, casino, 0, 26], ['Treasures found', 6, treasures, 0, 27], ['Shaking', 12, shakePart, 1, 28], ['Townsfolk', 12, folkPart, 1, 56], ['Every casino table', 12, perTable, 1, 30]], 1],
+    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino, 0, 26], ['Treasures found', 6, treasures, 0, 27], ['Shaking', 12, shakePart, 1, 28], ['Every casino table', 12, perTable, 1, 30]], 1],
+    ...FEATURE_CATS(['Townsfolk', 12, folkPart, 1, 56]),
     ['mountains', 'spade', 'Mountains', 'How far the mine is dug each day (is it the right size?), who mines, and every trade there: orders, the cart, recipes.', MOUNTAIN_PARTS],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
     ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
@@ -503,6 +505,7 @@ export const GROUPS = [
     ['players', 'people', 'Players', ['players']],
     ['cards', 'pack', 'Cards', ['all', 'cards', 'power', 'drops']],
     ['economy', 'coin', 'Economy', ['coins', 'market', 'trades', 'games', 'mountains']],
+    ['places', 'compass-arrow', 'Places', ['fights', 'water', 'shops', 'town', 'extras']],          // (each feature its part: rule 15)
     ['messages', 'feedback', 'Messages', ['messages', 'polls']],
     ['settings', 'gear', 'Settings', ['switches', 'server', 'rules']],
 ];

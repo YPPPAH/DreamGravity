@@ -10,7 +10,7 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.51, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.52, for step 1 (the big ones first):
 
 - 0.48.50: townsfolk: ten people who walk about the Outpost, Plaza, Forest, Lake, River and Mountains by the hour
   (Paris time; home at night but for the night guard), the same for everybody. Each day three ask a player for a few
@@ -21,6 +21,8 @@ What changed between 0.48.40 and 0.48.51, for step 1 (the big ones first):
   built hangs on the wall once it stands.
 - 0.48.48: the Town hall is wider and has a room inside: a board with up to three town projects at once, a gold
   "Built!" banner for everybody when one is built; the bingo board moved in there (a big one: worth a picture).
+- (0.48.52: the stats page only: a part for each feature, rule 15; not for players. The page now keeps the language
+  played in, in the save.)
 - 0.48.47: the mine's way down sits in a small room of its own, with a boosted chest beside the ladder.
 - 0.48.46: the Leaping Salmon Rod a little better than the Golden Rod.
 - 0.48.45: the furnace smelts several pieces at once, as the cauldron does.

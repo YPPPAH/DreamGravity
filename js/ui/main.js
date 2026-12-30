@@ -20,7 +20,7 @@ import { now, dateKey, loadCache, keepStorage, claimTab, shiftClock, syncClock, 
 import { seasonAt } from '../game/season.js';
 import { OUTPOST } from '../data/outpost.js';
 import { short, h, fill, icon, pix, num, duration, button, onHoldWithin, setText } from './dom.js';
-import { startLang, langMoved, tr, t } from '../lang/index.js';
+import { startLang, langMoved, tr, t, LANG } from '../lang/index.js';
 import { createWorld } from './world.js';
 import { createForest } from './forest.js';
 import { createGiant } from './giant.js';
@@ -1419,6 +1419,8 @@ function start(save, backend) {
     town.setHere(sceneId);
     merchants.start();
     folk.start();
+    // (the language played in, kept in the save: the owner's stats page counts players by it, rule 15)
+    if (store.save && store.save.settings?.lang !== LANG) ui.act({ type: 'setting', key: 'lang', value: LANG });
     if (goOn) {
         // (as travel() does for a place, but the world is already the one they were in)
         lobby.setRoom(sceneId, world.hero.x, world.hero.y);

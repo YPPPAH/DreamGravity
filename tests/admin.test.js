@@ -54,7 +54,7 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 56, 'every part: with Drop chances, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness), the trades, the rules and the townsfolk');
+    assert.equal(CATS.flatMap((c) => c[4]).length, 68, 'every part: with Drop chances, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness), the trades, the rules, the townsfolk and each feature\'s own (rule 15)');
 });
 
 test('every part has a number of its own, kept when parts are added: no two share one', () => {
@@ -133,7 +133,38 @@ test('what looks unusual: far over a player\'s usual day, and not a busy ordinar
 });
 
 test('every place the server counts has a name on the page', () => {
-    assert.deepEqual([...new Set(Object.values(PLACE))].sort(), Object.keys(N.PLACES).sort());
+    // (the Deep: a Cave fight begun in its mode, server/record.js)
+    assert.deepEqual([...new Set([...Object.values(PLACE), 'deep'])].sort(), Object.keys(N.PLACES).sort());
+});
+
+test('each feature\'s own part draws what server/record.js counts for it (rule 15)', () => {
+    const sums = {
+        'giant.swing': 40, 'giant.dmg': 52000, 'giant.fell': 1, 'giant.together': 9, 'giant.boulder': 3, 'giant.build': 5, 'giant.paid': 6, 'giant.short': 2, 'giant.escaped': 1, 'giant.relic.giant_tooth': 1,
+        'forest.n.0': 30, 'forest.won.0': 22, 'forest.n.2': 10, 'forest.won.2': 3, 'boss.claim': 4, 'boss.party.2': 3, 'boss.party.3': 1,
+        'deep.try.1': 12, 'deep.won.1': 11, 'deep.try.10': 6, 'deep.won.10': 1, 'deep.left': 2, 'deep.dust': 300, 'deep.prize.1': 1,
+        'fish.cast.lake': 80, 'fish.cast.river': 20, 'fish.land.hand.lake.common': 30, 'fish.lost.hand.lake.common': 10, 'fish.land.auto.river.rare': 4, 'fish.lost.hand.river.epic': 2, 'fish.kind.card': 30, 'fish.kind.otter': 1, 'fish.bait.worms': 6, 'fish.xp': 900, 'fish.level': 2,
+        'river.n.dam': 5, 'river.got.dam': 9, 'river.n.campfire': 3, 'river.dish.fish_stew': 3,
+        'museum.give': 7, 'museum.wing.creatures': 4, 'museum.wish': 3, 'museum.first': 1, 'coin+.museumClaim': 500, 'dust+.museumClaim': 40,
+        'magic.star.3': 2, 'magic.copy': 1, 'magic.dusted': 8, 'magic.dust': 120, 'dust-.magicStar': 90, 'up.magic.2.try': 4, 'up.magic.2.ok': 3,
+        'up.forge.1.try': 10, 'up.forge.1.ok': 9, 'up.anvil.5.try': 6, 'up.anvil.5.ok': 2, 'up.anvil.5.two': 1, 'craft.totem': 2, 'reroll.up': 3, 'reroll.down': 1, 'smelt.hits.3': 2, 'jewel.polish.ruby': 2, 'jewel.make.gold_ring': 1,
+        'pet.buy.cat': 2, 'pet.tag.star': 1, 'pet.feed': 9, 'pet.grown': 1, 'pet.made.kibble': 3, 'pet.bought.kibble': 2, 'pet.pat.pack': 2, 'pet.pat.nothing': 3, 'clothes.tophat': 2, 'coin-.clothesBuy': 300,
+        'merch.peddler': 4, 'merch.collector': 1, 'night.buy.epic': 1, 'night.moth': 6, 'night.leaf': 2, 'night.star.gold': 1,
+        'town.give.clocktower': 9, 'town.pieces.clocktower': 40, 'town.mark.bronze': 2, 'bingo.line': 3,
+        'luck.lv': 2, 'luck.xp': 400, 'lend.set': 2, 'lend.fight': 5, 'lend.win': 3, 'badge.got.cave-boss': 1, 'badge.wear.cave-boss': 1, 'seen.chest': 4, 'seen.cave': 2,
+    };
+    const did = [['giant', 3, 2, 40, 0], ['deep', 2, 2, 12, 0], ['lang.en', 3, 3, 90, 0], ['lang.es', 2, 1, 20, 0]];
+    const b = { sums, did, days: 7, live: '2026-12-01', today: '2026-12-30', now: Date.now(), daily: [], made: [], players: [] };
+    const parts = CATS.flatMap((c) => c[4]).filter((x) => x[4] >= 57 && x[4] <= 68);
+    assert.equal(parts.length, 12, 'parts 57 to 68');
+    for (const [title, , draw] of parts) {
+        const html = draw({ b, p: [], ui: {} });
+        assert.ok(html && !/undefined|NaN|\[object|Infinity|Counted from version/.test(html), `${title}: ${/.{60}(undefined|NaN|\[object|Infinity|Counted from).{40}/.exec(html)?.[0]}`);
+    }
+    const text = (n) => parts.find((x) => x[4] === n)[2]({ b, p: [], ui: {} }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(text(58), /Wild fights 40/);
+    assert.match(text(59), /10 Boss 6 16.7%/);
+    assert.match(text(60), /Landed by hand 71% 30 of 42 bites/);
+    assert.match(text(68), /Español 1/);
 });
 
 test('the casino table by table: what the house kept, and what its rules keep', () => {

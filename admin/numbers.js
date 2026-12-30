@@ -120,6 +120,27 @@ export function shaking(body) {
     }
     return { n: sum(Object.values(scenes)), scenes, kinds, tiers, got };
 }
+// ---- each feature's own counts (server/record.js features(): rule 15, every feature tracked)
+/** The day totals under a key's beginning, by the rest of the key: keyed('fish.cast.') -> { lake: n, river: n }. */
+export function keyed(body, start) {
+    const out = {};
+    for (const [k, v] of Object.entries(body.sums)) if (k.startsWith(start) && k.length > start.length) out[k.slice(start.length)] = (out[k.slice(start.length)] || 0) + v;
+    return out;
+}
+/** One day total, or 0. */
+export const one = (body, key) => body.sums[key] || 0;
+/** Tries and successes kept as `<start><x>.try` / `<start><x>.ok` (or .n / .won): [{ x, n, ok }], by x. */
+export function tries(body, start, tryWord = 'try', okWord = 'ok') {
+    const by = {};
+    for (const [k, v] of Object.entries(keyed(body, start))) {
+        const i = k.lastIndexOf('.'), x = k.slice(0, i), what = k.slice(i + 1);
+        const row = (by[x] ||= { x, n: 0, ok: 0 });
+        if (what === tryWord) row.n += v;
+        else if (what === okWord) row.ok += v;
+    }
+    return Object.values(by);
+}
+
 // ---- the townsfolk (server/record.js folk.): the jobs drawn for players and those done, and what they paid
 /** { offered, done, xp, coins, people: [{ id, offered, done }], tasks: [{ id, offered, done }], packs: { pack: n }, took: { id: n } }. */
 export function townsfolk(body) {
@@ -158,7 +179,8 @@ export function packsGive(body) {
 
 // ---- what people play: the places server/record.js counts (PLACE), with their names and pictures here
 export const PLACES = { cave: ['dmg', 'Cave'], water: ['fish', 'Lake and River'], shop: ['pack', 'Shop'], market: ['cup', 'Market'], expeditions: ['compass-arrow', 'Expeditions'],
-    forest: ['splat', 'Forest'], casino: ['chip', 'Casino'], forge: ['anvil', 'Forge'], night: ['star', 'Night market'], merchant: ['bell', 'Merchants'], folk: ['people', 'Townsfolk'], forage: ['basket', 'Shaking and gifts'], mine: ['spade', 'Mine and Mountains'] };
+    forest: ['splat', 'Forest'], casino: ['chip', 'Casino'], forge: ['anvil', 'Forge'], night: ['star', 'Night market'], merchant: ['bell', 'Merchants'], folk: ['people', 'Townsfolk'], giant: ['fury', 'Giant'], deep: ['mark-fight', 'The Deep'],
+    museum: ['type-relic', 'Museum'], magic: ['type-magic', 'Magic tower'], smith: ['type-metal', 'Blacksmith and Jeweler'], pets: ['heart', 'Pets'], clothes: ['kind-equipment', 'Clothes'], forage: ['basket', 'Shaking and gifts'], mine: ['spade', 'Mine and Mountains'] };
 /** Each place on an average day: { id, pic, name, players, times, users, change (% more or fewer players than the same days before; null when those were not all counted) }. */
 export function places(body) {
     const n = counted(body);

@@ -239,3 +239,32 @@ test('picture votes: a found card\'s like or dislike is kept in the save, and ea
     assert.match((await vote('ana', 2)).error, /not a vote/);
     assert.match((await vote('ana', 1, 'nothing_here')).error, /not found/);
 });
+
+test('each feature\'s own counts, for its part on the stats page (rule 15)', async () => {
+    const { recorder } = await import('../server/record.js');
+    const rec = recorder();
+    const base = { coins: 0, packs: {}, cards: {}, stacks: {}, dust: 10, settings: {}, badges: [], seen: [], luck: { xp: 0, paid: 0 } };
+    const mv = (op, result, change = {}, before = base) => rec.move(before, { ...before, ...change }, op, result, NOW);
+    mv({ type: 'giantHit' }, { dealt: 1200, fell: true, together: true });
+    mv({ type: 'fishCast', water: 'river' }, { rarity: 'rare', bait: 'worms' });
+    mv({ type: 'fishReel' }, { caught: true, rarity: 'rare', kind: 'card', xp: 30 }, {}, { ...base, fishing: { pending: { water: 'river' } } });
+    mv({ type: 'fishReel' }, { caught: false, rarity: 'epic' }, {}, { ...base, fishing: { pending: { water: 'lake' } } });
+    mv({ type: 'magicDust' }, { dust: 40, n: 2 }, { dust: 50 });
+    mv({ type: 'upgrade' }, { ok: false, from: 4, at: 'anvil' });
+    mv({ type: 'upgrade' }, { ok: true, from: 0, at: 'forge' });
+    mv({ type: 'seePlace', place: 'chest' }, {}, { seen: ['chest'] });
+    mv({ type: 'seePlace', place: 'chest' }, {}, {}, { ...base, seen: ['chest'] });
+    mv({ type: 'setting', key: 'lang', value: 'es' }, {}, { settings: { lang: 'es' } });
+    mv({ type: 'wearBadge', badge: 'cave-boss' }, { badge: 'cave-boss' }, { badges: ['cave-boss'] });
+    mv({ type: 'leaveBattle' }, {}, {}, { ...base, battle: { mode: 'deep', stage: 7 } });
+    const { all, me } = rec.rows();
+    assert.deepEqual([all['giant.swing'], all['giant.dmg'], all['giant.fell'], all['giant.together']], [1, 1200, 1, 1]);
+    assert.deepEqual([all['fish.cast.river'], all['fish.bait.worms'], all['fish.land.hand.river.rare'], all['fish.lost.hand.lake.epic'], all['fish.xp']], [1, 1, 1, 1, 30]);
+    assert.deepEqual([all['magic.dusted'], all['magic.dust'], all['dust+.magicDust']], [2, 40, 40], 'Stardust counted by the move that gave it');
+    assert.deepEqual([all['up.anvil.5.try'], all['up.anvil.5.ok'], all['up.forge.1.try'], all['up.forge.1.ok']], [1, undefined, 1, 1]);
+    assert.equal(all['seen.chest'], 1, 'a place seen counts the first time only');
+    assert.deepEqual([all['badge.got.cave-boss'], all['badge.wear.cave-boss']], [1, 1]);
+    assert.equal(all['deep.left'], 1, 'a Deep fight left');
+    assert.ok(me['lang.es'] > 0 && !me['lang.en'], 'the language played in, once the page said it');
+    assert.equal(PLACE.forestGrass, 'forest', 'the wild fights in the tall grass are the Forest\'s');
+});

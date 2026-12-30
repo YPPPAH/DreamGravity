@@ -44,6 +44,9 @@ import { makeRng } from '../js/game/rng.js';
 import { fightTally, evenChance } from '../js/game/fightstats.js';
 import { folkJobs } from '../js/game/folk.js';
 import { featureOn } from '../js/data/features.js';
+import { T } from '../js/data/tuning.js';
+import { merchantAt } from '../js/game/merchant.js';
+import { wingOf } from '../js/game/museum.js';
 
 /** Moves that only hand things from one player to another: the cards and packs in them are not made or used up. */
 const TRADE = new Set(['tradeList', 'tradeCancel', 'tradeBuy', 'tradeBid', 'bazaarSell', 'bazaarBuy', 'bazaarOrder', 'bazaarCancel', 'marketGot']);
@@ -52,7 +55,11 @@ export const PLACE = {
     startBattle: 'cave', farm: 'cave', forestFight: 'forest', forestClaim: 'forest', startExpedition: 'expeditions',
     fishCast: 'water', fishAutoOn: 'water', riverBottle: 'water', riverDig: 'water', otterWork: 'water', otterBasket: 'water', cook: 'water', damTap: 'water', hutGive: 'water', hutTake: 'water', hutReroll: 'water',
     mineHit: 'mine', minePut: 'mine', mineDown: 'mine', smelt: 'mine', kitMake: 'mine', orderFill: 'mine', orderReroll: 'mine', scrapSell: 'mine',
-    folkGive: 'folk', folkClaim: 'folk',
+    folkGive: 'folk', folkClaim: 'folk', giantHit: 'giant', giantBuild: 'giant', forestGrass: 'forest',
+    museumGive: 'museum', museumWish: 'museum', magicStar: 'magic', magicDust: 'magic',
+    smithReroll: 'smith', smithSmelt: 'smith', jewelPolish: 'smith', jewelMake: 'smith',
+    petBuy: 'pets', petTagBuy: 'pets', petFoodBuy: 'pets', petFoodMake: 'pets', petFeed: 'pets', petPat: 'pets', clothesBuy: 'clothes', outfitBuy: 'clothes',
+    dry: 'water', shedTake: 'water', cookTake: 'water', rackAdd: 'water', panAdd: 'water', buildRod: 'water',
     buyPack: 'shop', craft: 'forge', upgrade: 'forge', nightBuy: 'night', leafPick: 'night', mothCatch: 'night', starCatch: 'night', merchantTrade: 'merchant', shake: 'forage', pickGift: 'forage',
     ...Object.fromEntries([...TRADE].filter((t) => t !== 'marketGot').map((t) => [t, 'market'])),
     ...Object.fromEntries(['Flip', 'Slots', 'Shell', 'Wheel', 'Roulette', 'Deal', 'HiLo', 'Dice', 'Duel'].map((g) => [`casino${g}`, 'casino'])),
@@ -119,6 +126,105 @@ export function recorder() {
         }
     }
 
+    /** Each feature's own counts, for its part on the stats page (rule 15, the owner, 2026-12-30: every feature tracked). */
+    function features(before, after, op, t, r, now) {
+        const dust = (after.dust || 0) - (before.dust || 0);
+        if (dust) add(all, `dust${dust > 0 ? '+' : '-'}.${t}`, Math.abs(dust));
+        const n = (x) => (Number.isFinite(x) ? x : 0);
+        // the Giant
+        if (t === 'giantHit') { add(all, 'giant.swing'); add(all, 'giant.dmg', n(r.dealt)); if (r.boulder) add(all, 'giant.boulder'); if (r.together) add(all, 'giant.together'); if (r.fell) add(all, 'giant.fell'); }
+        if (t === 'giantBuild' && r.used) add(all, 'giant.build', n(r.pieces) || 1);
+        if (t === 'giantPrize' && !r.again) {
+            add(all, r.escaped ? 'giant.escaped' : r.coins || r.packs ? 'giant.paid' : 'giant.short');
+            if (r.relic?.id) add(all, `giant.relic.${r.relic.id}`);
+        }
+        // the Forest: wild fights by ring (by night or not), the boss's loot by the party's size
+        if ((t === 'forestGrass' || t === 'forestFight') && r.won !== undefined) {
+            const ring = t === 'forestGrass' ? op.ring : 'old';
+            add(all, `forest.n.${ring}`);
+            if (r.won) add(all, `forest.won.${ring}`);
+        }
+        if (t === 'forestClaim' && (r.pack || r.coins)) { add(all, 'boss.claim'); if (Array.isArray(op.party)) add(all, `boss.party.${op.party.length}`); }
+        // the Deep: tries and wins by stage, those who left, its dust and prizes
+        const mode = before.battle?.mode;
+        if (op.type === 'finishBattle' && mode === 'deep') {
+            add(all, `deep.try.${before.battle.stage}`);
+            if (r.won) add(all, `deep.won.${before.battle.stage}`);
+            add(all, 'deep.dust', n(r.dust));
+        }
+        if (t === 'leaveBattle' && mode === 'deep') add(all, 'deep.left');
+        if (t === 'deepPrize' && !r.again && op.place) add(all, `deep.prize.${op.place}`);
+        // fishing: casts by water, what bit and whether it was landed (by hand or the auto rod), the fishing XP
+        if (t === 'fishCast') { add(all, `fish.cast.${op.water === 'river' ? 'river' : 'lake'}`); if (r.bait) add(all, `fish.bait.${r.bait}`); }
+        if (t === 'fishReel' || t === 'fishAuto') {
+            const water = (t === 'fishAuto' ? before.fishing?.autoWater : before.fishing?.pending?.water) === 'river' ? 'river' : 'lake';
+            const how = t === 'fishAuto' ? 'auto' : 'hand';
+            if (r.rarity) add(all, `fish.${r.caught ? 'land' : 'lost'}.${how}.${water}.${r.rarity}`);
+            if (r.caught && r.kind) add(all, `fish.kind.${r.kind}`);
+            add(all, 'fish.xp', n(r.xp));
+            if (r.levelUp) add(all, 'fish.level');
+        }
+        // the River's work places: each use, and what it gave
+        const RIVER = { otterWork: 'otters', otterBasket: 'basket', hutGive: 'hut', damTap: 'dam', dry: 'shed', cook: 'campfire', riverBottle: 'bottle', riverDig: 'dig', buildRod: 'rod', buyOtterRod: 'otterrod', rackAdd: 'shedup', panAdd: 'campfireup' };
+        if (RIVER[t]) { add(all, `river.n.${RIVER[t]}`); add(all, `river.got.${RIVER[t]}`, Array.isArray(r.cards) ? r.cards.length : n(r.n)); }
+        if (t === 'cook' && r.dish) add(all, `river.dish.${r.dish}`, n(r.n) || 1);
+        // the Museum
+        if (t === 'museumGive' && r.find) { add(all, 'museum.give'); add(all, `museum.wing.${wingOf(r.find) || 'other'}`); }
+        if (t === 'museumWish' && r.find) add(all, 'museum.wish');
+        if (t === 'museumFirst' && r.find && !r.again) add(all, 'museum.first');
+        // the Magic tower (its font: the upgrades below, at 'magic')
+        if (t === 'magicStar' && r.stars) { add(all, `magic.star.${r.stars}`); if (r.copy) add(all, 'magic.copy'); }
+        if (t === 'magicDust') { add(all, 'magic.dusted', n(r.n)); add(all, 'magic.dust', n(r.dust)); }
+        // the Forge, the Blacksmith, the Jeweler
+        if (t === 'upgrade' && r.from !== undefined) {
+            const at = r.at || 'forge', to = n(r.from) + 1;
+            add(all, `up.${at}.${to}.try`);
+            if (r.ok) add(all, `up.${at}.${to}.ok`);
+            if (r.two) add(all, `up.${at}.${to}.two`);
+        }
+        if (t === 'craft' && typeof op.recipe === 'string') add(all, `craft.${op.recipe}`);
+        if (t === 'smithReroll' && r.to) {
+            const total = (q) => Object.values(q || {}).reduce((a, v) => a + n(v), 0);
+            const d = total(r.to) - total(r.from);
+            add(all, `reroll.${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}`);
+        }
+        if (t === 'smithSmelt' && r.item) add(all, `smelt.hits.${n(r.hits)}`, Array.isArray(r.all) ? r.all.length : 1);
+        if (t === 'jewelPolish' && r.gem) add(all, `jewel.polish.${r.gem}`, n(r.n));
+        if (t === 'jewelMake' && r.item) add(all, `jewel.make.${r.item}`);
+        // the pets and the clothes
+        if (t === 'petBuy' && r.pet) add(all, `pet.buy.${r.pet}`);
+        if (t === 'petTagBuy' && r.tag) add(all, `pet.tag.${r.tag}`);
+        if (t === 'petFoodBuy' && r.food) add(all, `pet.bought.${r.food}`);
+        if (t === 'petFoodMake' && r.food) add(all, `pet.made.${r.food}`, n(r.made) || 1);
+        if (t === 'petFeed') { add(all, 'pet.feed'); if (r.grown) add(all, 'pet.grown'); }
+        if (t === 'petPat') add(all, `pet.pat.${r.pack ? 'pack' : r.material ? 'material' : 'nothing'}`);
+        if (t === 'clothesBuy') for (const id of Array.isArray(r.items) ? r.items : []) if (typeof id === 'string') add(all, `clothes.${id}`);
+        if (t === 'outfitBuy') add(all, 'outfit.slot', n(r.slots) || 1);
+        // the merchants and the night market
+        if (t === 'merchantTrade' && r.offer) add(all, `merch.${merchantAt(now, T.merchants.graceMs)?.kind || 'other'}`, n(r.times) || 1);
+        if (t === 'nightBuy' && r.item) add(all, `night.buy.${r.item}`);
+        if (t === 'leafPick') add(all, 'night.leaf');
+        if (t === 'mothCatch' && r.dust) add(all, 'night.moth');
+        if (t === 'starCatch' && r.kind) add(all, `night.star.${r.kind}`);
+        // the town: gifts to each project, the marks and bingo lines paid
+        if (t === 'townGive' && r.used) { add(all, `town.give.${r.week}`); add(all, `town.pieces.${r.week}`, n(r.pieces)); }
+        if (t === 'townMarks') for (const p of r.paid || []) if (p?.mark) add(all, `town.mark.${p.mark}`);
+        if (t === 'bingoLines') add(all, 'bingo.line', (r.paid || []).length);
+        // the small ones: Luck levels, helpers lent, badges, places seen for the first time, the language played in
+        const lv = n(after.luck?.paid) - n(before.luck?.paid);
+        if (lv > 0) add(all, 'luck.lv', lv);
+        const lx = n(after.luck?.xp) - n(before.luck?.xp);
+        if (lx > 0) add(all, 'luck.xp', lx);
+        if (t === 'lendSet') add(all, op.uid ? 'lend.set' : 'lend.unset');
+        if (t === 'lendTake') add(all, 'lend.take');
+        if (t === 'lendPaid') add(all, 'lend.paid', n(r.n));
+        if (op.type === 'finishBattle' && r.helper) { add(all, 'lend.fight'); if (r.won) add(all, 'lend.win'); }
+        if (t === 'wearBadge' && r.badge) add(all, `badge.wear.${r.badge}`);
+        for (const b of after.badges || []) if (typeof b === 'string' && !(before.badges || []).includes(b)) add(all, `badge.got.${b}`);
+        if (t === 'seePlace' && typeof op.place === 'string' && !(before.seen || []).includes(op.place) && (after.seen || []).includes(op.place)) add(all, `seen.${op.place}`);
+        if (after.settings?.lang === 'en' || after.settings?.lang === 'es') add(me, `lang.${after.settings.lang}`);     // (once the page said: js/ui/main.js)
+    }
+
     return {
         /** A move that was made: the save before and after it, the move and what it gave. */
         move(before, after, op, result, now) {
@@ -126,7 +232,8 @@ export function recorder() {
             const coins = after.coins - before.coins;
             add(all, `${TRADE.has(t) ? 'trade' : 'coin'}${coins > 0 ? '+' : '-'}.${t}`, Math.abs(coins));
             if (coins > 0) add(me, 'max.coins', coins);
-            if (PLACE[t]) add(me, PLACE[t]);
+            const place = (t === 'startBattle' && op.mode === 'deep') ? 'deep' : PLACE[t];
+            if (place) add(me, place);
             if (t === 'openPack') { add(all, `pack-.${op.pack}`); add(me, 'opened'); packOut(op, result, after); }
             if (t === 'shake') {
                 add(all, `shake.n.${op.scene}.${op.kind}`);
@@ -143,6 +250,7 @@ export function recorder() {
                 const task = folkJobs(after, after.folk.day)[result.who]?.task;
                 if (task) add(all, `folk.task.done.${task}`);
             }
+            features(before, after, op, t, result || {}, now);
             if (t === 'rateArt') {          // (a vote changed: the old one taken off, the new one on)
                 const was = before.artVotes?.[op.card] || 0, now_ = after.artVotes?.[op.card] || 0;
                 if (was !== now_) {
@@ -183,7 +291,7 @@ export function recorder() {
                     looked('hand', replay({ ...b, enemy: autoAction }));
                 });
             }
-            if (t === 'forestFight') later.push(() => {
+            if (t === 'forestFight' || t === 'forestGrass') later.push(() => {          // (wild fights: in tall grass, forestGrass)
                 const slot = buddyOf(before, awayUids(before));
                 const chance = evenChance({ save: before, uids: Object.values(slot).filter(Boolean), build: (s) => [furious(buddyUnit(s, awayUids(s)), s, now)], enemies: result.sides[1], rng: makeRng(result.seed) });
                 fought('forest', before, [slot], 1, result.won ? 1 : 0, chance);

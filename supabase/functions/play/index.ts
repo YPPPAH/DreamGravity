@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"3727411fe8cd7bf1c738e3e6007ffbce15e34228a7b2d9db247b9bd01e450e82","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"827be91133ce9752ce527544f36c57a43ce788b391eab78f32cb6397c2c9b125","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -14369,6 +14369,31 @@ var PLACE = {
   scrapSell: "mine",
   folkGive: "folk",
   folkClaim: "folk",
+  giantHit: "giant",
+  giantBuild: "giant",
+  forestGrass: "forest",
+  museumGive: "museum",
+  museumWish: "museum",
+  magicStar: "magic",
+  magicDust: "magic",
+  smithReroll: "smith",
+  smithSmelt: "smith",
+  jewelPolish: "smith",
+  jewelMake: "smith",
+  petBuy: "pets",
+  petTagBuy: "pets",
+  petFoodBuy: "pets",
+  petFoodMake: "pets",
+  petFeed: "pets",
+  petPat: "pets",
+  clothesBuy: "clothes",
+  outfitBuy: "clothes",
+  dry: "water",
+  shedTake: "water",
+  cookTake: "water",
+  rackAdd: "water",
+  panAdd: "water",
+  buildRod: "water",
   buyPack: "shop",
   craft: "forge",
   upgrade: "forge",
@@ -14451,6 +14476,128 @@ function recorder() {
       for (const k of ["dmg", "taken", "heal"]) c[k] += did[u.id][k];
     }
   }
+  function features(before2, after2, op, t, r, now) {
+    const dust = (after2.dust || 0) - (before2.dust || 0);
+    if (dust) add(all, `dust${dust > 0 ? "+" : "-"}.${t}`, Math.abs(dust));
+    const n = (x) => Number.isFinite(x) ? x : 0;
+    if (t === "giantHit") {
+      add(all, "giant.swing");
+      add(all, "giant.dmg", n(r.dealt));
+      if (r.boulder) add(all, "giant.boulder");
+      if (r.together) add(all, "giant.together");
+      if (r.fell) add(all, "giant.fell");
+    }
+    if (t === "giantBuild" && r.used) add(all, "giant.build", n(r.pieces) || 1);
+    if (t === "giantPrize" && !r.again) {
+      add(all, r.escaped ? "giant.escaped" : r.coins || r.packs ? "giant.paid" : "giant.short");
+      if (r.relic?.id) add(all, `giant.relic.${r.relic.id}`);
+    }
+    if ((t === "forestGrass" || t === "forestFight") && r.won !== void 0) {
+      const ring = t === "forestGrass" ? op.ring : "old";
+      add(all, `forest.n.${ring}`);
+      if (r.won) add(all, `forest.won.${ring}`);
+    }
+    if (t === "forestClaim" && (r.pack || r.coins)) {
+      add(all, "boss.claim");
+      if (Array.isArray(op.party)) add(all, `boss.party.${op.party.length}`);
+    }
+    const mode = before2.battle?.mode;
+    if (op.type === "finishBattle" && mode === "deep") {
+      add(all, `deep.try.${before2.battle.stage}`);
+      if (r.won) add(all, `deep.won.${before2.battle.stage}`);
+      add(all, "deep.dust", n(r.dust));
+    }
+    if (t === "leaveBattle" && mode === "deep") add(all, "deep.left");
+    if (t === "deepPrize" && !r.again && op.place) add(all, `deep.prize.${op.place}`);
+    if (t === "fishCast") {
+      add(all, `fish.cast.${op.water === "river" ? "river" : "lake"}`);
+      if (r.bait) add(all, `fish.bait.${r.bait}`);
+    }
+    if (t === "fishReel" || t === "fishAuto") {
+      const water2 = (t === "fishAuto" ? before2.fishing?.autoWater : before2.fishing?.pending?.water) === "river" ? "river" : "lake";
+      const how = t === "fishAuto" ? "auto" : "hand";
+      if (r.rarity) add(all, `fish.${r.caught ? "land" : "lost"}.${how}.${water2}.${r.rarity}`);
+      if (r.caught && r.kind) add(all, `fish.kind.${r.kind}`);
+      add(all, "fish.xp", n(r.xp));
+      if (r.levelUp) add(all, "fish.level");
+    }
+    const RIVER = { otterWork: "otters", otterBasket: "basket", hutGive: "hut", damTap: "dam", dry: "shed", cook: "campfire", riverBottle: "bottle", riverDig: "dig", buildRod: "rod", buyOtterRod: "otterrod", rackAdd: "shedup", panAdd: "campfireup" };
+    if (RIVER[t]) {
+      add(all, `river.n.${RIVER[t]}`);
+      add(all, `river.got.${RIVER[t]}`, Array.isArray(r.cards) ? r.cards.length : n(r.n));
+    }
+    if (t === "cook" && r.dish) add(all, `river.dish.${r.dish}`, n(r.n) || 1);
+    if (t === "museumGive" && r.find) {
+      add(all, "museum.give");
+      add(all, `museum.wing.${wingOf(r.find) || "other"}`);
+    }
+    if (t === "museumWish" && r.find) add(all, "museum.wish");
+    if (t === "museumFirst" && r.find && !r.again) add(all, "museum.first");
+    if (t === "magicStar" && r.stars) {
+      add(all, `magic.star.${r.stars}`);
+      if (r.copy) add(all, "magic.copy");
+    }
+    if (t === "magicDust") {
+      add(all, "magic.dusted", n(r.n));
+      add(all, "magic.dust", n(r.dust));
+    }
+    if (t === "upgrade" && r.from !== void 0) {
+      const at2 = r.at || "forge", to = n(r.from) + 1;
+      add(all, `up.${at2}.${to}.try`);
+      if (r.ok) add(all, `up.${at2}.${to}.ok`);
+      if (r.two) add(all, `up.${at2}.${to}.two`);
+    }
+    if (t === "craft" && typeof op.recipe === "string") add(all, `craft.${op.recipe}`);
+    if (t === "smithReroll" && r.to) {
+      const total = (q) => Object.values(q || {}).reduce((a, v) => a + n(v), 0);
+      const d = total(r.to) - total(r.from);
+      add(all, `reroll.${d > 0 ? "up" : d < 0 ? "down" : "same"}`);
+    }
+    if (t === "smithSmelt" && r.item) add(all, `smelt.hits.${n(r.hits)}`, Array.isArray(r.all) ? r.all.length : 1);
+    if (t === "jewelPolish" && r.gem) add(all, `jewel.polish.${r.gem}`, n(r.n));
+    if (t === "jewelMake" && r.item) add(all, `jewel.make.${r.item}`);
+    if (t === "petBuy" && r.pet) add(all, `pet.buy.${r.pet}`);
+    if (t === "petTagBuy" && r.tag) add(all, `pet.tag.${r.tag}`);
+    if (t === "petFoodBuy" && r.food) add(all, `pet.bought.${r.food}`);
+    if (t === "petFoodMake" && r.food) add(all, `pet.made.${r.food}`, n(r.made) || 1);
+    if (t === "petFeed") {
+      add(all, "pet.feed");
+      if (r.grown) add(all, "pet.grown");
+    }
+    if (t === "petPat") add(all, `pet.pat.${r.pack ? "pack" : r.material ? "material" : "nothing"}`);
+    if (t === "clothesBuy") {
+      for (const id of Array.isArray(r.items) ? r.items : []) if (typeof id === "string") add(all, `clothes.${id}`);
+    }
+    if (t === "outfitBuy") add(all, "outfit.slot", n(r.slots) || 1);
+    if (t === "merchantTrade" && r.offer) add(all, `merch.${merchantAt(now, T.merchants.graceMs)?.kind || "other"}`, n(r.times) || 1);
+    if (t === "nightBuy" && r.item) add(all, `night.buy.${r.item}`);
+    if (t === "leafPick") add(all, "night.leaf");
+    if (t === "mothCatch" && r.dust) add(all, "night.moth");
+    if (t === "starCatch" && r.kind) add(all, `night.star.${r.kind}`);
+    if (t === "townGive" && r.used) {
+      add(all, `town.give.${r.week}`);
+      add(all, `town.pieces.${r.week}`, n(r.pieces));
+    }
+    if (t === "townMarks") {
+      for (const p of r.paid || []) if (p?.mark) add(all, `town.mark.${p.mark}`);
+    }
+    if (t === "bingoLines") add(all, "bingo.line", (r.paid || []).length);
+    const lv = n(after2.luck?.paid) - n(before2.luck?.paid);
+    if (lv > 0) add(all, "luck.lv", lv);
+    const lx = n(after2.luck?.xp) - n(before2.luck?.xp);
+    if (lx > 0) add(all, "luck.xp", lx);
+    if (t === "lendSet") add(all, op.uid ? "lend.set" : "lend.unset");
+    if (t === "lendTake") add(all, "lend.take");
+    if (t === "lendPaid") add(all, "lend.paid", n(r.n));
+    if (op.type === "finishBattle" && r.helper) {
+      add(all, "lend.fight");
+      if (r.won) add(all, "lend.win");
+    }
+    if (t === "wearBadge" && r.badge) add(all, `badge.wear.${r.badge}`);
+    for (const b of after2.badges || []) if (typeof b === "string" && !(before2.badges || []).includes(b)) add(all, `badge.got.${b}`);
+    if (t === "seePlace" && typeof op.place === "string" && !(before2.seen || []).includes(op.place) && (after2.seen || []).includes(op.place)) add(all, `seen.${op.place}`);
+    if (after2.settings?.lang === "en" || after2.settings?.lang === "es") add(me, `lang.${after2.settings.lang}`);
+  }
   return {
     /** A move that was made: the save before and after it, the move and what it gave. */
     move(before2, after2, op, result, now) {
@@ -14458,7 +14605,8 @@ function recorder() {
       const coins = after2.coins - before2.coins;
       add(all, `${TRADE.has(t) ? "trade" : "coin"}${coins > 0 ? "+" : "-"}.${t}`, Math.abs(coins));
       if (coins > 0) add(me, "max.coins", coins);
-      if (PLACE[t]) add(me, PLACE[t]);
+      const place = t === "startBattle" && op.mode === "deep" ? "deep" : PLACE[t];
+      if (place) add(me, place);
       if (t === "openPack") {
         add(all, `pack-.${op.pack}`);
         add(me, "opened");
@@ -14481,6 +14629,7 @@ function recorder() {
         const task = folkJobs(after2, after2.folk.day)[result.who]?.task;
         if (task) add(all, `folk.task.done.${task}`);
       }
+      features(before2, after2, op, t, result || {}, now);
       if (t === "rateArt") {
         const was = before2.artVotes?.[op.card] || 0, now_ = after2.artVotes?.[op.card] || 0;
         if (was !== now_) {
@@ -14526,7 +14675,7 @@ function recorder() {
           looked("hand", replay({ ...b, enemy: autoAction }));
         });
       }
-      if (t === "forestFight") later.push(() => {
+      if (t === "forestFight" || t === "forestGrass") later.push(() => {
         const slot = buddyOf(before2, awayUids(before2));
         const chance = evenChance({ save: before2, uids: Object.values(slot).filter(Boolean), build: (s) => [furious(buddyUnit(s, awayUids(s)), s, now)], enemies: result.sides[1], rng: makeRng(result.seed) });
         fought("forest", before2, [slot], 1, result.won ? 1 : 0, chance);
@@ -14815,7 +14964,7 @@ function clean(op) {
   for (const key of fields) if (op[key] !== void 0) out[key] = op[key];
   if (!plain(out)) return null;
   if (out.type === "setting" && out.key === "xps") return typeof out.value === "string" && /^(?:[a-z]{1,8}(?:,[a-z]{1,8}){0,11})?$/.test(out.value) ? out : null;
-  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && ["card", "line", "chat"].includes(out.value) || out.key === "chat" && (out.value === "one" || out.value === "two") || out.key === "aura" && (out.value === "on" || out.value === "off") || out.key === "wallet" && typeof out.value === "string" && out.value.length <= 40 && (out.value === "" || out.value.split(",").every((k) => ["dust", "chips", "event", "packs"].includes(k))))) return null;
+  if (out.type === "setting" && !(out.key === "speed" && (out.value === 1 || out.value === 2) || out.key === "finds" && ["card", "line", "chat"].includes(out.value) || out.key === "chat" && (out.value === "one" || out.value === "two") || out.key === "aura" && (out.value === "on" || out.value === "off") || out.key === "lang" && ["en", "es"].includes(out.value) || out.key === "wallet" && typeof out.value === "string" && out.value.length <= 40 && (out.value === "" || out.value.split(",").every((k) => ["dust", "chips", "event", "packs"].includes(k))))) return null;
   return out;
 }
 var SWITCH_MS = 15 * 1e3;
