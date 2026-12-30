@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2f03e55d99e33e961ca316db9c14e293cab1ad24d000193f105838ba431e995e","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"0f70d1bfeeaceaf58032ae3cdda3f1b47f0ab456970683cd07f9a7ccc75826b2","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -13,7 +13,9 @@ var river = {
     uncommon: { coins: 2500, packs: { advanced: 1, materials_advanced: 1 } },
     rare: { coins: 5e3, packs: { epic: 1, mutated_advanced: 1 } },
     superior: { coins: 15e3, packs: { epic: 2, mutated_epic: 1 } },
-    epic: { coins: 5e4, packs: { mutated_epic: 2, pack_of_packs: 1 } }
+    epic: { coins: 5e4, packs: { mutated_epic: 2, pack_of_packs: 1 } },
+    heroic: { coins: 12e4, packs: { mutated_epic: 3, pack_of_packs: 2 } }
+    // (2026-12-30: mine)
   },
   mastery: 30,
   // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
@@ -120,7 +122,8 @@ var dishes = {
 var fishing = {
   // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
   pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
-  fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
+  // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
+  fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
   creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
   // Packs a cast can hook: each from a fishing level level on, with its weight in the pool.
   packs: {
@@ -161,8 +164,8 @@ var fishing = {
     // (the River's) the rod fishing by itself waits 20% less for a catch
   },
   hits: 3,
-  zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
-  sweepMs: { common: 1300, basic: 1150, uncommon: 1e3, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },
+  zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, heroic: 8, treasure: 34, junk: 32 },
+  sweepMs: { common: 1300, basic: 1150, uncommon: 1e3, rare: 850, superior: 700, epic: 600, heroic: 520, treasure: 1400, junk: 1300 },
   castMs: 4e3,
   minReelMs: 1500,
   maxReelMs: 12e4,
@@ -197,9 +200,9 @@ var fishing = {
   // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
   // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:
   // the place in the range is a draw to the power `kgSkew`. The Best catch board: the day's heaviest.
-  kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60] },
+  kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60], heroic: [30, 150] },
   kgSkew: 2.2,
-  xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
+  xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250, heroic: 600 },
   xpTreasure: 1e3,
   // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
   // The Lake's (the River's own: river.sets).
@@ -209,7 +212,8 @@ var fishing = {
     uncommon: { coins: 2500, packs: { advanced: 2 } },
     rare: { coins: 5e3, packs: { mutated_advanced: 1 } },
     superior: { coins: 15e3, packs: { mutated_advanced: 2 } },
-    epic: { coins: 5e4, packs: { mutated_advanced: 3, pack_of_packs: 1 } }
+    epic: { coins: 5e4, packs: { mutated_advanced: 3, pack_of_packs: 1 } },
+    heroic: { coins: 12e4, packs: { mutated_epic: 2, pack_of_packs: 2 } }
   },
   // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
   // three tabs, the `top` first of each shown. At each day's change (midnight UTC) the first three on
@@ -478,7 +482,8 @@ var merchants = {
     limit: 3,
     mutatedTimes: 6,
     mutatedLimit: 1,
-    coins: { materials: 50, materials_advanced: 220, materials_epic: 700 },
+    coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 150, mining_advanced: 600 },
+    // (the fishing and mining packs: mine, 2026-12-30)
     // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
     swap: 2,
     swapOf: { starter: 1, mutated: 1, materials: 3 },
@@ -749,6 +754,7 @@ var deep = {
 var prizes = {
   quiet: 5,
   upPct: 10,
+  ownPct: 50,
   most: 5.6,
   // the daily boards (fishing, the casino: each tab), #1 to #3: about a Beginner/Advanced Pack, a Starter/Beginner, a Materials/Starter
   daily: [{ from: 3.4, to: 4.6 }, { from: 2.4, to: 3.6 }, { from: 0, to: 2.6 }],
@@ -1174,9 +1180,12 @@ var mining = {
   xpBase: 200,
   xpStep: 180,
   maxLevel: 50,
-  // The leaderboard by the mine (js/game/minelog.js): the first `top` rows of each tab, of the day and of all time; no
-  // prizes. (As many as the fishing one shows: mine.)
-  board: { top: 20 },
+  // The leaderboard by the mine (js/game/minelog.js): the first `top` rows of each tab, of the day and of all time. (As
+  // many as the fishing one shows: mine.) At each day's change (midnight UTC) the first three of the day before on each
+  // tab, the blocks and the Mining XP, get a prize by letter (`prizes`: #1, #2, #3; rows even share a place): a pack
+  // drawn for each place (js/data/tuning/prizes.js), often one of the mining packs (the owner, 2026-12-30: both tabs,
+  // daily, prize packs).
+  board: { top: 20, prizes: [{}, {}, {}] },
   // ---- what the mined things are for (the user, 2026-12-23: "item sinks"; their numbers: 5 ore + 1 coal an ingot, the
   // same for glass and brick, bronze 2 + 2 + 1, then 1 + 3 + 1 (the owner, 2026-12-26: "1 copper 3-4 tin": the 3 is
   // mine, the four ingots it took before; copper is the scarcer ore); the rest mine: they asked for more rails and a
@@ -1334,8 +1343,9 @@ var mining = {
       { id: "astronomer", name: "Astronomer", from: 45, needs: { sunstone: 0.5, glass: 3 } },
       { id: "starsmith", name: "Star smith", from: 50, needs: { starmetal_ingot: 1, void_crystal: 0.5 } }
     ],
+    // (the mining packs since 2026-12-30: js/data/tuning/boardpacks.js; their weights mine)
     packFrom: 10,
-    pack: { materials: 25, materials_advanced: 8 }
+    pack: { materials: 25, materials_advanced: 8, mining: 14, mining_advanced: 4 }
   },
   // The scrap cart: buys any material for `scrapPct` % of its Market worth (T.market.material), at most `scrapMost` at one go.
   scrapPct: 25,
@@ -1592,6 +1602,50 @@ var luckyPack = {
   odds: { uncommon: 50, rare: 35, superior: 13, epic: 2 }
 };
 
+// js/data/tuning/boardpacks.js
+var LOW_ORES = ["coal", "copper_ore", "tin_ore", "iron_ore", "gold_nugget"];
+var MID_ORES = ["coal", "anthracite", "copper_ore", "tin_ore", "iron_ore", "gold_nugget", "silver_ore", "cobalt_ore", "mithril_ore"];
+var boardPacks = {
+  fishing: {
+    name: "Fishing Pack",
+    up: "fishing_advanced",
+    board: "fishing",
+    rank: 2.6,
+    price: null,
+    holds: { fish: 3 },
+    odds: { common: 40, basic: 32, uncommon: 18, rare: 8, superior: 2 }
+  },
+  fishing_advanced: {
+    name: "Advanced Fishing Pack",
+    board: "fishing",
+    rank: 4,
+    price: null,
+    holds: { fish: 3 },
+    odds: { uncommon: 45, rare: 33, superior: 16, epic: 5, heroic: 1 }
+  },
+  mining: {
+    name: "Mining Pack",
+    up: "mining_advanced",
+    board: "mine",
+    rank: 2.6,
+    price: null,
+    holds: { material: 3 },
+    cards: LOW_ORES,
+    odds: { uncommon: 85, rare: 15 },
+    many: { uncommon: [6, 12], rare: [2, 4] }
+  },
+  mining_advanced: {
+    name: "Advanced Mining Pack",
+    board: "mine",
+    rank: 4,
+    price: null,
+    holds: { material: 3 },
+    cards: MID_ORES,
+    odds: { uncommon: 50, rare: 42, epic: 8 },
+    many: { uncommon: [10, 20], rare: [3, 6], epic: [1, 2] }
+  }
+};
+
 // js/data/tuning/level.js
 var playerTrack = {};
 for (let lv = 21; lv <= 50; lv++) {
@@ -1682,7 +1736,9 @@ var folk = {
       look: { hair: "braids", hairc: "black", skin: "brown", top: "blue", pants: "white", boots: "leather" },
       hours: [[7, "lake"], [11, "river"], [15, "lake"], [18, "plaza"], [20, null]],
       asks: ["minnow", "perch", "bluegill", "roach", "smelt", "trout", "carp", "bream", "seaweed", "reed", "snail_shell", "dace", "gudgeon", "chub"],
-      lines: ["The wind is good today.", "I've sailed every water there is."]
+      lines: ["The wind is good today.", "I've sailed every water there is."],
+      // (her gift, when it is a pack: a fishing one, not the pack of the day: [from player level, pack]; mine, 2026-12-30)
+      packs: [[1, "fishing"], [30, "fishing_advanced"]]
     },
     dusty: {
       name: "Dusty",
@@ -1691,7 +1747,9 @@ var folk = {
       look: { hair: "spiky", hairc: "black", skin: "light", top: "grey", pants: "black", boots: "leather" },
       hours: [[7, "mountains"], [11, "plaza"], [14, "mountains"], [19, null]],
       asks: ["cobblestone", "gravel", "clay", "flint", "coal", "copper_ore", "tin_ore", "iron_ore"],
-      lines: ["Deeper is darker, and richer.", "Watch your head in the mine."]
+      lines: ["Deeper is darker, and richer.", "Watch your head in the mine."],
+      packs: [[1, "mining"], [30, "mining_advanced"]]
+      // (as Marina's: a mining pack)
     },
     hazel: {
       name: "Hazel",
@@ -1851,7 +1909,9 @@ var T = {
     // `contains: 'pack'`: it holds no cards but one other pack, each of them as likely (js/game/packs.js)
     pack_of_packs: { name: "Pack of Packs", price: null, contains: "pack", holds: {}, odds: {} },
     // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
-    lucky: luckyPack
+    lucky: luckyPack,
+    // the fishing and mining packs, low and mid (js/data/tuning/boardpacks.js: `holds.fish`, `cards`, `many`, `board`, `rank`)
+    ...boardPacks
   },
   // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
   packUpPct: 1,
@@ -3860,7 +3920,7 @@ var LIST = [
   // Of every element, so it counts as a match on any creature. It comes from no pack and no expedition.
   equipment("elemental_totem", "Elemental Totem", "any", { damage: 5, health: 12 }, "rare"),
   // ---------------------------------------------------------------- fish (the Lake: js/game/fishing.js)
-  // five of each rarity, Common to Epic
+  // five of each rarity, Common to Heroic
   fish("minnow", "Minnow", "common", 10),
   fish("perch", "Perch", "common", 12),
   fish("bluegill", "Bluegill", "common", 11),
@@ -3892,12 +3952,19 @@ var LIST = [
   fish("storm_eel", "Storm Eel", "epic", 1600),
   fish("abyss_angler", "Abyss Angler", "epic", 1800),
   fish("sunscale_dragonfish", "Sun Dragonfish", "epic", 2e3),
+  // Heroic: the grandest fish of fantasy, a rarity above (the owner, 2026-12-30: "create a new rarity of fishes for both
+  // fishing spots"; names and prices mine, about three times the Epic ones as each rarity is the one under it)
+  fish("crowned_carp", "Crowned Carp", "heroic", 4e3),
+  fish("aurora_sturgeon", "Aurora Sturgeon", "heroic", 4400),
+  fish("phoenix_koi", "Phoenix Koi", "heroic", 4800),
+  fish("moonveil_ray", "Moonveil Ray", "heroic", 5400),
+  fish("lake_leviathan", "Lake Leviathan", "heroic", 6e3),
   // treasures: one cast in a million (T.fishing.treasureIn)
   treasure("sunken_crown", "Sunken Crown", 1e6, "water", "metal"),
   treasure("tide_pearl", "Tide Pearl", 1e6, "water", "gem"),
   treasure("drowned_idol", "Drowned Idol", 1e6, "water", "magic"),
   // ---------------------------------------------------------------- the River's fish (js/game/fishing.js): none live in the Lake
-  // five of each rarity, Common to Epic, priced like the Lake's of each rarity (fishing at either is worth the same)
+  // five of each rarity, Common to Heroic, priced like the Lake's of each rarity (fishing at either is worth the same)
   riverFish("dace", "Dace", "common", 10),
   riverFish("gudgeon", "Gudgeon", "common", 12),
   riverFish("bleak", "Bleak", "common", 11),
@@ -3929,6 +3996,12 @@ var LIST = [
   riverFish("ember_trout", "Ember Trout", "epic", 1600),
   riverFish("mossback_pike", "Mossback Pike", "epic", 1800),
   riverFish("crystal_gar", "Crystal Gar", "epic", 2e3),
+  // Heroic (2026-12-30, as the Lake's)
+  riverFish("wisp_eel", "Wisp Eel", "heroic", 4e3),
+  riverFish("thunder_salmon", "Thunder Salmon", "heroic", 4400),
+  riverFish("jade_arowana", "Jade Arowana", "heroic", 4800),
+  riverFish("stonejaw_catfish", "Stonejaw Catfish", "heroic", 5400),
+  riverFish("dragon_carp", "Dragon Gate Carp", "heroic", 6e3),
   // the fish run's own creatures: a cast into the run only (T.fishing.river.run)
   runCreature(
     "giant_otter",

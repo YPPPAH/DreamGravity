@@ -15,7 +15,8 @@ import { awake, onWake } from './looks.js';
 import { t } from '../lang/index.js';
 
 const LOOK_MS = 60 * 1000;
-const SHOW_MS = 12 * 1000;
+const SHOW_MS = 12 * 1000;                   // (counted only while it can be seen: under an open window the banners wait, as the
+const TICK_MS = 500;                         //  Town's Built! banner's, js/ui/townnews.js; TICK_MS: how often that is looked at)
 const FIND_NEW_MS = 10 * 60 * 1000;          // a find older than this when first seen is not told
 const FIND_KEEP_MS = 24 * 3600 * 1000;       // a find is kept with the notices (js/ui/inbox.js) this long, or until put away
 const TOLD_KEY = 'dreamgravity.finds';       // the finds told on this device (their ids)
@@ -32,6 +33,14 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
     const told = new Set();
     let timer = 0;
     let stopped = false;
+    /** A banner goes after SHOW_MS of being seen (not while a window hides the banners), or at `until` (this page's clock). */
+    const shown = (note, gone, until = Infinity) => {
+        let left = SHOW_MS;
+        const look = setInterval(() => {
+            if (!note.isConnected) clearInterval(look);
+            else if (Date.now() >= until || (el.offsetParent !== null && (left -= TICK_MS) <= 0)) { clearInterval(look); gone(); }
+        }, TICK_MS);
+    };
 
     /** The boss, kept with the other notices until it leaves (js/ui/inbox.js): in the Forest too, where no banner comes. */
     function note(boss) {
@@ -56,7 +65,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
             button('Go', () => { if (go() !== false) gone(); }, { cls: 'btn--go btn--big notice-go' }),
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);
-        setTimeout(gone, SHOW_MS);
+        shown(note, gone, Date.now() + (boss.end - serverNow));
     }
 
     /** A treasure fished up, shaken out or dug up by someone: a gold banner with its picture, who and its number (a relic:
@@ -73,7 +82,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
                 h('span', { class: 'notice-find' }, `${card.name} #${f.n}`)),
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
         el.append(note);
-        setTimeout(gone, SHOW_MS);
+        shown(note, gone);
     }
 
     function finds(res) {
