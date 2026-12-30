@@ -62,7 +62,8 @@
 //   swapList(user, now, dayStart) -> { in: [offers to them], out: [theirs waiting], today: sent today }
 //   swapForget(user)        -> starting over: the player's offers still open are gone, nothing given back
 import { T } from '../js/data/tuning.js';
-import { setLiveOff, liveOff, offWords, offSwitch, STARTS_OFF, featureOn } from '../js/data/features.js';
+import { setLiveOff, liveOff, offWords, offSwitch, STARTS_OFF, featureOn, NEXT_UPDATE } from '../js/data/features.js';
+import { VERSION } from '../js/data/version.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
 import { giantFight, giantOf, giantDue, giantLife, oldestWeek } from '../js/game/giant.js';
@@ -270,17 +271,26 @@ const SWITCH_MS = 15 * 1000;
 // to ask: read again unless read this moment, so a switch turned in the admin page counts at once: the owner, 2026-12-25)
 const SWITCH_FRESH_MS = 2 * 1000;
 // (Those that start off are off till the table has a row for them, and till the table is read: js/data/features.js STARTS_OFF.)
-let switchRead = { at: -Infinity, off: [...STARTS_OFF] };
+let switchRead = { at: -Infinity, off: [...STARTS_OFF], next: null };
 /** For the tests: the switches are read again at the next request. */
-export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [...STARTS_OFF] }; };
+export const forgetSwitches = () => { switchRead = { at: -Infinity, off: [...STARTS_OFF], next: null }; };
 async function switchesNow(db, now, fresh = false) {
     if (now - switchRead.at < (fresh ? SWITCH_FRESH_MS : SWITCH_MS) && now >= switchRead.at) return switchRead.off;
-    try { switchRead = { at: now, off: await offNow(db) }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
+    try { switchRead = { at: now, off: await offNow(db), next: (await db.nextUpdate?.()) ?? null }; } catch { switchRead = { ...switchRead, at: now }; }   // (unread: as they were)
     return switchRead.off;
 }
+// ---- the next update (the owner's ask, 2026-12-30: "add a place on the admin to set a date and time for the next update
+// that shows to players inside the game"): set on the stats page, kept as the switches' row NEXT_UPDATE (off: set, its
+// time when: server/admin.js adminSwitches), read with them; every answer says it ({ next }: the time, or null).
+// ---- one version of the game at a time (the owner, 2026-12-30: "make sure a player in a version newer of older cant
+// play"): a page says its version (js/data/version.js) with its moves (`ver`); a page on another one has none played,
+// and is told the server's ({ v, ver, results: [] }): it shows that the game is being updated, or loads itself again
+// (js/ui/cloud.js). Every answer says the version (`ver`). A request with no `ver` (the tests, the tools) plays as before:
+// the Edge Function (server/edge.js) sends an old page's missing one as null, which is never this one.
+export const otherVersion = (ver) => ver !== undefined && ver !== VERSION;
 /** The switches off: those the owner switched off, and those that start off and were never switched on (STARTS_OFF). */
 async function offNow(db) {
-    const off = (await db.switchesOff?.()) || [];
+    const off = ((await db.switchesOff?.()) || []).filter((id) => id !== NEXT_UPDATE);
     if (!STARTS_OFF.length) return off;
     const on = new Set((await db.switchesOn?.()) || []);
     return [...off, ...STARTS_OFF.filter((id) => !on.has(id) && !off.includes(id))];
@@ -311,9 +321,10 @@ async function townBuild(db, st, now) {
 export async function play(args) {
     const off = await switchesNow(args.db, args.now, Array.isArray(args.ops) && args.ops.some((o) => o?.type === 'switchLook'));
     setLiveOff(off);
+    if (otherVersion(args.ver)) return { status: 200, body: { v: SAVE_VERSION, ver: VERSION, results: [], now: args.now, off, next: switchRead.next } };
     await builtNow(args.db, args.now);
     const out = await playMoves(args);
-    if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList(), ...(townPick() ? { townPick: townPick() } : {}), ...(townBegun().length ? { townBegun: townBegun() } : {}) });
+    if (out.status === 200 && out.body) Object.assign(out.body, { off, ver: VERSION, next: switchRead.next, built: builtList(), ...(townPick() ? { townPick: townPick() } : {}), ...(townBegun().length ? { townBegun: townBegun() } : {}) });
     return out;
 }
 

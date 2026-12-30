@@ -220,3 +220,40 @@ test('the stats page shows the switches by map, each under one map or under Ever
     assert.equal((html.match(/class="switches lone"/g) || []).length, 3);
     switchState.got = null;
 });
+
+test('one version of the game at a time: a page on another one plays nothing, and is told the server\'s', async (t) => {
+    t.after(() => forgetSwitches());
+    forgetSwitches();
+    const { VERSION } = await import('../js/data/version.js');
+    const { newerVersion } = await import('../js/ui/cloud.js').catch(() => ({}));
+    const g = game();
+    await g.player('ana', []);
+    const send = async (ver) => (await play({ user: 'ana', verified: true, ops: [{ type: 'setting', key: 'chat', value: 'two' }], db: g.db, now: NOW, seed: () => 7, ver })).body;
+    for (const other of ['0.48.17', '99.0.0', null]) {
+        const body = await send(other);
+        assert.deepEqual([body.ver, body.results, body.save], [VERSION, [], undefined], `${other}: nothing played, the server's version said`);
+    }
+    const same = await send(VERSION);
+    assert.equal(same.ver, VERSION);
+    assert.equal(same.results[0].error, undefined, 'the same version plays');
+    if (newerVersion) assert.deepEqual([newerVersion('0.48.53', '0.48.9'), newerVersion('0.48.9', '0.48.53'), newerVersion(undefined, '0.1.0'), newerVersion('1.0.0', '1.0.0')], [true, false, false, false]);
+});
+
+test('the next update: the owner sets its time on the stats page, every answer says it, taken down again', async (t) => {
+    t.after(() => forgetSwitches());
+    forgetSwitches();
+    const g = game();
+    const at = NOW + 2 * 86400000;
+    assert.equal((await g.admin({ do: 'update', at: NOW - 1000 })).status, 400, 'not in the past');
+    assert.equal((await g.admin({ do: 'update', at: NOW + 90 * 86400000 })).status, 400, 'nor too far ahead');
+    const set = await g.admin({ do: 'update', at });
+    assert.equal(set.body.next, at);
+    assert.ok(!set.body.switches.some((w) => w.id === 'nextupdate'), 'not a switch of the game');
+    const body = await g.player('ana', []);
+    assert.equal(body.next, at);
+    assert.ok(!body.off.includes('nextupdate'));
+    assert.equal((await g.admin({ do: 'list' })).body.next, at);
+    assert.equal((await g.admin({ do: 'update', at: null })).body.next, null);
+    forgetSwitches();
+    assert.equal((await g.player('ana', [])).next, null);
+});

@@ -7,7 +7,8 @@ import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo, UNIT } from '../js/game/mine.js';
 import { PICK_IDS, pickBefore, pickPrice, swingsFor } from '../js/game/pickaxes.js';
-import { art, empty, esc, few, num, packPic, shortDay, switcher } from './view.js';
+import { art, empty, esc, few, num, packPic, shortDay, switcher, giftsText } from './view.js';
+import { gifts, keyed, one } from './numbers.js';
 
 const pctOf = (n) => `${few(n * 100)}%`;
 const name = (id) => esc(CARDS[id]?.name || id);
@@ -130,12 +131,15 @@ export function minersPart(c) {
 }
 
 const LEVELS = [1, 10, 25, 50];
-export function ordersPart() {
-    const O = T.mining.orders;
-    const packs = Object.entries(O.pack).map(([p, pct]) => `${packPic(p)} ${esc(T.packs[p]?.name || p)} ${pct}%`).join(', ');
-    return `<p>Three orders a day for each player, drawn from these by their Mining level (kept for the day). Each need grows by ${few(O.grow * 100)}% a level. An order pays ${O.coinsPct}% of what it takes is worth at the Market (the cart pays ${T.mining.scrapPct}%), Mining XP ${O.xpPct}% of it, and from Mining level ${O.packFrom} a pack now and then (${packs}). The first reroll of a day is free, then ${num(O.reroll)} coins.</p>
-    <div style="overflow-x:auto"><table><thead><tr><th>Order</th><th>From level</th>${LEVELS.map((l) => `<th>At level ${l}</th>`).join('')}</tr></thead><tbody>${O.list.map((o) =>
-        `<tr><td><b>${esc(o.name)}</b></td><td>${o.from}</td>${LEVELS.map((l) => { const x = orderAt(o.id, l); return `<td>${l < o.from ? '–' : `${Object.entries(x.needs).map(([id, n]) => `${num(n)} ${name(id)}`).join("<br>")}<br><small>${num(x.coins)} coins · ${num(x.xp)} XP</small>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+export function ordersPart(c) {
+    const O = T.mining.orders, B = T.bonus, sum = (o) => Object.values(o).reduce((a, v) => a + v, 0);
+    const packs = Object.entries(O.pack).map(([p]) => `${packPic(p)} ${esc(T.packs[p]?.name || p)}`).join(' or ');
+    const filled = c?.b?.sums ? keyed(c.b, 'order.fill.') : {}, paid = c?.b?.sums ? gifts(c.b, 'order') : [];
+    const w = B.weights, all = sum(w);
+    return `<p>Three orders a day for each player, drawn from these by their Mining level (kept for the day). Each need grows by ${few(O.grow * 100)}% a level. An order pays ${O.coinsPct}% of what it takes is worth at the Market (the cart pays ${T.mining.scrapPct}%), Mining XP ${O.xpPct}% of it, and a gift: some of what the next pickaxe takes (${few((w.pick / all) * 100)}%), ores of the player's Mining level (${few((w.ore / all) * 100)}%), a geode (${few((w.geode / all) * 100)}%), Stardust (${few((w.dust / all) * 100)}%) or a pack (${few((w.pack / all) * 100)}%: ${packs}), among those open to the player. The first reroll of a day is free, then ${num(O.reroll)} coins.</p>
+    ${c?.b?.sums ? `<p class="quiet">Filled in these days: <b>${num(sum(filled))}</b> · replaced: ${num(one(c.b, 'order.reroll'))}${paid.length ? ` · gifts paid: ${giftsText(paid)}` : ''}</p>` : ''}
+    <div style="overflow-x:auto"><table><thead><tr><th>Order</th><th>From level</th>${c?.b?.sums ? '<th>Filled</th>' : ''}${LEVELS.map((l) => `<th>At level ${l}</th>`).join('')}</tr></thead><tbody>${O.list.map((o) =>
+        `<tr><td><b>${esc(o.name)}</b></td><td>${o.from}</td>${c?.b?.sums ? `<td>${num(filled[o.id] || 0)}</td>` : ''}${LEVELS.map((l) => { const x = orderAt(o.id, l); return `<td>${l < o.from ? '–' : `${Object.entries(x.needs).map(([id, n]) => `${num(n)} ${name(id)}`).join("<br>")}<br><small>${num(x.coins)} coins · ${num(x.xp)} XP</small>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export function scrapPart() {
@@ -184,4 +188,4 @@ export function hardPart() {
 
 /** The Mountains' parts, for admin/parts.js CATS (a part's fifth: its number, see the top of parts.js). */
 export const MOUNTAIN_PARTS = [['The mine, day by day', 12, mineDaysPart, 0, 29], ['What was dug', 12, mineMapPart, 0, 47], ['Who mines', 12, minersPart, 0, 48],
-    ['Order board: every order', 12, ordersPart, 0, 49], ['Smelter and tool shed', 12, recipesPart, 0, 50], ['Pickaxes', 12, picksPart, 0, 51], ['Hardness: the swings a rock takes', 12, hardPart, 0, 52], ['Cart: what it pays', 6, scrapPart, 0, 53]];
+    ['Order board: every order', 12, ordersPart, 1, 49], ['Smelter and tool shed', 12, recipesPart, 0, 50], ['Pickaxes', 12, picksPart, 0, 51], ['Hardness: the swings a rock takes', 12, hardPart, 0, 52], ['Cart: what it pays', 6, scrapPart, 0, 53]];

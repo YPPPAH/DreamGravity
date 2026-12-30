@@ -257,7 +257,11 @@ test('each feature\'s own counts, for its part on the stats page (rule 15)', asy
     mv({ type: 'setting', key: 'lang', value: 'es' }, {}, { settings: { lang: 'es' } });
     mv({ type: 'wearBadge', badge: 'cave-boss' }, { badge: 'cave-boss' }, { badges: ['cave-boss'] });
     mv({ type: 'leaveBattle' }, {}, {}, { ...base, battle: { mode: 'deep', stage: 7 } });
+    mv({ type: 'orderFill', slot: 0 }, { id: 'potter', gift: { cards: { coal: 7 } } });
+    mv({ type: 'orderFill', slot: 1 }, { id: 'stoker', gift: { packs: { materials: 1 } } });
+    mv({ type: 'orderFill', slot: 2 }, { id: 'potter', gift: { dust: 14 } });
     const { all, me } = rec.rows();
+    assert.deepEqual([all['order.fill.potter'], all['gift.order.c.coal'], all['gift.order.p.materials'], all['gift.order.dust']], [2, 7, 1, 14], 'orders filled, and the gifts they paid');
     assert.deepEqual([all['giant.swing'], all['giant.dmg'], all['giant.fell'], all['giant.together']], [1, 1200, 1, 1]);
     assert.deepEqual([all['fish.cast.river'], all['fish.bait.worms'], all['fish.land.hand.river.rare'], all['fish.lost.hand.lake.epic'], all['fish.xp']], [1, 1, 1, 1, 30]);
     assert.deepEqual([all['magic.dusted'], all['magic.dust'], all['dust+.magicDust']], [2, 40, 40], 'Stardust counted by the move that gave it');

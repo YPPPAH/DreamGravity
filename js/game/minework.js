@@ -15,6 +15,7 @@ import { cellXY, isRock, broken, miningInfo, geoOf, hardAt } from './mine.js';
 import { treasurePct } from './event.js';
 import { fossilXp } from './minetreasure.js';
 import { drillCells, DEEP_ITEMS } from './mineitems.js';
+import { drawBonus } from './bonus.js';
 
 const M = () => T.mining;
 
@@ -130,14 +131,18 @@ function drawOrder(seed, day, slot, roll, level, not) {
     const pool = ids.length ? ids : ordersFor(level);
     return pool[makeRng(hashSeed(seed, 'order', day, slot, roll)).int(pool.length)];
 }
-/** The pack an order pays too (or null), drawn the same way. */
+/** The pack an order's gift is when it is a pack: one of T.mining.orders.pack by its weight (from `packFrom` Mining
+ *  level; before, the first), drawn the same way. */
 function orderPack(seed, day, slot, roll, level) {
-    if (level < O().packFrom) return null;
-    const r = makeRng(hashSeed(seed, 'order-pack', day, slot, roll)).next() * 100;
-    let at = 0;
-    for (const [pack, pct] of Object.entries(O().pack)) { at += pct; if (r < at) return pack; }
-    return null;
+    const packs = Object.entries(O().pack);
+    if (level < O().packFrom) return packs[0][0];
+    let r = makeRng(hashSeed(seed, 'order-pack', day, slot, roll)).next() * packs.reduce((a, [, n]) => a + n, 0);
+    for (const [pack, n] of packs) { if (r < n) return pack; r -= n; }
+    return packs[0][0];
 }
+/** What an order pays besides its coins and XP (js/game/bonus.js: some of the next pickaxe's things, ores, a geode,
+ *  Stardust or a pack; till 0.48.53 a pack now and then), drawn for its slot and roll at the board's Mining level. */
+const orderGift = (save, day, slot, roll, level) => drawBonus(save, makeRng(hashSeed(save.seed, 'order-gift', day, slot, roll)), { pack: orderPack(save.seed, day, slot, roll, level), mining: level });
 /**
  * The day's board as kept in the save: { day, level, ids, rolls, done, rerolls }. A new day draws new orders at the Mining
  * level of then (kept for the day: an order does not grow while it waits).
@@ -150,13 +155,13 @@ export function boardOf(save, day) {
     for (let k = 0; k < O().count; k++) ids.push(drawOrder(save.seed, day, k, 0, level, ids));
     return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0 };
 }
-/** The day's orders as shown: [{ slot, id, name, needs, coins, xp, pack, done }] (the XP with the Dragon Fossil's more, when it
+/** The day's orders as shown: [{ slot, id, name, needs, coins, xp, gift, done }] (the XP with the Dragon Fossil's more, when it
  *  is held: js/game/minetreasure.js; the coins with the Guild Seal's: js/game/relics.js). */
 export function boardOrders(save, day) {
     const b = boardOf(save, day), fossil = treasurePct(save, 'mineXpPct'), seal = treasurePct(save, 'orderPct');
     return b.ids.map((id, slot) => {
         const o = orderAt(id, b.level);
-        return { slot, ...o, ...(o ? { xp: fossilXp(o.xp, fossil, save.seed, 'order', day, slot, b.rolls[slot]), coins: sealed(o.coins, seal) } : {}), pack: orderPack(save.seed, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
+        return { slot, ...o, ...(o ? { xp: fossilXp(o.xp, fossil, save.seed, 'order', day, slot, b.rolls[slot]), coins: sealed(o.coins, seal) } : {}), gift: orderGift(save, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
     });
 }
 /** An order's coins with the Guild Seal's `pct` % more (js/game/relics.js), to 5 coins as the board's are. */

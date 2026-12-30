@@ -66,15 +66,8 @@
 .placepanel[data-place="hut"] .place-close { background: #3a3226; color: #f4f0d8; }
 .hut-top { display: flex; align-items: flex-end; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .hut-top .mtn-reset { margin: 0 0 10px; }
-.hut-door { width: clamp(130px, 16vw, 190px); aspect-ratio: 120 / 104; image-rendering: pixelated; background: url(../assets/river/fisherhut-1.png) center bottom / contain no-repeat;
-    animation: hut-smoke 1.2s steps(1) infinite; }
-@keyframes hut-smoke { 0% { background-image: url(../assets/river/fisherhut-1.png); } 33% { background-image: url(../assets/river/fisherhut-2.png); } 66% { background-image: url(../assets/river/fisherhut-3.png); } }
-/* (every order of the day given: his fish on the rack) */
-.hut-door.is-done { background-image: url(../assets/river/fisherhut-done-1.png); animation-name: hut-smoke-done; }
-@keyframes hut-smoke-done { 0% { background-image: url(../assets/river/fisherhut-done-1.png); } 33% { background-image: url(../assets/river/fisherhut-done-2.png); } 66% { background-image: url(../assets/river/fisherhut-done-3.png); } }
 @media (max-width: 560px) {
     .work-pic.rod-bench { width: 150px; }
     .river-rodshop .work-in { --cap: 1.5px; }
-    .hut-door { width: 110px; }
 }
-@media (prefers-reduced-motion: reduce) { .work-pic.rod-bench, .hut-door { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .work-pic.rod-bench { animation: none !important; } }

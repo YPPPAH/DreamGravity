@@ -13,7 +13,7 @@ import { hashSeed } from '../game/rng.js';
 import { wearing, heroPicture } from './hero.js';
 import { designEl } from './card.js';
 import { h, button, icon, num, pix } from './dom.js';
-import { packImg, packName } from './screens/packs.js';
+import { giftEl } from './bonus.js';
 import { now, dateKey } from './platform.js';
 import { SCENES } from './scenes.js';
 
@@ -30,7 +30,7 @@ const MOOD_EVERY = 24000, MOOD_FOR = 5000;
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
 /** @param {{ ui: object, world: () => object }} o */
-export function createFolk({ ui, world }) {
+export function createFolk({ ui, world, gifts = () => [] }) {
     let map = null, timer = 0, came = 0;
     let talking = null, talkAt = null, watch = 0;
     const shown = new Set();             // who is drawn on this map
@@ -45,12 +45,12 @@ export function createFolk({ ui, world }) {
         const mood = MOODS[id];
         return mood && (t + (hashSeed('folk-mood', id) % MOOD_EVERY)) % MOOD_EVERY < MOOD_FOR ? mood : null;
     }
-    const lineOf = (id, job) => (job && !jobDone(save(), dateKey(), id) ? `${person(id).job} · ${job.kind === 'ask' ? 'Request' : 'Quest'}` : person(id).job);
-    const entry = (id, [x, y], jobs, day, t) => ({ key: id, name: person(id).name, look: wearing(folkLook(id), person(id).hat), x, y, mark: markOf(id, jobs, day, t), line: lineOf(id, jobs[id]), pace: 0.5 });
+    const entry = (id, [x, y], jobs, day, t) => ({ key: id, name: person(id).name, look: wearing(folkLook(id), person(id).hat), x, y, mark: markOf(id, jobs, day, t), pace: 0.5 });
 
     function update() {
         if (!map || !featureOn('folk')) { world()?.setFolk?.([]); shown.clear(); return; }
         const t = now(), day = dateKey(t), jobs = folkJobs(save(), day), door = SCENES[map].spawn, list = [];
+        const taken = gifts().map((g) => [g.x, g.y]);          // (the gifts lying here, and who already stands: none on one)
         for (const id of FOLK) {
             if (folkWhere(id, t) !== map) {
                 if (shown.has(id) && !leaving.has(id)) leaving.set(id, t + WALK_OUT_MS);
@@ -62,7 +62,8 @@ export function createFolk({ ui, world }) {
             }
             leaving.delete(id);
             if (!shown.has(id) && t - came > 2 * BEAT_MS) arriving.add(id);          // (came with the hour: in by the way in)
-            const at = talking === id ? talkAt : arriving.has(id) && !shown.has(id) ? door : folkSpot(id, map, t);
+            const at = talking === id ? talkAt : arriving.has(id) && !shown.has(id) ? door : folkSpot(id, map, t, taken);
+            if (at !== door) taken.push(at);
             if (shown.has(id)) arriving.delete(id);
             shown.add(id);
             list.push(entry(id, at, jobs, day, t));
@@ -99,7 +100,7 @@ export function createFolk({ ui, world }) {
             designEl(CARDS[job.id], { found: !!s.index[job.id] || heldOf(s, job.id) > 0, named: true, note: `${num(heldOf(s, job.id))}/${num(job.n)}` })));
     const payEl = (job) => h('div', { class: 'folk-pay mtn-order-pay' },
         h('span', null, coins(job.coins)), h('span', null, icon('pxp', 'XP'), ` +${num(job.xp)}`),
-        h('span', { class: 'mtn-order-pack' }, packImg(job.pack, 'mtn-pack-pic'), packName(job.pack)));
+        giftEl(job.gift));
     function open(id, said = null) {
         if (talking !== id) return;
         const p = person(id), s = save(), t = now(), day = dateKey(t), jobs = folkJobs(s, day), job = jobs[id];

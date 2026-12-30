@@ -183,9 +183,7 @@ export function hutScreen(ui) {
     return {
         onTick() { if (now() >= resetAt) ui.refresh(); else left.textContent = hms(resetAt - now()); },
         el: h('section', { class: 'screen hut-board' },
-            h('div', { class: 'hut-top' },
-                h('div', { class: `hut-door ${list.every((o) => o.done) ? 'is-done' : ''}`.trim(), role: 'img', 'aria-label': 'The old fisher at his door' }),
-                h('div', { class: 'mtn-reset' }, 'New orders in ', left)),
+            h('div', { class: 'hut-top' }, h('div', { class: 'mtn-reset' }, 'New orders in ', left)),     // (no picture of the hut: the owner, 2026-12-30)
             h('div', { class: 'mtn-order-list' }, list.map(paper))),
     };
 }

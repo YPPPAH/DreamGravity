@@ -53,6 +53,7 @@ import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, dig
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
+import { giveBonus } from './bonus.js';
 import { pickPrice, pickWhy } from './pickaxes.js';
 import { claimTreasures, withFortune, rockXp, fossilXp } from './minetreasure.js';
 import { BLAST_KINDS, USE_KINDS, fortuneAt, useItem } from './mineitems.js';
@@ -2069,7 +2070,7 @@ function run(s, op, ctx) {
         // for coins and a little Stardust, paid at once (no longer held by the dragon: the owner, 2026-12-28). Each
         // visitor once a day.
         // A townsperson's job of the day done (js/game/folk.js): a request's things given (folkGive), or a quest's task
-        // done enough times since the day began (folkClaim). Either pays coins, the pack of the day and player XP.
+        // done enough times since the day began (folkClaim). Either pays coins, player XP and its gift (js/game/bonus.js).
         case 'folkGive':
         case 'folkClaim': {
             const p = person(op.who);
@@ -2087,9 +2088,9 @@ function run(s, op, ctx) {
             if (job.kind === 'ask') takeStack(s, job.id, job.n);
             s.folk = { ...b, done: [...b.done, op.who] };
             s.coins += job.coins;
-            s.packs[job.pack] = (s.packs[job.pack] || 0) + 1;
+            giveBonus(s, job.gift, ctx.now);
             const player = gainPlayerXp(s, job.xp);
-            return { who: op.who, kind: job.kind, coins: job.coins, pack: job.pack, xp: job.xp, player };
+            return { who: op.who, kind: job.kind, coins: job.coins, gift: job.gift, xp: job.xp, player };
         }
         case 'museumWish': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
@@ -2586,7 +2587,7 @@ function run(s, op, ctx) {
             for (const d of Object.keys(s.mining.down).sort().reverse().slice(T.mining.keepDays)) delete s.mining.down[d];
             return { floor, day: ctx.dateKey };
         }
-        // An order of the day's board filled: its materials given, its coins, Mining XP (and a pack, now and then) taken.
+        // An order of the day's board filled: its materials given, its coins, Mining XP and its gift (js/game/bonus.js) taken.
         case 'orderFill': {
             sceneCheck(s, 'mountains');
             const b = boardOf(s, ctx.dateKey);
@@ -2601,11 +2602,11 @@ function run(s, op, ctx) {
             s.coins += o.coins;
             const was = miningInfo(s.mining.xp).level;
             const rewards = gainMiningXp(s, o.xp, ctx.dateKey, ctx.now);
-            if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
+            giveBonus(s, o.gift, ctx.now);
             s.mining.filled++;
             const lv = miningInfo(s.mining.xp).level;
             const player = gainPlayerXp(s, orderPlayerXp(s));          // (player XP too: B37, js/game/levelups.js)
-            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, player, ...(rewards.length ? { rewards } : {}) };
+            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, gift: o.gift, level: lv, levelUp: lv > was, player, ...(rewards.length ? { rewards } : {}) };
         }
         // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
         case 'orderReroll': {

@@ -1,6 +1,6 @@
 // Spanish: the townsfolk walking about the maps, their jobs of the day (requests and small quests) and their window.
 // Glossary: js/lang/es/core.js. The townsfolk are "vecinos", a request an "encargo", a quest a "recado"/"tarea".
-export const FILES = ['js/ui/folk.js', 'js/game/folk.js', 'js/data/tuning/folk.js'];
+export const FILES = ['js/ui/folk.js', 'js/game/folk.js', 'js/data/tuning/folk.js', 'js/game/bonus.js', 'js/ui/bonus.js', 'js/data/tuning/bonus.js'];
 export const OPS = ['folkGive', 'folkClaim'];
 export const STRICT = true;
 

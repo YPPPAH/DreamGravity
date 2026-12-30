@@ -1,0 +1,11 @@
+/* The next update's day and time, at the top of the screen (js/ui/nextupdate.js): a small dark plate, the gear in gold. */
+.banners--note { top: 8px; z-index: 39; }
+.upd-note { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 5px; background: rgba(13, 15, 31, .88); box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px #0d0f1f;
+    color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: auto; }
+.upd-note[hidden] { display: none; }
+.upd-note .ico { height: 16px; width: auto; image-rendering: pixelated; }
+.upd-when { color: var(--gold); }
+.upd-left { color: #b8c4e8; }
+/* (with the note up, big news comes under it) */
+.stage:has(> .banners--note .upd-note:not([hidden])) > .banners:not(.banners--note) { top: 44px; }
+@media (max-width: 420px) { .upd-note { font-size: 11px; padding-inline: 8px; } }

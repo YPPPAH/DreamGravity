@@ -13,7 +13,7 @@ import { GEODES, geodeCutOf } from '../../game/forage.js';
 import { dateKey, now } from '../platform.js';
 import { designEl, cardEl, gearEl } from '../card.js';
 import { h, button, icon, num } from '../dom.js';
-import { packImg, packName } from './packs.js';
+import { giftEl } from '../bonus.js';
 import { mineXpFloat } from '../xpfloat.js';
 import { miningLevelToast } from '../levelup.js';
 import { workScreen, workSlot, workNeeds, affordableN } from '../work.js';
@@ -158,7 +158,7 @@ export function ordersScreen(ui) {
             h('div', { class: 'mtn-reset' }, 'New orders in ', left),
             h('div', { class: 'mtn-order-list' }, list.map((o) => {
                 const ok = Object.entries(o.needs).every(([id, n]) => heldOf(s, id) >= n);
-                return h('div', { class: `mtn-order ${o.pack ? 'has-pack' : ''} ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim(), data: { slot: String(o.slot) } },
+                return h('div', { class: `mtn-order ${o.gift?.packs ? 'has-pack' : ''} ${o.done ? 'is-done' : ok ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim(), data: { slot: String(o.slot) } },
                     // (who asks: a trade, said as a person; 'Jeweler' alone is the Plaza's shop)
                     h('div', { class: 'mtn-order-head' }, h('b', null, t(o.name, null, 'order')), o.done ? h('span', { class: 'mtn-order-done' }, 'Delivered') : null),
                     needsEl(s, o.needs),
@@ -166,7 +166,7 @@ export function ordersScreen(ui) {
                         h('span', null, coins(o.coins)), h('span', null, icon('mxp', 'Mining XP'), ` +${num(o.xp)}`),
                         // (and the player's own XP: B37, js/game/levelups.js)
                         h('span', null, icon('pxp', 'XP'), ` +${num(orderPlayerXp(s))}`),
-                        o.pack ? h('span', { class: 'mtn-order-pack' }, packImg(o.pack, 'mtn-pack-pic'), packName(o.pack)) : null),
+                        giftEl(o.gift)),
                     o.done ? null : h('div', { class: 'mtn-order-go' },
                         button('Deliver', async () => {
                             const res = await ui.act({ type: 'orderFill', slot: o.slot, id: o.id });

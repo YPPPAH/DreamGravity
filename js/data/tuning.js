@@ -40,6 +40,7 @@ import { boots } from './tuning/boots.js';
 import { relics } from './tuning/relics.js';
 import { giantRelics } from './tuning/giantrelics.js';
 import { folk } from './tuning/folk.js';
+import { bonus } from './tuning/bonus.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -202,6 +203,7 @@ export const T = {
     town,
     bingo,
     folk,
+    bonus,
     advent,
     present,
 

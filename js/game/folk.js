@@ -19,6 +19,8 @@ import { riverOpen } from './fishing.js';
 import { heldOf } from './cards.js';
 import { dailyPack } from './stages.js';
 import { writeLook } from './profile.js';
+import { underBuilt } from './townbuilt.js';
+import { drawBonus } from './bonus.js';
 
 const F = () => T.folk;
 const HOUR = 3600 * 1000;
@@ -55,12 +57,18 @@ export const folkAbout = (id, now) => folkWhere(id, now) || folkWhere(id, now - 
 /** The UTC day of a time, as every board's. */
 const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
 
+/** How far a townsperson keeps from a gift lying on the map (and from one another): no standing on one (the owner). */
+export const FOLK_CLEAR = 22;
 /** Where a townsperson stands on a map at a time ([x, y]: their feet): one of the map's spots near their spot of the day
- *  there, a new one every T.folk.strollMs (each on a beat of their own). The same on every page. */
-export function folkSpot(id, map, now) {
-    const spots = GIFT_SPOTS[map];
-    if (!spots?.length) return null;
-    const home = spots[makeRng(hashSeed('folk-home', id, map, dayOf(now))).int(spots.length)];
+ *  there, a new one every T.folk.strollMs (each on a beat of their own). The same on every page. The map's spots are the
+ *  gifts' (js/data/gift-spots.js): `avoid` ([[x, y]]: the gifts lying there now, the others already placed) keeps them
+ *  off one (FOLK_CLEAR), as the spots under a town building that stands. */
+export function folkSpot(id, map, now, avoid = []) {
+    const all = GIFT_SPOTS[map];
+    if (!all?.length) return null;
+    const open = all.filter((p) => !underBuilt(map, p) && !avoid.some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < FOLK_CLEAR));
+    const spots = open.length ? open : all;
+    const home = all[makeRng(hashSeed('folk-home', id, map, dayOf(now))).int(all.length)];
     const near = [...spots].sort((a, b) => Math.hypot(a[0] - home[0], a[1] - home[1]) - Math.hypot(b[0] - home[0], b[1] - home[1])).slice(0, F().near);
     const lag = hashSeed('folk-beat', id) % F().strollMs;
     const beat = Math.floor((now + lag) / F().strollMs);
@@ -109,8 +117,10 @@ export const askCoins = (id, n) => round5((worthOf(id) * n * F().ask.coinsPct) /
 const worthOf = (id) => (CARDS[id]?.kind === 'fish' ? CARDS[id].price || 0 : T.market.material[CARDS[id]?.rarity] ?? 20);
 
 /**
- * A player's jobs of a day: { who: job }, where a job is { who, kind: 'ask', id, n, coins, pack, xp } or { who, kind:
- * 'quest', task, n, coins, pack, xp }; the people with nothing for the player that day are left out.
+ * A player's jobs of a day: { who: job }, where a job is { who, kind: 'ask', id, n, coins, gift, xp } or { who, kind:
+ * 'quest', task, n, coins, gift, xp }; the people with nothing for the player that day are left out. `gift`: what it
+ * pays besides its coins and XP, drawn for the job (js/game/bonus.js: some of the next pickaxe's things, ores, a geode,
+ * Stardust or the pack of the day; till 0.48.53 always the pack of the day).
  */
 export function folkJobs(save, day) {
     const b = folkBoard(save, day), level = b.level, river = !!b.river;
@@ -120,19 +130,20 @@ export function folkJobs(save, day) {
     const pack = dailyPack(level);
     const xpOf = (pct) => Math.round((playerXpForNext(level) * pct) / 100);      // (as js/game/levelups.js playerShare, at the board's level)
     const out = {};
+    const giftOf = (who) => drawBonus(at, makeRng(hashSeed(save.seed, 'folk-gift', day, who)), { pack });
     const askers = FOLK.filter((id) => person(id).asks?.some((x) => canGet(at, x, river)));
     for (const who of rng.shuffle(askers).slice(0, F().asks)) {
         const ids = person(who).asks.filter((x) => canGet(at, x, river));
         const id = ids[rng.int(ids.length)];
         const [lo, hi] = F().ask.count[CARDS[id].rarity] || [1, 1];
         const n = lo + rng.int(hi - lo + 1);
-        out[who] = { who, kind: 'ask', id, n, coins: askCoins(id, n), pack, xp: xpOf(F().ask.xpPct) };
+        out[who] = { who, kind: 'ask', id, n, coins: askCoins(id, n), gift: giftOf(who), xp: xpOf(F().ask.xpPct) };
     }
     const questers = FOLK.filter((id) => person(id).quests?.some((t) => canDo(at, t, river))).slice(0, F().quests);
     for (const who of questers) {
         const tasks = person(who).quests.filter((t) => canDo(at, t, river));
         const task = tasks[rng.int(tasks.length)];
-        out[who] = { who, kind: 'quest', task, n: F().quest.goals[task], coins: round5(F().quest.coins + F().quest.coinsPerLevel * level), pack, xp: xpOf(F().quest.xpPct) };
+        out[who] = { who, kind: 'quest', task, n: F().quest.goals[task], coins: round5(F().quest.coins + F().quest.coinsPerLevel * level), gift: giftOf(who), xp: xpOf(F().quest.xpPct) };
     }
     return out;
 }

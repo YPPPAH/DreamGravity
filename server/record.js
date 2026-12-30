@@ -131,6 +131,15 @@ export function recorder() {
         const dust = (after.dust || 0) - (before.dust || 0);
         if (dust) add(all, `dust${dust > 0 ? '+' : '-'}.${t}`, Math.abs(dust));
         const n = (x) => (Number.isFinite(x) ? x : 0);
+        // the Mountains' order board; the gifts a job pays (js/game/bonus.js: a townsperson's, an order's)
+        if (t === 'orderFill' && typeof r.id === 'string') add(all, `order.fill.${r.id}`);
+        if (t === 'orderReroll' && r && !r.error) add(all, 'order.reroll');
+        if (r.gift && (t === 'orderFill' || t === 'folkGive' || t === 'folkClaim')) {
+            const src = t === 'orderFill' ? 'order' : 'folk';
+            for (const [id, k] of Object.entries(r.gift.packs || {})) add(all, `gift.${src}.p.${id}`, n(k));
+            for (const [id, k] of Object.entries(r.gift.cards || {})) add(all, `gift.${src}.c.${id}`, n(k));
+            if (r.gift.dust > 0) add(all, `gift.${src}.dust`, n(r.gift.dust));
+        }
         // the Giant
         if (t === 'giantHit') { add(all, 'giant.swing'); add(all, 'giant.dmg', n(r.dealt)); if (r.boulder) add(all, 'giant.boulder'); if (r.together) add(all, 'giant.together'); if (r.fell) add(all, 'giant.fell'); }
         if (t === 'giantBuild' && r.used) add(all, 'giant.build', n(r.pieces) || 1);

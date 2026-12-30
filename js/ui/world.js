@@ -705,9 +705,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     // ------------------------------------------------------------ the townsfolk (js/ui/folk.js): people of the town who
     // stroll from spot to spot, a mark over their name when they have a job for the player, tapped to be talked to
-    const folks = new Map();             // key -> { actor, mark, line, at, markOf }
-    /** [{ key, name, look, x, y, mark ('ask', 'quest', 'done', a mood, null), line, pace }]: where each is going (x, y:
-     *  their feet; one new is just there); anyone left out goes. `line`: shown under the name while the pointer is on them. */
+    const folks = new Map();             // key -> { actor, mark, at, markOf }
+    /** [{ key, name, look, x, y, mark ('ask', 'quest', 'done', a mood, null), pace }]: where each is going (x, y: their
+     *  feet; one new is just there); anyone left out goes. (Only the name over them, the owner: no trade shown on hover.) */
     function setFolk(list) {
         const keep = new Set();
         for (const f of list) {
@@ -716,10 +716,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (!o) {
                 const actor = makeActor(f.look, [f.x, f.y], f.name, 'folk');
                 const mark = h('span', { class: 'folk-mark', hidden: true });
-                const line = h('span', { class: 'folk-line' });
                 actor.tag.prepend(mark);
-                actor.tag.append(line);
-                o = { actor, mark, line, at: [f.x, f.y], markOf: null };
+                o = { actor, mark, at: [f.x, f.y], markOf: null };
                 folks.set(f.key, o);
                 turn(actor, 'down');
                 draw(actor);
@@ -735,7 +733,6 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 o.mark.className = `folk-mark${f.mark ? ` folk-mark--${f.mark}` : ''}`;
                 o.mark.replaceChildren(...(f.mark ? [pix(`assets/folk/mark-${f.mark}.png`, '', 'folk-mark-pic')] : []));
             }
-            setText(o.line, f.line || '');
         }
         for (const [key, o] of folks) if (!keep.has(key)) { dropActor(o.actor); folks.delete(key); }
     }

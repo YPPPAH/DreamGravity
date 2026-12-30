@@ -55,6 +55,7 @@ import { createBingo } from './bingo.js';
 import { dressBuilt, clearOf } from './townbuilt.js';
 import { createMerchants } from './merchants.js';
 import { createFolk } from './folk.js';
+import { createUpdateNotice } from './nextupdate.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
 import { createSwaps } from './swaps.js';
@@ -230,6 +231,8 @@ function start(save, backend) {
     const leaveBtn = h('button', { type: 'button', class: 'leave-btn', hidden: true, 'aria-label': 'Leave the Cave', title: 'Leave the Cave',
         onClick: () => { if (cave.fighting) { ui.toast('Finish the fight first.'); return; } travel(HOME); } }, icon('compass-arrow', ''));
     const banners = h('div', { class: 'banners' });           // big news at the top of the screen (a boss out)
+    const updateNote = createUpdateNotice();                   // (and the next update's day and time, when the owner set one)
+    const bannerTop = h('div', { class: 'banners banners--note' }, updateNote.el);
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
     let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, inPlace?, unmount? } (inPlace: its own moves update it too)
     let shown = null;                         // the place whose menu is open
@@ -720,7 +723,7 @@ function start(save, backend) {
     const townNews = builtNews({ el: banners, onNote: inbox.add });          // (a town building built: a gold banner, once)
     ui.merchant = () => merchants.now;
     // ---- the townsfolk walking about the maps, some with a job for the player (js/ui/folk.js)
-    const folk = createFolk({ ui, world: () => world });
+    const folk = createFolk({ ui, world: () => world, gifts: () => gifts.lying() });
     ui.placesNow = () => placesNow(false);             // (how each place stands, with the mailbox's questions: the world map's marks)
     let petShown = null;
     function forestNow() {
@@ -1143,7 +1146,7 @@ function start(save, backend) {
         gear, purse.box, xpList.box);
     fill(app,
         topBar,
-        h('main', { class: 'stage' }, world.el, placeWrap, banners, trade.el, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
+        h('main', { class: 'stage' }, world.el, placeWrap, banners, bannerTop, trade.el, chat.el, online.el, boostBox, quest.el, inbox.el, ui.feedback.el, leaveBtn),
         overlays, toasts);
     // the mine's line (js/ui/mine.js) in the middle of the top bar, where it fits there between the name and the plates;
     // else in a row of its own under them (a phone). The name and the plates stand where they would without it either way

@@ -1,7 +1,7 @@
 """The marks over the townsfolk's names (js/ui/folk.js): what each has for the player, or how they feel.
 
-Drawn small (7 x 9), on nothing: the page puts each in a cream speech bubble over the name, as a player's moment's
-(css/folk.css), at twice its size. 'ask' a gold "!" (they want something), 'quest' a blue "?" (a small task), 'done' a
+Drawn small (7 x 9), on nothing: the page puts each over the name with a dark outline, no bubble (css/folk.css), at
+twice its size. 'ask' a gold "!" (they want something), 'quest' a blue "?" (a small task), 'done' a
 green tick (helped today: in their window's list of the day); the moods of those who only live in the town: 'note' (a
 song), 'heart', 'zzz' (the night guard, sleepy).
 

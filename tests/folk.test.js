@@ -10,6 +10,7 @@ import { HATS } from '../js/data/hero.js';
 import { setLiveOff } from '../js/data/features.js';
 import { FOLK, person, folkLook, folkWhere, folkSpot, folkOn, folkJobs, folkBoard, questDone, cleanFolk, FOLK_MAPS } from '../js/game/folk.js';
 import { COUNTS } from '../js/game/bingo.js';
+import { isBonus } from '../js/game/bonus.js';
 import { readLook } from '../js/game/profile.js';
 import { applyOp } from '../js/game/ops.js';
 import { newSave, validate } from '../js/game/save.js';
@@ -70,7 +71,7 @@ test('a player\'s jobs of the day: two quests from the start, three requests onc
     assert.equal(asks.length, 3);
     assert.equal(Object.values(jobs).filter((j) => j.kind === 'quest').length, 2);
     for (const j of asks) {
-        assert.ok(person(j.who).asks.includes(j.id) && j.n >= 1 && j.coins > 0 && j.xp > 0 && T.packs[j.pack], JSON.stringify(j));
+        assert.ok(person(j.who).asks.includes(j.id) && j.n >= 1 && j.coins > 0 && j.xp > 0 && isBonus(j.gift), JSON.stringify(j));
         if (CARDS[j.id].water === 'river' || CARDS[j.id].source === 'river') assert.fail('the River is not open to this save');
     }
     assert.deepEqual(folkJobs(old, '2027-01-04'), jobs, 'the same all day');
@@ -81,7 +82,7 @@ test('a player\'s jobs of the day: two quests from the start, three requests onc
     assert.notDeepEqual(folkJobs(old, '2027-01-05'), jobs, 'new ones the next day');
 });
 
-test('a request: its things given at once pay coins, the pack of the day and player XP, once a day', () => {
+test('a request: its things given at once pay coins, its gift and player XP, once a day', () => {
     const now = paris(13), ctx = ctxAt(now);
     let s = newSave(11, now);
     s.player.xp = playerXpFor(40);
@@ -93,14 +94,16 @@ test('a request: its things given at once pay coins, the pack of the day and pla
     if (far) assert.throws(() => applyOp(s, { type: far.kind === 'ask' ? 'folkGive' : 'folkClaim', who: far.who }, ctx), /River opens/);
     assert.throws(() => applyOp(s, { type: 'folkGive', who: job.who }, ctx), /It takes/);
     s.stacks = { ...s.stacks, [job.id]: job.n + 2 };
-    const coins = s.coins, packs = s.packs[job.pack] || 0, xp = s.player.xp;
+    const coins = s.coins, xp = s.player.xp, [[gid, gn] = []] = Object.entries(job.gift.packs || job.gift.cards || {});
+    const had = job.gift.packs ? s.packs[gid] || 0 : job.gift.cards ? (s.stacks[gid] || 0) - (gid === job.id ? job.n : 0) : s.dust;   // (less what is given, when the gift is the same thing)
     const out = applyOp(s, { type: 'folkGive', who: job.who }, ctx);
     s = out.save;
     assert.equal(s.stacks[job.id], 2);
     assert.ok(s.coins >= coins + job.coins);
-    assert.ok(s.packs[job.pack] >= packs + 1, 'the pack (and maybe more: a player level reached pays its own)');
+    const has = job.gift.packs ? s.packs[gid] : job.gift.cards ? s.stacks[gid] : s.dust;
+    assert.ok(has >= had + (gn || job.gift.dust), 'its gift (and maybe more: a player level reached pays its own)');
     assert.equal(out.result.coins, job.coins);
-    assert.equal(out.result.pack, job.pack);
+    assert.deepEqual(out.result.gift, job.gift);
     assert.ok(s.player.xp >= xp + job.xp);
     assert.deepEqual(s.folk.done, [job.who]);
     assert.throws(() => applyOp(s, { type: 'folkGive', who: job.who }, ctx), /Come back tomorrow/);
@@ -151,4 +154,39 @@ test('switched off, no job is done; a broken board is dropped; the server lets t
     assert.ok(!('folk' in (checked.save || checked)), 'a broken board is dropped');
     const server = readFileSync(new URL('../server/play.js', import.meta.url), 'utf8');
     assert.match(server, /folkGive: \['who'\], folkClaim: \['who'\]/);
+});
+
+test('a townsperson never stands on a gift lying on the map, nor on another townsperson', async () => {
+    const { folkSpot, FOLK_CLEAR } = await import('../js/game/folk.js');
+    const { GIFT_SPOTS } = await import('../js/data/gift-spots.js');
+    const t = Date.UTC(2026, 11, 30, 12);
+    for (const map of ['outpost', 'plaza', 'lake']) {
+        const at = folkSpot('dusty', map, t);
+        const moved = folkSpot('dusty', map, t, [at]);
+        assert.ok(Math.hypot(moved[0] - at[0], moved[1] - at[1]) >= FOLK_CLEAR, `${map}: off the gift`);
+        const lastOne = GIFT_SPOTS[map].at(-1);
+        const left = GIFT_SPOTS[map].filter((p) => p !== lastOne && Math.hypot(p[0] - lastOne[0], p[1] - lastOne[1]) >= FOLK_CLEAR);
+        assert.deepEqual(folkSpot('dusty', map, t, left), lastOne, `${map}: the one spot left clear`);
+    }
+});
+
+test('a job\'s gift: some of the next pickaxe\'s things, ores, a geode, Stardust or a pack, by what is open to the player', async () => {
+    const { bonusKinds, drawBonus } = await import('../js/game/bonus.js');
+    const { makeRng } = await import('../js/game/rng.js');
+    const young = newSave(3, paris(10));
+    assert.deepEqual(bonusKinds(young).map(([k]) => k), ['pack'], 'level 1: only the pack');
+    const miner = newSave(3, paris(10));
+    miner.player.xp = playerXpFor(40);
+    assert.deepEqual(bonusKinds(miner).map(([k]) => k).sort(), ['dust', 'geode', 'ore', 'pack', 'pick']);
+    const seen = {};
+    for (let k = 0; k < 400; k++) {
+        const g = drawBonus(miner, makeRng(k + 1), { pack: 'materials', mining: 1 });
+        assert.ok(isBonus(g), JSON.stringify(g));
+        for (const id of Object.keys(g.cards || {})) seen[id] = (seen[id] || 0) + 1;
+        if (g.dust) seen.dust = (seen.dust || 0) + 1;
+        if (g.packs) seen.pack = (seen.pack || 0) + 1;
+    }
+    // (with the wooden pickaxe the copper one is next: a copper ingot or a log; Mining level 1: coal, copper, tin, small geodes)
+    for (const id of ['copper_ingot', 'wood_log', 'coal', 'copper_ore', 'tin_ore', 'small_geode', 'dust', 'pack']) assert.ok(seen[id] > 0, `${id}: ${JSON.stringify(seen)}`);
+    assert.ok(!seen.iron_ore && !seen.geode, 'nothing of a deeper Mining level');
 });

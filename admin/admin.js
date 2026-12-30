@@ -104,7 +104,7 @@ const msgs = msgButtons({
 let switchesAsked = false;                  // (asked when their heading is opened, and with Refresh)
 const switchesOf = switchButtons({
     async ask(q) { ask ||= await openLink(); return ask(q); },
-    draw() { if ($('#main') && open()[0] === 'switches') drawPart('Switches'); },
+    draw() { if ($('#main') && open()[0] === 'switches') { drawPart('Next update'); drawPart('Switches'); } },
 });
 const townOf = townButtons({          // (the town buildings, in the switches' heading: admin/town.js)
     async ask(q) { ask ||= await openLink(); return ask(q); },

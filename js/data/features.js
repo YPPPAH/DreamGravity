@@ -162,6 +162,9 @@ export const SWITCHES = [
 ];
 /** The switches that start off (`start: 'off'`, a feature whose SQL is to be run first): off until the owner switches them on
  * on the stats page (a row of the `switches` table with off false), when the server lists what is off (server/play.js). */
+/** The switches' row that holds the next update's time the owner set (off while set; never a switch of the game):
+ *  server/admin.js adminSwitches, server/play.js. */
+export const NEXT_UPDATE = 'nextupdate';
 export const STARTS_OFF = SWITCHES.filter((w) => w.start === 'off').map((w) => w.id);
 const LIVE = new Set(STARTS_OFF);        // the switches off now (those that start off, till the server says otherwise)
 let READ = false;                        // (whether the server said yet which are off: a page before its first answer does not know)

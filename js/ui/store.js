@@ -19,6 +19,7 @@ import { withChanges } from '../game/cardrows.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
 import { setLiveOff } from '../data/features.js';
 import { setBuilt, setTownPick, setTownBegun } from '../game/townbuilt.js';
+import { setNextUpdate } from './nextupdate.js';
 
 const ELSEWHERE = 'The game is open in another tab.';
 const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
@@ -51,6 +52,7 @@ export function createStore(initial, backend) {
     let heardOff = '[]';
     let heardBuilt = '';                      // (and the town buildings standing: js/game/townbuilt.js)
     const switches = (body) => {
+        if (body && 'next' in body) setNextUpdate(body.next);          // (the next update's time the owner set: js/ui/nextupdate.js)
         if (Array.isArray(body?.off)) {
             const said = JSON.stringify([...body.off].sort());
             setLiveOff(body.off);

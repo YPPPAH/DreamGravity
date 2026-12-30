@@ -3,7 +3,7 @@
 // their next move or look (within about a minute), and nobody can go in until it is on again.
 import { SWITCHES } from '../js/data/features.js';
 import { WORLDMAP } from '../js/data/worldmap.js';
-import { ago, empty, esc, icon } from './view.js';
+import { ago, empty, esc, icon, until } from './view.js';
 
 /** The switches by the map they are on, in the world map's order: [map id, switch ids]. A switch on none (the merchants
  *  travel, trading and the rest are the whole game's) is under "Everywhere", last. A test checks each is in one only. */
@@ -58,6 +58,23 @@ export function switchList() {
     <p class="quiet">Switched off, a part says "temporarily unavailable" to anyone going in, and its moves are refused. Players inside are sent out at their next move or look, within about a minute. Nothing of theirs is lost. What is inside a place, under it, can be switched off one by one: the rest of the place stays open.</p>`;
 }
 
+/** The next update's time (the owner's ask, 2026-12-30: "add a place on the admin to set a date and time for the next update
+ *  that shows to players inside the game"): set here, kept with the switches (server/admin.js adminSwitches 'update'),
+ *  shown in the game at the top of the screen with how long till then (js/ui/nextupdate.js) until it is past. */
+export function updatePart() {
+    const { got, said, bad, busy } = switchState;
+    if (!got) return empty(bad ? esc(said) : 'Loading.');
+    const at = got.next ?? null, local = (ms) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+    const value = at ? local(at) : local(got.now + 86400000).slice(0, 11) + '20:00';
+    const shown = at ? new Date(at).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+    const past = at && at <= got.now;
+    return `${said ? `<p class="${bad ? 'bad' : 'quiet'}" role="status">${esc(said)}</p>` : ''}${at && !past ? `<p class="lead">Players see: <b>Update: ${esc(shown)}</b> <small>(in ${esc(until(at, got.now))})</small></p>` : `<p class="lead">No update is shown to the players${past ? ` (the last one, ${esc(shown)}, is past)` : ''}.</p>`}
+    <div class="upd-set"><label>Day and time <small>(your own time)</small><input type="datetime-local" id="upd-at" value="${value}"></label>
+    <button type="button" class="btn go" data-update="set" ${busy ? 'disabled' : ''}>${busy === 'update' ? '…' : at && !past ? 'Change' : 'Show it'}</button>
+    ${at && !past ? `<button type="button" class="btn" data-update="clear" ${busy ? 'disabled' : ''}>Take it down</button>` : ''}</div>
+    <p class="quiet">Shown at the top of the game's screen, in each player's own time, with how long till then. It goes by itself once the time is past. A page on another version than the server's cannot play: while the new version is going out it says the game is being updated, then loads itself again.</p>`;
+}
+
 export function switchButtons({ ask, draw }) {
     const s = switchState;
     async function send(sw) {
@@ -69,6 +86,15 @@ export function switchButtons({ ask, draw }) {
         } finally { s.busy = ''; draw(); }
     }
     document.addEventListener('click', (e) => {
+        const u = e.target.closest('button[data-update]');
+        if (u && !s.busy) {
+            const at = u.dataset.update === 'clear' ? null : new Date(document.getElementById('upd-at')?.value || '').getTime();
+            if (at !== null && !Number.isFinite(at)) { Object.assign(s, { said: 'Pick a day and a time.', bad: true }); draw(); return; }
+            s.busy = 'update';
+            draw();
+            send({ do: 'update', at });
+            return;
+        }
         const b = e.target.closest('button[data-switch]');
         if (!b || s.busy) return;
         const w = SWITCHES.find((x) => x.id === b.dataset.switch);

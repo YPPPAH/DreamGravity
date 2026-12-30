@@ -133,7 +133,6 @@ export default {
     'fisher::Catch': 'Pesca',
     'Take on': 'Aceptar',
     'Player XP': 'XP de jugador',
-    'The old fisher at his door': 'El viejo pescador en su puerta',
     'Completed': 'Completado',
     'Accept': 'Aceptar',
     // the drying shed and the campfire

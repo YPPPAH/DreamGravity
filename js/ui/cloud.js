@@ -19,6 +19,7 @@
 //                      backend without it is a game with nobody else in it). See outpostLink below.
 import { CLOUD } from '../data/cloud.js';
 import { SAVE_VERSION } from '../game/save.js';
+import { VERSION } from '../data/version.js';
 import { TEST } from './platform.js';
 
 function loadScript(src) {
@@ -234,9 +235,9 @@ async function supabaseBackend({ url, anonKey }) {
         },
         user: () => user,
         onChange(f) { listeners.add(f); },
-        async play(ops, base = null, seat = null) {
+        async play(ops, base = null, seat = null, ver = VERSION) {
             for (let attempt = 0; ; attempt++) {
-                const { data, error } = await client.functions.invoke('play', { body: { ops, ...(base === null ? {} : { base }), ...(seat ? { seat } : {}) } });
+                const { data, error } = await client.functions.invoke('play', { body: { ops, ...(base === null ? {} : { base }), ...(seat ? { seat } : {}), ver } });
                 if (!error) return data;
                 const status = error.context?.status;
                 if (status === 423) throw Object.assign(new Error('Your game goes on on another device.'), { elsewhere: true });
@@ -279,6 +280,15 @@ async function supabaseBackend({ url, anonKey }) {
     };
 }
 
+/** Whether version `a` ('0.48.53') is after `b` (a missing one is before every other). */
+export function newerVersion(a, b) {
+    if (typeof a !== 'string') return false;
+    if (typeof b !== 'string') return true;
+    const x = a.split('.').map(Number), y = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    return false;
+}
+
 /** This page's own id, new each time the game is loaded: the server lets the newest page play (server/play.js `seat`),
  *  so the game cannot go on on two devices at once. */
 export const SEAT = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
@@ -290,12 +300,15 @@ export async function connectCloud() {
     // The page and the server are updated separately, one after the other. While the two are on
     // different versions of the save, say so plainly instead of showing a game the page cannot read.
     // `stale` when it is this page that is behind: it will not pass until the page is loaded again.
+    // The game's version too (js/data/version.js): a page on another one than the server's plays nothing (the owner,
+    // 2026-12-30: "make sure a player in a version newer of older cant play"; server/play.js otherVersion). A server
+    // before 0.48.53 says none: an older one.
     const play = backend.play;
     backend.play = async (ops, base = null) => {
-        const body = await play(ops, base, SEAT);
+        const body = await play(ops, base, SEAT, VERSION);
         const v = body.save ? body.save.v : body.v;          // (an answer to looks only carries no save: its version alone)
-        if (v !== SAVE_VERSION) {
-            const stale = v > SAVE_VERSION;
+        if (v !== SAVE_VERSION || body.ver !== VERSION) {
+            const stale = v !== SAVE_VERSION ? v > SAVE_VERSION : newerVersion(body.ver, VERSION);
             throw Object.assign(new Error(stale
                 ? 'The game was updated. Reload this page to play on.'
                 : 'The game is being updated: this page and the server are on different versions. Try again in a few minutes.'), { updating: true, stale });

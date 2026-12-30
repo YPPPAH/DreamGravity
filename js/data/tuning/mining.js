@@ -353,7 +353,8 @@ export const mining = {
     // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
     // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
     // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of
-    // it, and from `packFrom` level a pack now and then (`pack`, in how many of a hundred). `from`: the Mining level an
+    // it, and a gift (T.bonus, js/game/bonus.js: since 0.48.53, the owner's ask for more varied pay); when the gift is a
+    // pack: the first of `pack` below `packFrom` Mining level, then one of them by its weight. `from`: the Mining level an
     // order is given from. A reroll draws another: the first of a day is free, then `reroll` coins.
     orders: {
         count: 3, grow: 0.06, coinsPct: 60, xpPct: 20, reroll: 200,

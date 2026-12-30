@@ -163,6 +163,8 @@ export function createGifts({ ui, world, lobby, looks }) {
     }
 
     return {
+        /** The gifts lying on the map now, [{ x, y }] (the townsfolk keep off them: js/ui/folk.js). */
+        lying: () => lying,
         /** The player is in this place now (with gifts or not). */
         setScene(id) {
             clearTimeout(dueTimer);

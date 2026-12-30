@@ -285,3 +285,7 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .mapgone{display:grid;place-items:center;padding:12px;text-align:center;color:var(--soft);font-size:14px;border-style:dashed}
 .minemaps figcaption{display:grid;gap:2px}.minemaps figcaption small{color:var(--soft);font-size:14px}
 .key .rb.dim::before{opacity:.6}
+/* the next update's time (admin/switches.js updatePart) */
+.upd-set{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0}
+.upd-set label{display:grid;gap:4px;font-weight:600}
+.upd-set input{font:inherit;padding:6px 8px;background:var(--panel-hi,#20243a);color:inherit;border:2px solid var(--line,#0d0f1f)}

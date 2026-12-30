@@ -78,7 +78,7 @@ export const FILES = ['js/ui/main.js', 'js/ui/dom.js', 'js/ui/purse.js', 'js/ui/
     'js/ui/platform.js', 'js/ui/clock.js', 'js/ui/looks.js', 'js/ui/hero.js', 'js/ui/preload.js', 'js/data/build.js',
     'js/data/version.js', 'js/data/cloud.js', 'js/data/tuning/level.js', 'js/game/player.js', 'js/game/rng.js', 'js/game/idle.js',
     'js/game/season.js', 'js/game/rewards.js', 'js/game/stock.js', 'js/game/cardrows.js', 'js/game/ai.js',
-    'js/game/fightstats.js', 'js/game/preview.js', 'js/game/levelups.js'];
+    'js/game/fightstats.js', 'js/game/preview.js', 'js/game/levelups.js', 'js/ui/nextupdate.js'];
 /** Files that stay English: only the owner's stats page shows what they write (admin/). */
 export const ENGLISH = ['js/game/uses.js'];
 export const OPS = ['applyOp', 'checkOp', 'noBattle', 'addCards', 'setProfile', 'seePlace', 'rateArt'];
@@ -155,6 +155,9 @@ export default {
     "The game's server could not be reached. ({why})": 'No se pudo conectar con el servidor del juego. ({why})',
     'The game was updated': 'El juego se actualizó',
     'The game is being updated': 'El juego se está actualizando',
+    // (the next update's note at the top of the screen: js/ui/nextupdate.js)
+    'Update: ': 'Actualización: ',
+    'under a minute': 'menos de un minuto',
     'Continued in another tab': 'Sigue en otra pestaña',
     'Continued on another device': 'Sigue en otro dispositivo',
     "DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot get in each other's way.": 'DreamGravity se abrió en una pestaña más nueva y tu partida sigue allí. Esta pestaña se detuvo para que las dos no choquen.',

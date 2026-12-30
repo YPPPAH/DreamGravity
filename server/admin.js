@@ -11,7 +11,7 @@ import { unpackCard } from '../js/game/cardrows.js';
 import { cleanPoll } from '../js/game/polls.js';
 import { cleanReply } from '../js/game/feedback.js';
 import { playerLevelInfo } from '../js/game/player.js';
-import { SWITCHES } from '../js/data/features.js';
+import { SWITCHES, NEXT_UPDATE } from '../js/data/features.js';
 import { isBuilding } from '../js/game/townbuilt.js';
 
 /** The spans the page can ask for, in days. 0: since the game began. */
@@ -99,14 +99,22 @@ export async function adminPolls({ user, verified, poll, now, db }) {
  */
 export async function adminSwitches({ user, verified, sw, now, db }) {
     if (!verified) return no;
-    let id = null, off = false;
+    let id = null, off = false, at = now;
     if (sw?.do === 'set') {
         if (!SWITCHES.some((w) => w.id === sw.id) || typeof sw.off !== 'boolean') return { status: 400, body: { error: 'There is no such switch.' } };
         ({ id, off } = sw);
+    } else if (sw?.do === 'update') {
+        // (the next update's time for the players to see, or null to take it down: kept as the switches' row
+        // 'nextupdate', off while set, its time the row's: server/play.js NEXT_UPDATE. Up to UPDATE_AHEAD ahead.)
+        if (sw.at !== null && !(Number.isFinite(sw.at) && sw.at > now && sw.at <= now + UPDATE_AHEAD)) return { status: 400, body: { error: 'Pick a time in the next 60 days.' } };
+        [id, off, at] = [NEXT_UPDATE, sw.at !== null, sw.at ?? now];
     } else if (sw?.do !== 'list') return { status: 400, body: { error: 'Switches cannot do that.' } };
-    const rows = await db.switchAdmin(user, id, off, now);
-    return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)) } } : no;
+    const rows = await db.switchAdmin(user, id, off, at);
+    const next = rows?.find((r) => r.id === NEXT_UPDATE && r.off)?.at ?? null;
+    return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)), next } } : no;
 }
+/** How far ahead the next update may be set. */
+const UPDATE_AHEAD = 60 * 24 * 60 * 60 * 1000;
 
 /**
  * Town buildings (js/game/townbuilt.js): { do: 'list' }, { do: 'set', id, built } to build one for good (a test) or take

@@ -141,6 +141,18 @@ export function tries(body, start, tryWord = 'try', okWord = 'ok') {
     return Object.values(by);
 }
 
+/** The gifts jobs paid (server/record.js gift.<src>.: 'folk' the townsfolk's, 'order' the order board's): [{ kind: 'pack'
+ *  | 'card' | 'dust', id, n }], the most first. */
+export function gifts(body, src) {
+    const out = [];
+    for (const [k, v] of Object.entries(keyed(body, `gift.${src}.`))) {
+        if (k === 'dust') out.push({ kind: 'dust', id: 'dust', n: v });
+        else if (k.startsWith('p.')) out.push({ kind: 'pack', id: k.slice(2), n: v });
+        else if (k.startsWith('c.')) out.push({ kind: 'card', id: k.slice(2), n: v });
+    }
+    return out.sort((a, b) => b.n - a.n);
+}
+
 // ---- the townsfolk (server/record.js folk.): the jobs drawn for players and those done, and what they paid
 /** { offered, done, xp, coins, people: [{ id, offered, done }], tasks: [{ id, offered, done }], packs: { pack: n }, took: { id: n } }. */
 export function townsfolk(body) {

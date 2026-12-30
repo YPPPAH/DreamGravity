@@ -30,18 +30,19 @@ export function fakeBackend() {
         async start() { if (!read().user) write(guest(read())); },
         user,
         onChange(f) { listeners.add(f); },
-        async play(ops, base = null, seat = null) {
+        async play(ops, base = null, seat = null, ver = undefined) {
             if (window.__dgOffline) throw new Error('The server could not be reached.');
             if (window.__dgSlow) await new Promise((r) => setTimeout(r, window.__dgSlow));      // (a slow connection, in ms)
-            const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), base, seat, db, now: now(), seed: () => seeds++ });
+            const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), base, seat, db, now: now(), seed: () => seeds++, ver });
             if (out.status === 423) throw Object.assign(new Error(out.body.error), { elsewhere: true });
             if (out.status !== 200) throw new Error(out.body.error);
             const body = JSON.parse(JSON.stringify(out.body));
             // the page and the server on different versions of the save: a server that was not deployed
             // again yet, and a server that was while this page stayed open
-            const said = body.save || body;            // (an answer to looks only tells its version without a save)
-            if (window.__dgOldServer) said.v -= 1;
-            if (window.__dgNewServer) said.v += 1;
+            const was = body.save || body;            // (an answer to looks only tells its version without a save)
+            if (window.__dgOldServer) was.v -= 1;
+            if (window.__dgNewServer) was.v += 1;
+            if (window.__dgOtherVersion) body.ver = window.__dgOtherVersion;       // (a server on another version of the game)
             return body;
         },
         async addEmail(email) {

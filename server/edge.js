@@ -61,6 +61,11 @@ function database(admin) {
         async switchesOff() {
             return must(await admin.from('switches').select('id').eq('off', true)).map((r) => r.id);
         },
+        // (the next update's time the owner set, or null: the switches' row 'nextupdate', off while set: server/play.js NEXT_UPDATE)
+        async nextUpdate() {
+            const row = must(await admin.from('switches').select('changed_at').eq('id', 'nextupdate').eq('off', true))[0];
+            return row ? Date.parse(row.changed_at) : null;
+        },
         // (the switches switched on again, or on for the first time: one that starts off is off until it is)
         async switchesOn() {
             return must(await admin.from('switches').select('id').eq('off', false)).map((r) => r.id);
@@ -440,6 +445,7 @@ Deno.serve(async (req) => {
         try { body = await req.json(); } catch { return json(400, { error: 'Not a move list.' }); }
         const out = await play({
             user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, seat: typeof body?.seat === 'string' ? body.seat : null, db: database(admin), now: Date.now(),
+            ver: typeof body?.ver === 'string' ? body.ver : null,           // (a page before 0.48.53 says none: an old one, never played: server/play.js otherVersion)
             // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
             // once confirmed: an email being added waits elsewhere until its link is followed)
             verified: who.verified,

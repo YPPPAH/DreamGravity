@@ -578,6 +578,11 @@ export function memoryDb(store) {
         async switchesOn() {
             return Object.entries(read().switches || {}).filter(([, w]) => !w.off).map(([id]) => id);
         },
+        // (the next update's time, as the switches' row 'nextupdate' holds it: server/play.js NEXT_UPDATE)
+        async nextUpdate() {
+            const w = read().switches?.nextupdate;
+            return w?.off ? w.at : null;
+        },
         async switchAdmin(user, id, off, now) {
             const db = read();
             if (!(db.owners || []).includes(user)) return null;

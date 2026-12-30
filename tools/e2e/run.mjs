@@ -2694,6 +2694,14 @@ async function cloudWalk() {
     await page.evaluate(() => { window.__dgNewServer = false; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'the mark should go when the versions agree again');
     await page.getByText(/The game was updated/).waitFor({ state: 'detached', timeout: 8000 });
+    // the game's version too, the save's being the same (the owner, 2026-12-30: no playing on another version): a server
+    // on a later one makes the page say "reload"; one on an earlier, "updating" (server/play.js otherVersion)
+    await page.evaluate(() => { window.__dgOtherVersion = '99.0.0'; });
+    check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'reload', 'a server on a later version of the game should make the page say "reload"');
+    await page.evaluate(() => { window.__dgOtherVersion = '0.0.1'; });
+    check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'updating', 'and one on an earlier version "updating"');
+    await page.evaluate(() => { window.__dgOtherVersion = null; });
+    check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'the mark should go when the versions agree again');
     await openHeld(page); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
     check(await dg('Object.values(__dg.store.save.cards).every((c) => c.n === 101)'), 'a guest\'s cards should take their numbers from the shared count');
     const guestId = (await fake()).user.id;

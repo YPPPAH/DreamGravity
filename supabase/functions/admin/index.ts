@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"8b1cea560fd7c6c230950103c366d95218b6ab17e6dba986650bfc3810882a35","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"de2d246a836a20179c5b2bdf3601b91b4df554fc4a32e94f87006a754fcd42d4","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1297,7 +1297,8 @@ var mining = {
   // The order board: `count` orders a day for each player (new at the mine's midnight), each from one of `orders`,
   // sized by their Mining level: every need is n x (1 + level x `grow`), rounded to `round`. An order pays `coinsPct` %
   // of what it takes is worth at the Market (T.market.material: the scrap cart pays a quarter), Mining XP `xpPct` % of
-  // it, and from `packFrom` level a pack now and then (`pack`, in how many of a hundred). `from`: the Mining level an
+  // it, and a gift (T.bonus, js/game/bonus.js: since 0.48.53, the owner's ask for more varied pay); when the gift is a
+  // pack: the first of `pack` below `packFrom` Mining level, then one of them by its weight. `from`: the Mining level an
   // order is given from. A reroll draws another: the first of a day is free, then `reroll` coins.
   orders: {
     count: 3,
@@ -1747,6 +1748,28 @@ var folk = {
   }
 };
 
+// js/data/tuning/bonus.js
+var bonus = {
+  weights: { pick: 4, ore: 3, geode: 1, dust: 2, pack: 2 },
+  pickShare: 3,
+  recent: 3,
+  ores: [
+    [1, "coal", 6, 12],
+    [1, "copper_ore", 4, 8],
+    [1, "tin_ore", 4, 8],
+    [6, "iron_ore", 3, 6],
+    [10, "gold_nugget", 2, 4],
+    [12, "quartz", 2, 4],
+    [20, "obsidian_shard", 3, 6],
+    [30, "silver_ore", 2, 4],
+    [34, "cobalt_ore", 2, 4],
+    [38, "platinum_ore", 2, 3],
+    [42, "mithril_ore", 1, 2]
+  ],
+  geodes: [[1, "small_geode", 1, 2], [15, "geode", 1, 1]],
+  dust: [10, 0.5]
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1919,6 +1942,7 @@ var T = {
   town,
   bingo,
   folk,
+  bonus,
   advent,
   present,
   stage: {
@@ -4940,6 +4964,7 @@ var SWITCHES = [
     ["forgeupgrade", "Upgrades at the Forge", [], (op) => op.type === "upgrade" && upgradeAt(op) === "forge", true]
   ])
 ];
+var NEXT_UPDATE = "nextupdate";
 var STARTS_OFF = SWITCHES.filter((w) => w.start === "off").map((w) => w.id);
 var LIVE = new Set(STARTS_OFF);
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
@@ -5051,14 +5076,19 @@ async function adminPolls({ user, verified, poll, now, db }) {
 }
 async function adminSwitches({ user, verified, sw, now, db }) {
   if (!verified) return no;
-  let id = null, off = false;
+  let id = null, off = false, at = now;
   if (sw?.do === "set") {
     if (!SWITCHES.some((w) => w.id === sw.id) || typeof sw.off !== "boolean") return { status: 400, body: { error: "There is no such switch." } };
     ({ id, off } = sw);
+  } else if (sw?.do === "update") {
+    if (sw.at !== null && !(Number.isFinite(sw.at) && sw.at > now && sw.at <= now + UPDATE_AHEAD)) return { status: 400, body: { error: "Pick a time in the next 60 days." } };
+    [id, off, at] = [NEXT_UPDATE, sw.at !== null, sw.at ?? now];
   } else if (sw?.do !== "list") return { status: 400, body: { error: "Switches cannot do that." } };
-  const rows = await db.switchAdmin(user, id, off, now);
-  return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)) } } : no;
+  const rows = await db.switchAdmin(user, id, off, at);
+  const next = rows?.find((r) => r.id === NEXT_UPDATE && r.off)?.at ?? null;
+  return rows ? { status: 200, body: { now, switches: rows.filter((r) => SWITCHES.some((w) => w.id === r.id)), next } } : no;
 }
+var UPDATE_AHEAD = 60 * 24 * 60 * 60 * 1e3;
 async function adminTown({ user, verified, town: town2, now, db }) {
   if (!verified) return no;
   let id = null, built = false, pick = null;

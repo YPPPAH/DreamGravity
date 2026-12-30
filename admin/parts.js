@@ -14,12 +14,12 @@ import { gallery } from './cards.js';
 import { pollForm, pollList } from './polls.js';
 import { msgList } from './feedback.js';
 import { dropsPart } from './drops-run.js';
-import { switchList } from './switches.js';
+import { switchList, updatePart } from './switches.js';
 import { MOUNTAIN_PARTS } from './mountains.js';
 import { FEATURE_CATS } from './features.js';
 import { townList } from './town.js';
 import { RULES } from './rules.js';
-import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
+import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until, giftsText } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
 const { sum } = N;
@@ -372,11 +372,11 @@ const folkPart = (c) => {
     const people = f.people.map((x) => ({ ...x, name: P[x.id]?.name || x.id, job: P[x.id]?.job || '', role: P[x.id]?.quests ? 'quest' : 'ask', rate: x.offered ? x.done / x.offered : 0 }));
     const tasks = f.tasks.map((x) => ({ ...x, name: T.bingo.tasks[x.id]?.name || x.id, rate: x.offered ? x.done / x.offered : 0 }));
     const took = Object.entries(f.took).map(([id, n]) => ({ id, n, name: N.nameOf(id), rarity: CARDS[id]?.rarity || 'other' }));
-    const packs = Object.entries(f.packs).sort((a, b) => b[1] - a[1]);
+    const packs = Object.entries(f.packs).sort((a, b) => b[1] - a[1]), gifts = N.gifts(c.b, 'folk');
     const place = N.places(c.b).find((x) => x.id === 'folk');
     const rate = { k: 'rate', n: 'Done', show: (r) => p100(r.done, r.offered) };
     return `<p class="lead"><b>${num(f.done)}</b> ${f.done === 1 ? 'job' : 'jobs'} done ${per(c.b)}, of <b>${num(f.offered)}</b> offered: <b>${p100(f.done, f.offered)}</b>${place?.players ? ` · ${few(place.players)} ${place.players === 1 ? 'player' : 'players'} a day` : ''}</p>
-    <p class="quiet">Paid: ${icon('coin')} ${num(f.coins)} · ${icon('pxp')} ${num(f.xp)} XP${packs.length ? ` · ${packs.map(([id, n]) => `${packPic(id)} ${num(n)}`).join(' ')}` : ''}</p>
+    <p class="quiet">Paid: ${icon('coin')} ${num(f.coins)} · ${icon('pxp')} ${num(f.xp)} XP${gifts.length ? ` · ${giftsText(gifts)}` : packs.length ? ` · ${packs.map(([id, n]) => `${packPic(id)} ${num(n)}`).join(' ')}` : ''}</p>
     <p class="sub">By person</p>${grid('folkpeople', { by: 'offered', list: people, cols: [
         { k: 'name', n: 'Person', show: (r) => `<span class="lab"><img class="ic" src="assets/folk/mark-${r.role}.png" alt=""><span>${esc(r.name)} <small>${esc(r.job)}</small></span></span>`, by: (r) => r.name },
         { k: 'offered', n: 'Offered', show: (r) => num(r.offered) }, { k: 'done', n: 'Done', show: (r) => num(r.done) }, { ...rate, n: 'Share done' }] })}
@@ -492,7 +492,7 @@ export const CATS = [
     ...FEATURE_CATS(['Townsfolk', 12, folkPart, 1, 56]),
     ['mountains', 'spade', 'Mountains', 'How far the mine is dug each day (is it the right size?), who mines, and every trade there: orders, the cart, recipes.', MOUNTAIN_PARTS],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
-    ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
+    ['switches', 'gear', 'Switches', 'The next update shown to the players; shut a part of the game for a while, and open it again.', [['Next update', 12, updatePart, 0, 69], ['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1, 54]], 1],
     ['rules', 'rules', 'Rules', 'The rules you gave Claude, each with the day you gave it.', [['Rules for Claude', 12, rulesPart, 0, 55]]],

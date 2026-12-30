@@ -140,3 +140,6 @@ export function sortGrid(id, k) {
 }
 export function findGrid(id, q) { kept[id].q = q.trim(); again(id); }
 export function openGrid(id) { kept[id].all = !kept[id].all; again(id); document.querySelector(`[data-all="${id}"]`)?.focus(); }
+
+/** The gifts jobs paid (admin/numbers.js gifts), as pictures with how many: a pack's, a material's, Stardust. */
+export const giftsText = (list) => list.map((g) => (g.kind === 'pack' ? `${packPic(g.id)} ${num(g.n)}` : g.kind === 'card' ? `<span class="lab">${art(g.id)}${num(g.n)}</span>` : `${num(g.n)} Stardust`)).join(' · ');
