@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"6c43f758a74c29f97b8c11226296f96e3bd183d7c21baa8920f7abec49525f89","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"dad2fba9524b063753fe9319873de7552a486da6bd690575c3ffb36edb01d3a0","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -4733,13 +4733,17 @@ async function adminSwitches({ user, verified, sw, now, db }) {
 }
 async function adminTown({ user, verified, town: town2, now, db }) {
   if (!verified) return no;
-  let id = null, built = false;
+  let id = null, built = false, pick = null;
   if (town2?.do === "set") {
     if (!isBuilding(town2.id) || typeof town2.built !== "boolean") return { status: 400, body: { error: "There is no such building." } };
     ({ id, built } = town2);
+  } else if (town2?.do === "pick") {
+    if (town2.id !== "" && !isBuilding(town2.id)) return { status: 400, body: { error: "There is no such building." } };
+    pick = town2.id;
   } else if (town2?.do !== "list") return { status: 400, body: { error: "Buildings cannot do that." } };
   const rows = await db.townBuiltAdmin(user, id, built, now);
-  return rows ? { status: 200, body: { now, built: rows } } : no;
+  const picked = rows && await db.townPickAdmin(user, pick, now);
+  return rows && picked ? { status: 200, body: { now, built: rows, pick: picked.pick || null } } : no;
 }
 async function adminFeedback({ user, verified, feedback, now, db }) {
   if (!verified) return no;
@@ -4877,7 +4881,8 @@ Deno.serve(async (req) => {
       townBuiltAdmin: async (id, bid, built, now) => {
         const rows = await rpc("town_built_admin", { p_user: id, p_id: bid, p_built: built, p_now: new Date(now).toISOString() });
         return rows && rows.map((r) => ({ id: r.id, week: r.week, at: Date.parse(r.at) }));
-      }
+      },
+      townPickAdmin: (id, pid, now) => rpc("town_pick_admin", { p_user: id, p_id: pid, p_now: new Date(now).toISOString() })
     };
     const who = { user: user.id, verified, now: Date.now(), db };
     const out = body?.switch ? await adminSwitches({ ...who, sw: body.switch }) : body?.town ? await adminTown({ ...who, town: body.town }) : body?.poll ? await adminPolls({ ...who, poll: body.poll }) : body?.feedback ? await adminFeedback({ ...who, feedback: body.feedback }) : await adminLook({ ...who, days: body?.days });

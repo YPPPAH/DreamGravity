@@ -8,7 +8,7 @@ import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { CARDS } from '../js/data/cards.js';
 import { bingoCard, progressOf, bingoNew, linesOf, LINES, FULL, SQUARES, bingoBoard, bingoDue, cleanBingo, COUNTS, linePrize } from '../js/game/bingo.js';
 import { builtTown, setBuilt, builtList } from '../js/game/townbuilt.js';
-import { townOrder, weekKey } from '../js/game/town.js';
+import { townOrder, weekKey, townKey } from '../js/game/town.js';
 import { newSave, migrate, startOver } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { THINGS } from '../js/game/museum.js';
@@ -49,7 +49,7 @@ function bump(s, id, n, week) {
         fish: () => { s.fishing.caught.perch = (s.fishing.caught.perch || 0) + n; },
         forest: () => c('forestWon'), packs: () => c('pack'), shake: () => c('shake'), cave: () => c('battle'), upgrade: () => c('upgrade'),
         craft: () => c('craft'), dust: () => c('dusted'), trips: () => c('expedition'), geode: () => c('geode'), merchant: () => c('merchant'),
-        town: () => { s.town = { week, pts: (s.town?.week === week ? s.town.pts : 0) + n, paid: 0, at: 0, closed: false }; },
+        town: () => { s.town = { week: 'townhall', pts: (s.town?.pts || 0) + n, paid: 0, at: 0, closed: false, wk: week, wkPts: (s.town?.wk === week ? s.town.wkPts : 0) + n }; },
         found: () => { for (const k of Object.keys(CARDS).filter((k) => CARDS[k].kind === 'creature' && !s.index[k]).slice(0, n)) s.index[k] = { n: 1 }; },
         chips: () => { s.casino.ever = { bet: (s.casino.ever?.bet || 0) + n, net: 0, win: 0, game: null }; },
         deep: () => { s.deep.cleared = (s.deep.week === week ? s.deep.cleared : 0) + n; s.deep.week = week; s.deep.at = T0; },
@@ -69,34 +69,42 @@ test('town buildings and the bingo start off: till the owner switches them on, n
     assert.equal(builtTown('townhall'), false, 'switched off, nothing stands');
     const g = server({ on: [] });
     let reads = 0;
-    const read = g.db.townBuilt;
-    g.db.townBuilt = async () => { reads += 1; return read(); };
+    const read = g.db.townNow;
+    g.db.townNow = async () => { reads += 1; return read(); };
     const r = await g.send('ana', [], T0);
     assert.deepEqual(r.off.filter(own), ['buildings', 'bingo'], 'off with no row of theirs: the SQL may not be run yet');
     assert.deepEqual(r.built, [], 'and none stands');
-    assert.equal(reads, 0, 'their table is not read');
+    assert.equal(reads, 1, 'read while the town\'s projects are open: which one the lot works on hangs on what stands');
     // the stats page lists them as off till switched on; switched on, every answer says so
     const owner = (sw) => adminSwitches({ user: 'owner', verified: true, sw, now: T0, db: g.db });
     assert.deepEqual((await owner({ do: 'list' })).body.switches, []);
     await owner({ do: 'set', id: 'buildings', off: false });
     await adminTown({ user: 'owner', verified: true, town: { do: 'set', id: 'townhall', built: true }, now: T0, db: g.db });
     forgetSwitches();
-    const on = await g.send('ana', [], T0 + 1000);
+    const on = await g.send('ana', [], T0 + 60 * 1000);
     assert.deepEqual(on.off.filter(own), ['bingo']);
     assert.deepEqual(on.built, ['townhall']);
     assert.ok(builtTown('townhall'));
-    assert.equal(reads, 1);
-    await g.send('ben', [{ type: 'townLook' }], T0 + 2000);
-    assert.equal(reads, 1, 'read once a minute at most');
+    assert.equal(reads, 2);
+    await g.send('ben', [{ type: 'townLook' }], T0 + 61 * 1000);
+    assert.equal(reads, 2, 'read once a minute at most');
     // the bingo still off: its card cannot be looked at, nothing is told
-    const look = await g.send('ana', [{ type: 'bingoLook' }], T0 + 3000);
+    const look = await g.send('ana', [{ type: 'bingoLook' }], T0 + 62 * 1000);
     assert.match(look.results[0].error, /not open/);
+    // the town's projects and its buildings both switched off: not read at all
+    await owner({ do: 'set', id: 'town', off: true });
+    await owner({ do: 'set', id: 'buildings', off: true });
+    forgetSwitches();
+    forgetBuilt();
+    await g.send('ana', [], T0 + 5 * 60 * 1000);
+    assert.equal(reads, 2, 'both off: their table is not read');
 });
 
-test('a project\'s building is built for good the first time a week of it reaches its last mark: for everybody, every week after', async (t) => {
+test('a project\'s building is built for good when everybody\'s gifts reach its last mark: for everybody, from then on, the lot gone on', async (t) => {
     t.after(() => { setLiveOff([]); forgetSwitches(); forgetBuilt(); });
     const g = server();
-    const order = townOrder(WEEK), project = order.project;
+    const order = townOrder(townKey(T0)), project = order.project;
+    assert.equal(project, 'townhall', 'nothing built: the first project');
     await g.send('ana', [], T0);
     g.edit('ana', (s) => { for (const r of order.rows) s.stacks[r.id] = 1000; s.player.xp = playerXpFor(unlockLevel('town')); });
     // most of the order: the first two marks, nothing built
@@ -108,18 +116,17 @@ test('a project\'s building is built for good the first time a week of it reache
     assert.deepEqual(r.built, [project]);
     assert.deepEqual(await g.db.townBuilt(), [project]);
     assert.ok(builtTown(project));
-    // everybody is told, a look too; the next week's project is another, and the building stays
+    // everybody is told, a look too; the lot goes on to the next project, the next week too, and the building stays
     forgetBuilt();
     assert.deepEqual((await g.send('ben', [{ type: 'findLook' }], T0 + 3000)).built, [project]);
-    const next = townOrder(NEXT);
-    assert.notEqual(next.project, project, 'the lot runs the next project');
+    assert.equal(townKey(T0 + 3000), 'clocktower', 'the lot runs the next project');
     forgetBuilt();
     assert.deepEqual((await g.send('ben', [], T0 + 7 * DAY + 1000)).built, [project]);
-    // the same project's week comes round again and reaches its last mark: still one building, built the first week
-    const again = Date.UTC(2027, 0, 11, 10);
-    assert.equal(townOrder(weekKey(again)).project, project, 'three projects in turn');
-    g.edit('ana', (s) => { for (const r of townOrder(weekKey(again)).rows) s.stacks[r.id] = 1000; });
-    await g.send('ana', [{ type: 'townGive', items: Object.fromEntries(townOrder(weekKey(again)).rows.map((x) => [x.id, x.need])) }], again);
+    assert.equal(townKey(T0 + 7 * DAY + 1000), 'clocktower', 'the week after: the same next project');
+    // its order is over: a gift to it is refused, and it is built once, the week it was
+    const again = T0 + 7 * DAY + 2000;
+    const late = await g.send('ana', [{ type: 'townGive', items: { [order.rows[0].id]: 1 } }], again);
+    assert.match(late.results[0].error, /does not need/);
     const rows = (await adminTown({ user: 'owner', verified: true, town: { do: 'list' }, now: again, db: g.db })).body.built;
     assert.deepEqual(rows.map((x) => [x.id, x.week]), [[project, WEEK]]);
     // the owner's page: build another for a test, take it down; nobody else may

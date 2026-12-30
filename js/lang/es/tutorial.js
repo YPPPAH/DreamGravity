@@ -15,6 +15,7 @@ export default {
     'Send cards out for loot': 'Envía cartas a buscar botín',
     'Town hall': 'Ayuntamiento',
     'A bingo card each week, for everybody': 'Un cartón de bingo cada semana, para todos',
+    'One building at a time, built together': 'Un edificio cada vez, construido entre todos',
     'Packs, new stock each week': 'Sobres, género nuevo cada semana',
     'Other places': 'Otros lugares',
     'Gifts and news': 'Regalos y noticias',

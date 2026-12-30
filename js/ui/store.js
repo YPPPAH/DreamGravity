@@ -18,7 +18,7 @@ import { applyOp } from '../game/ops.js';
 import { withChanges } from '../game/cardrows.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
 import { setLiveOff } from '../data/features.js';
-import { setBuilt } from '../game/townbuilt.js';
+import { setBuilt, setTownPick } from '../game/townbuilt.js';
 
 const ELSEWHERE = 'The game is open in another tab.';
 const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
@@ -56,10 +56,12 @@ export function createStore(initial, backend) {
             setLiveOff(body.off);
             if (said !== heardOff) { heardOff = said; tell({ type: 'switches' }, {}); }
         }
-        // (whether a building stands depends on its switch too: told after it)
+        // (whether a building stands depends on its switch too: told after it; and the project the owner put on the town's
+        // lot, which with them says which project it works on: js/game/town.js townKey)
         if (Array.isArray(body?.built)) {
-            const said = JSON.stringify([...body.built].sort()) + heardOff;
+            const said = JSON.stringify([...body.built].sort()) + heardOff + (body.townPick || '');
             setBuilt(body.built);
+            setTownPick(body.townPick || null);
             if (said !== heardBuilt) { heardBuilt = said; tell({ type: 'built' }, {}); }
         }
     };

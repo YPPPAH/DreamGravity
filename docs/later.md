@@ -144,12 +144,16 @@ Idea I19 (`js/game/lend.js`). Built: one helper lent per player, taken into slot
 
 ## Town buildings and the town hall's bingo: what the first step leaves out (2026-12-25)
 
-Idea I18: a town project's building stands for good once a week of it reaches its last mark (`js/game/townbuilt.js`,
+Idea I18: a town project's building stands for good once its gifts reach its last mark (`js/game/townbuilt.js`,
 drawn by `tools/art/townbuilt.py`), and the town hall opens a weekly 4 x 4 bingo card (`js/game/bingo.js`,
 `js/data/tuning/bingo.js`, `js/ui/bingo.js`). Both behind switches (`buildings`, `bingo`), off till their SQL runs.
 
-- **A walk-in town hall:** the bingo is the town hall's own window for now. A room inside (the card on a board, a
-  clerk) can follow, as the shops' rooms did.
+- **Since 0.48.36 (owner, 2026-12-30): one project at a time.** A project's gifts count for as many weeks as it takes
+  (one a week before: a week that ended short of gold built nothing). Built, the lot goes on to the next in order, or to
+  the one the owner put on it (stats page, part 37); all built, it rests till new projects are added. The Town hall
+  kept the week of 21 December's gifts (`ORDER_WEEK`, `CARRIED` in `js/game/town.js`; the SQL copies them once).
+- **A walk-in town hall (owner's idea, 2026-12-30, the next step):** a room inside with the bingo and a spot for giving
+  to the town, so that later projects are given in there instead of on new lots around town.
 - **The clock tower and the flower garden** stand as pictures only: nothing opens in them yet.
 - **Mine rocks in the bingo:** once `mountain` is merged, add a task (rocks broken, ores found) to `tasks` in
   `js/data/tuning/bingo.js` with `from: '<the Monday after>'`, its count in `COUNTS` (`js/game/bingo.js`) and a

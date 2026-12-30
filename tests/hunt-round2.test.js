@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { applyOp } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
-import { weekKey, townOrder } from '../js/game/town.js';
+import { weekKey, townOrder, townKey } from '../js/game/town.js';
 import { DICE, forgetGiant } from '../server/play.js';
 import { setFeature } from '../js/data/features.js';
 import { play } from '../server/play.js';
@@ -14,17 +14,18 @@ import { memoryDb } from '../server/memory-db.js';
 const MON = Date.UTC(2026, 11, 21, 12), NEXT = MON + 7 * 86400000;
 const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 
-test('a new week\'s town gift waits while last week\'s marks are still owed', () => {
+test('a gift to another town project waits while the last one\'s marks are still owed', () => {
     const s = newSave(3, NEXT);
     s.scene = 'plaza';
     s.player.xp = 1e9;
-    s.town = { week: weekKey(MON), pts: T.town.least, paid: 0, at: MON, closed: false };
-    const order = townOrder(weekKey(NEXT));
+    // (an order of before 0.48.36, one a week: the week of 28 December's)
+    s.town = { week: weekKey(MON + 7 * 86400000), pts: T.town.least, paid: 0, at: MON, closed: false };
+    const order = townOrder(townKey(NEXT));
     const id = order.rows[0].id;
     s.stacks = { ...(s.stacks || {}), [id]: 99 };
     {
         assert.throws(() => applyOp(s, { type: 'townGive', items: { [id]: 1 }, used: { [id]: 1 } }, ctxAt(NEXT)), /still being counted/);
-        assert.equal(s.town.week, weekKey(MON), 'last week kept');
+        assert.equal(s.town.week, '2026-12-28', 'the last one kept');
         // once the server has closed it, the gift goes in
         s.town.closed = true;
         let ok = true;

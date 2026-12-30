@@ -523,6 +523,19 @@ export function memoryDb(store) {
         async townBuilt() {
             return Object.keys(read().townBuilt || {}).sort();
         },
+        // (as town_now, town_pick, town_pick_admin: the buildings standing and the project the owner put on the lot)
+        async townNow() {
+            const db = read();
+            return { built: Object.keys(db.townBuilt || {}).sort(), pick: db.townPick?.id || null };
+        },
+        async townPickAdmin(user, id, now) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            if (id === '') delete db.townPick;
+            else if (id) db.townPick = { id, at: now };
+            if (id !== null) store.set(db);
+            return { pick: db.townPick?.id || null };
+        },
         async townBuild(id, week) {
             const db = read();
             db.townBuilt ||= {};
@@ -534,7 +547,8 @@ export function memoryDb(store) {
             if (!(db.owners || []).includes(user)) return null;
             db.townBuilt ||= {};
             if (id && built) db.townBuilt[id] ||= { week: '', at: now };
-            if (id && !built) delete db.townBuilt[id];
+            // (taken down, its project starts again from nothing: what was given to it is cleared, as town_built_admin)
+            if (id && !built) { delete db.townBuilt[id]; if (db.town) delete db.town[id]; }
             if (id) store.set(db);
             return Object.entries(db.townBuilt).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bid, b]) => ({ id: bid, week: b.week, at: b.at }));
         },

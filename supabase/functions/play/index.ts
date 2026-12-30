@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"895ccc91b74b10c4337c277b128ef664a2d8bbc643a9c84a1e3500d8c216bd5a","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"c7dc27c22bdfcde887734d25d6d7adc91d3dd2ef8725d9a62a9872e27f9cc79d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -6054,6 +6054,7 @@ var TOWN_BUILT = {
 
 // js/game/townbuilt.js
 var BUILT = /* @__PURE__ */ new Set();
+var PICK = null;
 var builtTown = (id) => featureOn("buildings") && BUILT.has(id);
 var builtList = () => [...BUILT].sort();
 var isBuilding = (id) => typeof id === "string" && T.town.projects.some((p) => p.id === id);
@@ -6064,6 +6065,13 @@ function setBuilt(ids) {
   for (const id of next) BUILT.add(id);
   return true;
 }
+function setTownPick(id) {
+  const next = isBuilding(id) ? id : null;
+  if (next === PICK) return false;
+  PICK = next;
+  return true;
+}
+var townPick = () => PICK;
 var underBuilt = (scene, [x, y]) => Object.entries(TOWN_BUILT).some(([id, b]) => b.scene === scene && builtTown(id) && [b.cover, b.lot?.cover].some((c) => c && x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]));
 
 // js/game/event.js
@@ -7266,6 +7274,15 @@ var deepRow = (save, now) => {
 // js/game/town.js
 var DAY5 = 24 * 3600 * 1e3;
 var WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
+var isTownKey = (key) => typeof key === "string" && (WEEK_RE.test(key) || T.town.projects.some((p) => p.id === key));
+var ORDER_WEEK = { townhall: "2026-12-21" };
+var CARRIED = Object.fromEntries(Object.entries(ORDER_WEEK).map(([id, week]) => [week, id]));
+function townCurrent(now, built = builtList(), pick = townPick()) {
+  const week = weekKey(now);
+  const open = T.town.projects.filter((p) => (!p.from || p.from <= week) && !built.includes(p.id));
+  return (open.find((p) => p.id === pick) || open[0])?.id || null;
+}
+var townKey = (now) => townCurrent(now);
 var inWeek = (x, week) => !x?.from || x.from <= week;
 var rowId = (x) => typeof x === "string" ? x : x?.id;
 function projectOf(week) {
@@ -7276,17 +7293,20 @@ function projectOf(week) {
 var worthOf = (id) => T.market.material[CARDS[id]?.rarity] ?? 20;
 var pointsOf = (id) => Math.max(1, Math.round(worthOf(id) / T.town.pointWorth));
 var piecePay = (id) => Math.max(1, Math.round(worthOf(id) * T.town.payPct / 100));
-function townOrder(week) {
-  const p = projectOf(week);
+function townOrder(key) {
+  const week = WEEK_RE.test(key) ? key : null;
+  const p = week ? projectOf(week) : T.town.projects.find((x) => x.id === key);
+  if (!p) return { week: key, project: null, name: "", rows: [] };
+  const seed = week || ORDER_WEEK[p.id] || p.id, asOf = week || ORDER_WEEK[p.id] || p.from || "";
   const rows = [];
   p.rows.forEach((list, i) => {
-    const ids = list.filter((x) => inWeek(x, week)).map(rowId).filter((id2) => CARDS[id2] && !rows.some((r) => r.id === id2));
+    const ids = list.filter((x) => !x?.from || x.from <= asOf).map(rowId).filter((id2) => CARDS[id2] && !rows.some((r) => r.id === id2));
     if (!ids.length) return;
-    const id = ids[hashSeed("town", week, i) % ids.length];
+    const id = ids[hashSeed("town", seed, i) % ids.length];
     const worth = T.town.rowWorth[CARDS[id].rarity] ?? T.town.rowWorth.junk;
     rows.push({ id, need: Math.max(1, Math.round(worth / worthOf(id))) });
   });
-  return { week, project: p.id, name: p.name, rows };
+  return { week: key, project: p.id, name: p.name, rows };
 }
 function filledOf(order, totals) {
   let got = 0, all = 0;
@@ -7321,7 +7341,7 @@ function givesOf(order, items) {
   if (!items || typeof items !== "object" || Array.isArray(items)) throw new Error("Pick what to give.");
   const out = {};
   for (const [id, n] of Object.entries(items)) {
-    if (!order.rows.some((r) => r.id === id)) throw new Error("The town does not need that this week.");
+    if (!order.rows.some((r) => r.id === id)) throw new Error("The town does not need that now.");
     if (!Number.isInteger(n) || n < 0 || n > T.town.most) throw new Error("That is not a number to give.");
     if (n) out[id] = n;
   }
@@ -7333,14 +7353,26 @@ var townOf = (s) => s.town || newTown();
 function cleanTown(t) {
   if (!t || typeof t !== "object") return void 0;
   const whole5 = (n, most) => Number.isInteger(n) && n >= 0 ? Math.min(n, most) : 0;
-  const week = typeof t.week === "string" && WEEK_RE.test(t.week) ? t.week : "";
+  const week = isTownKey(t.week) ? t.week : "";
   if (!week) return void 0;
-  return { week, pts: whole5(t.pts, 1e9), paid: whole5(t.paid, T.town.marks.length), at: Number.isFinite(t.at) && t.at >= 0 ? t.at : 0, closed: t.closed === true };
+  const on2 = CARRIED[week];
+  const out = { week: on2 || week, pts: whole5(t.pts, 1e9), paid: whole5(t.paid, T.town.marks.length), at: Number.isFinite(t.at) && t.at >= 0 ? t.at : 0, closed: !on2 && t.closed === true };
+  const left = t.paidOf && typeof t.paidOf === "object" ? Object.entries(t.paidOf).filter(([id]) => T.town.projects.some((p) => p.id === id)) : [];
+  if (left.length) out.paidOf = Object.fromEntries(left.map(([id, n]) => [id, whole5(n, T.town.marks.length)]));
+  if (WEEK_RE.test(t.wk) && whole5(t.wkPts, 1e9)) Object.assign(out, { wk: t.wk, wkPts: whole5(t.wkPts, 1e9) });
+  return out;
 }
-function townDue(s, now) {
+var weekPts = (t, wk) => (t?.wk === wk ? t.wkPts : t?.week === wk ? t.pts : 0) || 0;
+function townFor(t, key) {
+  const paidOf2 = t?.paidOf;
+  if (t?.week === key && !(t.closed && t.paid >= T.town.marks.length)) return { ...t, closed: false };
+  return { ...newTown(), week: key, paid: paidOf2?.[key] || 0, ...paidOf2 ? { paidOf: paidOf2 } : {} };
+}
+var townBack = (t, key) => !!(key && t?.closed && t.paidOf && Object.hasOwn(t.paidOf, key));
+function townDue(s, now, key) {
   const t = s.town;
   if (!t?.week || t.closed || t.paid >= T.town.marks.length || t.pts < T.town.least) return false;
-  return t.week !== weekKey(now) || !(now - t.at < T.town.checkMs && now >= t.at);
+  return t.week !== key || !(now - t.at < T.town.checkMs && now >= t.at);
 }
 
 // js/game/bingo.js
@@ -7363,7 +7395,8 @@ var COUNTS = {
   packs: (s) => s.counters?.pack,
   shake: (s) => s.counters?.shake,
   cave: (s) => s.counters?.battle,
-  town: { weekly: (s, week) => s.town?.week === week ? s.town.pts : 0 },
+  town: { weekly: (s, week) => weekPts(s.town, week) },
+  // (the points given that week, to any project)
   upgrade: (s) => s.counters?.upgrade,
   craft: (s) => s.counters?.craft,
   dust: (s) => s.counters?.dusted,
@@ -12059,18 +12092,21 @@ function run2(s, op, ctx) {
       return { find: id, coins, dust };
     }
     // ---- town projects at the Plaza's lot (js/game/town.js; its numbers: js/data/tuning/town.js)
-    // Materials given to the week's order (`items`: { id: n }). The counts are everybody's, the server's (server/play.js):
-    // `used` ({ id: n }) is what they took (a row full takes no more), `pts` the player's points of the week after it.
-    // Without `used` it is only checked (the server's look before it asks the counts). Each piece pays at once.
+    // Materials given to the order of the project the lot works on (`items`: { id: n }; js/game/town.js townKey: kept
+    // till its building is built). The counts are everybody's, the server's (server/play.js): `used` ({ id: n }) is what
+    // they took (a row full takes no more), `pts` the player's points in it after it. Without `used` it is only checked
+    // (the server's look before it asks the counts). Each piece pays at once.
     case "townGive": {
       sceneCheck(s, "plaza");
       if (!featureOn("town")) throw new Error("That is not open yet.");
       if (!isOpen(s, "town")) throw new Error(`Town projects open at level ${unlockLevel("town")}.`);
-      const week = weekKey(ctx.now), order = townOrder(week);
+      const week = townKey(ctx.now);
+      if (!week) throw new Error("Every building in town is built. New ones are coming.");
+      const order = townOrder(week);
       const asked = givesOf(order, op.items);
       for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
       const was = townOf(s);
-      if (was.week && was.week !== week && !was.closed && was.pts >= T.town.least && was.paid < T.town.marks.length) throw new Error("Last week's town is still being counted. Try again in a moment.");
+      if (was.week && was.week !== week && !was.closed && was.pts >= T.town.least && was.paid < T.town.marks.length) throw new Error("Your last town project is still being counted. Try again in a moment.");
       if (op.used === void 0) return { week, asked };
       const used = {};
       let coins = 0, pieces = 0, pts = 0;
@@ -12083,18 +12119,18 @@ function run2(s, op, ctx) {
         pieces += k;
         pts += k * pointsOf(id);
       }
-      if (!pieces) throw new Error("The town has all it needs of that this week.");
+      if (!pieces) throw new Error("The town has all it needs of that.");
       s.coins += coins;
-      const t = townOf(s), had = t.week === week ? t : { ...newTown(), week };
-      s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0) };
+      const had = townFor(townOf(s), week), wk = weekKey(ctx.now);
+      s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0), wk, wkPts: weekPts(townOf(s), wk) + pts };
       return { week, used, coins, pieces, pts: s.town.pts };
     }
-    // (made by the server only: server/play.js) The marks a week of the player's gifts has reached (`reached`, by
-    // everybody's; `pts`: the player's points of it): each one not paid yet pays them, once they gave T.town.least
-    // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the week
-    // is over, and nothing more is looked for.
+    // (made by the server only: server/play.js) The marks the order of the player's gifts has reached (`reached`, by
+    // everybody's; `pts`: the player's points in it): each one not paid yet pays them, once they gave T.town.least
+    // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the order
+    // is over (its building built, or a week of before), and nothing more is looked for.
     case "townMarks": {
-      const t = townOf(s);
+      const t = townBack(townOf(s), op.week) ? townFor(townOf(s), op.week) : townOf(s);
       if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
       const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
       const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
@@ -12113,6 +12149,7 @@ function run2(s, op, ctx) {
         paid.push({ mark: m.id, ...prize });
       }
       s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
+      if (op.closed === true && due < T.town.marks.length && T.town.projects.some((p) => p.id === t.week)) s.town.paidOf = { ...t.paidOf || {}, [t.week]: due };
       if (due >= T.town.marks.length) keepBadge(s, "town-gold");
       return { week: t.week, paid, letter: !!op.letter };
     }
@@ -13709,14 +13746,17 @@ async function offNow(db) {
 var BUILT_MS = 60 * 1e3;
 var builtRead = -Infinity;
 async function builtNow(db, now) {
-  if (!featureOn("buildings") || now - builtRead < BUILT_MS && now >= builtRead) return;
+  if (!(featureOn("town") || featureOn("buildings")) || now - builtRead < BUILT_MS && now >= builtRead) return;
   builtRead = now;
-  const ids = await quiet2(() => db.townBuilt());
-  if (ids) setBuilt(ids);
+  const got = await quiet2(() => db.townNow());
+  if (got) {
+    setBuilt(got.built);
+    setTownPick(got.pick);
+  }
 }
-async function townBuild(db, st) {
-  if (!featureOn("buildings") || st.reached < T.town.marks.length || builtList().includes(st.order.project) || !isBuilding(st.order.project)) return;
-  const ids = await quiet2(() => db.townBuild(st.order.project, st.week));
+async function townBuild(db, st, now) {
+  if (st.reached < T.town.marks.length || builtList().includes(st.order.project) || !isBuilding(st.order.project)) return;
+  const ids = await quiet2(() => db.townBuild(st.order.project, weekKey(now)));
   if (ids) setBuilt(ids);
 }
 async function play(args) {
@@ -13724,7 +13764,7 @@ async function play(args) {
   setLiveOff(off);
   await builtNow(args.db, args.now);
   const out = await playMoves(args);
-  if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList() });
+  if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList(), ...townPick() ? { townPick: townPick() } : {} });
   return out;
 }
 async function playMoves({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {
@@ -13819,13 +13859,14 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         deepNew = true;
       }
     }
-    if (townDue(save, now)) {
-      const tw = save.town.week;
+    const townNowKey = townKey(now), back = townBack(save.town, townNowKey);
+    if (back || townDue(save, now, townNowKey)) {
+      const tw = back ? townNowKey : save.town.week;
       const rows = await quiet2(() => db.townLook(tw));
       if (rows) {
         const st = townState(tw, rows, user);
-        made2({ type: "townMarks", week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
-        await townBuild(db, st);
+        await townBuild(db, st, now);
+        made2({ type: "townMarks", week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== townKey(now) });
       }
     }
     if (featureOn("bingo")) {
@@ -13958,7 +13999,6 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           townAfter = townState(result.week, r.rows, user);
           op.used = r.used;
           op.pts = townAfter.mine;
-          await townBuild(db, townAfter);
         }
         let builtAfter = null;
         if (op.type === "giantBuild") {
@@ -14033,10 +14073,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         if (op.type === "bazaarCancel") {
           applyOp(save, op, ctx);
-          const back = await market2(() => db.bazaarCancel(op.id, user));
-          if (!back) throw new Error("That order was filled, or is gone.");
+          const back2 = await market2(() => db.bazaarCancel(op.id, user));
+          if (!back2) throw new Error("That order was filled, or is gone.");
           cancelledNow.push({ id: op.id, bazaar: true });
-          op.back = back;
+          op.back = back2;
         }
         if (SWAPS.includes(op.type)) {
           op.verified = verified;
@@ -14077,14 +14117,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           out.result = { ...out.result, catapult: builtAfter };
         }
         if (townAfter) {
-          const marks2 = made2({ type: "townMarks", week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
+          await townBuild(db, townAfter, now);
+          const marks2 = made2({ type: "townMarks", week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine, closed: townAfter.reached >= T.town.marks.length });
           out.result = { ...out.result, marks: marks2.result.paid, town: townLook(townAfter) };
         }
         if (op.type === "swapCancel") {
-          const back = (await quiet2(() => db.marketOwed(user)) || []).filter((r) => !owedGiven.includes(r.id));
-          if (back.length) {
-            made2({ type: "marketGot", rows: back });
-            owedGiven.push(...back.map((r) => r.id));
+          const back2 = (await quiet2(() => db.marketOwed(user)) || []).filter((r) => !owedGiven.includes(r.id));
+          if (back2.length) {
+            made2({ type: "marketGot", rows: back2 });
+            owedGiven.push(...back2.map((r) => r.id));
           }
         }
         if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake" || op.type === "merchantTrade") {
@@ -14263,11 +14304,12 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
       return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: "The Hall of Firsts cannot be read now. Try again later." };
     }
     case "townLook": {
-      const week = weekKey(now);
-      const rows = await quiet2(() => db.townLook(week));
+      const key = townKey(now);
+      if (!key) return { result: { now, rest: true } };
+      const rows = await quiet2(() => db.townLook(key));
       if (!rows) return { error: "The town board cannot be read now. Try again later." };
-      const st = townState(week, rows, user);
-      await townBuild(db, st);
+      const st = townState(key, rows, user);
+      await townBuild(db, st, now);
       return { result: { now, ...townLook(st) } };
     }
     case "bingoLook": {
@@ -15155,6 +15197,11 @@ function database(admin) {
     },
     async townBuild(id, week) {
       return must(await admin.rpc("town_build", { p_id: id, p_week: week })) || [];
+    },
+    // (the buildings standing and the project the owner put on the lot: town_now)
+    async townNow() {
+      const r = must(await admin.rpc("town_now"));
+      return { built: (r?.built || []).sort(), pick: r?.pick || null };
     },
     async bingoDo(user, name, look2, hat, week, squares) {
       return must(await admin.rpc("bingo_do", { p_user: user, p_name: name, p_look: look2, p_hat: hat, p_week: week, p_squares: squares })) || [];

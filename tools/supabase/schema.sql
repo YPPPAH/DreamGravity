@@ -1820,11 +1820,12 @@ $$;
 revoke all on function public.mine_board_top(uuid, int, text) from public, anon, authenticated;
 grant execute on function public.mine_board_top(uuid, int, text) to service_role;
 -- ---------------------------------------------------------------- town projects
--- The Plaza's lot (js/game/town.js): one order a week, the same for everybody, filled by everybody's gifts. town_gives: how
--- many of a material each player gave in a week (`name`: as they were called then, for the plaque). Written and read only
--- by the "play" function. Safe to run again.
+-- The Plaza's lot (js/game/town.js): one project at a time, the same for everybody, filled by everybody's gifts for as
+-- many weeks as it takes (till 0.48.36: one a week). town_gives: how many of a material each player gave to an order
+-- (`week`: its key, the project's id; a week's Monday for an order of before) (`name`: as they were called then, for the
+-- plaque). Written and read only by the "play" function. Safe to run again.
 create table if not exists public.town_gives (
-    week    text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week's Monday: js/game/deep.js weekKey)
+    week    text not null check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or week ~ '^[a-z]{1,24}$'),     -- (the project's id, or the week's Monday)
     user_id uuid not null references auth.users (id) on delete cascade,
     item    text not null check (item ~ '^[a-z0-9_]{1,40}$'),
     name    text not null default '' check (char_length(name) <= 40),
@@ -1835,8 +1836,26 @@ create table if not exists public.town_gives (
 alter table public.town_gives enable row level security;
 revoke all on public.town_gives from anon, authenticated;
 grant select, insert, update, delete on public.town_gives to service_role;
+-- (0.48.36: an order's key is its project's id too; the table made before took a week's Monday only)
+alter table public.town_gives drop constraint if exists town_gives_week_check;
+alter table public.town_gives add constraint town_gives_week_check check (week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or week ~ '^[a-z]{1,24}$');
+-- (0.48.36, once) The Town hall was the project of the week of 21 December 2026 and that week ended short of its last mark:
+-- its gifts go on counting for it, under its own key (js/game/town.js ORDER_WEEK keeps that week's rows for it).
+-- town_carried notes a week carried over, so that running this again (even after the owner took the Town hall down and
+-- cleared its gifts) carries nothing twice.
+create table if not exists public.town_carried (
+    week text primary key,
+    at   timestamptz not null default now()
+);
+alter table public.town_carried enable row level security;
+revoke all on public.town_carried from anon, authenticated;
+grant select, insert, update, delete on public.town_carried to service_role;
+with carried as (insert into public.town_carried (week) values ('2026-12-21') on conflict do nothing returning week)
+insert into public.town_gives (week, user_id, item, name, n, at)
+    select 'townhall', g.user_id, g.item, g.name, g.n, g.at from public.town_gives g join carried c on g.week = c.week
+    on conflict do nothing;
 
--- A week's gifts, every player's, as [[user, name, item, n], ...]: one short answer however many gave.
+-- An order's gifts (p_week: its key), every player's, as [[user, name, item, n], ...]: one short answer however many gave.
 create or replace function public.town_look(p_week text) returns jsonb
 language sql stable security definer set search_path = public as $$
     select coalesce(jsonb_agg(jsonb_build_array(g.user_id, g.name, g.item, g.n) order by g.user_id, g.item), '[]'::jsonb)
@@ -1845,8 +1864,9 @@ $$;
 revoke all on function public.town_look(text) from public, anon, authenticated;
 grant execute on function public.town_look(text) to service_role;
 
--- A player's gifts to a week's order (p_gives: { item: n }), each only as many as its row still asks (p_caps: { item: need },
--- from the server's rules): one at a time for a week (two players giving the last pieces at once cannot both have them).
+-- A player's gifts to an order (p_week: its key; p_gives: { item: n }), each only as many as its row still asks (p_caps:
+-- { item: need }, from the server's rules): one at a time for an order (two players giving the last pieces at once cannot
+-- both have them).
 -- Returns { used: { item: n }, rows: town_look(p_week) }.
 create or replace function public.town_give(p_user uuid, p_name text, p_week text, p_gives jsonb, p_caps jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -1856,7 +1876,7 @@ declare
     k int;
     used jsonb := '{}'::jsonb;
 begin
-    if p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or jsonb_typeof(p_gives) <> 'object' or jsonb_typeof(p_caps) <> 'object' then
+    if (p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' and p_week !~ '^[a-z]{1,24}$') or jsonb_typeof(p_gives) <> 'object' or jsonb_typeof(p_caps) <> 'object' then
         raise exception 'town_give: not a gift';
     end if;
     perform pg_advisory_xact_lock(hashtext('town_give:' || p_week));
@@ -2427,9 +2447,9 @@ grant execute on function public.market_fee(bigint) to service_role;
 -- (a block of its own, safe to run again: it adds tables and functions and changes nothing above. Run it, then switch
 -- "Town buildings" and "Town bingo" on on the stats page: both are off till then.)
 --
--- town_built: a town project's building, built for good, for everybody, the first time a week of it reached its last mark
--- (js/game/townbuilt.js: the "play" function writes it, town_build, and reads the table every minute while the switch is
--- on). The owner can build one, or take one down, for a test on the stats page (town_built_admin).
+-- town_built: a town project's building, built for good, for everybody, when everybody's gifts to it reached its last mark
+-- (js/game/townbuilt.js: the "play" function writes it, town_build, and reads it every minute with the owner's pick,
+-- town_now). The owner can build one, or take one down, for a test on the stats page (town_built_admin).
 create table if not exists public.town_built (
     id   text primary key check (id ~ '^[a-z]{1,24}$'),                      -- (the project's id: js/data/tuning/town.js)
     week text not null default '' check (week = '' or week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week it was built: '' set by the owner)
@@ -2449,7 +2469,9 @@ end $$;
 revoke all on function public.town_build(text, text) from public, anon, authenticated;
 grant execute on function public.town_build(text, text) to service_role;
 
--- The owner's: p_id null lists them; else builds that one (p_built true) or takes it down. Null for anybody but an owner.
+-- The owner's: p_id null lists them; else builds that one (p_built true) or takes it down: then its project starts again
+-- from nothing (what was given to it is cleared: else its last mark, reached, would build it again at once). Null for
+-- anybody but an owner.
 create or replace function public.town_built_admin(p_user uuid, p_id text, p_built boolean, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
@@ -2458,11 +2480,49 @@ begin
         insert into public.town_built (id, week, at) values (p_id, '', p_now) on conflict (id) do nothing;
     elsif p_id is not null then
         delete from public.town_built where id = p_id;
+        delete from public.town_gives where week = p_id;
     end if;
     return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'week', week, 'at', at) order by id), '[]'::jsonb) from public.town_built);
 end $$;
 revoke all on function public.town_built_admin(uuid, text, boolean, timestamptz) from public, anon, authenticated;
 grant execute on function public.town_built_admin(uuid, text, boolean, timestamptz) to service_role;
+
+-- (0.48.36) town_pick: the project the owner put on the lot (the stats page), one row or none. The lot works on it while
+-- it is not built; else on the first not built, in order (js/game/town.js townCurrent).
+create table if not exists public.town_pick (
+    one boolean primary key default true check (one),
+    id  text not null check (id ~ '^[a-z]{1,24}$'),                      -- (the project's id: js/data/tuning/town.js)
+    at  timestamptz not null default now()
+);
+alter table public.town_pick enable row level security;
+revoke all on public.town_pick from anon, authenticated;
+grant select, insert, update, delete on public.town_pick to service_role;
+
+-- What the "play" function reads every minute: { built: [ids], pick: id or null }.
+create or replace function public.town_now() returns jsonb
+language sql stable security definer set search_path = public as $$
+    select jsonb_build_object('built', (select coalesce(jsonb_agg(id order by id), '[]'::jsonb) from public.town_built),
+        'pick', (select id from public.town_pick limit 1));
+$$;
+revoke all on function public.town_now() from public, anon, authenticated;
+grant execute on function public.town_now() to service_role;
+
+-- The owner's: p_id null tells the pick, '' takes it back (the first not built, in order), else puts that project on the
+-- lot. { pick } for an owner; null for anybody else.
+create or replace function public.town_pick_admin(p_user uuid, p_id text, p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+    if not exists (select 1 from public.owners where user_id = p_user) then return null; end if;
+    if p_id = '' then
+        delete from public.town_pick;
+    elsif p_id is not null then
+        if p_id !~ '^[a-z]{1,24}$' then raise exception 'town_pick_admin: no such project'; end if;
+        insert into public.town_pick (one, id, at) values (true, p_id, p_now) on conflict (one) do update set id = excluded.id, at = excluded.at;
+    end if;
+    return jsonb_build_object('pick', (select id from public.town_pick limit 1));
+end $$;
+revoke all on function public.town_pick_admin(uuid, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.town_pick_admin(uuid, text, timestamptz) to service_role;
 
 -- bingo_done: the squares of a week's card (js/game/bingo.js) each player did: the first of a square (at) puts their face on
 -- it (`name`, `look`, `hat`: as they were then). Written and read only by the "play" function.

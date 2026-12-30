@@ -17,8 +17,10 @@ export function fakeAdmin() {
             if (q.has('signedout') || (!sample && !kept.user)) throw refusal('signin', 'Sign in to the game with your email in this browser, then come back to this page.');
             const user = sample ? sample.owners[0] : kept.user.id;
             const value = sample || { ...kept.db, owners: [user] };
-            // (the page writes nothing but polls, answers, switches and town buildings: those go into the local game's database)
-            const set = (v) => { if (sample) Object.assign(sample, { polls: v.polls, feedback: v.feedback, switches: v.switches, townBuilt: v.townBuilt }); else localStorage.setItem('dreamgravity.fakecloud', JSON.stringify({ ...local(), db: { ...local().db, polls: v.polls, feedback: v.feedback, switches: v.switches, townBuilt: v.townBuilt } })); };
+            // (the page writes nothing but polls, answers, switches, town buildings and the project on the town's lot, with
+            // the gifts a building taken down clears: those go into the local game's database)
+            const mine = (v) => ({ polls: v.polls, feedback: v.feedback, switches: v.switches, townBuilt: v.townBuilt, townPick: v.townPick, town: v.town });
+            const set = (v) => { if (sample) Object.assign(sample, mine(v)); else localStorage.setItem('dreamgravity.fakecloud', JSON.stringify({ ...local(), db: { ...local().db, ...mine(v) } })); };
             const db = memoryDb({ get: () => value, set });
             const who = { user: q.has('stranger') ? 'nobody' : user, verified: true, now: Date.now(), db };
             const out = asked?.switch ? await adminSwitches({ ...who, sw: asked.switch }) : asked?.town ? await adminTown({ ...who, town: asked.town }) : asked?.poll ? await adminPolls({ ...who, poll: asked.poll }) : asked?.feedback ? await adminFeedback({ ...who, feedback: asked.feedback }) : await adminLook({ ...who, days: asked });

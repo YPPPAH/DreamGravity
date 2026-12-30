@@ -109,19 +109,24 @@ export async function adminSwitches({ user, verified, sw, now, db }) {
 }
 
 /**
- * Town buildings (js/game/townbuilt.js): { do: 'list' }, or { do: 'set', id, built } to build one for good (a test) or
- * take it down again. The play function reads them within a minute (server/play.js builtNow).
- * @returns body: { now, built: [{ id, week, at }] } (week: the week a town project built it; '' when set here)
+ * Town buildings (js/game/townbuilt.js): { do: 'list' }, { do: 'set', id, built } to build one for good (a test) or take
+ * it down again (its project starts again from nothing), or { do: 'pick', id } to put a project on the lot ('' for none:
+ * the first not built, in order). The play function reads them within a minute (server/play.js builtNow).
+ * @returns body: { now, built: [{ id, week, at }], pick } (week: the week a town project built it; '' when set here)
  */
 export async function adminTown({ user, verified, town, now, db }) {
     if (!verified) return no;
-    let id = null, built = false;
+    let id = null, built = false, pick = null;
     if (town?.do === 'set') {
         if (!isBuilding(town.id) || typeof town.built !== 'boolean') return { status: 400, body: { error: 'There is no such building.' } };
         ({ id, built } = town);
+    } else if (town?.do === 'pick') {
+        if (town.id !== '' && !isBuilding(town.id)) return { status: 400, body: { error: 'There is no such building.' } };
+        pick = town.id;
     } else if (town?.do !== 'list') return { status: 400, body: { error: 'Buildings cannot do that.' } };
     const rows = await db.townBuiltAdmin(user, id, built, now);
-    return rows ? { status: 200, body: { now, built: rows } } : no;
+    const picked = rows && await db.townPickAdmin(user, pick, now);
+    return rows && picked ? { status: 200, body: { now, built: rows, pick: picked.pick || null } } : no;
 }
 
 /**

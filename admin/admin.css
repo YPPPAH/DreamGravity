@@ -279,3 +279,4 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .map-head .map-pic .ic{width:21px;height:21px}
 .map-head small.is-off{color:#ffb3bd}
 @media(max-width:699px){.switch-map{grid-template-columns:minmax(0,1fr)}.map-head{display:flex;align-items:center;gap:10px;padding:0}}
+.town-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
