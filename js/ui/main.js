@@ -79,7 +79,7 @@ import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
 import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet, wornBadge } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
-import { loadingStep, loadingPause, keepLoading, travelCover, holdLoading } from './loading.js';
+import { loadingStep, loadingPause, keepLoading, travelCover, holdLoading, dropHold } from './loading.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn, offSwitch, offWords } from '../data/features.js';
 import { cardMenu } from './cardmenu.js';
@@ -112,6 +112,7 @@ let running = null;                           // { stop() } once the game has st
 let holdUi = null;                            // the running game's ui, for the shops' pictures held (below, in start)
 
 function fatal(title, text, ...extra) {
+    dropHold();              // (a loading screen held over the game would hide this one, and its button)
     fill(app, h('section', { class: 'screen fatal' }, h('h1', { class: 'title' }, title), h('p', { class: 'plain' }, text), ...extra));
 }
 
@@ -169,9 +170,14 @@ async function boot() {
         return;
     }
     // the copy this browser kept shows the game at once; without one, the first answer from the server does
-    let save = null;
-    // (a copy of an earlier save version is not shown: the server may give its cards other keys)
-    try { const cached = loadCache(backend.user().id); if (cached && cached.v === SAVE_VERSION) save = migrate(cached); } catch { /* an old copy: ask the server */ }
+    // (and the moves played on it that were still waiting to be sent: they go with the first request, js/ui/store.js)
+    let save = null, waiting = [], lost = 0;
+    // (a copy of an earlier save version is not shown: the server may give its cards other keys. Nor are the moves played
+    // on it sent, which could then mean other cards: the player is told they were not kept)
+    try {
+        const cached = loadCache(backend.user().id);
+        if (cached && cached.save.v === SAVE_VERSION) { save = migrate(cached.save); waiting = cached.queue; } else lost = cached?.queue.length || 0;
+    } catch { /* an old copy: ask the server */ }
     loadingStep(app, 2, 'Fetching your game');
     await loadingPause();
     if (!save) {
@@ -194,14 +200,14 @@ async function boot() {
     loadingStep(app, 3, 'Ready');
     await loadingPause(3000);
     if (tabLost) return;
-    start(save, backend);
+    start(save, backend, waiting, lost);
 }
 
-function start(save, backend) {
+function start(save, backend, waiting = [], lost = 0) {
     // (nothing in the game is dragged and dropped: a press drawn across the world walks the hero, never picks up a picture)
     document.addEventListener('dragstart', (e) => e.preventDefault());
     keepStorage();
-    const store = createStore(save, backend);
+    const store = createStore(save, backend, waiting);
     // the money in the top bar: the coins (in the casino the chips held instead; the coins again at its cashier), a ">"
     // before them that opens every currency, and those the player ticked there (js/ui/purse.js)
     const purse = createPurse({ act: (op) => ui.act(op), level: () => xps.at('pxp'), luck: () => luckBtn });
@@ -403,6 +409,10 @@ function start(save, backend) {
     // (only to a place this game has opened: signed out in a shop, a new guest game starts outside)
     const goOn = kept && SCENES[kept.scene] && Array.isArray(kept.xy) && sceneOpen(save, kept.scene) ? kept : null;
     if (goOn) sceneId = goOn.scene;
+    // (a room that is open by what the server says, not yet heard as the page opens: the town hall standing, Giant's
+    // Hollow switched on. The page opens outside, and goes there at the server's first answer, if it says the room is
+    // open and the player has not gone anywhere nor opened anything meanwhile: goOnLater, below)
+    let goLater = kept && SCENES[kept.scene] && Array.isArray(kept.xy) && !goOn ? kept : null;
     let visited = null;                       // the place last walked up to (a walk-in room's bench: its panel)
     /** What others see of the player (profileOf), and the badge they wear by their name (js/ui/badges.js). */
     const meNow = () => ({ ...profileOf(store.save, now()), badge: wornBadge(store.save) });
@@ -509,11 +519,13 @@ function start(save, backend) {
      * Goes to another place: the world is drawn anew, and the others are told where this player now is.
      * Not while a fight in the Cave or the Deep is played: its panel is drawn on this world, and would go with it.
      * `anew`: the place the player is in, drawn again where they stand (a town building put up: builtAnew, below).
+     * `at`: where the player stands there (else at the way in they came by).
      * @returns whether the player went (or was there already)
      */
-    function travel(id, anew = false) {
+    function travel(id, anew = false, at = null) {
         if (!SCENES[id]) return false;
         if (id !== sceneId && cave.fighting) { ui.toast('Finish the fight first.'); return false; }
+        if (id !== sceneId) goLater = null;           // (gone somewhere: not taken back to where the page was loaded)
         if (id !== sceneId || anew) {
             if (!anew) trade?.moved();                // (a trade ends with the place: js/ui/livetrade.js)
             if (!anew && !doorStep(sceneId, id)) travelCover(id);   // (the loading screen for a second, the new place drawn under it, but not through a shop's door: js/ui/loading.js)
@@ -522,7 +534,7 @@ function start(save, backend) {
             sceneId = id;
             closeMenu();
             old.stop();
-            world = anew ? makeWorld(null, clearOf(id, [old.hero.x, old.hero.y])) : makeWorld(from);
+            world = anew ? makeWorld(null, clearOf(id, [old.hero.x, old.hero.y])) : makeWorld(from, at);
             old.el.replaceWith(world.el);
             world.setAway(lobby.away);
             lobby.setRoom(id, world.hero.x, world.hero.y);
@@ -809,12 +821,18 @@ function start(save, backend) {
     }
     // The page and the server on different versions while playing: nothing can be played (the server takes no move), so
     // the loading screen is held over the game, saying so, till they are the same again (this page behind: the new one
-    // loads by itself, js/ui/update.js; ahead: the server is asked again with each sync)
-    let versionHeld = null;
+    // loads by itself, js/ui/update.js; ahead: the server is asked again with each sync). Nothing under it can be played
+    // (js/ui/loading.js), going to another place does not take it away, and it is put back should anything else; said
+    // anew when what it says changes. With the boot's button to load the page again: the way out for a game that is
+    // still behind after the new one was loaded TRIES times, and one whose page has no reload of its own (installed).
+    let versionHeld = null, versionSaid = '';
     function versionHold() {
-        if (store.updating && !versionHeld) {
-            versionHeld = holdLoading(null, store.stale ? 'The game was updated' : 'The game is being updated', h('p', { class: 'loading-hold-text' }, store.updating));
-        } else if (!store.updating && versionHeld) { versionHeld.close(); versionHeld = null; }
+        const said = store.updating && `${store.stale}${store.updating}`;
+        if (said && (!versionHeld?.up || said !== versionSaid)) {
+            versionSaid = said;
+            versionHeld = holdLoading(null, store.stale ? 'The game was updated' : 'The game is being updated', h('p', { class: 'loading-hold-text' }, store.updating),
+                button('Try again', () => location.reload(), { cls: 'btn--go' }));
+        } else if (!store.updating && versionHeld) { versionHeld.close(); versionHeld = null; versionSaid = ''; }
     }
 
     /** The boosts running, at the bottom right of the world: each one's icon and the minutes it has left. */
@@ -1125,7 +1143,8 @@ function start(save, backend) {
     window.addEventListener('pagehide', () => { if (!stopped) keepNow(); });
     // a newer build on the host: the game loads it by itself, once nothing is open that a reload would break into
     build = watchBuild({
-        busy: reloadBusy,
+        // (under the loading screen held while the versions differ nothing can be used: the new page does not wait for it)
+        busy: () => !versionHeld?.up && reloadBusy(),
         behind: () => store.stale,
         sync: async () => { await mine.flush().catch(() => {}); return store.sync(); },     // (the mine's hits waiting go first)
         toast: (text) => ui.toast(text),
@@ -1312,8 +1331,18 @@ function start(save, backend) {
         store.sync().catch(() => {}).finally(() => location.reload());       // (where the player stood is kept on the way out: pagehide)
     }
 
+    /** The server's first answer (or none: offline): the room the page was loaded in, gone to if it is open after all. */
+    function goOnLater(answered) {
+        const k = goLater;
+        goLater = null;
+        if (!answered || sceneId !== HOME || shown || ui.busy || !sceneOpen(store.save, k.scene)) return;
+        travel(k.scene, false, clearOf(k.scene, k.xy));
+        if (k.dir) world.face(k.dir);
+    }
+
     store.subscribe((op, result) => {
         if (op.type === 'elsewhere') { takenOver('device'); return; }
+        if (goLater && ['synced', 'refused', 'offline'].includes(op.type)) goOnLater(op.type !== 'offline');
         if (op.type === 'switches') { shutOut(); dressed(); world.setPlayers(lobby.players); giant.moved(); relang(); return; }       // (and badges switched off or on: js/ui/badges.js)
         if (op.type === 'built') { townNews.heard(); builtAnew(); return; }
         header();
@@ -1436,6 +1465,7 @@ function start(save, backend) {
     nightThings.setScene(sceneId);
     town.setHere(sceneId);
     merchants.start();
+    folk.setScene(sceneId);               // (whoever is on this map now: drawn, and spoken to with a tap)
     folk.start();
     // (the language played in, kept in the save: the owner's stats page counts players by it, rule 15)
     if (store.save && store.save.settings?.lang !== LANG) ui.act({ type: 'setting', key: 'lang', value: LANG });
@@ -1462,6 +1492,7 @@ function start(save, backend) {
             if (goOn.fishing.auto && riverFish.on) { ui.autoFish.resume(); riverFish.refresh(); }
         }
     }
+    if (lost) ui.toast('The game was updated before your last moves could be sent: they were not kept.');
     checkAway();                              // (a game opened out of sight arrives with the mark)
     enter();
     preloadImages();

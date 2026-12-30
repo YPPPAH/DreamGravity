@@ -39,7 +39,8 @@ function copyOf(from, step) {
  *  them; ?scene=lake that one), going on from its second step to its last. */
 export function travelCover(to) {
     const ms = TEST?.cover ?? COVER_MS;
-    if (!kept || !(ms > 0)) return;
+    // (not while the loading screen is held over the game: it stays as it is, under no other)
+    if (!kept || !(ms > 0) || held?.el.isConnected) return;
     document.querySelector('.loading--travel')?.remove();
     const el = copyOf((can) => scenesFor(to, can), 2);
     el.classList.add('loading--travel');
@@ -63,22 +64,53 @@ export function loadingStep(app, n, text) {
 export const loadingPause = (ms = 1500) => (new URLSearchParams(location.search).get('loading') === 'slow'
     ? new Promise((done) => setTimeout(done, ms)) : null);
 
+// The loading screen held over the game, while it is (one at a time: a second hold takes it over, with its own words):
+// { el, by, under, keys }. Nothing under it can be played: the rest of the page cannot be reached (inert), and a key
+// pressed goes no further than the page (its own button still takes Enter: that is the browser's; a key let go is
+// not stopped, so one held down as it came up does not walk the hero on by itself).
+let held = null;
+let holds = 0;
+function holdUp(el) {
+    const under = [...document.body.children].filter((c) => c !== el && !c.inert);
+    for (const c of under) c.inert = true;
+    const keys = (e) => { if (held?.el === el) e.stopImmediatePropagation(); };
+    window.addEventListener('keydown', keys, true);
+    held = { el, by: 0, under, keys };
+}
+function holdDown() {
+    if (!held) return;
+    for (const c of held.under) c.inert = false;
+    window.removeEventListener('keydown', held.keys, true);
+    held.el.remove();
+    held = null;
+}
+/** Takes away the loading screen held over the game, whoever held it (the game has stopped: its own screen says why). */
+export function dropHold() { holdDown(); }
+
 /**
  * The loading screen held over everything, with `text` where it says what is being waited on (and `extra`: a button),
  * while the game cannot go on: the page and the server on different versions, or the new version coming (the owner,
  * 2026-12-30: "when in a version mismatch do that operations but in a loading screen not the blank one"). Whatever
- * puts things right goes on under it (js/ui/main.js). @returns { say(text), close() }, or null where the page has no
- * loading screen kept (`app`'s own is then used, as it opened, when it is still there).
+ * puts things right goes on under it (js/ui/main.js), and nothing the player does reaches the game till it is closed.
+ * One held already is taken over, its words and button made these. @returns { say(text), close(), up }, or null where
+ * the page has no loading screen kept (`app`'s own is then used, as it opened, when it is still there); `up`: whether
+ * it is still held (a later hold took it over: still up, but only that one closes it).
  */
 export function holdLoading(app, text, ...extra) {
     let el = app?.querySelector('.loading');
+    let by = 0;
     if (!el && kept) {
-        document.querySelector('.loading--hold')?.remove();
-        el = copyOf((can) => can, 3);
-        el.classList.add('loading--travel', 'loading--hold');
-        el.setAttribute('role', 'status');
-        el.removeAttribute('aria-hidden');
-        document.body.append(el);
+        if (!held?.el.isConnected) {
+            holdDown();
+            el = copyOf((can) => can, 3);
+            el.classList.add('loading--hold');
+            el.setAttribute('role', 'status');
+            el.removeAttribute('aria-hidden');
+            document.body.append(el);
+            holdUp(el);
+        }
+        el = held.el;
+        by = held.by = ++holds;
     }
     if (!el) return null;
     el.dataset.step = '3';
@@ -90,9 +122,11 @@ export function holdLoading(app, text, ...extra) {
         box.className = 'loading-hold-extra';
         box.append(...extra);
         (say?.parentNode || el).append(box);
+        if (by) box.querySelector('button')?.focus();
     }
     return {
         say: (t) => { if (say) setText(say, t); },
-        close: () => { if (el.classList.contains('loading--hold')) el.remove(); },
+        close: () => { if (by && held?.el === el && held.by === by) holdDown(); },
+        get up() { return !by || (held?.el === el && el.isConnected); },
     };
 }

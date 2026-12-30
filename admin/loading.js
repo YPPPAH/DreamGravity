@@ -22,7 +22,9 @@ const ABOUT = {
 
 /** The size the scenes are shown at: [the screen's size, shown this much smaller]. */
 const SIZES = { desk: [1280, 800, 0.25], phone: [390, 844, 0.4] };
-const ROOMS = { library: 'Library', museum: 'Museum', townhall: 'Town hall', mine: 'the mine', cave: 'the Cave', deep: 'the Deep' };
+const ROOMS = { library: 'Library', museum: 'Museum', townhall: 'Town hall', mine: 'the mine', cave: 'the Cave', deep: 'the Deep',
+    casino: 'Casino', casinoup: 'Casino', clothes: 'Clothes shop', clothesback: 'Clothes shop', petshop: 'Pet shop', smithy: 'Blacksmith',
+    jeweler: 'Jeweler', magicroom: 'Magic shop' };
 const placeName = (id) => (/^mine\d$/.test(id) ? null : WORLDMAP.places[id]?.name || ROOMS[id] || id);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayOf = ([m, d]) => `${d} ${MONTHS[m - 1]}`;

@@ -101,3 +101,15 @@ test('the loading screen between places: not through a shop\'s door (the Plaza a
     for (const [from, to] of [['plaza', 'museum'], ['museum', 'plaza'], ['casino', 'casinoup'], ['clothesback', 'clothes'], ['plaza', 'library']]) assert.equal(doorStep(from, to), true, `${from} > ${to}`);
     for (const [from, to] of [['outpost', 'plaza'], ['plaza', 'forest'], ['museum', 'forest'], ['outpost', 'cave'], ['cave', 'deep'], ['mountains', 'mine'], ['mine', 'mine2'], ['river', 'hollow'], ['plaza', 'plaza']]) assert.equal(doorStep(from, to), false, `${from} > ${to}`);
 });
+
+test('a room counts as its place for the loading screen: every building of the Plaza (and its upper floors, back rooms) shows the Plaza\'s', async () => {
+    const { SHOPS, SCENES } = await import('../js/ui/scenes.js');
+    const { LOADING_ZONES, scenesFor } = await import('../js/data/loading.js');
+    for (const room of SHOPS) assert.deepEqual(LOADING_ZONES[room], ['plaza'], room);
+    const can = ['road', 'lake', 'camp', 'plaza', 'mine', 'river', 'forest', 'hollow'];
+    assert.deepEqual(scenesFor('casinoup', can), ['plaza']);
+    assert.deepEqual(scenesFor('magicroom', [...can, 'snow']), ['plaza', 'snow'], 'with the seasonal ones in season');
+    // (the stats page says which places have no scene of their own: admin/loading.js)
+    assert.deepEqual(Object.keys(SCENES).filter((id) => !LOADING_ZONES[id]), ['cave', 'deep']);
+    assert.match(read('admin/loading.js'), /no scene of its own \(the Cave, the Deep\)/);
+});

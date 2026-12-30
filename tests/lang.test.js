@@ -252,3 +252,18 @@ test('the server never loads a language: nothing server/edge.js or server/admin-
     assert.ok(seen.has('js/game/ops.js') && seen.size > 50, `the imports are followed (${seen.size} files)`);
     assert.deepEqual([...seen].filter((f) => f.startsWith('js/lang/') || f.startsWith('js/ui/') || f === 'js/game/describe.js'), []);
 });
+
+test('the next update\'s note says how long is left in the player\'s language (js/ui/nextupdate.js)', async () => {
+    const { tillText } = await import('../js/ui/nextupdate.js');
+    const MIN = 60000, H = 60 * MIN, D = 24 * H;
+    useLang('es', es.default, es.fix);
+    const left = (ms) => t(' · in {time}', { time: tillText(ms) });
+    assert.equal(left(30000), ' · en menos de un minuto');
+    assert.equal(left(12 * MIN), ' · en 12 min');
+    assert.equal(left(3 * H + 20 * MIN), ' · en 3 h 20 min');
+    assert.equal(left(2 * D + 2 * H), ' · en 2 d 2 h');
+    assert.deepEqual(langMisses(), [], 'every piece has its Spanish');
+    useLang('en');
+    assert.equal(t(' · in {time}', { time: tillText(2 * D + 2 * H) }), ' · in 2 d 2 h');
+    assert.equal(tillText(30000), 'under a minute');
+});

@@ -10,6 +10,7 @@
 import { play } from '../../server/play.js';
 import { memoryDb } from '../../server/memory-db.js';
 import { now } from '../../js/ui/platform.js';
+import { SAVE_VERSION } from '../../js/game/save.js';
 
 const KEY = 'dreamgravity.fakecloud';
 
@@ -33,6 +34,8 @@ export function fakeBackend() {
         async play(ops, base = null, seat = null, ver = undefined) {
             if (window.__dgOffline) throw new Error('The server could not be reached.');
             if (window.__dgSlow) await new Promise((r) => setTimeout(r, window.__dgSlow));      // (a slow connection, in ms)
+            // (a server on another version of the game plays nothing, and says only its versions: server/play.js otherVersion)
+            if (window.__dgOtherVersion) return { v: SAVE_VERSION, ver: window.__dgOtherVersion, results: [], now: now() };
             const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), base, seat, db, now: now(), seed: () => seeds++, ver });
             if (out.status === 423) throw Object.assign(new Error(out.body.error), { elsewhere: true });
             if (out.status !== 200) throw new Error(out.body.error);
@@ -42,7 +45,6 @@ export function fakeBackend() {
             const was = body.save || body;            // (an answer to looks only tells its version without a save)
             if (window.__dgOldServer) was.v -= 1;
             if (window.__dgNewServer) was.v += 1;
-            if (window.__dgOtherVersion) body.ver = window.__dgOtherVersion;       // (a server on another version of the game)
             return body;
         },
         async addEmail(email) {

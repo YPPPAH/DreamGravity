@@ -13,7 +13,8 @@
 // The page and the server are brought up to date one after the other. While they are on different
 // versions the server's answer cannot be read here (`updating`; `stale` when it is this page that is
 // behind). Until it can, no move is played here or sent: the server would play it by its own rules
-// without the page seeing the result.
+// without the page seeing the result. The moves already played here wait, and go once the versions agree: kept with
+// the browser's copy of the save, so they go from the page loaded again too (js/ui/platform.js storeCache).
 import { applyOp } from '../game/ops.js';
 import { withChanges } from '../game/cardrows.js';
 import { now, dateKey, storeCache, syncClock } from './platform.js';
@@ -33,9 +34,10 @@ const WAITING = 'Reconnecting: your last moves are still waiting to be sent. Try
 const PAGE = Math.random().toString(36).slice(2, 12).padEnd(10, '0');
 let seqNo = 0;
 
-export function createStore(initial, backend) {
+/** `waiting`: the moves played on `initial` that the server has not had yet (kept with the browser's copy of it). */
+export function createStore(initial, backend, waiting = []) {
     let save = initial;
-    let queue = [];                           // moves played here that the server has not confirmed yet
+    let queue = [...waiting];                 // moves played here that the server has not confirmed yet
     // the save as the server last had it, and its rev (whose it is: another player signed in has another): sent
     // with each request, so the server sends only the cards that changed since (server/play.js, js/game/cardrows.js)
     let base = null;                          // { user, rev, save }
@@ -69,7 +71,7 @@ export function createStore(initial, backend) {
         }
     };
     const local = (op) => applyOp(save, op, { now: now(), dateKey: dateKey() });
-    const cache = () => { store.storageOk = storeCache(backend.user()?.id, save); };
+    const cache = () => { store.storageOk = storeCache(backend.user()?.id, save, queue); };
     /** Notes whether the page and the server are on the same version: `e` is what the backend threw, or null when they are. */
     const versions = (e) => { store.updating = e ? e.message : ''; store.stale = e?.stale === true; };
 
@@ -92,9 +94,11 @@ export function createStore(initial, backend) {
             } catch (e) {
                 store.online = false;
                 if (e?.updating === true) {
-                    // The server answered, in a form this page cannot read. It has dealt with the moves
-                    // it was sent, so they are not sent a second time.
-                    if (moved) queue = queue.slice(sent);
+                    // The server answered, in a form this page cannot read. One on another version of the game
+                    // played none of the moves (`played` false: server/play.js otherVersion): they wait, and go once
+                    // the versions agree. One from before that lock has dealt with the moves it was sent, so they are
+                    // not sent a second time.
+                    if (moved && e.played !== false) { queue = queue.slice(sent); cache(); }
                     versions(e);
                 }
                 // the game was loaded on another device since: this page stops (main.js), its moves not made
