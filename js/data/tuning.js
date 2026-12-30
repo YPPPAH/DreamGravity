@@ -39,6 +39,7 @@ import { playerTrack } from './tuning/level.js';
 import { boots } from './tuning/boots.js';
 import { relics } from './tuning/relics.js';
 import { giantRelics } from './tuning/giantrelics.js';
+import { folk } from './tuning/folk.js';
 
 const R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 
@@ -200,6 +201,7 @@ export const T = {
     museum,
     town,
     bingo,
+    folk,
     advent,
     present,
 

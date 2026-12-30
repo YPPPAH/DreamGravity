@@ -21,8 +21,8 @@ const PICS = {
     boards: 'boards/medal-1', deep: 'cave/deepmat', luck: 'icon/luck', wheel: 'plaza/casino',
     mine: 'mountains/entrance', vein: 'mine/vein-0', smelter: 'mountains/smelter', toolshed: 'mountains/toolshed', orders: 'mountains/orderboard', cart: 'mountains/scrapcart',
 };
-// (the places of a kind: a merchant's cart, a town project's lot when built, a town mark's medal)
-const picOf = (at) => PICS[at] || (at.startsWith('merchant.') ? `merchant/${at.slice(9)}` : at.startsWith('town.') ? `plaza/town-${at.slice(5)}-3` : at.startsWith('mark.') ? `town/mark-${at.slice(5)}` : 'icon/star');
+// (the places of a kind: a merchant's cart, a town project's lot when built, a town mark's medal, a townsperson's "!")
+const picOf = (at) => PICS[at] || (at.startsWith('merchant.') ? `merchant/${at.slice(9)}` : at.startsWith('town.') ? `plaza/town-${at.slice(5)}-3` : at.startsWith('mark.') ? `town/mark-${at.slice(5)}` : at.startsWith('folk.') ? 'folk/mark-ask' : 'icon/star');
 const img = (src, cls, name = '') => `<img class="${cls}" src="assets/${src}.png" alt="${esc(name)}"${name ? ` title="${esc(name)}"` : ''} loading="lazy">`;
 /** A row's own picture: its pack, or its place (the name is written beside it). */
 const placePic = (r) => (r.pack ? img(`pack/${r.pack}`, 'pl pk') : img(picOf(r.at), `pl${picOf(r.at).startsWith('icon/') ? ' tiny' : ''}`));

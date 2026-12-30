@@ -676,7 +676,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     // A tab that was out of sight draws nothing meanwhile: back on screen, everybody is where they have got to.
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) return;
-        for (const { actor: a } of others.values()) {
+        for (const { actor: a } of [...others.values(), ...folks.values()]) {
             if (!a.path.length) continue;
             [a.x, a.y] = a.path.at(-1);
             a.path = [];
@@ -702,6 +702,60 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         for (const [key, a] of guests) if (!keep.has(key)) { dropActor(a); guests.delete(key); }
     }
+
+    // ------------------------------------------------------------ the townsfolk (js/ui/folk.js): people of the town who
+    // stroll from spot to spot, a mark over their name when they have a job for the player, tapped to be talked to
+    const folks = new Map();             // key -> { actor, mark, line, at, markOf }
+    /** [{ key, name, look, x, y, mark ('ask', 'quest', 'done', a mood, null), line, pace }]: where each is going (x, y:
+     *  their feet; one new is just there); anyone left out goes. `line`: shown under the name while the pointer is on them. */
+    function setFolk(list) {
+        const keep = new Set();
+        for (const f of list) {
+            keep.add(f.key);
+            let o = folks.get(f.key);
+            if (!o) {
+                const actor = makeActor(f.look, [f.x, f.y], f.name, 'folk');
+                const mark = h('span', { class: 'folk-mark', hidden: true });
+                const line = h('span', { class: 'folk-line' });
+                actor.tag.prepend(mark);
+                actor.tag.append(line);
+                o = { actor, mark, line, at: [f.x, f.y], markOf: null };
+                folks.set(f.key, o);
+                turn(actor, 'down');
+                draw(actor);
+            } else if (o.at[0] !== f.x || o.at[1] !== f.y) {
+                o.at = [f.x, f.y];
+                const a = o.actor;
+                a.pace = f.pace > 0 ? f.pace : 0.5;
+                send(a, o.at, false, () => { turn(a, 'down'); draw(a); });
+            }
+            if (o.markOf !== (f.mark || null)) {
+                o.markOf = f.mark || null;
+                o.mark.hidden = !f.mark;
+                o.mark.className = `folk-mark${f.mark ? ` folk-mark--${f.mark}` : ''}`;
+                o.mark.replaceChildren(...(f.mark ? [pix(`assets/folk/mark-${f.mark}.png`, '', 'folk-mark-pic')] : []));
+            }
+            setText(o.line, f.line || '');
+        }
+        for (const [key, o] of folks) if (!keep.has(key)) { dropActor(o.actor); folks.delete(key); }
+    }
+    /** The townsperson drawn under a point of the world (their body or their mark), or null. */
+    function folkAtPoint(x, y) {
+        let best = null;
+        for (const [key, { actor: a, markOf }] of folks) {
+            const top = a.y - fh + 2 - (markOf ? 14 : 0);
+            if (Math.abs(x - a.x) <= 8 && y >= top && y <= a.y + 1 && (!best || a.y > best.y)) best = { key, y: a.y };
+        }
+        return best?.key || null;
+    }
+    let folkHovered = null;
+    const hoverFolk = (key) => {
+        if (key === folkHovered) return;
+        folks.get(folkHovered)?.actor.tag.classList.remove('is-hover');
+        folkHovered = key;
+        folks.get(key)?.actor.tag.classList.add('is-hover');
+        view.style.cursor = key || hovered ? 'pointer' : '';
+    };
 
     // ------------------------------------------------------------ telling the others where the hero goes
     let told = [hero.x, hero.y, false];
@@ -1207,10 +1261,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     };
     view.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
-        const label = e.target.closest('.place-label');
-        hover(label ? label.dataset.place : placeAt(...pointOf(e)));
+        const label = e.target.closest('.place-label'), at = pointOf(e), id = label ? label.dataset.place : placeAt(...at);
+        hover(id);
+        hoverFolk(id ? null : folkAtPoint(...at));          // (a townsperson: their line under the name, js/ui/folk.js)
     });
-    view.addEventListener('pointerleave', () => hover(null));
+    view.addEventListener('pointerleave', () => { hover(null); hoverFolk(null); });
 
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
     document.addEventListener('keydown', (e) => {
@@ -2259,6 +2314,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         setAway(away) { rest(hero, away); },
         setPlayers,
         setGuests,
+        setFolk,
+        /** The townsperson under a point of the world (art pixels), or null. */
+        folkAt: (x, y) => folkAtPoint(x, y),
+        /** Where a townsperson stands now ([x, y]: their feet), or null. */
+        folkPos(key) { const a = folks.get(key)?.actor; return a ? [Math.round(a.x), Math.round(a.y)] : null; },
         /** Told where the hero's feet are after each step they take ((x, y) => {}), or nobody (null). */
         onStep(f) { onHeroStep = f; },
         /** The tall grass here: `at(x, y)` whether a point is in it, `src` the strip drawn over the feet of a player in it; null: none. */

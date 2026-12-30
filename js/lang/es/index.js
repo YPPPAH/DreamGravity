@@ -41,6 +41,7 @@ import * as deep from './deep.js';
 import * as events from './events.js';
 import * as fishing from './fishing.js';
 import * as forage from './forage.js';
+import * as folk from './folk.js';
 import * as forest from './forest.js';
 import * as forge from './forge.js';
 import * as library from './library.js';
@@ -63,7 +64,7 @@ import * as trips from './trips.js';
 /** Each area's module: { default: dictionary, FILES, OPS, STRICT, KEEP }. */
 export const AREAS = {
     core, map, tutorial, loading, packs, cards, names, chest, battle,             // (part A)
-    casino, deep, events, fishing, forage, forest, forge, library, luck, magic, mail, market, merchants, mountain, museum,
+    casino, deep, events, fishing, folk, forage, forest, forge, library, luck, magic, mail, market, merchants, mountain, museum,
     news, night, plaza, river, social, system, town, trips,
 };
 

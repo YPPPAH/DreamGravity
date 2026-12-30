@@ -331,6 +331,12 @@ const LEVEL = `
             forgetBuilt();
             forgetSwitches();
         }
+        if (save.folk && (want > 0 || mastery > 0)) {
+            // (the townsfolk's jobs of the day are drawn at the day's first level: drawn again at the level jumped to)
+            const { playerLevel } = await import('./js/game/player.js');
+            const { riverOpen } = await import('./js/game/fishing.js');
+            save.folk = { ...save.folk, level: playerLevel(save), river: riverOpen(save) };
+        }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)

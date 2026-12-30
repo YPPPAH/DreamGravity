@@ -120,6 +120,23 @@ export function shaking(body) {
     }
     return { n: sum(Object.values(scenes)), scenes, kinds, tiers, got };
 }
+// ---- the townsfolk (server/record.js folk.): the jobs drawn for players and those done, and what they paid
+/** { offered, done, xp, coins, people: [{ id, offered, done }], tasks: [{ id, offered, done }], packs: { pack: n }, took: { id: n } }. */
+export function townsfolk(body) {
+    const people = {}, tasks = {}, packs = {}, took = {};
+    let xp = 0, coins = 0;
+    for (const [k, v] of Object.entries(body.sums)) {
+        let m;
+        if ((m = /^folk\.(offer|done)\.([a-z_]+)$/.exec(k))) (people[m[2]] ||= { id: m[2], offered: 0, done: 0 })[m[1] === 'offer' ? 'offered' : 'done'] += v;
+        else if ((m = /^folk\.task\.(offer|done)\.([a-z_]+)$/.exec(k))) (tasks[m[2]] ||= { id: m[2], offered: 0, done: 0 })[m[1] === 'offer' ? 'offered' : 'done'] += v;
+        else if (k === 'folk.xp') xp += v;
+        else if (k === 'coin+.folkGive' || k === 'coin+.folkClaim') coins += v;
+        else if ((m = /^pack\+\.([a-z_]+)\.folk(Give|Claim)$/.exec(k))) packs[m[1]] = (packs[m[1]] || 0) + v;
+        else if ((m = /^out\.folkGive\.(.+)$/.exec(k))) took[m[1]] = (took[m[1]] || 0) + v;
+    }
+    const list = Object.values(people);
+    return { offered: sum(list.map((p) => p.offered)), done: sum(list.map((p) => p.done)), xp, coins, people: list, tasks: Object.values(tasks), packs, took };
+}
 /** Each pack opened: [{ id, name, n, cards, r: { rarity: n }, m: { gold, rainbow }, up (turned into the one above), bonus, packs, c: { card: n } }], the most opened first. */
 export function packsGive(body) {
     const by = {};
@@ -141,7 +158,7 @@ export function packsGive(body) {
 
 // ---- what people play: the places server/record.js counts (PLACE), with their names and pictures here
 export const PLACES = { cave: ['dmg', 'Cave'], water: ['fish', 'Lake and River'], shop: ['pack', 'Shop'], market: ['cup', 'Market'], expeditions: ['compass-arrow', 'Expeditions'],
-    forest: ['splat', 'Forest'], casino: ['chip', 'Casino'], forge: ['anvil', 'Forge'], night: ['star', 'Night market'], merchant: ['bell', 'Merchants'], forage: ['basket', 'Shaking and gifts'], mine: ['spade', 'Mine and Mountains'] };
+    forest: ['splat', 'Forest'], casino: ['chip', 'Casino'], forge: ['anvil', 'Forge'], night: ['star', 'Night market'], merchant: ['bell', 'Merchants'], folk: ['people', 'Townsfolk'], forage: ['basket', 'Shaking and gifts'], mine: ['spade', 'Mine and Mountains'] };
 /** Each place on an average day: { id, pic, name, players, times, users, change (% more or fewer players than the same days before; null when those were not all counted) }. */
 export function places(body) {
     const n = counted(body);
@@ -180,7 +197,7 @@ export function unusual(body) {
 const BOUGHT = new Set(['buyPack', 'nightBuy']);
 const SOURCE = { finishBattle: 'Cave stages', dailyHunt: 'Daily Hunt', fishReel: 'Fishing', fishAuto: 'Fishing', otterBasket: 'River', riverBottle: 'River', riverDig: 'River', hutGive: 'River',
     openAdvent: 'Advent calendar', claimLetter: 'Prizes in letters', boardPrize: 'Prizes in letters', casinoPrize: 'Prizes in letters', forestFight: 'Forest', forestClaim: 'Forest boss',
-    merchantTrade: 'Merchants', eventBuy: 'Event shop', casinoWheel: 'Casino', bookClaim: 'Library Index', openPack: 'Out of other packs' };
+    merchantTrade: 'Merchants', folkGive: 'Townsfolk', folkClaim: 'Townsfolk', eventBuy: 'Event shop', casinoWheel: 'Casino', bookClaim: 'Library Index', openPack: 'Out of other packs' };
 /** { list: [{ id, name, bought, won, opened }], from: [{ lab, v }] }: the span's packs, and where the won ones came from. */
 export function packs(body) {
     const list = Object.entries(T.packs).map(([id, p]) => ({ id, name: p.name.replace(/ Pack$/, ''), bought: 0, won: 0, opened: body.sums[`pack-.${id}`] || 0 }));
@@ -196,7 +213,7 @@ export function packs(body) {
 }
 
 // ---- cards and stacks made and used up
-const HOW = { feed: 'fed to others', craft: 'crafted', upgrade: 'upgrades', cook: 'cooked', sellFish: 'sold', merchantTrade: 'given to merchants', hutGive: 'given to the hut', damTap: 'used on the dam',
+const HOW = { folkGive: 'given to townsfolk', feed: 'fed to others', craft: 'crafted', upgrade: 'upgrades', cook: 'cooked', sellFish: 'sold', merchantTrade: 'given to merchants', hutGive: 'given to the hut', damTap: 'used on the dam',
     hutTake: 'given to the hut', openGeode: 'opened', fishCast: 'used as bait', useItem: 'used', buildRod: 'built into rods', shedPut: 'put in the shed', dry: 'dried in the shed', rackAdd: 'shed upgrades', panAdd: 'campfire upgrades' };
 /** A move's name as words: 'openPack' -> 'open pack'. */
 export const words = (move) => move.replace(/([A-Z])/g, (c) => ` ${c.toLowerCase()}`);

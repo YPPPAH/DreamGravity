@@ -484,6 +484,8 @@ def main():
     hall += '; ' + jeweler.build(ROOT, SHEETS)         # the jeweler's inside: js/data/jeweler.js
     import townhall
     hall += '; ' + townhall.build(ROOT, SHEETS)        # the town hall's inside: js/data/townhall.js (its posters: the buildings' pictures)
+    import folk
+    hall += '; ' + folk.build(ROOT, SHEETS)            # the townsfolk's marks over their names (js/ui/folk.js)
     import market
     hall += '; ' + market.build(ROOT, SHEETS)          # the Market's window: its price tags
     import cave

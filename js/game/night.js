@@ -24,7 +24,7 @@ function wall(now) {
     return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second)) + (((now % 1000) + 1000) % 1000);
 }
 /** The hour of the day in the zone at a time, with its fraction. */
-const hourOf = (now) => ((wall(now) % DAY) + DAY) % DAY / HOUR;
+export const hourOf = (now) => ((wall(now) % DAY) + DAY) % DAY / HOUR;
 
 /** Whether it is night at `now`. */
 export function isNight(now) {

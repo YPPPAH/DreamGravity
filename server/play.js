@@ -147,6 +147,7 @@ const MOVES = {
     smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'uids', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
     museumGive: ['find', 'uid'], museumWish: ['n'], museumClaim: [],
+    folkGive: ['who'], folkClaim: ['who'],
     townGive: ['items', 'project'],
     giantHit: [],
     giantBuild: ['items'],              // (the catapult in Giant's Hollow: js/game/giant.js)

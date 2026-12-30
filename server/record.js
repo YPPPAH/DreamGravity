@@ -17,6 +17,9 @@
 //             max.ms.<move>                    the slowest one (a key starting with max. keeps the highest, not the sum)
 //             refused, error
 //             art.up.<card>, art.down.<card>   likes and dislikes of a card's picture (a changed vote: -1 on the old, +1 on the new)
+//             folk.offer.<who>, folk.done.<who>   the townsfolk's jobs drawn for the players (each player's day begins with
+//                                              its board: js/game/folk.js) and those done; folk.task.offer.<task>,
+//                                              folk.task.done.<task> the same for the quests by task; folk.xp the player XP they paid
 //             shake.n.<scene>.<kind>           shakes (a tree, bush or rock), shake.tier.<kind>.<tier> what fell (`none`: nothing),
 //                                              shake.got.<card> each thing that fell
 //             pk.n.<pack>                      packs opened, by the pack whose cards came out (one that turned up: the one above);
@@ -39,6 +42,8 @@ import { awayUids } from '../js/game/expeditions.js';
 import { furious } from '../js/game/event.js';
 import { makeRng } from '../js/game/rng.js';
 import { fightTally, evenChance } from '../js/game/fightstats.js';
+import { folkJobs } from '../js/game/folk.js';
+import { featureOn } from '../js/data/features.js';
 
 /** Moves that only hand things from one player to another: the cards and packs in them are not made or used up. */
 const TRADE = new Set(['tradeList', 'tradeCancel', 'tradeBuy', 'tradeBid', 'bazaarSell', 'bazaarBuy', 'bazaarOrder', 'bazaarCancel', 'marketGot']);
@@ -47,6 +52,7 @@ export const PLACE = {
     startBattle: 'cave', farm: 'cave', forestFight: 'forest', forestClaim: 'forest', startExpedition: 'expeditions',
     fishCast: 'water', fishAutoOn: 'water', riverBottle: 'water', riverDig: 'water', otterWork: 'water', otterBasket: 'water', cook: 'water', damTap: 'water', hutGive: 'water', hutTake: 'water', hutReroll: 'water',
     mineHit: 'mine', minePut: 'mine', mineDown: 'mine', smelt: 'mine', kitMake: 'mine', orderFill: 'mine', orderReroll: 'mine', scrapSell: 'mine',
+    folkGive: 'folk', folkClaim: 'folk',
     buyPack: 'shop', craft: 'forge', upgrade: 'forge', nightBuy: 'night', leafPick: 'night', mothCatch: 'night', starCatch: 'night', merchantTrade: 'merchant', shake: 'forage', pickGift: 'forage',
     ...Object.fromEntries([...TRADE].filter((t) => t !== 'marketGot').map((t) => [t, 'market'])),
     ...Object.fromEntries(['Flip', 'Slots', 'Shell', 'Wheel', 'Roulette', 'Deal', 'HiLo', 'Dice', 'Duel'].map((g) => [`casino${g}`, 'casino'])),
@@ -126,6 +132,16 @@ export function recorder() {
                 add(all, `shake.n.${op.scene}.${op.kind}`);
                 add(all, `shake.tier.${op.kind}.${result?.tier || 'none'}`);
                 for (const c of gotOf(result, after)) add(all, `shake.got.${c.id}`);
+            }
+            // the townsfolk: a player's day's jobs, drawn by their first move of the day, and each one done
+            if (after.folk?.day && after.folk.day !== before.folk?.day && featureOn('folk')) {          // (switched off: nothing offered)
+                for (const j of Object.values(folkJobs(after, after.folk.day))) { add(all, `folk.offer.${j.who}`); if (j.task) add(all, `folk.task.offer.${j.task}`); }
+            }
+            if ((t === 'folkGive' || t === 'folkClaim') && result?.who) {
+                add(all, `folk.done.${result.who}`);
+                add(all, 'folk.xp', result.xp || 0);
+                const task = folkJobs(after, after.folk.day)[result.who]?.task;
+                if (task) add(all, `folk.task.done.${task}`);
             }
             if (t === 'rateArt') {          // (a vote changed: the old one taken off, the new one on)
                 const was = before.artVotes?.[op.card] || 0, now_ = after.artVotes?.[op.card] || 0;

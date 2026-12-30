@@ -1,0 +1,41 @@
+/* The townsfolk walking about the maps (js/ui/folk.js; their marks: tools/art/folk.py). */
+
+/* their name: a warmer plate than the players', the mark in a cream speech bubble over it (as a player's moment's) */
+.nametag--folk .nametag-name { background: rgba(58, 34, 22, .82); color: #ffe9b8; }
+.folk-mark { position: relative; display: grid; place-items: center; margin-bottom: 5px; padding: 3px 4px; background: #fff1c8; box-shadow: 0 0 0 2px #0d0f1f; }
+.folk-mark[hidden] { display: none; }
+.folk-mark::after { content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 6px; margin: -1px 0 0 -3px; background: #fff1c8; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(45deg); }
+.folk-mark-pic { position: relative; z-index: 1; display: block; width: 14px; height: 18px; image-rendering: pixelated; }
+.folk-mark--ask, .folk-mark--quest { animation: folk-bob 1.2s steps(2) infinite; }
+@keyframes folk-bob { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .folk-mark--ask, .folk-mark--quest { animation: none; } }
+/* what they are (and whether they want something), under the name while the pointer is on them */
+.folk-line { display: none; padding: 0 4px 1px; background: rgba(13, 15, 31, .78); color: #d8e4ff; font-size: 10px; font-weight: 600; }
+.nametag--folk.is-hover .folk-line:not(:empty) { display: block; }
+.nametag--folk.is-hover { z-index: 2; }
+
+/* their window: who they are, what they want (the order board's way: the thing, held/needed, the pay, Deliver) */
+.tailor.folk .folk-name { margin-bottom: 2px; }
+.tailor.folk .folk-name b { color: #ffd24a; }
+.folk-job { display: grid; justify-items: center; gap: 10px; margin: 12px auto 4px; padding: 12px 10px 14px; max-width: 360px; background: #f6e6c4; box-shadow: 0 0 0 2px #6a4a2a; color: #4a2a16; }
+.folk-job.is-ok { box-shadow: 0 0 0 2px #6a4a2a, 0 0 0 4px #ffd24a; }
+.folk-needs { width: 120px; }
+.folk-needs .cook-need { opacity: .65; }
+.folk-needs .cook-need.is-ok { opacity: 1; }
+.folk-task { display: flex; align-items: center; gap: 10px; }
+.folk-task-pic { width: 96px; height: 72px; image-rendering: pixelated; box-shadow: 0 0 0 2px #6a4a2a; }
+.folk-task span { display: grid; gap: 2px; }
+.folk-task b { font-family: var(--pixel); font-size: 13px; }
+.folk-task i { font-style: normal; font-weight: 700; }
+.folk-pay { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; font-weight: 700; }
+/* the day's others with a job: where each is now */
+.folk-today { margin-top: 12px; padding-top: 8px; border-top: 2px dashed rgba(106, 74, 42, .45); }
+.folk-today-head { display: block; margin-bottom: 6px; font-family: var(--pixel); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.folk-today-list { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.folk-who { display: flex; align-items: center; gap: 6px; }
+.folk-who.is-done { opacity: .6; }
+.folk-who-face { flex: none; width: 30px; height: 30px; overflow: hidden; background: #e9c9b4; box-shadow: 0 0 0 2px #0d0f1f; }
+.folk-who-face .heropic { --s: 2; margin: -4px 0 0 -6px; }
+.folk-who-text { display: grid; line-height: 1.15; }
+.folk-who-text i { font-style: normal; font-size: 12px; opacity: .8; }
+.folk-who-mark { width: 7px; height: 9px; image-rendering: pixelated; transform: scale(2); margin: 0 4px; }

@@ -1,0 +1,154 @@
+// The townsfolk (the owner's ask of 2026-12-30, their picks: js/data/tuning/folk.js): people who walk about the maps by the
+// hour, the same for everybody, three with a request and two with a small quest for each player a day.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { T } from '../js/data/tuning.js';
+import { CARDS } from '../js/data/cards.js';
+import { GIFT_SPOTS } from '../js/data/gift-spots.js';
+import { HATS } from '../js/data/hero.js';
+import { setLiveOff } from '../js/data/features.js';
+import { FOLK, person, folkLook, folkWhere, folkSpot, folkOn, folkJobs, folkBoard, questDone, cleanFolk, FOLK_MAPS } from '../js/game/folk.js';
+import { COUNTS } from '../js/game/bingo.js';
+import { readLook } from '../js/game/profile.js';
+import { applyOp } from '../js/game/ops.js';
+import { newSave, validate } from '../js/game/save.js';
+import { playerXpFor } from '../js/game/player.js';
+
+// (Paris is an hour ahead of UTC in winter: 10:00 there is 09:00 UTC)
+const paris = (h, m = 0) => Date.UTC(2027, 0, 4, h - 1, m);
+const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
+
+test('ten townsfolk, each with a look, a hat, the hours they keep and what they ask or say', () => {
+    assert.equal(FOLK.length, 10);
+    for (const id of FOLK) {
+        const p = person(id);
+        assert.ok(readLook(folkLook(id)), `${id}: a look the page can draw`);
+        assert.ok(HATS[p.hat], `${id}: ${p.hat} is a hat`);
+        assert.ok(p.hours.length >= 2 && p.hours.every(([h, map]) => h >= 0 && h < 24 && (map === null || FOLK_MAPS.includes(map))), `${id}: hours on maps with spots`);
+        assert.ok(p.hours.some(([, map]) => map === null), `${id}: goes home some time`);
+        assert.ok(p.lines?.length, `${id}: something to say`);
+        for (const x of p.asks || []) assert.ok(['fish', 'material'].includes(CARDS[x]?.kind) && T.folk.ask.count[CARDS[x].rarity], `${id}: asks ${x}`);
+        for (const task of p.quests || []) assert.ok(typeof COUNTS[task] === 'function' && T.folk.quest.goals[task] && T.bingo.tasks[task], `${id}: quest ${task}`);
+    }
+    assert.equal(FOLK.filter((id) => person(id).quests).length, T.folk.quests, 'a quest giver for each quest a day');
+    assert.ok(FOLK.filter((id) => person(id).asks).length > T.folk.asks, 'more who ask than requests a day: which ones changes');
+    for (const m of ['ask', 'quest', 'done', 'note', 'heart', 'zzz']) assert.ok(existsSync(new URL(`../assets/folk/mark-${m}.png`, import.meta.url)), m);
+});
+
+test('where each is goes by the hour (Paris time): out by day, home at night but for the night guard', () => {
+    const day = folkOn('plaza', paris(13)).concat(...['outpost', 'forest', 'lake', 'river', 'mountains'].map((m) => folkOn(m, paris(13))));
+    assert.deepEqual([...day].sort(), FOLK.filter((id) => id !== 'otto').sort(), 'at one, everybody is out but Otto');
+    assert.equal(folkWhere('otto', paris(3)), 'plaza');
+    assert.deepEqual(FOLK.filter((id) => folkWhere(id, paris(3))), ['otto'], 'at three in the night, only Otto');
+    assert.equal(folkWhere('rosa', paris(6, 30)), 'plaza');
+    assert.equal(folkWhere('rosa', paris(11, 30)), 'outpost');
+    assert.equal(folkWhere('rosa', paris(21)), null);
+    assert.equal(folkWhere('nobody', paris(12)), null);
+});
+
+test('on a map they stroll among a few spots near their spot of the day, the same on every page', () => {
+    const t = paris(10);
+    const at = folkSpot('rosa', 'plaza', t);
+    assert.ok(GIFT_SPOTS.plaza.some(([x, y]) => x === at[0] && y === at[1]), 'one of the map\'s open spots');
+    assert.deepEqual(folkSpot('rosa', 'plaza', t), at, 'the same each time asked');
+    const seen = new Set();
+    for (let k = 0; k < 60; k++) seen.add(String(folkSpot('rosa', 'plaza', t + k * T.folk.strollMs)));
+    assert.ok(seen.size > 1 && seen.size <= T.folk.near, `a few spots: ${seen.size}`);
+});
+
+test('a player\'s jobs of the day: two quests from the start, three requests once the Forest is open, only what they can come by', () => {
+    const fresh = newSave(5, paris(10));
+    const first = folkJobs(fresh, '2027-01-04');
+    assert.deepEqual(Object.values(first).map((j) => j.kind), ['quest', 'quest'], 'level 1: no requests yet');
+    assert.equal(first.quill.task, 'packs', 'only opening packs is open to the professor\'s');
+    assert.ok(['shake', 'cave'].includes(first.tom.task));
+    const old = newSave(5, paris(10));
+    old.player.xp = playerXpFor(40);
+    const jobs = folkJobs(old, '2027-01-04');
+    const asks = Object.values(jobs).filter((j) => j.kind === 'ask');
+    assert.equal(asks.length, 3);
+    assert.equal(Object.values(jobs).filter((j) => j.kind === 'quest').length, 2);
+    for (const j of asks) {
+        assert.ok(person(j.who).asks.includes(j.id) && j.n >= 1 && j.coins > 0 && j.xp > 0 && T.packs[j.pack], JSON.stringify(j));
+        if (CARDS[j.id].water === 'river' || CARDS[j.id].source === 'river') assert.fail('the River is not open to this save');
+    }
+    assert.deepEqual(folkJobs(old, '2027-01-04'), jobs, 'the same all day');
+    // a level reached during the day changes nothing: the jobs are drawn at the board's level
+    const begun = { ...fresh, folk: folkBoard(fresh, '2027-01-04') };
+    begun.player = { ...begun.player, xp: playerXpFor(40) };
+    assert.deepEqual(folkJobs(begun, '2027-01-04'), first);
+    assert.notDeepEqual(folkJobs(old, '2027-01-05'), jobs, 'new ones the next day');
+});
+
+test('a request: its things given at once pay coins, the pack of the day and player XP, once a day', () => {
+    const now = paris(13), ctx = ctxAt(now);
+    let s = newSave(11, now);
+    s.player.xp = playerXpFor(40);
+    const jobs = folkJobs(s, ctx.dateKey);
+    const job = Object.values(jobs).find((j) => j.kind === 'ask' && folkWhere(j.who, now) && folkWhere(j.who, now) !== 'river');
+    assert.ok(job, 'somebody about wants something');
+    // (one on a map the player cannot go to yet is not found there: the River, before its fishing level)
+    const far = Object.values(jobs).find((j) => folkWhere(j.who, now) === 'river');
+    if (far) assert.throws(() => applyOp(s, { type: far.kind === 'ask' ? 'folkGive' : 'folkClaim', who: far.who }, ctx), /River opens/);
+    assert.throws(() => applyOp(s, { type: 'folkGive', who: job.who }, ctx), /It takes/);
+    s.stacks = { ...s.stacks, [job.id]: job.n + 2 };
+    const coins = s.coins, packs = s.packs[job.pack] || 0, xp = s.player.xp;
+    const out = applyOp(s, { type: 'folkGive', who: job.who }, ctx);
+    s = out.save;
+    assert.equal(s.stacks[job.id], 2);
+    assert.ok(s.coins >= coins + job.coins);
+    assert.ok(s.packs[job.pack] >= packs + 1, 'the pack (and maybe more: a player level reached pays its own)');
+    assert.equal(out.result.coins, job.coins);
+    assert.equal(out.result.pack, job.pack);
+    assert.ok(s.player.xp >= xp + job.xp);
+    assert.deepEqual(s.folk.done, [job.who]);
+    assert.throws(() => applyOp(s, { type: 'folkGive', who: job.who }, ctx), /Come back tomorrow/);
+    assert.throws(() => applyOp(s, { type: 'folkClaim', who: job.who }, ctx), /nothing for you/, 'a request is given, not claimed');
+    const home = Object.values(jobs).find((j) => j.kind === 'ask' && j.who !== job.who);
+    assert.throws(() => applyOp(s, { type: 'folkGive', who: home.who }, ctxAt(paris(23))), /gone home/);
+    assert.throws(() => applyOp(s, { type: 'folkGive', who: 'constructor' }, ctx), /not allowed/);
+    assert.throws(() => applyOp(s, { type: 'folkGive', who: 'nobody' }, ctx), /nobody/);
+    assert.throws(() => applyOp(s, { type: 'folkGive', who: ['rosa'] }, ctx), /not allowed/);
+});
+
+test('a quest counts from the day\'s first move: done, it is claimed from its giver', () => {
+    const now = paris(10), ctx = ctxAt(now);
+    let s = newSave(3, now);
+    s.packs = { starter: 3 };
+    assert.throws(() => applyOp(s, { type: 'folkClaim', who: 'quill' }, ctx), /Open packs: 0 of 2/);
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctx).save;
+    assert.equal(s.folk.day, ctx.dateKey, 'the day\'s board begun by its first move');
+    assert.equal(questDone(s, ctx.dateKey, 'packs'), 1, 'that move counts');
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctx).save;
+    const coins = s.coins;
+    s = applyOp(s, { type: 'folkClaim', who: 'quill' }, ctx).save;
+    assert.equal(s.coins, coins + folkJobs(s, ctx.dateKey).quill.coins);
+    assert.ok(s.folk.done.includes('quill'));
+    // the next day, a new board: what was done before counts for nothing
+    const next = ctxAt(now + 24 * 3600 * 1000);
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, next).save;
+    assert.equal(questDone(s, next.dateKey, 'packs'), 1);
+    assert.deepEqual(s.folk.done, []);
+});
+
+test('switched off, no job is done; a broken board is dropped; the server lets the moves through', (t) => {
+    t.after(() => setLiveOff([]));
+    const now = paris(10), ctx = ctxAt(now);
+    let s = newSave(3, now);
+    s.packs = { starter: 3 };
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctx).save;
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctx).save;
+    setLiveOff(['folk']);
+    assert.throws(() => applyOp(s, { type: 'folkClaim', who: 'quill' }, ctx));
+    setLiveOff([]);
+    assert.ok(applyOp(s, { type: 'folkClaim', who: 'quill' }, ctx).save.folk.done.includes('quill'));
+    assert.equal(cleanFolk({ day: '2027-01-04', level: 1, river: false, base: {}, done: ['nobody'] }), null);
+    assert.equal(cleanFolk({ day: '2027-01-04', level: 1, base: {}, done: [] }), null, 'whether the River was open: kept');
+    assert.ok(cleanFolk(folkBoard(s, ctx.dateKey)));
+    const broken = { ...s, folk: { day: 3 } };
+    const checked = validate(structuredClone(broken));
+    assert.ok(!('folk' in (checked.save || checked)), 'a broken board is dropped');
+    const server = readFileSync(new URL('../server/play.js', import.meta.url), 'utf8');
+    assert.match(server, /folkGive: \['who'\], folkClaim: \['who'\]/);
+});

@@ -19,6 +19,7 @@ import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld, wishesOf, wishDone } from './museum.js';
 import { townOrder, givesOf, piecePay, pointsOf, townOf, townPosted, partOf, partFor, weekPts, isTownKey } from './town.js';
 import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
+import { person, folkAbout, folkBoard, folkDay, folkJobs, jobReady, questDone } from './folk.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -709,6 +710,7 @@ export function applyOp(save, op, ctx = {}) {
     // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
     earnLuck(save, s, op, result, ctx);
     bingoWeek(save, s, ctx.now);                    // (the town hall's bingo: a week's counts begin at its first move: js/game/bingo.js)
+    folkDay(save, s, ctx.dateKey);                  // (the townsfolk's jobs: a day's counts begin at its first move: js/game/folk.js)
     const lift = earnLevelUps(save, s);             // (player XP for the levels of fishing, Mining and Luck reached: js/game/levelups.js)
     const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
     const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(lift ? { lift } : {}), ...(track.length ? { track } : {}) };
@@ -738,7 +740,7 @@ const diceSeed = (s, op) => {
 
 /** The fields that, when a move has them, name one thing by its id: text or nothing, never a list (['river'] finds
  * GIFT_SPOTS.river as a key, but not `scene === 'river'` nor a Set's has). */
-const TEXT_KEYS = new Set(['scene', 'pack', 'recipe', 'item', 'pet', 'hat', 'tag', 'meal', 'bait', 'rod', 'dish', 'gem', 'drink', 'wood', 'find', 'card', 'water', 'kind']);
+const TEXT_KEYS = new Set(['scene', 'pack', 'recipe', 'item', 'pet', 'hat', 'tag', 'meal', 'bait', 'rod', 'dish', 'gem', 'drink', 'wood', 'find', 'card', 'water', 'kind', 'who']);
 
 function checkOp(op) {
     if (!op || typeof op !== 'object') throw new Error('That move is not allowed.');
@@ -2066,6 +2068,29 @@ function run(s, op, ctx) {
         // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them (not to the museum),
         // for coins and a little Stardust, paid at once (no longer held by the dragon: the owner, 2026-12-28). Each
         // visitor once a day.
+        // A townsperson's job of the day done (js/game/folk.js): a request's things given (folkGive), or a quest's task
+        // done enough times since the day began (folkClaim). Either pays coins, the pack of the day and player XP.
+        case 'folkGive':
+        case 'folkClaim': {
+            const p = person(op.who);
+            if (!p) throw new Error('There is nobody of that name.');
+            const where = folkAbout(op.who, ctx.now);
+            if (!where) throw new Error(`${p.name} has gone home for the night.`);
+            sceneCheck(s, where);
+            const day = ctx.dateKey, b = folkBoard(s, day), job = folkJobs(s, day)[op.who];
+            if (!job || job.kind !== (op.type === 'folkGive' ? 'ask' : 'quest')) throw new Error(`${p.name} has nothing for you today.`);
+            if (b.done.includes(op.who)) throw new Error(`${p.name} thanks you again. Come back tomorrow!`);
+            if (!jobReady(s, day, job)) {
+                if (job.kind === 'ask') throw new Error(`It takes ${job.n - heldOf(s, job.id)} more ${CARDS[job.id].name}.`);
+                throw new Error(`${T.bingo.tasks[job.task].name}: ${questDone(s, day, job.task)} of ${job.n}.`);
+            }
+            if (job.kind === 'ask') takeStack(s, job.id, job.n);
+            s.folk = { ...b, done: [...b.done, op.who] };
+            s.coins += job.coins;
+            s.packs[job.pack] = (s.packs[job.pack] || 0) + 1;
+            const player = gainPlayerXp(s, job.xp);
+            return { who: op.who, kind: job.kind, coins: job.coins, pack: job.pack, xp: job.xp, player };
+        }
         case 'museumWish': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
             const wishes = wishesOf(ctx.dateKey);

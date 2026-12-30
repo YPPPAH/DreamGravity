@@ -103,7 +103,7 @@ const everyPlayer = (c) => grid('players', { by: 'seen', first: 25, find: 'Find 
 
 // ---- coins
 const COIN = { tick: 'Farm and time passing', finishBattle: 'Cave stages', dailyHunt: 'Daily Hunt', buyPack: 'Packs in the Shop', sellFish: 'Fish sold', fishReel: 'Fishing', fishAuto: 'Fishing', upgrade: 'Upgrades at the Forge', craft: 'Crafting', feed: 'Feeding',
-    casinoBuy: 'Casino chips bought', casinoCash: 'Casino chips cashed out', merchantTrade: 'Merchants', nightBuy: 'Night market', buyRod: 'Fishing rods', buyBait: 'Bait', claimLetter: 'Letters', forestFight: 'Forest', forestClaim: 'Forest boss',
+    casinoBuy: 'Casino chips bought', casinoCash: 'Casino chips cashed out', merchantTrade: 'Merchants', folkGive: 'Townsfolk requests', folkClaim: 'Townsfolk quests', nightBuy: 'Night market', buyRod: 'Fishing rods', buyBait: 'Bait', claimLetter: 'Letters', forestFight: 'Forest', forestClaim: 'Forest boss',
     claimExpedition: 'Expeditions', riverBottle: 'River', riverDig: 'River', hutGive: 'River', hutReroll: 'River', buyOtterRod: 'Otter rods', buildRod: 'Rod building', openPack: 'Out of packs', eventBuy: 'Event shop', pickGift: 'Gifts', shake: 'Shaking' };
 const coins = (c) => {
     if (!c.b.live) return empty(FROM_LIVE);
@@ -363,6 +363,29 @@ const perTable = (c) => {
         { k: 'should', n: 'Meant to be', hide: true, by: (r) => r.should[0], show: (r) => should(r.should) }, { k: 'win', n: 'Biggest win', hide: true, show: (r) => (r.win ? num(r.win) : '–') }] })}
     <p class="quiet"><b>House kept:</b> chips bet less chips paid back; a minus means players are ahead there. <b>Share:</b> that, of the chips bet.<span class="hide"> <b>Meant to be:</b> what the rules keep over thousands of rounds; after a few hundred, luck still decides. “Or more”: it grows with bad play, or by flipping and guessing on.</span>${wheel.packs || wheel.free ? ` The wheel also gave ${many(wheel.packs, 'pack')}, and ${num(wheel.gift)} chips in ${many(wheel.free, 'free spin')}, which are not in the table.` : ' The wheel pays in packs too: those are not in here.'}</p>`;
 };
+// ---- the townsfolk: the jobs drawn for players and those done (is a request too dear, a quest too long?), and their pay
+const FROM_FOLK = 'Counted from version 0.48.50 on: no townsfolk job was drawn yet.';
+const folkPart = (c) => {
+    const f = N.townsfolk(c.b), p100 = (v, of) => (of ? `${few((v / of) * 100)}%` : '–'), P = T.folk.people;
+    if (!f.offered && !f.done) return empty(FROM_FOLK);
+    const people = f.people.map((x) => ({ ...x, name: P[x.id]?.name || x.id, job: P[x.id]?.job || '', role: P[x.id]?.quests ? 'quest' : 'ask', rate: x.offered ? x.done / x.offered : 0 }));
+    const tasks = f.tasks.map((x) => ({ ...x, name: T.bingo.tasks[x.id]?.name || x.id, rate: x.offered ? x.done / x.offered : 0 }));
+    const took = Object.entries(f.took).map(([id, n]) => ({ id, n, name: N.nameOf(id), rarity: CARDS[id]?.rarity || 'other' }));
+    const packs = Object.entries(f.packs).sort((a, b) => b[1] - a[1]);
+    const place = N.places(c.b).find((x) => x.id === 'folk');
+    const rate = { k: 'rate', n: 'Done', show: (r) => p100(r.done, r.offered) };
+    return `<p class="lead"><b>${num(f.done)}</b> ${f.done === 1 ? 'job' : 'jobs'} done ${per(c.b)}, of <b>${num(f.offered)}</b> offered: <b>${p100(f.done, f.offered)}</b>${place?.players ? ` · ${few(place.players)} ${place.players === 1 ? 'player' : 'players'} a day` : ''}</p>
+    <p class="quiet">Paid: ${icon('coin')} ${num(f.coins)} · ${icon('pxp')} ${num(f.xp)} XP${packs.length ? ` · ${packs.map(([id, n]) => `${packPic(id)} ${num(n)}`).join(' ')}` : ''}</p>
+    <p class="sub">By person</p>${grid('folkpeople', { by: 'offered', list: people, cols: [
+        { k: 'name', n: 'Person', show: (r) => `<span class="lab"><img class="ic" src="assets/folk/mark-${r.role}.png" alt=""><span>${esc(r.name)} <small>${esc(r.job)}</small></span></span>`, by: (r) => r.name },
+        { k: 'offered', n: 'Offered', show: (r) => num(r.offered) }, { k: 'done', n: 'Done', show: (r) => num(r.done) }, { ...rate, n: 'Share done' }] })}
+    ${tasks.length ? `<p class="sub">Quests by task</p>${grid('folktasks', { by: 'offered', list: tasks, cols: [{ k: 'name', n: 'Task', show: (r) => esc(r.name), by: (r) => r.name },
+        { k: 'offered', n: 'Offered', show: (r) => num(r.offered) }, { k: 'done', n: 'Done', show: (r) => num(r.done) }, { ...rate, n: 'Share done' }] })}` : ''}
+    ${took.length ? `<p class="sub">What was given to them</p>${grid('folktook', { by: 'n', first: 10, cls: 'cards', list: took, cols: [{ k: 'name', n: 'Thing', show: (r) => pic(r.id, esc(r.name)) },
+        { k: 'rarity', n: 'Rarity', hide: true, show: (r) => tier(r.rarity) }, { k: 'n', n: 'How many', show: (r) => num(r.n) }] })}` : ''}
+    <p class="quiet">Offered: the jobs each player had on the days they played (three requests and two quests at most). A low share done: a request too dear, or a quest too long.</p>`;
+};
+
 // ---- shaking: what fell from the trees, bushes and rocks
 const FROM_SHAKE = 'Counted from version 0.47.18 on: no shake was counted yet.';
 const SHAKE_TIERS = ['none', 'junk', 'uncommon', 'rare', 'epic', 'treasure'];
@@ -464,7 +487,7 @@ export const CATS = [
     ['all', 'kind-creature', 'All cards', 'Every card of the game, and everything about it; the clothes too, and where each comes from.', [['Every card there is', 12, gallery, 0, 31]]],
     ['drops', 'luck', 'Drop chances', 'What everything gives, and how often, worked out from the game itself.', [['Drop chances', 12, dropsPart, 0, 35]]],
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1, 22], ['Fair test', 12, fairPart, 0, 23], ['Cards worth a look', 12, worthLook, 1, 24], ['How used and how strong', 12, usedStrong, 1, 25]], 1],
-    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino, 0, 26], ['Treasures found', 6, treasures, 0, 27], ['Shaking', 12, shakePart, 1, 28], ['Every casino table', 12, perTable, 1, 30]], 1],
+    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, what falls from what is shaken, and the townsfolk\'s jobs.', [['Casino today', 6, casino, 0, 26], ['Treasures found', 6, treasures, 0, 27], ['Shaking', 12, shakePart, 1, 28], ['Townsfolk', 12, folkPart, 1, 56], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['mountains', 'spade', 'Mountains', 'How far the mine is dug each day (is it the right size?), who mines, and every trade there: orders, the cart, recipes.', MOUNTAIN_PARTS],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
     ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],

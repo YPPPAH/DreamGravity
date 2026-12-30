@@ -38,6 +38,7 @@ import { dustOf } from './magic.js';
 import { upgradeMaterial } from './ops.js';
 import { orderAt, scrapPrice } from './minework.js';
 import { MINE_TREASURES } from './minetreasure.js';
+import { FOLK, person, askCoins } from './folk.js';
 import { BOOTS, bootsIn } from './boots.js';
 import { RELICS, relicIn } from './relics.js';
 import { pickOdds, relicChance } from './giantrelics.js';
@@ -216,6 +217,14 @@ function walkUses() {
         if (!wingOf(id)) continue;
         add(id, { at: 'museum', place: 'Museum', n: 1, gives: [{ coins: pay.coins, more: true }, { dust: pay.dust, more: true }], note: 'once' });
         if (isStack(id) && W.rarities.includes(thingRarity(id))) add(id, { at: 'wish', place: 'Museum visitor', n: 1, gives: [{ coins: W.coins }, { dust: W.dust }], note: 'when wanted' });
+    }
+    // the townsfolk who ask for it, some days: its worth in coins, a pack and player XP by the player's level (js/game/folk.js)
+    for (const who of FOLK) {
+        for (const id of person(who).asks || []) {
+            const [lo, hi] = T.folk.ask.count[CARDS[id]?.rarity] || [];
+            if (!lo) continue;
+            add(id, { at: `folk.${who}`, place: `${person(who).name}, ${person(who).job.toLowerCase()}`, n: lo === hi ? lo : [lo, hi], gives: [{ coins: askCoins(id, lo), more: true }, { pack: 'starter', n: 1, more: true }], note: 'when asked' });
+        }
     }
     // the travelling merchants: fish or found materials of a tier for what they trade (trades alike but for which
     // thing to use or bait they give are one row)

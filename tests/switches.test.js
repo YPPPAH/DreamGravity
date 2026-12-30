@@ -201,7 +201,7 @@ test('the stats page shows the switches by map, each under one map or under Ever
     assert.deepEqual([...drawn].sort(), [...top].sort(), 'every switch is drawn once');
     assert.deepEqual(groups.map((g) => g[0]), ['Outpost', 'Plaza', 'Forest', 'Lake', 'River', 'Mountains', 'Giant\'s Hollow', 'Everywhere']);
     // what is under Everywhere has no map of its own: a new switch with a place there should be put under its map
-    assert.deepEqual(groups.at(-1)[2].map((w) => w.id), ['merchants', 'swap', 'luck', 'badges', 'lend', 'lang']);
+    assert.deepEqual(groups.at(-1)[2].map((w) => w.id), ['merchants', 'folk', 'swap', 'luck', 'badges', 'lend', 'lang']);
     // drawn: a map with a bench off counts it, one with none off says so
     Object.assign(switchState, { got: { now: NOW, switches: [{ id: 'casinoslots', off: true, at: NOW - 60000 }, { id: 'hollow', off: false, at: NOW }, { id: 'buildings', off: false, at: NOW }, { id: 'bingo', off: false, at: NOW }, { id: 'lend', off: false, at: NOW }] }, said: '', bad: false, busy: '' });
     const html = switchList(), head = (name) => new RegExp(`<b>${name}</b><small class="([^"]*)">([^<]*)</small>`).exec(html)?.slice(1);

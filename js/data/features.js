@@ -60,6 +60,7 @@ export const SWITCHES = [
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
     { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
+    { id: 'folk', name: 'Townsfolk', covers: [], ops: (op) => op.type === 'folkGive' || op.type === 'folkClaim' },        // (off: nobody walks about, no jobs: js/ui/folk.js)
     { id: 'town', name: 'Town projects', covers: ['town', 'town2', 'town3'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot, or the posters on the board in the town hall: js/game/town.js; marks reached are still paid)
     // (trading with another player: no trade made or taken while it is off; an offer still waiting can be taken back or
     // declined, its things come back)

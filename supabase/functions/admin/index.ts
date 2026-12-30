@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d80d757f08211251966050c335dbe048e252de25b82ac69c379ffe4d0038748b","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"8b1cea560fd7c6c230950103c366d95218b6ab17e6dba986650bfc3810882a35","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1638,6 +1638,115 @@ var giantRelics = {
   }
 };
 
+// js/data/tuning/folk.js
+var folk = {
+  asks: 3,
+  quests: 2,
+  strollMs: 40 * 1e3,
+  near: 6,
+  graceMs: 5 * 60 * 1e3,
+  ask: {
+    count: { junk: [5, 8], uncommon: [1, 2], common: [3, 4], basic: [2, 2] },
+    coinsPct: 100,
+    xpPct: 3
+  },
+  quest: {
+    goals: { fish: 6, forest: 3, shake: 5, cave: 5, trips: 1, geode: 1, bottle: 1, dam: 1, packs: 2, upgrade: 1, craft: 1, dust: 3, museum: 1, merchant: 1, dry: 1 },
+    coins: 100,
+    coinsPerLevel: 15,
+    xpPct: 5
+  },
+  people: {
+    rosa: {
+      name: "Rosa",
+      job: "Baker",
+      hat: "toque",
+      look: { hair: "bob", hairc: "auburn", skin: "fair", top: "white", pants: "grey", boots: "leather" },
+      hours: [[6, "plaza"], [11, "outpost"], [15, "plaza"], [20, null]],
+      asks: ["seeds", "herbs", "wild_berries", "wild_apple", "wild_onion", "acorn"],
+      lines: ["Fresh bread at dawn, every day.", "The oven never sleeps!"]
+    },
+    bram: {
+      name: "Bram",
+      job: "Gardener",
+      hat: "straw",
+      look: { hair: "curly", hairc: "brown", skin: "tan", top: "green", pants: "grey", boots: "leather" },
+      hours: [[7, "outpost"], [11, "plaza"], [15, "forest"], [20, null]],
+      asks: ["wood_log", "sticks", "sapling", "plant_fiber", "grass_tuft", "dye_flowers", "pine_cone"],
+      lines: ["The roses are coming along nicely.", "Mind the flower beds!"]
+    },
+    marina: {
+      name: "Marina",
+      job: "Sailor",
+      hat: "bandana",
+      look: { hair: "braids", hairc: "black", skin: "brown", top: "blue", pants: "white", boots: "leather" },
+      hours: [[7, "lake"], [11, "river"], [15, "lake"], [18, "plaza"], [20, null]],
+      asks: ["minnow", "perch", "bluegill", "roach", "smelt", "trout", "carp", "bream", "seaweed", "reed", "snail_shell", "dace", "gudgeon", "chub"],
+      lines: ["The wind is good today.", "I've sailed every water there is."]
+    },
+    dusty: {
+      name: "Dusty",
+      job: "Miner",
+      hat: "cap",
+      look: { hair: "spiky", hairc: "black", skin: "light", top: "grey", pants: "black", boots: "leather" },
+      hours: [[7, "mountains"], [11, "plaza"], [14, "mountains"], [19, null]],
+      asks: ["cobblestone", "gravel", "clay", "flint", "coal", "copper_ore", "tin_ore", "iron_ore"],
+      lines: ["Deeper is darker, and richer.", "Watch your head in the mine."]
+    },
+    hazel: {
+      name: "Hazel",
+      job: "Herbalist",
+      hat: "witch",
+      look: { hair: "long", hairc: "ash", skin: "light", top: "purple", pants: "black", boots: "leather" },
+      hours: [[8, "forest"], [12, "lake"], [15, "forest"], [18, "river"], [20, null]],
+      asks: ["herbs", "thistle", "mushroom", "vine", "cotton", "lichen", "reed", "watercress"],
+      lines: ["Every leaf heals something.", "The forest is generous today."]
+    },
+    tom: {
+      name: "Tom",
+      job: "Postman",
+      hat: "cap",
+      look: { hair: "short", hairc: "ginger", skin: "fair", top: "red", pants: "blue", boots: "leather" },
+      hours: [[7, "plaza"], [9, "outpost"], [11, "forest"], [13, "lake"], [15, "mountains"], [17, "plaza"], [20, null]],
+      quests: ["fish", "forest", "shake", "cave", "trips", "geode", "bottle", "dam"],
+      lines: ["Letters, letters, letters!", "My feet know every road."]
+    },
+    quill: {
+      name: "Quill",
+      job: "Professor",
+      hat: "tophat",
+      look: { hair: "buzz", hairc: "white", skin: "tan", top: "waistcoat", pants: "black", boots: "leather", face: "roundglasses" },
+      hours: [[9, "plaza"], [12, "lake"], [15, "river"], [17, "plaza"], [20, null]],
+      quests: ["packs", "upgrade", "craft", "dust", "museum", "merchant", "dry"],
+      lines: ["Knowledge is the best treasure.", "Have you read the Library's books?"]
+    },
+    pip: {
+      name: "Pip",
+      job: "Kid",
+      hat: "propeller",
+      look: { hair: "pigtails", hairc: "blond", skin: "light", top: "red", pants: "blue", boots: "leather" },
+      hours: [[8, "outpost"], [11, "plaza"], [14, "lake"], [17, "plaza"], [20, null]],
+      lines: ["Have you seen the Giant? It's huge!", "Race you to the fountain!", "I found a shiny pebble today."]
+    },
+    iris: {
+      name: "Iris",
+      job: "Painter",
+      hat: "sunhat",
+      look: { hair: "long", hairc: "black", skin: "dark", top: "gold", pants: "cream", boots: "leather" },
+      hours: [[10, "plaza"], [13, "river"], [16, "lake"], [18, "plaza"], [20, null]],
+      lines: ["The light is lovely today.", "I'm painting the town hall.", "Have you been to the Museum?"]
+    },
+    otto: {
+      name: "Otto",
+      job: "Night guard",
+      hat: "tricorn",
+      look: { hair: "short", hairc: "sandy", skin: "tan", top: "black", pants: "black", boots: "leather" },
+      hours: [[0, "forest"], [3, "plaza"], [6, null], [20, "plaza"]],
+      lines: ["All quiet tonight.", "Mind the fireflies, they tickle.", "Off to bed, the sun is coming."]
+    }
+  }
+};
+
 // js/data/tuning.js
 var R = (id, name, valuePct, weight, colors = {}) => ({ id, name, valuePct, weight, colors });
 var T = {
@@ -1809,6 +1918,7 @@ var T = {
   museum,
   town,
   bingo,
+  folk,
   advent,
   present,
   stage: {
@@ -4726,6 +4836,8 @@ var SWITCHES = [
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
   { id: "mine", name: "The mine (Mountains)", covers: ["mine", "smelter", "toolshed", "orders", "cart", "geodes"], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
+  { id: "folk", name: "Townsfolk", covers: [], ops: (op) => op.type === "folkGive" || op.type === "folkClaim" },
+  // (off: nobody walks about, no jobs: js/ui/folk.js)
   { id: "town", name: "Town projects", covers: ["town", "town2", "town3"], ops: (op) => op.type === "townGive" },
   // (the Plaza's lot, or the posters on the board in the town hall: js/game/town.js; marks reached are still paid)
   // (trading with another player: no trade made or taken while it is off; an offer still waiting can be taken back or

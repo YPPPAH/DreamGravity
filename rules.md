@@ -61,3 +61,7 @@ The owner's stats page shows these rules too (Settings > Rules). After changing 
 ## Rule 14
 
 **2026-12-30**: Never delete player data. Changing it from one format to another is fine, as long as nothing in it is lost.
+
+## Rule 15
+
+**2026-12-30**: Every feature of the game is tracked on the admin panel, in a useful way.

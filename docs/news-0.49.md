@@ -10,8 +10,12 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.49, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.50, for step 1 (the big ones first):
 
+- 0.48.50: townsfolk: ten people who walk about the Outpost, Plaza, Forest, Lake, River and Mountains by the hour
+  (Paris time; home at night but for the night guard), the same for everybody. Each day three ask a player for a few
+  things (fish or materials) and two give a small task (win Forest fights, open packs, craft...); each pays coins, the
+  day's pack and player XP. A "!" or "?" over the name shows who has a job (a big one: worth a picture).
 - 0.48.49: the Town hall's room laid out as a meeting hall: the board up at the back under the clock, pews facing it,
   the clerk at a counter by the door; a picture of each building built hangs on the wall once it stands.
 - 0.48.48: the Town hall is wider and has a room inside: a board with up to three town projects at once, a gold

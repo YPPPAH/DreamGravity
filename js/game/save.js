@@ -14,6 +14,7 @@ import { newMuseum, THINGS } from './museum.js';
 import { cleanTown } from './town.js';
 import { cleanBingo, countsOf } from './bingo.js';
 import { cleanShop } from './shop.js';
+import { cleanFolk } from './folk.js';
 import { cleanLend } from './lend.js';
 
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
@@ -548,6 +549,11 @@ export function validate(save) {
     {
         const sh = cleanShop(save.shop);
         if (sh) save.shop = sh; else delete save.shop;
+    }
+    // the townsfolk's board of the day (js/game/folk.js): kept only when whole; a new one is begun by the day's first move
+    if ('folk' in save) {
+        const f = cleanFolk(save.folk);
+        if (f) save.folk = f; else delete save.folk;
     }
     // fishing: whole numbers from 0; a cast waiting to be reeled is dropped unless it is whole
     {

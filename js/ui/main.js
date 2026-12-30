@@ -54,6 +54,7 @@ import { builtNews } from './townnews.js';
 import { createBingo } from './bingo.js';
 import { dressBuilt, clearOf } from './townbuilt.js';
 import { createMerchants } from './merchants.js';
+import { createFolk } from './folk.js';
 import { createInbox } from './inbox.js';
 import { createPolls } from './polls.js';
 import { createSwaps } from './swaps.js';
@@ -539,6 +540,7 @@ function start(save, backend) {
             nightThings.setScene(id);
             town.setHere(id);                     // (the Plaza's lot, or the board in the town hall)
             merchants.setScene(id);
+            folk.setScene(id);
             world.setPlayers(lobby.players);
             lakeFish.setOthers(lobby.players);
             riverFish.setOthers(lobby.players);
@@ -717,6 +719,8 @@ function start(save, backend) {
     const merchants = createMerchants({ ui, world: () => world, scene: () => sceneId, travel: (id) => travel(id), el: banners, onNote: inbox.add, onGone: inbox.drop });
     const townNews = builtNews({ el: banners, onNote: inbox.add });          // (a town building built: a gold banner, once)
     ui.merchant = () => merchants.now;
+    // ---- the townsfolk walking about the maps, some with a job for the player (js/ui/folk.js)
+    const folk = createFolk({ ui, world: () => world });
     ui.placesNow = () => placesNow(false);             // (how each place stands, with the mailbox's questions: the world map's marks)
     let petShown = null;
     function forestNow() {
@@ -874,6 +878,7 @@ function start(save, backend) {
         jeweler.refresh();
         museum.refresh();
         town.refresh();
+        folk.refresh();
         lakeFish.refresh();
         riverFish.refresh();
         riverThings.refresh();
@@ -1394,6 +1399,7 @@ function start(save, backend) {
             ui.swaps.stop();
             ui.feedback.stop();
             merchants.stop();
+            folk.stop();
             ui.autoFish.stop();
             riverThings.stop();
             clearTimeout(lobbyRetry);
@@ -1412,6 +1418,7 @@ function start(save, backend) {
     nightThings.setScene(sceneId);
     town.setHere(sceneId);
     merchants.start();
+    folk.start();
     if (goOn) {
         // (as travel() does for a place, but the world is already the one they were in)
         lobby.setRoom(sceneId, world.hero.x, world.hero.y);
