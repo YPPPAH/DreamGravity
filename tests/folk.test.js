@@ -201,3 +201,80 @@ test('a job\'s gift: some of the next pickaxe\'s things, ores, a geode, Stardust
     for (let k = 0; k < 400; k++) for (const id of Object.keys(drawBonus(deep, makeRng(k + 1), { pack: 'materials' }).cards || {})) ores.add(id);
     assert.ok(ores.has('obsidian_shard') && !ores.has('cobalt_ore') && !ores.has('silver_ore'), [...ores].join());
 });
+
+test('a job\'s gift is kept with the day\'s board: what is held, a pickaxe made or a level reached change it no more (bug hunt 6)', () => {
+    const now = paris(10), ctx = ctxAt(now), day = ctx.dateKey;
+    let changed = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+        let s = newSave(seed, now);
+        s.player.xp = playerXpFor(20);
+        const shown = folkJobs(s, day);
+        s = applyOp(s, { type: 'seePlace', place: 'plaza' }, ctx).save;               // (the day's first move begins the board)
+        assert.deepEqual(s.folk.gifts, Object.fromEntries(Object.values(shown).map((j) => [j.who, j.gift])), 'kept as they were shown');
+        // (as the save would be later that day: copper ingots smelted, the Copper Pickaxe made, levels reached)
+        const later = structuredClone(s);
+        later.stacks = { ...later.stacks, copper_ingot: 3, wood_log: 2 };
+        later.mining = { ...later.mining, pick: 'copper' };
+        later.player.xp = playerXpFor(30);
+        assert.deepEqual(folkJobs(later, day), shown, `seed ${seed}: the same jobs and gifts all day`);
+        const unkept = { ...later, folk: { ...later.folk } };
+        delete unkept.folk.gifts;
+        if (JSON.stringify(folkJobs(unkept, day)) !== JSON.stringify(shown)) changed++;
+    }
+    assert.ok(changed > 5, `drawn again from the save, the gifts would have changed on ${changed} of 40 boards`);
+});
+
+test('a board kept before its gifts were: they are drawn as shown at the next move, and kept; a broken list is drawn again', () => {
+    const now = paris(13), ctx = ctxAt(now), day = ctx.dateKey;
+    let s = newSave(11, now);
+    s.player.xp = playerXpFor(40);
+    s.folk = folkBoard(s, day);                                                       // (as 0.48.55 kept it: no gifts)
+    assert.equal(s.folk.gifts, undefined);
+    const shown = folkJobs(s, day);
+    const next = applyOp(s, { type: 'seePlace', place: 'plaza' }, ctx).save;
+    assert.deepEqual(next.folk.gifts, Object.fromEntries(Object.values(shown).map((j) => [j.who, j.gift])));
+    assert.deepEqual(next.folk.done, s.folk.done);
+    // a request done first thing keeps the gifts with its board too
+    const job = Object.values(shown).find((j) => j.kind === 'ask' && folkWhere(j.who, now) && folkWhere(j.who, now) !== 'river');
+    const fresh = newSave(11, now);
+    fresh.player.xp = playerXpFor(40);
+    fresh.stacks = { ...fresh.stacks, [job.id]: job.n };
+    const done = applyOp(fresh, { type: 'folkGive', who: job.who }, ctx).save;
+    assert.deepEqual(done.folk.done, [job.who]);
+    assert.deepEqual(done.folk.gifts[job.who], job.gift, 'the one paid, kept');
+    assert.equal(Object.keys(done.folk.gifts).length, Object.keys(shown).length);
+    // the save's checks: good gifts kept; a broken one drops the list only (the board and who was helped stay)
+    assert.deepEqual(cleanFolk(structuredClone(done.folk)), done.folk);
+    for (const bad of [{ rosa: { cards: { nothing: 1 } } }, { nobody: { dust: 5 } }, { rosa: { packs: { constructor: 1 } } }, { rosa: { dust: 1.5 } }, [], 'x']) {
+        const kept = cleanFolk({ ...structuredClone(done.folk), gifts: bad });
+        assert.ok(kept && !('gifts' in kept) && kept.done.includes(job.who), JSON.stringify(bad));
+    }
+});
+
+test('a giver who went on to a map the player cannot go to yet is still helped where they were, for the grace time (bug hunt 6)', () => {
+    // (Dusty: the Plaza from 11, the Mountains from 14; a level-12 player has no Mountains yet)
+    let s = null, job = null;
+    for (let seed = 1; seed < 300 && !job; seed++) {
+        s = newSave(seed, paris(12));
+        s.player.xp = playerXpFor(12);
+        job = folkJobs(s, ctxAt(paris(12)).dateKey).dusty;
+        if (job?.kind !== 'ask') job = null;
+    }
+    assert.ok(job, 'a day Dusty asks something');
+    s.stacks = { ...s.stacks, [job.id]: job.n };
+    const after = ctxAt(paris(14, 0) + 20 * 1000);
+    assert.equal(folkWhere('dusty', after.now), 'mountains');
+    const out = applyOp(s, { type: 'folkGive', who: 'dusty' }, after);
+    assert.deepEqual(out.save.folk.done, ['dusty'], 'helped on the Plaza, where he was a moment ago');
+    assert.throws(() => applyOp(s, { type: 'folkGive', who: 'dusty' }, ctxAt(paris(14, 0) + T.folk.graceMs + 1000)), /opens at level 16/, 'not once he is long gone');
+});
+
+test('one moving or a gift picked up sends nobody else off: their spot is their own beat\'s, unless it is taken (bug hunt 6)', () => {
+    const t = Date.UTC(2026, 11, 30, 12);
+    for (const map of ['outpost', 'plaza']) {
+        const alone = folkSpot('pip', map, t);
+        const far = GIFT_SPOTS[map].filter((p) => Math.hypot(p[0] - alone[0], p[1] - alone[1]) >= 60).slice(0, 6);
+        assert.deepEqual(folkSpot('pip', map, t, far), alone, `${map}: others away from it change nothing`);
+        assert.deepEqual(folkSpot('pip', map, t, far.slice(2)), alone, `${map}: nor a gift gone`);
+    }
+});

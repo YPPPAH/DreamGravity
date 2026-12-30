@@ -16,6 +16,7 @@ import { treasurePct } from './event.js';
 import { fossilXp } from './minetreasure.js';
 import { drillCells, DEEP_ITEMS } from './mineitems.js';
 import { drawBonus } from './bonus.js';
+import { isOpen } from './player.js';
 
 const M = () => T.mining;
 
@@ -142,11 +143,13 @@ function orderPack(seed, day, slot, roll, level) {
 }
 /** What an order pays besides its coins and XP (js/game/bonus.js: some of the next pickaxe's things, ores, a geode,
  *  Stardust or a pack; till 0.48.53 a pack now and then), drawn for its slot and roll: its pack at the board's Mining
- *  level, its ores and geodes at the player level (js/game/bonus.js). */
+ *  level, its ores and geodes at the player level (js/game/bonus.js). Drawn once, with its order, and kept on the board. */
 const orderGift = (save, day, slot, roll, level) => drawBonus(save, makeRng(hashSeed(save.seed, 'order-gift', day, slot, roll)), { pack: orderPack(save.seed, day, slot, roll, level) });
 /**
- * The day's board as kept in the save: { day, level, ids, rolls, done, rerolls }. A new day draws new orders at the Mining
- * level of then (kept for the day: an order does not grow while it waits).
+ * The day's board as kept in the save: { day, level, ids, rolls, done, rerolls, gifts }. A new day draws new orders at the
+ * Mining level of then (kept for the day: an order does not grow while it waits), and each one's gift as the player is
+ * then (kept too: what an order shows is what it pays, and a Delivered one shows what it paid; till 0.48.55 the gifts
+ * were drawn again from the save each time: bug hunt 6). A board kept before has no `gifts`: they are drawn as shown.
  */
 export function boardOf(save, day) {
     const b = save.mining?.orders;
@@ -154,7 +157,16 @@ export function boardOf(save, day) {
     const level = miningInfo(save.mining?.xp).level;
     const ids = [];
     for (let k = 0; k < O().count; k++) ids.push(drawOrder(save.seed, day, k, 0, level, ids));
-    return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0 };
+    return { day, level, ids, rolls: ids.map(() => 0), done: ids.map(() => false), rerolls: 0, gifts: ids.map((id, k) => orderGift(save, day, k, 0, level)) };
+}
+/** Keeps the day's board at the day's first move (js/game/ops.js applyOp; `s`: the save as it was before it, as the
+ *  player saw the board), once the Mountains are open to them: from then on nothing they do that day changes its orders
+ *  or their gifts. A board kept before there were gifts on it gets them as they are shown now. */
+export function ordersDay(s, day) {
+    if (typeof day !== 'string' || !s.mining || !isOpen(s, 'mountains')) return;
+    const b = s.mining.orders;
+    if (b?.day === day && b.gifts) return;
+    s.mining.orders = b?.day === day ? { ...b, gifts: boardOrders(s, day).map((o) => o.gift) } : boardOf(s, day);
 }
 /** The day's orders as shown: [{ slot, id, name, needs, coins, xp, gift, done }] (the XP with the Dragon Fossil's more, when it
  *  is held: js/game/minetreasure.js; the coins with the Guild Seal's: js/game/relics.js). */
@@ -162,19 +174,21 @@ export function boardOrders(save, day) {
     const b = boardOf(save, day), fossil = treasurePct(save, 'mineXpPct'), seal = treasurePct(save, 'orderPct');
     return b.ids.map((id, slot) => {
         const o = orderAt(id, b.level);
-        return { slot, ...o, ...(o ? { xp: fossilXp(o.xp, fossil, save.seed, 'order', day, slot, b.rolls[slot]), coins: sealed(o.coins, seal) } : {}), gift: orderGift(save, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
+        return { slot, ...o, ...(o ? { xp: fossilXp(o.xp, fossil, save.seed, 'order', day, slot, b.rolls[slot]), coins: sealed(o.coins, seal) } : {}), gift: b.gifts?.[slot] || orderGift(save, day, slot, b.rolls[slot], b.level), done: !!b.done[slot] };
     });
 }
 /** An order's coins with the Guild Seal's `pct` % more (js/game/relics.js), to 5 coins as the board's are. */
 const sealed = (coins, pct) => (pct > 0 ? Math.round((coins * (100 + pct)) / 100 / 5) * 5 : coins);
 /** What the next reroll costs (the first of a day is free). */
 export const rerollCost = (save, day) => (boardOf(save, day).rerolls ? O().reroll : 0);
-/** A board with one slot drawn again (a new board object; the slot's order is never one already on the board). */
+/** A board with one slot drawn again (a new board object; the slot's order is never one already on the board), its gift
+ *  drawn with it (the others' kept). */
 export function rerolled(save, day, slot) {
     const b = boardOf(save, day);
     const rolls = b.rolls.map((r, k) => (k === slot ? r + 1 : r));
     const ids = b.ids.map((id, k) => (k === slot ? drawOrder(save.seed, day, slot, rolls[slot], b.level, b.ids) : id));
-    return { ...b, ids, rolls, done: [...b.done], rerolls: b.rerolls + 1 };
+    const gifts = b.ids.map((id, k) => (k === slot ? orderGift(save, day, k, rolls[k], b.level) : b.gifts?.[k] || orderGift(save, day, k, b.rolls[k], b.level)));
+    return { ...b, ids, rolls, done: [...b.done], rerolls: b.rerolls + 1, gifts };
 }
 
 // ------------------------------------------------------------------ the scrap cart

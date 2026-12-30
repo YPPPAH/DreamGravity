@@ -175,6 +175,16 @@ test('h(), append() and setText() put the words in the language in use, except u
     assert.equal(h('p', { title: 'Shop' }, 'Shop').textContent, 'Shop');
 });
 
+test('a job\'s gift (the townsfolk\'s window, the order board) in Spanish: its count apart, so its name is said (bug hunt 6)', async () => {
+    const { giftEl } = await import('../js/ui/bonus.js');
+    useLang('es', es.default, es.fix);
+    assert.equal(giftEl({ cards: { copper_ingot: 1 } }).textContent, 'x1 Lingote de Cobre');
+    assert.equal(giftEl({ cards: { cobalt_ore: 2 } }).textContent, 'x2 Mineral de Cobalto');
+    assert.equal(giftEl({ packs: { epic: 2 } }).textContent, 'x2 Sobre Épico');
+    useLang('en');
+    assert.equal(giftEl({ cards: { copper_ingot: 1 } }).textContent, 'x1 Copper Ingot');
+});
+
 test('the language chosen: the Settings\' choice, else Spanish for a browser in Spanish, else English', () => {
     const store = new Map();
     const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator');

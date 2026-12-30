@@ -301,8 +301,13 @@ export function recorder() {
             if (!TRADE.has(t)) {
                 for (const uid of Object.keys(before.cards)) if (!after.cards[uid]) add(all, `gone.${t}.${before.cards[uid].id}`);
                 const a = before.stacks || {}, b = after.stacks || {};
+                // (a job's gift counted apart from what the job took: 'bring me 2 Coal' paid with 12 Coal is 2 given and 12
+                // got, not 10 got and nothing given: bug hunt 6)
+                const gift = (t === 'folkGive' || t === 'orderFill') && result?.gift?.cards ? result.gift.cards : {};
                 for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
-                    const d = (b[id] || 0) - (a[id] || 0);
+                    const got = Object.hasOwn(gift, id) && gift[id] > 0 ? gift[id] : 0;
+                    const d = (b[id] || 0) - (a[id] || 0) - got;
+                    if (got) add(all, `in.${id}`, got);
                     if (d > 0) add(all, `in.${id}`, d);
                     if (d < 0) add(all, `out.${t}.${id}`, -d);
                 }

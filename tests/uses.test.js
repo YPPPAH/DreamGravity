@@ -194,3 +194,23 @@ test('the Mountains: the smelter, the mine\'s rock, the crystal veins, the tool 
     assert.ok(packFrom('materials').some((r) => r.at === 'mine' && r.note === 'A chest'));
     assert.ok(packFrom('materials').some((r) => r.at === 'orders'));
 });
+
+test('a townsperson\'s request and an order pay a gift, not a Starter Pack; the gifts give what the rows tell (bug hunt 6)', async () => {
+    const { drawBonus } = await import('../js/game/bonus.js');
+    const { playerXpFor } = await import('../js/game/player.js');
+    for (const r of usesOf('coal').filter((x) => x.at.startsWith('folk.') || x.at === 'orders')) {
+        assert.ok(r.gives.some((x) => x.gift) && !r.gives.some((x) => x.pack), JSON.stringify(r));
+    }
+    // a player of level 18, nothing of the Copper Pickaxe held yet: coal, copper, tin, small geodes, its ingot and its log
+    const save = { seed: 3, player: { xp: playerXpFor(18) }, stacks: {} };
+    const N = 40000, had = count(N, (i) => Object.keys(drawBonus(save, makeRng(hashSeed('gift', i)), { pack: 'beginner', level: 18 }).cards || {}));
+    const row = (id, note) => drop(id, 'gift').find((r) => !note || r.note === note);
+    for (const id of ['coal', 'copper_ore', 'tin_ore', 'small_geode']) fits(row(id).pct, had[id] || 0, N, `gift ${id}`);
+    for (const id of ['copper_ingot', 'wood_log']) fits(row(id, 'Copper Pickaxe next').pct, had[id] || 0, N, `gift ${id}`);
+    assert.ok(!had.iron_ore && row('iron_ore').note.endsWith('player level 20–33'), row('iron_ore').note);
+    assert.deepEqual(packFrom('beginner').filter((r) => r.at === 'folk.gift').map((r) => [r.note, Math.round(r.low), Math.round(r.pct)]), [['levels 10 to 19', 17, 50]]);
+    // (an order's pack: a gift of the pack kind, the first below its Mining level, then one by its weight)
+    const O = T.mining.orders, w = Object.values(O.pack).reduce((a, b) => a + b, 0), first = Object.keys(O.pack)[0];
+    const pack = (100 * T.bonus.weights.pack) / Object.values(T.bonus.weights).reduce((a, b) => a + b, 0);
+    assert.deepEqual(packFrom(first).filter((r) => r.at === 'orders').map((r) => r.pct.toFixed(6)), [pack, (pack * O.pack[first]) / w].map((p) => p.toFixed(6)));
+});

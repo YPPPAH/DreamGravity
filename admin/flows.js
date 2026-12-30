@@ -18,7 +18,7 @@ const PICS = {
     bottle: 'icon/bottle', forest: 'map/forest', 'forest.night': 'map/forest', boss: 'icon/elder', pet: 'icon/heart', trip: 'world/signpost', night: 'plaza/nightshop-open',
     event: 'plaza/eventshop', 'track.fishing': 'icon/fxp', 'track.player': 'icon/pxp', 'track.mining': 'icon/mxp', 'geode.small': 'art/small_geode', start: 'icon/star', shop: 'world/cottage', cave: 'world/cave',
     daily: 'cave/sign', advent: 'icon/gift-0', 'log.lake': 'map/lake', 'log.river': 'map/river', book: 'plaza/library', giant: 'map/giant',
-    boards: 'boards/medal-1', deep: 'cave/deepmat', luck: 'icon/luck', wheel: 'plaza/casino',
+    boards: 'boards/medal-1', deep: 'cave/deepmat', luck: 'icon/luck', wheel: 'plaza/casino', gift: 'icon/gift-0',
     mine: 'mountains/entrance', vein: 'mine/vein-0', smelter: 'mountains/smelter', toolshed: 'mountains/toolshed', orders: 'mountains/orderboard', cart: 'mountains/scrapcart',
 };
 // (the places of a kind: a merchant's cart, a town project's lot when built, a town mark's medal, a townsperson's "!")
@@ -45,6 +45,7 @@ function thing(x, words = false) {
     if (x.up) return named(img(`riverwork/${UP_PICS[x.of]}-${x.up + 1}`, 'th', `Upgrade ${x.up}`), `Upgrade ${x.up}`);
     if (x.kit) return named(img(`mine/kit-${x.kit}`, 'th', KIT_NAMES[x.kit]), KIT_NAMES[x.kit]);
     if (x.mystery) return named(`${icon('pack', 'A mystery pack')}?`, 'a mystery pack');
+    if (x.gift) return named(icon('gift-0', 'A gift (what gives each card lists them)'), 'a gift');
     const amount = (pic, n, more = '') => `<span class="amt">${pic}${num(n)}${x.more ? '+' : ''}${more}</span>`;
     if (x.coins != null) return amount(icon('coin', 'Coins'), x.coins, x.each ? ' each' : '');
     if (x.dust != null) return amount('<i class="dust" title="Stardust"></i>', x.dust);

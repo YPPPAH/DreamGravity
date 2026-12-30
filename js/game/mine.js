@@ -28,6 +28,7 @@ import { MINE } from '../data/mine.js';
 import { MINE2, MINE3, MINE4, MINE5, MINE6 } from '../data/mine-deep.js';
 import { hashSeed, makeRng } from './rng.js';
 import { nightLife, nightKey } from './night.js';
+import { isBonus } from './bonus.js';
 
 const M = () => T.mining;
 /** The deepest floor there is (each below the first in T.mining.floors, by number). */
@@ -565,7 +566,9 @@ export function cleanMining(m) {
         && list(b.ids, (id) => typeof id === 'string' && T.mining.orders.list.some((x) => x.id === id))
         && list(b.rolls, (r) => Number.isInteger(r) && r >= 0) && list(b.done, (d) => typeof d === 'boolean')
         && b.rolls.length === b.ids.length && b.done.length === b.ids.length && whole(b.rerolls) === b.rerolls
-        ? { day: b.day, level: b.level, ids: [...b.ids], rolls: [...b.rolls], done: [...b.done], rerolls: b.rerolls } : null;
+        ? { day: b.day, level: b.level, ids: [...b.ids], rolls: [...b.rolls], done: [...b.done], rerolls: b.rerolls,
+            // (each order's gift as drawn with it: a broken list is drawn again, as for a board kept before there were any)
+            ...(list(b.gifts, isBonus) && b.gifts.length === b.ids.length ? { gifts: structuredClone(b.gifts) } : {}) } : null;
     const log = {};
     for (const [id, n] of Object.entries(o.log && typeof o.log === 'object' && !Array.isArray(o.log) ? o.log : {}).slice(0, 200)) if (/^[a-z][a-z0-9_]{0,40}$/.test(id) && whole(n) > 0) log[id] = n;
     const t = o.today;

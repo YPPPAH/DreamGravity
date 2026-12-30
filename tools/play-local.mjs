@@ -338,6 +338,7 @@ const LEVEL = `
             const { playerLevel } = await import('./js/game/player.js');
             const { riverOpen } = await import('./js/game/fishing.js');
             save.folk = { ...save.folk, level: playerLevel(save), river: riverOpen(save) };
+            delete save.folk.gifts;                     // (and their gifts, at the next move: js/game/folk.js folkDay)
         }
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
