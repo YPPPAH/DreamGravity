@@ -6,7 +6,7 @@ Each rule keeps its number for good, so "rule 4" always means the same rule, and
 
 ## Rule 1
 
-**2026-12-04**: Commit at the end of every change batch.
+**2026-12-04, changed 2026-12-29**: Commit when a feature or fix works, not after every edit.
 
 ## Rule 2
 

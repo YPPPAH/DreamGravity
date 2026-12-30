@@ -38,6 +38,8 @@ export default {
     'A new challenge each week': 'Un reto nuevo cada semana',
     'Leaderboard: this week (prizes) and all time': 'Ranking: esta semana (premios) y de siempre',
     'A gift each day': 'Un regalo cada día',
+    'Claim {n} of every pack': 'Reclama {n} de cada sobre',
+    'Build it together: a boulder with every swing': 'Constrúyela entre todos: un peñasco con cada golpe',
     'A star: one level more for a creature': 'Una estrella: un nivel más para una criatura',
     'Spare creatures into Stardust': 'Criaturas de sobra en polvo estelar',
     'Upgrade blessings': 'Mejora bendiciones',

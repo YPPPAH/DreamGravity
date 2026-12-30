@@ -861,7 +861,7 @@ function start(save, backend) {
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || ui.swaps?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.update(placesNow());
-        world.setNotes(notesFor(store.save, SCENES[sceneId].places, sceneId));      // what a place is for, pinned over it (js/ui/notes.js)
+        world.setNotes(notesFor(store.save, SCENES[sceneId].places, sceneId, dateKey()));      // what a place is for, pinned over it (js/ui/notes.js)
         cave.refresh();
         clothes.refresh();
         petShop.refresh();

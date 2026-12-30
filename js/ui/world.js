@@ -132,7 +132,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let k = 3;                           // screen pixels per art pixel
     let active = true;                   // taps and keys move the hero (off while a menu is open)
     let near = null;                     // the place the hero is standing at
-    const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, tone, off, w, h, below, shift, y }
+    const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, tone, x, off, w, h, below, shift, y }
     let across = [0, 0];                 // the part of the world in view across, [left, width] (camera(): the notes keep inside it)
     let seen = [0, 0, 1, 1];             // and all of it: [left, top, width, height] (camera(): a shooting star crosses it)
     let openPlace = null;
@@ -801,7 +801,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const out = n.tone !== 'now' && (p.at[0] + p.size[0] < across[0] || p.at[0] > across[0] + across[1]);
             if (out !== !!n.out) { n.out = out; n.el.hidden = out; }
             if (out) continue;
-            const mid = p.at[0] + p.size[0] / 2, half = n.w / k / 2, ht = n.h / k;
+            const mid = n.x ?? p.at[0] + p.size[0] / 2, half = n.w / k / 2, ht = n.h / k;
             const shift = Math.max(0, lo - (mid - half)) - Math.max(0, mid + half - hi);
             const over = p.plateH ? Math.min(p.at[1], p.over[1] - (p.plateH + 2) / k) : p.at[1];
             const top = n.below ? p.base + ARROW / k : over - ARROW / k - ht;
@@ -913,8 +913,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const p = places[id];
             const el = h('span', { class: `world-note${w.tone ? ` world-note--${w.tone}` : ''}`, role: 'note', data: { note: id } },
                 w.title ? h('b', null, w.title) : null, w.text);
-            // above the place, its arrow pointing down at it (under it, pointing up, where the world's top is too near)
-            notes.set(id, { el, title: w.title, text: w.text, tone: w.tone || '', off: pin([p.at[0] + p.size[0] / 2, p.at[1]], el) });
+            // above the place, its arrow pointing down at it (under it, pointing up, where the world's top is too near);
+            // over its middle, or (`plate`: js/ui/notes.js) over where its name plate sits
+            const x = w.plate && p.over ? p.over[0] : p.at[0] + p.size[0] / 2;
+            notes.set(id, { el, title: w.title, text: w.text, tone: w.tone || '', x, off: pin([x, p.at[1]], el) });
         }
         placeNotes();
     }
