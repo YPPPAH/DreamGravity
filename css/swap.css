@@ -12,7 +12,7 @@
 .sw-cards.is-empty { min-height: 40px; align-items: center; padding: 4px 2px; }
 .sw-cards > .sw-card { position: relative; display: grid; justify-items: center; gap: 4px; }
 .sw-cards .card { --u: 2px; --f-big: 13px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; margin: 0; }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (min-height: 501px) {     /* (a phone on its side: small, a few rows in its short window) */
     .sw-cards--pick .card { --u: 3px; --f-big: 19px; --f-name: 13px; --f-bar: 12px; --f-small: 12px; --f-meta: 10px; --f-tag: 10px; }
 }
 .sw-n { top: -10px; right: -10px; min-width: 32px; font-size: 13px; }
@@ -24,12 +24,15 @@
 /* (the offers and the buttons stay at the top while the cards below scroll; an offer of many scrolls by itself) */
 .tr-top { position: sticky; top: -12px; z-index: 5; display: grid; gap: 10px; margin: -12px -12px 0; padding: 12px 12px 10px; background: var(--bg); box-shadow: 0 2px 0 var(--line); }
 @media (max-width: 520px) { .tr-top { top: -10px; margin: -10px -8px 0; padding: 10px 8px 8px; } }
+/* (a short screen, a phone on its side: they scroll away with the rest, or held at the top they would fill the window and
+   the player's own cards could never be reached under them) */
+@media (max-height: 500px) { .tr-top { position: static; } }
 .tr-side .sw-cards { max-height: min(30vh, 300px); overflow-y: auto; align-content: flex-start; padding: 10px 6px 4px 2px; gap: 10px 6px; }
 .tr-side .card.card--tile { --u: 1.25px; --uu: var(--u); --f-big: 10px; --f-name: 8px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; }
 .tr-side .sw-n { top: -8px; right: -4px; min-width: 24px; font-size: 11px; }
 .tr-side .sw-steps { flex-wrap: wrap; justify-content: center; max-width: calc(56 * 1.25px); }
 .tr-side .sw-step { min-height: 22px; min-width: 22px; padding: 0 5px; font-size: 11px; }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (min-height: 501px) {
     .tr-side .card.card--tile { --u: 2px; --uu: round(up, 2px, var(--px, 0.01px)); --f-big: 13px; --f-name: 9px; --f-bar: 8px; --f-small: 8px; --f-meta: 7px; --f-tag: 7px; }
     .tr-side .sw-steps { max-width: none; }
     .tr-side .sw-cards { max-height: min(36vh, 360px); }

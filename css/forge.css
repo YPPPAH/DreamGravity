@@ -68,8 +68,13 @@
     --f-meta: max(7px, calc(var(--u) * 3.4)); --f-tag: max(7px, calc(var(--u) * 3.4)); }
 /* (rounded down, not up as cards are elsewhere, to a quarter dot: rounded up, four would no longer fit side by side) */
 @supports (width: round(up, 1.5px, 1px)) { .forge-work .work-in .card.card--tile { --uu: round(down, var(--u), calc(var(--px, 1px) / 4)); } }
+@supports (width: round(up, 1.5px, 1px)) { @media (max-width: 560px) { .forge-work .work-out .card.card--tile { --uu: round(down, var(--u), calc(var(--px, 1px) / 4)); } } }
 @media (max-width: 560px) {
-    .forge-work .work-out .card.card--tile { --u: 2.5px; --f-big: 15px; --f-name: 11px; --f-bar: 10px; --f-small: 10px; --f-meta: 9px; --f-tag: 9px; }
+    /* (what comes out: as big as its column holds, the frame's sides out over the gap and the row's edge and no further,
+       or the window would scroll sideways on a narrow phone) */
+    .forge-work .work-out { container-type: inline-size; }
+    .forge-work .work-out .card.card--tile { --u: min(2.5px, calc((100cqw + 20px) / 72)); --f-big: max(11px, calc(var(--u) * 6)); --f-name: max(9px, calc(var(--u) * 4.4));
+        --f-bar: max(8px, calc(var(--u) * 4)); --f-small: max(8px, calc(var(--u) * 4)); --f-meta: max(7px, calc(var(--u) * 3.6)); --f-tag: max(7px, calc(var(--u) * 3.6)); }
     .forge-upwork .work-go .btn--go { white-space: nowrap; font-size: 15px; padding-inline: 14px; }
     .forge-pic { width: 150px; }
 }

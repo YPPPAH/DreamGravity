@@ -134,6 +134,34 @@ test('a building built is told once on each device: a gold banner and a notice u
     assert.deepEqual(el.kids.map((k) => k.dataset.built), ['clocktower', 'garden']);
 });
 
+test('a Built! banner is up its twelve seconds once it can be seen: not counted while a window over it hides it', async (t) => {
+    const { builtNews } = await import('../js/ui/townnews.js');
+    t.after(() => { setLiveOff([]); setBuilt([]); kept.clear(); });
+    setLiveOff([]);
+    kept.clear();
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    let hidden = true;                          // (the giver is still in the window they gave in)
+    const el = new El('div');
+    const news = builtNews({ el, seen: () => !hidden });
+    setBuilt(['townhall']);
+    news.heard();
+    setBuilt(['garden', 'townhall']);
+    news.heard();
+    t.mock.timers.tick(0);
+    const [banner] = el.kids;
+    assert.equal(banner.dataset.built, 'garden');
+    let gone = false;
+    Object.assign(banner, { isConnected: true, remove: () => { gone = true; } });
+    t.mock.timers.tick(60 * 1000);
+    assert.equal(gone, false, 'a minute in the window: still up, unseen');
+    hidden = false;                             // the window closed
+    t.mock.timers.tick(11 * 1000);
+    assert.equal(gone, false, 'seen 11 s');
+    t.mock.timers.tick(1000);
+    t.mock.timers.tick(400);
+    assert.equal(gone, true, 'seen 12 s: gone');
+});
+
 test('the stats page: before the town hall stands, the lot\'s project and "Put on the lot"; once it stands, what is on the board and "Next up"', async (t) => {
     const { townList, townState } = await import('../admin/town.js');
     t.after(() => { setBuilt([]); setTownPick(null); setTownBegun([]); });

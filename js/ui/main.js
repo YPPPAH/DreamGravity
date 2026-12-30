@@ -384,7 +384,9 @@ function start(save, backend, waiting = [], lost = 0) {
             overlays.append(wrap);
             layers.push(layer);
             world.setActive(false);
-            (sheet.querySelector('[autofocus]') || sheet.querySelector('button'))?.focus();
+            // (a sheet's first button may be its last thing, Close under a long sheet: it is not scrolled to, the sheet opens at its top)
+            const first = sheet.querySelector('[autofocus]');
+            if (first) first.focus(); else sheet.querySelector('button')?.focus({ preventScroll: true });
             return close;
         },
 
@@ -1028,7 +1030,8 @@ function start(save, backend, waiting = [], lost = 0) {
             const exit = current.el.classList.contains('casino');
             if (exit !== placeClose.classList.contains('is-exit')) {
                 placeClose.classList.toggle('is-exit', exit);
-                placeClose.replaceChildren(exit ? h('img', { src: 'assets/casino/exit.png', alt: 'Exit' }) : 'Back');
+                if (exit) placeClose.replaceChildren(h('img', { src: 'assets/casino/exit.png', alt: 'Exit' }));
+                else setText(placeClose, 'Back');      // (in the player's language, as button() first wrote it)
             }
             const spot = SCENES[sceneId].places[name];
             const sprite = spot?.sprite;

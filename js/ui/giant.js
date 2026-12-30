@@ -44,6 +44,7 @@ const AWAY_MS = 5 * 60 * 1000;           // ... and while they are elsewhere (th
 const MAP_FRESH_MS = 30 * 1000;          // the world map asks again when its bar is older than this
 // where the squad stands to swing, from the Giant's feet: left of it, one above the other
 const SQUAD_AT = [[-62, -14], [-72, 2], [-60, 18]];
+const MAP_MARK = [15, 12];              // the world map's mark, in the map's art pixels (css/giant.css .map-giant)
 
 /** Days and hours to `ms` ('2d 5h', '1d', '5h', '40 min'). */
 export function until(ms) {
@@ -179,6 +180,10 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         if (busy || !here()) return;
         busy = true;
         const w = world();
+        // the view on the fight whole, the squad and the Giant, its plate and its bar (the hero stands at its left: on a
+        // phone held upright, the Giant was half off the screen), till the hero walks on
+        const [gx, gy] = giantAt();
+        w.aim?.([gx + Math.round((Math.min(...SQUAD_AT.map(([dx]) => dx)) - 12 + GIANT_SIZE[0] / 2) / 2), gy + Math.round((24 - GIANT_SIZE[1] - 14) / 2)]);
         let res = null;
         ui.holdFloats?.();
         try {
@@ -207,7 +212,6 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         if (!res || w !== world()) return;
         // (its words over the Giant's head; in the Hollow, where it stands at the top of the map, under the screen's buttons
         // on a phone: over its shoulders, a little toward the player)
-        const [gx, gy] = giantAt();
         const hollow = inHollow();
         const at = hollow ? [gx + Math.max(-40, Math.min(40, (w.hero?.x ?? gx) - gx)) * 0.6, gy - 60] : [gx, gy - GIANT_SIZE[1] - 4];
         // (a swing together: a gold +25% with it, the friend's name on it)
@@ -325,7 +329,10 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         },
         /** The world map's mark ({ at, size }: the Forest's place on it), made anew each time the map opens. */
         mapMark(place) {
-            mapMark = h('span', { class: 'map-giant', hidden: true, style: { '--x': place.at[0] + place.size[0] - 8, '--y': place.at[1] - 4 } },
+            // (by the top right corner of a big place, the Forest; left of a small one, the Hollow, its own height: its name
+            // plate is wider than it, and at its corner the mark covered the plate's second line)
+            const [x, y] = place.size[0] < MAP_MARK[0] * 2 ? [place.at[0] - MAP_MARK[0] - 2, place.at[1] + 1] : [place.at[0] + place.size[0] - 8, place.at[1] - 4];
+            mapMark = h('span', { class: 'map-giant', hidden: true, style: { '--x': x, '--y': y } },
                 pix('assets/map/giant.png', ''), h('i', { class: 'map-giant-bar' }), h('b', { class: 'map-giant-next', hidden: true }));
             drawMark();
             if (now() - seenAt > MAP_FRESH_MS) look();

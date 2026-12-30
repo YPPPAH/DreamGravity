@@ -57,8 +57,13 @@ export function mapScreen(ui) {
             h('b', null, p.name), h('i', null, shut && !here && !off ? lockTag(...lock) : state)));
     }
     // the Giant's mark by the place it stands in (the Forest, or its Hollow), with its bar (js/ui/giant.js)
-    const giantPlace = M.places[giantScene()] || M.places.forest;
-    if (ui.giant && giantPlace) land.append(ui.giant.mapMark(giantPlace));
+    const giantAt = M.places[giantScene()] ? giantScene() : 'forest';
+    if (ui.giant && M.places[giantAt]) {
+        // (its tooltip says how the Giant stands; a press on it is a press on its place)
+        const mark = ui.giant.mapMark(M.places[giantAt]);
+        mark.addEventListener('click', () => land.querySelector(`.map-place[data-place="${giantAt}"]`)?.click());
+        land.append(mark);
+    }
     // at night (js/ui/main.js: the body's is-night) the land dark blue, and lit round the places open to the player
     if (document.body.classList.contains('is-night')) { land.classList.add('has-lights'); land.append(mapNight([W, H], lit)); }
     // the window onto the land: the whole window

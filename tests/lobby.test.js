@@ -3,7 +3,7 @@
 // goes to everybody but its sender.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLobby, publicKey, seatTag, MOMENTS, MAX_PLAYERS, CHAT_MAX, cleanChat } from '../js/ui/lobby.js';
+import { createLobby, publicKey, seatTag, MOMENTS, MAX_PLAYERS, CHAT_MAX, cleanChat, RECORD_KEYS, packWear, readWear } from '../js/ui/lobby.js';
 
 const SIZE = [240, 260];
 
@@ -331,21 +331,61 @@ test('an older opening of the same account left away is no ghost: the others dro
     assert.ok(pc.players.some((p) => p.name === 'Fake'), 'a bad tag is only ignored');
 });
 
-test('the opening\'s mark is left out of a record that is full already: ten keys at most', () => {
+test('a record with everything on keeps to ten keys, the opening\'s mark with it, and the others read all of it', () => {
     const clock = clockwork();
     const written = [];
-    const open = (h) => { clock.later(() => h.onStatus('on'), 0); return { track(r) { written.push(r); }, send() {}, close() {} }; };
+    const heard = [];
+    let readers = [];
+    const open = (h) => { readers.push(h); clock.later(() => h.onStatus('on'), 0); return { track(r) { written.push(structuredClone(r)); }, send() {}, close() {} }; };
     const plain = createLobby({ key: 'aaaa1111', seat: seatTag('user-x'), seatClock: () => 1234567, me: () => ({ name: 'X', look: 'teal' }), at: [1, 1], size: SIZE, open, now: clock.now, later: clock.later });
     plain.join(); clock.pass(10);
     assert.equal(written.at(-1).o, `${seatTag('user-x')}.${(1234567).toString(36)}`);
-    const extras = { pet: 'cat', hat: 'tophat', rod: 'oak' };
-    const full = createLobby({ key: 'bbbb2222', seat: seatTag('user-y'), me: () => ({ name: 'Y', look: 'teal', ...extras }), at: [1, 1], size: SIZE, open, now: clock.now, later: clock.later });
+    assert.ok(!('w' in written.at(-1)), 'nothing on: no word for it');
+    // a hat, a pet, the Forest's creature, a rod, a treasure's fire, a drink, away, and in a room of its own
+    const t = clock.now();
+    const all = { pet: 'wolf', hat: 'beanie', rod: 'oak', aura: t + 60000, drink: { id: 'punch', until: t + 90000 }, animal: 'puppy.g.f.coin' };
+    const full = createLobby({ key: 'bbbb2222', seat: seatTag('user-y'), seatClock: () => 7654321, me: () => ({ name: 'Y', look: 'teal', ...all }), at: [1, 1], size: SIZE, open, now: clock.now, later: clock.later });
+    full.setAway(true); full.setRoom('casinoup', 5, 5);
     full.join(); clock.pass(10);
-    assert.deepEqual([Object.keys(written.at(-1)).length, 'o' in written.at(-1)], [10, true], 'room for it: ten keys with it');
-    extras.animal = 'dog';
-    clock.pass(31000);
-    full.refresh(); clock.pass(1100);
-    assert.deepEqual([Object.keys(written.at(-1)).length, 'o' in written.at(-1)], [10, false], 'no room: left out, never an eleventh key');
+    const record = written.at(-1);
+    assert.ok(Object.keys(record).length <= RECORD_KEYS, `${Object.keys(record).length} keys: ${Object.keys(record)}`);
+    assert.deepEqual(Object.keys(record).sort(), ['look', 'n', 'name', 'o', 's', 'v', 'w', 'x', 'y', 'z']);
+    // another player reads every one of them back
+    readers = [];
+    const ana = createLobby({ key: 'cccc3333', me: () => ({ name: 'Ana', look: 'teal' }), at: [1, 1], size: SIZE, open, now: clock.now, later: clock.later, onChange: () => heard.push(1) });
+    ana.join(); clock.pass(10);
+    ana.setRoom('casinoup', 5, 5);
+    readers[0].onPresence({ bbbb2222: [record] });
+    const y = ana.players.find((p) => p.key === 'bbbb2222');
+    assert.deepEqual({ pet: y.pet, hat: y.hat, rod: y.rod, aura: y.aura, drink: y.drink, animal: y.animal, afk: y.afk },
+        { pet: 'wolf', hat: 'beanie', rod: 'oak', aura: t + 60000, drink: { id: 'punch', until: t + 90000 }, animal: 'puppy.g.f.coin', afk: true }, 'and in the casino with Ana');
+    // a record from a game of before (a key for each) is still read; a broken word gives nothing, and nothing breaks
+    readers[0].onPresence({ dddd4444: [{ name: 'Old', look: 'teal', x: 5, y: 5, n: 1, s: 'casinoup', h: 'tophat', p: 'kitten.b.h', d: 'fizz', du: t + 1000 }],
+        eeee5555: [{ name: 'Odd', look: 'teal', x: 5, y: 5, n: 1, s: 'casinoup', w: 'h:nohat,d:punch,a:-5,zz:1,,:::' }] });
+    const old = ana.players.find((p) => p.key === 'dddd4444');
+    assert.deepEqual([old.hat, old.animal, old.drink], ['tophat', 'kitten.b.h', { id: 'fizz', until: t + 1000 }]);
+    const odd = ana.players.find((p) => p.key === 'eeee5555');
+    assert.deepEqual([odd.hat, odd.drink, odd.aura, odd.animal], [null, null, 0, null]);
+});
+
+test('the word for what a player has on: only what there is, read back as the keys of before', () => {
+    const t = 1_800_000_000_000;
+    assert.equal(packWear({}, t), '');
+    assert.equal(packWear({ hat: 'beanie', aura: t - 1, drink: { id: 'punch', until: t - 1 } }, t), 'h:beanie', 'a fire or a drink that is over: left out');
+    const w = packWear({ pet: 'wolf', hat: 'beanie', rod: 'oak', aura: t + 5, drink: { id: 'punch', until: t + 9 }, animal: 'puppy.g.f' }, t);
+    assert.deepEqual(readWear(w), { b: 'wolf', h: 'beanie', r: 'oak', a: t + 5, d: 'punch', du: t + 9, p: 'puppy.g.f' });
+    assert.deepEqual(readWear(null), {});
+});
+
+test('a shaken tree and taken fireflies go for everybody here; anything else in a shake is dropped', () => {
+    const clock = clockwork();
+    const net = hub(clock);
+    const heard = [];
+    const ana = createLobby({ key: publicKey('user-Ana', 'tab-1'), me: () => ({ name: 'Ana', look: 'teal' }), at: [1, 1], size: SIZE, open: (h) => net.open(h), now: clock.now, later: clock.later, onShake: (k, g) => heard.push(g) });
+    const ben = player(clock, net, 'Ben');
+    ana.join(); ben.lobby.join(); clock.pass(10);
+    for (const g of ['plaza.tree.2.5', 'plaza.firefly.1.3', 'plaza.lamp.1.3', 'plaza.firefly.x.3']) ben.lobby.shake(g);
+    assert.deepEqual(heard, ['plaza.tree.2.5', 'plaza.firefly.1.3']);
 });
 
 test('a player who is away shows as AFK to everybody, until they move or come back', () => {
