@@ -17,6 +17,7 @@ import { dropsPart } from './drops-run.js';
 import { switchList } from './switches.js';
 import { MOUNTAIN_PARTS } from './mountains.js';
 import { townList } from './town.js';
+import { RULES } from './rules.js';
 import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
@@ -446,6 +447,11 @@ const joined = (c) => {
     return plot(days, [{ name: 'players', short: 'Players', color: A, last: true, values: Object.fromEntries(days.map((d) => [d, all += n[d] || 0])) }], { fmt: num });
 };
 
+// ---- the owner's rules for Claude (rules.md, copied into admin/rules.js by tools/admin-rules.mjs)
+const ruleText = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const rulesPart = () => `<ol class="rules">${RULES.map((r) => `<li class="rule${r.removed ? ' gone' : ''}"><span class="rn">${r.n}</span><div><b>${ruleText(r.text)}</b><p>${[`Given ${longDay(r.given)}`, ...r.changed.map((d) => `changed ${longDay(d)}`), ...(r.removed ? [`removed ${longDay(r.removed)}`] : [])].join(', ')}</p></div></li>`).join('')}</ol>
+    <p class="quiet">Claude follows every one. A rule keeps its number for good: one taken back stays, marked as removed. When two rules clash, or something you ask clashes with a rule, Claude tells you.</p>`;
+
 /** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. A part's fifth: its number (see the top of this file). */
 export const CATS = [
     ['overview', 'star', 'Overview', 'What to look at first.', [['Right now', 12, rightNow, 0, 1], ['Looks unusual', 12, unusual, 0, 2]]],
@@ -464,6 +470,7 @@ export const CATS = [
     ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1, 54]], 1],
+    ['rules', 'rules', 'Rules', 'The rules you gave Claude, each with the day you gave it.', [['Rules for Claude', 12, rulesPart, 0, 55]]],
     ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began, 0, 38], ['Records', 7, records, 0, 39], ['Players who joined', 5, joined, 0, 40]]],
 ];
 /** The categories over the headings: [id, picture, name, its headings' ids]. The address keeps the heading (#power), so an old link opens its category too;
@@ -474,7 +481,7 @@ export const GROUPS = [
     ['cards', 'pack', 'Cards', ['all', 'cards', 'power', 'drops']],
     ['economy', 'coin', 'Economy', ['coins', 'market', 'trades', 'games', 'mountains']],
     ['messages', 'feedback', 'Messages', ['messages', 'polls']],
-    ['settings', 'gear', 'Settings', ['switches', 'server']],
+    ['settings', 'gear', 'Settings', ['switches', 'server', 'rules']],
 ];
 
 /** What the box says about one player. */

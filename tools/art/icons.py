@@ -358,6 +358,9 @@ EVENT_ICONS = {
     # a white row above the mark, between the mark and its dot, and under the dot: the mark never touches the edge.
     # The note is wider than tall (11x8, its tail under it): 11x9, shown 3x (27px high) in .msg-btn so every pixel stays square
     'feedback': ([".ooooooooo.", "oWWWWWWWWWo", "oWWWWrWWWWo", "oWWWWrWWWWo", "oWWWWWWWWWo", "oWWWWrWWWWo", "oWWWWWWWWWo", ".oWooooooo.", ".oo........"], pal(o=O, W='#dfe8ff', r='#e0402a')),
+    # a scroll, rolled at both ends, two lines written on it: the owner's rules for Claude (the stats page's Rules heading, admin/parts.js)
+    'rules': ([".oooooo.", "oWPPPPdo", ".oddddo.", ".oPPPPo.", ".okkkko.", ".oPPPPo.", ".okkkPo.", ".oPPPPo.", "oWPPPPdo", ".oooooo."],
+              pal(o=O, P='#f4e8c8', W='#fffaf0', d='#c8a878', k='#7a5032')),
     # the Lake's baits: a tin of worms, a tin of sweetcorn, a shrimp, a golden spoon lure with its hook, a silver minnow
     'bait-worms': ([".p..p..", "pp.pp.p", "op.p.po", "ossssso", "osSSSso", "osSSSso", "ooooooo"], pal(o=O, p='#e88aa0', s='#8a95ab', S='#c0c8d8')),
     'bait-corn': (["..YyY..", ".YyYyY.", "oyYyYyo", "ossssso", "ogGgGgo", "osSSSso", "ooooooo"], pal(o=O, y='#f6c62a', Y='#ffe68a', s='#8a95ab', S='#c0c8d8', g='#3a9a3a', G='#ffe68a')),

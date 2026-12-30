@@ -4,6 +4,8 @@ The owner's rules for Claude. Follow them always. Only rules the owner gives go 
 
 Each rule keeps its number for good, so "rule 4" always means the same rule, and on GitHub `rules.md#rule-4` links straight to it. A new rule takes the next number. A rule that is taken back keeps its number and is marked as removed.
 
+The owner's stats page shows these rules too (Settings > Rules). After changing this file, run `node tools/admin-rules.mjs` (a test fails until it is run).
+
 ## Rule 1
 
 **2026-12-04, changed 2026-12-29**: Commit when a feature or fix works, not after every edit.

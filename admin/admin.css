@@ -256,3 +256,10 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .via{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 7px 3px 3px;background:var(--panel);font-size:13px;color:var(--plain)}
 .chip .pl{width:28px;height:22px;object-fit:contain}.chip .pl.tiny{width:14px;height:14px;margin:0 7px}.chip .pl.pk{width:17px}.chip .mini{width:12px;height:16px}
+/* the owner's rules for Claude (Settings > Rules): each rule's number in a box of its own, unlike a part's number */
+.rules{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rule{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center;padding:9px 10px;background:var(--panel)}
+.rn{display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--gold);color:var(--gold);font:700 15px/1 var(--read)}
+.rule b{color:var(--text);font-weight:500;font-size:15px}
+.rule p{color:var(--soft);font-size:14px}
+.rule.gone .rn{border-color:var(--soft);color:var(--soft)}.rule.gone b{color:var(--soft);text-decoration:line-through}

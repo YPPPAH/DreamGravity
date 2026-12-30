@@ -869,6 +869,9 @@ The page's files are public, and hold no numbers: the database itself gives them
 `owners` (`stats_read`), and no account id, email or seed goes out with them. Deploy `admin` again when
 `server/admin.js` or `server/admin-edge.js` changed, or the game got new fish or materials.
 
+Under Settings > Rules the page lists the owner's rules for Claude ([`rules.md`](rules.md)), from a copy in
+`admin/rules.js`: run `node tools/admin-rules.mjs` after changing `rules.md` (a test fails until then).
+
 - **All cards** ([`admin/cards.js`](admin/cards.js)): every creature, equipment, blessing, material, fish and treasure,
   how many players hold of it (golden and rainbow apart), and a box with its ability, stats, worth, and every way to
   get it with its chance, all worked out from the rules themselves. **Picture votes:** a card's details in the game ask
@@ -990,7 +993,7 @@ js/ui/            world.js (the outpost, the Plaza and the Library's room), scen
                   places.js (what each place opens), screens/ (the menus),
                   lobby.js (the other players), cloud.js (the link to the server)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
-admin.html, admin/ the owner's stats page: numbers.js (worked out), parts.js (its 30 parts), view.js (charts, tables)
+admin.html, admin/ the owner's stats page: numbers.js (worked out), parts.js (its 55 parts), view.js (charts, tables), rules.js (rules.md)
 assets/           pictures, frames, icons, packs, fonts
 tools/art/        Python generators that draw every image (standard library only)
 tools/balance.mjs balance and progression report
