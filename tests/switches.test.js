@@ -192,7 +192,7 @@ test('a switch that starts off (its SQL first): off with no row in the database,
     assert.ok((await g.player('ana', [], NOW + 2000)).off.includes('hollow'), 'and off again like any other');
 });
 
-test('the stats page shows the switches by map: each under one map, or under Everywhere (0.48.33)', () => {
+test('the stats page shows the switches by map, each under one map or under Everywhere (0.48.33), their benches nested (0.48.35)', () => {
     const top = SWITCHES.filter((w) => !w.parent).map((w) => w.id), listed = SWITCH_MAPS.flatMap(([, ids]) => ids);
     for (const [map] of SWITCH_MAPS) assert.ok(WORLDMAP.places[map]?.open, `${map} is a map of the world map`);
     for (const id of listed) assert.ok(top.includes(id), `${id} is a place's switch (not a bench, not gone)`);
@@ -209,5 +209,14 @@ test('the stats page shows the switches by map: each under one map, or under Eve
     assert.deepEqual(head('Outpost'), ['', 'All on']);
     assert.ok(html.includes('src="assets/map/hollow.png" alt="" width="42" height="32"'), 'a small map picture is drawn twice as big');
     assert.ok(!/undefined|NaN/.test(html));
+    // every place's benches always shown under it, no fold (0.48.35): the one off says so, its place counts it
+    const benches = SWITCHES.filter((w) => w.parent);
+    assert.equal((html.match(/class="switch switch--bench/g) || []).length, benches.length);
+    assert.ok(!html.includes('data-fold'));
+    assert.ok(html.includes('<b>The slot machines</b><small>Off · now</small>'));
+    assert.ok(html.includes('<b>The Casino</b><small>On · 1 of 10 inside off</small>'));
+    assert.ok(html.includes('<b>The Museum</b><small>On · 2 inside</small>'));
+    // a map of one place with benches lays them side by side: the Lake, the River, the Mountains (not the Forest: none inside)
+    assert.equal((html.match(/class="switches lone"/g) || []).length, 3);
     switchState.got = null;
 });
