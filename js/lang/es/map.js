@@ -154,6 +154,7 @@ export default {
     'The River opens at fishing level {n}.': 'El Río abre en el nivel de pesca {n}.',
 
     // ---- in the world (js/ui/world.js)
+    'Push the way to go': 'Empújalo hacia donde ir',
     'AFK ': 'AFK ',
     'hic!': '¡hic!',
     '{n} here': '{n} aquí',

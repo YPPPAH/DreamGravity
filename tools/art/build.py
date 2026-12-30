@@ -497,6 +497,8 @@ def main():
     merchants.build(ROOT)                              # the travelling merchants: assets/merchant/*.png
     import bingotiles
     bingotiles.build(ROOT)                             # the town hall's bingo: pictures of the tasks no card shows (assets/bingo)
+    import stick
+    stick.build()                                      # the joystick for walking (Settings, Moving): assets/icon/stick-*.png
     import giftspots
     gifts = giftspots.build(ROOT)                      # where the event's gifts may lie: js/data/gift-spots.js
     import shakespots
