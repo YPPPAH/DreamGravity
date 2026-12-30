@@ -157,7 +157,9 @@ export default {
     'The game is being updated': 'El juego se está actualizando',
     // (the next update's note at the top of the screen: js/ui/nextupdate.js)
     'Update: ': 'Actualización: ',
+    ' · in {time}': ' · en {time}',
     'under a minute': 'menos de un minuto',
+    '{n} d {n2} h': '{n} d {n2} h',
     'Continued in another tab': 'Sigue en otra pestaña',
     'Continued on another device': 'Sigue en otro dispositivo',
     "DreamGravity is now open in a newer tab, and your game goes on there. This tab has stopped so the two cannot get in each other's way.": 'DreamGravity se abrió en una pestaña más nueva y tu partida sigue allí. Esta pestaña se detuvo para que las dos no choquen.',
@@ -448,6 +450,7 @@ export default {
     'The server did not accept the sign-in. Try again in a moment.': 'El servidor no aceptó el inicio de sesión. Inténtalo en un momento.',
     'The game was updated. Reload this page to play on.': 'El juego se actualizó. Recarga esta página para seguir jugando.',
     'The game is being updated: this page and the server are on different versions. Try again in a few minutes.': 'El juego se está actualizando: esta página y el servidor tienen versiones distintas. Inténtalo en unos minutos.',
+    'The game was updated before your last moves could be sent: they were not kept.': 'El juego se actualizó antes de que se enviaran tus últimas jugadas: no se guardaron.',
     'That move went wrong, and was not made.': 'Esa jugada falló y no se hizo.',
     'Too many moves at once.': 'Demasiadas jugadas a la vez.',
     'Another move is still being worked on. Try again.': 'Aún se está procesando otra jugada. Inténtalo de nuevo.',

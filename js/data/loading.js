@@ -12,9 +12,12 @@
 export const LOADING_SCENES = ['snow', 'road', 'lake', 'camp', 'plaza', 'mine', 'river', 'forest', 'hollow'];
 /** The scenes only shown in a season (js/data/tuning/seasons.js): the snowman in winter. */
 export const LOADING_SEASONAL = { snow: 'winter' };
-/** The places with scenes of their own (the map's id: its scenes); the rooms of a place count as it. */
+/** The places with scenes of their own (the map's id: its scenes); the rooms of a place count as it (the Plaza's: every
+ *  building whose door is on it, upper floors and back rooms too, js/ui/scenes.js SHOPS). */
 export const LOADING_ZONES = {
     outpost: ['road'], plaza: ['plaza'], library: ['plaza'], museum: ['plaza'], townhall: ['plaza'],
+    casino: ['plaza'], casinoup: ['plaza'], clothes: ['plaza'], clothesback: ['plaza'], petshop: ['plaza'], smithy: ['plaza'],
+    jeweler: ['plaza'], magicroom: ['plaza'],
     forest: ['forest', 'camp'], lake: ['lake'], river: ['river'], hollow: ['hollow'],
     mountains: ['mine'], mine: ['mine'], mine2: ['mine'], mine3: ['mine'], mine4: ['mine'], mine5: ['mine'], mine6: ['mine'],
 };

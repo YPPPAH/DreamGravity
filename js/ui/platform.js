@@ -38,18 +38,19 @@ export function randomSeed() {
 
 /**
  * The browser keeps a copy of the save so the game can be shown at once, and looked at offline. It is
- * only a copy: the real save is on the server. @returns the copy for that player, or null
+ * only a copy: the real save is on the server. With it, the moves played on it that were still waiting to be sent
+ * (js/ui/store.js): the page loaded again sends them. @returns { save, queue } for that player, or null
  */
 export function loadCache(user) {
     try {
         const c = JSON.parse(localStorage.getItem(KEY));
-        return c && c.user === user && c.save ? c.save : null;
+        return c && c.user === user && c.save ? { save: c.save, queue: Array.isArray(c.queue) ? c.queue : [] } : null;
     } catch { return null; }
 }
 
 /** @returns {boolean} false when the browser refused to store it (private mode, full storage) */
-export function storeCache(user, save) {
-    try { localStorage.setItem(KEY, JSON.stringify({ user, save })); return true; } catch { return false; }
+export function storeCache(user, save, queue = []) {
+    try { localStorage.setItem(KEY, JSON.stringify({ user, save, ...(queue.length ? { queue } : {}) })); return true; } catch { return false; }
 }
 
 /** Asks the browser not to clear the save when it is short of space. It may say no. */

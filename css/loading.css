@@ -7,7 +7,7 @@
 .loading--travel.is-going { opacity: 0; }
 /* held over the game while it cannot go on (js/ui/loading.js holdLoading: the page and the server on different versions,
    a new version coming): what is happening under the line that says so, and a button */
-.loading--hold { pointer-events: auto; }
+.loading--hold { z-index: 200000; pointer-events: auto; }
 .loading-hold-extra { position: absolute; left: 16px; right: 16px; bottom: calc(14% + 30px); display: grid; justify-items: center; gap: 10px; z-index: 2; }
 .loading-hold-text { margin: 0; max-width: 46ch; text-align: center; font-size: 14px; line-height: 1.4; color: #f4f1ff;
     text-shadow: 1px 1px 0 #0d0f1f, -1px 1px 0 #0d0f1f, 1px -1px 0 #0d0f1f, -1px -1px 0 #0d0f1f; }

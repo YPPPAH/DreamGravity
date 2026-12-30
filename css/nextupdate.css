@@ -1,6 +1,8 @@
 /* The next update's day and time, at the top of the screen (js/ui/nextupdate.js): a small dark plate, the gear in gold. */
-.banners--note { top: 8px; z-index: 39; }
-.upd-note { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 5px; background: rgba(13, 15, 31, .88); box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px #0d0f1f;
+/* (clear of the bell and Write-to-us buttons at the top right, as the places' notes are: js/ui/world.js CORNER; on both sides,
+   so it stays in the middle. Too long for that on a phone: its time left goes under the day) */
+.banners--note { top: 8px; z-index: 39; padding-inline: 58px; }
+.upd-note { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; max-width: 100%; padding: 4px 10px 5px; background: rgba(13, 15, 31, .88); box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px #0d0f1f;
     color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: auto; }
 .upd-note[hidden] { display: none; }
 .upd-note .ico { height: 16px; width: auto; image-rendering: pixelated; }
@@ -8,4 +10,8 @@
 .upd-left { color: #b8c4e8; }
 /* (with the note up, big news comes under it) */
 .stage:has(> .banners--note .upd-note:not([hidden])) > .banners:not(.banners--note) { top: 44px; }
-@media (max-width: 420px) { .upd-note { font-size: 11px; padding-inline: 8px; } }
+@media (max-width: 420px) {
+    .upd-note { font-size: 11px; padding-inline: 8px; }
+    /* (on a phone it may take two or three lines) */
+    .stage:has(> .banners--note .upd-note:not([hidden])) > .banners:not(.banners--note) { top: 70px; }
+}

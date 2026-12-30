@@ -309,9 +309,12 @@ export async function connectCloud() {
         const v = body.save ? body.save.v : body.v;          // (an answer to looks only carries no save: its version alone)
         if (v !== SAVE_VERSION || body.ver !== VERSION) {
             const stale = v !== SAVE_VERSION ? v > SAVE_VERSION : newerVersion(body.ver, VERSION);
+            // (`played`: whether it played the moves it was sent. One on another version of the game plays none; one that
+            // says no version, from before that lock, played them by its own rules: js/ui/store.js)
+            const played = typeof body.ver !== 'string' || body.ver === VERSION;
             throw Object.assign(new Error(stale
                 ? 'The game was updated. Reload this page to play on.'
-                : 'The game is being updated: this page and the server are on different versions. Try again in a few minutes.'), { updating: true, stale });
+                : 'The game is being updated: this page and the server are on different versions. Try again in a few minutes.'), { updating: true, stale, played });
         }
         return body;
     };
