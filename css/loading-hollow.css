@@ -1,0 +1,303 @@
+/* A loading screen: the Giant's Hollow at dusk (tools/art/loading_hollow.html, its pictures tools/art/loading_hollow.py).
+   The Moss Giant looms at the far end of the hollow, its shoulders against the last light, its lower half in the mist;
+   rocky walls, dead trees, a stone hand reaching up out of the moss; in front, the catapult loaded with a boulder and
+   the hero beside it. Step 2: the Giant stirs (its eyes and runes light up, it rises, stones fall from its shoulders,
+   the crows fly off the dead tree); step 3: the catapult throws, the boulder flies to the Giant and bursts on it.
+   Drawn at 1x and scaled by --s (whole numbers). Places are given in art pixels (--p is one): across from the middle
+   of the screen; down from --hz, the line where the mist lies on the Giant (the far things), or from --gy, the near
+   ground the catapult stands on. Numbers in art pixels are the pictures' own (the script's G_MIST, FAR_FOOT, MA_CORE,
+   ST_FOOT, CROWS_AT, CAT_AT + CUP_UP ...): change them together. */
+.loading[data-scene="hollow"] {
+    --s: 3;
+    --p: calc(var(--s) * 1px);              /* one art pixel */
+    --hz: 56%;                              /* the mist line, from the top: the Giant's top 70 over it */
+    --gy: 79%;                              /* the near ground's line: the catapult's wheels and the hero's feet */
+    --gi-x: 8;                              /* the Giant's middle */
+    --st-x: -66;                            /* the near group's left end: the spare boulders, the catapult, the hero */
+    --hand-x: 40; --hand-y: 46;             /* the stone hand: its middle, its foot under the mist line */
+    --side-y: 26;                           /* the side groups' feet, under the mist line */
+    --sl-x: 16;                             /* the left group's right end (its dead tree 72 in from there) */
+    --sr-x: 4;                              /* the right group's left end (its dead tree 74 in, its limbs reaching in) */
+    /* the two crows (their frames' top left): on the left tree's limbs here (the right one's are off the screen),
+       flying off to the left (--fly: -1) */
+    --c1-x: calc(var(--sl-x) - 73); --c1-y: calc(var(--side-y) - 45);
+    --c2-x: calc(var(--sl-x) - 63); --c2-y: calc(var(--side-y) - 49);
+    --fly: -1;
+    --arc: 26;                              /* step 3: how high the boulder's path bows over the straight line */
+    /* (the boulder: from the catapult's cup, thrown, to the Giant's chest left of its face) */
+    --sx: calc(var(--st-x) + 39);
+    --tx: calc(var(--gi-x) - 18);
+    background: #0e141d;
+}
+@media (max-width: 340px) and (orientation: portrait) { .loading[data-scene="hollow"] { --s: 2; } }
+/* a tablet upright: the same, bigger, more of the hollow's sides */
+@media (min-width: 600px) and (min-height: 900px) and (orientation: portrait) {
+    .loading[data-scene="hollow"] { --s: 4; --st-x: -90; --hand-x: 52; --hand-y: 46; --sl-x: -8; --sr-x: 20; }
+}
+/* a phone on its side: smaller, the Giant off to the right of the title, the catapult far to the left */
+@media (max-height: 540px) and (orientation: landscape) {
+    .loading[data-scene="hollow"] { --s: 2; --hz: 63%; --gy: 82%; --gi-x: 104; --st-x: -176; --hand-x: -34; --hand-y: 18;
+        --side-y: 20; --sl-x: -112; --sr-x: 124; --arc: 34; --c1-x: calc(var(--sr-x) + 56); --c1-y: calc(var(--side-y) - 46);
+        --c2-x: calc(var(--sr-x) + 80); --c2-y: calc(var(--side-y) - 51); --fly: 1; }
+}
+/* a computer's screen */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+    .loading[data-scene="hollow"] { --s: 4; --hz: 58%; --gy: 80%; --gi-x: 28; --st-x: -132; --hand-x: -66; --hand-y: 26;
+        --side-y: 24; --sl-x: -74; --sr-x: 62; --arc: 30; --c1-x: calc(var(--sr-x) + 56); --c1-y: calc(var(--side-y) - 46);
+        --c2-x: calc(var(--sr-x) + 80); --c2-y: calc(var(--side-y) - 51); --fly: 1; }
+}
+/* (a squarer one: all of it drawn in closer to the middle) */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) and (max-aspect-ratio: 3/2) {
+    .loading[data-scene="hollow"] { --gi-x: 22; --st-x: -116; --hand-x: -56; --sl-x: -58; --sr-x: 40; }
+}
+@media (min-width: 1600px) and (min-height: 960px) and (orientation: landscape) { .loading[data-scene="hollow"] { --s: 5; } }
+
+.loading[data-scene="hollow"] .loading-scene--hollow { display: block; background: #0e141d; }   /* (opaque: covers what is before it) */
+.loading[data-scene="hollow"] .loading-scene--hollow i { position: absolute; display: block; image-rendering: pixelated; }
+
+/* the sky: its colours down to the mist, the first stars, the last light low behind the Giant, long wisps of cloud
+   drifting across in front of it */
+.loading[data-scene="hollow"] .lh-sky {
+    left: 0; right: 0; top: calc(var(--hz) - 114 * var(--p)); height: calc(116 * var(--p));
+    background: url(../assets/loading/hollow/sky.png) 0 0 / calc(8 * var(--p)) calc(114 * var(--p)) repeat-x;
+}
+.loading[data-scene="hollow"] .lh-stars {
+    left: 0; right: 0; top: 0; bottom: calc(100% - var(--hz) + 40 * var(--p));
+    background: url(../assets/loading/hollow/stars.png) 50% 100% / calc(157 * var(--p)) calc(72 * var(--p)) repeat;
+}
+.loading[data-scene="hollow"] .lh-glow {
+    left: calc(50% + (var(--gi-x) - 148) * var(--p)); top: calc(var(--hz) - 92 * var(--p));
+    width: calc(296 * var(--p)); height: calc(96 * var(--p));
+    background: url(../assets/loading/hollow/glow.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="hollow"] .lh-clouds {
+    left: 0; right: 0; top: calc(var(--hz) - 64 * var(--p)); height: calc(26 * var(--p));
+    background: url(../assets/loading/hollow/clouds.png) 0 0 / calc(256 * var(--p)) calc(26 * var(--p)) repeat-x;
+    animation: lh-drift-clouds 150s steps(256) infinite;
+}
+@keyframes lh-drift-clouds { to { background-position-x: calc(-256 * var(--p)); } }
+/* the far end of the hollow: crags, outcrops and broken pillars, their feet in the mist */
+.loading[data-scene="hollow"] .lh-far {
+    left: 0; right: 0; top: calc(var(--hz) - 50 * var(--p)); height: calc(58 * var(--p));
+    background: url(../assets/loading/hollow/far.png) 50% 0 / calc(224 * var(--p)) calc(58 * var(--p)) repeat-x;
+}
+
+/* the Giant, its eyes shut; breathing, slowly. From step 2 it wakes: it rises, shaking, stones falling off its
+   shoulders, its eyes and runes light up and glow on; at step 3 the boulder jolts it, each time */
+.loading[data-scene="hollow"] .lh-giant {
+    left: calc(50% + (var(--gi-x) - 56) * var(--p)); top: calc(var(--hz) - 70 * var(--p));
+    width: calc(112 * var(--p)); height: calc(84 * var(--p));
+}
+.loading[data-scene="hollow"] .lh-giant-in {
+    left: 0; top: 0; width: 100%; height: 100%;
+    background: url(../assets/loading/hollow/giant.png) 0 0 / 100% 100% no-repeat;
+    animation: lh-breathe 4.4s steps(1) infinite;
+}
+@keyframes lh-breathe { 0%, 55% { transform: none; } 56%, 100% { transform: translateY(calc(-1 * var(--p))); } }
+.loading[data-scene="hollow"] .lh-wake {
+    left: calc(26 * var(--p)); top: calc(26 * var(--p)); width: calc(62 * var(--p)); height: calc(46 * var(--p));
+    background: url(../assets/loading/hollow/wake.png) 0 0 / calc(248 * var(--p)) calc(46 * var(--p)) no-repeat;
+    visibility: hidden;
+}
+.loading[data-scene="hollow"] .lh-pebbles {
+    left: calc(-14 * var(--p)); top: calc(14 * var(--p)); width: calc(140 * var(--p)); height: calc(70 * var(--p));
+    background: url(../assets/loading/hollow/pebbles.png) calc(140 * var(--p)) 0 / calc(980 * var(--p)) calc(70 * var(--p)) no-repeat;
+}
+.loading[data-scene="hollow"]:not([data-step="1"]) .lh-giant { animation: lh-rise 1.3s both; }
+@keyframes lh-rise {
+    0% { transform: none; animation-timing-function: steps(1); }
+    8% { transform: translate(var(--p), 0); animation-timing-function: steps(1); }
+    16% { transform: translate(calc(-1 * var(--p)), calc(-1 * var(--p))); animation-timing-function: steps(1); }
+    24% { transform: translate(var(--p), calc(-1 * var(--p))); animation-timing-function: steps(1); }
+    32% { transform: translate(calc(-1 * var(--p)), calc(-2 * var(--p))); animation-timing-function: steps(1); }
+    40% { transform: translate(var(--p), calc(-2 * var(--p))); animation-timing-function: steps(1); }
+    48% { transform: translate(0, calc(-3 * var(--p))); animation-timing-function: steps(1); }
+    100% { transform: translate(0, calc(-3 * var(--p))); }
+}
+.loading[data-scene="hollow"]:not([data-step="1"]) .lh-wake { visibility: visible; animation: lh-wake 1s both, lh-glare 1.8s 1s infinite; }
+@keyframes lh-wake {
+    0%, 32% { background-position-x: 0; animation-timing-function: steps(1); }
+    33%, 65% { background-position-x: calc(-62 * var(--p)); animation-timing-function: steps(1); }
+    66%, 100% { background-position-x: calc(-124 * var(--p)); }
+}
+@keyframes lh-glare {
+    0%, 49% { background-position-x: calc(-124 * var(--p)); animation-timing-function: steps(1); }
+    50%, 100% { background-position-x: calc(-186 * var(--p)); }
+}
+.loading[data-scene="hollow"]:not([data-step="1"]) .lh-pebbles { animation: lh-fall 1.2s steps(7) both; }
+@keyframes lh-fall { from { background-position-x: 0; } to { background-position-x: calc(-980 * var(--p)); } }
+.loading[data-scene="hollow"][data-step="3"] .lh-giant-in { animation: lh-jolt 2.8s infinite; }
+@keyframes lh-jolt {
+    0%, 54.9% { transform: none; animation-timing-function: steps(1); }
+    55%, 58.9% { transform: translate(var(--p), calc(-1 * var(--p))); animation-timing-function: steps(1); }
+    59%, 62.9% { transform: translate(calc(-1 * var(--p)), 0); animation-timing-function: steps(1); }
+    63%, 100% { transform: none; }
+}
+
+/* the floor of the hollow toward us; the mist lying on it round the Giant's middle, drifting; lower, long wisps of
+   it drifting the other way */
+.loading[data-scene="hollow"] .lh-floor {
+    left: 0; right: 0; top: calc(var(--hz) - 2 * var(--p)); bottom: 0;
+    background: #1b2824 url(../assets/loading/hollow/floor.png) 50% 0 / calc(192 * var(--p)) calc(120 * var(--p)) repeat-x;
+}
+.loading[data-scene="hollow"] .lh-mist {
+    left: 0; right: 0; top: calc(var(--hz) - 20 * var(--p)); height: calc(30 * var(--p));
+    background: url(../assets/loading/hollow/mist.png) 0 0 / calc(256 * var(--p)) calc(30 * var(--p)) repeat-x;
+    animation: lh-drift-mist 64s steps(256) infinite;
+}
+@keyframes lh-drift-mist { to { background-position-x: calc(-256 * var(--p)); } }
+.loading[data-scene="hollow"] .lh-low {
+    left: 0; right: 0; top: calc(var(--hz) + (var(--side-y) - 10) * var(--p)); height: calc(16 * var(--p));
+    background: url(../assets/loading/hollow/mist-low.png) 0 0 / calc(208 * var(--p)) calc(16 * var(--p)) repeat-x;
+    animation: lh-drift-low 46s steps(208) infinite;
+}
+@keyframes lh-drift-low { to { background-position-x: calc(208 * var(--p)); } }
+
+/* the middle of the hollow: the stone hand; boulders and a dead tree on each side, the crows on the right one's limbs
+   (from step 2 they fly off, flapping, up and away) */
+.loading[data-scene="hollow"] .lh-hand {
+    left: calc(50% + (var(--hand-x) - 21) * var(--p)); top: calc(var(--hz) + (var(--hand-y) - 62) * var(--p));
+    width: calc(43 * var(--p)); height: calc(62 * var(--p));
+    background: url(../assets/loading/hollow/hand.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="hollow"] .lh-side--l {
+    left: calc(50% + (var(--sl-x) - 110) * var(--p)); top: calc(var(--hz) + (var(--side-y) - 64) * var(--p));
+    width: calc(110 * var(--p)); height: calc(70 * var(--p));
+    background: url(../assets/loading/hollow/side-l.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="hollow"] .lh-side--r {
+    left: calc(50% + var(--sr-x) * var(--p)); top: calc(var(--hz) + (var(--side-y) - 72) * var(--p));
+    width: calc(120 * var(--p)); height: calc(78 * var(--p));
+    background: url(../assets/loading/hollow/side-r.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="hollow"] .lh-crow {
+    width: calc(13 * var(--p)); height: calc(9 * var(--p));
+    background: url(../assets/loading/hollow/crows.png) 0 0 / calc(65 * var(--p)) calc(9 * var(--p)) no-repeat;
+}
+.loading[data-scene="hollow"] .lh-crow--1 {
+    left: calc(50% + var(--c1-x) * var(--p)); top: calc(var(--hz) + var(--c1-y) * var(--p));
+    animation: lh-look 3.6s infinite;
+}
+.loading[data-scene="hollow"] .lh-crow--2 {
+    left: calc(50% + var(--c2-x) * var(--p)); top: calc(var(--hz) + var(--c2-y) * var(--p));
+    animation: lh-look 4.7s 1.3s infinite;
+}
+@keyframes lh-look {
+    0%, 79% { background-position-x: 0; animation-timing-function: steps(1); }
+    80%, 94% { background-position-x: calc(-13 * var(--p)); animation-timing-function: steps(1); }
+    95%, 100% { background-position-x: 0; }
+}
+/* (they face left, sitting: the way they fly off, flying) */
+.loading[data-scene="hollow"]:not([data-step="1"]) .lh-crow { scale: calc(var(--fly) * -1) 1; }
+.loading[data-scene="hollow"]:not([data-step="1"]) .lh-crow--1 { animation: lh-flap .3s steps(3) infinite, lh-off-1 2.6s both; }
+.loading[data-scene="hollow"]:not([data-step="1"]) .lh-crow--2 { animation: lh-flap .3s steps(3) .1s infinite, lh-off-2 2.6s .25s both; }
+@keyframes lh-flap { from { background-position-x: calc(-26 * var(--p)); } to { background-position-x: calc(-65 * var(--p)); } }
+@keyframes lh-off-1 {
+    0% { translate: none; opacity: 1; }
+    20% { translate: calc(var(--fly) * 2 * var(--p)) calc(-10 * var(--p)); }
+    45% { translate: calc(var(--fly) * 10 * var(--p)) calc(-26 * var(--p)); }
+    70% { translate: calc(var(--fly) * 22 * var(--p)) calc(-44 * var(--p)); opacity: 1; }
+    100% { translate: calc(var(--fly) * 40 * var(--p)) calc(-66 * var(--p)); opacity: 0; }
+}
+@keyframes lh-off-2 {
+    0% { translate: none; opacity: 1; }
+    25% { translate: calc(var(--fly) * 6 * var(--p)) calc(-12 * var(--p)); }
+    55% { translate: calc(var(--fly) * 20 * var(--p)) calc(-30 * var(--p)); opacity: 1; }
+    100% { translate: calc(var(--fly) * 52 * var(--p)) calc(-58 * var(--p)); opacity: 0; }
+}
+
+/* the near rise; the catapult on it, loaded, the next boulders heaped by it, the hero beside it looking up at the
+   Giant; at step 2 "!" over the hero */
+.loading[data-scene="hollow"] .lh-ground {
+    left: 0; right: 0; top: calc(var(--gy) - 10 * var(--p)); bottom: 0;
+    background: url(../assets/loading/hollow/ground.png) 50% 0 / calc(176 * var(--p)) calc(60 * var(--p)) repeat-x,
+        linear-gradient(#141e1b, #141e1b) 0 calc(59 * var(--p)) / 100% 100% no-repeat;          /* (under the tile: its last colour) */
+}
+.loading[data-scene="hollow"] .lh-stage {
+    left: calc(50% + var(--st-x) * var(--p)); top: calc(var(--gy) - 47 * var(--p));
+    width: calc(96 * var(--p)); height: calc(50 * var(--p));
+    background: url(../assets/loading/hollow/stage.png) 0 0 / calc(288 * var(--p)) calc(50 * var(--p)) no-repeat;
+}
+.loading[data-scene="hollow"] .lh-mark {
+    left: calc(50% + (var(--st-x) + 77) * var(--p)); top: calc(var(--gy) - 36 * var(--p));
+    width: calc(5 * var(--p)); height: calc(9 * var(--p)); visibility: hidden;
+    background: url(../assets/loading/hollow/mark.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="hollow"][data-step="2"] .lh-mark { visibility: visible; animation: lh-blink .9s steps(1) infinite; }
+@keyframes lh-blink { 0%, 64% { opacity: 1; } 65%, 100% { opacity: 0; } }
+
+/* step 3: the catapult throws, over and over: its arm swings up, the boulder flies along a bow to the Giant's chest,
+   tumbling, trailing dust, and bursts there in a puff; the arm is wound down and loaded again */
+.loading[data-scene="hollow"][data-step="3"] .lh-stage { animation: lh-throw 2.8s infinite; }
+@keyframes lh-throw {
+    0%, 30.9% { background-position-x: 0; animation-timing-function: steps(1); }
+    31%, 32.9% { background-position-x: calc(-96 * var(--p)); animation-timing-function: steps(1); }
+    33%, 87.9% { background-position-x: calc(-192 * var(--p)); animation-timing-function: steps(1); }
+    88%, 100% { background-position-x: 0; }
+}
+.loading[data-scene="hollow"] .lh-shot, .loading[data-scene="hollow"] .lh-trail { opacity: 0; left: 0; top: 0; }
+.loading[data-scene="hollow"] .lh-shot {
+    width: calc(10 * var(--p)); height: calc(10 * var(--p));
+    background: url(../assets/loading/hollow/boulder.png) 0 0 / calc(20 * var(--p)) calc(10 * var(--p)) no-repeat;
+}
+.loading[data-scene="hollow"] .lh-trail {
+    width: calc(6 * var(--p)); height: calc(6 * var(--p)); transform: translate(calc(2 * var(--p)), calc(2 * var(--p)));
+    background: url(../assets/loading/hollow/trail.png) 0 0 / calc(18 * var(--p)) calc(6 * var(--p)) no-repeat;
+}
+.loading[data-scene="hollow"] .lh-trail--2 { background-position-x: calc(-6 * var(--p)); }
+.loading[data-scene="hollow"] .lh-trail--3 { background-position-x: calc(-12 * var(--p)); }
+.loading[data-scene="hollow"][data-step="3"] .lh-shot { animation: lh-fly 2.8s linear infinite, lh-tumble .2s steps(2) infinite; }
+.loading[data-scene="hollow"][data-step="3"] .lh-trail--1 { animation: lh-fly 2.8s linear .045s infinite; }
+.loading[data-scene="hollow"][data-step="3"] .lh-trail--2 { animation: lh-fly 2.8s linear .09s infinite; }
+.loading[data-scene="hollow"][data-step="3"] .lh-trail--3 { animation: lh-fly 2.8s linear .135s infinite; }
+@keyframes lh-tumble { to { background-position-x: calc(-20 * var(--p)); } }
+/* (its path: 11 points of a bow from --sx, 45 over the near ground's line, to --tx, 21 over the mist line, --arc high) */
+@keyframes lh-fly {
+    0%, 32.9% { left: calc(50% + (var(--sx) - 5) * var(--p)); top: calc(var(--gy) + (-45 - 5) * var(--p)); opacity: 0; }
+    33% { left: calc(50% + (var(--sx) - 5) * var(--p)); top: calc(var(--gy) + (-45 - 5) * var(--p)); opacity: 1; }
+    35.2% { left: calc(50% + (var(--sx) * .9 + var(--tx) * .1 - 5) * var(--p)); top: calc(var(--gy) * .9 + var(--hz) * .1 + (-42.6 - var(--arc) * .36 - 5) * var(--p)); }
+    37.4% { left: calc(50% + (var(--sx) * .8 + var(--tx) * .2 - 5) * var(--p)); top: calc(var(--gy) * .8 + var(--hz) * .2 + (-40.2 - var(--arc) * .64 - 5) * var(--p)); }
+    39.6% { left: calc(50% + (var(--sx) * .7 + var(--tx) * .3 - 5) * var(--p)); top: calc(var(--gy) * .7 + var(--hz) * .3 + (-37.8 - var(--arc) * .84 - 5) * var(--p)); }
+    41.8% { left: calc(50% + (var(--sx) * .6 + var(--tx) * .4 - 5) * var(--p)); top: calc(var(--gy) * .6 + var(--hz) * .4 + (-35.4 - var(--arc) * .96 - 5) * var(--p)); }
+    44% { left: calc(50% + (var(--sx) * .5 + var(--tx) * .5 - 5) * var(--p)); top: calc(var(--gy) * .5 + var(--hz) * .5 + (-33 - var(--arc) - 5) * var(--p)); }
+    46.2% { left: calc(50% + (var(--sx) * .4 + var(--tx) * .6 - 5) * var(--p)); top: calc(var(--gy) * .4 + var(--hz) * .6 + (-30.6 - var(--arc) * .96 - 5) * var(--p)); }
+    48.4% { left: calc(50% + (var(--sx) * .3 + var(--tx) * .7 - 5) * var(--p)); top: calc(var(--gy) * .3 + var(--hz) * .7 + (-28.2 - var(--arc) * .84 - 5) * var(--p)); }
+    50.6% { left: calc(50% + (var(--sx) * .2 + var(--tx) * .8 - 5) * var(--p)); top: calc(var(--gy) * .2 + var(--hz) * .8 + (-25.8 - var(--arc) * .64 - 5) * var(--p)); }
+    52.8% { left: calc(50% + (var(--sx) * .1 + var(--tx) * .9 - 5) * var(--p)); top: calc(var(--gy) * .1 + var(--hz) * .9 + (-23.4 - var(--arc) * .36 - 5) * var(--p)); }
+    55% { left: calc(50% + (var(--tx) - 5) * var(--p)); top: calc(var(--hz) + (-21 - 5) * var(--p)); opacity: 1; }
+    55.1%, 100% { left: calc(50% + (var(--tx) - 5) * var(--p)); top: calc(var(--hz) + (-21 - 5) * var(--p)); opacity: 0; }
+}
+.loading[data-scene="hollow"] .lh-puff {
+    left: calc(50% + (var(--tx) - 15) * var(--p)); top: calc(var(--hz) + (-21 - 13) * var(--p));
+    width: calc(30 * var(--p)); height: calc(26 * var(--p));
+    background: url(../assets/loading/hollow/puff.png) calc(-150 * var(--p)) 0 / calc(180 * var(--p)) calc(26 * var(--p)) no-repeat;
+}
+.loading[data-scene="hollow"][data-step="3"] .lh-puff { animation: lh-burst 2.8s infinite; }
+@keyframes lh-burst {
+    0%, 54.9% { background-position-x: calc(-150 * var(--p)); animation-timing-function: steps(1); }
+    55%, 57.9% { background-position-x: 0; animation-timing-function: steps(1); }
+    58%, 61.9% { background-position-x: calc(-30 * var(--p)); animation-timing-function: steps(1); }
+    62%, 66.9% { background-position-x: calc(-60 * var(--p)); animation-timing-function: steps(1); }
+    67%, 72.9% { background-position-x: calc(-90 * var(--p)); animation-timing-function: steps(1); }
+    73%, 79.9% { background-position-x: calc(-120 * var(--p)); animation-timing-function: steps(1); }
+    80%, 100% { background-position-x: calc(-150 * var(--p)); }
+}
+
+/* the bottom corners, nearest of all: dead stumps and roots, rocks, dry ferns */
+.loading[data-scene="hollow"] .lh-corner { bottom: 0; width: calc(84 * var(--p)); height: calc(64 * var(--p)); }
+.loading[data-scene="hollow"] .lh-corner--l { left: 0; background: url(../assets/loading/hollow/corner-l.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="hollow"] .lh-corner--r { right: 0; background: url(../assets/loading/hollow/corner-r.png) 0 0 / 100% 100% no-repeat; }
+
+/* the title and the line under it, light on the dusk */
+.loading[data-scene="hollow"] .loading-title { color: #fff1c8; text-shadow: 4px 4px 0 #070b10; }
+.loading[data-scene="hollow"] .loading-say {
+    color: #fff1c8; text-shadow: 2px 2px 0 #070b10, -2px 0 0 #070b10, 2px 0 0 #070b10, 0 -2px 0 #070b10, 0 2px 0 #070b10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading[data-scene="hollow"] .loading-scene--hollow i { animation: none !important; }
+    .loading[data-scene="hollow"]:not([data-step="1"]) .lh-giant { transform: translateY(calc(-3 * var(--p))); }
+    .loading[data-scene="hollow"]:not([data-step="1"]) .lh-wake { background-position-x: calc(-124 * var(--p)); }
+    .loading[data-scene="hollow"]:not([data-step="1"]) .lh-crow { visibility: hidden; }
+    .loading[data-scene="hollow"] .lh-shot, .loading[data-scene="hollow"] .lh-trail { opacity: 0; }
+}

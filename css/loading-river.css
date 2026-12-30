@@ -1,0 +1,271 @@
+/* A loading screen: the River at dusk (tools/art/loading_river.html, its pictures tools/art/loading_river.py).
+   We look up the River into the sunset: the sun just gone down behind the hills where it comes out of its valley,
+   the beavers' pond under them, their dam across it, the water spilling over in thin falls and running down to us
+   between its banks. The old fisher's hut on the left bank (smoke from its chimney, the fisher at his door with his
+   pipe, his boat pulled up below), the hero on the right bank by a willow, otters playing in the pool under the dam, a beaver on the dam,
+   bats out over the pond. Step 2: an otter comes up holding a fish; step 3: a salmon leaps the dam, now and again.
+   Drawn at 1x and scaled by --s (whole numbers). Places are given in art pixels from the middle of the screen (x)
+   and from --hz, the line where the far shore meets the pond (y); numbers that are the pictures' own (their sizes,
+   where their feet are) are the script's: change them together. */
+.loading[data-scene="river"] {
+    --s: 3;
+    --p: calc(var(--s) * 1px);              /* one art pixel */
+    --hz: 45%;                              /* the far shore's waterline, from the top */
+    --moon-x: 40; --moon-y: -64;            /* the new moon's middle */
+    --sun-x: -4;                            /* the sun's middle (it sits in the valley, 12 over the far shore) */
+    --bats-x: 70; --bats-y: -62;            /* the middle and the top of the bats' flight */
+    --hut-x: -54; --hut-y: 21;              /* the middle of the hut, the row of its foot */
+    --fisher-x: -37; --fisher-y: 24;        /* the old fisher's feet, by his door */
+    --boat-x: -65; --boat-y: 50;            /* the middle of his boat pulled up on the bank, its foot (not on a phone) */
+    --trees-l: -84; --trees-r: 108;         /* where the trees on the left end (right side) and on the right begin */
+    --willow-x: 74; --willow-y: 27;         /* the willow's foot */
+    --hero-x: 50; --hero-y: 44;             /* the hero's feet */
+    --swim-x: 8; --swim-y: 40;              /* the middle of the swimming otter's way across the pool, its waterline */
+    --float-x: -14; --float-y: 50;          /* the otter floating on its back (and the one that comes up with the fish) */
+    --beaver-x: 30;                         /* the beaver on the crest */
+    background: #1d1b42;
+}
+/* a phone on its side: smaller, the far shore a little lower (the title over the hills) */
+@media (max-height: 540px) and (orientation: landscape) {
+    .loading[data-scene="river"] { --s: 2; --hz: 52%; --moon-x: 150; --moon-y: -58; --hut-x: -80; --hut-y: 22; --fisher-x: -63;
+        --fisher-y: 25; --trees-l: -96; --hero-x: 56; --willow-x: 90; --bats-x: 96; --bats-y: -64; }
+}
+@media (max-width: 340px) and (orientation: portrait) { .loading[data-scene="river"] { --s: 2; } }
+/* a tablet upright */
+@media (min-width: 600px) and (min-height: 900px) and (orientation: portrait) {
+    .loading[data-scene="river"] { --s: 4; --hut-x: -66; --fisher-x: -49; --trees-l: -90; --hero-x: 54; }
+}
+/* a computer's screen */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+    .loading[data-scene="river"] { --s: 4; --hz: 50%; --moon-x: 100; --moon-y: -70; --hut-x: -80; --hut-y: 22; --fisher-x: -63;
+        --fisher-y: 25; --trees-l: -96; --hero-x: 56; --willow-x: 90; --bats-x: 84; --bats-y: -66; }
+}
+@media (min-width: 1600px) and (min-height: 960px) and (orientation: landscape) { .loading[data-scene="river"] { --s: 5; } }
+
+.loading[data-scene="river"] .loading-scene--river { display: block; background: #1d1b42; }   /* (opaque: covers what is before it) */
+.loading[data-scene="river"] .loading-scene--river > i {
+    position: absolute; display: block; image-rendering: pixelated;
+}
+
+/* the sky: violet high up to the afterglow's gold over the hills; the first stars, a few twinkling; the new moon */
+.loading[data-scene="river"] .lr-sky {
+    left: 0; right: 0; top: calc(var(--hz) - 160 * var(--p)); height: calc(160 * var(--p));
+    background: url(../assets/loading/river/sky.png) 0 0 / calc(8 * var(--p)) calc(160 * var(--p)) repeat-x;
+}
+.loading[data-scene="river"] .lr-stars {
+    left: 0; right: 0; top: 0; height: calc(var(--hz) - 60 * var(--p));
+    background: url(../assets/loading/river/stars.png) 50% 100% / calc(150 * var(--p)) calc(64 * var(--p)) repeat;
+}
+.loading[data-scene="river"] .lr-twinkle {
+    left: 0; right: 0; top: calc(var(--hz) - 124 * var(--p)); height: calc(64 * var(--p));
+    background: url(../assets/loading/river/twinkle.png) 50% 0 / calc(211 * var(--p)) calc(256 * var(--p)) repeat-x;
+    animation: lr-twinkle 2.6s steps(4) infinite;
+}
+@keyframes lr-twinkle { to { background-position-y: calc(-256 * var(--p)); } }
+.loading[data-scene="river"] .lr-moon {
+    left: calc(50% + (var(--moon-x) - 10) * var(--p)); top: calc(var(--hz) + (var(--moon-y) - 10) * var(--p));
+    width: calc(20 * var(--p)); height: calc(20 * var(--p));
+    background: url(../assets/loading/river/moon.png) 0 0 / 100% 100% no-repeat;
+}
+/* long clouds lit from under, drifting slowly (a pixel at a time) */
+.loading[data-scene="river"] .lr-clouds {
+    left: 0; right: 0; top: calc(var(--hz) - 100 * var(--p)); height: calc(70 * var(--p));
+    background: url(../assets/loading/river/clouds.png) 50% 0 / calc(256 * var(--p)) calc(70 * var(--p)) repeat-x;
+    animation: lr-drift 256s steps(256) infinite;
+}
+@keyframes lr-drift { to { background-position-x: calc(50% + 256 * var(--p)); } }
+/* the sun gone down behind the hills (they hide its lower half), the valley where the River comes from */
+.loading[data-scene="river"] .lr-sun {
+    left: calc(50% + (var(--sun-x) - 28) * var(--p)); top: calc(var(--hz) - 34 * var(--p));
+    width: calc(56 * var(--p)); height: calc(30 * var(--p));
+    background: url(../assets/loading/river/sun.png) 0 0 / 100% 100% no-repeat;
+}
+/* the far side: the hills, the far shore's trees, the pond holding them upside down (its middle the valley's) */
+.loading[data-scene="river"] .lr-far {
+    left: 0; right: 0; top: calc(var(--hz) - 48 * var(--p)); height: calc(64 * var(--p));
+    background: url(../assets/loading/river/far.png) 50% 0 / calc(640 * var(--p)) calc(64 * var(--p)) repeat-x;
+}
+/* the sun's light on the pond under it: four frames in turn, shimmering */
+.loading[data-scene="river"] .lr-glint {
+    left: calc(50% + (var(--sun-x) - 10) * var(--p)); top: var(--hz); width: calc(20 * var(--p)); height: calc(16 * var(--p));
+    background: url(../assets/loading/river/glint.png) 0 0 / calc(80 * var(--p)) calc(16 * var(--p)) no-repeat;
+    animation: lr-glint 1.6s steps(4) infinite;
+}
+@keyframes lr-glint { to { background-position-x: calc(-80 * var(--p)); } }
+/* bats out at dusk, flitting in loops (twelve frames) */
+.loading[data-scene="river"] .lr-bats {
+    left: calc(50% + (var(--bats-x) - 60) * var(--p)); top: calc(var(--hz) + var(--bats-y) * var(--p));
+    width: calc(120 * var(--p)); height: calc(40 * var(--p));
+    background: url(../assets/loading/river/bats.png) 0 0 / calc(1440 * var(--p)) calc(40 * var(--p)) no-repeat;
+    animation: lr-bats 2.4s steps(12) infinite;
+}
+@keyframes lr-bats { to { background-position-x: calc(-1440 * var(--p)); } }
+
+/* the banks from the pond's near shore down; the River over their middle, its ripples running down toward us */
+.loading[data-scene="river"] .lr-land {
+    left: 0; right: 0; top: calc(var(--hz) + 16 * var(--p)); bottom: 0;
+    background: #2c3236 url(../assets/loading/river/land.png) 50% 0 / calc(160 * var(--p)) calc(200 * var(--p)) repeat-x;
+}
+.loading[data-scene="river"] .lr-river, .loading[data-scene="river"] .lr-flow {
+    left: calc(50% - 148 * var(--p)); top: calc(var(--hz) + 16 * var(--p)); width: calc(296 * var(--p)); height: calc(190 * var(--p));
+}
+.loading[data-scene="river"] .lr-river { background: url(../assets/loading/river/river.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="river"] .lr-flow {
+    background: url(../assets/loading/river/flow.png) 0 0 / calc(1184 * var(--p)) calc(190 * var(--p)) no-repeat;
+    animation: lr-flow .9s steps(4) infinite;
+}
+@keyframes lr-flow { to { background-position-x: calc(-1184 * var(--p)); } }
+/* the dam and the lodge behind it; the falls over it and the white water at its foot (four frames); the beaver on it */
+.loading[data-scene="river"] .lr-dam {
+    left: calc(50% - 44 * var(--p)); top: calc(var(--hz) - 8 * var(--p)); width: calc(88 * var(--p)); height: calc(40 * var(--p));
+    background: url(../assets/loading/river/dam.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="river"] .lr-spill {
+    left: calc(50% - 44 * var(--p)); top: calc(var(--hz) + 11 * var(--p)); width: calc(88 * var(--p)); height: calc(24 * var(--p));
+    background: url(../assets/loading/river/spill.png) 0 0 / calc(352 * var(--p)) calc(24 * var(--p)) no-repeat;
+    animation: lr-spill .5s steps(4) infinite;
+}
+@keyframes lr-spill { to { background-position-x: calc(-352 * var(--p)); } }
+.loading[data-scene="river"] .lr-beaver {
+    left: calc(50% + (var(--beaver-x) - 7) * var(--p)); top: calc(var(--hz) + 5 * var(--p));
+    width: calc(14 * var(--p)); height: calc(10 * var(--p));
+    background: url(../assets/loading/river/beaver.png) 0 0 / calc(56 * var(--p)) calc(10 * var(--p)) no-repeat;
+    animation: lr-beaver .8s steps(4) infinite;
+}
+@keyframes lr-beaver { to { background-position-x: calc(-56 * var(--p)); } }
+
+/* the trees on the banks: behind the hut, off to the left; past the willow, off to the right; the willow */
+.loading[data-scene="river"] .lr-trees { top: calc(var(--hz) - 54 * var(--p)); width: calc(150 * var(--p)); height: calc(76 * var(--p)); }
+.loading[data-scene="river"] .lr-trees--l { left: calc(50% + (var(--trees-l) - 150) * var(--p));
+    background: url(../assets/loading/river/trees-l.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="river"] .lr-trees--r { left: calc(50% + var(--trees-r) * var(--p)); top: calc(var(--hz) - 52 * var(--p));
+    background: url(../assets/loading/river/trees-r.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="river"] .lr-willow {
+    left: calc(50% + (var(--willow-x) - 26) * var(--p)); top: calc(var(--hz) + (var(--willow-y) - 48) * var(--p));
+    width: calc(53 * var(--p)); height: calc(49 * var(--p));
+    background: url(../assets/loading/river/willow.png) 0 0 / 100% 100% no-repeat;
+}
+
+/* the old fisher's hut, its window lit (the lamp's light flickering), smoke from its chimney; the fisher at his door */
+.loading[data-scene="river"] .lr-hut {
+    left: calc(50% + (var(--hut-x) - 26) * var(--p)); top: calc(var(--hz) + (var(--hut-y) - 45) * var(--p));
+    width: calc(52 * var(--p)); height: calc(46 * var(--p));
+    background: url(../assets/loading/river/hut.png) 0 0 / 100% 100% no-repeat;
+}
+.loading[data-scene="river"] .lr-window {
+    left: calc(50% + (var(--hut-x) - 18) * var(--p)); top: calc(var(--hz) + (var(--hut-y) - 27) * var(--p));
+    width: calc(28 * var(--p)); height: calc(24 * var(--p));
+    background: url(../assets/loading/river/window.png) 0 0 / 100% 100% no-repeat;
+    animation: lr-flicker 2.4s steps(1) infinite;
+}
+@keyframes lr-flicker { 0% { opacity: .8; } 18% { opacity: 1; } 31% { opacity: .65; } 47% { opacity: .95; } 63% { opacity: .75; } 80% { opacity: 1; } }
+.loading[data-scene="river"] .lr-smoke {
+    left: calc(50% + (var(--hut-x) - 10) * var(--p)); top: calc(var(--hz) + (var(--hut-y) - 68) * var(--p));
+    width: calc(14 * var(--p)); height: calc(26 * var(--p));
+    background: url(../assets/loading/river/smoke.png) 0 0 / calc(84 * var(--p)) calc(26 * var(--p)) no-repeat;
+    animation: lr-smoke 1.8s steps(6) infinite;
+}
+@keyframes lr-smoke { to { background-position-x: calc(-84 * var(--p)); } }
+.loading[data-scene="river"] i.lr-boat {
+    display: none;                          /* (a phone upright has no room for it on the bank) */
+    left: calc(50% + (var(--boat-x) - 25) * var(--p)); top: calc(var(--hz) + (var(--boat-y) - 21) * var(--p));
+    width: calc(50 * var(--p)); height: calc(22 * var(--p));
+    background: url(../assets/loading/river/boat.png) 0 0 / 100% 100% no-repeat;
+}
+@media (max-height: 540px) and (orientation: landscape), (min-width: 600px) and (min-height: 900px) and (orientation: portrait),
+    (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+    .loading[data-scene="river"] i.lr-boat { display: block; }
+}
+.loading[data-scene="river"] .lr-fisher {
+    left: calc(50% + (var(--fisher-x) - 8) * var(--p)); top: calc(var(--hz) + (var(--fisher-y) - 21) * var(--p));
+    width: calc(16 * var(--p)); height: calc(22 * var(--p));
+    background: url(../assets/loading/river/fisher.png) 0 0 / calc(32 * var(--p)) calc(22 * var(--p)) no-repeat;
+    animation: lr-fisher 1.6s steps(2) infinite;
+}
+@keyframes lr-fisher { to { background-position-x: calc(-32 * var(--p)); } }
+
+/* the otters in the pool: one swimming to and fro (turning at each end), one floating on its back */
+.loading[data-scene="river"] .lr-swim {
+    left: calc(50% + (var(--swim-x) - 8) * var(--p)); top: calc(var(--hz) + (var(--swim-y) - 10) * var(--p));
+    width: calc(16 * var(--p)); height: calc(14 * var(--p));
+    background: url(../assets/loading/river/swim.png) 0 0 / calc(64 * var(--p)) calc(14 * var(--p)) no-repeat;
+    animation: lr-paddle .8s steps(4) infinite, lr-swim 12s infinite;
+}
+@keyframes lr-paddle { to { background-position-x: calc(-64 * var(--p)); } }
+@keyframes lr-swim {
+    0% { transform: translate(calc(-14 * var(--p)), 0) scaleX(1); animation-timing-function: steps(28, end); }
+    46% { transform: translate(calc(14 * var(--p)), 0) scaleX(1); animation-timing-function: steps(1, end); }
+    50% { transform: translate(calc(14 * var(--p)), 0) scaleX(-1); animation-timing-function: steps(28, end); }
+    96% { transform: translate(calc(-14 * var(--p)), 0) scaleX(-1); animation-timing-function: steps(1, end); }
+    100% { transform: translate(calc(-14 * var(--p)), 0) scaleX(1); }
+}
+.loading[data-scene="river"] .lr-float {
+    left: calc(50% + (var(--float-x) - 11) * var(--p)); top: calc(var(--hz) + (var(--float-y) - 9) * var(--p));
+    width: calc(22 * var(--p)); height: calc(12 * var(--p));
+    background: url(../assets/loading/river/float.png) 0 0 / calc(88 * var(--p)) calc(12 * var(--p)) no-repeat;
+    animation: lr-float 2.4s steps(4) infinite;
+}
+@keyframes lr-float { to { background-position-x: calc(-88 * var(--p)); } }
+/* step 2: the floating one rolls under and comes up with a trout in its jaws, then holds it up, bobbing */
+.loading[data-scene="river"] .lr-catch {
+    left: calc(50% + (var(--float-x) - 11) * var(--p)); top: calc(var(--hz) + (var(--float-y) - 14) * var(--p));
+    width: calc(22 * var(--p)); height: calc(17 * var(--p)); visibility: hidden;
+    background: url(../assets/loading/river/catch.png) 0 0 / calc(132 * var(--p)) calc(17 * var(--p)) no-repeat;
+}
+.loading[data-scene="river"]:is([data-step="2"], [data-step="3"]) .lr-float { visibility: hidden; }
+.loading[data-scene="river"]:is([data-step="2"], [data-step="3"]) .lr-catch {
+    visibility: visible; animation: lr-pop 1.4s steps(1, end) both, lr-hold 1s steps(2) 1.4s infinite;
+}
+@keyframes lr-pop {
+    0% { background-position-x: 0; }
+    22% { background-position-x: calc(-22 * var(--p)); }
+    50% { background-position-x: calc(-44 * var(--p)); }
+    78%, 100% { background-position-x: calc(-66 * var(--p)); }
+}
+@keyframes lr-hold { from { background-position-x: calc(-88 * var(--p)); } to { background-position-x: calc(-132 * var(--p)); } }
+/* step 3: a salmon leaps the dam, out of the white water at its foot and into the pond, now and again */
+.loading[data-scene="river"] .lr-salmon {
+    left: calc(50% - 4 * var(--p)); top: calc(var(--hz) - 12 * var(--p)); width: calc(40 * var(--p)); height: calc(44 * var(--p));
+    background: url(../assets/loading/river/salmon.png) 0 0 / calc(440 * var(--p)) calc(44 * var(--p)) no-repeat; visibility: hidden;
+}
+.loading[data-scene="river"][data-step="3"] .lr-salmon { visibility: visible; animation: lr-leap 4.2s step-end infinite; }
+@keyframes lr-leap {
+    0% { background-position-x: calc(-40 * var(--p)); }
+    3% { background-position-x: calc(-80 * var(--p)); }
+    6% { background-position-x: calc(-120 * var(--p)); }
+    9% { background-position-x: calc(-160 * var(--p)); }
+    12% { background-position-x: calc(-200 * var(--p)); }
+    15% { background-position-x: calc(-240 * var(--p)); }
+    18% { background-position-x: calc(-280 * var(--p)); }
+    21% { background-position-x: calc(-320 * var(--p)); }
+    24% { background-position-x: calc(-360 * var(--p)); }
+    28% { background-position-x: calc(-400 * var(--p)); }
+    32%, 100% { background-position-x: 0; }
+}
+
+/* the hero on the right bank, watching the pool: breathing, the cape stirring in the evening air */
+.loading[data-scene="river"] .lr-hero {
+    left: calc(50% + (var(--hero-x) - 12) * var(--p)); top: calc(var(--hz) + (var(--hero-y) - 30) * var(--p));
+    width: calc(24 * var(--p)); height: calc(33 * var(--p));
+    background: url(../assets/loading/river/hero.png) 0 0 / calc(96 * var(--p)) calc(33 * var(--p)) no-repeat;
+    animation: lr-hero 2.8s steps(4) infinite;
+}
+@keyframes lr-hero { to { background-position-x: calc(-96 * var(--p)); } }
+/* the near bank at the screen's foot corners: reeds, cattails, stones (pushed out on a narrow screen) */
+.loading[data-scene="river"] .lr-fg { bottom: 0; width: calc(96 * var(--p)); height: calc(46 * var(--p)); }
+.loading[data-scene="river"] .lr-fg--l { left: min(0px, calc(50% - 112 * var(--p)));
+    background: url(../assets/loading/river/fg-l.png) 0 0 / 100% 100% no-repeat; }
+.loading[data-scene="river"] .lr-fg--r { right: min(0px, calc(50% - 112 * var(--p)));
+    background: url(../assets/loading/river/fg-r.png) 0 0 / 100% 100% no-repeat; }
+
+/* the title and the line under it, light on the dusk */
+.loading[data-scene="river"] .loading-title { color: #fff1c8; text-shadow: 4px 4px 0 #1d1b42; }
+.loading[data-scene="river"] .loading-say {
+    color: #fff1c8; text-shadow: 2px 2px 0 #1d1b42, -2px 0 0 #1d1b42, 2px 0 0 #1d1b42, 0 -2px 0 #1d1b42, 0 2px 0 #1d1b42;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading[data-scene="river"] .loading-scene--river > i { animation: none !important; }
+    .loading[data-scene="river"]:is([data-step="2"], [data-step="3"]) .lr-catch { background-position-x: calc(-88 * var(--p)); }
+    .loading[data-scene="river"] .lr-salmon { visibility: hidden !important; }
+}

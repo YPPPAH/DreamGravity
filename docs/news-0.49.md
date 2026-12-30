@@ -10,13 +10,16 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.53, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.54, for step 1 (the big ones first):
 
 - 0.48.50: townsfolk: ten people who walk about the Outpost, Plaza, Forest, Lake, River and Mountains by the hour
   (Paris time; home at night but for the night guard), the same for everybody. Each day three ask a player for a few
   things (fish or materials) and two give a small task (win Forest fights, open packs, craft...); each pays coins,
   player XP and a gift (0.48.53: some of what the next pickaxe takes, ores, a geode, Stardust or a pack). A "!" or "?"
   over the name shows who has a job (a big one: worth a picture).
+- 0.48.54: four more loading scenes: the mine (a geode breaks out of the rock), the River at dusk (an otter with a
+  trout, a salmon over the dam), the Forest's tall grass (a wolf leaps out) and Giant's Hollow (the Giant wakes, the
+  catapult fires); nine in all (worth a picture).
 - 0.48.53: the Mountains' order board pays a gift with every order (the same kinds); the crafting windows' button row
   is slimmer, so the recipes show; the fisher's hut window without the picture of the hut; the update's day and time
   shown at the top of the screen when the owner sets it; a page on another version than the server's cannot play.
