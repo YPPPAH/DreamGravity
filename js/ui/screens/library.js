@@ -485,7 +485,7 @@ function miningTab() {
         part('The order board and the cart',
             h('ul', { class: 'facts' },
                 fact(big(t('{n} orders', { n: M.orders.count }, 'mine')), 'a day, sized by your Mining level · one free reroll a day, then', big(`${num(M.orders.reroll)} coins`)),
-                fact('An order pays', big(`${M.orders.coinsPct}%`), 'of what it takes is worth, and Mining XP · from level', big(String(M.orders.packFrom)), 'a pack now and then'),
+                fact('An order pays', big(`${M.orders.coinsPct}%`), 'of what it takes is worth, Mining XP and a gift'),
                 fact('The cart buys any material for', big(`${M.scrapPct}%`), 'of its worth'))),
     ];
 }

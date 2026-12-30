@@ -473,8 +473,7 @@ export default {
     'mine::{n} orders': '{n} pedidos',
     'a day, sized by your Mining level · one free reroll a day, then': 'al día, según tu nivel de minería · un cambio gratis al día, luego',
     'An order pays': 'Un pedido paga el',
-    'of what it takes is worth, and Mining XP · from level': 'de lo que vale lo que pide, y XP de minería · desde el nivel',
-    'a pack now and then': 'un sobre de vez en cuando',
+    'of what it takes is worth, Mining XP and a gift': 'de lo que vale lo que pide, XP de minería y un regalo',
     'The cart buys any material for': 'La carreta compra cualquier material por el',
     'of its worth': 'de su valor',
     // the Mine log and the mine's leaderboard (js/ui/screens/minelog.js; a block: un bloque)
