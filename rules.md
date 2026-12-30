@@ -57,3 +57,7 @@ The owner's stats page shows these rules too (Settings > Rules). After changing 
 ## Rule 13
 
 **2026-12-29**: Locked cards are indestructible, but usable.
+
+## Rule 14
+
+**2026-12-30**: Never delete player data. Changing it from one format to another is fine, as long as nothing in it is lost.

@@ -14,4 +14,5 @@ export const RULES = [
     {"n":11,"given":"2026-12-29","changed":[],"removed":null,"text":"The Forest boss can't be done alone: 2 players at least."},
     {"n":12,"given":"2026-12-29","changed":[],"removed":null,"text":"Every place you can interact with should have its tooltip."},
     {"n":13,"given":"2026-12-29","changed":[],"removed":null,"text":"Locked cards are indestructible, but usable."},
+    {"n":14,"given":"2026-12-30","changed":[],"removed":null,"text":"Never delete player data. Changing it from one format to another is fine, as long as nothing in it is lost."},
 ];
