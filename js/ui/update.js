@@ -26,6 +26,9 @@ const RESUME_KEY = 'dreamgravity.resume';   // where the player was, kept over a
 const RESUME_MS = 2 * 60 * 1000;            // older than this, it is not taken up
 const BASE = new URL('../../', import.meta.url).href;
 const FILES = /\.(js|css|png|html|json|woff2?|ttf|svg|ico)$/;
+// how many are fetched afresh at a time: all at once (some 2,000 files after an evening's play) is more than the
+// browser takes, and it refuses the rest (net::ERR_INSUFFICIENT_RESOURCES), which then keep their old copies (0.49.0)
+const AT_ONCE = 24;
 
 // (the list of what the page has loaded is what gets fetched afresh: room for all of it)
 if (typeof performance.setResourceTimingBufferSize === 'function') performance.setResourceTimingBufferSize(4000);
@@ -51,8 +54,13 @@ export async function refreshFiles() {
         const url = e.name.split(/[?#]/)[0];
         if (url.startsWith(BASE) && FILES.test(url)) urls.add(url);
     }
-    const all = Promise.allSettled([...urls].map((url) => fetch(url, { cache: 'reload' }).then((r) => r.arrayBuffer())));
+    const queue = [...urls];
+    const one = async () => {
+        for (let url = queue.shift(); url; url = queue.shift()) await fetch(url, { cache: 'reload' }).then((r) => r.arrayBuffer()).catch(() => {});
+    };
+    const all = Promise.all(Array.from({ length: AT_ONCE }, one));
     await Promise.race([all, new Promise((done) => setTimeout(done, REFRESH_MS))]);
+    queue.length = 0;                       // (out of time: the rest is left, as the page is loaded again now)
     return urls.size;
 }
 

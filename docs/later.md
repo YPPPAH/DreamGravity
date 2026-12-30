@@ -187,3 +187,9 @@ drawn by `tools/art/townbuilt.py`), and the town hall opens a weekly 4 x 4 bingo
 - **The element mark and the line under the top bar:** the new pickaxe frames stop that line a pixel short of the mark;
   the game's own Elite frame (creature cards) still runs it up to the mark (`frames.py` t_elite, `c.rect(4, 9, 45, 9, ...)`).
 
+
+## What's new 0.49: saved for the push (2026-12-30)
+
+The deeper floors' What's new entry (four pictures and two notes, with its Spanish) waits in `docs/news-0.49.md`: the
+owner put it on the push day (Friday 2027-01-01) as 0.49, "with the changes" made by then. That file says how to
+put it in.
