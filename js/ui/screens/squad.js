@@ -50,7 +50,7 @@ export function squadScreen(ui) {
 
     // The rules are pictures here, their words in titles (a hover; a long press on a phone): slot 1's '1st' tag, the
     // match tag on an equipment or blessing of its creature's element (js/ui/card.js matchTag) and family pips
-    // under each creature.
+    // under each creature. Only the family bonus that is on has a line of words too (familyLine).
     const families = familyCount(s);
 
     // a slot's three parts are its three cards side by side; an empty one is a card-shaped "+". A press
@@ -86,6 +86,7 @@ export function squadScreen(ui) {
     return {
         el: h('section', { class: 'screen squad' },
             teamTabs(ui),
+            familyLine(s, families),
             // (and the helpers lent to friends and by them, js/ui/lend.js: none while switched off)
             h('div', { class: 'slots' }, [0, 1, 2].map(slotEl), lendPanel(ui)),
             loadoutsPanel(ui)),
@@ -97,6 +98,20 @@ function familyCount(s) {
     const count = {};
     for (const slot of s.squad) { const f = s.cards[slot.c] && familyText(s.cards[slot.c].id); if (f) count[f.id] = (count[f.id] || 0) + 1; }
     return count;
+}
+
+/**
+ * The family bonus the squad has now, in one short line above the slots: the family's crest, "Hunters ×2:" and what
+ * it gives (with two, what three would). The pips say it too, but their words are only a title, which a phone shows
+ * on a long press (the owner, 2026-12-30: "bring back a short line"). Nothing while no family has two.
+ */
+function familyLine(s, count) {
+    const on = s.squad.map((slot) => s.cards[slot.c] && familyText(s.cards[slot.c].id)).find((f) => f && count[f.id] >= 2);
+    if (!on) return null;
+    const n = count[on.id];
+    return h('p', { class: 'plain family-line', style: { '--plate': CREST_PLATES[on.id] || '#8a94b0' } },
+        h('span', { class: 'fam-crest' }, icon(`crest-${on.id}`, '')),
+        h('b', null, `${on.name} ×${n}:`), ' ', n >= 3 ? on.threeFace : `${on.twoFace} (three: ${on.threeFace})`);
 }
 
 /**

@@ -8,8 +8,8 @@
 // offer that asks nothing is a gift. Only players with a confirmed email, at the Market's level
 // (T.player.unlocks.market), can trade.
 //   perDay      trades a player may make the offer of in a day (UTC: the one who asked, or the one who gives when the
-//               other gives nothing); taken back ones do not count. Kept low so that spare accounts cannot be used to
-//               feed one.
+//               other gives nothing); taken back ones do not count. 10 since 0.48.37 (the owner, 2026-12-30: live trades
+//               are between friends, 3 was tight); still a limit, so that spare accounts cannot feed one without end.
 //   open        offers of a player waiting for an answer at once
 //   days        an offer not answered in this many days comes back to its sender by itself
 //   cards       numbered cards on one side of a trade at most (creatures, gear, treasures)
@@ -23,5 +23,5 @@
 //               other (several taps in a row go as one message)
 // The first gift of a day between two players gives both a heart (counted on the profile; nothing to buy with
 // them yet: docs/later.md).
-export const swap = { perDay: 3, open: 5, days: 7, cards: 12, stacks: 8, stackMost: 500, keep: 60, seenDays: 30, friends: 60,
+export const swap = { perDay: 10, open: 5, days: 7, cards: 12, stacks: 8, stackMost: 500, keep: 60, seenDays: 30, friends: 60,
     live: { askMs: 30000, askEdgeMs: 3000, swapMs: 45000, setMs: 250 } };

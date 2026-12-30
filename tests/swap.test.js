@@ -244,12 +244,20 @@ test('what was asked is sold, locked or used meanwhile: accepting is refused, an
 test('limits: offers a day, and waiting at once', async () => {
     const w = await two();
     w.give('ana', [['pebble', 20]]);
-    for (let i = 0; i < T.swap.perDay; i++) assert.ok((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } })).result);
+    // T.swap.open wait at once (more than the day allows: 10 a day, 5 waiting)
+    const sent = [];
+    for (let i = 0; i < T.swap.open; i++) { const r = await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }); assert.ok(r.result, r.error); sent.push(r.result.id); }
+    assert.match((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } })).error, /waiting already/);
+    // taken ones count for the day, not as waiting: T.swap.perDay in a day, then no more till the next
+    for (const id of sent) assert.ok((await w.one('ben', { type: 'swapAccept', id })).result);
+    for (let i = T.swap.open; i < T.swap.perDay; i++) {
+        const r = await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } });
+        assert.ok(r.result, r.error);
+        assert.ok((await w.one('ben', { type: 'swapAccept', id: r.result.id })).result);
+    }
     assert.match((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } })).error, /today/);
     assert.equal(w.save('ana').stacks.pebble, 25 - T.swap.perDay);
-    // the next day: more, till T.swap.open wait at once
-    for (let i = T.swap.perDay; i < T.swap.open; i++) assert.ok((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }, NOW + D * (1 + Math.floor(i / T.swap.perDay)))).result);
-    assert.match((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }, NOW + 5 * D)).error, /waiting already/);
+    assert.ok((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }, NOW + D)).result, 'the next day: more');
     assert.throws(() => swapSide({ cards: Array.from({ length: T.swap.cards + 1 }, (_, i) => `ember_fox#${i + 1}`) }), /at most/);
 });
 
