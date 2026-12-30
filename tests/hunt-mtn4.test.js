@@ -127,6 +127,8 @@ test('a few mine moves and looks in one request at most', async () => {
 test('the owner\'s page reads a day of the mine only under its own layout', () => {
     const rows = [[mineKey(DAY), '1,2', 5, 1, 0], [`${DAY}v1`, '3', 2, 1, 0], ['nonsense', '', 0, 0, 0]];
     const kept = mineRows({ b: { mine: rows } });
-    assert.deepEqual(kept.map((r) => r[0]), [mineKey(DAY)]);
+    // (a day of an older layout is kept for its numbers only, since 0.48.43: its cells are not drawn on today's)
+    assert.deepEqual(kept.map((r) => r[0]), [mineKey(DAY), `${DAY}v1`]);
     assert.equal(dayOf(kept[0]).day, DAY);
+    assert.deepEqual([dayOf(kept[1]).old, dayOf(kept[1]).lay, dayOf(kept[1]).floor], [true, null, 1]);
 });

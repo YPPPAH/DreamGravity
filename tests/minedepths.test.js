@@ -21,6 +21,7 @@ import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 import { newMining } from '../js/game/mine.js';
+import { wayToGate, dug } from './mine-dig.js';
 
 setFeature('mountains', true);
 const NOW = Date.UTC(2027, 2, 10, 12);
@@ -130,26 +131,25 @@ test('each floor its own shared rock: its key in the database, back again from i
     assert.equal(keyOf(`${DAY}v507`), null);
 });
 
-// (taken from the code before the floors further down came, 2026-12-26: the first floor's layout and way down, and the
-// second's layout, its new way down counted as the hard rock it was)
+// (the first floor's layout and the second's as they were before the floors further down came, 2026-12-26, and before the
+// way down's room, 2026-12-30: worked out from the code of before the room, with the way down counted as the rock it was
+// and its new place and room left out. The room moved the way down where a room fits; nothing else changed)
 const BEFORE = {
-    '1/2026-12-20': '2df6551268104ff0:839', '1/2026-12-24': '189133968e717852:336', '1/2026-12-26': 'f76e83d3d8450724:645',
-    '1/2026-12-27': '80b588962915c6d6:461', '1/2026-12-31': '1102feede506191c:369', '1/2027-01-05': '628b03b9fd6d7efa:826',
-    '1/2027-02-14': '992c0882aeb8fbb8:323', '1/2027-06-01': '557dae7bca36dbe1:308',
-    '2/2026-12-20': 'fa8b0f8ce550702d', '2/2026-12-24': '96e8fb6d5de1e64a', '2/2026-12-26': 'b0126cfc3b84395f', '2/2026-12-27': '2534956ffe1198e6',
-    '2/2026-12-31': '1a8e5210354f8fa9', '2/2027-01-05': '322a964740891fe3', '2/2027-02-14': 'cdd5bd23b94d1bcf', '2/2027-06-01': '1c7fa81aa8bcfde0',
+    '1/2026-12-20': '9a167cdca971204a', '1/2026-12-24': '84ada340969bf2d8', '1/2026-12-26': '2692aa51a8100219', '1/2026-12-27': '889c251d866db7d7',
+    '1/2026-12-31': 'c9e85987d2b40171', '1/2027-01-05': '746bc37b66257b55', '1/2027-02-14': 'e92c729c10b013b1', '1/2027-06-01': 'efb7c95aa5404184',
+    '2/2026-12-20': '60004e86a371184d', '2/2026-12-24': '8d418ce354ca4b0e', '2/2026-12-26': '09a0d6ac94ebea5f', '2/2026-12-27': '245c699c967153ad',
+    '2/2026-12-31': 'c9de8e531e70a3a9', '2/2027-01-05': 'f01c40d6d22b07cc', '2/2027-02-14': '47b95294475f08b2', '2/2027-06-01': '845c1fe944084dc8',
 };
-test('the first floor as it was; the second as it was but for its way down (one of its rocks it was)', () => {
+test('each floor as it was but for its way down: its place, where its room fits, and the room round it', () => {
     for (const [key, want] of Object.entries(BEFORE)) {
         const [f, day] = [Number(key[0]), key.slice(2)];
         const lay = mineLayout(day, f);
+        assert.notEqual(lay.gate, null, `${key}: a way down`);
+        assert.ok(lay.room.length >= 3 && lay.room.includes(lay.bigChest), `${key}: its room, the boosted chest in it`);
         const kinds = [...lay.kinds];
-        if (f === 2) {
-            assert.notEqual(lay.gate, null, `${day}: the second floor has its way down now`);
-            kinds[lay.gate] = lay.gateLook;
-        }
-        const got = createHash('sha256').update(kinds.join(',')).digest('hex').slice(0, 16) + (f === 1 ? `:${lay.gate}` : '');
-        assert.equal(got, want, key);
+        kinds[lay.gate] = lay.gateLook;
+        for (const i of [...lay.room, lay.gate]) kinds[i] = '-';
+        assert.equal(createHash('sha256').update(kinds.join(',')).digest('hex').slice(0, 16), want, key);
     }
 });
 
@@ -173,7 +173,7 @@ test('the climb down, floor by floor: from each floor\'s Mining level, from the 
     assert.equal(miningInfo(r.save.mining.xp).level, 50);
 });
 
-test('the server: the third floor opens once the second\'s way down is broken; its rock is its own shared rock', async () => {
+test('the server: the third floor opens once the second\'s way down is broken into; its rock is its own shared rock', async () => {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
     const db = memoryDb(store);
@@ -189,10 +189,11 @@ test('the server: the third floor opens once the second\'s way down is broken; i
     const res = async (user, op) => (await send(user, [op])).body.results[0];
     const early = await res('ana', { type: 'mineDown', floor: 3, day: DAY });
     assert.match(early.error || '', /hidden somewhere in the rock of the floor above/, 'the second floor\'s way down not broken yet');
-    // somebody broke the second floor's way down today
+    // somebody broke into the second floor's way down today (dug a way to its room)
     const l2 = mineLayout(DAY, 2);
     const v = structuredClone(value);
-    (v.mine[mineKey(DAY, 2)] ||= { cells: {}, by: {} }).cells[l2.gate] = { hits: hpAt(l2, l2.gate), hp: hpAt(l2, l2.gate) };
+    const cells = (v.mine[mineKey(DAY, 2)] ||= { cells: {}, by: {} }).cells;
+    for (const [i, n] of dug(l2, wayToGate(l2).path)) cells[i] = { hits: n, hp: n };
     store.set(v);
     const ok = await res('ana', { type: 'mineDown', floor: 3, day: DAY });
     assert.ok(!ok.error, ok.error);

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"51ac915300dffde767f8d3a669c54f6b98a69b380fc2500d275eeaa71e495c73","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"9788d417b8d82f73a0a65990f40bf217ab9d1a517d09f250781003f4d711cb94","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -893,8 +893,10 @@ var mining = {
     fossil: 9,
     chest: 6,
     crystal: 12,
+    bigchest: 8,
+    // (the boosted chest beside the way down's ladder: mine, 2026-12-30)
     gate: 10,
-    // (the hidden way down: as the hard rock round it)
+    // (the way down: nothing to break since 2026-12-30, a ladder in its room)
     silver: 12,
     anthracite: 9,
     fluorite: 13,
@@ -928,6 +930,7 @@ var mining = {
     fossil: 20,
     chest: 15,
     crystal: 30,
+    bigchest: 40,
     gate: 40,
     silver: 20,
     anthracite: 10,
@@ -963,6 +966,7 @@ var mining = {
     geode: 1,
     fossil: 1,
     crystal: 2,
+    bigchest: 0,
     gate: 2,
     // (as the hard rock round it)
     anthracite: 3,
@@ -1002,6 +1006,10 @@ var mining = {
     geode: [["geode", 100, 1]],
     fossil: [["fossil", 100, 1]],
     chest: [["coins", 100, [150, 450]], ["pack:materials", 22, 1], ["pack:materials_advanced", 5, 1], ["rune_stone", 6, 1]],
+    // the boosted chest beside the way down (the owner, 2026-12-30: "for the first", each day a floor; the numbers mine):
+    // about three times a chest's coins, a Materials Pack always, the rest five times as likely (its Swift Boots and a
+    // deep floor's relic twice: T.boots.mine, js/game/relics.js)
+    bigchest: [["coins", 100, [500, 1300]], ["pack:materials", 100, 1], ["pack:materials_advanced", 25, 1], ["rune_stone", 30, 1]],
     crystal: [["gem", 100, 1], ["quartz", 60, 1]],
     gate: [["cobblestone", 50, 1], ["flint", 15, 1], ["salt_crystals", 8, 1], ["lichen", 6, 1]],
     // (hard rock's)
@@ -1063,6 +1071,9 @@ var mining = {
   // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
   // broken, the shaft under it shows to everybody that day. (The floors below: `anywhere`, see floor 2's.)
   gate: { rows: [2, 9], side: 4 },
+  // the way down's room (js/game/mine.js mineLayout): an oval of open floor this wide and high (in cells, from its middle)
+  // round the ladder, hidden in the rock as a cavern is (the owner, 2026-12-30; its size mine: about 5 x 3 cells)
+  gateRoom: { rx: 2.2, ry: 1.5 },
   // Every floor down from the one above (the owner, 2026-12-25: "every floor is x2 as hard as the one before and has +1
   // hardness"): its rock takes `hp` times the hits of the floor above's and is `hard` harder; its XP `xp` times (mine).
   // So floor f: hits x hp^(f-1), hardness + hard x (f-1), XP x xp^(f-1).
@@ -1587,7 +1598,7 @@ for (let lv = 21; lv <= 50; lv++) {
 }
 
 // js/data/tuning/boots.js
-var boots = { walkPct: 25, mine: { chest: 7 } };
+var boots = { walkPct: 25, mine: { chest: 7, bigchest: 14 } };
 
 // js/data/tuning/relics.js
 var relics = {

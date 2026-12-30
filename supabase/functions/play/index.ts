@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"34bb9b6ab6665a6b95a6f45875fbf7246dbe7268e3dbe49a056a77e991342697","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"94b43f0cec55e0ae87beb9f4914e26d443490335e917c68ed4a5d8ee84836115","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -893,8 +893,10 @@ var mining = {
     fossil: 9,
     chest: 6,
     crystal: 12,
+    bigchest: 8,
+    // (the boosted chest beside the way down's ladder: mine, 2026-12-30)
     gate: 10,
-    // (the hidden way down: as the hard rock round it)
+    // (the way down: nothing to break since 2026-12-30, a ladder in its room)
     silver: 12,
     anthracite: 9,
     fluorite: 13,
@@ -928,6 +930,7 @@ var mining = {
     fossil: 20,
     chest: 15,
     crystal: 30,
+    bigchest: 40,
     gate: 40,
     silver: 20,
     anthracite: 10,
@@ -963,6 +966,7 @@ var mining = {
     geode: 1,
     fossil: 1,
     crystal: 2,
+    bigchest: 0,
     gate: 2,
     // (as the hard rock round it)
     anthracite: 3,
@@ -1002,6 +1006,10 @@ var mining = {
     geode: [["geode", 100, 1]],
     fossil: [["fossil", 100, 1]],
     chest: [["coins", 100, [150, 450]], ["pack:materials", 22, 1], ["pack:materials_advanced", 5, 1], ["rune_stone", 6, 1]],
+    // the boosted chest beside the way down (the owner, 2026-12-30: "for the first", each day a floor; the numbers mine):
+    // about three times a chest's coins, a Materials Pack always, the rest five times as likely (its Swift Boots and a
+    // deep floor's relic twice: T.boots.mine, js/game/relics.js)
+    bigchest: [["coins", 100, [500, 1300]], ["pack:materials", 100, 1], ["pack:materials_advanced", 25, 1], ["rune_stone", 30, 1]],
     crystal: [["gem", 100, 1], ["quartz", 60, 1]],
     gate: [["cobblestone", 50, 1], ["flint", 15, 1], ["salt_crystals", 8, 1], ["lichen", 6, 1]],
     // (hard rock's)
@@ -1063,6 +1071,9 @@ var mining = {
   // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
   // broken, the shaft under it shows to everybody that day. (The floors below: `anywhere`, see floor 2's.)
   gate: { rows: [2, 9], side: 4 },
+  // the way down's room (js/game/mine.js mineLayout): an oval of open floor this wide and high (in cells, from its middle)
+  // round the ladder, hidden in the rock as a cavern is (the owner, 2026-12-30; its size mine: about 5 x 3 cells)
+  gateRoom: { rx: 2.2, ry: 1.5 },
   // Every floor down from the one above (the owner, 2026-12-25: "every floor is x2 as hard as the one before and has +1
   // hardness"): its rock takes `hp` times the hits of the floor above's and is `hard` harder; its XP `xp` times (mine).
   // So floor f: hits x hp^(f-1), hardness + hard x (f-1), XP x xp^(f-1).
@@ -1587,7 +1598,7 @@ for (let lv = 21; lv <= 50; lv++) {
 }
 
 // js/data/tuning/boots.js
-var boots = { walkPct: 25, mine: { chest: 7 } };
+var boots = { walkPct: 25, mine: { chest: 7, bigchest: 14 } };
 
 // js/data/tuning/relics.js
 var relics = {
@@ -6878,7 +6889,8 @@ var MINE = {
     "ore-starmetal-0": [192, 1562, 16, 10],
     "ore-starmetal-1": [208, 1562, 16, 10],
     "ore-void-0": [224, 1562, 16, 10],
-    "ore-void-1": [240, 1562, 16, 10]
+    "ore-void-1": [240, 1562, 16, 10],
+    "find-bigchest": [256, 1562, 16, 14]
   },
   "colours": { "dirt": ["#d0a468", "#ac8050", "#7e5636", "#3e2818"], "stone": ["#a19bae", "#7b7488", "#5a546a", "#3d384c"], "hard": ["#7c8296", "#5c6174", "#444858", "#2b2e3b"], "wall": ["#4a4458", "#383344", "#2a2633", "#1a1722"] },
   "period": 8,
@@ -6968,7 +6980,8 @@ var MINE2 = {
     "ore-starmetal-0": [192, 1562, 16, 10],
     "ore-starmetal-1": [208, 1562, 16, 10],
     "ore-void-0": [224, 1562, 16, 10],
-    "ore-void-1": [240, 1562, 16, 10]
+    "ore-void-1": [240, 1562, 16, 10],
+    "find-bigchest": [256, 1562, 16, 14]
   },
   "colours": { "dirt": ["#a8845e", "#866444", "#5e4430", "#30221a"], "stone": ["#8f96ab", "#6c7389", "#4f556a", "#33384b"], "hard": ["#61697f", "#474d61", "#33384a", "#1d202c"], "wall": ["#3c3a4c", "#2d2b3b", "#211f2c", "#14131c"] },
   "period": 8,
@@ -7054,7 +7067,8 @@ var MINE3 = {
     "ore-starmetal-0": [192, 1562, 16, 10],
     "ore-starmetal-1": [208, 1562, 16, 10],
     "ore-void-0": [224, 1562, 16, 10],
-    "ore-void-1": [240, 1562, 16, 10]
+    "ore-void-1": [240, 1562, 16, 10],
+    "find-bigchest": [256, 1562, 16, 14]
   },
   "colours": { "dirt": ["#8e8ca4", "#6c6a84", "#4c4a62", "#272536"], "stone": ["#82a0d4", "#5d78b2", "#41588c", "#28365c"], "hard": ["#5269a6", "#3a4f84", "#283962", "#16203c"], "wall": ["#2f3759", "#232a45", "#191e33", "#0e1120"] },
   "period": 8,
@@ -7140,7 +7154,8 @@ var MINE4 = {
     "ore-starmetal-0": [192, 1562, 16, 10],
     "ore-starmetal-1": [208, 1562, 16, 10],
     "ore-void-0": [224, 1562, 16, 10],
-    "ore-void-1": [240, 1562, 16, 10]
+    "ore-void-1": [240, 1562, 16, 10],
+    "find-bigchest": [256, 1562, 16, 14]
   },
   "colours": { "dirt": ["#b27a5a", "#8e583e", "#653a28", "#341c13"], "stone": ["#bc7e66", "#985a48", "#713f33", "#46241e"], "hard": ["#8e4c3c", "#6c3529", "#4d251d", "#2c1410"], "wall": ["#4b2b29", "#39201f", "#291717", "#190d0d"] },
   "period": 8,
@@ -7226,7 +7241,8 @@ var MINE5 = {
     "ore-starmetal-0": [192, 1562, 16, 10],
     "ore-starmetal-1": [208, 1562, 16, 10],
     "ore-void-0": [224, 1562, 16, 10],
-    "ore-void-1": [240, 1562, 16, 10]
+    "ore-void-1": [240, 1562, 16, 10],
+    "find-bigchest": [256, 1562, 16, 14]
   },
   "colours": { "dirt": ["#9a7ca2", "#7a5c84", "#573f60", "#2d1f33"], "stone": ["#a48cce", "#8169ac", "#5e4a86", "#3b2d58"], "hard": ["#6c4f9e", "#523b7d", "#3b2b5c", "#231837"], "wall": ["#3b2d51", "#2d233f", "#21192f", "#130e1c"] },
   "period": 8,
@@ -7312,7 +7328,8 @@ var MINE6 = {
     "ore-starmetal-0": [192, 1562, 16, 10],
     "ore-starmetal-1": [208, 1562, 16, 10],
     "ore-void-0": [224, 1562, 16, 10],
-    "ore-void-1": [240, 1562, 16, 10]
+    "ore-void-1": [240, 1562, 16, 10],
+    "find-bigchest": [256, 1562, 16, 14]
   },
   "colours": { "dirt": ["#6c5c54", "#4f433d", "#37302a", "#1c1814"], "stone": ["#5d595b", "#444042", "#2f2c2e", "#1a1819"], "hard": ["#403c3e", "#2d2a2c", "#1f1c1e", "#100f10"], "wall": ["#272325", "#1c191a", "#141213", "#0a0909"] },
   "period": 8,
@@ -7407,7 +7424,7 @@ var hardAt = (lay, i) => hardOf(lay.kinds[i], lay.floor);
 var hardCut = (units, pick, rock) => rock <= pick ? units : rock === pick + 1 ? Math.floor(units / 2) : 0;
 var ORE_KINDS = ["coal", "copper", "tin", "iron", "gold", "quartz", "obsidian", "gem"];
 var DEEP_KINDS = ["anthracite", "silver", "fluorite", "mithril", "cobalt", "moonstone", "platinum", "adamantite", "orichalcum", "sunstone", "starmetal", "void"];
-var FIND_KINDS = ["geode", "fossil", "chest", "crystal"];
+var FIND_KINDS = ["geode", "fossil", "chest", "crystal", "bigchest"];
 var BASE_KINDS = ["dirt", "stone", "hard"];
 var ROCK_KINDS = [...BASE_KINDS, ...ORE_KINDS, ...DEEP_KINDS, ...FIND_KINDS, "gate"];
 var ALL_ORES = [...ORE_KINDS, ...DEEP_KINDS];
@@ -7525,7 +7542,7 @@ function mineLayout(day, floor = 1) {
       k++;
     }
   }
-  let gate = null, gateLook = null;
+  let gate = null, gateLook = null, bigChest = null, room = [];
   if (floor < lastFloor() && F3.gate) {
     const grng = makeRng(hashSeed("mine-gate", day, floor));
     const [r0, r1] = F3.gate.rows || [0, ROWS2], side0 = F3.gate.side || 0;
@@ -7533,26 +7550,81 @@ function mineLayout(day, floor = 1) {
       const [x, y] = xy(i);
       return (F3.gate.anywhere || y >= r0 && y <= r1 && x >= side0 && x < COLS2 - side0) && ok(kinds[i]);
     };
-    for (const ok of F3.gate.anywhere ? [(k) => BASE_KINDS.includes(k)] : [(k) => k === "hard", (k) => BASE_KINDS.includes(k)]) {
-      const list = [];
-      for (let i = 0; i < SIZE2; i++) if (fits2(i, ok)) list.push(i);
-      if (list.length) {
-        gate = list[grng.int(list.length)];
-        break;
+    const { rx, ry } = M().gateRoom;
+    const oval = (i) => {
+      const [gx, gy] = xy(i), out2 = [];
+      for (let y = gy - Math.ceil(ry); y <= gy + Math.ceil(ry); y++) {
+        for (let x = gx - Math.ceil(rx); x <= gx + Math.ceil(rx); x++) if (((x - gx) / rx) ** 2 + ((y - gy) / ry) ** 2 <= 1) out2.push([x, y]);
       }
+      return out2;
+    };
+    const solid = new Uint8Array(SIZE2);
+    for (let i = 0; i < SIZE2; i++) solid[i] = isRock(kinds[i]) && !side(i).some((j) => kinds[j] === "open") ? 1 : 0;
+    const roomFits = (i) => solid[i] === 1 && oval(i).every(([x, y]) => inside(x, y) && solid[at(x, y, g)] === 1);
+    for (const roomy of [true, false]) {
+      for (const ok of F3.gate.anywhere ? [(k) => BASE_KINDS.includes(k)] : [(k) => k === "hard", (k) => BASE_KINDS.includes(k)]) {
+        const list = [];
+        for (let i = 0; i < SIZE2; i++) if (fits2(i, ok) && (!roomy || roomFits(i))) list.push(i);
+        if (list.length) {
+          gate = list[grng.int(list.length)];
+          break;
+        }
+      }
+      if (gate !== null) break;
     }
     if (gate !== null) {
       gateLook = kinds[gate];
       kinds[gate] = "gate";
     }
+    if (gate !== null) {
+      const gy = xy(gate)[1];
+      for (const [x, y] of oval(gate)) {
+        const i = at(x, y, g);
+        if (!inside(x, y) || i === gate || !isRock(kinds[i])) continue;
+        if (side(i).some((j) => kinds[j] === "open")) continue;
+        room.push(i);
+      }
+      const was = new Map(room.map((i) => [i, kinds[i]]));
+      for (const i of room) kinds[i] = "open";
+      const pieceOf = (without) => {
+        let best = [];
+        const seen = /* @__PURE__ */ new Set([without, gate]);
+        for (const i0 of room) {
+          if (seen.has(i0)) continue;
+          const piece = [i0];
+          seen.add(i0);
+          for (let k = 0; k < piece.length; k++) for (const j of side(piece[k])) if (!seen.has(j) && was.has(j)) {
+            seen.add(j);
+            piece.push(j);
+          }
+          if (piece.length > best.length) best = piece;
+        }
+        return best;
+      };
+      const by = sides(gate, g).filter((i) => was.has(i));
+      const flank = by.filter((i) => xy(i)[1] === gy);
+      const order = [...grng.shuffle([...flank]), ...grng.shuffle(by.filter((i) => !flank.includes(i)))];
+      let keep = pieceOf(null);
+      for (const c of order) {
+        const piece = pieceOf(c);
+        if (piece.length && side(c).some((j) => piece.includes(j)) && side(gate).some((j) => piece.includes(j))) {
+          bigChest = c;
+          keep = piece;
+          break;
+        }
+      }
+      for (const i of room) if (i !== bigChest && !keep.includes(i)) kinds[i] = was.get(i);
+      room = room.filter((i) => i === bigChest || keep.includes(i));
+      if (bigChest !== null) kinds[bigChest] = "bigchest";
+    }
   }
-  const out = { day, floor, g, kinds, gate, gateLook };
+  const out = { day, floor, g, kinds, gate, gateLook, bigChest, room };
   layouts.set(key, out);
   if (layouts.size > 14) layouts.delete(layouts.keys().next().value);
   return out;
 }
 var broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpAt(lay, i);
-var floorAt = (lay, hits, i) => lay.kinds[i] === "open" || broken(lay, hits, i);
+var floorAt = (lay, hits, i) => lay.kinds[i] === "open" || i === lay.gate || broken(lay, hits, i);
 function reachedFloor(lay, hits) {
   const { g } = lay;
   const seen = /* @__PURE__ */ new Set([g.start]);
@@ -7565,15 +7637,15 @@ function reachedFloor(lay, hits) {
   }
   return seen;
 }
-var canHit = (lay, hits, i, reached = reachedFloor(lay, hits)) => Number.isInteger(i) && i >= 0 && i < lay.g.size && isRock(lay.kinds[i]) && !broken(lay, hits, i) && sides(i, lay.g).some((j) => reached.has(j) && j !== lay.gate);
-var gateOpen = (lay, hits) => lay.gate !== null && broken(lay, hits, lay.gate);
+var canHit = (lay, hits, i, reached = reachedFloor(lay, hits)) => Number.isInteger(i) && i >= 0 && i < lay.g.size && isRock(lay.kinds[i]) && i !== lay.gate && !broken(lay, hits, i) && sides(i, lay.g).some((j) => reached.has(j) && j !== lay.gate);
+var gateOpen = (lay, hits, reached = reachedFloor(lay, hits)) => lay.gate !== null && reached.has(lay.gate);
 var newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: "wooden", log: {}, today: null });
 function hitsAllowed(m, now) {
   const since = now - (m?.at || 0);
   return Math.max(0, Math.min(M().burst, Math.floor(since / M().hitMs) + M().slack));
 }
-var MINE_V = 5;
-var DEEP_V = 6;
+var MINE_V = 7;
+var DEEP_V = 7;
 var mineKey = (day, floor = 1) => floor > 1 ? `${day}v${DEEP_V}${String(floor).padStart(2, "0")}` : `${day}v${MINE_V}`;
 function keyOf(key) {
   if (typeof key !== "string") return null;
@@ -10427,7 +10499,7 @@ var RELICS = Object.keys(T.relics.list);
 var relicsOf = (floor) => RELICS.filter((id) => T.relics.list[id].floor === floor);
 var relicIn = (floor) => T.relics.chest[floor] || 0;
 function rollRelic2(seed, day, cell, kind, floor = 1) {
-  const pct = kind === "chest" ? relicIn(floor) : 0;
+  const pct = kind === "chest" ? relicIn(floor) : kind === "bigchest" ? relicIn(floor) * 2 : 0;
   const ids = relicsOf(floor);
   if (!(pct > 0) || !ids.length) return null;
   const rng = makeRng(hashSeed(seed, "mine-relic2", day, cell, floor));
@@ -11150,8 +11222,8 @@ function shakeRoll(save, op) {
 }
 var starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), "star", op.star)));
 var SCENE_LOCK = { forest: "forest", lake: "lake", mountains: "mountains", hollow: "hollow" };
-var DOWN_HIDDEN = "Find the way down first: it is hidden in the top of the mine.";
-var downHidden = (floor) => floor <= 2 ? DOWN_HIDDEN : "Find the way down first: it is hidden somewhere in the rock of the floor above.";
+var DOWN_HIDDEN = "Find the way down first: its room is hidden in the top of the mine.";
+var downHidden = (floor) => floor <= 2 ? DOWN_HIDDEN : "Find the way down first: its room is hidden somewhere in the rock of the floor above.";
 function mineFloor(s, op, ctx, digs) {
   const floor = op.floor ?? 1;
   if (!isFloor(floor)) throw new Error("There is no such floor in the mine.");

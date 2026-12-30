@@ -68,7 +68,7 @@ test('the fraction rule: a swing counts power x 8 eighths, half on rock one hard
     assert.equal(stone, T.mining.hp.stone * UNIT);
     // the rock's hardness, the lead's numbers (the first floor's; +1 a floor down)
     assert.deepEqual(T.mining.hardness, { dirt: 0, stone: 1, hard: 2, coal: 1, copper: 1, tin: 1, iron: 2, gold: 2, quartz: 2, obsidian: 3, gem: 3,
-        chest: 0, geode: 1, fossil: 1, crystal: 2, gate: 2, anthracite: 3, silver: 3, fluorite: 3, mithril: 4,
+        chest: 0, geode: 1, fossil: 1, crystal: 2, bigchest: 0, gate: 2, anthracite: 3, silver: 3, fluorite: 3, mithril: 4,
         cobalt: 3, moonstone: 3, platinum: 3, adamantite: 3, orichalcum: 3, sunstone: 3, starmetal: 3, void: 3 });
     assert.ok(ROCK_KINDS.every((k) => Number.isInteger(T.mining.hardness[k])), 'every rock has one');
     // a whole swing as hard or softer, half one harder, nothing two or more harder

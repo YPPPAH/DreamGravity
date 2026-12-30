@@ -3,7 +3,7 @@
 // prices, the smelter's and the tool shed's recipes (js/game/minework.js, T.mining). It only shows things.
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
-import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf, lastFloor, ROCK_KINDS, hardOf, floorTune, MINE_V, mineKey } from '../js/game/mine.js';
+import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf, lastFloor, ROCK_KINDS, hardOf, floorTune, mineKey, reachedFloor, hpAt } from '../js/game/mine.js';
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo, UNIT } from '../js/game/mine.js';
 import { PICK_IDS, pickBefore, pickPrice, swingsFor } from '../js/game/pickaxes.js';
@@ -13,17 +13,18 @@ const pctOf = (n) => `${few(n * 100)}%`;
 const name = (id) => esc(CARDS[id]?.name || id);
 const needsText = (needs) => Object.entries(needs).map(([id, n]) => `<span class="lab">${art(id)}${num(n)} ${name(id)}</span>`).join(' ');
 
-/** A floor below's key from before the deeper floors (0.48.40), '2026-12-26v502': its layout has changed since (DEEP_V),
- *  so its cells are not drawn on today's; its numbers still count. { day, floor, old: true }, or null. */
+/** A day's floor kept under an older layout's key ('2026-12-26v5' the first floor, '2026-12-26v502' a floor below: the
+ *  layout has changed since, MINE_V and DEEP_V), so its cells are not drawn on today's; its numbers still count.
+ *  { day, floor, old: true }, or null (today's layout: keyOf). */
 export function oldKeyOf(key) {
-    const m = typeof key === 'string' && new RegExp(`^(\\d{4}-\\d{2}-\\d{2})v${MINE_V}(\\d{2})$`).exec(key);
-    const floor = m ? Number(m[2]) : 0;
-    return floor >= 2 && floor <= lastFloor() ? { day: m[1], floor, old: true } : null;
+    const m = typeof key === 'string' && !keyOf(key) && /^(\d{4}-\d{2}-\d{2})v(\d+)$/.exec(key);
+    if (!m) return null;
+    const floor = m[2].length >= 3 ? Number(m[2].slice(-2)) : 1;
+    return floor >= 1 && floor <= lastFloor() ? { day: m[1], floor, old: true } : null;
 }
 const anyKeyOf = (key) => keyOf(key) || oldKeyOf(key);
-/** The days of the mine, each floor's its own row: the newest day first, its first floor before the floors below. A key
- *  of an older MINE_V (the first floor's) has other cells and is left out; a floor below's from before 0.48.40 stays, as
- *  an older layout's day (oldKeyOf). */
+/** The days of the mine, each floor's its own row: the newest day first, its first floor before the floors below. A day
+ *  kept under an older layout stays, as an older layout's day (oldKeyOf). */
 export const mineRows = (c) => (c.b.mine || []).filter((row) => anyKeyOf(row?.[0]))
     .map((row) => [row, anyKeyOf(row[0])]).sort(([, a], [, b]) => (a.day === b.day ? a.floor - b.floor : a.day < b.day ? 1 : -1)).map(([row]) => row);
 /** A day's floor of the mine (stats_read `mine`: [key, broken 'cell,cell', hits, players, things]) worked out against its
@@ -46,7 +47,8 @@ export function dayOf([key, brokenText, hits, players, things]) {
         if (ALL_ORES.includes(lay.kinds[c])) ore++;
         if (FIND_KINDS.includes(lay.kinds[c])) finds++;
     }
-    const gate = lay.gate !== null && broken.includes(lay.gate);
+    // (the way down found: its room broken into, the ladder reached)
+    const gate = lay.gate !== null && reachedFloor(lay, new Map(broken.map((c) => [c, hpAt(lay, c)]))).has(lay.gate);
     return { key, day, floor, g, lay, broken, rock, share: rock ? broken.length / rock : 0, deep, top, ore, finds, gate, hits, players, things };
 }
 
@@ -95,7 +97,7 @@ export function mineDaysPart(c) {
     return `${floors.map((f) => `<p>${sizeSay(days.filter((d) => d.floor === f && !d.old))}</p>`).join('')}
     <div class="scroll"><table><thead><tr><th>Day</th><th>Floor</th><th>Players</th><th>Rocks broken</th><th>Of its rock</th><th>Deepest</th><th>Highest row</th><th>Way down</th><th>Ore</th><th>Finds</th><th>Hits</th><th>Things put down</th></tr></thead><tbody>${days.map((d) =>
         `<tr><td>${shortDay(d.day)}${d.old ? ' <small>(older layout)</small>' : ''}</td><td>${d.floor}</td><td>${num(d.players)}</td><td>${num(d.broken.length)}</td><td>${dash(d, pctOf(d.share))}</td><td>${dash(d, pctOf(d.deep))}</td><td>${d.broken.length && d.floor === 1 ? `${d.g.rows - d.top} of ${d.g.rows}` : '–'}</td><td>${d.floor < lastFloor() && !d.old ? (d.gate ? 'Found' : 'Not found') : '–'}</td><td>${dash(d, num(d.ore))}</td><td>${dash(d, num(d.finds))}</td><td>${num(Math.round(d.hits / UNIT))}</td><td>${num(d.things)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="quiet">Deepest: how far the furthest rock broken is from the way in (a floor below: from the rope in its middle), 100% at the far end. Way down: the hidden rock in the first floor's top rows, broken that day (from Mining level ${T.mining.floors[2].level} the floor below is open). Hits: in whole hits, a Wooden Pickaxe's full swing each (the rock counts eighths; a floor below's takes x${T.mining.deeper.hp} a floor). A day is kept here in short once it is two days old.</p>`;
+    <p class="quiet">Deepest: how far the furthest rock broken is from the way in (a floor below: from the rope in its middle), 100% at the far end. Way down: its small room hidden in the rock (the first floor's in its top rows) broken into that day, the ladder there (from Mining level ${T.mining.floors[2].level} the floor below is open). Hits: in whole hits, a Wooden Pickaxe's full swing each (the rock counts eighths; a floor below's takes x${T.mining.deeper.hp} a floor). A day is kept here in short once it is two days old.</p>`;
 }
 
 /** The map's colours (mapPic), for its key. */

@@ -388,10 +388,10 @@ const starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op),
 const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hollow: 'hollow' };       // (Giant's Hollow: the Giant's map, a level of its own since 0.48.27)
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 /** What a player is told when the way down is not found yet. */
-export const DOWN_HIDDEN = 'Find the way down first: it is hidden in the top of the mine.';
+export const DOWN_HIDDEN = 'Find the way down first: its room is hidden in the top of the mine.';
 /** Why floor `floor` cannot be gone down to yet: its way down not found. The first floor's is in its top rows, those of
  *  the floors below anywhere in their rock (T.mining.floors[f].gate.anywhere: the owner, 2026-12-30). */
-export const downHidden = (floor) => (floor <= 2 ? DOWN_HIDDEN : 'Find the way down first: it is hidden somewhere in the rock of the floor above.');
+export const downHidden = (floor) => (floor <= 2 ? DOWN_HIDDEN : 'Find the way down first: its room is hidden somewhere in the rock of the floor above.');
 /** The floor of the mine a move is on (`op.floor`, none: the first), checked: a floor there is, and (`digs`: the move
  *  hits or puts something down there) one this player climbed down to that day (js/game/mine.js wentDown). */
 function mineFloor(s, op, ctx, digs) {

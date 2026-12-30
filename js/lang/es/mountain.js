@@ -299,8 +299,8 @@ export default {
     'A geode on the cutting stone': 'Una geoda en la piedra de corte',
 
     // ---- the server's messages (js/game/ops.js: this area's moves; js/game/pickaxes.js pickWhy)
-    'Find the way down first: it is hidden somewhere in the rock of the floor above.': 'Primero encuentra la bajada: está escondida en algún lugar de la roca del piso de arriba.',
-    'Find the way down first: it is hidden in the top of the mine.': 'Primero encuentra la bajada: está escondida en la parte alta de la mina.',
+    'Find the way down first: its room is hidden somewhere in the rock of the floor above.': 'Primero encuentra la bajada: su sala está escondida en algún lugar de la roca del piso de arriba.',
+    'Find the way down first: its room is hidden in the top of the mine.': 'Primero encuentra la bajada: su sala está escondida en la parte alta de la mina.',
     'There is no such floor in the mine.': 'La mina no tiene ese piso.',
     'That is not a way to dig.': 'Así no se cava.',
     'You have no dynamite. The tool shed makes it.': 'No tienes dinamita. El cobertizo la hace.',
@@ -384,6 +384,7 @@ export default {
     'A geode': 'Una geoda',
     'A fossil': 'Un fósil',
     'A chest': 'Un cofre',
+    'A boosted chest': 'Un cofre mejorado',
     'Crystals': 'Cristales',
     'The way down': 'La bajada',
     'Near the way in': 'Cerca de la entrada',
@@ -424,7 +425,8 @@ export default {
     'geodes and': 'geodas y',
     'fossils hidden in each mine': 'fósiles escondidos en cada mina',
     'hidden': 'oculta',
-    '· a hard rock in the top of the mine above, somewhere else each day': '· una roca dura en la parte alta de la mina de arriba, en otro sitio cada día',
+    'a ladder': 'una escalera',
+    '· in a small room hidden in the rock of the floor above, somewhere else each day · a boosted chest beside it': '· en una salita escondida en la roca del piso de arriba, en otro sitio cada día · un cofre mejorado al lado',
     'Found by anybody:': 'Si alguien la encuentra:',
     'open for everybody': 'abierta para todos',
     'that day · climb down from': 'ese día · bajas desde el',

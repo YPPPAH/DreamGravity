@@ -51,12 +51,13 @@ const holding = (...cards) => ({ ...newSave(4, NOW), cards: Object.fromEntries(c
 test('the Swift Boots: an Epic treasure card of the mine\'s chests, not one of the rocks\' treasures; 25% faster; its picture drawn', () => {
     const d = CARDS[BOOTS];
     assert.deepEqual([d.id, d.name, d.kind, d.rarity, d.source, d.price], ['swift_boots', 'Swift Boots', 'treasure', 'epic', 'chest', 5000]);
-    assert.deepEqual(T.boots, { walkPct: 25, mine: { chest: 7 } });
+    assert.deepEqual(T.boots, { walkPct: 25, mine: { chest: 7, bigchest: 14 } }, 'the boosted chest beside the way down: twice a chest\'s');
     assert.equal(T.items.boots, undefined, 'an item no more');
     assert.ok(!MINE_TREASURES.includes(BOOTS), 'not one of the one-in-a-million treasures of any rock');
     assert.ok(MINE_FINDS.includes(BOOTS), 'in the Mine log');
     assert.equal(bootsIn('chest'), 7);
-    for (const k of Object.keys(T.mining.hp).filter((x) => x !== 'chest')) assert.equal(bootsIn(k), 0, k);
+    assert.equal(bootsIn('bigchest'), 14);
+    for (const k of Object.keys(T.mining.hp).filter((x) => x !== 'chest' && x !== 'bigchest')) assert.equal(bootsIn(k), 0, k);
     for (const dir of ['art', 'sil']) {
         const png = readFileSync(`assets/${dir}/${BOOTS}.png`);
         assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [48, 36], `its ${dir === 'art' ? 'picture' : 'silhouette'}`);
@@ -219,12 +220,12 @@ async function world(users) {
         const todo = [g.start];
         while (todo.length && !from.has(cell)) {
             const i = todo.shift();
-            for (const j of sides(i, g)) if (!from.has(j) && lay.kinds[j] !== 'wall' && j !== lay.gate) { from.set(j, i); todo.push(j); }
+            for (const j of sides(i, g)) if (!from.has(j) && lay.kinds[j] !== 'wall' && (j !== lay.gate || j === cell)) { from.set(j, i); todo.push(j); }
         }
         const v = structuredClone(value);
         const m = v.mine[mineKey(DAY, floor)] ||= { cells: {}, by: {} };
         for (let i = from.get(cell); i >= 0; i = from.get(i)) if (isRock(lay.kinds[i])) m.cells[i] = { hits: hpAt(lay, i), hp: hpAt(lay, i) };
-        if (also) m.cells[cell] = { hits: hpAt(lay, cell), hp: hpAt(lay, cell) };
+        if (also && cell !== lay.gate) m.cells[cell] = { hits: hpAt(lay, cell), hp: hpAt(lay, cell) };
         store.set(v);
         assert.ok(also || canHit(lay, new Map(Object.entries(m.cells).map(([i, c]) => [Number(i), c.hits])), cell), `${cell} can be hit now`);
     };
@@ -272,7 +273,7 @@ test('the server: a chest on the floor below holds them too, on that floor\'s ow
     const seed = seedFor([[chest, 2]], 1, [[chest, 1]]);        // (none on the first floor's dice for that cell: the floor's own are read)
     assert.ok(chestsOf(lay2).length > 0);
     const w = await world({ cat: [10, 'bronze', seed] });
-    w.dig(1, lay1.gate, true);                  // (the way down, broken)
+    w.dig(1, lay1.gate, true);                  // (a way dug into the way down's room: the ladder there)
     w.dig(2, chest);
     const res = async (op, now) => (await w.send('cat', [op], now)).body.results[0];
     const down = await res({ type: 'mineDown', floor: 2, day: DAY }, NOW);

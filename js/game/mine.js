@@ -11,9 +11,10 @@
 // - At night a few plain rocks glow: crystal veins (veinsOf), picked from the day and the night alone. The hit that
 //   breaks one at night takes a crystal more (the server says whose hit that was: server/play.js mineDig); by day it is
 //   a plain rock. The layout itself is the same by night and by day.
-// - Floors: the first is under the Mountains' door (js/data/mine.js). One rock in the top part of each day's floor (all
-//   but the deepest) is the way down (gateOf): it looks like the hard rock round it; once broken, the shaft under it is
-//   there for everybody that day, and a player of the next floor's Mining level (T.mining.floors) climbs down. A floor
+// - Floors: the first is under the Mountains' door (js/data/mine.js). Each day's floor (all but the deepest) has its way
+//   down (gateOf): a ladder in a small room of its own hidden in the rock (in the first floor's top part; anywhere on a
+//   floor below), a boosted chest beside it (the owner, 2026-12-30). Once anybody breaks into the room the ladder is
+//   there for everybody that day (gateOpen), and a player of the next floor's Mining level (T.mining.floors) climbs down. A floor
 //   below (js/data/mine-deep.js: each a bigger room in its own rock, six floors in all) is laid out the same way, from the
 //   day and its number, and dug together the same way; the player arrives in a small cavern in its middle, where a rope
 //   hangs back up and out of the mine. Its rock
@@ -95,7 +96,7 @@ export const ORE_KINDS = ['coal', 'copper', 'tin', 'iron', 'gold', 'quartz', 'ob
 /** The ores found on the floors below only: the second's, then each further floor's own ore and rare gem (the third's,
  *  the fourth's, the fifth's, the sixth's: T.mining.floors). */
 export const DEEP_KINDS = ['anthracite', 'silver', 'fluorite', 'mithril', 'cobalt', 'moonstone', 'platinum', 'adamantite', 'orichalcum', 'sunstone', 'starmetal', 'void'];
-export const FIND_KINDS = ['geode', 'fossil', 'chest', 'crystal'];
+export const FIND_KINDS = ['geode', 'fossil', 'chest', 'crystal', 'bigchest'];
 export const BASE_KINDS = ['dirt', 'stone', 'hard'];
 /** Every kind of rock there is, the plain ones first (the Library's and the drop tables' order); the way down last. */
 export const ROCK_KINDS = [...BASE_KINDS, ...ORE_KINDS, ...DEEP_KINDS, ...FIND_KINDS, 'gate'];
@@ -179,8 +180,8 @@ export function mineWalk(scene) {
 
 const layouts = new Map();
 /**
- * A day's mine, one floor of it: { day, floor, g, kinds, gate } (`kinds[cell]`: 'open', 'wall' or a rock's kind; `g` the
- * floor's grid; `gate` the cell of the way down to the next floor, or null on the deepest), the same for everyone,
+ * A day's mine, one floor of it: { day, floor, g, kinds, gate, gateLook, bigChest, room } (`kinds[cell]`: 'open', 'wall' or a rock's kind; `g` the
+ * floor's grid; `gate` the cell of the way down to the next floor, or null on the deepest; `room` the open cells round it, `bigChest` the boosted chest), the same for everyone,
  * worked out from the day ('2026-12-23') and the floor alone.
  */
 export function mineLayout(day, floor = 1) {
@@ -268,20 +269,77 @@ export function mineLayout(day, floor = 1) {
 
     // the way down, from its own rolls (the rest of the layout is as it was): on the first floor one hard rock in its top
     // rows; on the floors below (`anywhere`) any rock of the floor, beside the rope or in the furthest corner, each as
-    // likely. `gateLook`: the rock it took the place of, which it looks like (its strength is hard rock's, T.mining.hp.gate)
-    let gate = null, gateLook = null;
+    // likely. `gateLook`: the rock it took the place of. Round it a small room of its own (the owner, 2026-12-30: "like the
+    // chests, so it gives less chances to miss it"): open floor hidden in the rock as any cavern, a dark hollow once seen,
+    // never opening into floor open already (the rock round it stays whole); the ladder is there as soon as the room is
+    // broken into, nothing to break (floorAt, canHit, gateOpen). Beside it a boosted chest (`bigchest`, T.mining.loot): its
+    // finds go to the hit that breaks it, so to the first player there each day.
+    let gate = null, gateLook = null, bigChest = null, room = [];
     if (floor < lastFloor() && F.gate) {
         const grng = makeRng(hashSeed('mine-gate', day, floor));
         const [r0, r1] = F.gate.rows || [0, ROWS], side0 = F.gate.side || 0;
         const fits = (i, ok) => { const [x, y] = xy(i); return (F.gate.anywhere || (y >= r0 && y <= r1 && x >= side0 && x < COLS - side0)) && ok(kinds[i]); };
-        for (const ok of F.gate.anywhere ? [(k) => BASE_KINDS.includes(k)] : [(k) => k === 'hard', (k) => BASE_KINDS.includes(k)]) {
-            const list = [];
-            for (let i = 0; i < SIZE; i++) if (fits(i, ok)) list.push(i);
-            if (list.length) { gate = list[grng.int(list.length)]; break; }
+        // the room's cells round a way down at i (its oval, T.mining.gateRoom), and whether all of it fits in the rock:
+        // inside the walls, rock, with rock between it and any floor open already (so that the room is found by digging)
+        const { rx, ry } = M().gateRoom;
+        const oval = (i) => {
+            const [gx, gy] = xy(i), out = [];
+            for (let y = gy - Math.ceil(ry); y <= gy + Math.ceil(ry); y++) {
+                for (let x = gx - Math.ceil(rx); x <= gx + Math.ceil(rx); x++) if (((x - gx) / rx) ** 2 + ((y - gy) / ry) ** 2 <= 1) out.push([x, y]);
+            }
+            return out;
+        };
+        const solid = new Uint8Array(SIZE);                                     // (rock, none of it beside open floor)
+        for (let i = 0; i < SIZE; i++) solid[i] = isRock(kinds[i]) && !side(i).some((j) => kinds[j] === 'open') ? 1 : 0;
+        const roomFits = (i) => solid[i] === 1 && oval(i).every(([x, y]) => inside(x, y) && solid[at(x, y, g)] === 1);
+        // (as likely anywhere its room fits; on a day it fits nowhere, anywhere as before: the room as much of it as fits)
+        for (const roomy of [true, false]) {
+            for (const ok of F.gate.anywhere ? [(k) => BASE_KINDS.includes(k)] : [(k) => k === 'hard', (k) => BASE_KINDS.includes(k)]) {
+                const list = [];
+                for (let i = 0; i < SIZE; i++) if (fits(i, ok) && (!roomy || roomFits(i))) list.push(i);
+                if (list.length) { gate = list[grng.int(list.length)]; break; }
+            }
+            if (gate !== null) break;
         }
         if (gate !== null) { gateLook = kinds[gate]; kinds[gate] = 'gate'; }
+        if (gate !== null) {
+            const gy = xy(gate)[1];
+            for (const [x, y] of oval(gate)) {
+                const i = at(x, y, g);
+                if (!inside(x, y) || i === gate || !isRock(kinds[i])) continue;
+                if (side(i).some((j) => kinds[j] === 'open')) continue;                // (floor open already: rock left between)
+                room.push(i);
+            }
+            const was = new Map(room.map((i) => [i, kinds[i]]));
+            for (const i of room) kinds[i] = 'open';
+            // the room in one piece once its chest stands (round the ladder, not through it): the biggest piece of it kept,
+            // any nook cut off rock again as it was; the chest beside the ladder and that piece
+            const pieceOf = (without) => {
+                let best = [];
+                const seen = new Set([without, gate]);
+                for (const i0 of room) {
+                    if (seen.has(i0)) continue;
+                    const piece = [i0];
+                    seen.add(i0);
+                    for (let k = 0; k < piece.length; k++) for (const j of side(piece[k])) if (!seen.has(j) && was.has(j)) { seen.add(j); piece.push(j); }
+                    if (piece.length > best.length) best = piece;
+                }
+                return best;
+            };
+            const by = sides(gate, g).filter((i) => was.has(i));
+            const flank = by.filter((i) => xy(i)[1] === gy);                        // (beside it on its row, else above or below)
+            const order = [...grng.shuffle([...flank]), ...grng.shuffle(by.filter((i) => !flank.includes(i)))];
+            let keep = pieceOf(null);
+            for (const c of order) {
+                const piece = pieceOf(c);
+                if (piece.length && side(c).some((j) => piece.includes(j)) && side(gate).some((j) => piece.includes(j))) { bigChest = c; keep = piece; break; }
+            }
+            for (const i of room) if (i !== bigChest && !keep.includes(i)) kinds[i] = was.get(i);
+            room = room.filter((i) => i === bigChest || keep.includes(i));
+            if (bigChest !== null) kinds[bigChest] = 'bigchest';
+        }
     }
-    const out = { day, floor, g, kinds, gate, gateLook };
+    const out = { day, floor, g, kinds, gate, gateLook, bigChest, room };
     layouts.set(key, out);
     if (layouts.size > 14) layouts.delete(layouts.keys().next().value);       // (six floors of two days, and room: bug hunt 5)
     return out;
@@ -293,8 +351,8 @@ export const gateOf = (day, floor = 1) => mineLayout(day, floor).gate;
 // `hits` is a Map of cell -> everybody's hits on it so far, in eighths of a hit (UNIT; what the server says, mineLook).
 /** Whether a cell has given way. */
 export const broken = (lay, hits, i) => isRock(lay.kinds[i]) && (hits.get(i) || 0) >= hpAt(lay, i);
-/** Whether a cell is floor now: open from the start, or given way. */
-export const floorAt = (lay, hits, i) => lay.kinds[i] === 'open' || broken(lay, hits, i);
+/** Whether a cell is floor now: open from the start (the way down too: a ladder in its room), or given way. */
+export const floorAt = (lay, hits, i) => lay.kinds[i] === 'open' || i === lay.gate || broken(lay, hits, i);
 /**
  * The floor reached from the way in (a Set of cells): the start cavern, what was dug from it, and a cavern once dug
  * into. A cavern nobody has broken into is not in it: it stays dark, and its rim can not be hit from inside it. The
@@ -309,9 +367,10 @@ export function reachedFloor(lay, hits) {
     }
     return seen;
 }
-/** Whether a cell can be hit now: rock not given way, beside reached floor (not the shaft down: no standing in it). */
+/** Whether a cell can be hit now: rock not given way, beside reached floor (not the shaft down: no standing in it, and
+ *  nothing to break: it is a ladder). */
 export const canHit = (lay, hits, i, reached = reachedFloor(lay, hits)) => Number.isInteger(i) && i >= 0 && i < lay.g.size && isRock(lay.kinds[i])
-    && !broken(lay, hits, i) && sides(i, lay.g).some((j) => reached.has(j) && j !== lay.gate);
+    && i !== lay.gate && !broken(lay, hits, i) && sides(i, lay.g).some((j) => reached.has(j) && j !== lay.gate);
 /** Whether a cell has been seen: reached floor, or rock up to SEEN cells from it (all else is dark: ore further off is
  * found by digging towards what shows). */
 export const SEEN = 2;
@@ -327,8 +386,8 @@ export function seenAt(lay, hits, i, reached = reachedFloor(lay, hits)) {
     }
     return false;
 }
-/** Whether the way down of a day's floor is open: its gate broken (by anybody: then it is open to everybody). */
-export const gateOpen = (lay, hits) => lay.gate !== null && broken(lay, hits, lay.gate);
+/** Whether the way down of a day's floor is open: its room broken into (by anybody: then it is open to everybody). */
+export const gateOpen = (lay, hits, reached = reachedFloor(lay, hits)) => lay.gate !== null && reached.has(lay.gate);
 
 // ------------------------------------------------------------------ the player's own: XP, finds
 // (`at`: when this player's last hits were counted: the server takes no more than a swing's pace since)
@@ -351,13 +410,14 @@ export function hitsAllowed(m, now) {
 /** The mine's layout, numbered: raised whenever mineLayout or the hp change, so the hits kept for a day under an older
  *  layout (other cells, other hp) are never read with this one. The database keeps a day's hits under mineKey.
  *  (4: the hits counted in quarters, UNIT, for the pickaxes; 5: the way down hidden in the first floor, the floors below,
- *  and the hits counted in eighths for the hardness) */
-export const MINE_V = 5;
-/** The floors below the first: a version of their own, 6 since the deeper floors (floor 2 got its way down, anywhere in the
- *  rock): so that on the day they come out, the floor 2 dug that morning under the old layout is not read on the new one
- *  (a way down in a tunnel dug through, the tunnel beyond cut off: bug hunt 5). That day's floor 2 starts afresh. */
-export const DEEP_V = 6;
-/** The key a day's floor is kept under in the database: '2026-12-25v5' (the first floor), '2026-12-25v602' (floor 2:
+ *  and the hits counted in eighths for the hardness; 7: the way down in a room of its own, a boosted chest beside it) */
+export const MINE_V = 7;
+/** The floors below the first: a version of their own (6 since the deeper floors: floor 2 got its way down, anywhere in
+ *  the rock; 7 with the first floor's, the way down in its room): so that on the day a layout comes out, the floor dug
+ *  that morning under the old one is not read on the new one (a way down in a tunnel dug through, the tunnel beyond cut
+ *  off: bug hunt 5). That day's floors start afresh. (6 was never live: 0.48.17 had floor 2 under the first's, v502.) */
+export const DEEP_V = 7;
+/** The key a day's floor is kept under in the database: '2026-12-25v7' (the first floor), '2026-12-25v702' (floor 2:
  *  digits only, as the tables take; it sorts after its day's first floor, so it is kept as long). */
 export const mineKey = (day, floor = 1) => (floor > 1 ? `${day}v${DEEP_V}${String(floor).padStart(2, '0')}` : `${day}v${MINE_V}`);
 /** A database key back to its day and floor: { day, floor }, or null when it is another layout's. */

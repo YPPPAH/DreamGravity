@@ -17,11 +17,11 @@
 //   http://localhost:8124/?coins=99999   at least that many coins
 //   http://localhost:8124/?luck=9        the Luck level 9, one XP short of 10 (its prizes up to 9 counted paid: js/game/luck.js)
 //   http://localhost:8124/?mining=10     the Mining level 10 (the mine's floor 2 opens at 10: js/data/tuning/mining.js floors)
-//   http://localhost:8124/?gate          today's way down from the mine's first floor broken open, as if a player had, and a
-//                                        tunnel dug to it from the start: its shaft shows at the tunnel's end, in the top
-//                                        rows (to try floor 2: /?level=40&mining=10&gate)
-//   http://localhost:8124/?gate=4        the same on every floor above the fourth (each floor's way down broken, a tunnel to
-//                                        it from the rope), and the save climbed down to the third today: the shafts lead
+//   http://localhost:8124/?gate          today's way down from the mine's first floor found, as if a player had: a tunnel
+//                                        dug from the start into its room, the ladder there in the top rows, the boosted
+//                                        chest beside it whole (to try floor 2: /?level=40&mining=10&gate)
+//   http://localhost:8124/?gate=4        the same on every floor above the fourth (a tunnel to each floor's way down from
+//                                        the rope), and the save climbed down to the third today: the shafts lead
 //                                        down floor by floor, or straight to the fourth (to try floor 6:
 //                                        /?level=40&mining=50&pick=obsidian&gate=6)
 //   http://localhost:8124/?pick=obsidian the pickaxe held (js/data/tuning/pickaxes.js tiers)
@@ -164,8 +164,8 @@ const LEVEL = `
             if (T.pickaxes.tiers[ask.get('pick')]) save.mining = { ...save.mining, pick: ask.get('pick') };
         }
         if (ask.has('gate')) {
-            // (the stand-in server's shared rock, server/memory-db.js mineHit: the way down's cell hit to its end today, and a
-            // tunnel to it from the floor reached from the way in, the shortest through the rock: the shaft shows only once
+            // (the stand-in server's shared rock, server/memory-db.js mineHit: a tunnel today from the floor reached from the
+            // way in to the way down's room, the shortest through the rock, round its boosted chest: the ladder shows once
             // reached, js/ui/mine.js shaftShow. ?gate=N: so on every floor above the Nth, and the climb down to the floor
             // above it counted today, as the server counts it: js/game/ops.js mineDown)
             const { gateOf, hpAt, mineKey, mineLayout, reachedFloor, sides, isRock, lastFloor } = await import('./js/game/mine.js');
@@ -178,12 +178,11 @@ const LEVEL = `
                 const m = ((cloud.db.mine ||= {})[mineKey(day, f)] ||= { cells: {}, by: {} });
                 const lay = mineLayout(day, f);
                 const broke = (i) => { m.cells[i] = { hits: hpAt(lay, i), hp: hpAt(lay, i) }; };
-                broke(cell);
                 const hits = new Map(Object.entries(m.cells).map(([i, c]) => [Number(i), c.hits]));
                 const from = new Map(), todo = [];
                 for (const i of reachedFloor(lay, hits)) if (i !== cell) { from.set(i, -1); todo.push(i); }
                 for (let k = 0; k < todo.length && !from.has(cell); k++) {
-                    for (const j of sides(todo[k], lay.g)) if (!from.has(j) && lay.kinds[j] !== 'wall') { from.set(j, todo[k]); todo.push(j); }
+                    for (const j of sides(todo[k], lay.g)) if (!from.has(j) && lay.kinds[j] !== 'wall' && j !== lay.bigChest) { from.set(j, todo[k]); todo.push(j); }
                 }
                 for (let i = from.get(cell); i !== undefined && i !== -1; i = from.get(i)) if (isRock(lay.kinds[i])) broke(i);
             }

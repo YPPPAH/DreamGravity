@@ -55,7 +55,7 @@ const others = (needs, but = null) => Object.entries(needs || {}).filter(([x]) =
 /** What a merchant's trade takes or gives, as `with` / `gives` things (js/game/merchant.js poolOf). */
 const giveOf = (g) => [...(g.coins ? [{ coins: g.coins }] : []), ...(g.fish ? [{ fish: g.fish[0], n: g.fish[1] }] : []), ...(g.mat ? [{ mat: g.mat[0], n: g.mat[1] }] : []), ...(g.packs ? [{ pack: g.packs[0], n: g.packs[1] }] : [])];
 /** The mine's rock kinds by name (as the wiki's Mining tab, js/ui/screens/library.js). */
-const ROCK = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems', geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals',
+const ROCK = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems', geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals', bigchest: 'A boosted chest',
     // (the floor below's own ores, and the first floor's way down: js/game/mine.js)
     anthracite: 'Anthracite, floor 2', silver: 'Silver, floor 2', fluorite: 'Fluorite, floor 2', mithril: 'Mithril, floor 2', gate: 'The way down',
     // (each floor further down's own ore and rare gem)
@@ -287,7 +287,8 @@ function walkDrops() {
     if (T.mining) {
         for (const [made, needs] of Object.entries(T.mining.smelt)) add(made, { at: 'smelter', place: 'Smelter', from: others(needs) });
         const rows = [];
-        for (const [kind, list] of Object.entries(T.mining.loot)) for (const [id, pct] of Object.entries(lootPcts(list))) rows.push([id, { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind }]);
+        // (not the way down: a ladder since 2026-12-30, nothing broken there)
+        for (const [kind, list] of Object.entries(T.mining.loot)) if (kind !== 'gate') for (const [id, pct] of Object.entries(lootPcts(list))) rows.push([id, { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind }]);
         for (const [id, row] of rows.sort((a, b) => b[1].pct - a[1].pct)) add(id, row);
         for (const [id, pct] of Object.entries(lootPcts(T.mining.veins?.loot))) add(id, { at: 'vein', place: 'Crystal vein', pct, per: 'vein', note: 'at night' });
         // a treasure: in any rock broken, on any floor, besides its finds (js/game/minetreasure.js)
@@ -517,7 +518,7 @@ function walkPacks() {
     }
     // the Mountains: a chest in the mine's rock; an order filled (from a Mining level on)
     if (T.mining) {
-        for (const [kind, list] of Object.entries(T.mining.loot)) for (const [id, pct] of list) if (id.startsWith('pack:')) add(id.slice(5), { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind });
+        for (const [kind, list] of Object.entries(T.mining.loot)) if (kind !== 'gate') for (const [id, pct] of list) if (id.startsWith('pack:')) add(id.slice(5), { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind });
         const O = T.mining.orders;
         for (const [id, pct] of Object.entries(O.pack || {})) add(id, { at: 'orders', place: 'Order board', pct, per: 'order', note: `Mining level ${O.packFrom}+` });
     }

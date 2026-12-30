@@ -48,7 +48,7 @@ test('a night\'s veins: plain rocks of the day\'s mine, none beside another, non
         const other = veinsOf(day, nightKey(Date.parse(`${day}T02:00:00Z`)));
         assert.notDeepEqual([...other].sort(), [...veins].sort(), `${day}: the two nights of a day's mine have their own veins`);
     }
-    assert.equal(MINE_V, 5, '(4: the rock counted in quarter hits, for the pickaxes; 5: the way down hidden in the first floor; the veins changed no layout)');
+    assert.equal(MINE_V, 7, '(4: the rock counted in quarter hits, for the pickaxes; 5: the way down hidden in the first floor; 7: in its room; the veins changed no layout)');
     // what a vein gives: existing cards, a Quartz always, an Amethyst now and then; the same for the same save and cell
     let amethyst = 0;
     for (let cell = 0; cell < 2000; cell++) {

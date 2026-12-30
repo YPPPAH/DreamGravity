@@ -60,6 +60,7 @@ test('found in chests of their floor only, in relicIn(floor) of a hundred, eithe
         for (const f of [3, 6]) {
             const lay = mineLayout(day, f);
             lay.kinds.forEach((kind, cell) => {
+                if (kind === 'bigchest') { assert.ok(rollRelic(5, day, cell, kind, f) === null || L[rollRelic(5, day, cell, kind, f)].floor === f); return; }
                 if (kind !== 'chest') { assert.equal(rollRelic(5, day, cell, kind, f), null); return; }
                 n += f === 3;
                 const id = rollRelic(5, day, cell, kind, f);
@@ -75,6 +76,11 @@ test('found in chests of their floor only, in relicIn(floor) of a hundred, eithe
     assert.ok(Math.abs(three / n * 100 - relicIn(3)) < 2, `${(three / n * 100).toFixed(1)}% of ${n} chests`);
     // none on floors 1-2, chest or not
     assert.equal(rollRelic(5, DAY, 10, 'chest', 2), null);
+    assert.equal(rollRelic(5, DAY, 10, 'bigchest', 2), null);
+    // the boosted chest beside the way down: twice as often (2026-12-30)
+    let big = 0;
+    for (let cell = 0; cell < 4000; cell++) big += rollRelic(5, DAY, cell, 'bigchest', 3) !== null;
+    assert.ok(Math.abs(big / 4000 * 100 - 2 * relicIn(3)) < 2, `${(big / 40).toFixed(1)}% of boosted chests`);
 });
 
 test('a chest broken: its relic comes with the rock\'s treasures (numbered by the server as the boots are)', () => {

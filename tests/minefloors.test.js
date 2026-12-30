@@ -11,7 +11,7 @@ import { MINE } from '../js/data/mine.js';
 import { MINE2 } from '../js/data/mine-deep.js';
 import {
     COLS, ROWS, SIZE, UNIT, mineLayout, gateOf, geoOf, lastFloor, isRock, hpOf, hpAt, xpOf, canHit, floorAt, sides, reachedFloor, depthOf, cellXY,
-    ORE_KINDS, DEEP_KINDS, ALL_ORES, mineKey, keyOf, gotKey, wentDown, cleanMining, newMining, miningXpFor, miningInfo, MINE_V, HIT_MOST, hardOf, floorMore,
+    ORE_KINDS, DEEP_KINDS, ALL_ORES, mineKey, keyOf, gotKey, wentDown, cleanMining, newMining, miningXpFor, miningInfo, MINE_V, HIT_MOST, hardOf, floorMore, gateOpen,
 } from '../js/game/mine.js';
 import { pickUnits, swingsFor } from '../js/game/pickaxes.js';
 import { canPut, hitTimes } from '../js/game/minework.js';
@@ -20,6 +20,7 @@ import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
+import { wayToGate, dug } from './mine-dig.js';
 
 setFeature('mountains', true);
 const NOW = Date.UTC(2027, 2, 10, 12);
@@ -59,34 +60,45 @@ test('the way down: one hard rock in the first floor\'s top rows, away from the 
     assert.deepEqual([3, 4, 5, 6].map((f) => T.mining.floors[f].level), [20, 30, 40, 50]);
 });
 
-test('the way down once broken: a shaft for everybody, nobody stands in it, nothing is put on it, nothing beyond it is reached through it', () => {
-    const lay = mineLayout(DAY);
-    const gate = lay.gate;
-    // the rock round the gate dug out (all but one side), the gate broken
-    const hits = new Map();
-    const path = [];
-    // a way to it from the way in: straight up the column, then along the row
-    const [gx, gy] = cellXY(gate);
-    const start = reachedFloor(lay, new Map());
-    const startCell = [...start].find((i) => cellXY(i)[1] === ROWS - 2) ?? [...start][0];
-    let [x, y] = cellXY(startCell);
-    while (y > gy + 1) { y--; path.push(y * COLS + x); }
-    while (x !== gx) { x += Math.sign(gx - x); path.push(y * COLS + x); }
-    for (const i of path) if (isRock(lay.kinds[i])) hits.set(i, hpAt(lay, i));
+test('the way down in its room: hidden in the rock, a boosted chest beside it, open to everybody once anybody breaks in', () => {
+    // (the owner, 2026-12-30: "draw the way down in a small room like the chests so it gives less chances to miss it, also
+    // a boosted chest beside the ladder for the first")
+    for (const day of days(12)) {
+        for (let f = 1; f < lastFloor(); f++) {
+            const lay = mineLayout(day, f), { g, gate, room } = lay;
+            assert.ok(room.length >= 3, `${day}/${f}: a room of ${room.length}`);
+            for (const i of room) {
+                assert.ok(lay.kinds[i] === 'open' || i === lay.bigChest, `${day}/${f}: the room is open floor`);
+                // hidden: nothing open beside it but the room itself and its ladder
+                assert.ok(sides(i, g).every((j) => room.includes(j) || j === gate || lay.kinds[j] !== 'open'), `${day}/${f}: the room opens into nothing`);
+            }
+            assert.equal(lay.kinds[lay.bigChest], 'bigchest', `${day}/${f}`);
+            assert.ok(sides(gate, g).includes(lay.bigChest), `${day}/${f}: the boosted chest beside the ladder`);
+            assert.equal(lay.kinds.filter((k) => k === 'bigchest').length, 1);
+        }
+        assert.deepEqual(mineLayout(day, lastFloor()).room, [], 'the deepest floor: no way down, no room');
+    }
+    const lay = mineLayout(DAY), { gate } = lay;
+    const { path, wall } = wayToGate(lay);
+    // dug up to the room's wall: still hidden, nothing to hit on the ladder
+    let hits = dug(lay, path.filter((i) => i !== wall));
     let reached = reachedFloor(lay, hits);
-    assert.ok(reached.has(gate + COLS), 'dug to below the gate');
-    assert.ok(canHit(lay, hits, gate, reached), 'the gate is hit as any rock beside the floor');
-    assert.equal(hpAt(lay, gate), T.mining.hp.gate * UNIT);
-    hits.set(gate, hpAt(lay, gate));
+    assert.ok(!gateOpen(lay, hits) && !reached.has(gate) && !lay.room.some((i) => reached.has(i)));
+    assert.ok(canHit(lay, hits, wall, reached), 'its wall is hit as any rock beside the floor');
+    assert.ok(!canHit(lay, hits, gate, reached));
+    // the wall broken: the room and the ladder there for everybody who looks, nothing broken on it
+    hits = dug(lay, path);
     reached = reachedFloor(lay, hits);
-    assert.ok(floorAt(lay, hits, gate) && reached.has(gate), 'broken: there for everybody who looks');
-    // what is beside the gate only (above it) is not reached through it, nor hit from it
-    const above = gate - COLS;
-    if (isRock(lay.kinds[above])) {
-        assert.ok(!sides(above).some((j) => j !== gate && reached.has(j)) ? !canHit(lay, hits, above, reached) : true, 'not hit from inside the shaft');
-        hits.set(above, hpAt(lay, above));
-        const r2 = reachedFloor(lay, hits);
-        assert.ok(!r2.has(above) || sides(above).some((j) => j !== gate && r2.has(j) && j !== above), 'the floor past the shaft is not reached through it');
+    assert.ok(gateOpen(lay, hits) && reached.has(gate) && lay.room.filter((i) => i !== lay.bigChest).every((i) => reached.has(i)));
+    assert.ok(floorAt(lay, hits, gate) && !hits.has(gate));
+    assert.ok(!canHit(lay, hits, gate, reached), 'the ladder is not hit');
+    assert.ok(canHit(lay, hits, lay.bigChest, reached), 'the boosted chest is');
+    // what is beside the ladder only is not reached through it, nor hit from it
+    for (const side of sides(gate)) {
+        if (!isRock(lay.kinds[side]) || side === lay.bigChest || sides(side).some((j) => j !== gate && reached.has(j))) continue;
+        assert.ok(!canHit(lay, hits, side, reached), 'not hit from the shaft');
+        const r2 = reachedFloor(lay, new Map([...hits, [side, hpAt(lay, side)]]));
+        assert.ok(!r2.has(side), 'the floor past the shaft is not reached through it');
     }
     // nothing put on the shaft
     assert.ok(!canPut(lay, hits, new Map(), gate, reached));
@@ -175,10 +187,10 @@ test('floor 2: its rock takes twice the hits, is one harder and gives twice the 
 });
 
 test('each floor its own shared rock: its own key in the database, kept as long as its day\'s first floor', () => {
-    assert.equal(MINE_V, 5);
+    assert.equal(MINE_V, 7);
     const k1 = mineKey(DAY), k2 = mineKey(DAY, 2);
-    assert.equal(k1, `${DAY}v5`);
-    assert.equal(k2, `${DAY}v602`, 'the floors below: their own version since the deeper floors (DEEP_V)');
+    assert.equal(k1, `${DAY}v7`, 'the way down in its room since 2026-12-30: a new layout');
+    assert.equal(k2, `${DAY}v702`, 'the floors below: their own version (DEEP_V)');
     for (const k of [k1, k2]) assert.match(k, /^[0-9]{4}-[0-9]{2}-[0-9]{2}v[0-9]+$/, 'as the tables take it');
     // (the database deletes the days before yesterday's first floor's key: a floor below goes with its day)
     assert.ok(k2 > k1 && k2 < mineKey('2027-03-11') && mineKey('2027-03-09', 2) < k1);
@@ -186,9 +198,10 @@ test('each floor its own shared rock: its own key in the database, kept as long 
     assert.deepEqual(keyOf(k2), { day: DAY, floor: 2 });
     assert.equal(keyOf(`${DAY}v4`), null, 'an older layout\'s');
     assert.equal(keyOf(`${DAY}v502`), null, 'floor 2 of before its way down');
-    assert.deepEqual(keyOf(`${DAY}v603`), { day: DAY, floor: 3 });
-    assert.deepEqual(keyOf(`${DAY}v606`), { day: DAY, floor: 6 });
-    assert.equal(keyOf(`${DAY}v607`), null, 'no such floor');
+    assert.equal(keyOf(`${DAY}v603`), null, 'a floor below of before the way down\'s room');
+    assert.deepEqual(keyOf(`${DAY}v703`), { day: DAY, floor: 3 });
+    assert.deepEqual(keyOf(`${DAY}v706`), { day: DAY, floor: 6 });
+    assert.equal(keyOf(`${DAY}v707`), null, 'no such floor');
     assert.deepEqual([gotKey(DAY), gotKey(DAY, 2)], [DAY, `${DAY}/2`]);
     // a save's mining: the cells taken of each floor, the floors climbed down to by day; what is not sound dropped
     const m = cleanMining({ ...newMining(), got: { [DAY]: [3, 99999], [`${DAY}/2`]: [5, SIZE + 10, 99999], [`${DAY}/7`]: [1], [`${DAY}/1`]: [2], nonsense: [1] },
@@ -225,7 +238,7 @@ test('the climb down: from Mining level 10, from the floor above, only once the 
 });
 
 /** A play server with players at the Mountains' level (`users`: each one's [Mining level, pickaxe]), and the first floor
- *  dug from its way in to under the gate, the gate itself whole. */
+ *  dug from its way in up to the way down's room, its last rock whole (`wall`). */
 async function world(users) {
     let value = null;
     const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
@@ -240,19 +253,15 @@ async function world(users) {
         store.set(v);
     }
     const lay = mineLayout(DAY);
-    const [gx, gy] = cellXY(lay.gate);
     const v = structuredClone(value);
     const m = v.mine[mineKey(DAY)] ||= { cells: {}, by: {} };
-    const start = reachedFloor(lay, new Map());
-    let [x, y] = cellXY([...start].find((i) => cellXY(i)[1] === ROWS - 2) ?? [...start][0]);
-    const dig = (i) => { if (isRock(lay.kinds[i])) m.cells[i] = { hits: hpAt(lay, i), hp: hpAt(lay, i) }; };
-    while (y > gy + 1) { y--; dig(y * COLS + x); }
-    while (x !== gx) { x += Math.sign(gx - x); dig(y * COLS + x); }
+    const { path, wall } = wayToGate(lay);
+    for (const [i, n] of dug(lay, path.filter((i) => i !== wall))) m.cells[i] = { hits: n, hp: n };
     store.set(v);
-    return { send, get: () => value, set: (fn) => { const v = structuredClone(value); fn(v); store.set(v); }, db, lay };
+    return { send, get: () => value, set: (fn) => { const v = structuredClone(value); fn(v); store.set(v); }, db, lay, wall };
 }
 
-test('the server: the climb down is refused till somebody breaks the way down, then open to everybody of Mining 10 that day', async () => {
+test('the server: the climb down is refused till somebody breaks into the way down\'s room, then open to everybody of Mining 10 that day', async () => {
     const w = await world({ ana: [10, 'bronze'], ben: [10, 'bronze'], cat: [9, 'bronze'], dan: [12, 'wooden'] });
     const lay = w.lay;
     const res = async (user, op, now = NOW) => (await w.send(user, [op], now)).body.results[0];
@@ -263,18 +272,24 @@ test('the server: the climb down is refused till somebody breaks the way down, t
     // a page can not say it is open
     const lie = await res('ben', { type: 'mineDown', floor: 2, day: DAY, open: true });
     assert.match(lie.error || '', /hidden/);
-    // dan's Wooden Pickaxe does nothing on it (it is hard rock: two harder), and nothing is charged
+    // the ladder itself is nothing to hit (nor is it reached yet), and nothing is charged
     const wood = await res('dan', { type: 'mineHit', hits: [[lay.gate, 5]], day: DAY });
     assert.ok(!wood.error, wood.error);
     assert.deepEqual([wood.result.used, wood.result.done], [0, []]);
-    // ana breaks the gate (as any hard rock: its hits, a Bronze Pickaxe's, as hard as it)
-    const swings = swingsFor('bronze', 'gate');
-    assert.equal(swings, Math.ceil(hpAt(lay, lay.gate) / pickUnits('bronze')));
-    const hit = await res('ana', { type: 'mineHit', hits: [[lay.gate, swings]], day: DAY });
+    // ana breaks the room's wall (as any rock of its kind: its finds and XP to her)
+    const kind = lay.kinds[w.wall];
+    const hit = await res('ana', { type: 'mineHit', hits: [[w.wall, swingsFor('bronze', kind)]], day: DAY });
     assert.ok(!hit.error, hit.error);
-    assert.equal(hit.result.finds.length, 1, 'its finds: the hard rock\'s, to her');
-    assert.equal(hit.result.finds[0].kind, 'gate');
-    assert.equal(hit.result.xp, T.mining.xp.gate);
+    assert.deepEqual(hit.result.finds.map((x) => [x.cell, x.kind]), [[w.wall, kind]]);
+    assert.equal(hit.result.xp, T.mining.xp[kind]);
+    // the boosted chest beside the ladder: to the first that breaks it (ana), its finds at once
+    const chest = await res('ana', { type: 'mineHit', hits: [[lay.bigChest, swingsFor('bronze', 'bigchest')]], day: DAY }, NOW + 60e3);
+    assert.ok(!chest.error, chest.error);
+    assert.deepEqual(chest.result.finds.map((x) => x.kind), ['bigchest']);
+    assert.ok(chest.result.finds[0].coins >= 500 || chest.result.finds[0].cards?.length, 'its loot');
+    assert.equal(chest.result.xp, T.mining.xp.bigchest);
+    const again = await res('ben', { type: 'mineHit', hits: [[lay.bigChest, 3]], day: DAY }, NOW + 60e3);
+    assert.deepEqual(again.result?.done || [], [], 'gone for the others that day');
     // now ben goes down too (he did not find it): the way is open for everybody that day
     const b = await res('ben', { type: 'mineDown', floor: 2, day: DAY }, NOW + 1000);
     assert.ok(!b.error, b.error);
@@ -299,8 +314,8 @@ test('the server: floor 2 is its own shared rock, twice as hard; its finds and X
     assert.ok(cell >= 0);
     const no = await res('ana', { type: 'mineHit', hits: [[cell, 3]], day: DAY, floor: 2 });
     assert.match(no.error || '', /hidden/);
-    // the gate broken (by ana), both climb down
-    await res('ana', { type: 'mineHit', hits: [[lay.gate, swingsFor('bronze', 'gate')]], day: DAY });
+    // the room broken into (by ana), both climb down
+    await res('ana', { type: 'mineHit', hits: [[w.wall, swingsFor('bronze', lay.kinds[w.wall])]], day: DAY });
     for (const u of ['ana', 'ben']) assert.ok(!(await res(u, { type: 'mineDown', floor: 2, day: DAY }, NOW + 500)).error);
     // a stone below takes twice a stone's hits and is one harder (2): ben's Copper Pickaxe (1) counts half a swing, ana's
     // Bronze one (2) in full; ben gives 9 swings, ana breaks it
@@ -371,7 +386,7 @@ test('the server: a rock of a floor below is asked for in one call (the database
     const hit = w.db.mineHit;
     w.db.mineHit = (user, day, cell, n, hp, oldest) => { asks.push(n); return hit(user, day, cell, n, hp, oldest); };
     const res = async (op, now) => (await w.send('ana', [op], now)).body.results[0];
-    await res({ type: 'mineHit', hits: [[w.lay.gate, swingsFor('obsidian', 'gate')]], day: DAY }, NOW);
+    await res({ type: 'mineHit', hits: [[w.wall, swingsFor('obsidian', w.lay.kinds[w.wall])]], day: DAY }, NOW);
     assert.ok(!(await res({ type: 'mineDown', floor: 2, day: DAY }, NOW + 500)).error);
     // the way dug from the rope to the nearest mithril and the nearest gem
     const l2 = mineLayout(DAY, 2), start = reachedFloor(l2, new Map());

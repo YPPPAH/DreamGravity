@@ -19,7 +19,8 @@ export const mining = {
         dirt: 3, stone: 6, hard: 10,
         coal: 7, copper: 8, tin: 8, iron: 10, gold: 12, quartz: 12, obsidian: 14, gem: 16,
         geode: 9, fossil: 9, chest: 6, crystal: 12,
-        gate: 10,                                         // (the hidden way down: as the hard rock round it)
+        bigchest: 8,                                      // (the boosted chest beside the way down's ladder: mine, 2026-12-30)
+        gate: 10,                                         // (the way down: nothing to break since 2026-12-30, a ladder in its room)
         silver: 12, anthracite: 9, fluorite: 13, mithril: 18,     // (the lower floor's own ores, times its `hp` there)
         // (each further floor's own ore and rare gem, 2026-12-26: as the deep ores, times their floor's `hp` there; the
         // fifth's and the sixth's a little fewer, as their floors take x16 and x32: a Starmetal Ore rock 2,048 hits, 128
@@ -30,6 +31,7 @@ export const mining = {
         dirt: 2, stone: 4, hard: 7,
         coal: 6, copper: 8, tin: 8, iron: 12, gold: 18, quartz: 18, obsidian: 22, gem: 40,
         geode: 20, fossil: 20, chest: 15, crystal: 30,
+        bigchest: 40,
         gate: 40,
         silver: 20, anthracite: 10, fluorite: 24, mithril: 50,
         cobalt: 22, moonstone: 40, platinum: 24, adamantite: 44, orichalcum: 26, sunstone: 48, starmetal: 28, void: 52,
@@ -43,6 +45,7 @@ export const mining = {
         dirt: 0, stone: 1, hard: 2,
         coal: 1, copper: 1, tin: 1, iron: 2, gold: 2, quartz: 2, obsidian: 3, gem: 3,
         chest: 0, geode: 1, fossil: 1, crystal: 2,
+        bigchest: 0,
         gate: 2,                                          // (as the hard rock round it)
         anthracite: 3, silver: 3, fluorite: 3, mithril: 4,
         // (the further floors' own: 3 each, so that on its floor each is breakable: the third's and the fourth's with the
@@ -70,6 +73,10 @@ export const mining = {
         geode: [['geode', 100, 1]],
         fossil: [['fossil', 100, 1]],
         chest: [['coins', 100, [150, 450]], ['pack:materials', 22, 1], ['pack:materials_advanced', 5, 1], ['rune_stone', 6, 1]],
+        // the boosted chest beside the way down (the owner, 2026-12-30: "for the first", each day a floor; the numbers mine):
+        // about three times a chest's coins, a Materials Pack always, the rest five times as likely (its Swift Boots and a
+        // deep floor's relic twice: T.boots.mine, js/game/relics.js)
+        bigchest: [['coins', 100, [500, 1300]], ['pack:materials', 100, 1], ['pack:materials_advanced', 25, 1], ['rune_stone', 30, 1]],
         crystal: [['gem', 100, 1], ['quartz', 60, 1]],
         gate: [['cobblestone', 50, 1], ['flint', 15, 1], ['salt_crystals', 8, 1], ['lichen', 6, 1]],     // (hard rock's)
         silver: [['silver_ore', 100, 1], ['silver_ore', 12, 1]],
@@ -128,6 +135,9 @@ export const mining = {
     // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
     // broken, the shaft under it shows to everybody that day. (The floors below: `anywhere`, see floor 2's.)
     gate: { rows: [2, 9], side: 4 },
+    // the way down's room (js/game/mine.js mineLayout): an oval of open floor this wide and high (in cells, from its middle)
+    // round the ladder, hidden in the rock as a cavern is (the owner, 2026-12-30; its size mine: about 5 x 3 cells)
+    gateRoom: { rx: 2.2, ry: 1.5 },
     // Every floor down from the one above (the owner, 2026-12-25: "every floor is x2 as hard as the one before and has +1
     // hardness"): its rock takes `hp` times the hits of the floor above's and is `hard` harder; its XP `xp` times (mine).
     // So floor f: hits x hp^(f-1), hardness + hard x (f-1), XP x xp^(f-1).

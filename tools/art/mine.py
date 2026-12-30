@@ -324,6 +324,37 @@ def find_pic(kind):
         for x in range(1, 15):                             # earth over its foot: it is still half buried
             if (x * 5) % 3:
                 im.put(x, 13, '#634630')
+    elif kind == 'bigchest':
+        # the boosted chest beside the way down (2026-12-30): a chest of red-stained wood bound in gold, a blue gem for
+        # its lock, a glint on its lid; set on the floor, not buried
+        RED, RED_L, RED_D, RED_DD = '#9a3a2a', '#c45a3e', '#6e2418', '#4a160e'
+        paint(im, rect(1, 6, 14, 12), RED)
+        paint(im, rect(1, 3, 14, 5), RED_L)
+        paint(im, rect(2, 2, 13, 2), RED_L)
+        paint(im, rect(3, 1, 12, 1), blend(RED_L, '#ffffff', .25))
+        for x in range(1, 15):
+            im.put(x, 12, RED_DD)
+            im.put(x, 6, RED_D)                            # the lid's shadow on the box
+        for x in (3, 12):                                  # gold bands over lid and box
+            paint(im, rect(x, 1, x, 12), GOLD)
+            im.put(x, 1, GOLD_L)
+            im.put(x, 3, GOLD_L)
+            im.put(x, 11, GOLD_D)
+            im.put(x, 12, GOLD_D)
+        paint(im, rect(1, 5, 14, 5), GOLD)                 # the gold rim where the lid shuts
+        for x in range(1, 15, 3):
+            im.put(x, 5, GOLD_L)
+        for x, y in ((1, 3), (14, 3), (1, 11), (14, 11)):  # gold corners
+            im.put(x, y, GOLD)
+        paint(im, rect(6, 4, 9, 8), GOLD)                  # the lock plate, its blue gem
+        paint(im, rect(6, 8, 9, 8), GOLD_D)
+        paint(im, rect(7, 5, 8, 6), '#3aa8ff')
+        im.put(7, 5, '#c8f0ff')
+        im.put(8, 6, '#1a5aa8')
+        im.put(5, 2, '#fff6c8')                            # a glint on the lid
+        im.put(10, 3, '#fff6c8')
+        for x in range(2, 14):                             # its shadow on the floor
+            im.put(x, 13, '#2a1a14')
     elif kind == 'crystal':
         for cx, top, w, c in ((5, 2, 2, ('#c8f4ff', '#5ec8e8', '#1f6a8a')), (10, 0, 2.4, ('#e6fbff', '#7ad8f0', '#2a7a9a')),
                               (8, 5, 1.8, ('#c8f4ff', '#5ec8e8', '#1f6a8a')), (13, 6, 1.5, ('#c8f4ff', '#5ec8e8', '#1f6a8a'))):
@@ -525,6 +556,8 @@ def tiles():
     for kind in minedeep.FURTHER_ORES:
         for v in range(2):
             a.add(f'ore-{kind}-{v}', minedeep.deep_nuggets(kind, 100 + v * 31 + len(kind) * 7))
+    # the boosted chest beside the way down (2026-12-30): after all the rest, so that no piece moves
+    a.add('find-bigchest', find_pic('bigchest'))
     return a
 
 

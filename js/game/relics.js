@@ -24,9 +24,9 @@ export const relicsOf = (floor) => RELICS.filter((id) => T.relics.list[id].floor
 export const relicIn = (floor) => T.relics.chest[floor] || 0;
 
 /** The relic in a rock of the mine given way (its card's id), or null: a chest of a floor with relics, in relicIn(floor) of
- *  a hundred, one of the floor's as likely as the other. */
+ *  a hundred (the boosted chest beside the way down: twice that), one of the floor's as likely as the other. */
 export function rollRelic(seed, day, cell, kind, floor = 1) {
-    const pct = kind === 'chest' ? relicIn(floor) : 0;
+    const pct = kind === 'chest' ? relicIn(floor) : kind === 'bigchest' ? relicIn(floor) * 2 : 0;     // (the boosted chest: twice. Mine)
     const ids = relicsOf(floor);
     if (!(pct > 0) || !ids.length) return null;
     const rng = makeRng(hashSeed(seed, 'mine-relic2', day, cell, floor));

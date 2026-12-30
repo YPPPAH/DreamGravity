@@ -19,4 +19,4 @@
 // (Later the same day the owner asked for them "a bit harder to drop": 7 chests of a hundred is mine, the first pair
 // within 10 chests for half the players, 32 for nine in ten. Then: "swift boots do not stack dupes are just to trade":
 // a card since, the pairs counted as cards; its worth, 5,000 coins (js/data/cards.js), is mine.)
-export const boots = { walkPct: 25, mine: { chest: 7 } };
+export const boots = { walkPct: 25, mine: { chest: 7, bigchest: 14 } };      // (the boosted chest's twice a chest's: mine, 2026-12-30)

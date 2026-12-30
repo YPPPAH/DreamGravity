@@ -143,9 +143,9 @@ export function createMine({ ui, store, world, lobby }) {
     function shows(i) {
         const kind = lay.kinds[i];
         if (!isRock(kind) || floorAt(lay, hits, i)) return false;
-        if (sight.bell && (kind === 'chest' || kind === 'geode' || kind === 'fossil')) return true;
+        if (sight.bell && (kind === 'chest' || kind === 'bigchest' || kind === 'geode' || kind === 'fossil')) return true;
         if (sight.ore && ALL_ORES.includes(kind) && near(i, sight.ore)) return true;
-        return !!sight.chest && (kind === 'chest' || sight.treasures?.has(i)) && near(i, sight.chest);
+        return !!sight.chest && (kind === 'chest' || kind === 'bigchest' || sight.treasures?.has(i)) && near(i, sight.chest);
     }
     function draw() {
         if (lay) reached = reachedFloor(lay, hits);

@@ -392,7 +392,7 @@ function foragingTab() {
 
 // ------------------------------------------------------------------ mining
 const ROCK_NAMES = { dirt: 'Dirt', stone: 'Stone', hard: 'Hard rock', coal: 'Coal', copper: 'Copper', tin: 'Tin', iron: 'Iron', gold: 'Gold', quartz: 'Quartz', obsidian: 'Obsidian', gem: 'Gems',
-    geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals', anthracite: 'Anthracite', silver: 'Silver', fluorite: 'Fluorite', mithril: 'Mithril', gate: 'The way down',
+    geode: 'A geode', fossil: 'A fossil', chest: 'A chest', crystal: 'Crystals', bigchest: 'A boosted chest', anthracite: 'Anthracite', silver: 'Silver', fluorite: 'Fluorite', mithril: 'Mithril', gate: 'The way down',
     cobalt: 'Cobalt', moonstone: 'Moonstone', platinum: 'Platinum', adamantite: 'Adamantite', orichalcum: 'Orichalcum', sunstone: 'Sunstone', starmetal: 'Starmetal', void: 'Void Crystal' };
 const DEPTHS = ['Near the way in', 'Halfway', 'Far in'];
 /** What a rock gives, in words: each thing and in how many breaks of a hundred (`list`: another list of loot, a vein's);
@@ -432,7 +432,7 @@ function miningTab() {
         // the floors below (js/game/mine.js: T.mining.floors)
         ...Object.entries(M.floors).map(([f, F]) => part(`Floor ${f}`,
             h('ul', { class: 'facts' },
-                fact('The way down', big('hidden'), '· a hard rock in the top of the mine above, somewhere else each day'),
+                fact('The way down', big('a ladder'), '· in a small room hidden in the rock of the floor above, somewhere else each day · a boosted chest beside it'),
                 fact('Found by anybody:', big('open for everybody'), 'that day · climb down from', big(`Mining level ${F.level}`)),
                 fact('A bigger mine · you start', big('in the middle'), '· a rope there is the way out'),
                 fact('Rock', big(`x${floorMore(Number(f)).hp}`), 'hits ·', big(`+${floorMore(Number(f)).hard}`), 'hardness · XP', big(`x${floorMore(Number(f)).xp}`)),
@@ -443,7 +443,7 @@ function miningTab() {
                 fact('By', big('2'), 'or more · it does not break')),
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Hits'), h('th', null, 'Hardness'), h('th', null, 'XP'), h('th', null, 'Finds'))),
-                h('tbody', null, ROCK_KINDS.map((k) => h('tr', { data: { rock: k } }, h('td', null, ROCK_NAMES[k]), h('td', null, num(M.hp[k])), h('td', null, num(hardOf(k))), h('td', null, num(M.xp[k])), h('td', null, lootText(k))))))),
+                h('tbody', null, ROCK_KINDS.filter((k) => k !== 'gate').map((k) => h('tr', { data: { rock: k } }, h('td', null, ROCK_NAMES[k]), h('td', null, num(M.hp[k])), h('td', null, num(hardOf(k))), h('td', null, num(M.xp[k])), h('td', null, lootText(k))))))),
         // the mine's treasures (js/game/minetreasure.js): in any rock broken, besides its finds; what each gives while held
         part('Treasures',
             h('div', { class: 'wiki-odds', data: { mine: 'treasure' } }, tag('treasure', `Treasure ${pctText(100 / M.treasureIn)}`)),
