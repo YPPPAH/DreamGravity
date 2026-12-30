@@ -62,7 +62,7 @@ export function kitLines(kind) {
         support: [`Hits x${k.times}`, `${k.r} cells round`],
         lantern: [`Light ${k.r} cells`, `Shows rock ${k.see} off`],
         rail: [`Walk x${k.speed}`, `${k.makes} a make`],
-        dynamite: [`Breaks up to ${blastSize() - 1} rocks`, 'Its finds are yours'],
+        dynamite: [`Breaks up to ${blastSize() - 1} rocks`, `Hardness ${k.hard}`],          // (the pickaxes' word: pickLines)
         // the deep floors' items (js/game/mineitems.js)
         flare: ['Shows the way down', 'To all on the floor'],
         ladder: ['Down to your deepest', 'Floor of today'],
@@ -71,7 +71,7 @@ export function kitLines(kind) {
         bell: ['Shows chests, geodes', `Fossils: ${Math.round(k.ms / 1000)} s`],
         brew: [`1 rock in ${Math.round(100 / k.pct)}: finds x2`, `For ${Math.round(k.ms / 60000)} min`],
         warp: ['Back to the rope', 'At once'],
-        charge: [`Breaks up to ${blastSize('charge') - 1} rocks`, 'Its finds are yours'],
+        charge: [`Breaks up to ${blastSize('charge') - 1} rocks`, `Hardness ${k.hard}`],
     }[kind];
 }
 /** What a supply does, in a line (the wiki). */
@@ -81,7 +81,7 @@ export function kitSays(kind) {
         support: `Hits on rock within ${k.r} cells count x${k.times}, for everybody`,
         lantern: `Lights ${k.r} cells, and shows the rock ${k.see} cells round it`,
         rail: `Walk x${k.speed} on them. ${k.makes} a make`,
-        dynamite: `Breaks the rock up to ${Math.floor(k.r)} cells round where it goes: its finds are yours`,
+        dynamite: `Breaks the rock up to ${Math.floor(k.r)} cells round where it goes, up to hardness ${k.hard}: its finds are yours`,
         flare: 'Shows today\'s way down on your floor, to everybody on it',
         ladder: 'Climbs straight down to the deepest floor you reached today',
         drill: `Digs a straight tunnel ${k.length} cells long, the way you face: its finds are yours`,
@@ -89,7 +89,7 @@ export function kitSays(kind) {
         bell: `For ${Math.round(k.ms / 1000)} seconds, every chest, geode and fossil on your floor shows through the rock`,
         brew: `For ${Math.round(k.ms / 60000)} minutes, 1 rock in ${Math.round(100 / k.pct)} you break gives its finds twice`,
         warp: 'Takes you back to your floor\'s rope at once',
-        charge: `Breaks the rock up to ${Math.floor(k.r)} cells round where it goes: its finds are yours`,
+        charge: `Breaks the rock up to ${Math.floor(k.r)} cells round where it goes, up to hardness ${k.hard}: its finds are yours`,
     }[kind];
 }
 export const kitCard = (s, kind, count) => gearEl({ id: kind, name: KIT_NAMES[kind], rarity: M().kit[kind].rarity, lines: kitLines(kind), count });

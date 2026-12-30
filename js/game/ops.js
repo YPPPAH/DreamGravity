@@ -389,12 +389,15 @@ const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hol
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 /** What a player is told when the way down is not found yet. */
 export const DOWN_HIDDEN = 'Find the way down first: it is hidden in the top of the mine.';
+/** Why floor `floor` cannot be gone down to yet: its way down not found. The first floor's is in its top rows, those of
+ *  the floors below anywhere in their rock (T.mining.floors[f].gate.anywhere: the owner, 2026-12-30). */
+export const downHidden = (floor) => (floor <= 2 ? DOWN_HIDDEN : 'Find the way down first: it is hidden somewhere in the rock of the floor above.');
 /** The floor of the mine a move is on (`op.floor`, none: the first), checked: a floor there is, and (`digs`: the move
  *  hits or puts something down there) one this player climbed down to that day (js/game/mine.js wentDown). */
 function mineFloor(s, op, ctx, digs) {
     const floor = op.floor ?? 1;
     if (!isFloor(floor)) throw new Error('There is no such floor in the mine.');
-    if (floor > 1 && digs && !wentDown(s.mining, op.day ?? ctx.dateKey, floor)) throw new Error(DOWN_HIDDEN);
+    if (floor > 1 && digs && !wentDown(s.mining, op.day ?? ctx.dateKey, floor)) throw new Error(downHidden(floor));
     return floor;
 }
 function sceneCheck(s, scene) {
@@ -2535,7 +2538,7 @@ function run(s, op, ctx) {
             const need = floorTune(floor).level;
             if (miningInfo(s.mining.xp).level < need) throw new Error(`The way down opens at Mining level ${need}.`);
             if (!wentDown(s.mining, ctx.dateKey, floor - 1)) throw new Error('Climb down to the floor above it first.');
-            if (!op.open) throw new Error(DOWN_HIDDEN);
+            if (!op.open) throw new Error(downHidden(floor));
             s.mining.down = { ...s.mining.down, [ctx.dateKey]: Math.max(floor, s.mining.down?.[ctx.dateKey] || 0) };
             for (const d of Object.keys(s.mining.down).sort().reverse().slice(T.mining.keepDays)) delete s.mining.down[d];
             return { floor, day: ctx.dateKey };

@@ -11,7 +11,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { heldOf, coinsOf } from './cards.js';
-import { cellXY, isRock, broken, miningInfo, geoOf } from './mine.js';
+import { cellXY, isRock, broken, miningInfo, geoOf, hardAt } from './mine.js';
 import { treasurePct } from './event.js';
 import { fossilXp } from './minetreasure.js';
 import { drillCells, DEEP_ITEMS } from './mineitems.js';
@@ -69,7 +69,6 @@ export function litAt(things, cell, g = geoOf(1)) {
  *  row, the rope's cell, the shaft down), nothing there yet. */
 export const canPut = (lay, hits, things, cell, reached) => Number.isInteger(cell) && reached.has(cell) && cellXY(cell, lay.g)[1] < lay.g.rows - 1
     && cell !== lay.gate && cell !== lay.g.rope && !things.has(cell);
-/** The cells a stick of dynamite on rock `cell` breaks: the rock round it not given way (never the border). */
 /** How many cells dynamite (or a Blasting Charge: `kind`) reaches, rock or not: the round of its radius. */
 export function blastSize(kind = 'dynamite') {
     const r = M().kit[kind].r, f = Math.floor(r);
@@ -77,8 +76,14 @@ export function blastSize(kind = 'dynamite') {
     for (let y = -f; y <= f; y++) for (let x = -f; x <= f; x++) if (x * x + y * y <= r * r) n++;
     return n;
 }
+/** The hardest rock dynamite (or a Blasting Charge: `kind`) breaks (T.mining.kit[kind].hard); the Drill any. */
+export const blastHard = (kind = 'dynamite') => M().kit[kind]?.hard ?? Infinity;
+/** Whether rock `cell` is too hard for a blast of `kind` (a stick is not put on it; in a blast it is left as it was). */
+export const tooHardFor = (lay, cell, kind = 'dynamite') => hardAt(lay, cell) > blastHard(kind);
+/** The cells a stick of dynamite (or a Blasting Charge) on rock `cell` breaks: the rock round it not given way and not
+ *  too hard for it (never the border). */
 export function blastCells(lay, hits, cell, kind = 'dynamite') {
-    const r = M().kit[kind].r;
+    const r = M().kit[kind].r, most = blastHard(kind);
     const { g } = lay;
     const [x, y] = cellXY(cell, g);
     const out = [];
@@ -87,7 +92,7 @@ export function blastCells(lay, hits, cell, kind = 'dynamite') {
             const nx = x + dx, ny = y + dy;
             if (dx * dx + dy * dy > r * r || nx < 1 || ny < 1 || nx >= g.cols - 1 || ny >= g.rows - 1) continue;
             const i = ny * g.cols + nx;
-            if (isRock(lay.kinds[i]) && !broken(lay, hits, i)) out.push(i);
+            if (isRock(lay.kinds[i]) && !broken(lay, hits, i) && hardAt(lay, i) <= most) out.push(i);
         }
     }
     return out;

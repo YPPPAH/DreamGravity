@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature } from '../js/data/features.js';
-import { mineLayout, geoOf, canHit, reachedFloor, cellXY, newMining, isRock, hpAt } from '../js/game/mine.js';
+import { mineLayout, geoOf, canHit, reachedFloor, cellXY, newMining, isRock, hpAt, hardAt, lastFloor } from '../js/game/mine.js';
 import { DEEP_ITEMS, USE_KINDS, BLAST_KINDS, FLARE_CELL, drillCells, fortuneAt, bellOn, tonicTimes, runs } from '../js/game/mineitems.js';
-import { blastCells, blastSize, toolCells, KIT_NAMES } from '../js/game/minework.js';
+import { blastCells, blastSize, toolCells, KIT_NAMES, blastHard, tooHardFor } from '../js/game/minework.js';
 import { swingHits, swingCut } from '../js/game/pickaxes.js';
 import { MINE_FINDS } from '../js/game/minelog.js';
 import { newSave, validate } from '../js/game/save.js';
@@ -229,7 +229,7 @@ test('the Drill: a straight tunnel of 12 cells the way it faces, up to the borde
     assert.match(again.error || '', /no Drill/);
 });
 
-test('the Blasting Charge: a blast of radius 3.2 (37 cells, dynamite\'s 21), whatever the rock\'s hardness', async () => {
+test('the Blasting Charge: a blast of radius 3.2 (37 cells, dynamite\'s 21), up to the hardest rock there is', async () => {
     assert.equal(blastSize('dynamite'), 21);
     assert.equal(blastSize('charge'), 37);
     assert.ok(BLAST_KINDS.includes('charge'));
@@ -247,4 +247,39 @@ test('the Blasting Charge: a blast of radius 3.2 (37 cells, dynamite\'s 21), wha
     // a swing on the hardest rock there (void: 8) with the Orichalcum Pickaxe (7): at half pace
     const s = miner({}, 6);
     assert.equal(swingCut(s, 8), swingCut(s, 7) / 2);
+});
+
+test('dynamite breaks the softer half of the hardest rock there is, the Blasting Charge all of it (the owner, 2026-12-30)', async () => {
+    // the hardest rock of any floor's layout: 8 (the sixth floor's ores); dynamite up to half of it, the Charge all
+    let top = 0;
+    for (let f = 1; f <= lastFloor(); f++) { const lay = mineLayout(DAY, f); for (let i = 0; i < lay.g.size; i++) if (isRock(lay.kinds[i])) top = Math.max(top, hardAt(lay, i)); }
+    assert.equal(top, 8);
+    assert.equal(blastHard('dynamite'), top / 2);
+    assert.equal(blastHard('charge'), top);
+    assert.equal(blastHard('drill'), Infinity, 'the Drill: any rock');
+    // the fourth floor: rock of 5 and 6 round rock dynamite goes on is left as it was
+    const four = mineLayout(DAY, 4);
+    const mixed = four.kinds.map((_, i) => i).find((i) => isRock(four.kinds[i]) && !tooHardFor(four, i) && blastCells(four, new Map(), i, 'charge').some((c) => hardAt(four, c) > 4));
+    assert.ok(mixed !== undefined);
+    const round = blastCells(four, new Map(), mixed);
+    assert.ok(round.length && round.every((c) => hardAt(four, c) <= 4));
+    assert.ok(blastCells(four, new Map(), mixed, 'charge').some((c) => !round.includes(c) && hardAt(four, c) > 4), 'the Charge breaks what dynamite leaves');
+    // the server: dynamite by the fourth floor's way in (its stone: 4) breaks it all; by the fifth's (stone: 5) refused
+    const near = (f) => { const lay = mineLayout(DAY, f), reach = reachedFloor(lay, new Map()); return [lay, lay.kinds.map((_, i) => i).filter((i) => canHit(lay, new Map(), i, reach))]; };
+    const [lay4, near4] = near(4), [lay5, near5] = near(5);
+    const soft = near4[0], hard = near5[0];
+    assert.ok(!tooHardFor(lay4, soft) && tooHardFor(lay5, hard));
+    const w = await world({ ana: [5, { dynamite: 2, charge: 1 }] });
+    const r = await w.res('ana', { type: 'mineHit', hits: [], blast: soft, day: DAY, floor: 4 });
+    assert.ok(!r.error, r.error);
+    assert.deepEqual([...r.result.blasted].sort((a, b) => a - b), [...blastCells(lay4, new Map(), soft)].sort((a, b) => a - b));
+    // on rock too hard for it a stick is refused and kept; the Charge breaks it
+    const no = await w.res('ana', { type: 'mineHit', hits: [], blast: hard, day: DAY, floor: 5 }, NOW + 1000);
+    assert.match(no.error || '', /Too hard: needs a Blasting Charge/);
+    assert.equal(w.get().saves.ana.data.mining.kit.dynamite, 1);
+    const yes = await w.res('ana', { type: 'mineHit', hits: [], blast: hard, tool: 'charge', day: DAY, floor: 5 }, NOW + 2000);
+    assert.ok(!yes.error, yes.error);
+    assert.ok(yes.result.blasted.includes(hard));
+    // the page's rules count what the server broke (its word), nothing more
+    assert.throws(() => applyOp(miner({}, 5), { type: 'mineHit', hits: [], blast: hard, day: DAY, floor: 5 }, ctx()), /no dynamite/);
 });

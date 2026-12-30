@@ -13,7 +13,7 @@ export const FILES = [
     'js/game/minelog.js', 'js/ui/screens/minelog.js', 'js/ui/screens/mininglevel.js', 'js/ui/levelup.js',
     'js/game/mineitems.js', 'js/game/relics.js', 'js/data/tuning/relics.js',          // (the deep floors' items and relics)
 ];
-export const OPS = ['DOWN_HIDDEN', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'mineUse', 'orderFill', 'orderReroll', 'scrapSell'];
+export const OPS = ['DOWN_HIDDEN', 'downHidden', 'mineFloor', 'mineHit', 'smelt', 'kitMake', 'minePut', 'mineDown', 'mineUse', 'orderFill', 'orderReroll', 'scrapSell'];
 export const STRICT = true;
 
 /** Texts the scanner finds that are code. */
@@ -235,6 +235,8 @@ export default {
     'Hits on rock within {n} cells count x{n2}, for everybody': 'Los golpes en la roca a {n} casillas o menos cuentan x{n2}, para todos',
     'Lights {n} cells, and shows the rock {n2} cells round it': 'Ilumina {n} casillas y muestra la roca a {n2} casillas a su alrededor',
     'Walk x{n} on them. {n2} a make': 'Caminas x{n} sobre ellas. {n2} por tanda',
+    'Breaks the rock up to {n} cells round where it goes, up to hardness {n2}: its finds are yours': 'Rompe la roca hasta {n} casillas alrededor de donde la pones, hasta dureza {n2}: sus hallazgos son tuyos',
+    'Too hard for a {name}.': 'Demasiado dura para un {name}.',
     'Breaks the rock up to {n} cells round where it goes: its finds are yours': 'Rompe la roca hasta {n} casillas alrededor de donde la pones: sus hallazgos son tuyos',
     // (the deep floors' items: two short lines each, then the wiki's sentence)
     'Shows the way down': 'Muestra la bajada',
@@ -296,6 +298,7 @@ export default {
     'A geode on the cutting stone': 'Una geoda en la piedra de corte',
 
     // ---- the server's messages (js/game/ops.js: this area's moves; js/game/pickaxes.js pickWhy)
+    'Find the way down first: it is hidden somewhere in the rock of the floor above.': 'Primero encuentra la bajada: está escondida en algún lugar de la roca del piso de arriba.',
     'Find the way down first: it is hidden in the top of the mine.': 'Primero encuentra la bajada: está escondida en la parte alta de la mina.',
     'There is no such floor in the mine.': 'La mina no tiene ese piso.',
     'That is not a way to dig.': 'Así no se cava.',

@@ -17,7 +17,8 @@
 //   js/ui/main.js), not over the mine.
 // - At night the night's crystal veins glow (veinsOf): drawn over their rock, seen and not, each with a little light of
 //   its own in the dark. One broken is sent at once: its crystal is told when the server says it was this player's hit.
-// - Floors (setHere(floor)): the way down is a hard rock like the others in the first floor's top rows (gateOf); once
+// - Floors (setHere(floor)): the way down is a hard rock like the others in the first floor's top rows, anywhere on the
+//   floors below, looking like the rock it took the place of (gateOf, lay.gateLook); once
 //   anybody broke it, a shaft is there for everybody that day. A tap on it climbs down (mineDown, then the scene of the
 //   floor below: js/ui/scenes.js FLOORS), or says the Mining level it takes (the padlock, as other locks). A floor below
 //   is drawn and dug as the first is, on its own grid (`g`) and in its own colours (js/data/mine-deep.js); the rope in its
@@ -32,7 +33,7 @@ import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
 import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY as xyOf, sides as sidesOf, round8 as roundOf, depthOf, ALL_ORES, FIND_KINDS, veinsOf, veinNight,
     geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt } from '../game/mine.js';
-import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf } from '../game/minework.js';
+import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf, tooHardFor } from '../game/minework.js';
 import { pickOf, swingHits, swingCut, pickFor } from '../game/pickaxes.js';
 import { PUT_KINDS, BLAST_KINDS, USE_KINDS, FLARE_CELL, bellOn, runs, fortuneAt } from '../game/mineitems.js';
 import { rollRelic, withCharm } from '../game/relics.js';
@@ -64,7 +65,7 @@ export function createMine({ ui, store, world, lobby }) {
     let floor = 1, g = geoOf(1), COLS = g.cols, ROWS = g.rows, TILES = MINE.tiles, COLOURS = MINE.colours, LANTERNS = lanternsOf(MINE);
     const cellXY = (i) => xyOf(i, g), sides = (i) => sidesOf(i, g), round8 = (i) => roundOf(i, g);
     /** The rock a cell is drawn as: an ore or a find on stone near the way in, hard rock further; the way down as hard rock. */
-    const baseOf = (kind, cx, cy) => (kind === 'wall' ? 'wall' : ['dirt', 'stone', 'hard'].includes(kind) ? kind : kind === 'gate' ? 'hard' : depthOf(cx, cy, g) < 0.62 ? 'stone' : 'hard');
+    const baseOf = (kind, cx, cy) => (kind === 'wall' ? 'wall' : ['dirt', 'stone', 'hard'].includes(kind) ? kind : kind === 'gate' ? lay?.gateLook || 'hard' : depthOf(cx, cy, g) < 0.62 ? 'stone' : 'hard');
     function setFloor(f) {
         const scene = floorScene(f);
         floor = f; g = geoOf(f); COLS = g.cols; ROWS = g.rows; TILES = scene.tiles; COLOURS = scene.colours; LANTERNS = lanternsOf(scene);
@@ -584,6 +585,7 @@ export function createMine({ ui, store, world, lobby }) {
             return true;
         }
         if (BLAST_KINDS.includes(tool)) {                                // (dynamite, a Blasting Charge, a Drill: on rock beside the floor)
+            if (canHit(lay, hits, i, reached) && tool !== 'drill' && tooHardFor(lay, i, tool)) { stopDig(); clink(i, tool); return true; }    // (too hard for it: kept)
             if (canHit(lay, hits, i, reached)) { stopDig(); blast(i, tool); return true; }
             if (reached.has(i)) return false;
             world().bubble?.([x, y], [h('span', null, tool === 'dynamite' ? 'Dynamite goes on rock beside the floor.' : 'That goes on rock beside the floor.')], { lost: true });
@@ -597,8 +599,9 @@ export function createMine({ ui, store, world, lobby }) {
         startDig(i);
         return true;
     }
-    /** A rock too hard for the pickaxe held: its sparks fly with a clink, and the least pickaxe that breaks it is said. */
-    function clink(i) {
+    /** A rock too hard for the pickaxe held: its sparks fly with a clink, and the least pickaxe that breaks it is said.
+     *  (Or too hard for the dynamite held, `blastKind`: the Blasting Charge is said.) */
+    function clink(i, blastKind = null) {
         const [cx, cy] = cellXY(i);
         const at = [cx * CELL + 8, cy * CELL + 12];
         for (let k = 0; k < 4; k++) {
@@ -606,6 +609,7 @@ export function createMine({ ui, store, world, lobby }) {
             const off = world().pin(at, spark, { under: 100000 });
             setTimeout(off, 450);
         }
+        if (blastKind) { ui.toast(blastKind === 'dynamite' ? `Too hard: needs a ${KIT_NAMES.charge}` : `Too hard for a ${KIT_NAMES[blastKind]}.`); return; }
         const need = pickFor(hardAt(lay, i));
         ui.toast(need ? `Too hard: needs a ${T.pickaxes.tiers[need].name}` : 'Too hard for any pickaxe.');
     }

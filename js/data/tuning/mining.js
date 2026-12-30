@@ -126,7 +126,7 @@ export const mining = {
     // day, on the lower floors you spawn on a bigger map at the center of it with like a rope to get back out of the mine")
     // `gate`: the way down from the first floor, one rock of its hard rock in the rows `rows` (counted from the top), no
     // nearer the sides than `side` cells: a new place every day, the same for everybody. It looks like the rock round it;
-    // broken, the shaft under it shows to everybody that day.
+    // broken, the shaft under it shows to everybody that day. (The floors below: `anywhere`, see floor 2's.)
     gate: { rows: [2, 9], side: 4 },
     // Every floor down from the one above (the owner, 2026-12-25: "every floor is x2 as hard as the one before and has +1
     // hardness"): its rock takes `hp` times the hits of the floor above's and is `hard` harder; its XP `xp` times (mine).
@@ -159,8 +159,10 @@ export const mining = {
                 { to: 0.6, kinds: { coal: 2, copper: 2.4, tin: 3.4, iron: 4.5, gold: 2, quartz: 3, anthracite: 2.5, silver: 2, fluorite: 2, obsidian: 1 } },
                 { to: 1.01, kinds: { iron: 1.5, gold: 3, quartz: 2, obsidian: 2.4, gem: 2.4, silver: 2, fluorite: 1.6, mithril: 1.2 } },
             ],
-            // (its way down to the third, since 2026-12-26: drawn from rolls of its own, the rest of its layout as it was)
-            gate: { rows: [2, 12], side: 5 },
+            // (its way down to the third, since 2026-12-26: drawn from rolls of its own, the rest of its layout as it was.
+            // `anywhere` (the owner, 2026-12-30: "fully random so it can spawn at 1 block at the rope or at the furthest
+            // corner of the map"): any rock of the floor, each as likely; it looks like the rock it took the place of)
+            gate: { anywhere: true },
         },
         3: {
             level: 20,
@@ -173,7 +175,7 @@ export const mining = {
                 { to: 0.6, kinds: { copper: 1.5, tin: 2, iron: 3.5, gold: 2.5, quartz: 3, anthracite: 2.5, silver: 2.5, fluorite: 2.5, obsidian: 1.5, cobalt: 7 } },
                 { to: 1.01, kinds: { iron: 1, gold: 3, quartz: 2, obsidian: 2.8, gem: 2.8, silver: 2.2, fluorite: 1.8, mithril: 1.6, cobalt: 6, moonstone: 1.6 } },
             ],
-            gate: { rows: [2, 13], side: 5 },
+            gate: { anywhere: true },
         },
         4: {
             level: 30,
@@ -186,7 +188,7 @@ export const mining = {
                 { to: 0.6, kinds: { iron: 3, gold: 3, quartz: 3, anthracite: 2, silver: 3, fluorite: 3, obsidian: 2, gem: 1, cobalt: 1, platinum: 7 } },
                 { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.6, gem: 3.6, silver: 2.6, fluorite: 2.2, platinum: 6, adamantite: 1.6 } },
             ],
-            gate: { rows: [2, 14], side: 5 },
+            gate: { anywhere: true },
         },
         5: {
             level: 40,
@@ -201,7 +203,7 @@ export const mining = {
                 // 2026-12-27, about 82 rocks a day nobody could break: found by round 4's balance check)
                 { to: 1.01, kinds: { gold: 3, quartz: 2, obsidian: 3.5, gem: 3.6, silver: 2.4, fluorite: 2.2, orichalcum: 6, sunstone: 1.6 } },
             ],
-            gate: { rows: [2, 15], side: 5 },
+            gate: { anywhere: true },
         },
         6: {
             level: 50,
@@ -249,13 +251,17 @@ export const mining = {
     // The tool shed's supplies, put down in the day's mine for everybody, gone with it: `needs` (cards), `makes` (how many),
     // and what each does. support: hits on rock within `r` cells count `times` over. lantern: lights `r` cells, and rock
     // within `see` of it shows (not only 2 cells off the floor). rail: walking on it is `speed` times as fast. dynamite: the
-    // rock within `r` cells (a round blast) of the rock it is put on gives way at once, its finds the thrower's.
+    // rock within `r` cells (a round blast) of the rock it is put on gives way at once, its finds the thrower's: the rock
+    // up to `hard` hard only (the owner, 2026-12-30: "get the highest hardness, now the actual dynamite breaks half of
+    // that and the other half by a new dynamite": the hardest rock of any floor is 8, the sixth floor's ores; dynamite
+    // breaks up to 4, the Blasting Charge, the deep floors' dynamite, up to 8; a rock in the blast harder than that is
+    // left as it was, and a stick is not put on one).
     // `most`: things put down in a day's mine, by everybody (rails, supports and lanterns: a blast leaves nothing).
     kit: {
         support: { rarity: 'uncommon', needs: { wood_log: 3, cobblestone: 8, iron_ingot: 1 }, makes: 1, r: 4, times: 2 },
         lantern: { rarity: 'uncommon', needs: { copper_ingot: 1, glass: 1, coal: 2 }, makes: 1, r: 7, see: 6 },
         rail: { rarity: 'common', needs: { iron_ingot: 1, gravel: 6 }, makes: 20, speed: 2 },
-        dynamite: { rarity: 'rare', needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25 },
+        dynamite: { rarity: 'rare', needs: { coal: 2, sand: 3, flint: 1 }, makes: 1, r: 2.25, hard: 4 },
         // the deep floors' items (js/game/mineitems.js; the owner's list, 2026-12-26): each of a find of a floor below and
         // one thing from outside the mine (the owner: "the recipe could use some outside items as a sink": resin, logs and
         // plant fiber, herbs, a snail shell, a mushroom, sea glass, a vine), used up. `ms`: how long it runs (`most`: the
@@ -270,7 +276,7 @@ export const mining = {
         bell: { rarity: 'epic', needs: { platinum_ingot: 1, quartz: 2, snail_shell: 3 }, makes: 1, ms: 60000, most: 600000 },
         brew: { rarity: 'epic', needs: { moonstone: 1, glass: 1, mushroom: 3 }, makes: 1, ms: 600000, most: 3600000, pct: 25 },
         warp: { rarity: 'rare', needs: { cobalt_ingot: 1, sea_glass: 2 }, makes: 1 },
-        charge: { rarity: 'epic', needs: { starmetal_ingot: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2 },
+        charge: { rarity: 'epic', needs: { starmetal_ingot: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2, hard: 8 },
     },
     kitMost: 99, thingsMost: 3000,
     // the geode cutter by the mine opens a Geode for `coins` (nowhere else: the user's ask; the price mine, about half

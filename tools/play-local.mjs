@@ -25,6 +25,10 @@
 //                                        down floor by floor, or straight to the fourth (to try floor 6:
 //                                        /?level=40&mining=50&pick=obsidian&gate=6)
 //   http://localhost:8124/?pick=obsidian the pickaxe held (js/data/tuning/pickaxes.js tiers)
+//   http://localhost:8124/?instamine     instamine: every rock of every floor gives way at one swing (a rock two or more
+//                                        harder than the pickaxe still not: with pick=orichalcum all of them; the finds,
+//                                        XP a hit and dynamite as ever). Held while the address has it. To walk the
+//                                        floors: /?level=40&mining=50&pick=orichalcum&gate=6&instamine
 //   http://localhost:8124/?market        made-up players at the Market: some 40 cards at the Auction House (to buy
 //                                        now, and auctions, some bid on; several alike, some golden), sell offers
 //                                        and buy orders on a dozen materials and fish at the Bazaar, and sales of
@@ -101,6 +105,13 @@ const LEVEL = `
         // the treasure map: a bottle every 15 seconds, each with a map piece (and the save starts one piece short of a map)
         const { T } = await import('./js/data/tuning.js');
         Object.assign(T.fishing.river.bottle, { everyMs: 15000, pieceIn: 1 });
+    }
+    if (ask.has('instamine')) {
+        // (a rock's strength is T.mining.hp[kind] eighths of a hit x8, times deeper.hp a floor down: js/game/mine.js hpOf.
+        // Made one eighth on every floor, so that any swing that counts at all breaks it)
+        const { T } = await import('./js/data/tuning.js');
+        for (const k of Object.keys(T.mining.hp)) T.mining.hp[k] = 1 / 8;
+        T.mining.deeper.hp = 1;
     }
     if (ask.has('otterfast') || ask.has('spots')) {
         const { T } = await import('./js/data/tuning.js');
@@ -311,7 +322,7 @@ const LEVEL = `
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('pick'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('giantnext'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast and ?spots stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('pick'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('giantnext'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters');          // (?treasure, ?regrow, ?merchant, ?otterfast, ?spots and ?instamine stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

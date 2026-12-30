@@ -266,20 +266,22 @@ export function mineLayout(day, floor = 1) {
         }
     }
 
-    // the way down: one hard rock in the floor's far part, from its own rolls (the rest of the layout is as it was)
-    let gate = null;
+    // the way down, from its own rolls (the rest of the layout is as it was): on the first floor one hard rock in its top
+    // rows; on the floors below (`anywhere`) any rock of the floor, beside the rope or in the furthest corner, each as
+    // likely. `gateLook`: the rock it took the place of, which it looks like (its strength is hard rock's, T.mining.hp.gate)
+    let gate = null, gateLook = null;
     if (floor < lastFloor() && F.gate) {
         const grng = makeRng(hashSeed('mine-gate', day, floor));
-        const [r0, r1] = F.gate.rows, side0 = F.gate.side;
-        const fits = (i, ok) => { const [x, y] = xy(i); return y >= r0 && y <= r1 && x >= side0 && x < COLS - side0 && ok(kinds[i]); };
-        for (const ok of [(k) => k === 'hard', (k) => BASE_KINDS.includes(k)]) {
+        const [r0, r1] = F.gate.rows || [0, ROWS], side0 = F.gate.side || 0;
+        const fits = (i, ok) => { const [x, y] = xy(i); return (F.gate.anywhere || (y >= r0 && y <= r1 && x >= side0 && x < COLS - side0)) && ok(kinds[i]); };
+        for (const ok of F.gate.anywhere ? [(k) => BASE_KINDS.includes(k)] : [(k) => k === 'hard', (k) => BASE_KINDS.includes(k)]) {
             const list = [];
             for (let i = 0; i < SIZE; i++) if (fits(i, ok)) list.push(i);
             if (list.length) { gate = list[grng.int(list.length)]; break; }
         }
-        if (gate !== null) kinds[gate] = 'gate';
+        if (gate !== null) { gateLook = kinds[gate]; kinds[gate] = 'gate'; }
     }
-    const out = { day, floor, g, kinds, gate };
+    const out = { day, floor, g, kinds, gate, gateLook };
     layouts.set(key, out);
     if (layouts.size > 6) layouts.delete(layouts.keys().next().value);
     return out;

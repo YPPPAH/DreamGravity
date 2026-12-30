@@ -90,8 +90,8 @@ import { playerLevelInfo } from '../js/game/player.js';
 import { countOf as countOfCard } from '../js/game/cards.js';
 import { recorder } from './record.js';
 import { mineLayout, canHit, hpAt, hitsAllowed, reachedFloor, cleanHits, mineKey, keyOf, veinsOf, veinNight, isFloor, lastFloor, wentDown, gotKey, gateOpen, geoOf, HIT_MOST } from '../js/game/mine.js';
-import { DOWN_HIDDEN } from '../js/game/ops.js';
-import { canPut, toolCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
+import { downHidden } from '../js/game/ops.js';
+import { canPut, toolCells, tooHardFor, THING_CODE, CODE_THING, KIT_NAMES } from '../js/game/minework.js';
 import { BLAST_KINDS, DIRS, FLARE_CELL, FLARE_LIT } from '../js/game/mineitems.js';
 import { swingHits } from '../js/game/pickaxes.js';
 import { townOrder, townState, townDue, townKey, townBack } from '../js/game/town.js';
@@ -1018,7 +1018,7 @@ async function mineDig(save, user, op, db, now, ctx) {
     if (!day) hits.length = 0;
     applyOp(save, { ...op, done: [], claims: [], swings: 0, blasted: blast === null ? null : [] }, ctx);   // (the player may be there at all; has the dynamite)
     // (a floor below: its rock is only hit by a player who climbed down to it that day)
-    if (floor > 1 && (hits.length || blast !== null) && !wentDown(save.mining, day, floor)) throw new Error(DOWN_HIDDEN);
+    if (floor > 1 && (hits.length || blast !== null) && !wentDown(save.mining, day, floor)) throw new Error(downHidden(floor));
     const lay = mineLayout(day || ctx.dateKey, floor), days = mineDays(now);
     const look = hits.length || blast !== null ? await db.mineLook(mineKey(day, floor)) : { hits: [], things: [] };
     const state = new Map(look.hits);
@@ -1033,6 +1033,8 @@ async function mineDig(save, user, op, db, now, ctx) {
     // (the dynamite's rock checked before any hit is written: a refused move must leave the shared rock as it was, or
     // its hits would stand without the save's pace being charged for them, again and again)
     if (blast !== null && !canHit(lay, state, blast, reached)) throw new Error(tool === 'dynamite' ? 'Dynamite goes on rock beside the floor you can reach.' : 'That goes on rock beside the floor you can reach.');
+    // (and not on rock too hard for it: dynamite breaks up to T.mining.kit.dynamite.hard, a Blasting Charge harder)
+    if (blast !== null && tool !== 'drill' && tooHardFor(lay, blast, tool)) throw new Error(tool === 'dynamite' ? `Too hard: needs a ${KIT_NAMES.charge}` : `Too hard for a ${KIT_NAMES[tool]}.`);
     const done = [];
     let swings = 0;
     for (const [cell, n] of hits) {
@@ -1098,7 +1100,7 @@ async function mineDownDo(save, op, db, ctx) {
     applyOp(save, { ...op, open: true }, ctx);                      // (the level, the floor above: before the database is asked)
     const above = mineLayout(ctx.dateKey, op.floor - 1);
     const look = await db.mineLook(mineKey(ctx.dateKey, op.floor - 1));
-    if (!gateOpen(above, new Map(look.hits))) throw new Error(DOWN_HIDDEN);
+    if (!gateOpen(above, new Map(look.hits))) throw new Error(downHidden(op.floor));
     op.open = true;
 }
 

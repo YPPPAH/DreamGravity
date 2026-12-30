@@ -3,7 +3,8 @@
 // a floor below and one thing from outside the mine; held as counts (save.mining.kit) and used up from the mine's bar:
 // - thrown on rock beside the floor, as dynamite (js/game/ops.js mineHit, `tool`; the rock: server/play.js mineDig):
 //   the Blasting Charge (a round blast, wider than dynamite's) and the Drill (a straight tunnel the way it faces). What
-//   they break gives way at once, whatever its hardness, its finds the thrower's, as dynamite's;
+//   they break gives way at once, its finds the thrower's, as dynamite's (the Charge's rock up to its `hard`, which is
+//   harder than dynamite's: js/game/minework.js blastHard; the Drill's whatever its hardness);
 // - used where the player is (js/game/ops.js mineUse):
 //   the Flare: today's way down on the floor shown to everybody on it. Kept by the server in the floor's own rock, on
 //     a cell past its grid (FLARE_CELL: the database takes cells up to it, and nobody digs there), so no new table;

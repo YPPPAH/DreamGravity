@@ -13,7 +13,7 @@ import { MINE } from '../js/data/mine.js';
 import { MINE2, MINE3, MINE4, MINE5, MINE6 } from '../js/data/mine-deep.js';
 import {
     mineLayout, geoOf, lastFloor, isFloor, floorScene, floorTune, floorMore, hpOf, hpAt, hardOf, xpOf, cellXY, reachedFloor, isRock,
-    mineKey, keyOf, wentDown, miningXpFor, miningInfo, mineWalk, HIT_MOST, UNIT,
+    mineKey, keyOf, wentDown, miningXpFor, miningInfo, mineWalk, HIT_MOST, UNIT, depthOf,
 } from '../js/game/mine.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
@@ -70,19 +70,27 @@ test('each floor below its own picture: a little bigger than the one above, the 
     }
 });
 
-test('laid out as the second: a way down in the top rows of each but the sixth, every day somewhere else; the start open', () => {
+test('laid out as the second: a way down anywhere on each but the sixth (the owner, 2026-12-30), every day somewhere else; the start open', () => {
+    const near = [], far = [];
     for (const f of [2, 3, 4, 5]) {
-        const G = floorTune(f).gate, g = geoOf(f), seen = new Set();
-        for (const day of days(12)) {
+        const g = geoOf(f), seen = new Set();
+        assert.ok(floorTune(f).gate.anywhere, `floor ${f}: anywhere`);
+        for (const day of days(40)) {
             const lay = mineLayout(day, f);
             assert.equal(lay.kinds.filter((k) => k === 'gate').length, 1, `floor ${f}, ${day}`);
+            assert.ok(['dirt', 'stone', 'hard'].includes(lay.gateLook), `floor ${f}: it looks like the rock it took the place of (${lay.gateLook})`);
             const [x, y] = cellXY(lay.gate, g);
-            assert.ok(y >= G.rows[0] && y <= G.rows[1], `floor ${f}: row ${y}`);
-            assert.ok(x >= G.side && x < g.cols - G.side, `floor ${f}: column ${x}`);
+            assert.ok(x > 0 && y > 0 && x < g.cols - 1 && y < g.rows - 1, 'never the border');
+            (depthOf(x, y, g) < 0.35 ? near : far).push(depthOf(x, y, g));
             seen.add(lay.gate);
         }
-        assert.ok(seen.size >= 10, `floor ${f}: ${seen.size} places in 12 days`);
+        assert.ok(seen.size >= 38, `floor ${f}: ${seen.size} places in 40 days`);
     }
+    // near the rope some days, in the far corners others
+    assert.ok(near.length >= 5 && Math.max(...far) > 0.85, `${near.length} near the rope, the furthest at ${Math.max(...far).toFixed(2)}`);
+    // the first floor's as it was: in its top rows
+    const G1 = floorTune(1).gate;
+    for (const day of days(12)) { const [x, y] = cellXY(mineLayout(day, 1).gate); assert.ok(y >= G1.rows[0] && y <= G1.rows[1] && x >= G1.side, 'floor 1: the top rows'); }
     for (const day of days(5)) assert.equal(mineLayout(day, 6).gate, null, 'the sixth: the bottom of the mine');
     for (const f of [3, 4, 5, 6]) {
         const lay = mineLayout(DAY, f);
@@ -131,14 +139,14 @@ const BEFORE = {
     '2/2026-12-20': 'fa8b0f8ce550702d', '2/2026-12-24': '96e8fb6d5de1e64a', '2/2026-12-26': 'b0126cfc3b84395f', '2/2026-12-27': '2534956ffe1198e6',
     '2/2026-12-31': '1a8e5210354f8fa9', '2/2027-01-05': '322a964740891fe3', '2/2027-02-14': 'cdd5bd23b94d1bcf', '2/2027-06-01': '1c7fa81aa8bcfde0',
 };
-test('the first floor as it was; the second as it was but for its way down (a hard rock it was)', () => {
+test('the first floor as it was; the second as it was but for its way down (one of its rocks it was)', () => {
     for (const [key, want] of Object.entries(BEFORE)) {
         const [f, day] = [Number(key[0]), key.slice(2)];
         const lay = mineLayout(day, f);
         const kinds = [...lay.kinds];
         if (f === 2) {
             assert.notEqual(lay.gate, null, `${day}: the second floor has its way down now`);
-            kinds[lay.gate] = 'hard';
+            kinds[lay.gate] = lay.gateLook;
         }
         const got = createHash('sha256').update(kinds.join(',')).digest('hex').slice(0, 16) + (f === 1 ? `:${lay.gate}` : '');
         assert.equal(got, want, key);
@@ -155,7 +163,7 @@ test('the climb down, floor by floor: from each floor\'s Mining level, from the 
     r.save.mining.xp = xpAt(50);
     assert.throws(() => down(r.save, 4), /floor above it first/, 'not past a floor not climbed down to');
     for (const f of [3, 4, 5, 6]) {
-        assert.throws(() => down(r.save, f, { open: false }), /hidden in the top of the mine/);
+        assert.throws(() => down(r.save, f, { open: false }), f === 2 ? /hidden in the top of the mine/ : /hidden somewhere in the rock of the floor above/);
         r = down(r.save, f);
         assert.deepEqual(r.result, { floor: f, day: DAY });
         assert.equal(r.save.mining.down[DAY], f);
@@ -180,7 +188,7 @@ test('the server: the third floor opens once the second\'s way down is broken; i
     }
     const res = async (user, op) => (await send(user, [op])).body.results[0];
     const early = await res('ana', { type: 'mineDown', floor: 3, day: DAY });
-    assert.match(early.error || '', /hidden in the top of the mine/, 'the second floor\'s way down not broken yet');
+    assert.match(early.error || '', /hidden somewhere in the rock of the floor above/, 'the second floor\'s way down not broken yet');
     // somebody broke the second floor's way down today
     const l2 = mineLayout(DAY, 2);
     const v = structuredClone(value);
