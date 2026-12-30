@@ -196,6 +196,18 @@ function payable(save, kind, tier) {
 /** How many [tier] fish or found materials a save holds. */
 export const heldOf = (save, kind, tier) => payable(save, kind, tier).reduce((a, id) => a + save.stacks[id], 0);
 
+/** The most designs one trade's pick can name: every fish design of a rarity and every found material design of a tier
+ *  (the Curio Dealer's Golden Scales asks for both). A pick naming more is not one (merchantTrade); the pick sheet only
+ *  shows the designs asked, so it never makes one. (It was 20 at first: a pick of all ten Epic fish and all twelve Epic
+ *  finds was refused.) */
+export const PICK_MOST = (() => {
+    const most = (kind) => Math.max(0, ...Object.keys(RARITY).map((tier) => CARD_IDS.filter((id) => {
+        const d = CARDS[id];
+        return d.rarity === tier && (kind === 'fish' ? d.kind === 'fish' : d.kind === 'material' && !!d.source && !d.made);
+    }).length));
+    return most('fish') + most('mat');
+})();
+
 /**
  * What an offer would take ({ id: n }), or null when the save has not enough. Of fish the cheapest first, of
  * materials the designs held most first; and the last one of a design only once there is nothing else.

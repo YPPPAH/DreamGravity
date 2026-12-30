@@ -32,7 +32,7 @@
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
 import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY as xyOf, sides as sidesOf, round8 as roundOf, depthOf, ALL_ORES, FIND_KINDS, veinsOf, veinNight,
-    geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt } from '../game/mine.js';
+    geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt, hitsToSend } from '../game/mine.js';
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf, tooHardFor } from '../game/minework.js';
 import { pickOf, swingHits, swingCut, pickFor } from '../game/pickaxes.js';
 import { PUT_KINDS, BLAST_KINDS, USE_KINDS, FLARE_CELL, FLARE_OPEN, WARP_HERE, bellOn, runs, fortuneAt } from '../game/mineitems.js';
@@ -46,7 +46,7 @@ import { CARDS } from '../data/cards.js';
 import { h, pix, icon, num, duration, button, setText } from './dom.js';
 import { now, dateKey } from './platform.js';
 import { every } from './clock.js';
-import { lockTag } from './locks.js';
+import { lockTag, lockSay } from './locks.js';
 
 const SEND_MS = 8000;                      // hits waiting are sent this often (each sending writes the save: not too often)
 // (a rock given way is sent sooner, at most this often: the rock behind it, dug by another player, counts at the server only
@@ -293,12 +293,33 @@ export function createMine({ ui, store, world, lobby }) {
     function shaftShow() {
         const open = here && lay && lay.gate !== null && floorAt(lay, hits, lay.gate) && reached.has(lay.gate);
         if (!open || shaftAt !== lay.gate) { shaftOff?.(); shaftOff = null; shaftAt = null; }
+        shaftNote(open);
         if (!open || shaftOff) return;
         const [cx, cy] = cellXY(lay.gate);
         const el = h('span', { class: 'mine-shaft', 'aria-hidden': 'true' }, pix('assets/mine/shaft.png', ''));
         // (a pin is placed by its middle: the 16 x 20 picture over its cell, its foot on the cell's foot, 4 px above it)
         shaftOff = world().pin([cx * CELL + CELL / 2, cy * CELL + CELL / 2 - 2], el, { under: cy * CELL + 2 });
         shaftAt = lay.gate;
+    }
+    // (and its pinned note, as a map's places have theirs (js/ui/notes.js): where it leads, or the Mining level it waits
+    // for, till this player has climbed down it today. Rule 12, the owner, 2026-12-29: every place to tap has its tooltip)
+    let noteOff = null, noteKey = null;
+    function shaftNote(open) {
+        const next = floor + 1, save = store.save;
+        const need = open ? floorTune(next).level : 0;
+        const said = open && save && !wentDown(save.mining, day, next) ? (miningInfo(save.mining?.xp || 0).level < need ? lockSay('mining', need) : `Floor ${next}`) : null;
+        const key = said && `${day}:${floor}:${lay.gate}:${said}`;
+        if (key === noteKey) return;
+        noteOff?.(); noteOff = null; noteKey = key;
+        if (!said) return;
+        const [cx, cy] = cellXY(lay.gate);
+        const el = h('span', { class: 'world-note', role: 'note' }, h('b', null, 'Way down'), said);
+        // (over the shaft's picture, its arrow pointing down at it; under its foot, pointing up, where the world's top is too near)
+        noteOff = world().pin([cx * CELL + CELL / 2, cy * CELL - 4], el);
+        if (el.getBoundingClientRect().top < el.parentElement.getBoundingClientRect().top + 2) {
+            el.classList.add('is-below');
+            el.style.setProperty('--y', (cy + 1) * CELL);
+        }
     }
     let goingDown = false;
     /** A tap on the shaft: walk to it and climb down, if the Mining level is there (else its padlock says what it takes). */
@@ -693,10 +714,19 @@ export function createMine({ ui, store, world, lobby }) {
         sendTimer = 0;
         if (sending) return sending;
         if (!waitSw.size && sending !== null) return null;
-        const list = [...waitSw].slice(0, 60);
-        const moved = list.map(([i]) => [i, waiting.get(i) || 0]);
-        const check = list.map(([i]) => i).filter((i) => foretold.has(i));     // (told at the break: the answer says if it was so)
-        for (const [i, n] of moved) { flying.set(i, (flying.get(i) || 0) + n); waiting.delete(i); waitSw.delete(i); }
+        // (40 swings a cell at most in each of the move's hits: more go in more of its own, and what does not fit waits)
+        const list = hitsToSend([...waitSw]);
+        const sent = new Map();
+        for (const [i, n] of list) sent.set(i, (sent.get(i) || 0) + n);
+        // (what is shown on the rock goes with its swings: all of a cell's, or its share of what was sent)
+        const moved = [...sent].map(([i, n]) => { const w = waiting.get(i) || 0, all = waitSw.get(i); return [i, n >= all ? w : Math.round((w * n) / all)]; });
+        // (told at the break: the answer says if it was so; a cell some of whose swings still wait, by the next answer)
+        const check = [...sent].filter(([i, n]) => n >= waitSw.get(i) && foretold.has(i)).map(([i]) => i);
+        for (const [i, n] of moved) {
+            flying.set(i, (flying.get(i) || 0) + n);
+            const w = (waiting.get(i) || 0) - n, sw = waitSw.get(i) - sent.get(i);
+            if (sw > 0) { waiting.set(i, w); waitSw.set(i, sw); } else { waiting.delete(i); waitSw.delete(i); }
+        }
         const sentDay = day, sentFloor = floor, sentLoad = loadNo;
         sendNo++;
         lastSent = Date.now();
@@ -714,7 +744,7 @@ export function createMine({ ui, store, world, lobby }) {
             }
             if (r?.result) {
                 for (const [i, n] of r.result.done || []) told.set(i, (told.get(i) || 0) + n);
-                lobby.dig?.(list.map(([i]) => [i, told.get(i) || 0]));
+                lobby.dig?.([...sent.keys()].map((i) => [i, told.get(i) || 0]));
                 untell(check, r.result);
                 showFinds(r.result);
             } else if (r?.error) ui.toast(r.error);
@@ -882,7 +912,7 @@ export function createMine({ ui, store, world, lobby }) {
         if (fresh) {
             ui.toast('A new mine has opened: everything is different down here today.');
             // (what was dug in the old one and not sent yet goes to the old one: the server takes it for a little while)
-            if (waitSw.size) store.request([{ type: 'mineHit', hits: [...waitSw].slice(0, 60), day, ...onFloor() }]).catch(() => {});
+            if (waitSw.size) store.request([{ type: 'mineHit', hits: hitsToSend([...waitSw]), day, ...onFloor() }]).catch(() => {});
             if (putting.cells.length) flushPut();
         }
         load(d);
@@ -1033,6 +1063,7 @@ export function createMine({ ui, store, world, lobby }) {
         markOff?.(); markOff = null; markEl = null; markAt = null; arrowEl = null; buffsEl = null; bellWas = false;
         line.hidden = true;
         shaftOff?.(); shaftOff = null; shaftAt = null;
+        noteOff?.(); noteOff = null; noteKey = null;
         for (const [, [, off]] of standing) off();
         standing.clear();
         canvas = pen = unpin = darkEl = unDark = kitEl = null;

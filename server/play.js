@@ -203,8 +203,9 @@ const MOVES = {
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
     'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry', 'starCatch'];
 // (moves whose dice the server throws: the save's seed is known to its page, so without this a page could tell what a
-// pack, a craft, a buy, a trade, a pat, a shake or a night life find would give before making it, and wait for a good one)
-export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition', 'petPat', 'shake', 'leafPick', 'mothCatch', 'starCatch'];
+// pack, a craft, a buy, a trade, a pat, a shake or a night life find would give before making it, and wait for a good one;
+// or which of the Forest's tall grass to walk in, for the creature that jumps out and the fight it is)
+export const DICE = ['openPack', 'upgrade', 'smithReroll', 'smithSmelt', 'craft', 'eventBuy', 'nightBuy', 'merchantTrade', 'claimExpedition', 'petPat', 'shake', 'leafPick', 'mothCatch', 'starCatch', 'forestGrass'];
 const OTTER_SEEN_MS = 60 * 60 * 1000;      // an otter whose basket is full still sits by it for everybody this long
 const MAX_MOVES = 400;
 const FIND_MS = 24 * 3600 * 1000;      // treasures fished up are told for a day

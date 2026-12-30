@@ -145,34 +145,36 @@ export function nightPackOdds(day, level) {
 
 /** The pack a won fight at night gives a save (its `no`-th Forest fight): one of nightPackOdds by its level, with
  *  dice of its own, so what else the fight gives is as by day. */
-function nightPackFor(save, day, no) {
+function nightPackFor(save, day, no, base = save.seed) {
     const odds = nightPackOdds(day, playerLevel(save));
-    return odds[makeRng(hashSeed(save.seed, 'forest-night-pack', no)).weighted(odds.map(([, w]) => w))][0];
+    return odds[makeRng(hashSeed(base, 'forest-night-pack', no)).weighted(odds.map(([, w]) => w))][0];
 }
 
 /**
  * A fight with the wild creature in a spot: who fought and what it won. Pure: it is the same on the
  * server and here. `no` is the save's own count of Forest fights, so a save never sees the same dice twice.
+ * `seed`: what its dice come from (the save's seed; a fight in the tall grass, the move's dice: diceSeed in
+ * js/game/ops.js, so that a page cannot work out which grass to walk in).
  * @returns {{ seed, sides, won, coins, pack, charm, junk: string[], cards: object[], serials, xp, stage }}
  */
-export function forestFight({ save, wild, unit, no, serials, given = null, now }) {
-    const seed = hashSeed(save.seed, 'forest', no);
+export function forestFight({ save, wild, unit, no, serials, given = null, now, seed: base = save.seed }) {
+    const seed = hashSeed(base, 'forest', no);
     const sides = [[unit], [wild.unit]];
     const { state } = playOut({ seed, sides, policies: [autoAction, autoAction] });
     const won = state.winner === 0;
     const out = { seed, sides, won, coins: 0, pack: null, charm: false, junk: [], cards: [], serials, xp: 0, stage: stageOfLevel(wild.level) };
     if (!won) return out;
     const F = T.forest;
-    const rng = makeRng(hashSeed(save.seed, 'forest-loot', no));
+    const rng = makeRng(hashSeed(base, 'forest-loot', no));
     const over = unit.level - wild.level;
     out.coins = Math.round(F.coinBase + F.coinPerLevel * wild.level);
     if (rng.next() * 100 < fallingPct(F.junk, over)) out.junk.push(materialOf(CARDS[wild.id].element));
     if (rng.next() * 100 < fallingPct(wild.night ? nightPack() : F.pack, over)) {
         const day = dayPackOf(wild.level);
-        out.pack = wild.night ? nightPackFor(save, day, no) : day;          // (at night: any creature pack, nightPackOdds)
+        out.pack = wild.night ? nightPackFor(save, day, no, base) : day;          // (at night: any creature pack, nightPackOdds)
     }
     // a Forge Charm card: dice of its own, so what else a fight gives is as it was before charms
-    out.charm = makeRng(hashSeed(save.seed, 'forest-charm', no)).next() * 100 < fallingPct(F.charm, over);
+    out.charm = makeRng(hashSeed(base, 'forest-charm', no)).next() * 100 < fallingPct(F.charm, over);
     const giver = serialGiver(serials, given);
     out.cards = [...out.junk, ...(out.charm ? [T.upgrade.charm] : [])].map((id) => mint(id, rng, giver.next(countOf(id)), now));
     out.serials = giver.counters;

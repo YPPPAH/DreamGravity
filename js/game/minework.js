@@ -82,7 +82,7 @@ export const blastHard = (kind = 'dynamite') => M().kit[kind]?.hard ?? Infinity;
 /** Whether rock `cell` is too hard for a blast of `kind` (a stick is not put on it; in a blast it is left as it was). */
 export const tooHardFor = (lay, cell, kind = 'dynamite') => hardAt(lay, cell) > blastHard(kind);
 /** The cells a stick of dynamite (or a Blasting Charge) on rock `cell` breaks: the rock round it not given way and not
- *  too hard for it (never the border). */
+ *  too hard for it (never the border, nor the way down: a ladder, nothing to break). */
 export function blastCells(lay, hits, cell, kind = 'dynamite') {
     const r = M().kit[kind].r, most = blastHard(kind);
     const { g } = lay;
@@ -93,7 +93,7 @@ export function blastCells(lay, hits, cell, kind = 'dynamite') {
             const nx = x + dx, ny = y + dy;
             if (dx * dx + dy * dy > r * r || nx < 1 || ny < 1 || nx >= g.cols - 1 || ny >= g.rows - 1) continue;
             const i = ny * g.cols + nx;
-            if (isRock(lay.kinds[i]) && !broken(lay, hits, i) && hardAt(lay, i) <= most) out.push(i);
+            if (isRock(lay.kinds[i]) && i !== lay.gate && !broken(lay, hits, i) && hardAt(lay, i) <= most) out.push(i);
         }
     }
     return out;

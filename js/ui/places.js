@@ -226,7 +226,8 @@ export function worldInfo(save, { verified = true } = {}) {
         fishboard: { status: 'Top fishers' },
         // the River
         mill: { status: 'Bait, rods, fish sold' },
-        workshop: { status: Object.keys(T.fishing.river.parts).filter((k) => save.river?.parts?.[k] > 0).length + '/4 rod parts' },
+        // (the rod built: its parts are used up then, and no more come)
+        workshop: { status: save.fishing.rod === 'leaping' ? 'Rod built' : Object.keys(T.fishing.river.parts).filter((k) => save.river?.parts?.[k] > 0).length + '/4 rod parts' },
         otters: save.river?.otters?.length ? { status: `${num(save.river.otters.length)} otter${save.river.otters.length === 1 ? '' : 's'}` } : { status: 'No otters yet' },
         riverlog: { status: found(save, fishOf('river')) },
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),

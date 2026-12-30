@@ -691,7 +691,8 @@ export function migrate(raw, extra = {}) {
 
 /**
  * A new game made over an old one (starting over): what the old one was already given stays given. Its
- * leaderboard prizes, boss loot and advent doors are not given again, and the moves already done stay done.
+ * leaderboard prizes, boss loot, advent doors and the year's Christmas present are not given again, and the moves
+ * already done stay done.
  */
 export function startOver(old, fresh, also = [], firsts = []) {
     const s = structuredClone(fresh);
@@ -705,6 +706,7 @@ export function startOver(old, fresh, also = [], firsts = []) {
     s.mining.boardDay = old?.mining?.boardDay || '';
     s.forest.claimed = [...(old?.forest?.claimed || [])];
     if (old?.advent) s.advent = structuredClone(old.advent);
+    if (Number.isInteger(old?.present)) s.present = old.present;        // (the Christmas present: the year it was opened)
     // (the Deep's weekly prizes given, and its badges: not given again)
     for (const k of ['won', 'boardWeek', 'first', 'podium']) if (old?.deep?.[k] !== undefined) s.deep[k] = structuredClone(old.deep[k]);
     s.sent = structuredClone(old?.sent || []);

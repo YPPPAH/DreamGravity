@@ -123,6 +123,7 @@ export default {
     'Bait, rods, fish sold': 'Cebos, cañas, venta de peces',
     'Top fishers': 'Mejores pescadores',
     '{n}/4 rod parts': '{n}/4 piezas de caña',
+    'Rod built': 'Caña construida',
     '{n} otter': '{n} nutria',
     '{n} otters': '{n} nutrias',
     'No otters yet': 'Aún sin nutrias',

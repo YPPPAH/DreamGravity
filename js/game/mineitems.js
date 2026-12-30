@@ -83,7 +83,7 @@ export function useItem(s, kind, floor, op, ctx) {
 }
 
 /** The cells a Drill on rock `cell` breaks, the way `dir`: the rock of the K().drill.length cells from it on that line not
- *  given way, up to the border (never into it). */
+ *  given way, up to the border (never into it; past the way down, a ladder, as past floor). */
 export function drillCells(lay, hits, cell, dir) {
     const { g } = lay;
     const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 0];
@@ -94,7 +94,7 @@ export function drillCells(lay, hits, cell, dir) {
         if (x < 1 || y < 1 || x >= g.cols - 1 || y >= g.rows - 1) break;
         const i = y * g.cols + x;
         if (lay.kinds[i] === 'wall') break;
-        if (isRock(lay.kinds[i]) && !broken(lay, hits, i)) out.push(i);
+        if (isRock(lay.kinds[i]) && i !== lay.gate && !broken(lay, hits, i)) out.push(i);
     }
     return out;
 }

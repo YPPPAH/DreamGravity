@@ -42,7 +42,7 @@ import { SHOP_PACKS, shopOpen, shopLevel, shopLeft, shopPrice, shopAdd } from '.
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, geodeCutOf, SHAKE_SCENES } from './forage.js';
-import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack, pricedFor } from './merchant.js';
+import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack, pricedFor, PICK_MOST } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
 import { priceOk, askOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
@@ -324,9 +324,10 @@ function countsOf(save, op, now) {
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
     }
     if (op.type === 'forestGrass') {
-        const wild = grassWild(save.seed, save.counters.forest, op.ring, nightLife(now));
+        const seed = diceSeed(save, op);
+        const wild = grassWild(seed, save.counters.forest, op.ring, nightLife(now));
         const unit = furious(buddyUnit(save, awayUids(save)), save, now);
-        return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
+        return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest, seed }) : [];
     }
     if (op.type === 'forestClaim') {
         const boss = bossById(op.boss);
@@ -543,10 +544,10 @@ function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
  * while the Study Lamp burns at `now`. @returns the XP the creature got
  */
 /** A Forest fight with a wild creature (of a spot, or out of the grass), fought and paid: what the move answers. */
-function forestPaid(s, wild, unit, op, ctx) {
+function forestPaid(s, wild, unit, op, ctx, seed = s.seed) {
     const no = s.counters.forest;
     s.counters.forest = no + 1;
-    const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now });
+    const f = forestFight({ save: s, wild, unit, no, serials: s.serials, given: op.serials || null, now: ctx.now, seed });
     const out = { won: f.won, seed: f.seed, sides: f.sides, coins: 0, pack: null, charm: false, cards: [], player: gainPlayerXp(s, 0), xp: 0 };
     if (!f.won) return out;
     s.counters.forestWon = (s.counters.forestWon || 0) + 1;         // (the Forest's wins: a task of the town hall's bingo)
@@ -722,7 +723,7 @@ export function applyOp(save, op, ctx = {}) {
  * sent as an id would find something (`T.fishing.rods.constructor` is a function) where nothing is. */
 export const BUILT_IN = new Set(Object.getOwnPropertyNames(Object.prototype));
 // the moves whose `cards` are a list of card ids (the merchant's are counts of a kind: { id: n })
-const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['cards'], magicDust: ['uids'] };
+const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['cards'], magicDust: ['uids'], smithSmelt: ['uids'] };
 
 /**
  * What any move's fields must be before it is looked at. A card id is text: one sent inside a list (['uid'])
@@ -731,7 +732,7 @@ const UID_LISTS = { feed: ['fodder'], startExpedition: ['cards'], setLoadout: ['
  */
 /**
  * The seed a move's dice are thrown with: the server's (`luck`, a number in [0, 1) it draws for packs, upgrades, the
- * grindstone, the furnace, crafts, shop buys, merchant trades and expedition loot: DICE in server/play.js) when it gave one, so a page cannot work out beforehand which try
+ * grindstone, the furnace, crafts, shop buys, merchant trades, expedition loot and the Forest's tall grass: DICE in server/play.js) when it gave one, so a page cannot work out beforehand which try
  * fails or which pack is the good one; otherwise the save's own (the tests, a save played without a server).
  */
 const diceSeed = (s, op) => {
@@ -1800,7 +1801,9 @@ function run(s, op, ctx) {
             if (!unit) throw new Error('Bring a creature to the Forest first.');
             if (ctx.now - s.forest.grassAt < T.forest.grass.gapMs) throw new Error('Nothing stirs in the grass yet.');
             s.forest.grassAt = ctx.now;
-            return forestPaid(s, grassWild(s.seed, s.counters.forest, op.ring, nightLife(ctx.now)), unit, op, ctx);
+            // (what jumps out and how the fight goes: the server's dice, never known to the page before: DICE in server/play.js)
+            const dice = diceSeed(s, op);
+            return forestPaid(s, grassWild(dice, s.counters.forest, op.ring, nightLife(ctx.now)), unit, op, ctx, dice);
         }
         // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
         // units in the order they joined) after checking the player was one of them and the fight is on.
@@ -2479,6 +2482,7 @@ function run(s, op, ctx) {
                 if (got.includes(cell)) continue;
                 got.push(cell);
                 if (!broke) continue;                                       // (a hit on it, not the one that broke it: nothing)
+                if (kind === 'gate') continue;                              // (the way down: a ladder, nothing to break, nothing in it)
                 // (and the Geode Charm's Geode, after Fortune: js/game/relics.js)
                 const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at), s.seed, day, cell, at, fortune), s, day, cell, at, ctx.now, charm);
                 s.coins += r.coins;
@@ -2819,8 +2823,8 @@ function run(s, op, ctx) {
             if (s.coins < coins) throw new Error(`You need ${coins - s.coins} more coins.`);
             const [packIn, packsPer] = offer.give.packs || [];
             const packsN = packsPer * times;
-            if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(`You need ${packsN} ${T.packs[packIn].name}s.`);
-            const isPick = (x) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= 20 && Object.entries(x).every(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0);
+            if (packIn && !((s.packs[packIn] || 0) >= packsN)) throw new Error(packsN === 1 ? `You need 1 ${T.packs[packIn].name}.` : `You need ${packsN} ${T.packs[packIn].name}s.`);
+            const isPick = (x) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= PICK_MOST && Object.entries(x).every(([id, n]) => isStack(id) && Number.isInteger(n) && n > 0);
             if (op.cards != null && !isPick(op.cards)) throw new Error('Those are not cards to trade.');
             const given = cardsToGive(s, offer, op.cards ?? null, times);
             if (given === false) throw new Error('Those cards are not what the merchant asks for.');
