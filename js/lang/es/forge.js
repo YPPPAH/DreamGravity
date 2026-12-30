@@ -84,6 +84,10 @@ export default {
     'Smelt another': 'Fundir otro',
     'You have no equipment free to smelt.': 'No tienes equipo libre para fundir.',
     'Fire it up': 'Encender',
+    'Choose at least one equipment.': 'Elige al menos un equipo.',
+    'Equipment to smelt': 'Equipo para fundir',
+    'Smelt {n} pieces of equipment?': '¿Fundir {n} piezas de equipo?',
+    'Smelt them': 'Fundirlas',
     'It is gone for good.': 'Desaparece para siempre.',
     // the furnace's games (js/ui/smeltgames.js)
     'Hold the heat': 'Mantén el calor',

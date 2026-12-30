@@ -230,3 +230,26 @@
     .smith-work .work-go { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .smith-pic, .smith-pic.is-hot { animation: none !important; } }
+/* the furnace's choice of several (as the Magic shop's cauldron): the first few as a pile and how many; the quick picks
+   (every free piece of a rarity, or none); how many of the most at once on the plate */
+.smith-want--pick { color: #ffe6b0; }
+.smith-pile { display: grid; justify-items: start; padding: 0 12px 0 0; }
+.smith-pile > .card { grid-area: 1 / 1; }
+.smith-pile > .card:nth-child(2) { transform: translate(6px, -6px); }
+.smith-pile > .card:nth-child(3) { transform: translate(12px, -12px); }
+.smith-pile > .work-count { position: absolute; right: -8px; bottom: -6px; min-width: 0; padding: 0 4px; background: #33343f; box-shadow: 0 0 0 2px #14141c; }
+.smith-quick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.smith-quick .chip { background: #33343f; color: #ffe6b0; box-shadow: 0 0 0 2px #14141c, inset 0 0 0 2px #5f6070, inset 0 -4px 0 var(--c, transparent); }
+.smith-quick .chip:not(:disabled):hover { box-shadow: 0 0 0 2px #14141c, inset 0 0 0 2px #ffd24a, inset 0 -4px 0 var(--c, transparent); }
+.smith-work .smith-count { margin: 0; font: 700 16px var(--read); color: #ffe6b0; text-shadow: 2px 2px 0 #14141c; }
+/* what came out of a smelt: side by side (--n a line: js/ui/smithy.js); many kinds, from many pieces: smaller cards */
+.smith-work .work-out.smelt-got { display: grid; grid-template-columns: repeat(var(--n, 1), max-content); gap: 10px; margin: 0; }
+.smith-work .work-out.smelt-got.is-many { gap: 8px; }
+.smith-work .smelt-got.is-many .card.card--tile { --u: 1.25px; --uu: var(--u); --f-big: 11px; --f-name: 10px; --f-bar: 9px; --f-small: 9px; --f-meta: 8px; --f-tag: 8px; }
+@media (max-width: 560px) {
+    /* (on a phone, what came out on a line of its own under the forge: beside it there is room for one card only) */
+    .smith-work .work-row:has(> .smelt-got) { grid-template-columns: 1fr; grid-template-areas: 'in' 'pic' 'out'; }
+    .smith-work .work-row:has(> .smelt-got) > .work-arrow { display: none; }
+    .smith-work .work-row:has(> .smelt-got) > .work-pic { justify-self: center; }
+    .smith-work .work-out.smelt-got { justify-content: center; }
+}

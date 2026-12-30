@@ -147,3 +147,29 @@ test('smelting: an equipment not in use is gone, materials from the pool come ou
     const rareShare = (rarity) => { const rng = makeRng(5); let n = 0; for (let i = 0; i < 2000; i++) n += rollSmelt(rng, rarity, 0).filter((m) => ['rare', 'epic'].includes(CARDS[m].rarity)).length; return n; };
     assert.ok(rareShare('common') < rareShare('uncommon') && rareShare('uncommon') < rareShare('rare'));
 });
+
+test('smelting several at once: one heat for all, each drawn as if smelted on its own', () => {
+    let { s, uid } = withGear();
+    const rareId = Object.values(CARDS).filter((c) => c.kind === 'equipment' && c.rarity === 'rare').map((c) => c.id).sort()[0];
+    const more = [mint(rareId, makeRng(4), 2, NOW), mint(s.cards[uid].id, makeRng(5), 3, NOW)];
+    s = { ...s, cards: { ...s.cards, ...Object.fromEntries(more.map((c) => [uidOf(c), c])) } };
+    const uids = [uid, ...more.map(uidOf)];
+    const before = Object.values(s.stacks).reduce((a, b) => a + b, 0);
+    const r = op(s, { type: 'smithSmelt', uids, hits: 3 });
+    for (const u of uids) assert.equal(r.save.cards[u], undefined, 'each is gone');
+    assert.equal(r.result.got.length, uids.length * (T.smithy.smelt.base + 3));
+    assert.deepEqual(r.result.all.map((x) => x.uid), uids);
+    assert.equal(r.result.all[1].item, rareId);
+    assert.equal(Object.values(r.save.stacks).reduce((a, b) => a + b, 0) - before, r.result.got.length, 'as counts');
+    assert.equal(r.save.counters.smelt - (s.counters.smelt || 0), uids.length, 'a draw a piece');
+    // the first piece draws what it would on its own
+    assert.deepEqual(r.result.all[0].got, op(s, { type: 'smithSmelt', uid, hits: 3 }).result.got);
+    // one the same twice counts once; none, too many, or one that may not go: nothing smelted
+    assert.equal(op(s, { type: 'smithSmelt', uids: [uid, uid], hits: 0 }).result.got.length, T.smithy.smelt.base);
+    assert.throws(() => op(s, { type: 'smithSmelt', uids: [], hits: 0 }), /at least one/);
+    assert.throws(() => op(s, { type: 'smithSmelt', uids: Array.from({ length: T.smithy.smelt.most + 1 }, (_, i) => `x${i}`), hits: 0 }), /at once at most/);
+    const locked = op(s, { type: 'lockCard', uid: uids[2], on: true }).save;
+    assert.throws(() => op(locked, { type: 'smithSmelt', uids, hits: 0 }), /locked card cannot be smelted/);
+    const used = { ...s, squad: s.squad.map((slot, i) => (i === 0 ? { ...slot, e: uids[1] } : slot)) };
+    assert.throws(() => op(used, { type: 'smithSmelt', uids, hits: 0 }), /in a team/);
+});

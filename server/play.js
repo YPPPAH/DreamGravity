@@ -144,7 +144,7 @@ const MOVES = {
     bookClaim: ['kind', 'id'],          // (a whole row or family page of the Library's Index: js/game/book.js)
     seePlace: ['place'],
     upgrade: ['uid', 'charm', 'at'],
-    smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
+    smithReroll: ['uid', 'charm'], smithSmelt: ['uid', 'uids', 'hits'], jewelPolish: ['gem', 'n'], jewelMake: ['item'],
     magicDust: ['uids'], magicStar: ['uid', 'copy'],
     museumGive: ['find', 'uid'], museumWish: ['n'], museumClaim: [],
     townGive: ['items'],

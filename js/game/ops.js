@@ -1994,22 +1994,34 @@ function run(s, op, ctx) {
         // An equipment smelted in the blacksmith's furnace: it is gone, and materials come out of it, drawn from
         // T.smithy.smelt's pool with its rarity's odds: one, and one more for each of the heat game's `hits` (the player
         // pumps the bellows while the needle is in the white heat: js/ui/smithy.js). One in use, or locked, is not smelted.
+        // Several at once (`uids`, as many as T.smithy.smelt.most): one heat game for them all, its hits for each, and
+        // each drawn as if smelted on its own (`all`: what each gave).
         case 'smithSmelt': {
             noBattle(s);
             if (!isOpen(s, 'smithy')) throw new Error(`The blacksmith opens at level ${unlockLevel('smithy')}.`);
-            const card = s.cards[op.uid];
-            if (!card) throw new Error('You do not have that card.');
-            if (CARDS[card.id].kind !== 'equipment') throw new Error('Only equipment is smelted.');
-            if (card.lock) throw new Error('A locked card cannot be smelted. Unlock it first.');
-            if (busyUids(s).has(op.uid)) throw new Error('That is in a team or out on an expedition. Take it out first.');
+            const uids = op.uids != null ? [...new Set(Array.isArray(op.uids) ? op.uids : [])] : [op.uid];
+            if (!uids.length) throw new Error('Choose at least one equipment.');
+            if (uids.length > T.smithy.smelt.most) throw new Error(`${T.smithy.smelt.most} at once at most.`);
+            const busy = busyUids(s);
+            for (const uid of uids) {
+                const card = s.cards[uid];
+                if (!card) throw new Error('You do not have that card.');
+                if (CARDS[card.id].kind !== 'equipment') throw new Error('Only equipment is smelted.');
+                if (card.lock) throw new Error('A locked card cannot be smelted. Unlock it first.');
+                if (busy.has(uid)) throw new Error('That is in a team or out on an expedition. Take it out first.');
+            }
             const hits = op.hits ?? 0;
             if (!Number.isInteger(hits) || hits < 0 || hits > T.smithy.smelt.rounds) throw new Error('That is not a heat.');
-            const rng = makeRng(hashSeed(diceSeed(s, op), 'smelt', s.counters.smelt || 0));
-            s.counters.smelt = (s.counters.smelt || 0) + 1;
-            const got = rollSmelt(rng, CARDS[card.id].rarity, hits);
-            delete s.cards[op.uid];
+            const all = uids.map((uid) => {
+                const item = s.cards[uid].id;
+                const rng = makeRng(hashSeed(diceSeed(s, op), 'smelt', s.counters.smelt || 0));
+                s.counters.smelt = (s.counters.smelt || 0) + 1;
+                delete s.cards[uid];
+                return { uid, item, got: rollSmelt(rng, CARDS[item].rarity, hits) };
+            });
+            const got = all.flatMap((x) => x.got);
             addCards(s, got.map((id) => ({ id })), ctx.now);
-            return { uid: op.uid, item: card.id, hits, got };
+            return { uid: all[0].uid, item: all[0].item, hits, got, ...(all.length > 1 ? { all } : {}) };
         }
         // ---- the museum on the Plaza (js/game/museum.js; its numbers: js/data/tuning/museum.js)
         // One of a thing given for good (a card, a stack's one, an item), one at a time, for its reward, which the

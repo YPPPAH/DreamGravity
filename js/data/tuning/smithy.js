@@ -15,6 +15,7 @@ export const smithy = {
     // three at random, each scored 0 to `rounds`; `hard` makes it harder by the equipment's rarity). Each material is drawn from `pool`, its tier by `odds` (per cent, by the equipment's rarity).
     smelt: {
         base: 1, rounds: 3,
+        most: 100,             // pieces smelted at once, at one heat game (as the cauldron's creatures: mine, 2026-12-30)
         // (js/ui/smeltgames.js: how much harder each game is, 0 to 1)
         hard: { common: 0, basic: 0.2, uncommon: 0.4, rare: 0.6, superior: 0.8, event: 0.8 },
         pool: { junk: ['cobblestone', 'gravel'], uncommon: ['coal', 'copper_ore', 'iron_ore', 'tin_ore'],
