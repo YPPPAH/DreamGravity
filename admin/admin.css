@@ -280,3 +280,8 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .map-head small.is-off{color:#ffb3bd}
 @media(max-width:699px){.switch-map{grid-template-columns:minmax(0,1fr)}.map-head{display:flex;align-items:center;gap:10px;padding:0}}
 .town-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.minemaps{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}@media(min-width:960px){.minemaps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.minemaps figure{margin:0;display:grid;gap:8px;align-content:start}.minemaps .minemap,.mapgone{display:block;width:100%;height:auto;image-rendering:pixelated;border:2px solid var(--line)}
+.mapgone{display:grid;place-items:center;padding:12px;text-align:center;color:var(--soft);font-size:14px;border-style:dashed}
+.minemaps figcaption{display:grid;gap:2px}.minemaps figcaption small{color:var(--soft);font-size:14px}
+.key .rb.dim::before{opacity:.6}
