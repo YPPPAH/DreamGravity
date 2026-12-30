@@ -12,7 +12,7 @@ import { awayUids } from '../../game/expeditions.js';
 import { starsOf } from '../../game/magic.js';
 import { h, button, icon, pix, num, fill, setText } from '../dom.js';
 import { t } from '../../lang/index.js';
-import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch } from '../card.js';
+import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch, overNext } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
 import { POOLS, TREASURES_OF, TIERS, tierName } from '../../game/forage.js';
@@ -52,7 +52,7 @@ export function filteredGrid(cards, view, el, { sorts = INVENTORY_SORTS, levelNa
                 chips(elementChips(), view.element, set('element')),
                 kinds ? chips(kinds, view.kind || 'all', set('kind')) : null,
                 chips(sorts.map((id) => [id, id === 'level' ? levelName : SORTS[id][0]]), view.sort, set('sort'))),
-            list.length ? h('div', { class: 'grid pick-grid' }, list.map(el)) : h('p', { class: 'plain' }, empty));
+            list.length ? overNext(h('div', { class: 'grid pick-grid' }, list.map(el))) : h('p', { class: 'plain' }, empty));
         drawn?.(list);
     };
     draw();
@@ -218,10 +218,10 @@ export function mineView(ui) {
             chips(kindChips, view.kind, set('kind')),
             chips(INVENTORY_SORTS.map((id) => [id, SORTS[id][0]]), view.sort, set('sort'))),
         list.length ? null : h('p', { class: 'plain' }, 'No cards match these filters.'),
-        h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
+        overNext(h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
             const link = links[uidOf(card)];
             return cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: link ? 'Squad' : away.has(uidOf(card)) ? 'Away' : null, links: slotCards(s, link) });
-        })),
+        }))),
         list.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${list.length - view.shown} left)`, () => { view.shown += 60; ui.refresh(); })) : null);
 }
 
@@ -329,12 +329,23 @@ function rulesOf(def, card) {
                                 : b.oreSee ? `ore within ${b.oreSee} cells of you shows through the rock in the mine` : b.swingPct ? `your swings count ${b.swingPct}% more in the mine`
                                     : b.tipHard ? `you can dig rock up to ${b.tipHard} harder than your pickaxe, at a quarter of the pace` : b.gateMap ? 'today\'s way down is marked on every floor of the mine'
                                         : b.orderPct ? `orders on the board pay ${b.orderPct}% more coins` : b.chestSee ? `chests and your treasures within ${b.chestSee} cells of you show through the rock`
-                                            : b.geodePct ? `1 rock in ${Math.round(100 / b.geodePct)} you break holds a Geode too` : `your creatures heal ${b.healPct}% of their health every turn`;
+                                            : b.geodePct ? `1 rock in ${Math.round(100 / b.geodePct)} you break holds a Geode too` 
+                                // (the Giant's relics: js/game/giantrelics.js)
+                                : b.slayPct ? `your creatures deal ${b.slayPct}% more damage to a foe with more health than they have (Giantslayer)`
+                                    : b.endure ? 'once a fight, the first of your creatures to be knocked out lives through that blow, with 1 health left (Endure)'
+                                        : b.shockPct ? `when one of your creatures knocks out a foe, rocks fall on every other foe, ${b.shockPct}% of its damage each, and a foe they knock out brings down more (Aftershock)`
+                                            : b.thornPct ? `whoever hits one of your creatures takes ${b.thornPct}% of its damage back (Thorns)`
+                                                : b.hornPct ? `as every fight starts, your whole squad deals ${b.hornPct}% more damage for ${T.giantRelics.hornTurns} turns (Battle cry)`
+                                                    : b.quake ? 'as every fight starts, one foe at random skips its first turn (Quake)'
+                                                        : b.swings ? 'one more swing at the Giant every day'
+                                                            : b.giantPayPct ? `the Giant's letter pays ${b.giantPayPct}% more coins and Stardust, and a gold crown floats over your head on every map, for everybody to see`
+                                                                : b.merchantPct ? `every travelling merchant's trade asks ${b.merchantPct}% less`
+                                                                : `your creatures heal ${b.healPct}% of their health every turn`;
         // (the Lake's and the River's are fished up, the mine's dug up; the others shaken out of a stone, a tree or a bush)
         const fished = def.source === 'water' || def.source === 'river';
         const from = { rock: 'a stone', tree: 'a tree', bush: 'a bush' }[def.source];
         const told = { water: 'A treasure fished up from the Lake.', river: 'A treasure fished up from the River.', mine: 'A treasure dug up in the mine.',
-            chest: 'A treasure found in a chest in the mine.' }[def.source] || `A treasure shaken out of ${from}.`;
+            chest: 'A relic found in a chest in the mine.', giant: 'A relic the Giant dropped as it fell.', merchant: 'A treasure the Curio Dealer trades, now and then.' }[def.source] || `A treasure shaken out of ${from}.`;
         return [card?.by ? h('p', { class: 'plain treasure-by' }, fished ? 'Fished up by ' : 'Found by ', h('b', { translate: 'no' }, card.by)) : null,
             h('p', { class: 'plain' }, told),
             h('p', { class: 'plain' }, `While you hold one: ${gives}.`)];

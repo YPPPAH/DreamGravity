@@ -17,7 +17,7 @@ import { uidOf, upgradeOf, upgradeCost, upgradeChance, statKeys, heldOf, quality
 import { upgradeMaterial, busyUids } from '../game/ops.js';
 import { h, icon, num, pix, button } from './dom.js';
 import { heroPicture } from './hero.js';
-import { cardEl, designEl } from './card.js';
+import { cardEl, designEl, overNext } from './card.js';
 import { workSlot, workThing } from './work.js';
 import { startGame, pickGame } from './smeltgames.js';
 
@@ -96,6 +96,7 @@ export function createSmithy({ ui, store, world, onChange }) {
             return h('button', { class: `work-pick is-ok${uid === on ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(uid === on), disabled: busy,
                 onclick: () => { if (uid !== on && !busy) onPick(uid); } }, cardEl(c));
         }));
+        overNext(el);                                               // (a padlock not under the next card's frame)
         // (one row that scrolls sideways: a mouse's wheel turns it)
         el.addEventListener('wheel', (e) => { if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
         requestAnimationFrame(() => {                                // (the picked one in sight; the panel itself stays put)

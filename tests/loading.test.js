@@ -90,3 +90,10 @@ test('the scene picked as the page opens: at random, the snowman only in winter,
     assert.equal(pick('2026-12-25T12:00:00Z', '?loading=slow&scene=lake'), 'lake');
     assert.ok(SCENES.includes(pick('2026-12-25T12:00:00Z', '?scene=nonsense')));
 });
+
+test('the loading screen between places: not through a shop\'s door (the Plaza and its buildings), on every other change of place', async () => {
+    const { doorStep, SHOPS, SCENES } = await import('../js/ui/scenes.js');
+    for (const s of SHOPS) assert.ok(SCENES[s], s);
+    for (const [from, to] of [['plaza', 'museum'], ['museum', 'plaza'], ['casino', 'casinoup'], ['clothesback', 'clothes'], ['plaza', 'library']]) assert.equal(doorStep(from, to), true, `${from} > ${to}`);
+    for (const [from, to] of [['outpost', 'plaza'], ['plaza', 'forest'], ['museum', 'forest'], ['outpost', 'cave'], ['cave', 'deep'], ['mountains', 'mine'], ['mine', 'mine2'], ['river', 'hollow'], ['plaza', 'plaza']]) assert.equal(doorStep(from, to), false, `${from} > ${to}`);
+});

@@ -39,7 +39,7 @@ async function openHeld(pg) {
     await pg.locator('.held-pack[data-pack]').first().click();
 }
 const which = ['server', 'lobby', 'link'].includes(process.argv[2]) ? [] : process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'];
-const server = await startServer(ROOT, { test: true });
+const server = await startServer(ROOT, { test: true, cover: 0 });
 const NEW_LOOK = 'short.auburn.tan.white.black.gold.tall';          // what the lobby walk changes into (js/game/profile.js writeLook)
 const browser = await launchBrowser();
 let failed = false;
@@ -75,9 +75,16 @@ function outpost(page) {
     return { click, leave, visit, tab, enterCave, through, scene };
 }
 
-/** Nothing in the open menu or sheet is wider than it: no sideways scrolling. @returns what is, as text */
+/**
+ * Nothing in the open menu or sheet is wider than it: no sideways scrolling. A screen's cards may reach into its
+ * panel's side padding, not past it (grids of cards that can be locked do, for their padlocks: css/screens.css
+ * .over-next): that does not scroll. @returns what is, as text
+ */
 const sideways = (page) => page.evaluate(() => [...document.querySelectorAll('.placebody, .placebody .screen, .sheet')]
-    .filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className} ${el.scrollWidth}>${el.clientWidth}`).join(', '));
+    .filter((el) => {
+        const room = el.matches('.placebody .screen') ? parseFloat(getComputedStyle(el.closest('.placebody')).paddingRight) || 0 : 0;
+        return el.offsetParent && el.scrollWidth > el.clientWidth + 1 + room;
+    }).map((el) => `${el.className} ${el.scrollWidth}>${el.clientWidth}`).join(', '));
 
 async function walk(name) {
     // the screenshots of an earlier run go first: a step added since then moves the numbers of all that follow
@@ -274,13 +281,16 @@ async function walk(name) {
     // ---- leaving a menu: the Back button, Escape and the browser's back button all return to the world
     await leave();
     await shot('world');
-    // over the places: only the cave's next stage and the Farm's mark (stopped: z's). No other words
+    // over the places: only the cave's next stage, the Farm's mark (stopped: z's), and the levels the Forge and the
+    // signpost open at (one part of the game a level: B37, 0.48.27). No other words
     const floating = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => `${el.dataset.place}:${el.innerText.replace(/\s+/g, ' ').trim().toLowerCase()}:${el.dataset.mark}`));
     const mouth = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const c = r(document.querySelector('.place[data-place="cave"]')); const el = document.querySelector('.place-label[data-place="cave"]'); const t = r(el); return { in: t.left >= c.left + c.width * 0.18 && t.right <= c.right - c.width * 0.15 && t.top >= c.top + c.height * 0.3 && t.bottom <= c.bottom - c.height * 0.15, bg: getComputedStyle(el).backgroundColor, t: [t.left - c.left, t.top - c.top, t.width, t.height].map(Math.round), c: [c.width, c.height].map(Math.round) }; });
     check(mouth.in && mouth.bg === 'rgba(0, 0, 0, 0)', `the cave's stage should stand in the black of its mouth, with no plate behind it (${JSON.stringify(mouth)})`);
-    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:lv 7:', `only the cave (its stage), the Farm (asleep) and the Forge (its level) should have something over them (${floating.join(' | ')})`);
+    check(floating.sort().join(' | ') === 'cave:stage 1: | farm::sleep | forge:lv 7: | trips:lv 2:', `only the cave (its stage), the Farm (asleep), the Forge and the signpost (their levels) should have something over them (${floating.join(' | ')})`);
     check(/mark-sleep\.png$/.test(await page.locator('.place-label[data-place="farm"] img').getAttribute('src')), 'a stopped Farm should show z\'s');
-    check(/Daily Hunt is open/.test(await page.locator('.place[data-place="cave"]').getAttribute('aria-label')) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), 'what a place holds should still be said to a screen reader');
+    // (the Daily Hunt opens at level 3 since B37: not said open before)
+    { const cave = await page.locator('.place[data-place="cave"]').getAttribute('aria-label');
+      check(/Stage 1/.test(cave) && !/Daily Hunt/.test(cave) && /cards/.test(await page.locator('.place[data-place="chest"]').getAttribute('aria-label')), `what a place holds should still be said to a screen reader (${cave})`); }
     const steps = await page.evaluate(() => history.length);
     await visit('shop');
     await page.keyboard.press('Escape');
@@ -426,7 +436,8 @@ async function walk(name) {
         wins: [...document.querySelectorAll('.level-table[data-table="wins"] tbody tr')].map((tr) => Number(tr.lastElementChild.innerText.replace(/\D/g, ''))),
         opens: [...document.querySelectorAll('.level-table[data-table="opens"] tbody tr')].map((tr) => `${tr.dataset.unlock}:${tr.className}:${tr.innerText.replace(/\s+/g, ' ').trim()}`) }));
     check(sheet0.wins.length >= 3 && sheet0.wins[0] >= 1 && sheet0.wins.at(-1) >= sheet0.wins[0] * 100, `the sheet should say what each kind of win gives, the Farm's the least by far (${sheet0.wins})`);
-    check(sheet0.opens.join(' | ') === 'forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | magic:is-shut:LV 7 Magic shop | petshop:is-shut:LV 8 Pet shop | lake:is-shut:LV 10 The Lake: fishing | market:is-shut:LV 10 Market | swap:is-shut:LV 10 Trading | advent:is-shut:LV 10 Advent calendar | museum:is-shut:LV 10 Museum | smithy:is-shut:LV 12 Blacksmith | mountains:is-shut:LV 12 The Mountains | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | casino:is-shut:LV 20 Casino | nightshop:is-shut:LV 20 Night market', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
+    // (Giant's Hollow, LV 17, is not listed here: its switch starts off, js/data/features.js, and nobody switched it on)
+    check(sheet0.opens.join(' | ') === 'trips:is-shut:LV 2 Expeditions | hunt:is-shut:LV 3 Daily Hunt | town:is-shut:LV 4 Town projects | forest:is-shut:LV 5 The Forest | clothes:is-shut:LV 6 Clothes shop | forge:is-shut:LV 7 Forge | petshop:is-shut:LV 8 Pet shop | magic:is-shut:LV 9 Magic shop | lake:is-shut:LV 10 The Lake: fishing | advent:is-shut:LV 10 Advent calendar | market:is-shut:LV 11 Market | swap:is-shut:LV 11 Trading | smithy:is-shut:LV 12 Blacksmith | museum:is-shut:LV 13 Museum | jeweler:is-shut:LV 14 Jeweler | deep:is-shut:LV 15 The Deep | mountains:is-shut:LV 16 The Mountains | merchants:is-shut:LV 18 Travelling merchants | nightshop:is-shut:LV 19 Night market | casino:is-shut:LV 20 Casino', `and what the levels open, all of it still shut (${sheet0.opens.join(' | ')})`);
     await shot('level');
     await page.locator('.level-sheet').getByRole('button', { name: 'Close' }).click();
     // the Shop: the Starter Pack, five a week, the day's deal for a new player (the only pack they may buy); the better
@@ -452,7 +463,7 @@ async function walk(name) {
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
     });
     await dg('__dg.store.sync()');
-    await page.getByText(/^Level 15! Now open: The Forest, Clothes shop, Forge, Magic shop, Pet shop, The Lake: fishing, Market, Trading, Advent calendar, Museum, Blacksmith, The Mountains, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
+    await page.getByText(/^Level 15! Now open: Expeditions, Daily Hunt, Town projects, The Forest, Clothes shop, Forge, Pet shop, Magic shop, The Lake: fishing, Advent calendar, Market, Trading, Blacksmith, Museum, Jeweler, The Deep\.$/).waitFor({ timeout: 6000 }).catch(() => check(false, 'a new level should be said, with what it opened'));
     check((await page.locator('.top .lvl').innerText()).trim() === 'LV 15' && await page.locator('.place-label[data-place="forge"].is-bare').count() === 1, 'the top bar should show the new level, and the Forge\'s plate be gone');
     await shot('level-up');
     // the level's list: a box on each XP but the player's own (the level itself); a ticked one shows beside the level
@@ -460,7 +471,8 @@ async function walk(name) {
     await page.locator('.top .lvl').click();
     await page.waitForSelector('.xps:not([hidden])');
     const xpTicks = () => page.evaluate(() => [...document.querySelectorAll('.xps .xps-row')].map((r) => `${r.dataset.xp}:${r.querySelector('.pixbox')?.disabled ? 'grey' : r.querySelector('.pixbox')?.checked}`).join());
-    check(await xpTicks() === 'pxp:grey,fish:false,mine:false,luck:true' && await page.locator('.top .xps-plates .luckp').isVisible(), `every XP but the player's own should have a box, Luck ticked at first with its clover in the bar (${await xpTicks()})`);
+    // (no Mining yet: the Mountains open at level 16 since B37)
+    check(await xpTicks() === 'pxp:grey,fish:false,luck:true' && await page.locator('.top .xps-plates .luckp').isVisible(), `every XP but the player's own should have a box, Luck ticked at first with its clover in the bar (${await xpTicks()})`);
     await page.locator('.xps-row[data-xp="fish"] .pixbox').check();
     await page.waitForSelector('.top .xps-plates .xpp[data-xp="fish"]', { timeout: 3000 }).catch(() => check(false, 'a ticked XP should show beside the level'));
     await shot('xp-ticks');
@@ -890,9 +902,9 @@ async function walk(name) {
     const coins0 = await dg('__dg.store.save.coins');
     const xpAway0 = await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)');
     await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(5 * 3600 * 1000); await __dg.store.sync(); })()');
-    await page.waitForSelector('.away');
-    await shot('away');
-    await click('Collect');
+    // (no "While you were away" since 0.48.23: what the Farm won is simply there)
+    await page.waitForTimeout(1500);
+    check(await page.locator('.away').count() === 0, 'no "While you were away" window should open');
     const coins1 = await dg('__dg.store.save.coins');
     check(coins1 > coins0, 'five hours of Farm while away should pay coins');
     check(await dg('Object.values(__dg.store.save.cards).reduce((a, c) => a + c.xp, 0)') > xpAway0, 'and XP');
@@ -945,8 +957,6 @@ async function walk(name) {
     // ---- the Beginner Pack: won (given here, as the Cave would), it holds nothing Common
     await visit('shop');
     await dg('(async () => { await __dg.store.sync(); __dg.shiftClock(8 * 3600 * 1000); await __dg.store.sync(); })()');
-    await page.waitForSelector('.away');
-    await click('Collect');
     await dg('__dg.store.sync()');
     await page.evaluate(() => {
         const cloud = JSON.parse(localStorage.getItem('dreamgravity.fakecloud'));
@@ -1184,7 +1194,7 @@ async function walk(name) {
     });
     const mapClash = (labels) => labels.flatMap((a, i) => labels.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     const map0 = await mapView();
-    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach'].map((id) => [id, false, true]), ['mountains', false, false], ...['river', 'hollow'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza, the Forest and the Mountains to go to (level 15 by now), and five places not open yet (Giant's Hollow: its switch starts off, till the owner switches it on after its SQL) (${JSON.stringify(map0.places)})`);
+    check(JSON.stringify(map0.places.map((p) => [p.id, p.here, p.soon])) === JSON.stringify([['outpost', true, false], ['lake', false, false], ['plaza', false, false], ['neighborhood', false, true], ['forest', false, false], ...['lumberyard', 'beach', 'mountains', 'river', 'hollow'].map((id) => [id, false, true])]), `the map should have the Outpost, the Lake, the Plaza and the Forest to go to (level 15 by now; the Mountains open at 16), and six places not open yet (Giant's Hollow: its switch starts off, till the owner switches it on after its SQL) (${JSON.stringify(map0.places)})`);
     check(!map0.zoom && map0.places.every((p) => p.w >= 60), `the map should have no zoom button, and every place should be large enough to press (k ${map0.k}, ${JSON.stringify(map0.places.map((p) => [p.id, p.w]))})`);
     const atHome = map0.places.find((p) => p.here);
     check(atHome.shown && Math.abs(atHome.mid[0] - map0.box.w / 2) < map0.box.w * 0.2, `the map should open with the player's place in the middle (${JSON.stringify({ atHome, box: map0.box })})`);
@@ -1193,7 +1203,7 @@ async function walk(name) {
     check(land.top >= -1 && land.cut <= 1 && land.under <= 1, `the whole height of the land should be in sight (${JSON.stringify(land)})`);
     check(map0.box.h >= 330 && map0.box.l >= 0 && map0.box.r <= SIZES[name].width && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the map should take more of the screen, and not make the page wider than it (${JSON.stringify(map0.box)})`);
     // (a place where something waits says how many in place of Go there: js/ui/places.js alertsByScene)
-    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase().replace(/ \d+ READY$/, ' GO THERE').replace(/^(GIANT'S HOLLOW) .*$/, '$1'))) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS GO THERE', 'RIVER LV 30', "GIANT'S HOLLOW"]) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
+    check(JSON.stringify(map0.labels.map((l) => l.text.toUpperCase().replace(/ \d+ READY$/, ' GO THERE').replace(/^(GIANT'S HOLLOW) .*$/, '$1'))) === JSON.stringify(['OUTPOST YOU ARE HERE', 'LAKE GO THERE', 'PLAZA GO THERE', 'NEIGHBORHOOD COMING SOON', 'FOREST GO THERE', 'LUMBERYARD COMING SOON', 'BEACH COMING SOON', 'MOUNTAINS LV 16', 'RIVER LV 30', "GIANT'S HOLLOW"]) && !mapClash(map0.labels).length, `each place should have its name plate, none over another (${JSON.stringify(map0.labels.map((l) => l.text))} ${mapClash(map0.labels).join(', ')})`);
     await shot('world-map');
     // dragged with the mouse: the land moves under it (to the right if it can, so the west comes into sight),
     // and a drag that ends on a place goes nowhere
@@ -1271,7 +1281,7 @@ async function walk(name) {
     check(await page.locator('.world-ground').getAttribute('src') === `assets/plaza/${season === 'winter' ? 'ground-winter' : 'ground'}.png`, 'the ground should be the season\'s');
     check((await page.locator('.worldview').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(`assets/plaza/tile${season === 'winter' ? '-winter' : ''}.png`), 'and so should the forest round the Plaza');
     const plates = await page.evaluate(() => [...document.querySelectorAll('.world .place-label:not(.is-bare):not(.place-label--mark)')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => { const b = el.getBoundingClientRect(); return { text: el.innerText.replace(/\s+/g, ' ').trim(), l: b.left, t: b.top, r: b.right, b: b.bottom }; }));
-    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['lv 20', 'lv 20'].join(' | '), `in the Plaza only the shops the player's level has not opened should have a plate with words, the level (the casino and the night market), and nothing should say "coming soon" (${plates.map((p) => p.text).join(' | ')})`);
+    check(plates.map((p) => p.text.toLowerCase()).sort().join(' | ') === ['lv 19', 'lv 20'].join(' | '), `in the Plaza only the shops the player's level has not opened should have a plate with words, the level (the night market 19, the casino 20), and nothing should say "coming soon" (${plates.map((p) => p.text).join(' | ')})`);
     const plateClash = plates.flatMap((a, i) => plates.slice(i + 1).filter((b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b).map((b) => `${a.text}/${b.text}`));
     check(!plateClash.length, `the Plaza's name plates should not cover each other (${plateClash.join(', ')})`);
     // the Plaza is larger than a phone's screen: the view goes with the character
@@ -1363,7 +1373,7 @@ async function walk(name) {
     check(/\/nightshop(-open)?(-snow)?\.png$/.test(await page.locator('.place[data-place="nightshop"] img').getAttribute('src')) && (await page.locator(".place[data-place=\"nightshop\"]").getAttribute("aria-label")).startsWith("Night market"),
         `below level 20 the night market should stand as itself (${await page.locator('.place[data-place="nightshop"] img').getAttribute('src')}, ${await page.locator('.place[data-place="nightshop"]').getAttribute('aria-label')})`);
     await dg('__dg.world.visit("nightshop")');
-    await page.getByText('Night market: opens at level 20.').waitFor({ timeout: 8000 }).catch(() => check(false, 'and say the level it opens at when walked to'));
+    await page.getByText('Night market: opens at level 19.').waitFor({ timeout: 8000 }).catch(() => check(false, 'and say the level it opens at when walked to'));
     check(await page.locator('.placewrap').isHidden(), 'and open no menu');
     await toastGone().catch(() => {});
     const go = async (place) => { await leave(); await dg(`__dg.world.visit("${place}")`); await page.waitForSelector(`.placepanel[data-place="${place}"]`); };
@@ -1534,7 +1544,7 @@ async function walk(name) {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.wiki-tabs .chip')].map((el) => el.innerText.trim()));
     check(tabs.join() === 'Packs,Elements,Cards,Farm and expeditions,Level,Luck,Fishing,River,Foraging,Mining,Events', `the wiki should have its tabs (${tabs.join()})`);
     const packsText = await page.locator('.wiki').innerText();
-    check(await page.locator('.wiki-pack').count() === 12 && /Lucky Pack\s*3 cards of any kind ·\s*each Luck level/i.test(packsText) && /Epic Pack[\s\S]*800 · 1 a week · from level 30[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Starter Pack[\s\S]*150 · 5 a week/i.test(packsText) && /Advanced Pack[\s\S]*400 · 2 a week · from level 20/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
+    check(await page.locator('.wiki-pack').count() === 13 && /3 materials, found in the world only · from the travelling merchants/.test(packsText) && /Lucky Pack\s*3 cards of any kind ·\s*each Luck level/i.test(packsText) && /Epic Pack[\s\S]*800 · 1 a week · from level 30[\s\S]*Epic 3%[\s\S]*Materials Pack 8%[\s\S]*Advanced Materials Pack 2%/i.test(packsText) && /Holds\s*1\s*pack: any pack of creatures there is, or ever will be · not sold/.test(packsText) && /3 materials, every element as likely/.test(packsText) && /3 materials, ones found in the world too/.test(packsText) && /Common 60%/.test(packsText) && /Starter Pack[\s\S]*150 · 5 a week/i.test(packsText) && /Advanced Pack[\s\S]*400 · 2 a week · from level 20/i.test(packsText) && /Golden 85%/.test(packsText) && /Rainbow 15%/.test(packsText) && /\+\s*Material 4%/.test(packsText) && !/extra card/i.test(packsText), `the Packs tab should give each pack's odds, the golden and rainbow shares and the chance of a material (${packsText.slice(0, 900)})`);
     await shot('wiki-packs');
     for (const [label, want, text] of [['Elements', /beats/i, 'who beats whom'], ['Cards', /1 in 500/, 'the odds of a perfect card'], ['Farm and expeditions', /far journey/i, 'the Farm and the expeditions'], ['Level', /Daily Hunt[\s\S]*LV 7\s+Forge/i, 'what gives the player XP and what the levels open'], ['Luck', /Pack opened[\s\S]*Casino/i, 'what gives Luck XP'], ['Fishing', /Treasure 0\.0001%[\s\S]*\bkg\b[\s\S]*12-60[\s\S]*best of 3/, 'the treasure among the odds of a cast, the fish\'s weights and the bait that weighs bigger'], ['Foraging', /Treasure 0\.0001%[\s\S]*Gem 35%/, 'the odds of a shake, as decimals, and the Geode']]) {
         await page.locator('.wiki-tabs .chip', { hasText: label }).click();
@@ -1686,14 +1696,12 @@ async function walk(name) {
         await page.waitForFunction(() => !window.__dg.world.hero.walking, null, { timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(1500);           // (the hero walks in from the Forest's side: the land stops moving)
         check(await page.evaluate(() => !window.__dg.inbox.notes.some((n) => n.key.startsWith('boss:'))), 'a notice should go once what it told of is over (the boss gone)');
-        // (the clock went on past the boss: what the Farm won meanwhile is shown, and collected)
-        const collect = page.getByRole('button', { name: 'Collect' });
-        if (await collect.count()) await collect.first().click();
-        await page.waitForTimeout(300);
+        // (the clock went on past the boss: what the Farm won meanwhile is simply there, no window since 0.48.23)
+        check(await page.locator('.away').count() === 0, 'no "While you were away" window should open');
     }
 
     // ---- the Forest: gone to by the map; no creature stands about (they are in the tall grass), the squad's first creature behind the player
-    // (the weekly Giant aside: it stands in the Forest while its Hollow is switched off, as here: js/ui/giant.js giantScene)
+    // (the Giant aside: it stands in the Forest while its Hollow is switched off, as here: js/ui/giant.js giantScene)
     {
         await visit('map');
         await page.locator('.map-place[data-place="forest"]').click();
@@ -2236,13 +2244,21 @@ async function walk(name) {
         const ms = await page.evaluate(async (want) => { const n = await import('./js/game/night.js'); const t = window.__dg.now(); return n.isNight(t) === want ? 0 : n.nightTurn(t) - t + 3600 * 1000; }, night);
         if (!ms) return;
         await dg(`(async () => { await __dg.store.sync(); __dg.shiftClock(${ms}); await __dg.store.sync(); })()`);
-        // (hours gone by: what the Farm won meanwhile may be shown, depending on the hour the walk-through runs at; collected)
-        await page.waitForTimeout(1200);
-        const collect = page.getByRole('button', { name: 'Collect' });
-        if (await collect.count()) { await collect.first().click(); await page.waitForTimeout(300); }
     };
     await leave();
-    await dg('__dg.ui.travel("plaza")');
+    // ---- going to another place: the loading screen for a second (the owner, 2026-12-28; none in the rest of the walk-through)
+    {
+        await dg('(window.__dgTest.cover = 1000, __dg.ui.travel("plaza"))');
+        const seen = await page.evaluate(() => { const el = document.querySelector('.loading--travel'); return el && { scene: el.dataset.scene, scenes: el.dataset.scenes, top: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.loading--travel') === el }; });
+        check(!!seen && seen.scenes.split(' ').includes(seen.scene) && seen.top, `going to the Plaza should show the loading screen over everything (${JSON.stringify(seen)})`);
+        await shot('travel-cover');           // (at once: it fades out over its last 150 ms)
+        await page.waitForSelector('.loading--travel', { state: 'detached', timeout: 2000 }).catch(() => check(false, 'and it should be gone after a second'));
+        // (a shop's door is no change of place: none going into the Library and out again)
+        const door = [];
+        for (const to of ['library', 'plaza']) { await dg(`__dg.ui.travel("${to}")`); door.push(await page.evaluate(() => !!document.querySelector('.loading--travel'))); }
+        check(!door.some(Boolean), `going in or out by a shop's door should show no loading screen (${door})`);
+        await dg('window.__dgTest.cover = 0');
+    }
     await page.waitForSelector('.world-ground[src*="assets/plaza/"]', { timeout: 4000 }).catch(() => check(false, 'the night: the walk should get to the Plaza'));
     await clockTo(true);
     const noBanners = async () => { for (const x of await page.locator('.notice .notice-x').all()) await x.click().catch(() => {}); };
@@ -3026,11 +3042,12 @@ async function lobbyWalk() {
         const prof = await ana.page.evaluate(() => ({
             name: document.querySelector('.prof-name')?.textContent, line: document.querySelector('.prof-line')?.textContent,
             parts: [...document.querySelectorAll('.prof-title')].map((t) => t.textContent), badges: document.querySelectorAll('.prof-badge').length,
-            rows: document.querySelectorAll('.prof-colrow').length, stats: document.querySelectorAll('.prof-stat').length, outfit: !!document.querySelector('.prof-outfit .heropic canvas'),
+            rows: document.querySelectorAll('.prof-colrow').length, stats: [...document.querySelectorAll('.prof-stat-k')].map((k) => k.textContent), outfit: !!document.querySelector('.prof-outfit .heropic canvas'),
             menu: !!document.querySelector('.pmenu'),
         }));
         check(prof.name === other.name && /^LV \d+ Stage \d+$/.test(prof.line) && prof.outfit && !prof.menu, `the profile should have their outfit, name, level and stage (${JSON.stringify(prof)})`);
-        check(prof.parts.length === 5 && new RegExp(`^Badges \\d+/${BADGES.length}$`).test(prof.parts[0]) && /^Collection \d+\/\d+$/.test(prof.parts[1]) && prof.badges === BADGES.length && prof.rows === 4 && prof.stats === 7,
+        check(prof.parts.length === 5 && new RegExp(`^Badges \\d+/${BADGES.length}$`).test(prof.parts[0]) && /^Collection \d+\/\d+$/.test(prof.parts[1]) && prof.badges === BADGES.length && prof.rows === 4
+            && prof.stats.join() === 'Fights,Packs opened,Fish caught,Fishing level,Mining level,Luck level,Expeditions,Crafted,Hearts',
             `and their badges, collection, numbers, squad and treasures (${JSON.stringify(prof)})`);
         await ana.page.waitForTimeout(300);
         await shoot(ana.page, 'lobby-04c-profile');
@@ -3222,9 +3239,15 @@ async function lobbyWalk() {
         await ana.page.evaluate(() => {
             const seen = window.__chestSeen = { open: false, bubble: null };
             const v = () => document.querySelector('.worldview').getBoundingClientRect();
+            // (only a bubble made after the chest opened, and not a lost fight's: a tall-grass fight's 'Storm Owl escaped!'
+            // could still be up, off screen, and was taken for the chest's till 0.48.17: round 4's bug hunt)
+            const old = new Set();
             const look = () => {
-                if (document.querySelector('.boss-chest.is-open')) seen.open = true;
-                const el = [...document.querySelectorAll('.loot-bubble')].at(-1);
+                if (!seen.open && document.querySelector('.boss-chest.is-open')) {
+                    seen.open = true;
+                    document.querySelectorAll('.loot-bubble').forEach((el) => old.add(el));
+                }
+                const el = seen.open ? [...document.querySelectorAll('.loot-bubble:not(.is-lost):not(.loot-bubble--alert)')].filter((x) => !old.has(x)).at(-1) : null;
                 if (seen.open && el && !seen.bubble) {
                     const b = el.getBoundingClientRect(), w = v();
                     seen.bubble = { text: el.innerText.replace(/\s+/g, ' ').trim(), pack: !!el.querySelector('.loot-pack'),

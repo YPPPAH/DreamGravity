@@ -40,6 +40,7 @@ import { orderAt, scrapPrice } from './minework.js';
 import { MINE_TREASURES } from './minetreasure.js';
 import { BOOTS, bootsIn } from './boots.js';
 import { RELICS, relicIn } from './relics.js';
+import { pickOdds, relicChance } from './giantrelics.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
@@ -87,8 +88,10 @@ export function packChance(packId, id) {
     const n = pack.holds?.any ? pack.holds.any : pack.holds?.[d.kind] || 0;
     const share = pack.holds?.any ? (pack.any?.[d.kind] || 0) / sum(Object.values(pack.any || {})) : 1;
     let miss = 1;
-    if (n && share && (pack.wild || !d.wild) && !d.run && !d.made) {
-        const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && (pack.wild || !CARDS[x].wild) && !CARDS[x].run && !CARDS[x].made && (d.kind !== 'creature' || CARDS[x].element === d.element));
+    // (what is found in the world only in a pack that says so; only that in one that says that: js/game/packs.js rollDesigns)
+    const fits = (x) => (pack.wildOnly ? x.wild : pack.wild || !x.wild);
+    if (n && share && fits(d) && !d.run && !d.made) {
+        const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && fits(CARDS[x]) && !CARDS[x].run && !CARDS[x].made && (d.kind !== 'creature' || CARDS[x].element === d.element));
         const tiers = Object.keys(pack.odds).filter((r) => pack.odds[r] > 0 && pool.some((x) => CARDS[x].rarity === r));
         const p = ((pack.odds[d.rarity] || 0) / sum(tiers.map((r) => pack.odds[r]))) / pool.filter((x) => CARDS[x].rarity === d.rarity).length;
         // creatures: each slot another element (a pack has no more slots than there are elements); the others: every slot alike
@@ -183,7 +186,7 @@ function walkUses() {
         add(id, { at: 'furnace', place: 'Furnace', n: 1, gives: smeltOdds(CARDS[id].rarity).flatMap((o) => o.ids).map((card) => ({ card })), or: true, note: `${S.base} to ${S.base + S.rounds} of them` });
     }
     // the River's drying shed and campfire, and their upgrades
-    for (const [wood, d] of Object.entries(RV.shed.dry)) add(wood, { at: 'shed', place: 'Drying shed', n: d.n, gives: [{ card: d.to, n: 1 }], note: d.up ? `after upgrade ${d.up}` : '' });
+    for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.from || wood, { at: 'shed', place: 'Drying shed', n: d.n, gives: [{ card: d.to, n: 1 }], note: d.up ? `after upgrade ${d.up}` : '' });
     const ups = (list, at, place) => list.forEach((up, i) => { for (const [id, n] of Object.entries(up)) add(id, { at, place, n, with: others(up, id), gives: [{ up: i + 1, of: at }] }); });
     ups(RV.shed.ups, 'shed', 'Drying shed');
     for (const [dish, c] of Object.entries(RV.cook)) {
@@ -233,12 +236,11 @@ function walkUses() {
         }
         for (const { k, tier, row } of rows.values()) for (const id of k === 'fish' ? fishIds(tier) : MATS_OF[tier] || []) add(id, { ...row, gives: [...row.gives] });
     }
-    // the old fisher's hut: two of one River fish, one of another (js/game/river.js hutWant), for 4x their price and more
-    const H = RV.hut, hutN = {};
-    H.want.forEach((rarities, i) => { for (const r of rarities) for (const id of fishIds(r, 'river')) (hutN[id] ||= []).push(i ? 1 : 2); });
-    for (const [id, ns] of Object.entries(hutN)) {
-        const n = ns.length > 1 ? [Math.min(...ns), Math.max(...ns)] : ns[0];
-        add(id, { at: 'hut', place: 'Old fisher’s hut', n, gives: [{ coins: CARDS[id].price * H.times, each: true }, ...Object.entries(H.packs).map(([pack, k]) => ({ pack, n: k })), { finds: H.finds }], note: 'when wanted' });
+    // the old fisher's board: a bring order asks for River fish of its rarities (js/game/river.js fisherOrderAt), for
+    // `times` their price and more (a catch order takes none: the fish caught stay the player's)
+    const FB = RV.board.bring;
+    for (const r of new Set(FB.kinds.flat())) for (const id of fishIds(r, 'river')) {
+        add(id, { at: 'hut', place: 'Old fisher’s hut', n: FB.n[r], gives: [{ coins: CARDS[id].price * FB.times, each: true }], note: 'when wanted' });
     }
     // sold at the fishing shop; fed to a creature; turned into Stardust, or a copy for a star, at the Magic shop
     for (const id of CARD_IDS) {
@@ -286,7 +288,7 @@ function walkDrops() {
     for (const r of Object.values(T.recipes)) add(r.makes, { at: 'forge', place: 'Forge', from: [...others(r.needs), ...(r.coins ? [{ coins: r.coins }] : [])], note: r.event ? `${T.event[r.event]?.name || r.event} only` : '' });
     for (const [cut, p] of Object.entries(T.jeweler.polish)) add(cut, { at: 'jeweler', place: 'Jeweler', from: [{ card: p.from, n: 1 }, { coins: p.coins }] });
     for (const [jewel, j] of Object.entries(T.jeweler.jewels)) add(jewel, { at: 'jeweler', place: 'Jeweler', from: [...others(j.needs), { coins: j.coins }] });
-    for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.to, { at: 'shed', place: 'Drying shed', from: [{ card: wood, n: d.n }] });
+    for (const [wood, d] of Object.entries(RV.shed.dry)) add(d.to, { at: 'shed', place: 'Drying shed', from: [{ card: d.from || wood, n: d.n }] });
     // the Mountains: smelted; a rock of the mine given way (each kind's finds: js/game/mine.js rollLoot); a crystal vein at night
     if (T.mining) {
         for (const [made, needs] of Object.entries(T.mining.smelt)) add(made, { at: 'smelter', place: 'Smelter', from: others(needs) });
@@ -300,6 +302,12 @@ function walkDrops() {
         for (const kind of Object.keys(T.mining.hp)) if (bootsIn(kind) > 0) add(BOOTS, { at: 'mine', place: 'Mine', pct: bootsIn(kind), per: 'rock', note: ROCK[kind] || kind });
         // (the deep floors' relics: in a chest of their floor, one of its two, js/game/relics.js)
         for (const id of RELICS) { const f = T.relics.list[id].floor; add(id, { at: 'mine', place: 'Mine', pct: relicIn(f) / RELICS.filter((x) => T.relics.list[x].floor === f).length, per: 'rock', note: `Chest, floor ${f}` }); }
+    }
+    // the Giant's relics: its fall, on top of its loot, for the top hitter and for the others from T.giantRelics.from of its
+    // health (js/game/giantrelics.js: relicChance, then its rarity and one of that rarity's, pickOdds)
+    for (const [id, p] of Object.entries(pickOdds())) {
+        add(id, { at: 'giant', place: 'Giant', pct: (100 * p) * relicChance(1, true), per: 'fall', note: 'the most of its health' });
+        add(id, { at: 'giant', place: 'Giant', pct: (100 * p) * relicChance(T.giantRelics.from, false), per: 'fall', note: `${Math.round(T.giantRelics.from * 100)}%+ of it` });
     }
     // the furnace: each material of a smelt by the equipment's rarity (the rarity that gives it most often)
     const best = {};
@@ -346,15 +354,10 @@ function walkDrops() {
     // the River's fisher otters: the rod by itself, no treasure (js/game/river.js basketCatches), with the plain rod
     cast({ water: 'river', level: RV.mastery, auto: true, more: F.rods.wooden.rare, otter: true, at: 'otters', place: 'Otters’ basket', per: 'catch' });
     for (const id of RUN_CREATURES) add(id, { at: 'run', place: 'River fish run', pct: 100 / RV.run.creatureIn / RUN_CREATURES.length, per: 'cast in it' });
-    // the beaver dam (js/game/river.js damFind), the buried chest (chestOf), the old fisher's finds (hutReward)
+    // the beaver dam (js/game/river.js damFind), the buried chest (chestOf)
     add('beaver_tooth', { at: 'dam', place: 'Beaver dam', pct: 100 / RV.dam.toothIn, per: 'tap' });
     add('willow_twig', { at: 'dam', place: 'Beaver dam', pct: 100 - 100 / RV.dam.toothIn, per: 'tap' });
     for (const id of POOLS.river.rare) add(id, { at: 'chest', place: 'Buried chest', pct: 100 / RV.map.chest.findIn / POOLS.river.rare.length, per: 'dig' });
-    const tp = waterTiers('river');
-    for (const t of TIERS) for (const id of POOLS.river[t]) {
-        const p = tp[t] / 100 / POOLS.river[t].length;
-        add(id, { at: 'hut', place: 'Old fisher’s hut', pct: 100 * (1 - (1 - p) ** RV.hut.finds), per: 'visit' });
-    }
 
     // the Forest: a win over a creature gives its element's material, or a Forge Charm; a boss win materials of any element
     const FO = T.forest;
@@ -406,7 +409,7 @@ function walkDrops() {
         if (!o.pick) return;
         const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run);
         const on = drawnPct(NM.pool.map((x) => x.weight), NM.count, NM.countWeights, i);
-        for (const id of ids) add(id, { at: 'night', place: 'Night market', pct: on / ids.length, per: 'night', from: [{ coins: o.coins }], note: o.m ? T.mutations[o.m].name : '' });
+        for (const id of ids) add(id, { at: 'night', place: 'Night market', pct: on / ids.length, per: 'night', from: [{ coins: o.prices?.[id] ?? o.coins }], note: o.m ? T.mutations[o.m].name : '' });
     });
     // an event's shop
     for (const e of Object.values(T.event)) for (const x of e?.shop || []) if (x.kind === 'card') add(x.card, { at: 'event', place: `${e.name} shop`, from: [{ flakes: x.price, currency: e.currency }] });
@@ -499,7 +502,7 @@ function walkPacks() {
     // the River: a bottle, the buried chest, the old fisher
     add(RV.bottle.pack, { at: 'bottle', place: 'Message in a bottle', pct: 100 / RV.bottle.packIn, per: 'bottle' });
     packsIn(RV.map.chest.packs, { at: 'chest', place: 'Buried chest' });
-    packsIn(RV.hut.packs, { at: 'hut', place: 'Old fisher’s hut' });
+    for (const [id, pct] of Object.entries(RV.board.pack)) add(id, { at: 'hut', place: 'Old fisher’s hut', pct, per: 'order' });
     // a pet's gift (the meal that gives it most often)
     const pet = {};
     for (const meal of T.pets.meals) {

@@ -210,6 +210,7 @@ test('time is the server\'s: the Farm earns by its clock, and an expedition cann
     save.progress.cleared = 3;
     for (const slot of save.squad) save.cards[slot.c].xp = totalXpFor(8);
     save.cards['pike#900'] = { id: 'pike', n: 900, q: { damage: 50, health: 50 }, xp: 0, at: NOW };
+    save.player.xp = playerXpFor(unlockLevel('trips'));               // (the Expeditions open at level 2 since 0.48.27)
     w.store.set(db);
     r = await w.send('ana', [{ type: 'farm', on: true, stage: 2 }, { type: 'startExpedition', tier: 'short', cards: ['pike#900'] }]);
     assert.deepEqual(r.body.results.map((x) => !!x.result), [true, true]);
@@ -218,9 +219,9 @@ test('time is the server\'s: the Farm earns by its clock, and an expedition cann
     r = await w.send('ana', [], NOW + 40000);
     assert.ok(r.body.save.farm.wins >= 1 && r.body.save.away === null);
     assert.match((await w.send('ana', [{ type: 'claimExpedition', no: 0 }], NOW + 60000)).body.results[0].error, /not back yet/);
-    // three hours later: the Farm kept going, the summary waits, the expedition is back with a numbered item
+    // three hours later: the Farm kept going (no summary: the owner, 2026-12-28), the expedition is back with a numbered item
     r = await w.send('ana', [{ type: 'claimExpedition', no: 0 }], NOW + 3 * H);
-    assert.ok(r.body.save.coins > coins && r.body.save.away.fights > 100);
+    assert.ok(r.body.save.coins > coins && r.body.save.farm.wins > 100 && r.body.save.away === null);
     const [loot] = r.body.results[0].result.cards;
     assert.equal(CARDS[r.body.save.cards[loot.uid].id].element, 'water');
     assert.ok(w.data().cards.some((c) => `${c.card}#${c.n}` === loot.uid && c.owner === 'ana'));

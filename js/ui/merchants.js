@@ -65,7 +65,7 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
 
     /** Walks up to the merchant, and opens what they sell. */
     function tap() {
-        const v = merchantAt(now());
+        const v = isOpen(ui.store.save, 'merchants') ? merchantAt(now()) : null;
         if (!v || v.scene !== scene()) { check(); return; }
         world().goTo(v.at, () => { met(v); ui.go('merchant'); });
     }
@@ -73,7 +73,8 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
     function check() {
         clearTimeout(timer);
         if (stopped) return;
-        const v = merchantAt(now());
+        // (before their level they do not come to this player at all: no cart, no banner; js/game/player.js)
+        const v = isOpen(ui.store.save, 'merchants') ? merchantAt(now()) : null;
         const w = world();
         w.setMerchant(v && v.scene === scene() ? { key: v.id, kind: v.kind, name: v.name, x: v.at[0], y: v.at[1] } : null, tap);
         if (v) {
@@ -89,7 +90,7 @@ export function createMerchants({ ui, world, scene, travel, el, onNote = () => {
         start() { stopped = false; check(); },
         stop() { stopped = true; clearTimeout(timer); },
         /** The visit going on now (for the screen), or null. */
-        get now() { return merchantAt(now(), T.merchants.graceMs); },
+        get now() { return isOpen(ui.store.save, 'merchants') ? merchantAt(now(), T.merchants.graceMs) : null; },
         check,
     };
 }

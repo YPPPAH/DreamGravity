@@ -41,11 +41,13 @@
 //   ottersAt(now)           -> [{ user, name, rarity, skin, since, fullAt }]: every otter at work (fullAt still to come, or lately)
 //   tradeUncancel(id, seller), bazaarUncancel(id, user) -> a listing or order taken back in a request whose save was not
 //                              written, put up again (undoMore)
-//   giantHit(user, week, name, n, hp, now, oldest) -> { dealt, used, fell, hp }: n health off the week's Giant (made with
-//                              `hp` health at the week's first swing), only as much as it still has: `used`; `fell` when
-//                              this hit felled it. Weeks before `oldest` are deleted.
+//   giantHit(user, week, name, n, hp, now, oldest) -> { dealt, used, fell, hp }: n health off the Giant `week` (the day it
+//                              came; made with `hp` health at its first swing), only as much as it still has: `used`;
+//                              `fell` when this hit felled it. Giants before `oldest` are deleted.
 //   giantLook(week, prev)   -> { hp (null: no swing yet), dealt, fellAt (ms or null), before (players who swung at the
-//                              week `prev`'s), by: [{ user, name, n }] (each player's health taken, the most first) }
+//                              Giant `prev`), by: [{ user, name, n }] (each player's health taken, the most first) }
+//   giantLives()            -> the two newest Giants, [{ week, hp, dealt, fellAt, weekly }], the newest first (js/game/giant.js
+//                              giantLife: which stands now, or when the next comes, and its health)
 //   marketForget(user)      -> starting over: the player's orders off the book, and what their listings and bids bring
 //                              later marked given as it comes (market_forget); null when that failed
 //   the post box (gifts and swaps between friends: js/game/trade.js, tools/supabase/schema.sql swap_offers):
@@ -63,7 +65,7 @@ import { T } from '../js/data/tuning.js';
 import { setLiveOff, liveOff, offWords, offSwitch, STARTS_OFF, featureOn } from '../js/data/features.js';
 import { printsOf, changesOf, withoutCards } from '../js/game/cardrows.js';
 import { applyOp, mintPlan, BUILT_IN, giantCan, giantSquad, giantSeed } from '../js/game/ops.js';
-import { giantFight, giantOf, giantDue, giantHp, prevWeek, oldestWeek, weekEnds } from '../js/game/giant.js';
+import { giantFight, giantOf, giantDue, giantLife, oldestWeek } from '../js/game/giant.js';
 import { catapultRows, catapultState, togetherWith, boulderOf } from '../js/game/giant.js';
 import { awayUids } from '../js/game/expeditions.js';
 import { bossAt, bossById, bossDue, bossOf, bossShown, bossState, buddyUnit, buddyOf } from '../js/game/forest.js';
@@ -92,9 +94,9 @@ import { DOWN_HIDDEN } from '../js/game/ops.js';
 import { canPut, toolCells, THING_CODE, CODE_THING } from '../js/game/minework.js';
 import { BLAST_KINDS, DIRS, FLARE_CELL, FLARE_LIT } from '../js/game/mineitems.js';
 import { swingHits } from '../js/game/pickaxes.js';
-import { townOrder, townState, townDue } from '../js/game/town.js';
+import { townOrder, townState, townDue, townKey, townBack } from '../js/game/town.js';
 import { lendLook, lendFight, lendWon, lendSettle, lendSeen, lendShare } from './lend.js';
-import { builtTown, builtList, setBuilt, isBuilding } from '../js/game/townbuilt.js';
+import { builtTown, builtList, setBuilt, isBuilding, setTownPick, townPick } from '../js/game/townbuilt.js';
 import { bingoNew, bingoDue, bingoBoard } from '../js/game/bingo.js';
 
 // What a player may ask for, and the fields of each move that are listened to. Anything else in a
@@ -181,8 +183,9 @@ const MOVES = {
     otterBasket: [],
     riverBottle: [],
     riverDig: ['spot'],
-    hutGive: [],
-    hutTake: [],
+    hutGive: ['slot', 'id'],            // (the old fisher's board: js/game/river.js fisherBoard)
+    hutTake: ['slot', 'id'],
+    hutReroll: ['slot', 'id'],
     dry: ['wood', 'n'],
     shedTake: ['rack'],
     rackAdd: [],
@@ -281,22 +284,24 @@ async function offNow(db) {
     return [...off, ...STARTS_OFF.filter((id) => !on.has(id) && !off.includes(id))];
 }
 
-// ---- town buildings (js/game/townbuilt.js): which stand, read at most every BUILT_MS on each server instance while they
-// are switched on (never before: their table may not be there yet). Every answer says which stand ({ built }).
+// ---- town buildings (js/game/townbuilt.js): which stand, and the project the owner put on the lot, read at most every
+// BUILT_MS on each server instance while the town's projects or its buildings are switched on: which project the lot works
+// on hangs on them (js/game/town.js townKey). Every answer says which stand ({ built }), and the owner's pick ({ townPick }).
 const BUILT_MS = 60 * 1000;
 let builtRead = -Infinity;
 /** For the tests: the buildings are read again at the next request (and none stands till then). */
-export const forgetBuilt = () => { builtRead = -Infinity; setBuilt([]); };
+export const forgetBuilt = () => { builtRead = -Infinity; setBuilt([]); setTownPick(null); };
 async function builtNow(db, now) {
-    if (!featureOn('buildings') || (now - builtRead < BUILT_MS && now >= builtRead)) return;
+    if (!(featureOn('town') || featureOn('buildings')) || (now - builtRead < BUILT_MS && now >= builtRead)) return;
     builtRead = now;
-    const ids = await quiet(() => db.townBuilt());
-    if (ids) setBuilt(ids);
+    const got = await quiet(() => db.townNow());
+    if (got) { setBuilt(got.built); setTownPick(got.pick); }
 }
-/** A week of project `project` reached its last mark (`st`: townState): its building is built for good, the first time. */
-async function townBuild(db, st) {
-    if (!featureOn('buildings') || st.reached < T.town.marks.length || builtList().includes(st.order.project) || !isBuilding(st.order.project)) return;
-    const ids = await quiet(() => db.townBuild(st.order.project, st.week));
+/** An order reached its last mark (`st`: townState): its project's building is built for good, the first time, whatever
+ *  the buildings' switch (it only says whether they show), and the lot goes on to the next project. */
+async function townBuild(db, st, now) {
+    if (st.reached < T.town.marks.length || builtList().includes(st.order.project) || !isBuilding(st.order.project)) return;
+    const ids = await quiet(() => db.townBuild(st.order.project, weekKey(now)));
     if (ids) setBuilt(ids);
 }
 
@@ -305,7 +310,7 @@ export async function play(args) {
     setLiveOff(off);
     await builtNow(args.db, args.now);
     const out = await playMoves(args);
-    if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList() });
+    if (out.status === 200 && out.body) Object.assign(out.body, { off, built: builtList(), ...(townPick() ? { townPick: townPick() } : {}) });
     return out;
 }
 
@@ -411,15 +416,17 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 deepNew = true;
             }
         }
-        // town projects: the marks reached by everybody's gifts since, of the week the player last gave in (by letter): looked
-        // for at most every T.town.checkMs while that week runs, and once more after it (js/game/town.js townDue)
-        if (townDue(save, now)) {
-            const tw = save.town.week;
+        // town projects: the marks reached by everybody's gifts since, of the order the player last gave to (by letter): looked
+        // for at most every T.town.checkMs while the lot works on it, and once more after it (js/game/town.js townDue). A
+        // project the lot comes back to (the owner's pick took it off before it was built) counts its givers in again (townBack)
+        const townNowKey = townKey(now), back = townBack(save.town, townNowKey);
+        if (back || townDue(save, now, townNowKey)) {
+            const tw = back ? townNowKey : save.town.week;
             const rows = await quiet(() => db.townLook(tw));
             if (rows) {
                 const st = townState(tw, rows, user);
-                made({ type: 'townMarks', week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== week });
-                await townBuild(db, st);
+                await townBuild(db, st, now);
+                made({ type: 'townMarks', week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== townKey(now) });
             }
         }
         // the town hall's bingo (js/game/bingo.js): the lines everybody's squares filled since, of a week the player did a
@@ -430,8 +437,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (rows) made({ type: 'bingoLines', week: bw, done: bingoBoard(bw, rows, user).done, letter: true, closed: bw !== week });
             }
         }
-        // the Giant (js/game/giant.js): a week this player swung at, looked at now and then (and at once when it is over, or
-        // the page saw it fall: 'giantClaim'): fallen, its loot by their share, by letter; escaped, nothing
+        // the Giant (js/game/giant.js): one this player swung at, looked at now and then (and at once when the page saw it
+        // fall: 'giantClaim'): fallen, its loot by their share, by letter; one of the weeks before that escaped, nothing
         if (giantDue(save, now) || (ops.some((o) => o?.type === 'giantClaim') && now - giantOf(save).lookAt >= GIANT_CLAIM_MS)) await giantSettle(save, user, db, now, made, (s) => { save = s; });
         // a helper lent to friends: what it won for them, now and then, by letter (server/lend.js)
         await lendSettle(save, user, verified, db, now, made, (s) => { save = s; });
@@ -580,12 +587,15 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     townAfter = townState(result.week, r.rows, user);
                     op.used = r.used;
                     op.pts = townAfter.mine;
-                    await townBuild(db, townAfter);           // (the gift that reached the last mark: built for good)
                 }
                 // the catapult in Giant's Hollow: checked by the rules first, then given into everybody's counts (each row up to
                 // what it asks), then the move with what they took
                 let builtAfter = null;
                 if (op.type === 'giantBuild') {
+                    // (to the standing Giant's catapult: none while it is down)
+                    const g = await giantCall(() => giantShared(db, now, true));
+                    if (g.fellAt != null) throw new Error('The Giant is down. Build the catapult when the next one comes.');
+                    op.week = g.week;
                     const { result } = applyOp(save, op, ctx);
                     const caps = Object.fromEntries(catapultRows().map((r) => [r.id, r.need]));
                     const r = await quiet(() => db.giantBuild(user, profileOf(save).name, result.week, result.asked, caps));
@@ -659,18 +669,22 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     swapped = true;              // (settled after the write even when refused: one may be found never sent)
                     await swapStep(op, { user, save, db, now, ctx, rev: row.rev });
                 }
-                // a swing at the Giant: the server looks how much health it has left, plays the swing, and adds what it took
-                // to the shared bar (only as much as was left)
+                // a swing at the Giant: the server looks which Giant stands and how much health it has left, plays the swing,
+                // and adds what it took to the shared bar (only as much as was left). The one the player swung at before, if
+                // it is not settled yet, is settled first.
                 if (op.type === 'giantHit') {
                     if (!verified) throw new Error('Add an email in Settings to fight the Giant.');
                     giantCan(save, ctx);
-                    const week = weekKey(now);
-                    const g = await giantCall(() => giantShared(db, week, now, true));
-                    if (g.fellAt != null) throw new Error('The Giant is down this week. A new one comes on Monday.');
+                    const g = await giantCall(() => giantShared(db, now, true));
+                    if (g.fellAt != null) throw new Error('The Giant is down. A new one comes a day after it falls.');
+                    const week = g.week;
+                    const had = giantOf(save);
+                    if (had.week && had.week !== week && !had.done.includes(had.week)) await giantSettle(save, user, db, now, made, (s) => { save = s; }, g);
+                    giantCan(save, ctx, week);
                     op.luck = [luckOf(seed())];
                     const left = g.hp - g.dealt;
-                    // (in Giant's Hollow: close after another player's swing, the squad hits harder; the week's catapult built,
-                    // its boulder after the fight)
+                    // (in Giant's Hollow: close after another player's swing, the squad hits harder; its catapult built, its
+                    // boulder after the fight)
                     const hollow = featureOn('hollow');
                     const friend = hollow ? togetherWith(g.by, user, now) : null;
                     const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now, !!friend), left });
@@ -694,7 +708,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     out.result = { ...out.result, catapult: builtAfter };
                 }
                 if (townAfter) {
-                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine });
+                    // (the gift that reached the last mark: built for good, once the gift is the save's, as the lot goes on)
+                    await townBuild(db, townAfter, now);
+                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine, closed: townAfter.reached >= T.town.marks.length });
                     out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
                 }
                 // (an offer taken back: what it held is given at once, the Market's way)
@@ -705,8 +721,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                         owedGiven.push(...back.map((r) => r.id));
                     }
                 }
-                // a treasure fished up or shaken out: told to everybody, with who and its number
-                if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake') {
+                // a treasure fished up or shaken out (or traded for at a merchant: the Golden Scales): told to everybody, with who and its number
+                if (op.type === 'fishReel' || op.type === 'fishAuto' || op.type === 'shake' || op.type === 'merchantTrade') {
                     for (const c of out.result?.cards || []) {
                         const card = save.cards[c.uid];
                         if (card && CARDS[card.id]?.kind === 'treasure') await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: card.id, n: card.n, at: now }));
@@ -889,12 +905,13 @@ async function look(raw, { user, verified, db, now, dateKey, mail = { n: 0 } }) 
             const rows = await quiet(() => db.museumFirsts());
             return rows ? { result: { now, verified, firsts: rows.map(({ user: u, ...r }) => ({ ...r, me: u === user })) } } : { error: 'The Hall of Firsts cannot be read now. Try again later.' };
         }
-        case 'townLook': {                  // (the Plaza's lot: the week's order, how far everybody got, the plaque)
-            const week = weekKey(now);
-            const rows = await quiet(() => db.townLook(week));
+        case 'townLook': {                  // (the Plaza's lot: the project's order, how far everybody got, the plaque)
+            const key = townKey(now);
+            if (!key) return { result: { now, rest: true } };          // (every building built: the lot rests)
+            const rows = await quiet(() => db.townLook(key));
             if (!rows) return { error: 'The town board cannot be read now. Try again later.' };
-            const st = townState(week, rows, user);
-            await townBuild(db, st);                 // (a week that reached its last mark: its building stands, if it did not yet)
+            const st = townState(key, rows, user);
+            await townBuild(db, st, now);            // (an order that reached its last mark: its building stands, if it did not yet)
             return { result: { now, ...townLook(st) } };
         }
         case 'bingoLook': {                 // (the town hall: the week's card, who did each square first, the lines full)
@@ -1115,7 +1132,7 @@ async function minePutDo(save, user, op, db, ctx) {
     op.put = put;
 }
 
-/** How a town week stands, as the page is told (js/ui/town.js): no player's id, only names and whether it is theirs. */
+/** How a town order stands, as the page is told (js/ui/town.js): no player's id, only names and whether it is theirs. */
 function townLook(st) {
     return { week: st.week, project: st.order.project, rows: st.order.rows.map((r) => ({ ...r, got: st.totals[r.id] || 0, mine: st.mineBy[r.id] || 0 })),
         reached: st.reached, pct: st.pct, mine: st.mine, top: st.top, givers: st.givers };
@@ -1409,30 +1426,37 @@ async function swapLook(raw, { user, verified, db, now }) {
 // ---- the Giant (js/game/giant.js)
 const GIANT_CACHE_MS = 15 * 1000;        // the shared bar, as read, kept this long on each server instance (every open page looks)
 const GIANT_CLAIM_MS = 20 * 1000;        // a page that saw it fall makes the server look at once, but not more often than this
-const giantCache = new WeakMap();        // db -> { week, at, v }
+const giantCache = new WeakMap();        // db -> { at, v }
 // (the live server makes a new db for each request, server/edge.js `perRequest`: its bar is kept under one key for all of them)
 const LIVE = {};
 const giantKey = (db) => (db.perRequest ? LIVE : db);
-/** The week's Giant as the database has it (`fresh`: read now, not kept): giantLook with its health worked out before the
- *  week's first swing ({ hp, dealt, fellAt, before, by }). */
-async function giantShared(db, week, now, fresh = false) {
+/**
+ * The Giant as the database has it (`fresh`: read now, not kept): which stands (js/game/giant.js giantLife, from the two
+ * newest), and its bar: { week, hp, dealt, fellAt, next (felled: when the next comes, ms), born, by, parts }. A Giant due
+ * but not swung at yet has its health worked out here, and no row till its first swing.
+ */
+async function giantShared(db, now, fresh = false) {
     const c = giantCache.get(giantKey(db));
-    if (!fresh && c && c.week === week && now - c.at < GIANT_CACHE_MS && now >= c.at) return c.v;
-    const r = await db.giantLook(week, prevWeek(week));
-    const v = { ...r, hp: r.hp ?? giantHp(r.before), parts: Array.isArray(r.parts) ? r.parts : [] };
-    giantCache.set(giantKey(db), { week, at: now, v });
+    if (!fresh && c && now - c.at < GIANT_CACHE_MS && now >= c.at && !(c.v.next != null && now >= c.v.next)) return c.v;
+    const life = giantLife(await db.giantLives(), now);
+    const r = await db.giantLook(life.week, '');
+    // (felled between the two reads: as the second says)
+    const fellAt = r.fellAt ?? life.fellAt;
+    const v = { ...r, week: life.week, born: life.born, hp: r.hp ?? life.hp, dealt: r.hp == null ? 0 : r.dealt, fellAt, next: fellAt != null ? fellAt + T.giant.rest : null,
+        by: Array.isArray(r.by) ? r.by : [], parts: Array.isArray(r.parts) ? r.parts : [] };
+    giantCache.set(giantKey(db), { at: now, v });
     return v;
 }
 /** For the tests: the shared bar is read again at the next look. */
 export const forgetGiant = (db) => giantCache.delete(giantKey(db));
-/** What a page is told of the Giant: { now, week, ends, hp, dealt, fell, players, mine, top: [{ name, n, me }] }; and, for
- *  Giant's Hollow, `last` (another player's latest swing, the one a swing now would be together with: { at, name }, or null)
- *  and `catapult` (js/game/giant.js catapultState). */
+/** What a page is told of the Giant: { now, week, next, hp, dealt, fell, players, mine, top: [{ name, n, me }] } (`next`:
+ *  felled, when the next comes; `ends`, the same, for a page from before); and, for Giant's Hollow, `last` (another
+ *  player's latest swing, the one a swing now would be together with: { at, name }, or null) and `catapult`
+ *  (js/game/giant.js catapultState). */
 async function giantSeen(user, db, now) {
-    const week = weekKey(now);
-    const g = await giantShared(db, week, now);
+    const g = await giantShared(db, now);
     const last = g.by.filter((x) => x.user !== user && Number.isFinite(x.at)).sort((a, b) => b.at - a.at)[0] || null;
-    return { now, week, ends: weekEnds(now), hp: g.hp, dealt: g.dealt, fell: g.fellAt != null, players: g.by.length,
+    return { now, week: g.week, next: g.next, ends: g.next, hp: g.hp, dealt: g.dealt, fell: g.fellAt != null, players: g.by.length,
         mine: g.by.find((x) => x.user === user)?.n || 0, top: g.by.slice(0, 5).map((x) => ({ name: x.name, n: x.n, me: x.user === user })),
         last: last && { at: last.at, name: last.name }, catapult: catapultState(g.parts, user) };
 }
@@ -1441,17 +1465,34 @@ async function giantCall(call) {
     try { return await call(); } catch { throw new Error('The Giant cannot be reached now. Try again later.'); }
 }
 /**
- * Settles the week a save swung at the Giant in, when it can: fallen, the 'giantPrize' move pays this player's share by
- * letter; over and still standing (or no longer kept), it escaped. Otherwise only when it was looked at is noted.
- * `made` makes a move on the request's save; `put` puts a changed save back in its place.
+ * Settles the Giant a save swung at, when it can: fallen, the 'giantPrize' move pays this player's share by letter; one
+ * no longer kept, or one of the weeks before that is no longer the one standing (it escaped at its week's end), pays
+ * nothing. Otherwise only when it was looked at is noted. `made` makes a move on the request's save; `put` puts a
+ * changed save back in its place; `life`: the Giant standing, when already read (giantShared).
  */
-async function giantSettle(save, user, db, now, made, put) {
+async function giantSettle(save, user, db, now, made, put, life = null) {
     const g = giantOf(save);
     if (!g.week || g.done.includes(g.week)) return;
-    const r = await quiet(() => db.giantLook(g.week, prevWeek(g.week)));
+    const r = await quiet(() => db.giantLook(g.week, ''));
     if (!r) return;                       // (not reached: looked at again at the next request)
-    if (r.fellAt != null) made({ type: 'giantPrize', week: g.week, fell: true, mine: r.by.find((x) => x.user === user)?.n || 0, hp: r.hp });
-    else if (weekKey(now) !== g.week || r.hp == null) made({ type: 'giantPrize', week: g.week, fell: false });
+    if (r.fellAt != null) {
+        // (`top`: this player dealt the most of its health, ties too; a relic that drops (js/game/giantrelics.js) is
+        // numbered first, as a mine's treasure is, and told to everybody once the move has made it)
+        const mine = r.by.find((x) => x.user === user)?.n || 0;
+        const op = { type: 'giantPrize', week: g.week, fell: true, mine, hp: r.hp, ...(mine > 0 && r.by.every((x) => !(x.n > mine)) ? { top: true } : {}) };
+        const counts = mintPlan(save, op, now);
+        if (counts.length) {
+            const serials = await quiet(() => mintAll(db, user, counts));
+            if (!serials) return;             // (not numbered: settled at a later request)
+            op.serials = serials;
+        }
+        const out = made(op);
+        const relic = out.result?.relic;
+        if (relic) await quiet(() => db.findAdd({ user, name: profileOf(save).name, card: relic.id, n: relic.n, at: now }));
+        return;
+    }
+    const standing = r.hp == null ? null : life || await quiet(() => giantShared(db, now));
+    if (r.hp == null || (standing && standing.week !== g.week)) made({ type: 'giantPrize', week: g.week, fell: false });
     else put({ ...save, giant: { ...g, lookAt: now } });
 }
 export { T };

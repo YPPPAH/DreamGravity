@@ -485,7 +485,7 @@ every year (`seasons` in `js/data/tuning.js`, `js/game/season.js`). In winter:
  18 Jan     each ❄ left becomes 3 coins; a letter says so
 ```
 
-- **Event cards** have the tier Event (level 40 at most) and an **edition**, "First Winter": a rosette
+- **Event cards** have the tier Event (level 40 at most) and an **edition**, "Winter 2026" (named "First Winter" till 0.48.34): a rosette
   over the picture's corner (`assets/icon/edition-<edition>.png`). Each event's cards are balanced
   for that event, not against another's.
 - **Gifts are shared** like the Forest's creatures: which box lies where follows from the slot and
@@ -520,8 +520,8 @@ player's record in the live channel says which of the two they are in (`s`, abse
   checked on arrival (`cleanSheet` in `js/game/sheet.js`): drawn, never stored, nothing on the server.
   So a player shows only while online, and a doctored game could show a doctored sheet: it changes
   nothing. Badges (`BADGES` there) are all read from what a save keeps: a Cave boss, a Forest boss,
-  each fish set, a treasure held, a perfect, golden or rainbow card, every advent door, first on the
-  fishing leaderboard, and First Winter.
+  each fish set, a treasure held, a perfect, golden or rainbow card, first on the fishing leaderboard,
+  and Winter 2026 (every advent door was one till 0.48.34).
 - **Your name and look.** Settings has both: a name of 2 to 14 letters, digits, spaces and `. _ - '`,
   and the wardrobe ("Change look"): hat, hair, its colour, face and neck accessories, height (usual or tall), cape, top, trousers, boots and skin. The plain colours (white and
   black among them), the natural hair colours (`FREE_HAIR_COLOURS`) and one hairstyle (`FREE_HAIRS`) are free for everybody; the other hairstyles, the hair
@@ -869,6 +869,9 @@ The page's files are public, and hold no numbers: the database itself gives them
 `owners` (`stats_read`), and no account id, email or seed goes out with them. Deploy `admin` again when
 `server/admin.js` or `server/admin-edge.js` changed, or the game got new fish or materials.
 
+Under Settings > Rules the page lists the owner's rules for Claude ([`rules.md`](rules.md)), from a copy in
+`admin/rules.js`: run `node tools/admin-rules.mjs` after changing `rules.md` (a test fails until then).
+
 - **All cards** ([`admin/cards.js`](admin/cards.js)): every creature, equipment, blessing, material, fish and treasure,
   how many players hold of it (golden and rainbow apart), and a box with its ability, stats, worth, and every way to
   get it with its chance, all worked out from the rules themselves. **Picture votes:** a card's details in the game ask
@@ -990,7 +993,7 @@ js/ui/            world.js (the outpost, the Plaza and the Library's room), scen
                   places.js (what each place opens), screens/ (the menus),
                   lobby.js (the other players), cloud.js (the link to the server)
 server/           the server's side: moves in, save out (bundled into supabase/functions/play)
-admin.html, admin/ the owner's stats page: numbers.js (worked out), parts.js (its 30 parts), view.js (charts, tables)
+admin.html, admin/ the owner's stats page: numbers.js (worked out), parts.js (its 55 parts), view.js (charts, tables), rules.js (rules.md)
 assets/           pictures, frames, icons, packs, fonts
 tools/art/        Python generators that draw every image (standard library only)
 tools/balance.mjs balance and progression report

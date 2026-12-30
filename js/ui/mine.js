@@ -734,6 +734,9 @@ export function createMine({ ui, store, world, lobby }) {
         const f = { cell, cards: r.cards.map((id) => ({ id })), coins: r.coins, packs: r.packs, ...(dug.length ? { dug } : {}) };
         popOut(cell, f);
         tell([f]);
+        // (a gem found: shown over this player's head on everybody's screen, as a fish or a treasure is: the lobby's 'gem'
+        // moment, made for the mine but never sent till 0.48.17: round 4's bug hunt, G2)
+        if (r.cards.some((id) => T.forage.gems.includes(id)) && lobby.say('gem')) world().showMoment?.('me', 'gem');
         const xp = rockXp(xpOf(lay.kinds[cell], floor), treasurePct(save, 'mineXpPct'), save.seed, day, cell, floor);
         xpAhead.set(cell, xp);
         ui.xpComing?.('mine', xp);   // (its Mining XP too: the server counts it with the next hits sent)

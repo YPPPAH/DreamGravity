@@ -135,7 +135,7 @@ export default {
     'Sequoia Moose': 'Alce Secuoya', 'Antler Charge': 'Carga de Astas', 'Mossy Coat': 'Pelaje Musgoso',
     'Opal Anteater': 'Oso Hormiguero Ópalo', 'Opal Tongue': 'Lengua de Ópalo', 'Shimmer': 'Tornasol',
     'Harpy Eagle': 'Águila Arpía', 'Crushing Talons': 'Garras Aplastantes', 'Apex Hunter': 'Cazador Alfa',
-    // ---------------------------------------------------------------- creatures: the First Winter
+    // ---------------------------------------------------------------- creatures: Winter 2026
     'Frost Stag': 'Ciervo Escarcha', 'Frost Charge': 'Carga de Escarcha', 'Winter Coat': 'Pelaje Invernal',
     'Ginger Golem': 'Gólem de Jengibre', 'Crumble Slam': 'Embate de Migas', 'Sweet Crust': 'Corteza Dulce',
     'Yule Boar': 'Jabalí Navideño', 'Ember Tusks': 'Colmillos de Ascua', 'Yule Fire': 'Fuego Navideño',
@@ -265,7 +265,7 @@ export default {
     'Log': 'Tronco', 'Sticks': 'Palitos', 'Leaves': 'Hojas', 'Bark': 'Corteza', 'Sapling': 'Retoño',
     'Wild Apple': 'Manzana Silvestre', 'Acorn': 'Bellota', 'Pine Cone': 'Piña de Pino', 'Resin': 'Resina',
     'Vine': 'Liana', 'Mushroom': 'Hongo', 'Honeycomb': 'Panal', 'Bird Egg': 'Huevo de Pájaro',
-    'Hardwood': 'Madera Dura', 'Amber': 'Ámbar', 'Silk': 'Seda', 'Heartwood': 'Duramen',
+    'Hardwood': 'Madera Dura', 'Finewood': 'Madera Fina', 'Amber': 'Ámbar', 'Silk': 'Seda', 'Heartwood': 'Duramen',
     'Dryad Seed': 'Semilla de Dríade', 'Petrified Wood': 'Madera Petrificada',
     'Plant Fiber': 'Fibra Vegetal', 'Seeds': 'Semillas', 'Herbs': 'Hierbas', 'Grass Tuft': 'Mata de Hierba',
     'Thistle': 'Cardo', 'Wild Berries': 'Bayas Silvestres', 'Dye Flowers': 'Flores de Tinte', 'Mint': 'Menta',
@@ -314,5 +314,5 @@ export default {
     // ---------------------------------------------------------------- families and editions
     'Hunters': 'Cazadores', 'Wings': 'Alas', 'Sea': 'Mar', 'Shells': 'Caparazones', 'Bugs': 'Insectos',
     'Scales': 'Escamas', 'Beasts': 'Bestias',
-    'First Winter': 'Primer Invierno',
+    'Winter 2026': 'Invierno 2026',
 };

@@ -1,5 +1,5 @@
 // The River: opened at fishing level 30; the fish run, its rod parts and the rod built of them; the fisher
-// otters and their basket; the bottle, the map and the dig; the old fisher's hut, the beaver dam, the campfire.
+// otters and their basket; the bottle, the map and the dig; the old fisher's board, the beaver dam, the campfire.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
@@ -9,7 +9,10 @@ import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { masteryXpFor, masteryLevel, runAt, inRun, rollCatch, fishOf, autoMsOf } from '../js/game/fishing.js';
-import { basketOf, bottleNext, digSpotOf, hutWant, damNext, cookState, cookCan } from '../js/game/river.js';
+import { basketOf, bottleNext, digSpotOf, fisherOrders, fisherOrderAt, fisherBoard, damNext, cookState, cookCan } from '../js/game/river.js';
+import { orderPlayerXp } from '../js/game/levelups.js';
+import { play } from '../server/play.js';
+import { memoryDb } from '../server/memory-db.js';
 import { RIVER_SPOTS } from '../js/data/river-spots.js';
 import { POOLS } from '../js/game/forage.js';
 
@@ -200,33 +203,138 @@ test('a bottle every little while: a note and a find; four map pieces make a map
     assert.throws(() => at(s, { type: 'riverDig', spot }, t), /no Treasure Map/);
 });
 
-test('the old fisher wants three fish a day, and pays for them once', () => {
+// the old fisher's board (B37, 0.48.28): a board of the day as the save keeps it, its orders given (the River's fishing level)
+const board = (keys) => ({ day: DAY, level: R.mastery, keys, rolls: keys.map(() => 0), done: keys.map(() => false), taken: keys.map(() => false), got: keys.map(() => 0), rerolls: 0 });
+/** A fish reeled in by hand (the cast's catch set: the fish asked). */
+function reel(s, id) {
+    s.fishing.pending = { no: s.fishing.casts, at: NOW - 2000, catch: { kind: 'card', id, rarity: CARDS[id].rarity, g: 120 }, water: 'river' };
+    s.fishing.casts += 1;
+    return at(s, { type: 'fishReel', hits: T.fishing.hits });
+}
+
+test('the old fisher\'s board: three orders a day of River fish, the same each time; bring and catch orders; no fish asked twice', () => {
     const s = fisher();
-    const want = hutWant(s.seed, DAY);
-    assert.equal(want.reduce((a, w) => a + w.n, 0), 3);
-    assert.ok(want.every((w) => CARDS[w.id].kind === 'fish' && CARDS[w.id].water === 'river'));
-    assert.throws(() => at(s, { type: 'hutGive' }), /wants/);
-    for (const w of want) give(s, w.id, w.n);
-    const coins = s.coins, xp = s.fishing.xp, pxp = s.player.xp, packs = s.packs.advanced || 0;
-    const r = at(s, { type: 'hutGive' });
-    for (const w of want) assert.equal(count(s, w.id), 0);
-    assert.equal(s.coins, coins + r.coins);
-    assert.equal(s.fishing.xp, xp + R.hut.xp);
-    assert.ok(r.player.xp > 0 && s.player.xp === pxp + r.player.xp, 'player XP too');
-    assert.equal(s.packs.advanced, packs + 1);
-    assert.equal(r.cards.length >= R.hut.finds, true, 'its River finds');
-    for (const w of want) give(s, w.id, w.n);
-    assert.throws(() => at(s, { type: 'hutGive' }), /tomorrow/);
+    const list = fisherOrders(s, DAY);
+    assert.equal(list.length, R.board.count);
+    assert.deepEqual(fisherOrders(s, DAY), list, 'the same again');
+    let catches = 0, n = 0;
+    for (let d = 0; d < 300; d++) {
+        const day = fisherOrders(s, `d${d}`);
+        const fish = day.flatMap((o) => Object.keys(o.needs));
+        assert.equal(new Set(fish).size, fish.length, 'no fish asked twice');
+        for (const o of day) {
+            n++;
+            if (o.type === 'catch') catches++;
+            assert.ok(fish.every((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river'), o.key);
+            assert.ok(o.coins > 0 && o.xp > 0 && !o.done && !o.taken && o.got === 0, o.key);
+        }
+    }
+    assert.ok(Math.abs(catches / n - R.board.catchPct / 100) < 0.05, `catch orders: ${catches} of ${n}`);
+    // the numbers (mine): a bring order 6 of a common, 4 of a basic at the River's level, twice that at 50; 5x their price;
+    // fishing XP 2x what catching them gives. A catch order 3 of a common, at any level; 15x the price, 6x the XP.
+    const b = fisherOrderAt('bring:dace,chub', R.mastery);
+    assert.deepEqual([b.needs, b.coins, b.xp], [{ dace: 6, chub: 4 }, (6 * 10 + 4 * 22) * 5, (6 * 10 + 4 * 15) * 2]);
+    assert.deepEqual(fisherOrderAt('bring:dace,chub', 50).needs, { dace: 12, chub: 8 });
+    const c = fisherOrderAt('catch:gudgeon', 50);
+    assert.deepEqual([c.needs, c.coins, c.xp], [{ gudgeon: 3 }, 3 * 12 * 15, 3 * 10 * 6]);
+    for (const key of ['bring:dace', 'catch:dace,chub', 'bring:chub,dace', 'catch:minnow', 'catch:steelhead', 'pick:dace', 'bring:dace,dace']) assert.equal(fisherOrderAt(key, 30), null, key);
 });
 
-test('the old fisher\'s request taken on as a quest for the day (kept in the save), not once it is brought', () => {
+test('a bring order is given from the bag at once: its fish, for coins, fishing XP and the player\'s XP; once', () => {
     const s = fisher();
-    at(s, { type: 'hutTake' });
-    assert.equal(s.river.hutTaken, DAY);
-    assert.equal(validate(JSON.parse(JSON.stringify(s))).river.hutTaken, DAY);
-    for (const w of hutWant(s.seed, DAY)) give(s, w.id, w.n);
-    at(s, { type: 'hutGive' });
-    assert.throws(() => at(s, { type: 'hutTake' }), /tomorrow/);
+    s.river.board = board(['bring:dace,chub', 'catch:gudgeon', 'bring:bleak,nase']);
+    const [o] = fisherOrders(s, DAY);
+    assert.throws(() => at(s, { type: 'hutGive', slot: 0 }), /wants 6 Dace and 4 Chub/);
+    assert.throws(() => at(s, { type: 'hutTake', slot: 0 }), /from your bag/);
+    give(s, 'dace', 7);
+    give(s, 'chub', 4);
+    const coins = s.coins, xp = s.fishing.xp, pxp = s.player.xp, pay = orderPlayerXp(s);
+    const r = at(s, { type: 'hutGive', slot: 0, id: o.key });
+    assert.deepEqual([count(s, 'dace'), count(s, 'chub')], [1, 0]);
+    assert.deepEqual([s.coins, s.fishing.xp, r.player.xp, s.player.xp], [coins + o.coins, xp + o.xp, pay, pxp + pay]);
+    assert.throws(() => at(s, { type: 'hutGive', slot: 0 }), /has that one already/);
+    assert.throws(() => at(s, { type: 'hutReroll', slot: 0 }), /has that one already/);
+    assert.throws(() => at(s, { type: 'hutGive', slot: 2, id: 'bring:dace,chub' }), /changed/);
+    assert.throws(() => at(s, { type: 'hutGive', slot: 3 }), /no such order/);
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(s))).river.board, s.river.board, 'kept by the save');
+    // the pack an order pays, now and then: about the numbers' share of a hundred orders
+    let packs = 0;
+    for (let d = 0; d < 400; d++) for (const x of fisherOrders(s, `d${d}`)) if (x.pack) packs++;
+    const want = Object.values(R.board.pack).reduce((a, p) => a + p, 0) / 100;
+    assert.ok(Math.abs(packs / 1200 - want) < 0.04, `packs: ${packs} of 1200`);
+});
+
+test('a catch order: taken on, then each of its fish caught counts; given once caught, the fish kept', () => {
+    const s = fisher();
+    s.river.board = board(['catch:gudgeon', 'bring:dace,chub', 'bring:bleak,nase']);
+    const [o] = fisherOrders(s, DAY);
+    assert.throws(() => at(s, { type: 'hutGive', slot: 0 }), /Take that one on first/);
+    reel(s, 'gudgeon');
+    assert.equal(fisherOrders(s, DAY)[0].got, 0, 'not before it is taken on');
+    at(s, { type: 'hutTake', slot: 0, id: o.key });
+    assert.throws(() => at(s, { type: 'hutTake', slot: 0 }), /already/);
+    assert.equal(reel(s, 'gudgeon').board, true);
+    assert.equal(reel(s, 'dace').board, undefined, 'another fish: not counted');
+    assert.equal(fisherOrders(s, DAY)[0].got, 1);
+    assert.equal(validate(JSON.parse(JSON.stringify(s))).river.board.got[0], 1, 'kept by the save');
+    assert.throws(() => at(s, { type: 'hutGive', slot: 0 }), /Catch 2 more Gudgeon/);
+    for (let i = 0; i < 4; i++) reel(s, 'gudgeon');
+    assert.equal(fisherOrders(s, DAY)[0].got, 3, 'no more than it asks');
+    const held = count(s, 'gudgeon'), coins = s.coins;
+    const r = at(s, { type: 'hutGive', slot: 0 });
+    assert.equal(count(s, 'gudgeon'), held, 'the fish stay the player\'s');
+    assert.equal(s.coins, coins + r.coins);
+    assert.equal(r.coins, o.coins);
+    // caught on another day: that day's board, not this one
+    const next = fisherBoard(s, '2027-01-16');
+    assert.notEqual(next, s.river.board);
+    assert.deepEqual([next.done, next.taken, next.got], [[false, false, false], [false, false, false], [0, 0, 0]]);
+});
+
+test('an order drawn again: the first of a day free, then coins; it asks for none of the others\' fish; taken on, it starts over', () => {
+    const s = fisher();
+    s.river.board = board(['catch:gudgeon', 'bring:dace,chub', 'bring:bleak,nase']);
+    at(s, { type: 'hutTake', slot: 0 });
+    reel(s, 'gudgeon');
+    const coins = s.coins;
+    const r1 = at(s, { type: 'hutReroll', slot: 0, id: 'catch:gudgeon' });
+    assert.equal(r1.coins, 0, 'the first is free');
+    const now = fisherOrders(s, DAY);
+    assert.notEqual(now[0].key, 'catch:gudgeon');
+    assert.deepEqual([now[0].taken, now[0].got, now[1].key, now[2].key], [false, 0, 'bring:dace,chub', 'bring:bleak,nase']);
+    for (let i = 0; i < 6; i++) {
+        at(s, { type: 'hutReroll', slot: 0 });
+        const fish = fisherOrders(s, DAY).flatMap((x) => Object.keys(x.needs));
+        assert.equal(new Set(fish).size, fish.length, 'no fish asked twice');
+    }
+    assert.equal(s.coins, coins - 6 * R.board.reroll);
+    s.coins = R.board.reroll - 1;
+    assert.throws(() => at(s, { type: 'hutReroll', slot: 0 }), /more coins/);
+});
+
+test('the board\'s moves on the server: their slot and order key go through; the board is kept', async () => {
+    let value = null;
+    const store = { get: () => value, set: (v) => { value = structuredClone(v); } };
+    const db = memoryDb(store);
+    let seeds = 900;
+    const T0 = Date.parse(`${DAY}T12:00:00Z`);
+    const send = (ops) => play({ user: 'ana', ops, db, now: T0, seed: () => seeds++ });
+    await send([]);
+    const v = structuredClone(value), d = v.saves.ana.data;
+    d.player = { xp: playerXpFor(Math.max(unlockLevel('lake'), 15)) };
+    d.fishing = { ...d.fishing, xp: xpTo(R.mastery) };
+    d.river = { ...d.river, board: board(['catch:gudgeon', 'bring:dace,chub', 'bring:bleak,nase']) };
+    d.stacks = { ...d.stacks, dace: 6, chub: 4 };
+    store.set(v);
+    const one = async (op) => { const r = (await send([op])).body.results[0]; assert.ok(!r.error, `${op.type}: ${r.error}`); return r.result; };
+    await one({ type: 'hutTake', slot: 0, id: 'catch:gudgeon' });
+    const given = await one({ type: 'hutGive', slot: 1, id: 'bring:dace,chub' });
+    assert.ok(given.coins > 0 && given.player.xp > 0);
+    const re = await one({ type: 'hutReroll', slot: 2, id: 'bring:bleak,nase' });
+    assert.equal(re.coins, 0);
+    const kept = value.saves.ana.data.river.board;
+    assert.deepEqual([kept.taken, kept.done, kept.rerolls], [[true, false, false], [false, true, false], 1]);
+    assert.notEqual(kept.keys[2], 'bring:bleak,nase');
 });
 
 test('the drying shed: wood dries at once into the next wood up; upgrades unlock the better woods', () => {
@@ -239,10 +347,17 @@ test('the drying shed: wood dries at once into the next wood up; upgrades unlock
     assert.equal(at(s, { type: 'dry', wood: 'willow_twig', n: 2 }).cards.length, 2);
     assert.equal(count(s, 'willow_twig'), 1);
     assert.equal(count(s, 'wood_log'), 5);
-    give(s, 'bark', 3);
+    give(s, 'bark', 5);
     at(s, { type: 'dry', wood: 'bark' });
-    assert.equal(count(s, 'bark'), 0);
+    assert.equal(count(s, 'bark'), 0, 'a Log takes 5 Bark (0.48.25)');
     assert.equal(count(s, 'wood_log'), 6);
+    // Finewood: 3 Logs, from the start (the recipe says the wood it takes: a Log has two)
+    assert.equal(at(s, { type: 'dry', wood: 'log_fine' }).cards.length, 1);
+    assert.equal(count(s, 'finewood'), 1);
+    assert.equal(count(s, 'wood_log'), 3);
+    give(s, 'wood_log', -2);
+    assert.throws(() => at(s, { type: 'dry', wood: 'log_fine' }), /takes 3 Log/);
+    give(s, 'wood_log', 2);
     assert.equal(S.dry.driftwood, undefined, 'driftwood is kept for the Forge and the totem');
     assert.throws(() => at(s, { type: 'dry', wood: 'wood_log' }), /needs an upgrade/, 'Log to Hardwood: locked to start');
     for (const bad of [0, -1, 1.5, '2', S.most + 1]) assert.throws(() => at(s, { type: 'dry', wood: 'willow_twig', n: bad }), /at one go/, String(bad));
@@ -254,22 +369,29 @@ test('the drying shed: wood dries at once into the next wood up; upgrades unlock
     assert.equal(s.river.rackUp, 1);
     at(s, { type: 'dry', wood: 'wood_log' });
     assert.equal(count(s, 'hardwood'), 1);
-    assert.throws(() => at(s, { type: 'dry', wood: 'hardwood' }), /needs an upgrade/);
+    assert.throws(() => at(s, { type: 'dry', wood: 'hardwood' }), /does not dry/, 'Hardwood no longer dries into Bog Oak');
+    assert.throws(() => at(s, { type: 'dry', wood: 'finewood' }), /needs an upgrade/, 'Finewood does, after the second upgrade');
     for (const [id, n] of Object.entries(S.ups[1])) give(s, id, n);
     at(s, { type: 'rackAdd' });
     assert.throws(() => at(s, { type: 'rackAdd' }), /all the way/);
     assert.equal(validate(JSON.parse(JSON.stringify(s))).river.rackUp, 2, 'kept on load');
     // every wood dries into a wood; every upgrade unlocks something
-    for (const [id, d] of Object.entries(S.dry)) assert.ok(CARDS[id].type === 'wood' && CARDS[d.to].type === 'wood', id);
+    for (const [id, d] of Object.entries(S.dry)) assert.ok(CARDS[d.from || id].type === 'wood' && CARDS[d.to].type === 'wood', id);
+    for (const [id, d] of Object.entries(S.dry)) assert.ok(d.from ? !CARDS[id] && S.dry[d.from] : CARDS[id], `${id}: a card's name, or one that says what it takes`);
+    assert.deepEqual(Object.values(S.dry).filter((d) => d.to === 'bog_oak').map((d) => [d.from, d.n]), [[undefined, 3]]);
+    assert.equal(S.dry.finewood.to, 'bog_oak');
+    assert.equal(CARDS.finewood.rarity, 'uncommon');
     for (let u = 1; u <= S.ups.length; u++) assert.ok(Object.values(S.dry).some((d) => d.up === u), `shed upgrade ${u}`);
 });
 
 test('what was left on a rack or a pan when they took time is kept, ready to take', () => {
     const s = fisher();
-    s.river.shed = [{ wood: 'wood_log', at: NOW }, null, { wood: 'driftwood', at: NOW + 99e9 }];
+    s.river.shed = [{ wood: 'wood_log', at: NOW }, null, { wood: 'driftwood', at: NOW + 99e9 }, { wood: 'hardwood', at: NOW }];
     s.river.pans = [null, { dish: 'smoked_fish', at: NOW }];
     const v = validate(JSON.parse(JSON.stringify(s)));
-    assert.deepEqual(v.river.shed, [{ wood: 'wood_log' }, { wood: 'bark' }], 'driftwood left on a rack still gives its Log');
+    assert.deepEqual(v.river.shed, [{ wood: 'wood_log' }, { wood: 'bark' }, { wood: 'finewood' }], 'driftwood left on a rack still gives its Log, Hardwood its Bog Oak');
+    at(v, { type: 'shedTake', rack: 2 });
+    assert.equal(count(v, 'bog_oak'), 1);
     assert.deepEqual(v.river.pans, [{ dish: 'smoked_fish' }]);
     at(v, { type: 'shedTake', rack: 1 });
     assert.equal(count(v, 'wood_log'), 1);
@@ -308,14 +430,14 @@ test('the campfire: River fish and finds cooked at once into dishes, used like a
     assert.throws(() => at(s, { type: 'cook', dish: 'smoked_fish' }));
     const rare = fishOf('river').find((id) => CARDS[id].rarity === 'rare');
     give(s, rare, 2);
-    give(s, 'hardwood', 3);
+    give(s, 'finewood', 3);
     give(s, fishOf('lake').find((id) => CARDS[id].rarity === 'rare'), 1);          // (a Lake fish does not count)
     assert.equal(cookCan(s, 'smoked_fish'), 2);
     assert.throws(() => at(s, { type: 'cook', dish: 'smoked_fish', n: 3 }), /needs 3 rare/);
     assert.equal(at(s, { type: 'cook', dish: 'smoked_fish', n: 2 }).n, 2);
     assert.equal(s.items.smoked_fish, 2);
     assert.equal(count(s, rare), 0);
-    assert.equal(count(s, 'hardwood'), 1);
+    assert.equal(count(s, 'finewood'), 1);
     const before = autoMsOf(s, NOW);
     at(s, { type: 'useItem', item: 'smoked_fish' });
     assert.ok(autoMsOf(s, NOW + 1000) < before, 'the auto rod is quicker while it lasts');
@@ -330,7 +452,7 @@ test('the campfire: upgrades unlock dishes', () => {
     at(s, { type: 'cook', dish: 'grilled_dace' });
     assert.equal(s.items.grilled_dace, 2, 'no pan to wait for');
     give(s, fishOf('river').find((id) => CARDS[id].rarity === 'rare'), 1);
-    give(s, 'hardwood', 1);
+    give(s, 'finewood', 1);
     assert.equal(cookCan(s, 'smoked_fish'), 0);
     assert.throws(() => at(s, { type: 'cook', dish: 'smoked_fish' }), /needs an upgrade/);
     assert.throws(() => at(s, { type: 'panAdd' }), /upgrade takes/);
@@ -378,14 +500,14 @@ test('skewers: the Fish Skewer (+1 level) after campfire upgrade 1 for 8 basic f
     const { levelOf } = await import('../js/game/cards.js');
     const { poolOf } = await import('../js/game/merchant.js');
     assert.deepEqual(R.cook.fish_skewer, { fish: ['basic', 8], needs: { willow_twig: 2 }, up: 1 });
-    assert.deepEqual(R.cook.grand_skewer, { fish: ['uncommon', 10], needs: { willow_twig: 4, bog_oak: 1 }, up: 2 });
+    assert.deepEqual(R.cook.grand_skewer, { fish: ['uncommon', 10], needs: { willow_twig: 4, hardwood: 1 }, up: 2 });
     assert.equal(T.items.fish_skewer.levels, 1);
     assert.equal(T.items.grand_skewer.levels, 3);
     assert.equal(T.items.grand_skewer.rarity, 'superior');
     const s = fisher();
     const basic = fishOf('river').find((id) => CARDS[id].rarity === 'basic');
     const unc = fishOf('river').find((id) => CARDS[id].rarity === 'uncommon');
-    give(s, basic, 8); give(s, unc, 10); give(s, 'willow_twig', 6); give(s, 'bog_oak', 1);
+    give(s, basic, 8); give(s, unc, 10); give(s, 'willow_twig', 6); give(s, 'hardwood', 1);
     assert.throws(() => at(s, { type: 'cook', dish: 'fish_skewer' }), /needs an upgrade/, 'not at the start any more');
     s.river.panUp = 1;
     assert.throws(() => at(s, { type: 'cook', dish: 'grand_skewer' }), /needs an upgrade/);
@@ -399,7 +521,7 @@ test('skewers: the Fish Skewer (+1 level) after campfire upgrade 1 for 8 basic f
     at(s, { type: 'cook', dish: 'grand_skewer' });
     assert.equal(count(s, unc), 0);
     assert.equal(count(s, 'willow_twig'), 0);
-    assert.equal(count(s, 'bog_oak'), 0);
+    assert.equal(count(s, 'hardwood'), 0);
     const cid = Object.keys(CARDS).find((id) => CARDS[id].kind === 'creature' && CARDS[id].rarity === 'common');
     give(s, cid, 1);
     const uid = Object.keys(s.cards).find((u) => s.cards[u].id === cid);

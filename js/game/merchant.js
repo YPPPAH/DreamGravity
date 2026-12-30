@@ -16,6 +16,7 @@ import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { MERCHANT_SPOTS } from '../data/merchant-spots.js';
 import { hashSeed, makeRng } from './rng.js';
+import { treasurePct } from './event.js';
 
 const M = () => T.merchants;
 
@@ -46,15 +47,18 @@ export function poolOf(kind) {
     const m = M();
     const out = [];
     const add = (id, give, get, limit, weight = 1) => out.push({ id, give, get, limit, weight });
-    const rare = (c) => { for (const [pack, t] of Object.entries(c.rare || {})) if (T.packs[pack]) add(`rare:${pack}`, { ...t.give }, { pack }, t.limit, t.weight); };
+    // (a rare trade gives its pack, or the card it names: the Golden Scales; a bigger one, `mid`, what it says, once a visit)
+    const rare = (c) => { for (const [id, t] of Object.entries(c.rare || {})) if (t.card ? CARDS[t.card] : T.packs[id]) add(`rare:${id}`, { ...t.give }, t.card ? { card: t.card } : { pack: id }, t.limit, t.weight); };
+    const mid = (c) => { for (const [id, t] of Object.entries(c.mid || {})) if (!t.get.pack || T.packs[t.get.pack]) add(`mid:${id}`, { ...t.give }, { ...t.get }, t.limit ?? 1); };
     if (kind === 'peddler') {
         const c = m.peddler;
         for (const [id, p] of Object.entries(T.packs)) {
             const coins = packCoins(id);
             if (coins != null) add(`buy:${id}`, { coins }, { pack: id }, p.mutation ? c.mutatedLimit : c.limit);
-            if (p.up && T.packs[p.up]) add(`swap:${id}`, { packs: [id, c.swap] }, { pack: p.up }, c.swapLimit);
+            if (p.up && T.packs[p.up]) add(`swap:${id}`, { packs: [id, c.swapOf?.[id] ?? c.swap] }, { pack: p.up }, c.swapLimit);
         }
         add('mystery', { coins: c.mystery.coins }, { mystery: true }, c.mystery.limit);
+        mid(c);
     } else if (kind === 'fishmonger') {
         const c = m.fishmonger;
         const fish = CARD_IDS.filter((id) => CARDS[id].kind === 'fish');
@@ -71,21 +75,39 @@ export function poolOf(kind) {
         }
         for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
         for (const [id, def] of Object.entries(T.items)) if ((def.farmWins || def.levels) && !def.cookOnly) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
+        mid(c);
     } else if (kind === 'collector') {
         const c = m.collector;
         const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
         tiers.forEach((t, i) => { if (c.up[t] && tiers[i + 1]) add(`up:${t}`, { mat: [t, c.up[t]] }, { mat: tiers[i + 1] }, c.upLimit); });
         for (const [pack, [t, n]] of Object.entries(c.packs)) if (T.packs[pack]) add(`matpack:${pack}`, { mat: [t, n] }, { pack }, c.packLimit);
         for (const [t, [n, coins]] of Object.entries(c.coins)) add(`matcoins:${t}`, { mat: [t, n] }, { coins }, 1);
+        mid(c);
         rare(c);
     } else if (kind === 'curio') {
         const c = m.curio;
         for (const [id, def] of Object.entries(T.items)) if (def.ms && !def.relic) add(`boost:${id}`, { ...c.boost }, { item: id }, 1);
         if (CARDS.forge_charm) add('charm', { ...c.charm }, { card: 'forge_charm' }, 1);
         for (const [pack, give] of Object.entries(c.packs)) if (T.packs[pack]) add(`curio:${pack}`, { ...give }, { pack }, 1);
+        mid(c);
         rare(c);
     }
     return (POOLS[kind] = out);
+}
+
+/**
+ * An offer as a save pays for it: with the merchants' treasure held (T.merchants.treasureBonus, `merchantPct`: the
+ * Golden Scales) each thing it asks cut by that % (coins to tens, the rest rounded, at least one) and `cut` the %;
+ * the offer as it is without.
+ */
+export function pricedFor(save, offer) {
+    const pct = offer ? Math.min(90, treasurePct(save, 'merchantPct')) : 0;
+    if (!pct) return offer;
+    const g = offer.give, give = { ...g };
+    const less = (n) => Math.max(1, Math.round((n * (100 - pct)) / 100));
+    if (g.coins) give.coins = tens((g.coins * (100 - pct)) / 100);
+    for (const k of ['fish', 'mat', 'packs']) if (g[k]) give[k] = [g[k][0], less(g[k][1])];
+    return { ...offer, give, cut: pct };
 }
 
 /** A trade of a merchant by its id, or null. */

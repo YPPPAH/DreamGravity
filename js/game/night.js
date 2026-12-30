@@ -71,7 +71,8 @@ export function marketOffers(key) {
         if (!o.pick) return o;
         // (never one that is only made (jewellery, cut gems: the jeweler's) nor one of the fish run's own creatures)
         const ids = Object.keys(CARDS).filter((id) => CARDS[id].kind === o.pick.kind && (!o.pick.rarity || CARDS[id].rarity === o.pick.rarity) && !CARDS[id].made && !CARDS[id].run).sort();
-        return { ...o, card: ids[makeRng(hashSeed('night-market', key, o.id)).int(ids.length)] };
+        const card = ids[makeRng(hashSeed('night-market', key, o.id)).int(ids.length)];
+        return { ...o, card, coins: o.prices?.[card] ?? o.coins };
     });
 }
 

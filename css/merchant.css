@@ -19,6 +19,11 @@
 .merchant--peddler .merchant-says b { color: #a8281e; }
 .merchant-says span { font: 500 15px/1.3 var(--read); }
 .merchant-sign { margin-left: auto; align-self: flex-start; padding: 6px 10px; background: #8a5a2e; color: var(--gold); font: 700 13px/1 var(--pixel); text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 3px #0d0f1f; }
+.merchant-signs { margin-left: auto; align-self: flex-start; display: grid; justify-items: end; gap: 8px; }
+.merchant-signs .merchant-sign { margin: 0; }
+/* the Golden Scales held: every trade less (its picture, cut to the scales, and how much) */
+.merchant-cut { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; font-size: 15px; background: #5a3a7a; color: #ffe08a; }
+.merchant-cut .pix { width: 40px; height: 30px; image-rendering: pixelated; object-fit: cover; box-shadow: 0 0 0 2px #0d0f1f; }
 .merchant-counter { height: 14px; margin: 0 calc(-1 * var(--pad)); background: repeating-linear-gradient(90deg, #a8703e 0 60px, #8a5a2e 60px 62px); box-shadow: 0 -3px 0 #0d0f1f, 0 3px 0 #0d0f1f; }
 .merchant .offers.merchant-shelf { padding-top: 22px; gap: 18px 14px; }
 .merchant-tag { position: relative; padding-top: 22px; background: var(--paper); color: var(--ink2); border: 3px solid #0d0f1f; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); }
@@ -44,6 +49,7 @@
     .merchant-face, .merchant-face .pix { width: 117px; height: 78px; }
     .merchant-says { flex: 1 1 160px; }
     .merchant-sign { margin: 0 0 8px; }
+    .merchant-signs { margin: 0 0 8px; grid-auto-flow: column; }
 }
 /* picking the found materials a trade takes: each design held, how many of it go */
 .matpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 45%), 1fr)); gap: 12px; margin: 12px 0 16px; max-height: 60vh; overflow: hidden auto; padding: 4px; }
@@ -81,9 +87,12 @@
 .usable-tag { position: absolute; z-index: 1; top: -8px; right: -8px; min-width: 40px; min-height: 26px; padding: 4px 7px; border: 0; cursor: pointer;
     background: #4a4f66; color: #e6e8f2; font: 700 12px/1 var(--read); text-transform: uppercase; letter-spacing: .04em; box-shadow: 2px 2px 0 #0d0f1f; transform: rotate(8deg); }
 .usable-tag.is-on { background: #3f9a4a; color: #fff; }
+/* on a locked card (the Swift Boots worn): the tag stands left of the padlock, not over it, as a card's badge does */
+.usable--tagged:has(.card-lock) > .usable-tag { right: calc(4.5 * var(--uu, 3px) + 9px); }
 .usable-tag--time { cursor: default; pointer-events: none; }
 .usable-tag:hover, .usable-tag:focus-visible { filter: brightness(1.15); outline: 2px solid #ffd24a; outline-offset: 1px; }
-.pick .grid { max-height: 60vh; overflow: auto; }
+/* (up and down only: the frames at its ends reached past it, and it scrolled sideways, till 0.48.18) */
+.pick .grid { max-height: 60vh; overflow: hidden auto; }
 /* a letter */
 .letter-line { margin: 8px 0; }
 .letter-line .reward .ico { height: 20px; vertical-align: -4px; }

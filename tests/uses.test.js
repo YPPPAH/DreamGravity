@@ -8,7 +8,7 @@ import { T } from '../js/data/tuning.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { rollShake, crackGeode, geodeCutOf, POOLS } from '../js/game/forage.js';
 import { rollCatch, rodOf } from '../js/game/fishing.js';
-import { damFind, chestOf, hutReward } from '../js/game/river.js';
+import { damFind, chestOf } from '../js/game/river.js';
 import { giftOf } from '../js/game/pets.js';
 import { rollSmelt } from '../js/game/smithy.js';
 import { expeditionLoot } from '../js/game/expeditions.js';
@@ -33,8 +33,11 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
     assert.deepEqual(use('candy_cane', 'grind').map((r) => [r.n, r.gives[0].reroll]), [[2, 'event']]);
     // and a try at upgrading its event's cards, which take no other material
     assert.deepEqual(['forge', 'anvil', 'magic'].map((at) => use('candy_cane', at).filter((r) => r.gives[0].gear).map((r) => r.gives[0].gear)), [['equipment'], ['equipment'], ['blessing']]);
-    // bark: dried into a log (three of it), the shed's first upgrade (ten), the town hall's order
-    assert.deepEqual(use('bark', 'shed').map((r) => [r.n, gives(r)[0] || `up ${r.gives[0].up}`]), [[3, 'wood_log'], [10, 'up 1']]);
+    // bark: dried into a log (five of it), the shed's first upgrade (ten), the town hall's order
+    assert.deepEqual(use('bark', 'shed').map((r) => [r.n, gives(r)[0] || `up ${r.gives[0].up}`]), [[5, 'wood_log'], [10, 'up 1']]);
+    // a Log: dried into Finewood or Hardwood (three of it); Finewood into Bog Oak
+    assert.deepEqual(use('wood_log', 'shed').map((r) => [r.n, gives(r)[0]]), [[3, 'finewood'], [3, 'hardwood']]);
+    assert.deepEqual(use('finewood', 'shed').map((r) => [r.n, gives(r)[0]]), [[3, 'bog_oak']]);
     assert.ok(use('bark', 'town.townhall').length === 1 && use('bark', 'town.townhall')[0].n > 0);
     // willow twigs: the campfire's skewers; gold nuggets: the grindstone (Superior), every piece of jewellery
     assert.ok(use('willow_twig', 'campfire').some((r) => gives(r)[0] === 'fish_skewer'));
@@ -136,11 +139,10 @@ test('a cast at the Lake and at the River, and the otters\' basket, give what th
     check('otters', count(N, (i) => rollCatch(5, i, M, true, rodOf({}).rare, 1, { water: 'river', otter: true }).id), N);
 });
 
-test('the River\'s dam, chest and old fisher, a pet\'s gift and the furnace give what the rows tell', () => {
+test('the River\'s dam and chest, a pet\'s gift and the furnace give what the rows tell (the old fisher gives no finds since his board, 0.48.28)', () => {
     const N = 40000;
     check('dam', count(N, (i) => damFind(9, i)), N, ['willow_twig', 'beaver_tooth']);
     check('chest', count(N, (i) => chestOf(9, i).find), N);
-    check('hut', count(N, (i) => hutReward(9, `d${i}`).finds), N);
     // a pet: the meal its row names
     for (const id of ['bark', 'gold_nugget', 'ruby']) {
         const r = drop(id, 'pet')[0], meal = T.pets.meals.find((m) => r.note === `fed ${mealName(m).toLowerCase()}`);

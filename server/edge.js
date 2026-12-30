@@ -210,7 +210,7 @@ function database(admin) {
         async deepPrizes(user, week) {
             return must(await admin.rpc('deep_prizes_due', { p_user: user, p_week: week }));
         },
-        // the weekly Giant (tools/supabase/schema.sql giant_weeks, giant_hits): one atomic add, one look
+        // the Giant (tools/supabase/schema.sql giant_weeks, giant_hits): one atomic add, one look
         async giantHit(user, week, name, n, hp, now, oldest) {
             const r = must(await admin.rpc('giant_hit', { p_user: user, p_week: week, p_name: name, p_n: n, p_hp: hp, p_now: new Date(now).toISOString(), p_oldest: oldest }));
             return { dealt: Number(r.dealt), used: Number(r.used), fell: r.fell === true, hp: Number(r.hp) };
@@ -221,6 +221,12 @@ function database(admin) {
             return { hp: r.hp == null ? null : Number(r.hp), dealt: Number(r.dealt) || 0, fellAt: r.fell == null ? null : Number(r.fell), before: Number(r.before) || 0,
                 by: (r.by || []).map(([user, name, n, at]) => ({ user, name: String(name || ''), n: Number(n) || 0, at: at == null ? null : Number(at) })),
                 parts: (Array.isArray(r.parts) ? r.parts : []).map(([user, name, item, n]) => [user, String(name || ''), String(item || ''), Number(n) || 0]) };
+        },
+        // the two newest Giants (tools/supabase/schema.sql giant_lives, 0.48.21): which stands now is worked out from them
+        async giantLives() {
+            const r = must(await admin.rpc('giant_lives', {})) || [];
+            return (Array.isArray(r) ? r : []).map((x) => ({ week: String(x.week || ''), hp: Number(x.hp) || 0, dealt: Number(x.dealt) || 0, fellAt: x.fell == null ? null : Number(x.fell),
+                weekly: x.weekly === true }));
         },
         // Giant's Hollow's catapult (tools/supabase/schema.sql giant_parts, giant_build): a week's pieces as [[user, name, item, n]]
         async giantBuild(user, name, week, gives, caps) {
@@ -254,6 +260,11 @@ function database(admin) {
         },
         async townBuild(id, week) {
             return must(await admin.rpc('town_build', { p_id: id, p_week: week })) || [];
+        },
+        // (the buildings standing and the project the owner put on the lot: town_now)
+        async townNow() {
+            const r = must(await admin.rpc('town_now'));
+            return { built: (r?.built || []).sort(), pick: r?.pick || null };
         },
         async bingoDo(user, name, look, hat, week, squares) {
             return must(await admin.rpc('bingo_do', { p_user: user, p_name: name, p_look: look, p_hat: hat, p_week: week, p_squares: squares })) || [];

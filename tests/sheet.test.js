@@ -33,6 +33,23 @@ test('a sheet says who the player is from their save, and comes through the chec
     assert.deepEqual(cleanSheet(JSON.parse(JSON.stringify(p))), { ...rest, sq: p.sq.map((slot) => slot.map((c) => c && { ...c, at: 0 })) });
 });
 
+test('the sheet has the Mining and Luck levels (0.48.30), and a sheet from an older game has none', async () => {
+    const s = started();
+    s.mining = { ...s.mining, xp: 0 };
+    let p = sheetOf(s);
+    assert.deepEqual([p.s.mastery, p.s.mining, p.s.luck], [1, 1, 1], 'every level starts at 1');
+    const { miningInfo } = await import('../js/game/mine.js');
+    s.mining = { ...s.mining, xp: 5e5 };
+    s.luck = { ...s.luck, xp: 5e5 };
+    p = sheetOf(s);
+    assert.ok(p.s.mining > 1 && p.s.mining === miningInfo(5e5).level, `the Mining level as the top bar has it (${p.s.mining})`);
+    assert.ok(p.s.luck > 1, `the Luck level too (${p.s.luck})`);
+    const clean = (stats) => cleanSheet({ v: SHEET_VERSION, name: 'Ana', s: stats }).s;
+    assert.deepEqual([clean({ mining: 7, luck: 12 }).mining, clean({ mining: 7, luck: 12 }).luck], [7, 12]);
+    assert.ok(!('mining' in clean({})) && !('luck' in clean({})), 'from an older game: none, and no cube');
+    assert.ok(!('mining' in clean({ mining: 0, luck: -1 })) && !('luck' in clean({ mining: 1.5, luck: '9' })), 'not a level: dropped');
+});
+
 test('badges come from what the save keeps', () => {
     const s = started();
     s.progress.cleared = T.stage.areaSize;
@@ -45,7 +62,7 @@ test('badges come from what the save keeps', () => {
     const first = Object.keys(s.index)[0];
     s.index[first].gold = 1;
     const p = sheetOf(s);
-    assert.deepEqual(p.b, ['cave-boss', 'fish-lake', 'treasure', 'golden', 'advent', 'first-winter', 'champion']);
+    assert.deepEqual(p.b, ['cave-boss', 'fish-lake', 'treasure', 'golden', 'first-winter', 'champion'], 'every advent door gives no badge since 0.48.34');
     assert.deepEqual(p.tr, [{ id: 'tide_pearl', n: 4, by: 'Ana' }]);
     // a leaderboard's: for a first place only, kept for good; one from before that was kept is told by its letter
     s.fishing.first = false;

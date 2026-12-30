@@ -38,9 +38,22 @@ export const winXp = {
     daily: (stage) => T.player.daily * Math.max(1, stage),
 };
 
+/** What opens with another part (its level, and kept with it): the town hall with the town's projects. */
+const WITH = { townhall: 'town' };
 /** The level something opens at (1 for what is open from the start). */
-export const unlockLevel = (what) => T.player.unlocks[what] || 1;
-export const isOpen = (save, what) => playerLevel(save) >= unlockLevel(what);
+export const unlockLevel = (what) => T.player.unlocks[WITH[what] || what] || 1;
+/** Whether the save may use it: its level reached, or kept from before the levels moved (keptOf). */
+export const isOpen = (save, what) => playerLevel(save) >= unlockLevel(what) || !!save?.player?.kept?.includes(WITH[what] || what);
+
+/** The levels the parts of the game opened at before 0.48.27 (none: from the start; Giant's Hollow with the Forest). */
+const BEFORE = { forest: 5, hollow: 5, clothes: 6, forge: 7, magic: 7, petshop: 8, deep: 15, lake: 10, market: 10, swap: 10, advent: 10, museum: 10,
+    smithy: 12, mountains: 12, jeweler: 14, casino: 20, nightshop: 20 };
+/** What a save from before 0.48.27 keeps (B37, the owner's pick: "anyone who can already go somewhere keeps it"): the
+ *  parts the old levels had opened for it that the new ones open later. (js/game/save.js, 24 -> 25: save.player.kept) */
+export function keptOf(save) {
+    const level = playerLevel(save);
+    return Object.keys(T.player.unlocks).filter((id) => T.player.unlocks[id] > level && (BEFORE[id] || 1) <= level);
+}
 
 /** Everything a level opens, the lowest level first: [{ id, level }]. */
 export const unlockList = () => Object.entries(T.player.unlocks).map(([id, level]) => ({ id, level })).sort((a, b) => a.level - b.level);

@@ -10,6 +10,8 @@ export const KEEP = [
 ];
 
 export default {
+    // (before their level: js/game/ops.js startExpedition)
+    'Expeditions open at level {n}.': 'Las expediciones abren en el nivel {n}.',
     // ---- what the moves say (js/game/ops.js)
     'There is no such expedition.': 'Esa expedición no existe.',
     'All your expeditions are out. Wait for one to come back.': 'Todas tus expediciones están fuera. Espera a que vuelva una.',

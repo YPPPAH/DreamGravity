@@ -163,7 +163,7 @@ test('the dragon\'s stack in a save: cleaned when loaded, and gone with a start-
     assert.deepEqual(fresh.museum.held, { coins: 0, dust: 0 });
 });
 
-test('the visitors: each wants a different find a day, the same for everybody; each once a day; a new look each day; the dragon holds their pay', () => {
+test('the visitors: each wants a different find a day, the same for everybody; each once a day; a new look each day; they pay at once', () => {
     const day = ctxAt(T0).dateKey, next = ctxAt(T0 + 24 * HOUR).dateKey;
     const wishes = wishesOf(day);
     assert.equal(wishes.length, T.museum.wish.visitors);
@@ -181,21 +181,22 @@ test('the visitors: each wants a different find a day, the same for everybody; e
     const r = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0));
     s = r.save;
     assert.deepEqual([s.stacks[wishes[1]], s.museum.given.length], [1, 0], 'one taken, not into the museum');
-    assert.deepEqual([s.coins, s.dust], [coins, dust], 'nothing paid at once');
-    assert.deepEqual(s.museum.held, { coins: W.coins, dust: W.dust }, 'the dragon holds it');
-    assert.deepEqual(r.result, { find: wishes[1], coins: W.coins, dust: W.dust, held: { coins: W.coins, dust: W.dust } });
+    assert.deepEqual([s.coins - coins, s.dust - dust], [W.coins, W.dust], 'paid at once (the owner, 2026-12-28)');
+    assert.deepEqual(s.museum.held, { coins: 0, dust: 0 }, 'the dragon holds none of it');
+    assert.deepEqual(r.result, { find: wishes[1], coins: W.coins, dust: W.dust });
     assert.ok(wishDone(s, day, 1) && !wishDone(s, day, 0));
     assert.throws(() => applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + HOUR)), /tomorrow/);
     s = applyOp(s, { type: 'museumWish', n: 0 }, ctxAt(T0 + HOUR)).save;
     s = give(s, WING_THINGS.gems[0]).save;
     s = applyOp(s, { type: 'museumWish', n: 2 }, ctxAt(T0 + HOUR)).save;
     assert.deepEqual(s.museum.wish, { day, done: [1, 0, 2] });
-    assert.deepEqual(s.museum.held, { coins: 3 * W.coins + giftPay(1).coins, dust: 3 * W.dust + giftPay(1).dust }, 'with a gift\'s, on one stack');
+    assert.deepEqual([s.coins - coins, s.dust - dust], [3 * W.coins, 3 * W.dust], 'each visitor paid at once');
+    assert.deepEqual(s.museum.held, giftPay(1), 'only the gift\'s held');
     assert.throws(() => applyOp(s, { type: 'museumWish', n: 3 }, ctxAt(T0)), /no such visitor/);
     assert.throws(() => applyOp(s, { type: 'museumWish' }, ctxAt(T0)), /no such visitor/);
     assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).museum.wish, s.museum.wish, 'kept through a reload');
     const got = applyOp(s, { type: 'museumClaim' }, ctxAt(T0 + 2 * HOUR));
-    assert.deepEqual([got.save.coins - coins, got.save.dust - dust], [3 * W.coins + giftPay(1).coins, 3 * W.dust + giftPay(1).dust], 'claimed at the dragon');
+    assert.deepEqual([got.save.coins - s.coins, got.save.dust - s.dust], [giftPay(1).coins, giftPay(1).dust], 'the gift\'s claimed at the dragon');
     const t = applyOp(s, { type: 'museumWish', n: 1 }, ctxAt(T0 + 24 * HOUR)).save;
     assert.deepEqual(t.museum.wish, { day: next, done: [1] });
     // a visitor wants nothing of one who does not have it
@@ -250,19 +251,18 @@ test('the server: a gift and a visitor\'s find held, then claimed (the moves are
     assert.equal(given.body.results[0].error, undefined);
     assert.deepEqual(given.body.save.museum.held, giftPay(1));
     const coins = given.body.save.coins, dust = given.body.save.dust;
-    // a visitor's find: let through, its pay on the same stack
+    // a visitor's find: let through, paid at once
     const wish = wishesOf(ctxAt(T0 + 1500).dateKey)[0], w = structuredClone(store.get());
     w.saves.ana.data.stacks[wish] = (w.saves.ana.data.stacks[wish] || 0) + 1;
     store.set(w);
     const wished = await send([{ type: 'museumWish', n: 0 }], T0 + 1500);
     assert.equal(wished.body.results[0].error, undefined);
-    const both = { coins: giftPay(1).coins + T.museum.wish.coins, dust: giftPay(1).dust + T.museum.wish.dust };
-    assert.deepEqual(wished.body.save.museum.held, both);
-    assert.deepEqual([wished.body.save.coins, wished.body.save.dust], [coins, dust], 'nothing paid at once');
+    assert.deepEqual(wished.body.save.museum.held, giftPay(1));
+    assert.deepEqual([wished.body.save.coins - coins, wished.body.save.dust - dust], [T.museum.wish.coins, T.museum.wish.dust], 'paid at once');
     const got = await send([{ type: 'museumClaim' }], T0 + 2000);
     assert.equal(got.body.results[0].error, undefined);
-    assert.deepEqual(got.body.results[0].result, both);
-    assert.deepEqual([got.body.save.coins - coins, got.body.save.dust - dust], [both.coins, both.dust]);
+    assert.deepEqual(got.body.results[0].result, giftPay(1));
+    assert.deepEqual([got.body.save.coins - wished.body.save.coins, got.body.save.dust - wished.body.save.dust], [giftPay(1).coins, giftPay(1).dust]);
     assert.deepEqual(got.body.save.museum.held, { coins: 0, dust: 0 });
     assert.match((await send([{ type: 'museumClaim' }], T0 + 3000)).body.results[0].error, /holds nothing/);
 });

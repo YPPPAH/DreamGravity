@@ -161,7 +161,7 @@ export function farPrices(body) {
     return body.sold.map((l) => ({ l, worth: worthOf(l.card) })).filter((x) => x.worth > 0 && x.l.price > 0)
         .map((x) => ({ ...x, times: Math.max(x.l.price / x.worth, x.worth / x.l.price) })).filter((x) => x.times >= FAR).sort((a, b) => b.times - a.times || b.l.at - a.l.at);
 }
-/** The last week's: [{ kind: packs | coins | refused | price | errors, who, n, usual, day, l }]. */
+/** The last week's: [{ kind: packs | coins | refused | price | trade | errors, who, n, usual, day, l (a sale), x (a one-way trade: oneWay) }]. */
 export function unusual(body) {
     const out = [];
     const name = { opened: 'packs', 'max.coins': 'coins', refused: 'refused' };
@@ -170,6 +170,8 @@ export function unusual(body) {
         if (n >= ODD[kind] && (usual == null || n >= ODD.times * usual)) out.push({ kind, who, n, usual, day });
     }
     for (const x of farPrices(body).filter((f) => f.l.at > body.now - 7 * DAY && Math.max(f.l.price, f.worth) >= 1000).slice(0, 3)) out.push({ kind: 'price', who: x.l.seller, n: x.l.price, usual: x.worth, day: dayOf(x.l.at), l: x.l });
+    // (a trade between players that went one way, by ONE_WAY coins' worth or more: a gift too)
+    for (const x of oneWay(body).filter((f) => f.t.at > body.now - 7 * DAY && f.big - f.small >= ONE_WAY).slice(0, 3)) out.push({ kind: 'trade', who: x.by, n: x.big, usual: x.small, day: dayOf(x.t.at), x });
     for (const d of body.daily) if (d[0] > addDays(body.today, -7) && d[6] > 0) out.push({ kind: 'errors', who: null, n: d[6], usual: null, day: d[0] });
     return out.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.n - a.n));
 }
@@ -312,4 +314,62 @@ export function itemWorth(body, id) {
 export function lastSales(body) {
     return [...body.sold.map((l) => ({ card: l.card, n: 1, how: l.auction ? 'Auction' : 'Buy now', bids: l.auction ? l.bids : 0, from: l.seller, to: l.buyer, price: l.price, worth: worthOf(l.card), at: l.at })),
         ...body.bz.map(([id, n, coins, at]) => ({ card: { id }, n, how: 'Bazaar', bids: 0, from: undefined, to: undefined, price: coins, worth: worthOf({ id }) * n, at }))].sort((a, b) => b.at - a.at);
+}
+
+// ---- trades between players (the post box, live trades too: server/admin.js swaps). A trade: the sender (`from`) gave
+// `give`, the taker (`to`) gave `took` back (nothing, a gift); each { cards: [card], stacks: { id: n } }.
+/** What one side of a trade holds: [{ id, n (how many), card (a numbered one; { id } for fish and materials) }], cards first. */
+export function sideThings(side) {
+    const cards = Array.isArray(side?.cards) ? side.cards.filter((c) => c && typeof c.id === 'string') : [];
+    const stacks = Object.entries(side?.stacks && typeof side.stacks === 'object' ? side.stacks : {}).filter(([, n]) => Number.isFinite(n) && n > 0);
+    return [...cards.map((card) => ({ id: card.id, n: 1, card })), ...stacks.map(([id, n]) => ({ id, n, card: { id } }))];
+}
+/** A side's worth in coins: each card's (worthOf), each fish or material's set sum times how many. */
+export const sideWorth = (side) => sum(sideThings(side).map((t) => (worthOf(t.card) || 0) * t.n));
+/** The trades of the span, newest first (as the server sends them): each with `gave` and `got`, the worth of what its
+ *  sender gave and got back, and `n`, the things that moved both ways. */
+export const trades = (body) => (body.swaps || []).map((o) => ({ ...o, gave: sideWorth(o.give), got: sideWorth(o.took),
+    n: sum([...sideThings(o.give), ...sideThings(o.took)].map((t) => t.n)) }));
+/** Trades where one side gave FAR times what it got back or more (a gift: for nothing), the most worth one way first:
+ *  [{ t (the trade), by (who gave more), to, big, small (the worth of each side) }]. */
+export function oneWay(body) {
+    return trades(body).filter((t) => Math.max(t.gave, t.got) > 0 && Math.max(t.gave, t.got) >= FAR * Math.min(t.gave, t.got))
+        .map((t) => (t.gave >= t.got ? { t, by: t.from, to: t.to, big: t.gave, small: t.got } : { t, by: t.to, to: t.from, big: t.got, small: t.gave }))
+        .sort((a, b) => b.big - b.small - (a.big - a.small) || b.t.at - a.t.at);
+}
+/** How much worth (coins) gone one way the page points out: in a trade of the last week, or between two players in all. */
+export const ONE_WAY = 1000;
+/** The pair with the most worth gone one way in one-way trades, when they made more than one and ONE_WAY or more went:
+ *  { by, to, n, worth } or null. */
+export function oneWayPair(body) {
+    const pairs = new Map();
+    for (const x of oneWay(body)) {
+        const k = `${x.by}>${x.to}`, p = pairs.get(k) || pairs.set(k, { by: x.by, to: x.to, n: 0, worth: 0 }).get(k);
+        p.n++; p.worth += x.big - x.small;
+    }
+    return [...pairs.values()].filter((p) => p.n > 1 && p.worth >= ONE_WAY).sort((a, b) => b.worth - a.worth || b.n - a.n)[0] || null;
+}
+/** Each player's trades: [{ i, n (trades), gifts (given), gave, got (worth) }], the most worth both ways first. */
+export function tradeFolk(body) {
+    const by = new Map(), of = (i) => by.get(i) || by.set(i, { i, n: 0, gifts: 0, gave: 0, got: 0 }).get(i);
+    for (const t of trades(body)) {
+        const a = of(t.from), b = of(t.to);
+        a.n++; b.n++; a.gave += t.gave; a.got += t.got; b.gave += t.got; b.got += t.gave;
+        if (t.kind === 'gift') a.gifts++;
+    }
+    return [...by.values()].filter((x) => x.i != null).sort((x, y) => y.gave + y.got - (x.gave + x.got) || x.i - y.i);
+}
+/** What moved in trades, the most first: [{ id, n (how many), trades (in how many), worth (one, on average) }]. */
+export function tradedThings(body) {
+    const by = new Map();
+    for (const t of trades(body)) {
+        const seen = new Set();
+        for (const x of [...sideThings(t.give), ...sideThings(t.took)]) {
+            const r = by.get(x.id) || by.set(x.id, { id: x.id, n: 0, trades: 0, all: 0, priced: 0 }).get(x.id), w = worthOf(x.card);
+            r.n += x.n;
+            if (w != null) { r.all += w * x.n; r.priced += x.n; }
+            if (!seen.has(x.id)) { seen.add(x.id); r.trades++; }
+        }
+    }
+    return [...by.values()].map(({ all, priced, ...r }) => ({ ...r, worth: priced ? Math.round(all / priced) : null })).sort((a, b) => b.n - a.n || b.trades - a.trades || (a.id < b.id ? -1 : 1));
 }

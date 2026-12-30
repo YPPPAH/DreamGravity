@@ -29,9 +29,8 @@ import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
 import { BOOTS, bootsIn } from '../../game/boots.js';
 import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
-import { GIANT_ID } from '../../game/giant.js';
-import { weekEnds } from '../../game/deep.js';
-import { clockAt } from '../night.js';
+import { GIANT_ID, swingsOf } from '../../game/giant.js';
+import { GIANT_RELICS, pickOdds } from '../../game/giantrelics.js';
 
 const CREATURES = CARD_IDS.filter((id) => CARDS[id].kind === 'creature');
 const times = (pct) => `x${pct / 100}`;
@@ -51,8 +50,8 @@ function packsTab() {
         h('div', { class: 'wiki-pack-text' },
             h('h2', { class: 'head head--small' }, pack.name),
             pack.contains === 'pack' ? h('p', { class: 'fact-line' }, 'Holds ', big(1), ' pack: any pack of creatures there is, or ever will be · not sold') :
-            h('p', { class: 'fact-line' }, big(packSize(id)), pack.holds.any ? ' cards of any kind' : pack.wild ? ' materials, ones found in the world too' : pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
-                pack.given === 'luck' ? [' · ', icon('luck', ''), ' each Luck level'] : SHOP_PACKS.includes(id) ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)} · ${T.shop.week[id]} a week`, shopLevel(id) > 1 ? ` · from level ${shopLevel(id)}` : null] : ' · not sold'),
+            h('p', { class: 'fact-line' }, big(packSize(id)), pack.holds.any ? ' cards of any kind' : pack.wildOnly ? ' materials, found in the world only' : pack.wild ? ' materials, ones found in the world too' : pack.holds.material ? ' materials, every element as likely' : ' creatures, each of another element',
+                pack.given === 'luck' ? [' · ', icon('luck', ''), ' each Luck level'] : pack.given === 'merchants' ? [' · ', 'from the travelling merchants'] : SHOP_PACKS.includes(id) ? [' · ', icon('coin', 'Coins'), ` ${num(pack.price)} · ${T.shop.week[id]} a week`, shopLevel(id) > 1 ? ` · from level ${shopLevel(id)}` : null] : ' · not sold'),
             h('div', { class: 'wiki-odds' }, packOdds(id).map(([r, pct]) => tag(r, `${RARITY[r].name} ${share(pct)}`))),
             pack.mutation ? h('div', { class: 'wiki-odds' }, Object.entries(pack.mutation).map(([m, pct]) => h('span', { class: `odds-tag odds-tag--${m}` }, `${T.mutations[m].name} ${pct}%`))) : null,
             pack.extra ? h('div', { class: 'wiki-odds wiki-odds--extra', title: 'One extra card, in that many packs of a hundred' }, '+ ', tag(pack.extra.rarity, `${RARITY[pack.extra.rarity].name} ${pack.extra.pct}%`)) : null,
@@ -110,6 +109,12 @@ function cardsTab() {
 }
 
 const UP_RARITIES = ['common', 'basic', 'uncommon', 'rare'];          // (the rarities items come in)
+/** How likely a relic the Giant drops is of each rarity, in a hundred, the likeliest first: [[rarity, pct]] (js/game/giantrelics.js). */
+function relicRarities() {
+    const out = {};
+    for (const [id, p] of Object.entries(pickOdds())) out[CARDS[id].rarity] = (out[CARDS[id].rarity] || 0) + p * 100;
+    return Object.entries(out).sort((a, b) => b[1] - a[1]);
+}
 
 // ------------------------------------------------------- the Farm and trips
 /** In how many of a hundred items an expedition of that length brings each rarity above Common: { rarity: share }. */
@@ -148,15 +153,23 @@ function idleTab(save) {
             h('ul', { class: 'facts' },
                 fact('From round', big(num(T.battle.fatigueFrom)), 'all damage rises', big(`+${T.battle.fatiguePct}%`), 'a round'),
                 fact(icon('elder', ''), 'A boss, every', big(num(T.stage.areaSize)), 'stages, acts', big(`${T.stage.bossTurns} times`), 'a round'))),
-        // the weekly Giant (js/game/giant.js), once it is out
+        // the Giant (js/game/giant.js), once it is out: one at a time, the next a day after it falls, its health to last
+        // about a week at the pace the last one fell
         featureOn('giant') ? part('The Giant',
             h('ul', { class: 'facts' },
-                fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), featureOn('hollow') ? 'One a week, in Giant\u2019s Hollow, for everybody' : 'One a week, at the Forest, for everybody'),
-                fact(big(num(T.giant.swings)), 'swings a day, of', big(num(T.giant.rounds)), 'rounds'),
+                fact(pix(`assets/art/${GIANT_ID}.png`, '', 'wiki-giant'), featureOn('hollow') ? 'In Giant\u2019s Hollow, for everybody' : 'At the Forest, for everybody'),
+                fact(big(num(swingsOf(save))), 'swings a day, of', big(num(T.giant.rounds)), 'rounds'),
                 fact('Felled: loot by your share, from', big(`${Math.round(T.giant.minShare * 100)}%`)),
-                fact('Standing on Monday: it escapes'),
-                // (when the next comes: the week's end, Monday 00:00 UTC, as the player's own clock says it: 'Monday, 01:00' in Paris)
-                fact('A new one every', big(said(`${new Date(weekEnds(now())).toLocaleDateString(LANG, { weekday: 'long' })}, ${clockAt(weekEnds(now()))}`))))) : null,
+                fact('Felled: a new one', big(`${Math.round(T.giant.rest / 3600000)}h`), 'later'),
+                fact('Its health: to last about', big(`${T.giant.lasts} days`), 'at the pace the last one fell'))) : null,
+        // the relics it drops as it falls, on top of its loot (js/game/giantrelics.js): who gets one, how likely each rarity
+        // is, and what each gives while held (each relic of a rarity as likely)
+        featureOn('giant') ? part('Giant\u2019s relics',
+            h('ul', { class: 'facts' },
+                fact('Felled: a relic for the top hitter', big(`1 in ${T.giantRelics.top}`)),
+                fact('For the others, from', big(`${Math.round(T.giantRelics.from * 100)}%`), 'of its health', big(`1 in ${T.giantRelics.others}`))),
+            h('div', { class: 'wiki-odds', data: { giant: 'relic' } }, relicRarities().map(([r, p]) => tag(r, `${RARITY[r].name} ${share(p)}`))),
+            h('ul', { class: 'facts' }, ...GIANT_RELICS.map((id) => fact(tag(CARDS[id].rarity, CARDS[id].name), big(treasureBonusText(id)))))) : null,
     ].filter(Boolean);
 }
 
@@ -318,13 +331,15 @@ function riverTab() {
         part('Drying shed',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, 'Wood'), h('th', null, 'Dries into'), h('th', null, 'Upgrade'))),
-                h('tbody', null, Object.entries(R.shed.dry).map(([id, d]) => h('tr', null, h('td', null, `${d.n} ${CARDS[id].name}`), h('td', null, `1 ${CARDS[d.to].name}`), h('td', null, d.up ? num(d.up) : '-'))))),
+                h('tbody', null, Object.entries(R.shed.dry).map(([id, d]) => h('tr', null, h('td', null, `${d.n} ${CARDS[d.from || id].name}`), h('td', null, `1 ${CARDS[d.to].name}`), h('td', null, d.up ? num(d.up) : '-'))))),
             h('ul', { class: 'facts' }, fact('Upgrades:', big(num(R.shed.ups.length)), '· each unlocks a better wood'))),
+        // (his board since 0.48.28, as the mine's: js/game/river.js fisherBoard)
         part("Old fisher's hut",
             h('ul', { class: 'facts' },
-                fact('Each day: 2 of one River fish and 1 of another'),
-                fact('Brought:', icon('coin', 'Coins'), big(`x${R.hut.times}`), 'their price ·', big(num(R.hut.finds)), `River finds · ${Object.entries(R.hut.packs).map(([p, n]) => `${n} ${packName(p)}`).join(', ')}`),
-                fact('Fishing XP', big(`+${num(R.hut.xp)}`), '· player XP', big(`${R.hut.playerPct}%`), 'of your level'))),
+                fact(big(t('{n} orders', { n: R.board.count }, 'mine')), 'a day · one free reroll a day, then', big(`${num(R.board.reroll)} coins`)),
+                fact(big(t('Bring', null, 'fisher')), 'two River fish from your bag, more as your fishing level grows · pays', icon('coin', 'Coins'), big(`x${R.board.bring.times}`), 'their price'),
+                fact(big(t('Catch', null, 'fisher')), 'one River fish, caught after you take the order on (you keep them) · pays', icon('coin', 'Coins'), big(`x${R.board.catch.times}`), 'their price'),
+                fact('Each pays fishing XP and player XP', big(`${T.player.orderPct}%`), 'of your level · a pack now and then'))),
         part('Bottles and maps',
             h('ul', { class: 'facts' },
                 fact('A bottle drifts by at most every', big(mins(R.bottle.everyMs))),

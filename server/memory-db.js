@@ -426,14 +426,14 @@ export function memoryDb(store) {
             return Object.entries(db.deepPrizes).filter(([w, d]) => w >= from && w <= week && d.won)
                 .flatMap(([, d]) => d.list.filter(([u]) => u === user).map(([, place, of]) => ({ week: d.won, place, of: of ?? null })));
         },
-        // the weekly Giant (js/game/giant.js; as tools/supabase/schema.sql giant_hit, giant_look): { week: { hp, dealt,
+        // the Giant (js/game/giant.js; as tools/supabase/schema.sql giant_hit, giant_look): { week (the day it came): { hp, dealt,
         // fellAt, by: { user: { name, n, swings } } } }. A hit takes no more than the Giant has left, none once it fell.
         async giantHit(user, week, name, n, hp, now, oldest) {
             if (!Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(hp) || hp < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error('giant_hit: not a hit');
             const db = read();
             db.giant ||= {};
             for (const w of Object.keys(db.giant)) if (w < oldest) delete db.giant[w];
-            const g = db.giant[week] || (db.giant[week] = { hp, dealt: 0, fellAt: null, by: {} });
+            const g = db.giant[week] || (db.giant[week] = { hp, dealt: 0, fellAt: null, weekly: false, by: {} });
             const used = g.fellAt == null ? Math.max(0, Math.min(n, g.hp - g.dealt)) : 0;
             g.dealt += used;
             const fell = g.fellAt == null && g.dealt >= g.hp;
@@ -453,6 +453,14 @@ export function memoryDb(store) {
             return { hp: g?.hp ?? null, dealt: g?.dealt || 0, fellAt: g?.fellAt ?? null, before: Object.keys(all[prev]?.by || {}).length,
                 by: Object.entries(g?.by || {}).map(([user, r]) => ({ user, name: r.name, n: r.n, at: r.at ?? null })).sort((a, b) => b.n - a.n),
                 parts: partRows(db.giantParts?.[week] || {}) };
+        },
+        // the two newest Giants (as tools/supabase/schema.sql giant_lives): [{ week, hp, dealt, fellAt, weekly }], the newest
+        // first (`weekly`: one of the weekly Giants of before: a row without the mark, made before 0.48.23, as the SQL marks
+        // every row it finds the first time it is run)
+        async giantLives() {
+            const all = read().giant || {};
+            return Object.keys(all).sort().reverse().slice(0, 2).map((week) => ({ week, hp: all[week].hp, dealt: all[week].dealt, fellAt: all[week].fellAt ?? null,
+                weekly: all[week].weekly !== false }));
         },
         // Giant's Hollow's catapult (js/game/giant.js; as tools/supabase/schema.sql giant_parts, giant_build): { week: { 'user|item':
         // { name, n } } }. A player's pieces given to a week's catapult, each row only up to what it still asks (`caps`:
@@ -515,6 +523,19 @@ export function memoryDb(store) {
         async townBuilt() {
             return Object.keys(read().townBuilt || {}).sort();
         },
+        // (as town_now, town_pick, town_pick_admin: the buildings standing and the project the owner put on the lot)
+        async townNow() {
+            const db = read();
+            return { built: Object.keys(db.townBuilt || {}).sort(), pick: db.townPick?.id || null };
+        },
+        async townPickAdmin(user, id, now) {
+            const db = read();
+            if (!(db.owners || []).includes(user)) return null;
+            if (id === '') delete db.townPick;
+            else if (id) db.townPick = { id, at: now };
+            if (id !== null) store.set(db);
+            return { pick: db.townPick?.id || null };
+        },
         async townBuild(id, week) {
             const db = read();
             db.townBuilt ||= {};
@@ -526,7 +547,8 @@ export function memoryDb(store) {
             if (!(db.owners || []).includes(user)) return null;
             db.townBuilt ||= {};
             if (id && built) db.townBuilt[id] ||= { week: '', at: now };
-            if (id && !built) delete db.townBuilt[id];
+            // (taken down, its project starts again from nothing: what was given to it is cleared, as town_built_admin)
+            if (id && !built) { delete db.townBuilt[id]; if (db.town) delete db.town[id]; }
             if (id) store.set(db);
             return Object.entries(db.townBuilt).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bid, b]) => ({ id: bid, week: b.week, at: b.at }));
         },

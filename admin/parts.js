@@ -1,6 +1,8 @@
-// The stats page's parts, in their order under each heading. A part: [title, width, draw(c), counted?]. draw gives
+// The stats page's parts, in their order under each heading. A part: [title, width, draw(c), counted, number]. draw gives
 // its HTML from c = { b: the server's answer, p: its players (numbers.js people), ui: what is picked on the page,
-// fair: the fair test so far }. counted: it starts on the day the counting went live (the part says so).
+// fair: the fair test so far }. counted: it starts on the day the counting went live (the part says so; 0: it does not).
+// number: the part's own, on its corner; the owner names parts by it ("move the 23"), so it never changes, and a new
+// part takes the next one free (tests/admin.test.js checks that no two share one).
 import { CARDS } from '../js/data/cards.js';
 import { T } from '../js/data/tuning.js';
 import { kgText } from '../js/game/fishing.js';
@@ -15,6 +17,7 @@ import { dropsPart } from './drops-run.js';
 import { switchList } from './switches.js';
 import { MOUNTAIN_PARTS } from './mountains.js';
 import { townList } from './town.js';
+import { RULES } from './rules.js';
 import { TIER, ago, art, barsAre, brief, empty, esc, few, grid, icon, item, longDay, many, move, num, packPic, plot, pressed, rows, msecs, shortDay, signed, split, switcher, tierName, tier, tiles, tipOf, until } from './view.js';
 
 const A = 'var(--a)', B = 'var(--b)', C = 'var(--c3)';
@@ -69,9 +72,10 @@ const unusual = (c) => {
     const say = { packs: (u) => [icon('pack'), `${name(c, u.who)} opened ${num(u.n)} packs in a day`, usual(u, 'a day')], coins: (u) => [icon('coin'), `${name(c, u.who)} got ${num(u.n)} coins at once`, usual(u, 'at most')],
         refused: (u) => [icon('bell'), `${num(u.n)} of ${name(c, u.who)}’s moves were refused`, 'A bug, a slow connection, or somebody trying things out'],
         price: (u) => [art(u.l.card.id), `${cardWords(u.l.card)} sold for ${num(u.n)} coins`, `Worth ${num(u.usual)} · ${name(c, u.l.seller)} to ${name(c, u.l.buyer)}`],
+        trade: (u) => { const side = u.x.by === u.x.t.from ? u.x.t.give : u.x.t.took; return [art(dearest(side).id), `${name(c, u.who)} gave ${name(c, u.x.to)} ${num(u.n)} coins’ worth`, `${u.usual ? `For ${num(u.usual)} back` : u.x.t.kind === 'gift' ? 'A gift' : 'For nothing back'} · ${sideWords(side)}`]; },
         errors: (u) => [icon('bell'), `The server failed ${many(u.n, 'time')}`, 'Its logs in Supabase say why'] };
     return (l.length ? `<div class="list two">${l.map((u) => item(...say[u.kind](u), day(c, u.day))).join('')}</div>` : empty('Nothing stood out in the last 7 days.'))
-        + '<p class="quiet">Watches the last 7 days for many packs, a lot of coins at once, refused moves, odd prices and server errors.</p>';
+        + '<p class="quiet">Watches the last 7 days for many packs, a lot of coins at once, refused moves, odd prices, trades that went one way and server errors.</p>';
 };
 
 // ---- players
@@ -100,7 +104,7 @@ const everyPlayer = (c) => grid('players', { by: 'seen', first: 25, find: 'Find 
 // ---- coins
 const COIN = { tick: 'Farm and time passing', finishBattle: 'Cave stages', dailyHunt: 'Daily Hunt', buyPack: 'Packs in the Shop', sellFish: 'Fish sold', fishReel: 'Fishing', fishAuto: 'Fishing', upgrade: 'Upgrades at the Forge', craft: 'Crafting', feed: 'Feeding',
     casinoBuy: 'Casino chips bought', casinoCash: 'Casino chips cashed out', merchantTrade: 'Merchants', nightBuy: 'Night market', buyRod: 'Fishing rods', buyBait: 'Bait', claimLetter: 'Letters', forestFight: 'Forest', forestClaim: 'Forest boss',
-    claimExpedition: 'Expeditions', riverBottle: 'River', riverDig: 'River', hutGive: 'River', buyOtterRod: 'Otter rods', buildRod: 'Rod building', openPack: 'Out of packs', eventBuy: 'Event shop', pickGift: 'Gifts', shake: 'Shaking' };
+    claimExpedition: 'Expeditions', riverBottle: 'River', riverDig: 'River', hutGive: 'River', hutReroll: 'River', buyOtterRod: 'Otter rods', buildRod: 'Rod building', openPack: 'Out of packs', eventBuy: 'Event shop', pickGift: 'Gifts', shake: 'Shaking' };
 const coins = (c) => {
     if (!c.b.live) return empty(FROM_LIVE);
     const h = hours(c);
@@ -109,7 +113,9 @@ const coins = (c) => {
     const by = (sign) => {
         const to = {};
         for (const [k, v] of Object.entries(c.b.sums)) if (k.startsWith(`coin${sign}.`)) { const t = k.slice(6), lab = COIN[t] || N.words(t).replace(/^./, (x) => x.toUpperCase()); to[lab] = (to[lab] || 0) + v; }
-        return Object.entries(to).map(([lab, v]) => ({ lab, v })).sort((a, b) => b.v - a.v).slice(0, 8);
+        // (every line, the smallest too: cut at the biggest 8, chips bought could fall off "Spent on" while chips cashed
+        // out showed in "Earned from": the owner, 2026-12-26)
+        return Object.entries(to).map(([lab, v]) => ({ lab, v })).sort((a, b) => b.v - a.v);
     };
     const [i, o] = [by('+'), by('-')];
     return `<p class="lead"><b>${signed(gap, brief)}</b> ${h ? 'in the last 24 hours' : 'a day'}: ${gap < 0 ? 'more spent than earned' : 'more earned than spent'}${h ? '' : ', on average this week'}.</p>`
@@ -166,6 +172,68 @@ const lastSales = (c) => grid('sales', { by: 'at', first: 10, find: c.b.sold.len
         { k: 'name', n: 'Card', show: (r) => pic(r.card.id, `${r.n > 1 ? `${num(r.n)} ` : ''}${cardWords(r.card)}`) }, { k: 'how', n: 'How', hide: true, show: (r) => `${r.how}${r.bids ? `, ${many(r.bids, 'bid')}` : ''}` },
         { k: 'from', n: 'From', hide: true, by: (r) => c.p[r.from]?.name || '', show: (r) => (r.from === undefined ? '–' : who(c, r.from)) }, { k: 'to', n: 'To', hide: true, by: (r) => c.p[r.to]?.name || '', show: (r) => (r.to === undefined ? '–' : who(c, r.to)) },
         { k: 'price', n: 'Coins', show: (r) => num(r.price) }, { k: 'worth', n: 'Worth', hide: true, show: (r) => dash(r.worth) }, { k: 'at', n: 'When', show: (r) => ago(r.at, c.b.now) }] });
+
+// ---- trades between players: swaps and gifts, live or by the post box (numbers.js trades)
+const NO_SWAPS = 'Run the SQL and deploy the admin function again to see this.';
+/** The dearest thing of one side of a trade (numbers.js sideThings), by its worth times how many. */
+const dearest = (side) => N.sideThings(side).map((x) => ({ ...x, w: (N.worthOf(x.card) || 0) * x.n })).sort((a, b) => b.w - a.w)[0] || { id: '', n: 0, card: { id: '' } };
+const thing = (x) => `${x.n > 1 ? `${num(x.n)} ` : ''}${cardWords(x.card)}`;
+/** One side in words: its dearest thing, "and 2 more". */
+const sideWords = (side) => { const n = N.sideThings(side).length; return n ? `${thing(dearest(side))}${n > 1 ? ` and ${num(n - 1)} more` : ''}` : 'nothing'; };
+/** One side in a table: the dearest thing with its picture, "+2 more" after. */
+const sideCell = (side) => { const n = N.sideThings(side).length, top = dearest(side); return n ? pic(top.id, thing(top), n > 1 ? ` <small>+${num(n - 1)} more</small>` : '') : '–'; };
+const tradeGlance = (c) => {
+    if (!c.b.swaps) return empty(NO_SWAPS);
+    const l = N.trades(c.b), gifts = l.filter((t) => t.kind === 'gift'), ends = c.b.swapEnds || {}, e = (k) => ends[k] || 0;
+    const folk = new Set(l.flatMap((t) => [t.from, t.to]).filter((i) => i != null));
+    return tiles([
+        [null, 'Swaps', num(l.length - gifts.length), per(c.b)], [null, 'Gifts', num(gifts.length), `${num(gifts.filter((t) => t.heart).length)} with a heart`],
+        [null, 'Things that moved', num(sum(l.map((t) => t.n))), 'cards, fish and materials'], [null, 'Worth that moved', brief(sum(l.map((t) => t.gave + t.got))), 'coins, both ways'],
+        [null, 'Players who traded', num(folk.size), `of ${many(c.p.length, 'player')}`], [null, 'Not taken', num(e('declined') + e('expired') + e('cancelled')), `${num(e('declined'))} turned down, ${num(e('expired'))} too late, ${num(e('cancelled'))} taken back`],
+    ]);
+};
+const tradesPerDay = (c) => {
+    if (!c.b.swapDays) return empty(NO_SWAPS);
+    const first = c.b.swapDays[0]?.[0], h = hours(c), k = key([['Swaps', A], ['Gifts', B]]);
+    if (!first) return empty('Nobody traded yet.');
+    if (h) return k + plot(h, [{ name: 'Swaps', color: A, values: N.hourSeries(c.b.swapHours, 1, h) }, { name: 'Gifts', color: B, values: N.hourSeries(c.b.swapHours, 2, h) }], { fmt: num, hours: true });
+    return k + plot(N.shown(c.b), [{ name: 'Swaps', color: A, values: N.series(c.b.swapDays, 1, first, c.b.today) }, { name: 'Gifts', color: B, values: N.series(c.b.swapDays, 2, first, c.b.today) }], { fmt: num });
+};
+const oneWayPart = (c) => {
+    if (!c.b.swaps) return empty(NO_SWAPS);
+    const l = N.oneWay(c.b), pair = N.oneWayPair(c.b);
+    const back = (x) => (x.small > 0 ? `for ${num(x.small)} back` : x.t.kind === 'gift' ? 'a gift' : 'for nothing back');
+    return (l.length ? `<div class="list">${l.slice(0, 5).map((x) => { const side = x.by === x.t.from ? x.t.give : x.t.took;
+        return item(art(dearest(side).id), `${name(c, x.by)} gave ${name(c, x.to)} ${sideWords(side)}`, `Worth ${num(x.big)}, ${back(x)}`, ago(x.t.at, c.b.now)); }).join('')}</div>`
+        : empty(`No trade ${per(c.b)} went one way.`))
+        + (pair ? `<p class="quiet">${name(c, pair.by)} gave ${name(c, pair.to)} far more than they got back ${many(pair.n, 'time')}, ${brief(pair.worth)} coins’ worth in all. That can mean a second account feeding the first.</p>`
+            : `<p class="quiet">One way: one side worth ${N.FAR} times the other or more. Gifts are in here too.</p>`);
+};
+const tradeFolkPart = (c) => {
+    if (!c.b.swaps) return empty(NO_SWAPS);
+    const l = N.tradeFolk(c.b).slice(0, 8), top = Math.max(1, ...l.flatMap((t) => [t.gave, t.got]));
+    if (!l.length) return empty(`Nobody traded ${per(c.b)}.`);
+    return `${key([['Gave', A], ['Got', B]])}<div class="rows" style="--l:96px">${l.map((t) => `<div class="row duo"><span>${who(c, t.i)}</span><div><i style="width:${(t.gave / top) * 100}%;background:${A}"></i><i style="width:${(t.got / top) * 100}%;background:${B}"></i></div><b>${brief(t.gave)}<br>${brief(t.got)}</b></div>`).join('')}</div><p class="quiet">Worth in coins, of swaps and gifts.</p>`;
+};
+const tradedThingsPart = (c) => {
+    if (!c.b.swaps) return empty(NO_SWAPS);
+    const l = N.tradedThings(c.b).map((r) => ({ ...r, name: N.nameOf(r.id) }));
+    return grid('swapped', { by: 'n', first: 8, find: l.length > 10 ? 'Find an item' : '', none: `Nothing was traded ${per(c.b)}.`, cls: 'cards', list: l, cols: [
+        { k: 'name', n: 'Item', show: (r) => pic(r.id, esc(r.name)) }, { k: 'n', n: 'Moved', show: (r) => num(r.n) }, { k: 'trades', n: 'Trades', show: (r) => num(r.trades) },
+        { k: 'worth', n: 'Worth', hide: true, show: (r) => dash(r.worth) }] }) + '<p class="quiet">Worth: one of it, in coins; for cards, the average of those that moved.</p>';
+};
+const lastTrades = (c) => {
+    if (!c.b.swaps) return empty(NO_SWAPS);
+    const named = (r) => [...N.sideThings(r.give), ...N.sideThings(r.took)].map((x) => N.nameOf(x.id)).join(' ');
+    return grid('trades', { by: 'at', first: 10, find: c.b.swaps.length > 12 ? 'Find a card or player' : '', none: `Nobody traded ${per(c.b)}.`, cls: 'cards trades',
+        text: (r) => `${c.p[r.from]?.name || ''} ${c.p[r.to]?.name || ''} ${named(r)}`, list: N.trades(c.b), cols: [
+            { k: 'from', n: 'From', by: (r) => c.p[r.from]?.name || '', show: (r) => who(c, r.from) }, { k: 'gave', n: 'Gave', left: true, show: (r) => sideCell(r.give) },
+            { k: 'to', n: 'To', left: true, by: (r) => c.p[r.to]?.name || '', show: (r) => who(c, r.to) },
+            { k: 'got', n: 'Got back', left: true, hide: true, show: (r) => (r.kind === 'gift' ? `<span class="gift">Gift${r.heart ? icon('heart') : ''}</span>` : sideCell(r.took)) },
+            { k: 'worth', n: 'Worth', hide: true, by: (r) => r.gave + r.got, show: (r) => (r.kind === 'gift' ? num(r.gave) : `${num(r.gave)} <small>for</small> ${num(r.got)}`) },
+            { k: 'at', n: 'Sent', hide: true, show: (r) => ago(r.at, c.b.now) }] })
+        + '<p class="quiet">Swaps and gifts, live or by the post box, the newest first. Sent: when the offer went out. Worth: in coins, as the game counts it. A heart: the first gift of the day between the two.</p>';
+};
 
 // ---- cards and packs
 const packsPart = (c) => {
@@ -379,23 +447,31 @@ const joined = (c) => {
     return plot(days, [{ name: 'players', short: 'Players', color: A, last: true, values: Object.fromEntries(days.map((d) => [d, all += n[d] || 0])) }], { fmt: num });
 };
 
-/** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. A part's fifth: its number, for one added later (the others keep theirs). */
+// ---- the owner's rules for Claude (rules.md, copied into admin/rules.js by tools/admin-rules.mjs)
+const ruleText = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const rulesPart = () => `<ol class="rules">${RULES.map((r) => `<li class="rule${r.removed ? ' gone' : ''}"><span class="rn">${r.n}</span><div><b>${ruleText(r.text)}</b><p>${[`Given ${longDay(r.given)}`, ...r.changed.map((d) => `changed ${longDay(d)}`), ...(r.removed ? [`removed ${longDay(r.removed)}`] : [])].join(', ')}</p></div></li>`).join('')}</ol>
+    <p class="quiet">Claude follows every one. A rule keeps its number for good: one taken back stays, marked as removed. When two rules clash, or something you ask clashes with a rule, Claude tells you.</p>`;
+
+/** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. A part's fifth: its number (see the top of this file). */
 export const CATS = [
-    ['overview', 'star', 'Overview', 'What to look at first.', [['Right now', 12, rightNow], ['Looks unusual', 12, unusual]]],
-    ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1], ['What people play', 12, whatPlayed, 1], ['Where players get stuck', 12, stuck, 1], ['Every player', 12, everyPlayer]], 1],
-    ['coins', 'coin', 'Coins', 'Whether the game gives out too many or too few.', [['Coins earned and spent', 12, coins, 1]], 1],
-    ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance], ['Coins traded per day', 7, perDay], ['Prices far from worth', 5, farFrom], ['Most traded', 7, mostTraded], ['Bazaar: what waits', 5, book], ['For sale now', 7, forSale], ['Who trades', 5, traders], ['Last sales', 12, lastSales]], 1],
-    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1], ['What packs give', 12, packGive, 1], ['Cards that exist', 12, exist], ['Where bag worth comes from', 12, worthFrom], ['Created and removed', 12, madeGone, 'Removed cards'], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials']], 1],
+    ['overview', 'star', 'Overview', 'What to look at first.', [['Right now', 12, rightNow, 0, 1], ['Looks unusual', 12, unusual, 0, 2]]],
+    ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1, 3], ['What people play', 12, whatPlayed, 1, 4], ['Where players get stuck', 12, stuck, 1, 5], ['Every player', 12, everyPlayer, 0, 6]], 1],
+    ['coins', 'coin', 'Coins', 'Whether the game gives out too many or too few.', [['Coins earned and spent', 12, coins, 1, 7]], 1],
+    ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance, 0, 8], ['Coins traded per day', 7, perDay, 0, 9], ['Prices far from worth', 5, farFrom, 0, 10], ['Most traded', 7, mostTraded, 0, 11], ['Bazaar: what waits', 5, book, 0, 12], ['For sale now', 7, forSale, 0, 13], ['Who trades', 5, traders, 0, 14], ['Last sales', 12, lastSales, 0, 15]], 1],
+    ['trades', 'trade', 'Trades', 'What players give each other: swaps and gifts, live or by the post box.', [['Trades at a glance', 12, tradeGlance, 0, 41], ['Trades per day', 7, tradesPerDay, 0, 42],
+        ['One-way trades', 5, oneWayPart, 0, 43], ['Who gives, who gets', 5, tradeFolkPart, 0, 44], ['Most swapped and given', 7, tradedThingsPart, 0, 45], ['Last trades', 12, lastTrades, 0, 46]], 1],
+    ['cards', 'pack', 'Cards and packs', 'What is opened, and what is out there.', [['Packs bought, won, opened', 12, packsPart, 1, 16], ['What packs give', 12, packGive, 1, 17], ['Cards that exist', 12, exist, 0, 18], ['Where bag worth comes from', 12, worthFrom, 0, 19], ['Created and removed', 12, madeGone, 'Removed cards', 20], ['Most created, most removed', 12, mostMade, 'Removed cards, fish and materials', 21]], 1],
     ['all', 'kind-creature', 'All cards', 'Every card of the game, and everything about it; the clothes too, and where each comes from.', [['Every card there is', 12, gallery, 0, 31]]],
     ['drops', 'luck', 'Drop chances', 'What everything gives, and how often, worked out from the game itself.', [['Drop chances', 12, dropsPart, 0, 35]]],
-    ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1], ['Fair test', 12, fairPart], ['Cards worth a look', 12, worthLook, 1], ['How used and how strong', 12, usedStrong, 1]], 1],
-    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino], ['Treasures found', 6, treasures], ['Shaking', 12, shakePart, 1], ['Every casino table', 12, perTable, 1, 30]], 1],
+    ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1, 22], ['Fair test', 12, fairPart, 0, 23], ['Cards worth a look', 12, worthLook, 1, 24], ['How used and how strong', 12, usedStrong, 1, 25]], 1],
+    ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino, 0, 26], ['Treasures found', 6, treasures, 0, 27], ['Shaking', 12, shakePart, 1, 28], ['Every casino table', 12, perTable, 1, 30]], 1],
     ['mountains', 'spade', 'Mountains', 'How far the mine is dug each day (is it the right size?), who mines, and every trade there: orders, the cart, recipes.', MOUNTAIN_PARTS],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
     ['switches', 'gear', 'Switches', 'Shut a part of the game for a while, and open it again.', [['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
-    ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1]], 1],
-    ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began], ['Records', 7, records], ['Players who joined', 5, joined]]],
+    ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1, 54]], 1],
+    ['rules', 'rules', 'Rules', 'The rules you gave Claude, each with the day you gave it.', [['Rules for Claude', 12, rulesPart, 0, 55]]],
+    ['lifetime', 'crown', 'Lifetime', 'Everything since the game began.', [['Since the game began', 12, began, 0, 38], ['Records', 7, records, 0, 39], ['Players who joined', 5, joined, 0, 40]]],
 ];
 /** The categories over the headings: [id, picture, name, its headings' ids]. The address keeps the heading (#power), so an old link opens its category too;
  *  a category's own id (#economy) opens its first heading. Each heading is in one category. */
@@ -403,18 +479,19 @@ export const GROUPS = [
     ['overview', 'star', 'Overview', ['overview', 'lifetime']],
     ['players', 'people', 'Players', ['players']],
     ['cards', 'pack', 'Cards', ['all', 'cards', 'power', 'drops']],
-    ['economy', 'coin', 'Economy', ['coins', 'market', 'games', 'mountains']],
+    ['economy', 'coin', 'Economy', ['coins', 'market', 'trades', 'games', 'mountains']],
     ['messages', 'feedback', 'Messages', ['messages', 'polls']],
-    ['settings', 'gear', 'Settings', ['switches', 'server']],
+    ['settings', 'gear', 'Settings', ['switches', 'server', 'rules']],
 ];
 
 /** What the box says about one player. */
 export function playerBox(c, i) {
-    const p = c.p[i], bets = c.b.casino.find((x) => x.user === i), t = c.b.traders.find((x) => x[0] === i);
+    const p = c.p[i], bets = c.b.casino.find((x) => x.user === i), t = c.b.traders.find((x) => x[0] === i), sw = c.b.swaps && N.tradeFolk(c.b).find((x) => x.i === i);
     const dear = p.dearest.map(([id, m, coins]) => `${m ? `${m === 'gold' ? 'Golden' : 'Rainbow'} ` : ''}${esc(N.nameOf(id))} (${brief(coins)})`).join(', ');
     const bag = p.worthBy ? `<p class="sub">Bag worth <b>${brief(p.worth)}</b> coins, where it comes from</p>${byKind(p.worthBy)}${dear ? `<p class="quiet">Dearest cards: ${dear}</p>` : ''}` : '';
     return `<h3>${esc(p.name)}</h3><p>Last seen: ${ago(p.seen, c.b.now).toLowerCase()}${p.joined ? ` · joined ${longDay(N.dayOf(p.joined))}` : ''}</p><dl>${[['Level', num(p.level)], ['Cave stage beaten', num(p.stage)], ['Coins', num(p.coins)], ['Cards', num(p.cards)], ['Packs opened', num(p.packs)], ['Fights', num(p.fights)], ['Expeditions', num(p.trips)], ['Crafted', num(p.crafts)],
         ['Fishing level', num(p.fishing)], ['Fish caught', num(p.caught)], ...(p.heavy ? [['Heaviest fish', `${kgText(p.heavy[1])} ${esc(N.nameOf(p.heavy[0]))}`]] : []), ['Treasures', num(p.treasures)], ['Mining level', num(p.mining)], ['Rocks broken in the mine', num(p.mined)], [`Sold at the Auction House, ${per(c.b)}`, num(t?.[1] || 0)], [`Bought there, ${per(c.b)}`, num(t?.[2] || 0)],
+        ...(c.b.swaps ? [[`Trades, ${per(c.b)}`, sw ? `${num(sw.n)}: gave ${brief(sw.gave)}, got ${brief(sw.got)} in worth` : 'none']] : []),
         ['Casino, in all', bets ? `${signed(bets.allNet)} chips` : 'never played'], ['Squad now', p.squad.length ? [...new Set(p.squad)].map((id) => esc(N.nameOf(id))).join(', ') : 'empty']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${bag}<p class="quiet">This page only shows things. It cannot change a player’s game.</p><button type="button" class="btn" data-shut>Close</button>`;
 }
 /** What the box says about one card. */

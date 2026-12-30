@@ -7,6 +7,7 @@
 // Each line starts with the time it came.
 import { h, button, icon, pix, setText } from './dom.js';
 import { CARDS } from '../data/cards.js';
+import { isRelic } from '../game/cards.js';
 import { RARITY } from '../data/tuning.js';
 import { CHAT_MAX } from './lobby.js';
 import { is as keyIs } from './keys.js';
@@ -140,7 +141,7 @@ export function createChat({ lobby, world, me, twoTabs = () => false }) {
             const card = CARDS[id];
             if (!card) return;
             // (one dug up in the mine: "dug up", said of somebody: js/lang/es/mountain.js 'news::dug up')
-            put(h('p', { class: 'chat-line is-news' }, icon('crown', 'Treasure'), ' ', h('b', { translate: 'no' }, name), water ? ' fished up ' : card.source === 'mine' ? [' ', t('dug up', null, 'news'), ' '] : ' found ',
+            put(h('p', { class: 'chat-line is-news' }, icon('crown', isRelic(id) ? 'Relic' : 'Treasure'), ' ', h('b', { translate: 'no' }, name), water ? ' fished up ' : card.source === 'mine' ? [' ', t('dug up', null, 'news'), ' '] : card.source === 'merchant' ? [' ', t('traded for', null, 'news'), ' '] : ' found ',
                 pix(`assets/art/${id}.png`, '', 'chat-pic'), h('b', { class: 'chat-find' }, `${card.name} #${n}`)), 'all', !mine);      // (to every tab: People and Drops alike)
         },
         /** This player's finds (a shake's, when the settings send them here; the mine's always): "You found" (or `verb`:

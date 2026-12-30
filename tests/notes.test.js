@@ -5,6 +5,8 @@ import { notesFor } from '../js/ui/notes.js';
 import { SCENES } from '../js/ui/scenes.js';
 import { newSave } from '../js/game/save.js';
 import { playerXpFor } from '../js/game/player.js';
+import { T } from '../js/data/tuning.js';
+import { setLiveOff, STARTS_OFF } from '../js/data/features.js';
 
 const outpost = SCENES.outpost.places;
 const byId = (list) => Object.fromEntries(list.map((n) => [n.id, n]));
@@ -31,6 +33,9 @@ test('the green note moves on as places are opened; a place used loses its note'
     assert.equal(n.cave.tone, 'now');
     s.seen.push('cave', 'farm');
     n = byId(notesFor(s, outpost, 'outpost'));
+    assert.equal(n.trips, undefined, 'the Expeditions open at level 2 (since 0.48.27): no note before');
+    s.player = { xp: playerXpFor(2) };
+    n = byId(notesFor(s, outpost, 'outpost'));
     assert.equal(n.trips.tone, 'now');
     assert.equal(n.cave, undefined);
     assert.ok(n.shop && !n.shop.tone, 'a place not used yet keeps a plain note');
@@ -49,7 +54,7 @@ test('the Forge gets its note at level 7; past level 3 no note is green', () => 
 
 test('the Plaza: the Magic shop has a note till it is used; the leaderboards have one', () => {
     const s = newSave(1, 0);
-    s.player = { xp: playerXpFor(8) };
+    s.player = { xp: playerXpFor(9) };          // (the Magic shop opens at level 9 since 0.48.27)
     const n = byId(notesFor(s, SCENES.plaza.places, 'plaza'));
     assert.ok(n.magic && n.library);
     assert.ok(n.ranks);
@@ -67,5 +72,29 @@ test('every map and room: each place that does something has a note', () => {
         ['library', ['wiki', 'book', 'forgebook', 'matbook', 'orb']]]) {
         const n = byId(notesFor(s, SCENES[scene].places, scene));
         for (const id of ids) assert.ok(n[id], `${scene}: ${id} has a note`);
+    }
+});
+
+test('the Town project and the Catapult have notes; the Christmas present has one only while it can be claimed', () => {
+    setLiveOff([]);                                   // (Giant's Hollow's switch starts off: on, as the owner has it)
+    try {
+        const s = newSave(1, 0);
+        s.player = { xp: playerXpFor(40) };
+        const town = byId(notesFor(s, SCENES.plaza.places, 'plaza')).town;
+        assert.equal(town?.title, 'Town project');
+        assert.equal(town.plate, true, 'pinned over its board (its name plate), clear of the tree\'s Advent note');
+        assert.equal(byId(notesFor(s, SCENES.hollow.places, 'hollow')).catapult?.title, 'Catapult');
+        const present = (day) => byId(notesFor(s, SCENES.plaza.places, 'plaza', day)).present;
+        assert.equal(present('2026-12-24'), undefined, 'not before Christmas Day');
+        assert.equal(present('2026-12-25')?.text, `Claim ${T.present.each} of every pack`);
+        s.seen = ['present'];
+        assert.ok(present('2026-12-26'), 'looked at but not claimed: still claimable, so still a note');
+        s.present = 2026;
+        assert.equal(present('2026-12-26'), undefined, 'claimed: gone');
+        delete s.present;
+        assert.equal(present('2026-12-27'), undefined, 'its two days gone by: gone');
+        assert.equal(present(''), undefined, 'no date given: none');
+    } finally {
+        setLiveOff(STARTS_OFF);
     }
 });

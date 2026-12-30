@@ -11,6 +11,8 @@ export const STRICT = true;
 export const KEEP = ['BINGO'];        // (js/ui/bingo.js: the card's head, one letter in each box)
 
 export default {
+    // (before its level: js/game/ops.js townGive)
+    'Town projects open at level {n}.': 'Las obras del pueblo abren en el nivel {n}.',
     // ---- the town project (js/ui/town.js; js/data/tuning/town.js: its marks and projects)
     'Bronze': 'Bronce',
     'Silver': 'Plata',
@@ -19,8 +21,11 @@ export default {
     'Flower garden': 'Jardín de flores',
     'Each pays {n} coins and counts {n2} for the plaque': 'Cada pieza paga {n} monedas y cuenta {n2} para la placa',
     // (' each' is the Market's: ' c/u')
-    '{mark}: {n}% of the order. Pays everybody who gave {n2} points this week, by letter.': '{mark}: {n}% del pedido. Paga a todos los que dieron {n2} puntos esta semana, por mensaje.',
-    'Give {n} points this week (a junk piece 1, an uncommon 5, a rare 10) to share every mark': 'Da {n} puntos esta semana (una pieza gastada 1, una poco común 5, una rara 10) para cobrar cada marca',
+    '{mark}: {n}% of the order. Pays everybody who gave {n2} points to this building, by letter.': '{mark}: {n}% del pedido. Paga a todos los que dieron {n2} puntos a esta obra, por mensaje.',
+    'Give {n} points to this building (a junk piece 1, an uncommon 5, a rare 10) to share every mark': 'Da {n} puntos a esta obra (una pieza gastada 1, una poco común 5, una rara 10) para cobrar cada marca',
+    // (every building built: the lot rests, js/ui/town.js; its plate over the map says 'All built')
+    'Every building in town is built. New ones are coming.': 'Todos los edificios del pueblo están construidos. Llegarán otros nuevos.',
+    'All built': 'Todo construido',
     'Top givers': 'Mayores donantes',
     'Cannot be read now.': 'No se puede leer ahora.',
     // a mark reached by the player's own gift (the toast)
@@ -30,9 +35,9 @@ export default {
     '{mark} mark reached!': '¡Marca de {mark} alcanzada!',
     // the rules' and the server's (js/game/town.js givesOf; js/game/ops.js townGive; server/play.js). 'Pick what to give.',
     // 'That is not a number to give.', 'You have {n} {name}.' and '{n}% built' are the forest area's: the catapult says them too
-    'The town does not need that this week.': 'El pueblo no necesita eso esta semana.',
-    "Last week's town is still being counted. Try again in a moment.": 'Aún se está contando el pueblo de la semana pasada. Inténtalo en un momento.',
-    'The town has all it needs of that this week.': 'El pueblo ya tiene todo lo que necesita de eso esta semana.',
+    'The town does not need that now.': 'El pueblo no necesita eso ahora.',
+    'Your last town project is still being counted. Try again in a moment.': 'Aún se está contando tu última obra del pueblo. Inténtalo en un momento.',
+    'The town has all it needs of that.': 'El pueblo ya tiene todo lo que necesita de eso.',
     'The town board cannot be reached now. Try again.': 'Ahora no se puede llegar al tablón del pueblo. Inténtalo de nuevo.',
     'The town board cannot be read now. Try again later.': 'Ahora no se puede leer el tablón del pueblo. Inténtalo más tarde.',
 
@@ -42,6 +47,10 @@ export default {
     'The town hall is not built yet.': 'El ayuntamiento aún no está construido.',
     'Bingo square done: {task}!': '¡Casilla de bingo hecha: {task}!',
     'Bingo! {line}: {prize}': '¡Bingo! {line}: {prize}',
+    // (what the whole card pays, said whole: the mine's lists ('{n} {a}, {n2} {b}': '5 Copper Ore, 1 Coal') caught it and
+    // read '+2,500 × monedas' till 0.48.17: round 4's bug hunt, G3)
+    '+{n} coins, {pack}, +{n2} Stardust': '+{n} monedas, {pack}, +{n2} Polvo estelar',
+    '+{n} coins, +{n2} Stardust': '+{n} monedas, +{n2} Polvo estelar',
     'a letter in your mailbox': 'un mensaje en tu buzón',
     'The whole card': 'El cartón entero',
     'Row {n}': 'Fila {n}',

@@ -64,7 +64,15 @@ export function hitAmount(s, src, tgt, pct, { indirect = false } = {}) {
     return Math.max(1, amount);
 }
 
-/** Takes health (shield first unless `pierce`). Returns the health actually lost. */
+/** The passive of a unit that keeps it up at 1 health once a fight (its `endure` mod), or null. */
+const endurer = (u) => u.passives.find((p) => (p.mods || []).some((m) => m.mod === 'endure')) || null;
+
+/**
+ * Takes health (shield first unless `pierce`). Returns the health actually lost. A creature with an `endure` mod (the
+ * Giant's Moss Heart: js/game/giantrelics.js) lives through the first blow of the fight that would knock it out, any
+ * blow (a burn too), left with 1 health; its passive's name shows as it does. With `once` on the mod, only the first of
+ * its side to fall does, however many carry it (noted in the battle's state, `once`, as a once-a-fight trigger is).
+ */
 export function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = 'hit', strong = false, weak = false } = {}) {
     if (!alive(tgt)) return 0;
     let absorbed = 0;
@@ -72,7 +80,16 @@ export function damage(s, tgt, amount, ev, { from = null, pierce = false, kind =
         absorbed = Math.min(tgt.shield, amount);
         tgt.shield -= absorbed;
     }
-    const lost = Math.min(tgt.hp, amount - absorbed);
+    let lost = Math.min(tgt.hp, amount - absorbed);
+    const could = lost >= tgt.hp && !tgt.endured ? endurer(tgt) : null;
+    const side = could?.mods.some((m) => m.mod === 'endure' && m.once) ? `${tgt.side}:${could.name}` : null;     // (as a once trigger's key: the Moss Heart has none)
+    const endures = could && !(side && (s.once || []).includes(side)) ? could : null;
+    if (endures) {
+        tgt.endured = true;
+        if (side) (s.once ||= []).push(side);
+        lost = tgt.hp - 1;
+        ev.push({ t: 'trigger', unit: tgt.id, name: endures.name });
+    }
     tgt.hp -= lost;
     if (tgt.hp <= 0) {
         tgt.statuses = [];
@@ -120,6 +137,9 @@ function select(s, to, ctx) {
 function strike(s, src, tgt, e, ctx, ev) {
     // (a creature that has fallen strikes only from its own "when it falls" passive)
     if ((!alive(src) && !ctx.posthumous) || !alive(tgt)) return;
+    // a dealPct that is `told` (the Giant's Tooth: js/game/giantrelics.js) shows its passive's name as it counts, on the
+    // creature's own hits (it counts in a passive's too, unsaid)
+    if (!ctx.indirect) for (const p of src.passives) if ((p.mods || []).some((m) => m.told && m.mod === 'dealPct' && holds(m.when, src, tgt))) ev.push({ t: 'trigger', unit: src.id, name: p.name });
     const el = elementPct(src.element, tgt.element);
     const amount = hitAmount(s, src, tgt, e.pct, { indirect: !!ctx.indirect });
     const evade = tgt.evaded ? 0 : evadePct(tgt);
@@ -134,7 +154,13 @@ function strike(s, src, tgt, e, ctx, ev) {
     });
     ctx.dealt = true;
     if (e.leech && lost > 0) heal(s, src, Math.floor(lost * e.leech / 100), ev);
-    if (ctx.indirect) return;          // damage from a passive never sets off other passives
+    if (ctx.indirect) {
+        // damage from a passive never sets off other passives (thorns answer no thorns); only a passive's `chain` hit
+        // that knocks a foe out sets that same passive off again (the Earthshaker Club's rocks bring down more rocks:
+        // js/game/giantrelics.js). Each needs one more foe down, so it ends.
+        if (e.chain && ctx.passive && !alive(tgt)) firePassive(s, src, ctx.passive, 'kill', { target: tgt }, ev, !!ctx.posthumous);
+        return;
+    }
     fire(s, src, 'attack', { target: tgt }, ev);
     if (alive(tgt)) fire(s, tgt, 'damaged', { attacker: src }, ev);
     else fire(s, src, 'kill', { target: tgt }, ev);
@@ -206,13 +232,25 @@ export function run(s, effects, ctx, ev) {
 /** Runs the unit's passives that listen for `on`. */
 export function fire(s, unit, on, extra, ev, { posthumous = false } = {}) {
     if (!unit || (!posthumous && !alive(unit))) return;
-    for (const p of unit.passives) {
-        for (const tr of p.triggers || []) {
-            if (tr.on !== on) continue;
-            const out = [];
-            run(s, tr.effects, { actor: unit, indirect: true, posthumous, ...extra }, out);
-            if (out.length) ev.push({ t: 'trigger', unit: unit.id, name: p.name }, ...out);
+    for (const p of unit.passives) firePassive(s, unit, p, on, extra, ev, posthumous);
+}
+
+/**
+ * Runs one passive's triggers that listen for `on`. A trigger with `once` works once a fight for its side, however many
+ * of the side's creatures carry that passive: the first of them it fires for (the Giant's War Horn and Quake Drum,
+ * js/game/giantrelics.js; noted in the battle's state, `once`).
+ */
+function firePassive(s, unit, p, on, extra, ev, posthumous = false) {
+    for (const tr of p.triggers || []) {
+        if (tr.on !== on) continue;
+        if (tr.once) {
+            const key = `${unit.side}:${p.name}`;
+            if ((s.once ||= []).includes(key)) continue;
+            s.once.push(key);
         }
+        const out = [];
+        run(s, tr.effects, { actor: unit, indirect: true, posthumous, passive: p, ...extra }, out);
+        if (out.length) ev.push({ t: 'trigger', unit: unit.id, name: p.name }, ...out);
     }
 }
 

@@ -12,6 +12,7 @@ import { seasonSpan } from './season.js';
 import { petPct } from './pets.js';
 import { jewelPct } from './profile.js';
 import { underBuilt } from './townbuilt.js';
+import { relicPassives } from './giantrelics.js';
 
 /** The event that is on at `now`: { id, season, start, end, ...T.event[season] } or null. */
 export function eventAt(now) {
@@ -120,8 +121,10 @@ export const setMoveNow = (t) => { moveNow = Number.isFinite(t) ? t : null; };
 
 /** What each treasure gives while held ({ id: { key: % } }): the Lake's and those shaken out (T.fishing.treasureBonus),
  *  the mine's (T.mining.treasureBonus: js/game/minetreasure.js), the Swift Boots' walk (T.boots: js/game/boots.js, worn
- *  or not: bootsPace) and the deep floors' relics' (T.relics: js/game/relics.js). */
-export const treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...(T.mining?.treasureBonus || {}), ...(T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {}), ...relicBonuses() });
+ *  or not: bootsPace), the Giant's relics' (T.giantRelics.bonus: js/game/giantrelics.js), the deep floors' relics'
+ *  (T.relics: js/game/relics.js) and the Golden Scales' (T.merchants.treasureBonus). */
+export const treasureBonuses = () => ({ ...T.fishing.treasureBonus, ...(T.mining?.treasureBonus || {}), ...(T.boots?.walkPct > 0 ? { swift_boots: { walkPct: T.boots.walkPct } } : {}),
+    ...(T.giantRelics?.bonus || {}), ...(T.merchants?.treasureBonus || {}), ...relicBonuses() });
 // (the deep floors' relics, js/data/tuning/relics.js: what each gives while held)
 const relicBonuses = () => Object.fromEntries(Object.entries(T.relics?.list || {}).map(([id, r]) => [id, r.bonus]));
 
@@ -138,19 +141,21 @@ export function treasurePct(save, key, now = moveNow ?? Date.now()) {
 /**
  * A player's battle unit with what the treasures they hold give it for good: the Meteorite Fragment's
  * damage (dmgPct), the Golden Apple's health (hpPct) and the Moonbloom's healing each turn (healPct of its
- * health). The unit is left as it is.
+ * health); and the Giant's relics that work in a fight, each a passive of its own name (js/game/giantrelics.js
+ * relicPassives). The unit is left as it is.
  */
 export function withTreasures(unit, save) {
     if (!unit) return unit;
     const dmg = treasurePct(save, 'dmgPct');
     const heal = treasurePct(save, 'healPct');
     const hp = treasurePct(save, 'hpPct');
-    if (!dmg && !heal && !hp) return unit;
+    const relics = relicPassives(save);
+    if (!dmg && !heal && !hp && !relics.length) return unit;
     return {
         ...unit,
         dmg: Math.round(unit.dmg * (100 + dmg) / 100),
         maxHp: Math.round(unit.maxHp * (100 + hp) / 100),
-        passives: heal ? [...unit.passives, { name: 'Moonbloom', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: heal }] }] }] : unit.passives,
+        passives: [...unit.passives, ...(heal ? [{ name: 'Moonbloom', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: heal }] }] }] : []), ...relics],
     };
 }
 

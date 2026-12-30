@@ -9,6 +9,16 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, rolledStat } from '../data/cards.js';
 
+/** A treasure as the profile's Treasures shelf, the "Holds a treasure" badge and the gold fire round a finder count it: one
+ *  of the Treasure rarity (the Lake's, the River's, the mine's, those shaken out, the Curio Dealer's). Not a relic. */
+export const isShownTreasure = (id) => CARDS[id]?.rarity === 'treasure';
+
+/** A relic: a treasure card of another rarity (the Giant's relics, the mine chests' Swift Boots). Held for what it gives,
+ *  numbered and named for its finder as a treasure is, but no treasure (the owner, 2026-12-30: "relics are not treasures";
+ *  from 0.48.17 to 0.48.30 the Giant's counted as treasures, my call in round 4's G5): "Relic" and its own badge on its
+ *  card, the Items tab's Relics, a Relics shelf on the profile; no gold fire, not for the "Holds a treasure" badge. */
+export const isRelic = (id) => CARDS[id]?.kind === 'treasure' && CARDS[id]?.rarity !== 'treasure';
+
 /**
  * The count a card's number comes from. A plain card is numbered among all plain cards of its design,
  * a variation among the cards of that design with that variation: there is an Ember Fox #1, a Golden
@@ -206,7 +216,7 @@ export function upgradeCost(card) {
     if (!isUpgradable(card) || to > T.upgrade.max) return null;
     const def = CARDS[card.id];
     const coins = Math.round(T.upgrade.coins * to * (T.upgrade.rarityTimes[def.rarity] ?? 1) / 5) * 5;
-    // (an event's card takes its event's own material, the one of its edition (First Winter's: the Candy Cane), not any
+    // (an event's card takes its event's own material, the one of its edition (Winter 2026's: the Candy Cane), not any
     // material: the owner, 2026-12-25; js/game/ops.js upgradeMaterial)
     const material = def.rarity === 'event' ? eventMaterialOf(def) : null;
     return { to, coins, element: def.element, ...(material ? { material } : {}) };

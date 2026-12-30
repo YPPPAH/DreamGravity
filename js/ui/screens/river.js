@@ -1,15 +1,15 @@
 // The River's menus (fishing itself is on the bank: js/ui/waterfish.js). The mill is the River's fishing
 // shop (js/ui/screens/fishing.js); the rod workshop beside the chest, where the fish run's four rod parts
 // become the Leaping Salmon Rod. The otters' house (and its basket beside it): the fisher otters held, the one
-// at work, its rod and its basket. Then the old fisher's hut (the day's three fish), the campfire (dishes) and
+// at work, its rod and its basket. Then the old fisher's hut (his board of the day's orders), the campfire (dishes) and
 // the drying shed (wood on racks, into better wood).
 // (The beaver dam has no menu: a tap there helps the beavers: js/ui/riverthings.js.)
 // The rules: js/game/river.js.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
-import { playerLevel } from '../../game/player.js';
-import { workingOtter, basketOf, hutWant, hutReward, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows } from '../../game/river.js';
+import { orderPlayerXp } from '../../game/levelups.js';
+import { workingOtter, basketOf, fisherOrders, fisherReady, fisherRerollCost, catchNeed, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows, shedFrom } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, setText } from '../dom.js';
@@ -139,51 +139,55 @@ export function otterHouseScreen(ui) {
 /** A card standing for something given or needed: its picture and name, a count under it. */
 const thing = (id, note, found = true) => designEl(CARDS[id], { found, named: true, note });
 
-let giving = false;                      // (the hut's fish on their way to the server: a second press does not give twice)
-const hutSt = { pick: null, n: 1, just: null };
-/** The old fisher's hut: the work window (js/ui/work.js). In: today's fish (held/n); the old fisher at his door
- *  (tools/art/fisherhut.py: the rack bare, then his fish on it); out: what bringing them gives (the finds as cards, the
- *  pack, coins, fishing XP, player XP). First Accept (a quest: then it shows at the top left till it is brought), then
- *  Give them; Completed once brought, till tomorrow. */
+let giving = false;                      // (an order on its way to the server: a second press does not give it twice)
+/** Hours, minutes and seconds to go ('9:30:39'). */
+const hms = (ms) => { const x = Math.max(0, Math.ceil(ms / 1000)); return [Math.floor(x / 3600), Math.floor(x / 60) % 60, x % 60].map((v, i) => (i ? String(v).padStart(2, '0') : String(v))).join(':'); };
+/** The old fisher's board (B37, 0.48.28: his one request a day became three orders, as the mine's board, js/ui/screens/
+ *  mountains.js ordersScreen): the old fisher at his door and the time to new orders; under them the day's papers pinned
+ *  to his cabin's logs, each asking to bring fish from the bag or to catch some (taken on first: then each one caught
+ *  counts, and the order shows at the top left: js/ui/quest.js), what it pays, Deliver and Replace (the first a day
+ *  free). No Fill all (the owner's word). */
 export function hutScreen(ui) {
-    const today = (s) => {
-        const day = dateKey();
-        return { day, want: hutWant(s.seed, day), done: s.river.hut === day, taken: s.river.hutTaken === day };
-    };
-    const enough = (s, want) => want.every((x) => heldOf(s, x.id) >= x.n);
-    const w = workScreen(ui, {
-        st: hutSt, cls: 'river-hutwork',
-        ids: () => ['hut'],
-        ins: (s) => { const t = today(s); return t.want.map((x) => workSlot(t.done || heldOf(s, x.id) >= x.n, thing(x.id, `${num(t.done ? x.n : heldOf(s, x.id))}/${x.n}`, !!s.index[x.id]))); },
-        can: (s) => { const t = today(s); return t.done || giving ? 0 : !t.taken ? 1 : enough(s, t.want) ? 1 : 0; },
-        card: (s) => {
-            const reward = hutReward(s.seed, dateKey(), playerLevel(s));
-            return h('div', { class: 'hut-gifts' },
-                h('div', { class: 'hut-finds', style: { '--n': reward.finds.length } }, reward.finds.map((id) => thing(id, '', true))),
-                h('div', { class: 'hut-more' },
-                    ...Object.entries(reward.packs).map(([p, n]) => h('span', { class: 'hut-gift hut-gift--pack', title: packName(p) }, packImg(p, 'hut-pack'), h('b', null, n > 1 ? `${packName(p)} x${n}` : packName(p)))),
-                    h('span', { class: 'hut-gift', title: 'Coins' }, icon('coin', 'Coins'), h('b', null, num(reward.coins))),
-                    h('span', { class: 'hut-gift', title: 'Fishing XP' }, icon('fxp', 'Fishing XP'), h('b', null, `+${num(reward.xp)}`)),
-                    h('span', { class: 'hut-gift', title: 'Player XP' }, icon('pxp', 'Player XP'), h('b', null, `+${num(reward.player)}`))));
-        },
-        work: (s, id, hot) => {
-            const t = today(s);
-            // (the moment: only when the fish are given; Accept keeps him as he is)
-            const look = hot && t.taken && !t.done ? 'is-hot' : t.done ? 'is-done' : '';
-            return h('div', { class: `work-pic hut-door ${look}`.trim(), role: 'img', 'aria-label': 'The old fisher at his door' });
-        },
-        verb: (s) => { const t = today(s); return t.done ? [h('span', { class: 'hut-done' }, 'Completed')] : t.taken ? 'Give them' : 'Accept'; },
-        go: async () => {
-            const t = today(ui.store.save);
-            if (t.done || giving) return null;
-            if (!t.taken) { const r = ui.act({ type: 'hutTake' }); hutSt.just = null; return r; }      // (nothing given yet: nothing pops out)
-            // (the XP it gives floats up under the top bar's level: js/ui/purse.js)
+    const s = ui.store.save;
+    const day = dateKey();
+    const list = fisherOrders(s, day);
+    const cost = fisherRerollCost(s, day);
+    // the time to the day's change (UTC midnight, as the mine's); at 0 the new orders
+    const resetAt = Date.parse(`${day}T00:00:00Z`) + 86400000;
+    const left = h('b', { class: 'mtn-reset-time' }, hms(resetAt - now()));
+    const paper = (o) => {
+        const ready = fisherReady(s, o), caught = o.type === 'catch';
+        const go = async () => {
+            if (giving) return;
             giving = true;
-            try { return await ui.ask({ type: 'hutGive' }); } finally { giving = false; }
-        },
-        get ms() { return today(ui.store.save).taken ? 900 : 0; },        // (Accept: at once)
-    });
-    return { el: w.el, inPlace: true, onSync: () => { if (!w.el.classList.contains('is-working')) w.redraw(); } };
+            try { await ui.ask({ type: 'hutGive', slot: o.slot, id: o.key }); } finally { giving = false; }
+        };
+        return h('div', { class: `mtn-order hut-order ${o.pack ? 'has-pack' : ''} ${o.done ? 'is-done' : ready ? 'is-ok' : ''}`.replace(/\s+/g, ' ').trim(), data: { slot: String(o.slot), type: o.type } },
+            h('div', { class: 'mtn-order-head' }, h('b', null, say(caught ? 'Catch' : 'Bring', null, 'fisher')), o.done ? h('span', { class: 'mtn-order-done' }, 'Delivered') : null),
+            // (a bring order: held/wanted, as the mine's; a catch order: x how many until taken on, then caught/wanted)
+            h('div', { class: 'cook-needs', style: { '--n': Object.keys(o.needs).length } }, Object.entries(o.needs).map(([id, n]) => {
+                const have = caught ? o.got : heldOf(s, id);
+                return h('div', { class: `cook-need ${have >= n && (o.taken || !caught) ? 'is-ok' : ''}`.trim() },
+                    thing(id, caught && !o.taken ? `x${num(n)}` : `${num(have)}/${num(n)}`, !!s.index[id]));
+            })),
+            h('div', { class: 'mtn-order-pay' },
+                h('span', null, coins(o.coins)), h('span', null, icon('fxp', 'Fishing XP'), ` +${num(o.xp)}`),
+                h('span', null, icon('pxp', 'XP'), ` +${num(orderPlayerXp(s))}`),
+                o.pack ? h('span', { class: 'mtn-order-pack' }, packImg(o.pack, 'mtn-pack-pic'), packName(o.pack)) : null),
+            o.done ? null : h('div', { class: 'mtn-order-go' },
+                caught && !o.taken ? button('Take on', () => { ui.act({ type: 'hutTake', slot: o.slot, id: o.key }); }, { cls: 'btn--go' })
+                    : button('Deliver', go, { cls: 'btn--go', disabled: !ready }),
+                button(cost ? ['Replace ', ...coins(cost)] : 'Replace (free today)', () => { ui.act({ type: 'hutReroll', slot: o.slot, id: o.key }); },
+                    { disabled: s.coins < cost })));
+    };
+    return {
+        onTick() { if (now() >= resetAt) ui.refresh(); else left.textContent = hms(resetAt - now()); },
+        el: h('section', { class: 'screen hut-board' },
+            h('div', { class: 'hut-top' },
+                h('div', { class: `hut-door ${list.every((o) => o.done) ? 'is-done' : ''}`.trim(), role: 'img', 'aria-label': 'The old fisher at his door' }),
+                h('div', { class: 'mtn-reset' }, 'New orders in ', left)),
+            h('div', { class: 'mtn-order-list' }, list.map(paper))),
+    };
 }
 
 /** What was left on a rack or a pan when they stopped taking time (0.47.51): ready, with Take. */
@@ -210,7 +214,7 @@ export function shedScreen(ui) {
         st: shedSt, cls: 'river-shed river-work', most: S.most,
         ids: () => Object.keys(S.dry),
         before: (s) => overRow(...s.river.shed.map((r, i) => leftTile(workThing(s, S.dry[r.wood].to, 'Dry!'), async () => { await ui.ask({ type: 'shedTake', rack: i }); }))),
-        ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, wood, `${num(u.have)}/${num(u.need)}`))]; },
+        ins: (s, wood, n) => { const u = shedUse(s, wood, n); return [workSlot(u.ok, workThing(s, shedFrom(wood), `${num(u.have)}/${num(u.need)}`))]; },
         can: shedCan,
         card: dried,
         pickCard: (s, wood) => { const c = dried(s, wood); return shedKnows(s, wood) ? c : lockedPick(c, S.dry[wood].up); },

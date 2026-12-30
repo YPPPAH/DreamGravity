@@ -7,7 +7,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters, PRIZES_KEPT, CLAIMS_KEPT } from './save.js';
-import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, putStack, knowsCard, statKeys, isPerfect } from './cards.js';
+import { uidOf, unitOf, valueOf, levelOf, gainXp, hasLevels, hasStats, gainFarmXp, feedXpOf, fits, mint, serialGiver, countOf, isMaxLevel, totalXpFor, upgradeOf, upgradeCost, upgradeChance, isStack, heldOf, takeStack, putStack, knowsCard, statKeys, isPerfect, isShownTreasure } from './cards.js';
 import { openPack, packCounts } from './packs.js';
 import { replay, playOut } from './battle.js';
 import { autoAction } from './ai.js';
@@ -17,7 +17,7 @@ import { stageEnemies, stageReward, dailyReward, dailyBonus, farmXp, feedGain, d
 import { weekKey, deepNow, deepEnemies, deepDust } from './deep.js';
 import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld, wishesOf, wishDone } from './museum.js';
-import { townOrder, givesOf, piecePay, pointsOf, townOf, newTown } from './town.js';
+import { townOrder, givesOf, piecePay, pointsOf, townOf, townKey, townFor, townBack, weekPts } from './town.js';
 import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
@@ -36,18 +36,19 @@ import { rerollPrice, payState, rollSmelt } from './smithy.js';
 import { starPrice, starsOf, dustOf } from './magic.js';
 import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel, earnTrack } from './player.js';
+import { earnLevelUps, orderPlayerXp } from './levelups.js';
 import { SHOP_PACKS, shopOpen, shopLevel, shopLeft, shopPrice, shopAdd } from './shop.js';
 import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, geodeCutOf, SHAKE_SCENES } from './forage.js';
-import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack } from './merchant.js';
+import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack, pricedFor } from './merchant.js';
 import { luckFor, betOk, payOf, reelOf, slotsPay, sliceOf, casinoToday, canCash, freeSpin, ELEMENTS, SPOTS, numberOf, roulettePays, houseCreature,
     cardOf, rankOf, handTotal, isNatural, dealerHand, hiloWins, hiloPot, casinoStaked, casinoPaid, luckOf as casinoLuckOf } from './casino.js';
 import { priceOk, askOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, swapSide, swapEmpty, swapCount, cantSwap, afterFee } from './trade.js';
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, starsLeft, starCaught, starXp } from './nightlife.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, hutWant, hutReward, damNext, damFind, cookState, shedUse, shedKnows, cookKnows, panNext, rackNext } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, fisherBoard, fisherOrders, fisherReady, fisherRerollCost, fisherRerolled, fisherCaught, catchNeed, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
@@ -60,6 +61,7 @@ import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
 import { catapultGives, withTogether } from './giant.js';
+import { rollRelic, giantPay } from './giantrelics.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -118,8 +120,8 @@ function noBattle(s) {
  */
 function addCards(s, cards, now) {
     // a treasure found: a fire of gold round the player for a while (js/ui/world.js; it can be turned off). (One of the
-    // Treasure rarity: not the Swift Boots, a treasure card of the mine's chests, Epic)
-    if (cards.some((card) => CARDS[card.id]?.rarity === 'treasure')) s.aura = now + T.profile.auraMs;
+    // Treasure rarity or a Giant's relic: not the Swift Boots, a treasure card of the mine's chests, Epic: js/game/cards.js)
+    if (cards.some((card) => isShownTreasure(card.id))) s.aura = now + T.profile.auraMs;
     return cards.map((card) => {
         if (isStack(card.id)) {
             // (a fish: the caught counts kept from before it comes in, as it may be bought: countCaught counts real catches)
@@ -177,17 +179,19 @@ export const giantSquad = (save, now, together = false) => squadUnits(save).map(
     const u = withDishes(boostOn(save, 'fury', now) ? withFury(unit) : unit, FIGHT_DISHES.filter((id) => boostOn(save, id, now)));
     return together ? withTogether(u) : u;
 });
-/** Throws when a save may not swing at the Giant at `ctx.now` (the server asks before it plays the swing). */
-export function giantCan(s, ctx) {
+/** Throws when a save may not swing at the Giant at `ctx.now` (the server asks before it plays the swing); `week`: the Giant
+ *  standing (the server's), when known: the one the save swung at before must be settled first. */
+export function giantCan(s, ctx, week = null) {
     noBattle(s);
     if (!featureOn('giant')) throw new Error('That is not open yet.');
-    if (!isOpen(s, 'forest')) throw new Error(featureOn('hollow') ? `Giant's Hollow opens at level ${unlockLevel('forest')}.` : `The Giant stands in the Forest: it opens at level ${unlockLevel('forest')}.`);
+    // (the Giant opens with its Hollow, at its level, wherever it stands: B37, 0.48.27)
+    if (!isOpen(s, 'hollow')) throw new Error(featureOn('hollow') ? `Giant's Hollow opens at level ${unlockLevel('hollow')}.` : `The Giant opens at level ${unlockLevel('hollow')}.`);
     if (swingsLeft(s, ctx.dateKey) < 1) throw new Error('No swings left today. Come back tomorrow.');
     const g = giantOf(s);
-    if (g.week && g.week !== weekKey(ctx.now) && !g.done.includes(g.week)) throw new Error('Last week\'s Giant is still being counted. Try again in a moment.');
+    if (week && g.week && g.week !== week && !g.done.includes(g.week)) throw new Error('The last Giant is still being counted. Try again in a moment.');
     if (!giantSquad(s, ctx.now).some(Boolean)) throw new Error('Put a creature in your squad first.');
 }
-/** The seed of a save's swing: the server's dice (`luck`) with the week, the day and the swing's number. */
+/** The seed of a save's swing: the server's dice (`luck`) with the Giant (`week`: the day it came), the day and the swing's number. */
 export const giantSeed = (save, op, week, day) => hashSeed(diceSeed(save, op), 'giant', week, day, giantOf(save).day === day ? giantOf(save).n : 0);
 
 /** The Farm fight going on now: how long it takes and how much of that has passed. Null when the Farm cannot run. */
@@ -334,7 +338,7 @@ function countsOf(save, op, now) {
     // the River's (js/game/river.js)
     if (op.type === 'otterBasket') return save.river ? basketCatches(save, now).filter((c) => c.kind === 'card').map((c) => countOf(c.id)) : [];
     if (op.type === 'riverDig') { const f = save.river && chestOf(save.seed, save.river.dug).find; return f ? [countOf(f)] : []; }
-    if (op.type === 'hutGive') { const r = hutReward(save.seed, now ? dateKeyAt(now) : ''); return [...r.finds, ...trackIds(save, r.xp)].map((id) => countOf(id)); }
+    if (op.type === 'hutGive') { const o = save.river && save.fishing && now ? fisherOrders(save, dateKeyAt(now))[op.slot] : null; return o?.key ? trackIds(save, o.xp).map((id) => countOf(id)) : []; }
     if (op.type === 'damTap') return save.river ? [countOf(damFind(save.seed, save.river.dams))] : [];
     if (op.type === 'shedTake') { const r = save.river?.shed?.[op.rack]; return r ? [countOf(T.fishing.river.shed.dry[r.wood].to)] : []; }
     if (op.type === 'dry') { const d = Object.hasOwn(T.fishing.river.shed.dry, op.wood) ? T.fishing.river.shed.dry[op.wood] : null; const n = op.n ?? 1; return d && Number.isInteger(n) && n >= 1 && n <= T.fishing.river.shed.most ? Array(n).fill(countOf(d.to)) : []; }
@@ -351,7 +355,18 @@ function countsOf(save, op, now) {
     if (op.type === 'openGeode') { const g = geodeNext(save, op); return g && heldOf(save, g.cut.id) ? [countOf(g.got.id)] : []; }
     // (a treasure in a rock this player broke: js/game/minetreasure.js)
     if (op.type === 'mineHit') return claimTreasures(save, op).map((t) => countOf(t.id));
+    // (a relic the Giant dropped as it fell: js/game/giantrelics.js; numbered by the server before it makes the move)
+    if (op.type === 'giantPrize') { const id = prizeRelic(save, op); return id ? [countOf(id)] : []; }
     return [];
+}
+
+/** The relic a giantPrize move gives (its card's id: js/game/giantrelics.js rollRelic), or null: none for a week settled
+ *  already, a Giant that escaped, or a share that is paid nothing. */
+function prizeRelic(save, op) {
+    const week = String(op.week || '');
+    if (!GIANT_WEEK.test(week) || giantOf(save).done.includes(week) || !op.fell) return null;
+    const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
+    return giantLoot(share) ? rollRelic(save.seed, week, share, op.top === true) : null;
 }
 
 /** The offer a merchantTrade names ({ visit, offer: its place in the pool }), of the visit going on at `now`, as offered to this save; or null. */
@@ -370,7 +385,7 @@ function shakeRoll(save, op) {
 const starRoll = (save, op) => starXp(save, makeRng(hashSeed(diceSeed(save, op), 'star', op.star)));
 
 /** Map ids a level opens, for the maps that need one (js/game/player.js). */
-const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hollow: 'forest' };       // (Giant's Hollow: the Giant's map, open with the Forest)
+const SCENE_LOCK = { forest: 'forest', lake: 'lake', mountains: 'mountains', hollow: 'hollow' };       // (Giant's Hollow: the Giant's map, a level of its own since 0.48.27)
 /** Throws when a save may not be in a scene: a level not reached, or (the River) the fishing level. */
 /** What a player is told when the way down is not found yet. */
 export const DOWN_HIDDEN = 'Find the way down first: it is hidden in the top of the mine.';
@@ -455,6 +470,15 @@ function mintTreasure(s, t, given, now) {
     s.serials = giver.counters;
     return addCards(s, [card], now);
 }
+/** A relic the Giant dropped (js/game/giantrelics.js), made for the save, numbered by `given` (the server's) and keeping
+ *  who found it, as a treasure of the mine is: not added to the save (its letter keeps it till it is claimed). */
+function relicCard(s, id, week, given, now) {
+    const giver = serialGiver(s.serials, given);
+    const card = mint(id, makeRng(hashSeed(s.seed, 'giant-relic-card', week)), giver.next(countOf(id)), now);
+    card.by = profileOf(s).name;
+    s.serials = giver.counters;
+    return card;
+}
 /** Fish and materials taken away ({ id: n }: wood on a rack, a dish's ingredients). */
 const takeUse = (s, use) => { for (const [id, n] of Object.entries(use)) takeStack(s, id, n); };
 /** The cards a save is owed (s.owed: { id: n }), one id each, in a fixed order. */
@@ -483,6 +507,8 @@ function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
         out.cards = addCards(s, cards, now);
     }
     if (c.kind === 'card') countCaught(s, c.id);          // (a fish: caught; the track's cards are not)
+    // (a fish the old fisher's board asks to catch, its order taken on: counted there, js/game/river.js fisherCaught)
+    if (c.kind === 'card' && day && CARDS[c.id]?.kind === 'fish' && fisherCaught(s, day, c.id)) out.board = true;
     if (c.kind === 'pack') {
         s.packs[c.pack] = (s.packs[c.pack] || 0) + 1;
         out.pack = c.pack;
@@ -677,8 +703,9 @@ export function applyOp(save, op, ctx = {}) {
     // (Luck XP for a gamble, and the prizes of Luck levels reached: js/game/luck.js. The page sees them in the save.)
     earnLuck(save, s, op, result, ctx);
     bingoWeek(save, s, ctx.now);                    // (the town hall's bingo: a week's counts begin at its first move: js/game/bingo.js)
+    const lift = earnLevelUps(save, s);             // (player XP for the levels of fishing, Mining and Luck reached: js/game/levelups.js)
     const track = earnTrack(s);                     // (the rewards of player levels reached, once each: T.player.track)
-    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(track.length ? { track } : {}) };
+    const got = { ...(earned.length ? { earned } : {}), ...(pets.length ? { pets } : {}), ...(lift ? { lift } : {}), ...(track.length ? { track } : {}) };
     return { save: s, result: Object.keys(got).length ? { ...result, ...got } : result };
 }
 
@@ -745,7 +772,6 @@ function run(s, op, ctx) {
             const pack = adventPack(s.seed, adventDate(today.year, day));
             const got = s.advent.year === today.year ? s.advent.got : {};
             s.advent = { year: today.year, days: [...opened, day].sort((a, b) => a - b), got: { ...got, [day]: pack } };
-            if (s.advent.days.length >= T.advent.days) keepBadge(s, 'advent');      // (kept: next December's doors start again)
             s.packs[pack] = (s.packs[pack] || 0) + 1;
             return { pack, day };
         }
@@ -1291,29 +1317,46 @@ function run(s, op, ctx) {
         }
         // The old fisher's hut: the day's three fish brought, for coins, a River find and fishing XP (once a day).
         // The old fisher's request taken on for the day (a quest: shown on the screen till it is brought, then when to come back).
-        case 'hutTake': {
+        // The old fisher's board (js/game/river.js fisherBoard; B37): three orders a day. A bring order is given from the
+        // bag at once; a catch order is taken on first (its fish counted as they are caught: landCatch), then given. Each
+        // pays coins, fishing XP, the player's XP and now and then a pack. One drawn again: the first a day free, then
+        // T.fishing.river.board.reroll coins. `id`: the order's key, as the page saw it (a new day's board: refused).
+        case 'hutTake':
+        case 'hutGive':
+        case 'hutReroll': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
-            s.river.hutTaken = ctx.dateKey;
-            return { day: ctx.dateKey };
-        }
-        case 'hutGive': {
-            if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            if (s.river.hut === ctx.dateKey) throw new Error('The old fisher has what he needs today. Come back tomorrow.');
-            const want = hutWant(s.seed, ctx.dateKey);
-            for (const w of want) {
-                if (heldOf(s, w.id) < w.n) throw new Error(`The old fisher wants ${want.map((x) => `${x.n} ${CARDS[x.id].name}`).join(' and ')}.`);
+            const b = fisherBoard(s, ctx.dateKey);
+            const o = Number.isInteger(op.slot) ? fisherOrders(s, ctx.dateKey)[op.slot] : null;
+            if (!o?.key) throw new Error('There is no such order.');
+            if (op.id !== undefined && op.id !== o.key) throw new Error('The orders have changed. Look at the board again.');
+            if (o.done) throw new Error('The old fisher has that one already.');
+            if (op.type === 'hutReroll') {
+                const cost = fisherRerollCost(s, ctx.dateKey);
+                if (s.coins < cost) throw new Error(`You need ${cost - s.coins} more coins.`);
+                s.coins -= cost;
+                s.river.board = fisherRerolled(s, ctx.dateKey, op.slot);
+                return { slot: op.slot, id: s.river.board.keys[op.slot], coins: cost };
             }
-            for (const w of want) takeStack(s, w.id, w.n);
-            const r = hutReward(s.seed, ctx.dateKey, playerLevel(s));
-            s.coins += r.coins;
-            for (const [pack, n] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + n;
-            s.river.hut = ctx.dateKey;
-            const ids = [...r.finds, ...trackIds(s, r.xp)];
-            const m = gainMastery(s, r.xp);
-            const player = gainPlayerXp(s, r.player);
-            const cards = mintIds(s, ids, op.serials || null, ['hut-mint', ctx.dateKey], ctx.now);
-            return { coins: r.coins, packs: r.packs, cards, player, ...m };
+            const [fish] = Object.keys(o.needs);
+            if (op.type === 'hutTake') {
+                if (o.type !== 'catch') throw new Error('That one is given from your bag: nothing to take on.');
+                if (o.taken) throw new Error('You have taken that one on already.');
+                s.river.board = { ...b, taken: b.taken.map((x, k) => x || k === op.slot) };
+                return { slot: op.slot, id: o.key };
+            }
+            if (!fisherReady(s, o)) {
+                if (o.type === 'catch') throw new Error(o.taken ? `Catch ${catchNeed(o) - o.got} more ${CARDS[fish].name}.` : 'Take that one on first, then catch them.');
+                throw new Error(`The old fisher wants ${Object.entries(o.needs).map(([id, n]) => `${n} ${CARDS[id].name}`).join(' and ')}.`);
+            }
+            if (o.type === 'bring') for (const [id, n] of Object.entries(o.needs)) takeStack(s, id, n);
+            s.river.board = { ...b, done: b.done.map((x, k) => x || k === op.slot) };
+            s.coins += o.coins;
+            if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
+            const ids = trackIds(s, o.xp);
+            const m = gainMastery(s, o.xp);
+            const player = gainPlayerXp(s, orderPlayerXp(s));          // (player XP too: B37, js/game/levelups.js)
+            const cards = mintIds(s, ids, op.serials || null, ['hut-mint', ctx.dateKey, op.slot, b.rolls[op.slot]], ctx.now);
+            return { slot: op.slot, id: o.key, coins: o.coins, pack: o.pack, cards, player, ...m };
         }
         // The beaver dam, tapped (every T.fishing.river.dam.everyMs): a Willow Twig, or a Beaver Tooth.
         case 'damTap': {
@@ -1336,7 +1379,7 @@ function run(s, op, ctx) {
             const n = op.n ?? 1;
             if (!Number.isInteger(n) || n < 1 || n > S.most) throw new Error(`From 1 to ${S.most} at one go.`);
             const u = shedUse(s, op.wood, n);
-            if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[op.wood].name}.`);
+            if (!u.ok) throw new Error(`It takes ${u.need} ${CARDS[shedFrom(op.wood)].name}.`);
             takeUse(s, u.use);
             const cards = mintIds(s, Array(n).fill(d.to), op.serials || null, ['shed-mint', s.river.dried], ctx.now);
             s.river.dried += n;
@@ -1526,6 +1569,7 @@ function run(s, op, ctx) {
                 stage = deepNow(s, week).cleared + 1;
                 enemies = deepEnemies(week, stage);
             } else if (op.mode === 'daily') {
+                if (!isOpen(s, 'hunt')) throw new Error(`The Daily Hunt opens at level ${unlockLevel('hunt')}.`);
                 if (s.daily.date === ctx.dateKey && s.daily.done) throw new Error('You already won today\'s hunt. Come back tomorrow.');
                 enemies = dailyEnemies(s.seed, ctx.dateKey, s.progress.cleared);
             } else {
@@ -1634,15 +1678,16 @@ function run(s, op, ctx) {
             }
             return { n, dust };
         }
-        // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks how much health the week's Giant
-        // has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in `hit`:
-        // { week, left (the health before), used (what was counted: no more than was left), total (the bar's damage
-        // after it), hp (the Giant's whole health), fell (this swing felled it) }. The swing counts for the day either way.
+        // ---- the Giant (js/game/giant.js). A swing: only the server makes it. It looks which Giant stands and how much
+        // health it has left, plays the swing (the same fight as here), adds what it took to the shared bar, and puts in
+        // `hit`: { week (the Giant: the day it came), left (the health before), used (what was counted: no more than was
+        // left), total (the bar's damage after it), hp (the Giant's whole health), fell (this swing felled it) }. The swing
+        // counts for the day either way.
         case 'giantHit': {
-            giantCan(s, ctx);
             const h = op.hit;
             const whole = (x) => Number.isSafeInteger(x) && x >= 0;
-            if (!h || typeof h !== 'object' || h.week !== weekKey(ctx.now) || ![h.left, h.used, h.total, h.hp].every(whole) || h.left < 1) throw new Error('Only the server can swing at the Giant.');
+            giantCan(s, ctx, typeof h?.week === 'string' ? h.week : null);
+            if (!h || typeof h !== 'object' || !GIANT_WEEK.test(h.week) || ![h.left, h.used, h.total, h.hp].every(whole) || h.left < 1) throw new Error('Only the server can swing at the Giant.');
             // (in Giant's Hollow the server may add: `together`, the swing came close after another player's (`friend`: their
             // name), its squad hitting harder; `boulder`, the built catapult's boulder after the fight, counted in `used`)
             const together = h.together === true;
@@ -1651,19 +1696,23 @@ function run(s, op, ctx) {
             const day = ctx.dateKey;
             const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now, together), left: h.left });
             const used = Math.min(h.used, h.left);
-            s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now };
+            // (a Giant of the weeks before, counted as escaped at its week's end, that stands again since they came back
+            // a day after falling: swung at, it is this save's again, paid when it falls)
+            const done = g.done.includes(h.week) ? g.done.filter((w) => w !== h.week) : g.done;
+            s.giant = { ...g, week: h.week, dealt: (g.week === h.week ? g.dealt : 0) + used, day, n: (g.day === day ? g.n : 0) + 1, lookAt: ctx.now, done };
             return { week: h.week, seed: f.seed, sides: f.sides, left: h.left, dealt: used, total: h.total, hp: h.hp, fell: !!h.fell, swings: swingsLeft(s, day), mine: s.giant.dealt,
                 together, friend: together && typeof h.friend === 'string' ? h.friend.slice(0, 40) : null, boulder };
         }
         // ---- the catapult in Giant's Hollow (js/game/giant.js): materials given into everybody's counts. Checked here first
-        // (what is asked, held), then the server gives them to the week's catapult, each row up to what it still asks, and
-        // makes the move again with what it took (`used`): only that leaves the save. Nothing is paid for it: built, it
-        // throws a boulder with every swing at that week's Giant.
+        // (what is asked, held), then the server gives them to the standing Giant's catapult (`week`: that Giant, the
+        // server's), each row up to what it still asks, and makes the move again with what it took (`used`): only that
+        // leaves the save. Nothing is paid for it: built, it throws a boulder with every swing at that Giant.
         case 'giantBuild': {
             noBattle(s);
             sceneCheck(s, 'hollow');
             if (!featureOn('giant')) throw new Error('That is not open yet.');
-            const week = weekKey(ctx.now);
+            const week = String(op.week || '');
+            if (!GIANT_WEEK.test(week)) throw new Error('The catapult cannot be reached now. Try again.');
             const asked = catapultGives(op.items);
             for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
             if (op.used === undefined) return { week, asked };
@@ -1679,21 +1728,26 @@ function run(s, op, ctx) {
             if (!pieces) throw new Error('The catapult has all it needs of that.');
             return { week, used, pieces };
         }
-        // (made by the server only, once for each week a save swung at the Giant in: it fell (`fell`), and this save took
-        // `mine` of its `hp`: its loot by that share, by letter; or it escaped at the week's end, and pays nothing)
+        // (made by the server only, once for each Giant a save swung at: it fell (`fell`), and this save took `mine` of its
+        // `hp`: its loot by that share, by letter; or, one of the weeks before, it escaped at its week's end and pays nothing.
+        // `top`: this save dealt the most of its health (ties too): a relic is likelier (js/game/giantrelics.js). A relic
+        // that drops is made here, numbered by the server's `serials`, and kept in the letter till it is claimed.)
         case 'giantPrize': {
             const week = String(op.week || '');
             if (!GIANT_WEEK.test(week)) throw new Error('There is no such Giant.');
             const g = giantOf(s);
             if (g.done.includes(week)) return { week, again: true };
+            const id = prizeRelic(s, op);
             s.giant = { ...g, done: [...g.done, week].slice(-PRIZES_KEPT) };
             if (!op.fell) return { week, escaped: true };
             const share = shareOf(Number(op.mine) || 0, Number(op.hp) || 0);
-            const loot = giantLoot(share);
-            if (!loot) return { week, share };
+            const won = giantLoot(share);
+            if (!won) return { week, share };
+            const loot = giantPay(s, won);                           // (twice the coins and Stardust with the Giant's Crown held)
+            const relic = id ? relicCard(s, id, week, Array.isArray(op.serials) ? op.serials : null, ctx.now) : null;
             keepBadge(s, 'giant');                                   // (kept for good: the badge, js/game/sheet.js)
-            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'giantWon', week, share: Math.round(share * 1000) / 1000, packs: loot.packs, coins: loot.coins, dust: loot.dust, read: false, held: true }]);
-            return { week, share, ...loot };
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'giantWon', week, share: Math.round(share * 1000) / 1000, packs: loot.packs, coins: loot.coins, dust: loot.dust, ...(relic ? { relic } : {}), read: false, held: true }]);
+            return { week, share, ...loot, ...(relic ? { relic: { id: relic.id, n: relic.n } } : {}) };
         }
         // ---- the Forest (js/game/forest.js)
         case 'forestBuddy': {
@@ -1771,16 +1825,15 @@ function run(s, op, ctx) {
             if (s.farm.on && ms > 0) {
                 s.farm.creditMs += ms;
                 done = farmRun(s, [op.wall - ms, op.wall]);
-                // what happened while the game was away waits in a summary until it has been seen
-                if (r.awayMs >= (op.exact ? T.clock.reportMs : 1) && done.n > 0) {
-                    const a = s.away || { ms: 0, fights: 0, wins: 0, xp: 0, pxp: 0, coins: 0 };
-                    s.away = { ms: a.ms + r.awayMs, fights: a.fights + done.n, wins: a.wins + done.wins, xp: a.xp + done.xp, pxp: (a.pxp || 0) + done.player.xp, coins: a.coins + done.coins };
-                }
             }
+            // (no "While you were away" any more, the owner's ask of 2026-12-28: what the Farm won is simply there. A
+            // summary a save still had from before is let go.)
+            if (s.away) s.away = null;
             const ended = settleEvent(s, op.wall);           // an event that is over: what was left of its currency becomes coins
             return { openMs: r.openMs, awayMs: r.awayMs, coins: done.coins, fights: done.fights, fought: done.n, wins: done.wins, xp: done.xp, player: done.player, ended };
         }
         case 'startExpedition': {
+            if (!isOpen(s, 'trips')) throw new Error(`Expeditions open at level ${unlockLevel('trips')}.`);
             const tier = tierOf(op.tier);
             if (!tier) throw new Error('There is no such expedition.');
             if (s.expeditions.length >= T.expedition.slots) throw new Error('All your expeditions are out. Wait for one to come back.');
@@ -1811,6 +1864,7 @@ function run(s, op, ctx) {
             s.serials = loot.serials;
             return { cards: addCards(s, loot.cards, ctx.now) };
         }
+        // (the "While you were away" summary closed: a page from before 0.48.23 still sends it)
         case 'dismissAway': {
             s.away = null;
             return {};
@@ -1992,7 +2046,7 @@ function run(s, op, ctx) {
             return { coins: held.coins, dust: held.dust };
         }
         // A visitor's find of the day (the same for everybody; `n`: which visitor): one given to them (not to the museum),
-        // for coins and a little Stardust, which the dragon holds till they are claimed there, as a gift's pay is. Each
+        // for coins and a little Stardust, paid at once (no longer held by the dragon: the owner, 2026-12-28). Each
         // visitor once a day.
         case 'museumWish': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);
@@ -2003,9 +2057,10 @@ function run(s, op, ctx) {
             takeStack(s, id);
             const done = s.museum.wish.day === ctx.dateKey ? s.museum.wish.done : [];
             s.museum.wish = { day: ctx.dateKey, done: [...done, op.n] };
-            const W = T.museum.wish, held = dragonHeld(s);
-            s.museum.held = { coins: held.coins + W.coins, dust: held.dust + W.dust };
-            return { find: id, coins: W.coins, dust: W.dust, held: { ...s.museum.held } };
+            const W = T.museum.wish;
+            s.coins += W.coins;
+            s.dust += W.dust;
+            return { find: id, coins: W.coins, dust: W.dust };
         }
         // (made by the server only: the player was the first of everybody to give `find` (the Hall of Firsts). Its prize
         // comes by letter, one letter for all such gifts until it is claimed.)
@@ -2026,19 +2081,23 @@ function run(s, op, ctx) {
             return { find: id, coins, dust };
         }
         // ---- town projects at the Plaza's lot (js/game/town.js; its numbers: js/data/tuning/town.js)
-        // Materials given to the week's order (`items`: { id: n }). The counts are everybody's, the server's (server/play.js):
-        // `used` ({ id: n }) is what they took (a row full takes no more), `pts` the player's points of the week after it.
-        // Without `used` it is only checked (the server's look before it asks the counts). Each piece pays at once.
+        // Materials given to the order of the project the lot works on (`items`: { id: n }; js/game/town.js townKey: kept
+        // till its building is built). The counts are everybody's, the server's (server/play.js): `used` ({ id: n }) is what
+        // they took (a row full takes no more), `pts` the player's points in it after it. Without `used` it is only checked
+        // (the server's look before it asks the counts). Each piece pays at once.
         case 'townGive': {
             sceneCheck(s, 'plaza');
             if (!featureOn('town')) throw new Error('That is not open yet.');
-            const week = weekKey(ctx.now), order = townOrder(week);
+            if (!isOpen(s, 'town')) throw new Error(`Town projects open at level ${unlockLevel('town')}.`);
+            const week = townKey(ctx.now);
+            if (!week) throw new Error('Every building in town is built. New ones are coming.');
+            const order = townOrder(week);
             const asked = givesOf(order, op.items);
             for (const [id, n] of Object.entries(asked)) if (heldOf(s, id) < n) throw new Error(`You have ${heldOf(s, id)} ${CARDS[id].name}.`);
-            // (an older week's marks still to be looked for, as the Giant's: a gift to the new week would put it out of reach.
+            // (an older order's marks still to be looked for, as the Giant's: a gift to the new one would put it out of reach.
             // The server looks again at the next request: js/game/town.js townDue)
             const was = townOf(s);
-            if (was.week && was.week !== week && !was.closed && was.pts >= T.town.least && was.paid < T.town.marks.length) throw new Error('Last week\'s town is still being counted. Try again in a moment.');
+            if (was.week && was.week !== week && !was.closed && was.pts >= T.town.least && was.paid < T.town.marks.length) throw new Error('Your last town project is still being counted. Try again in a moment.');
             if (op.used === undefined) return { week, asked };
             const used = {};
             let coins = 0, pieces = 0, pts = 0;
@@ -2051,18 +2110,19 @@ function run(s, op, ctx) {
                 pieces += k;
                 pts += k * pointsOf(id);
             }
-            if (!pieces) throw new Error('The town has all it needs of that this week.');
+            if (!pieces) throw new Error('The town has all it needs of that.');
             s.coins += coins;
-            const t = townOf(s), had = t.week === week ? t : { ...newTown(), week };
-            s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0) };
+            const had = townFor(townOf(s), week), wk = weekKey(ctx.now);
+            s.town = { ...had, pts: Math.max(had.pts + pts, Number.isSafeInteger(op.pts) ? op.pts : 0), wk, wkPts: weekPts(townOf(s), wk) + pts };
             return { week, used, coins, pieces, pts: s.town.pts };
         }
-        // (made by the server only: server/play.js) The marks a week of the player's gifts has reached (`reached`, by
-        // everybody's; `pts`: the player's points of it): each one not paid yet pays them, once they gave T.town.least
-        // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the week
-        // is over, and nothing more is looked for.
+        // (made by the server only: server/play.js) The marks the order of the player's gifts has reached (`reached`, by
+        // everybody's; `pts`: the player's points in it): each one not paid yet pays them, once they gave T.town.least
+        // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the order
+        // is over (its building built, or a week of before), and nothing more is looked for.
         case 'townMarks': {
-            const t = townOf(s);
+            // (the lot came back to a project the player left before it was built: counted in it again, its marks paid kept)
+            const t = townBack(townOf(s), op.week) ? townFor(townOf(s), op.week) : townOf(s);
             if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
             const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
             const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
@@ -2082,6 +2142,8 @@ function run(s, op, ctx) {
                 paid.push({ mark: m.id, ...prize });
             }
             s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
+            // (a project the lot left before it was built, the owner's pick: what it paid is kept, should the lot come back)
+            if (op.closed === true && due < T.town.marks.length && T.town.projects.some((p) => p.id === t.week)) s.town.paidOf = { ...(t.paidOf || {}), [t.week]: due };
             if (due >= T.town.marks.length) keepBadge(s, 'town-gold');          // (kept for good: the badge, js/game/sheet.js)
             return { week: t.week, paid, letter: !!op.letter };
         }
@@ -2389,9 +2451,7 @@ function run(s, op, ctx) {
             // (only the last mines' cells are kept, every floor of them: an older one's finds can no longer be claimed)
             const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);
             for (const k of Object.keys(s.mining.got)) if (!days.includes(k.slice(0, 10))) delete s.mining.got[k];
-            // (the day's orders kept as drawn before this XP: they were drawn at the level the player saw them at, and must
-            // not change when it goes up)
-            if (xp > 0 && s.mining.orders?.day !== ctx.dateKey) s.mining.orders = boardOf(s, ctx.dateKey);
+            // (the day's orders are kept as drawn before this XP by gainMiningXp: js/game/minelog.js)
             const rewards = gainMiningXp(s, xp, ctx.dateKey, ctx.now);
             const now = miningInfo(s.mining.xp);
             return { used, done: [...done, ...blasted], ...(op.blast != null ? { blast: op.blast, blasted: blasted.map(([c]) => c), ...(tool !== 'dynamite' ? { tool } : {}) } : {}), xp, finds, level: now.level, levelUp: now.level > was, ...(rewards.length ? { rewards } : {}) };
@@ -2498,7 +2558,8 @@ function run(s, op, ctx) {
             if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
             s.mining.filled++;
             const lv = miningInfo(s.mining.xp).level;
-            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, ...(rewards.length ? { rewards } : {}) };
+            const player = gainPlayerXp(s, orderPlayerXp(s));          // (player XP too: B37, js/game/levelups.js)
+            return { slot: op.slot, id: o.id, coins: o.coins, xp: o.xp, pack: o.pack, level: lv, levelUp: lv > was, player, ...(rewards.length ? { rewards } : {}) };
         }
         // One order of the day's board drawn again: the first of a day free, then T.mining.orders.reroll coins.
         case 'orderReroll': {
@@ -2684,10 +2745,12 @@ function run(s, op, ctx) {
         // taken (coins, packs, and fish or found materials, picked by cardsToGive), and what it gives is added.
         // `times`: the trade made so many times over at once (none said: once), all of them or none.
         case 'merchantTrade': {
+            if (!isOpen(s, 'merchants')) throw new Error(`The travelling merchants come to you from level ${unlockLevel('merchants')}.`);
             const v = merchantAt(ctx.now, T.merchants.graceMs);
             if (!v || v.id !== op.visit) throw new Error('The merchant has moved on.');
             sceneCheck(s, v.scene);
-            const offer = offersOf(v, s.seed).find((o) => o.id === op.offer);
+            // (what it asks, less with the Golden Scales held: pricedFor)
+            const offer = pricedFor(s, offersOf(v, s.seed).find((o) => o.id === op.offer));
             if (!offer) throw new Error('The merchant has no such thing for you.');
             const left = tradesLeft(s, v, offer);
             if (left <= 0) throw new Error('You have taken all you may of that.');
@@ -2712,7 +2775,7 @@ function run(s, op, ctx) {
             const no = s.counters.merchant || 0;
             const each = Array.from({ length: times }, (_, k) => k);
             const out = { offer: offer.id, times, given: Object.values(given).reduce((a, n) => a + n, 0), cards: [] };
-            const packs = each.map((k) => (get.mystery ? mysteryPack(diceSeed(s, op), no + k) : get.pack)).filter(Boolean);
+            const packs = each.flatMap((k) => (get.mystery ? [mysteryPack(diceSeed(s, op), no + k)] : Array(get.pack ? get.n || 1 : 0).fill(get.pack))).filter(Boolean);
             for (const pack of packs) s.packs[pack] = (s.packs[pack] || 0) + 1;
             if (packs.length) { out.pack = packs[0]; out.packs = packs; }
             if (get.bait) { s.fishing.bait[get.bait[0]] = (s.fishing.bait[get.bait[0]] || 0) + get.bait[1] * times; out.bait = get.bait; }
@@ -2722,6 +2785,7 @@ function run(s, op, ctx) {
             if (ids.length) {
                 const giver = serialGiver(s.serials, op.serials || null);
                 const made = ids.map((id, k) => mint(id, makeRng(hashSeed(diceSeed(s, op), 'merchant-mint', no + k)), giver.next(countOf(id)), ctx.now));
+                for (const card of made) if (CARDS[card.id].kind === 'treasure') card.by = profileOf(s).name;      // (a treasure keeps who got it)
                 s.serials = giver.counters;
                 out.cards = addCards(s, made, ctx.now);
             }
@@ -3107,6 +3171,7 @@ function run(s, op, ctx) {
             // (one letter: its time and kind, and its leaderboard's tab: a day's prizes come in the same moment)
             const all = op.at == null;
             const out = { n: 0, coins: 0, chips: 0, dust: 0, packs: {} };
+            const cards = [];
             s.letters = s.letters.map((l) => {
                 if (!l.held || (!all && (l.at !== op.at || l.kind !== op.kind || (op.board != null && l.board !== op.board)))) return l;
                 out.n += 1;
@@ -3124,10 +3189,16 @@ function run(s, op, ctx) {
                     s.packs[id] = (s.packs[id] || 0) + n;
                     out.packs[id] = (out.packs[id] || 0) + n;
                 }
+                // (a relic the Giant dropped: made and numbered when the letter was written, js/game/giantrelics.js)
+                const r = l.relic;
+                if (r && typeof r === 'object' && CARDS[r.id]?.source === 'giant' && Number.isInteger(r.n) && r.n > 0 && !s.cards[uidOf(r)]) {
+                    const [got] = addCards(s, [{ id: r.id, n: r.n, q: {}, xp: 0, at: Number.isFinite(r.at) ? r.at : ctx.now, ...(typeof r.by === 'string' ? { by: r.by.slice(0, 40) } : {}) }], ctx.now);
+                    cards.push({ uid: got.uid, id: r.id, n: r.n, isNew: got.isNew });
+                }
                 return { ...l, held: false, claimed: true, read: true };
             });
             if (!out.n) throw new Error(all ? 'There is nothing to claim.' : 'That letter holds nothing to claim.');
-            return out;
+            return cards.length ? { ...out, cards } : out;
         }
         default:
             throw new Error(`unknown op: ${op.type}`);

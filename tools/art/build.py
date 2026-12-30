@@ -25,7 +25,7 @@ from px import Img, hx, sheet  # noqa: E402
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
-              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'deepfinds', 'relics', 'deeprelics')
+              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'deepfinds', 'relics', 'deeprelics', 'giantrelics')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -138,7 +138,7 @@ ORDER = [
     # place: Material, Uncommon, Rare, Epic; then the treasures of the land (treasures.py)
     'cobblestone', 'gravel', 'sand', 'clay', 'flint', 'coal', 'copper_ore', 'iron_ore', 'tin_ore', 'salt_crystals', 'lichen',
     'gold_nugget', 'quartz', 'obsidian_shard', 'fossil', 'geode', 'ruby', 'sapphire', 'emerald', 'amethyst', 'rune_stone',
-    'wood_log', 'sticks', 'leaves', 'bark', 'sapling', 'wild_apple', 'acorn', 'pine_cone', 'resin', 'vine', 'mushroom',
+    'wood_log', 'sticks', 'leaves', 'bark', 'sapling', 'wild_apple', 'acorn', 'pine_cone', 'resin', 'vine', 'mushroom', 'finewood',
     'honeycomb', 'bird_egg', 'hardwood', 'amber', 'silk', 'heartwood', 'dryad_seed', 'petrified_wood',
     'plant_fiber', 'seeds', 'herbs', 'grass_tuft', 'thistle', 'wild_berries', 'dye_flowers', 'mint', 'wild_onion', 'thorns', 'cotton',
     'moonleaf', 'rare_petals', 'nectar', 'nightshade', 'ancient_seed', 'fairy_dust',
@@ -163,6 +163,11 @@ ORDER = [
     'cobalt_ore', 'moonstone', 'platinum_ore', 'adamantite', 'orichalcum_ore', 'sunstone', 'starmetal_ore', 'void_crystal',
     # the mine's treasures: one rock broken in a million, on any floor (treasures.py); the Swift Boots of its chests (relics.py)
     'mountain_heart', 'dragon_fossil', 'swift_boots',
+    # the Giant's relics: dropped as the weekly Giant falls (giantrelics.py)
+    'giant_tooth', 'moss_heart', 'earthshaker_club', 'bramble_beard', 'war_horn', 'quake_drum', 'giant_fist', 'giants_crown',
+    # the travelling merchants' treasure: the Curio Dealer's, now and then (treasures.py)
+    'golden_scales',
+    # the deep floors' relics: from the chests of floors 3 to 6 (deeprelics.py)
     'prospectors_pan', 'miners_helmet', 'titan_gloves', 'diamond_tip', 'deep_map', 'guild_seal', 'void_lens', 'geode_charm',
 ]
 
@@ -440,10 +445,11 @@ def main():
     sheet([pk[n] for n in pn], 6, labels=pn).save(os.path.join(SHEETS, 'packs.png'), 4)
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
-    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, deepfinds, relics, deeprelics
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, deepfinds, relics, deeprelics))
+    import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
+    giantrelics.save_crown(ROOT)                       # the Giant's Crown over a holder's head on the maps (js/ui/world.js)
 
     # ---- the world map the campfire opens
     if os.path.exists(os.path.join(HERE, 'worldmap.py')) or '--allow-missing' not in sys.argv:

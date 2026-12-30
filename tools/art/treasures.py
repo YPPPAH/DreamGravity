@@ -914,6 +914,85 @@ def dragon_fossil():
     return s
 
 
-CARDS = {'golden_reel': golden_reel, 'sunken_crown': sunken_crown, 'tide_pearl': tide_pearl, 'drowned_idol': drowned_idol,
+# ------------------------------------------------------------------------------------- the merchants' treasure
+def golden_scales():
+    """The Golden Scales (the Curio Dealer's treasure, drawn by hand in code, 2026-12-28): a merchant's balance of gold on
+    the dealer's counter, against the violet velvet of the curio cart, coins in one pan and a gem in the other."""
+    s = Img(48, 36)
+    s.bands([(0, '#1e1430'), (6, '#271a3e'), (14, '#2f2050'), (22, '#35245a')])               # the velvet behind
+    for x in range(48):                                                                    # its folds
+        for y in range(0, 28):
+            if (x * 5 + y // 6) % 13 == 0:
+                s.put(x, y, '#1a1129')
+            elif (x * 5 + y // 6) % 13 == 1:
+                s.put(x, y, '#3e2c68')
+    scenes.halo(s, 24, 16, 18, '#3a2a5e', ry=.8)                                           # the scales' warm light
+    scenes.halo(s, 24, 16, 12, '#4a3466', ry=.8)
+    s.rect(0, 29, 47, 35, '#4a2e1a')                                                       # the counter
+    s.rect(0, 29, 47, 29, '#8a5c34')
+    s.rect(0, 30, 47, 30, '#6a4226')
+    for x in range(48):
+        if (x * 7) % 11 == 0:
+            s.put(x, 32 + (x % 3), '#3a2312')
+    scenes.ell(s, 24, 29.5, 10, 1.2, '#2e1c10')                                            # its shadow on the counter
+
+    G = ('#e0a42e', '#ffe08a', '#8a5418')                                                  # gold: face, light, shade
+    sp = Sprite(48, 36, 0, 0, 1)
+    sp.blob(["17,29 31,29 29.6,26.4 18.4,26.4"], *G)                                       # the foot, two steps
+    sp.blob(["19.6,26.6 28.4,26.6 27,24.2 21,24.2"], *G)
+    sp.blob(["22.8,24.4 25.2,24.4 25,10.6 23,10.6"], '#d8982a', '#ffe08a', '#8a5418')      # the pillar
+    sp.blob([E(24, 23.6, 2.4, .9), E(24, 11, 2, .9)], '#c08424', '#ffe08a', '#8a5418')     # its collars
+    sp.blob(["7,9.2 41,9.2 41,10.8 7,10.8"], '#d8982a', '#ffe08a', '#8a5418')              # the beam
+    sp.blob([E(24, 10, 2.4, 2.4)], '#e8b03a', '#fff0a8', '#8a5418')                         # the pivot
+    sp.blob(["24,3.4 26,6.6 24,9 22,6.6"], '#e8b03a', '#fff0a8', '#8a5418')                 # the finial
+    for x0 in (8, 40):                                                                     # the beam's ends
+        sp.blob([E(x0, 10, 1.6, 1.6)], '#e8b03a', '#fff0a8', '#8a5418')
+    sp.outline(OUT)
+
+    pans = Sprite(48, 36, 0, 0, 1)                                                         # the pans
+    for cx in (8, 40):
+        pans.blob(["%s,20 %s,20 %s,23.2 %s,23.2" % (cx - 6.4, cx + 6.4, cx + 3.6, cx - 3.6)], '#d8982a', '#ffe08a', '#8a5418')    # the bowl
+        pans.blob([E(cx, 20.2, 6.4, 1.1)], '#b07a22', '#ffe08a', '#6a3e10')                 # its rim, seen into
+    pans.outline(OUT)
+    for cx in (8, 40):                                                                     # their chains, fine links (no outline)
+        for x0, y0, x1, y1 in ((cx, 12, cx - 5, 19), (cx, 12, cx + 5, 19)):
+            n = 7
+            for i in range(n + 1):
+                x = x0 + (x1 - x0) * i / n
+                y = y0 + (y1 - y0) * i / n
+                pans.img.put(int(round(x)), int(round(y)), col('#b07a22' if i % 2 else '#ffd870'))
+    for cx in (8, 40):                                                                     # the rim's lit front edge
+        for x in range(cx - 5, cx + 6):
+            if pans.img.p[21][x][3]:
+                pans.img.put(x, 21, col('#ffe9a8'))
+
+    goods = Sprite(48, 36, 0, 0, 1)                                                        # coins in the left pan, a gem in the right
+    for cx, cy in ((5.6, 18.8), (9.8, 18.8), (7.8, 17.4), (7.6, 15.9)):                    # a little pile of coins
+        goods.blob([E(cx, cy, 2.3, 1)], '#f2c050', '#fff0a8', '#a8681c')
+    goods.blob(["40,15.6 42.6,17.8 40,20 37.4,17.8"], '#c0305a', '#ff8aa0', '#6a1030')       # a ruby, cut
+    goods.outline(OUT)
+    goods.img.put(39, 16, col('#ffe0e8'))
+    for x, y in ((4, 19), (8, 19), (11, 19), (7, 17), (6, 16)):                             # the coins' edges
+        if goods.img.p[y][x][3]:
+            goods.img.put(x, y, col('#a8681c'))
+
+    pans.onto(s, 0, 0)
+    goods.onto(s, 0, 0)
+    sp.onto(s, 0, 0)
+    for y in range(11, 24):                                                                # the pillar's shine
+        if y % 3:
+            s.put(23, y, '#fff0b0')
+    for x in range(10, 23):                                                                # and the beam's
+        if x % 4:
+            s.put(x, 9, '#fff4c4')
+    sparkle(s, 26, 4, hx('#ffffff'), hx('#fff0a0'))                                        # glints
+    sparkle(s, 43, 12, hx('#ffffff'), hx('#ffe08a'))
+    sparkle(s, 4, 24, hx('#fff6d0'), hx('#b88a40'))
+    for x, y in ((14, 5), (34, 6), (31, 25)):
+        s.put(x, y, '#ffe8a0')
+    return s
+
+
+CARDS = {'golden_scales': golden_scales, 'golden_reel': golden_reel, 'sunken_crown': sunken_crown, 'tide_pearl': tide_pearl, 'drowned_idol': drowned_idol,
          'meteorite_fragment': meteorite_fragment, 'ancient_coin': ancient_coin, 'golden_acorn': golden_acorn, 'golden_apple': golden_apple, 'moonbloom': moonbloom, 'sunpetal': sunpetal,
          'mountain_heart': mountain_heart, 'dragon_fossil': dragon_fossil}

@@ -2,7 +2,7 @@
 // Glossary: js/lang/es/core.js. Counts in a message as '{n} × {thing}' (as packs.js: no gender to agree).
 export const FILES = ['js/ui/screens/river.js', 'js/ui/riverthings.js', 'js/ui/riverlife.js', 'js/ui/riverups.js', 'js/ui/basket.js',
     'js/ui/quest.js', 'js/data/river.js', 'js/data/river-spots.js', 'js/game/river.js', 'js/data/tuning/river.js'];
-export const OPS = ['buildRod', 'buyOtterRod', 'otterWork', 'otterStop', 'otterBasket', 'riverBottle', 'riverDig', 'hutTake', 'hutGive',
+export const OPS = ['buildRod', 'buyOtterRod', 'otterWork', 'otterStop', 'otterBasket', 'riverBottle', 'riverDig', 'hutTake', 'hutGive', 'hutReroll',
     'damTap', 'dry', 'rackAdd', 'shedTake', 'cook', 'panAdd', 'cookTake'];
 export const STRICT = true;
 
@@ -58,8 +58,12 @@ export default {
     'No bottle has drifted by yet.': 'Aún no ha pasado ninguna botella.',
     'You have no Treasure Map.': 'No tienes ningún Mapa del Tesoro.',
     'Nothing is buried here. The map marks another place.': 'Aquí no hay nada enterrado. El mapa marca otro lugar.',
-    'The old fisher has what he needs today. Come back tomorrow.': 'El viejo pescador ya tiene lo que necesita hoy. Vuelve mañana.',
     'The old fisher wants {n} {fish} and {n2} {fish2}.': 'El viejo pescador quiere {n} × {fish} y {n2} × {fish2}.',
+    'The old fisher has that one already.': 'El viejo pescador ya tiene ese.',
+    'That one is given from your bag: nothing to take on.': 'Ese se entrega desde tu bolsa: no hay nada que aceptar.',
+    'You have taken that one on already.': 'Ya has aceptado ese.',
+    'Catch {n} more {fish}.': 'Pesca {n} × {fish} más.',
+    'Take that one on first, then catch them.': 'Acéptalo primero y luego péscalos.',
     'The beavers are busy. Come back a little later.': 'Los castores están ocupados. Vuelve un poco más tarde.',
     'That does not dry into anything.': 'Eso no se puede secar.',
     'The shed needs an upgrade for that.': 'El secadero necesita una mejora para eso.',
@@ -124,11 +128,13 @@ export default {
     'Rod part': 'Pieza de caña',
     'The rod bench': 'El banco de cañas',
     'Build': 'Construir',
-    // the old fisher's hut
+    // the old fisher's hut, his board (a paper's head: what it asks)
+    'fisher::Bring': 'Trae',
+    'fisher::Catch': 'Pesca',
+    'Take on': 'Aceptar',
     'Player XP': 'XP de jugador',
     'The old fisher at his door': 'El viejo pescador en su puerta',
     'Completed': 'Completado',
-    'Give them': 'Dárselos',
     'Accept': 'Aceptar',
     // the drying shed and the campfire
     'Take': 'Tomar',

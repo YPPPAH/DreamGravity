@@ -1,6 +1,6 @@
-/* The town's give window (js/ui/town.js): the project and how far it is, the week's rows (a card with the shared
-   got/needed on it, x n and Give, as the work windows), the three marks and what they pay, the player's share, the
-   plaque of the week's top givers. Dressed as the town hall it builds (tools/art/townlot.py): a roof of red tiles with
+/* The town's give window (js/ui/town.js): the project and how far it is, its rows (a card with the shared got/needed on
+   it, x n and Give, as the work windows), the three marks and what they pay, the player's share, the plaque of its top
+   givers. Dressed as the town hall it builds (tools/art/townlot.py): a roof of red tiles with
    white eaves for a head, the body the plan pinned on the board (blue paper, a faint grid, white lines), the top
    givers on a brass plaque screwed to a plank. */
 .town { --town-ink: #4a2a16; --town-paper: #f4e6c4; --town-edge: #8f5d36; --plan: #2a4a78; --plan-d: #1c355a; --plan-line: #a8c8f0;
@@ -99,6 +99,8 @@
 .town-giver--1 .town-giver-name { font-size: 16px; font-weight: 800; }
 .town-giver-pts { font-style: normal; font-family: var(--pixel); font-size: 13px; color: #4a4234; text-shadow: 0 1px 0 #fffaf0; }
 .town-giver.is-me { background: rgba(60, 140, 40, .22); box-shadow: inset 3px 0 0 #2e6a2a; color: #1f4a12; }
+/* every building built: the lot rests, and the plan says so */
+.town-rest { padding: 28px 16px; text-align: center; font: 600 16px/1.4 var(--read); color: var(--plan-line); }
 .town-none { position: relative; margin: 4px 8px 14px; text-align: center; font: 600 13px var(--read); color: #4a4234; }
 
 @media (max-width: 560px) {

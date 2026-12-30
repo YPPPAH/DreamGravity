@@ -13,6 +13,7 @@ import { BOOTS } from './boots.js';
 import { RELICS } from './relics.js';
 import { miningInfo, miningTrackBetween } from './mine.js';
 import { putStack } from './cards.js';
+import { boardOf } from './minework.js';
 
 /** Every card the mine gives: in the order of its loot tables (the first floor's rock first, the lower floor's own ores
  *  after), the veins' crystals, the chests' Swift Boots and the deep floors' relics, then its treasures. (`gem`: any of T.forage.gems; coins and
@@ -54,6 +55,10 @@ export function countBlock(s, dateKey) {
  */
 export function gainMiningXp(s, xp, dateKey, now = 0) {
     if (!(xp > 0)) return [];
+    // (the day's orders kept as drawn before this XP: they were drawn at the level the player saw them at, and must not
+    // change when it goes up. Here, as every Mining XP comes through here: a shooting star's level-up swapped them till
+    // 0.48.17, as only mineHit kept them: round 4's bug hunt, G1)
+    if (s.mining.orders?.day !== dateKey) s.mining.orders = boardOf(s, dateKey);
     const was = miningInfo(s.mining.xp).level;
     s.mining.xp += xp;
     today(s, dateKey).xp += xp;

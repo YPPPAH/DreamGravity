@@ -1,0 +1,17 @@
+// The owner's rules for Claude, as rules.md has them: the stats page shows them under Settings > Rules (admin/parts.js).
+// Written by tools/admin-rules.mjs from rules.md: never by hand. A test fails when rules.md changed and that was not run.
+export const RULES = [
+    {"n":1,"given":"2026-12-04","changed":["2026-12-29"],"removed":null,"text":"Commit when a feature or fix works, not after every edit."},
+    {"n":2,"given":"2026-12-07","changed":[],"removed":null,"text":"Small updates don't get an entry in the update log, but they raise the version."},
+    {"n":3,"given":"2026-12-13","changed":[],"removed":null,"text":"Each batch adds 0.X.+1 to the version."},
+    {"n":4,"given":"2026-12-14","changed":["2026-12-29"],"removed":null,"text":"When asked to build something, build the final result, not a sketch."},
+    {"n":5,"given":"2026-12-18","changed":[],"removed":null,"text":"Remove the logging completely: the server writes no log lines."},
+    {"n":6,"given":"2026-12-20","changed":[],"removed":null,"text":"Keep the zoom the same on all maps, so the character is always the same size."},
+    {"n":7,"given":"2026-12-21","changed":[],"removed":null,"text":"Stop telling me to look for things in folders: I can't reach them."},
+    {"n":8,"given":"2026-12-23","changed":[],"removed":null,"text":"Follow the same card language; don't invent texts."},
+    {"n":9,"given":"2026-12-24","changed":[],"removed":null,"text":"Save notes in git, because this place can be deleted at any time."},
+    {"n":10,"given":"2026-12-24","changed":[],"removed":null,"text":"When I say I want to change items from a list, ask me how to do each one before building."},
+    {"n":11,"given":"2026-12-29","changed":[],"removed":null,"text":"The Forest boss can't be done alone: 2 players at least."},
+    {"n":12,"given":"2026-12-29","changed":[],"removed":null,"text":"Every place you can interact with should have its tooltip."},
+    {"n":13,"given":"2026-12-29","changed":[],"removed":null,"text":"Locked cards are indestructible, but usable."},
+];

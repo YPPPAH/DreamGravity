@@ -63,11 +63,10 @@ import { eventAt, BOOSTS, boostOn } from '../game/event.js';
 import { isNight, nightTurn } from '../game/night.js';
 import { clockAt } from './night.js';
 import { itemLines } from './screens/event.js';
-import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen, floorOfScene } from './scenes.js';
-import { PLACES, worldInfo, ringOf, unreadMail, backNow, alertsByScene } from './places.js';
+import { SCENES, INDOORS, HOME, WORLD_SIZE, SEASON, sceneArt, arrival, sceneOpen, floorOfScene, doorStep } from './scenes.js';
+import { PLACES, worldInfo, ringOf, unreadMail, backNow } from './places.js';
 import { ranksPlace } from './screens/ranks.js';
 import { collectBack } from './screens/expeditions.js';
-import { WORLDMAP } from '../data/worldmap.js';
 import { createCave } from './cave.js';
 import { openChangelog, hasNews } from './screens/changelog.js';
 import { showLevel, unlockName, trackUpText } from './screens/level.js';
@@ -77,7 +76,7 @@ import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
 import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet, wornBadge } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
-import { loadingStep, loadingPause } from './loading.js';
+import { loadingStep, loadingPause, keepLoading, travelCover } from './loading.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn, offSwitch, offWords } from '../data/features.js';
 import { cardMenu } from './cardmenu.js';
@@ -155,6 +154,7 @@ async function boot() {
     document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); });
     // a newer tab took over (opening the game twice, or a sign-in link from an email)
     await claimTab(() => takenOver('tab'));
+    keepLoading(app);        // (shown again for a moment between places: travel)
     if (!loadingStep(app, 1, 'Connecting')) fill(app, h('p', { class: 'boot' }, 'Connecting...'));
     await loadingPause();
     const retry = button('Try again', () => location.reload(), { cls: 'btn--go' });
@@ -231,7 +231,6 @@ function start(save, backend) {
     const layers = [];                        // the sheets lying over everything, the top one last: { close, dismissable }
     let current = null;                       // the screen in the open menu: { el, onTick?, onSync?, inPlace?, unmount? } (inPlace: its own moves update it too)
     let shown = null;                         // the place whose menu is open
-    let awayOpen = false;
 
     // ---- the menu a place opens: a framed sheet over the world
     const placeTitle = h('h1', { class: 'placehead-title', id: 'place-title' });
@@ -507,6 +506,7 @@ function start(save, backend) {
         if (id !== sceneId && cave.fighting) { ui.toast('Finish the fight first.'); return false; }
         if (id !== sceneId || anew) {
             if (!anew) trade?.moved();                // (a trade ends with the place: js/ui/livetrade.js)
+            if (!anew && !doorStep(sceneId, id)) travelCover();   // (the loading screen for a second, the new place drawn under it, but not through a shop's door: js/ui/loading.js)
             const old = world;
             const from = sceneId;
             sceneId = id;
@@ -593,7 +593,7 @@ function start(save, backend) {
     const riverFish = createFishing({ ui, store, world: () => world, water: 'river', onFish: () => lobby.refresh() });
     let chat = null;                          // (made just below: it speaks through the lobby)
     let online = null;                        // (made with the chat, below)
-    let giant = null;                         // (the weekly Giant, js/ui/giant.js: made with the notices, below)
+    let giant = null;                         // (the Giant, js/ui/giant.js: made with the notices, below)
     const lobby = createLobby({
         key: publicKey(backend.user().id, randomSeed()),
         seat: seatTag(backend.user().id),          // (an older opening of this account, left away somewhere, is no second character)
@@ -684,7 +684,7 @@ function start(save, backend) {
     bingo.check();
     // ---- the notices still running, kept in one place (js/ui/inbox.js)
     const inbox = createInbox({ go: (id) => travel(id), onOpen: () => ui.feedback?.show(false) });
-    // ---- the weekly Giant in the Forest, or in its Hollow (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
+    // ---- the Giant in the Forest, or in its Hollow (js/ui/giant.js): its bar there and on the world map, a notice while swings are left
     giant = createGiant({ ui, world: () => world, lobby, scene: () => sceneId, redraw: () => forest.redraw(), inbox });
     ui.giant = giant;
     const bossNote = bossNotice({ store, open: () => isOpen(store.save, 'forest'), here: () => sceneId === 'forest', go: () => travel('forest'), el: banners, onNote: inbox.add, onGone: inbox.drop,
@@ -861,7 +861,7 @@ function start(save, backend) {
         const mail = SCENES[sceneId].places.mail;
         if (mail) world.setSprite('mail', ui.polls?.fresh || ui.feedback?.fresh || ui.swaps?.fresh || (store.save.letters || []).some((l) => !l.read || l.held) ? mail.sprite.replace('mailbox', 'mailbox-full') : mail.sprite);
         world.update(placesNow());
-        world.setNotes(notesFor(store.save, SCENES[sceneId].places, sceneId));      // what a place is for, pinned over it (js/ui/notes.js)
+        world.setNotes(notesFor(store.save, SCENES[sceneId].places, sceneId, dateKey()));      // what a place is for, pinned over it (js/ui/notes.js)
         cave.refresh();
         clothes.refresh();
         petShop.refresh();
@@ -1067,32 +1067,6 @@ function start(save, backend) {
         ask();
     }
 
-    function showAway() {
-        const away = store.save.away;
-        if (!away || awayOpen || store.save.battle) return;
-        awayOpen = true;
-        // what waits, and where (js/ui/places.js alertsByScene): each place's picture on the world map, how many, and Go
-        const waits = Object.entries(alertsByScene(store.save, placesNow(false))).filter(([id]) => WORLDMAP.places[id]);
-        const goTo = (id) => { close(); if (id !== sceneId) travel(id); };
-        const close = ui.modal(h('div', { class: 'away' },
-            h('h2', { class: 'head' }, 'While you were away'),
-            // how long, and the Farm's fights won of fought
-            h('div', { class: 'away-chips' },
-                h('span', { class: 'away-chip', title: 'Time away' }, h('span', { class: 'away-z' }, pix('assets/icon/mark-sleep.png', '')), duration(away.ms)),
-                h('span', { class: 'away-chip', title: 'Farm fights won' }, icon('dmg', 'Farm fights won'), `${num(away.wins)}/${num(away.fights)}`)),
-            h('p', { class: 'reward', title: 'XP for each card of the squad' }, icon('xp', 'XP for each card of the squad'), ` +${num(away.xp)}`),
-            away.pxp ? h('p', { class: 'reward reward--you', title: 'XP for your own level' }, icon('pxp', 'XP for your own level'), ` +${num(away.pxp)}`) : null,
-            h('p', { class: 'reward', title: 'Coins' }, icon('coin', 'Coins'), ` +${num(away.coins)}`),
-            waits.length ? h('div', { class: 'away-wait' },
-                h('p', { class: 'away-wait-head' }, 'Waiting'),
-                h('div', { class: 'away-places' }, waits.map(([id, ids]) => h('button', { type: 'button', class: 'away-place', 'aria-label': `${WORLDMAP.places[id].name}: ${ids.length} waiting. Go there`, onClick: () => goTo(id) },
-                    pix(`assets/map/${id}${SEASON === 'winter' ? '-winter' : ''}.png`, '', 'away-place-pic'),
-                    h('span', { class: 'away-place-n' }, String(ids.length)),
-                    h('span', { class: 'btn btn--go away-go' }, 'Go'))))) : null,
-            h('button', { type: 'button', class: 'btn btn--go', autofocus: true, onClick: () => close() }, 'Collect')),
-        { cls: 'sheet--small', onClose: () => { awayOpen = false; store.dispatch({ type: 'dismissAway' }); } });
-    }
-
     // Once a second the screen may update its clocks; every half minute the server is asked what
     // the Farm has earned (time only passes there).
     let seconds = 0;
@@ -1100,7 +1074,6 @@ function start(save, backend) {
         if (current?.onTick) current.onTick();
         world.update(placesNow());          // the signpost counts down, and the time to the Forest's boss
         if (sceneId === 'forest') forest.tick();       // (the boss comes and goes by the clock)
-        showAway();
         if (seconds % 5 === 0) askName();             // (not asked yet because something else was open)
         quest.refresh();                              // (the time to come back)
         if (seconds % 15 === 0) header();             // (the boosts' minutes)
@@ -1336,7 +1309,6 @@ function start(save, backend) {
             if (current?.onSync) current.onSync();
             else if (changed && !ui.busy) redraw();
             outpost();
-            showAway();
             serverSeen = true;
             askName();
             return;

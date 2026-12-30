@@ -67,6 +67,11 @@ h2{font:700 17px/1.15 var(--pixel);color:var(--gold);overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
 th,td{padding:8px;text-align:right;border-bottom:1px solid #3a4067;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:0}
+th.left,td.left{text-align:left}
+.gift .ic{height:14px;width:auto;margin-left:4px;vertical-align:-2px}
+.trades td.left{white-space:normal}
+.trades .lab small{white-space:nowrap}
+@media(max-width:640px){.trades .art{width:32px;height:24px}.trades .lab{gap:6px}.trades td:first-child{min-width:0}}
 th{font-weight:500;color:var(--soft);font-size:14px}
 th button{min-height:44px;padding:0;border:0;background:none;color:inherit;font-weight:500}
 th[aria-sort] button{color:var(--gold)}
@@ -220,19 +225,26 @@ dialog h4{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--gold)}dialo
 .switch .lab{display:grid;gap:2px}.switch small{color:var(--soft)}
 .switch.is-off{background:rgba(160,40,60,.28);outline:1px solid rgba(255,110,130,.5)}
 .switch.is-off small{color:#ffb3bd}
-/* a place's benches, inside its box (admin/switches.js) */
+/* a place's benches, always shown under it as a tree (admin/switches.js): each map's switches flow down three columns,
+   a place and its benches kept together */
+.switch-map .switches{display:block;columns:3 260px;column-gap:8px;margin:0}
+.switch-map .switch-box{break-inside:avoid;margin-bottom:8px}
 .switch-box{display:grid;gap:4px;align-content:start}
 .switch.is-part{outline:1px solid rgba(255,190,110,.45)}
 .switch.is-part small{color:#ffd29a}
-.bench-fold{margin-left:8px;padding:0 6px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:var(--soft);font:inherit;cursor:pointer}
-.bench-fold:disabled{cursor:default;opacity:.7}
-.bench-fold::after{content:'';display:inline-block;width:5px;height:5px;margin:0 2px 1px 6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
-.bench-fold[aria-expanded="true"]::after{transform:rotate(45deg);margin-bottom:3px}
-.benches{display:grid;gap:4px;margin-left:14px;padding-left:8px;border-left:2px solid rgba(255,255,255,.12)}
-.switch--bench{padding:6px 10px}
+.benches{display:grid;gap:4px;margin-left:16px}
+.switch--bench{position:relative;padding:6px 10px}
+.switch--bench::before{content:'';position:absolute;left:-12px;top:-4px;width:10px;height:calc(50% + 4px);border:solid rgba(255,255,255,.16);border-width:0 0 2px 2px}
+.switch--bench:not(:last-child)::after{content:'';position:absolute;left:-12px;top:50%;bottom:-4px;border-left:2px solid rgba(255,255,255,.16)}
 .switch--bench b{font-weight:600}
 .switch--bench .btn{padding:4px 10px;font-size:12px}
+.switch .btn{white-space:nowrap;flex:none}
 .switch.is-under{opacity:.6}
+/* a map of one place (the Lake, the River, the Mountains): its benches side by side under it, one line down their left */
+.switch-map .switches.lone{columns:auto}
+@media(min-width:700px){.lone .switch-box>.switch{max-width:calc((100% - 16px) / 3);min-width:260px}}
+.lone .benches{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));margin-left:6px;padding:4px 0 0 12px;border-left:2px solid rgba(255,255,255,.16)}
+.lone .switch--bench::before,.lone .switch--bench::after{display:none}
 /* a card's uses and drops in its box (admin/flows.js): a row of pictures each, the place first; the packs' sources as chips */
 .flows{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:6px;margin-top:6px}
 .fl{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:8px;row-gap:2px;align-content:start;padding:6px 8px;background:var(--panel)}
@@ -251,3 +263,20 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .via{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 7px 3px 3px;background:var(--panel);font-size:13px;color:var(--plain)}
 .chip .pl{width:28px;height:22px;object-fit:contain}.chip .pl.tiny{width:14px;height:14px;margin:0 7px}.chip .pl.pk{width:17px}.chip .mini{width:12px;height:16px}
+/* the owner's rules for Claude (Settings > Rules): each rule's number in a box of its own, unlike a part's number */
+.rules{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rule{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center;padding:9px 10px;background:var(--panel)}
+.rn{display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--gold);color:var(--gold);font:700 15px/1 var(--read)}
+.rule b{color:var(--text);font-weight:500;font-size:15px}
+.rule p{color:var(--soft);font-size:14px}
+.rule.gone .rn{border-color:var(--soft);color:var(--soft)}.rule.gone b{color:var(--soft);text-decoration:line-through}
+/* the switches by map (admin/switches.js switchGroups): on the left the map's picture from the world map, its name and how
+   many of its switches are off; its switches on the right. On a narrow screen the map's name goes above them */
+.switch-map{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;align-items:start;padding:12px 0;border-top:2px solid var(--line)}
+.switch-map:first-of-type{padding-top:0;border-top:0}
+.map-head{display:grid;justify-items:start;gap:6px;margin:0;padding-top:4px}
+.map-head .map-pic{display:grid;place-items:center;width:56px;height:40px;background:var(--line)}
+.map-head .map-pic .ic{width:21px;height:21px}
+.map-head small.is-off{color:#ffb3bd}
+@media(max-width:699px){.switch-map{grid-template-columns:minmax(0,1fr)}.map-head{display:flex;align-items:center;gap:10px;padding:0}}
+.town-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}

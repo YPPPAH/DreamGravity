@@ -14,7 +14,7 @@ import { mint, uidOf, unitOf, totalXpFor } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
 import { bossById, bossFight } from '../js/game/forest.js';
 import { masteryXpFor } from '../js/game/fishing.js';
-import { sheetOf, cleanSheet } from '../js/game/sheet.js';
+import { sheetOf, cleanSheet, BADGES, isBadge, wornBadge } from '../js/game/sheet.js';
 import { THINGS } from '../js/game/museum.js';
 import { stageEnemies } from '../js/game/stages.js';
 import { play } from '../server/play.js';
@@ -129,7 +129,7 @@ test('the server: joining the boss keeps which creature joined', async () => {
     assert.equal(save.forest.fought.c, save.squad.map((x) => x.c).find(Boolean));
 });
 
-test('the First Winter and Every advent door badges stay after the event and the year are over', () => {
+test('the Winter 2026 badge stays after the event is over; all the advent doors give no badge (0.48.34)', () => {
     let s = held([], 12).s;
     s = op(s, { type: 'pickGift', scene: 'plaza', slot: 0, gen: 0, taken: true }).save;
     assert.ok(s.badges.includes('first-winter'));
@@ -142,15 +142,19 @@ test('the First Winter and Every advent door badges stay after the event and the
     delete old.badges;
     old.event = { id: 'winter-2026', flakes: 3, bought: {}, week: '2026-12-14' };
     assert.ok(validate(old).badges.includes('first-winter'));
-    // advent: all the doors of 2026, then the first of 2027
+    assert.equal(BADGES.find((b) => b.id === 'first-winter').name, 'Winter 2026', 'named by its year (it was First Winter)');
+    // advent: all the doors of 2026 give no badge any more (the owner's word, 2026-12-30)
     let a = held([], 30).s;
     a.advent = { year: 2026, days: Array.from({ length: T.advent.days - 1 }, (_, i) => i + 1), got: {} };
     a = op(a, { type: 'openAdvent', day: T.advent.days }, Date.UTC(2026, 11, T.advent.days, 12)).save;
-    assert.ok(a.badges.includes('advent'));
-    a = op(a, { type: 'openAdvent', day: 1 }, Date.UTC(2027, 11, 1, 12)).save;
-    assert.deepEqual([a.advent.year, a.advent.days], [2027, [1]]);
-    assert.ok(sheetOf(a).b.includes('advent'), 'still there next December');
-    assert.ok(validate(structuredClone(a)).badges.includes('advent'));
+    assert.equal(a.advent.days.length, T.advent.days, 'every door opened');
+    assert.ok(!a.badges.includes('advent') && !validate(structuredClone(a)).badges.includes('advent'));
+    assert.ok(!isBadge('advent') && !BADGES.some((b) => b.id === 'advent'));
+    // a save that kept it before: the id stays in it, shown nowhere, and worn it is none
+    const kept = { ...structuredClone(a), badges: [...a.badges, 'advent'], badge: 'advent' };
+    assert.ok(validate(structuredClone(kept)).badges.includes('advent'), 'kept, in case it comes back');
+    assert.ok(!sheetOf(kept).b.includes('advent'));
+    assert.equal(wornBadge(kept), null);
 });
 
 test('the profile sheet keeps a creature\'s stars: its level cap and stats as in the game', () => {

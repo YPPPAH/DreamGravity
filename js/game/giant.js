@@ -1,23 +1,26 @@
-// The Giant: a weekly boss that every player wears down, online or not (its numbers: js/data/tuning/giant.js).
+// The Giant: a boss that every player wears down, online or not (its numbers: js/data/tuning/giant.js).
 //
-// One Giant a week (the Deep's week: Monday to Monday, UTC), with one health bar shared by everybody; the server
-// keeps it (giant_weeks and giant_hits: tools/supabase/schema.sql, server/memory-db.js). A player has a few swings
-// a day: in each, the server plays their squad against the Giant for a few rounds (giantFight), and the health it
-// took comes off the bar. The Giant in a swing has the bar's health left, so the swing that empties it fells it.
-// When it falls, everybody who dealt `minShare` of its health or more gets a letter with loot by their share
-// (giantLoot; the server's giantPrize move). Standing at the week's end, it escapes and pays nobody.
+// One Giant at a time, with one health bar shared by everybody; the server keeps it (giant_weeks and giant_hits:
+// tools/supabase/schema.sql, server/memory-db.js). It stands till it is felled; the next comes T.giant.rest after
+// (giantLife). Each is known by the day it came ('YYYY-MM-DD', its `week` in the database and in a save, as when there
+// was one a week, Monday to Monday: a Giant from then keeps its Monday). A player has a few swings a day: in each, the
+// server plays their squad against the Giant for a few rounds (giantFight), and the health it took comes off the bar. The
+// Giant in a swing has the bar's health left, so the swing that empties it fells it. When it falls, everybody who dealt
+// `minShare` of its health or more gets a letter with loot by their share (giantLoot; the server's giantPrize move).
+// (One a week that still stood at the week's end escaped and paid nobody: those are settled so too.)
 //
 // What a save keeps (save.giant, none in a save from before it: giantOf gives the defaults):
-//   week    the week it last swung at the Giant in ('' none), dealt: its health taken that week (as the server counted)
+//   week    the Giant it last swung at ('' none), dealt: its health taken from that one (as the server counted)
 //   day, n  the day (UTC, 'YYYY-MM-DD') of its last swing and how many swings it made that day
-//   done    the weeks settled: paid, escaped, or swung at too little (the newest few)
-//   lookAt  when the server last looked whether its week's Giant fell (ms)
+//   done    the Giants settled: paid, escaped, or swung at too little (the newest few)
+//   lookAt  when the server last looked whether its Giant fell (ms)
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { createBattle, applyAction } from './battle.js';
 import { autoAction } from './ai.js';
 import { weekKey, weekEnds } from './deep.js';
 import { worthOf } from './town.js';
+import { relicSum } from './giantrelics.js';
 
 const G = () => T.giant;
 const DAY = 24 * 3600 * 1000;
@@ -28,14 +31,52 @@ export const GIANT_NAME = 'Moss Giant';
 export const GIANT_SIZE = [84, 96];
 
 export { weekKey, weekEnds };
-/** The week before `week` ('YYYY-MM-DD', a Monday). */
-export const prevWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - 7 * DAY).toISOString().slice(0, 10);
-/** The oldest week the database keeps (older ones are deleted as hits come). */
+/** The oldest Giant the database keeps, with `week` the one standing (older ones are deleted as hits come). */
 export const oldestWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - (G().weeksKept - 1) * 7 * DAY).toISOString().slice(0, 10);
 export const WEEK = /^\d{4}-\d{2}-\d{2}$/;
+/** The day (UTC, 'YYYY-MM-DD') of a time (ms). */
+export const dayKeyOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-/** The week's Giant's health, for `players` who swung at the week before's. */
-export const giantHp = (players) => G().hpPerPlayer * Math.max(G().leastPlayers, Number.isInteger(players) && players > 0 ? players : 0);
+/**
+ * When a Giant came (ms): the start of its day, or, one that came after another fell, that fall and T.giant.rest (a
+ * Giant of the weeks before: its Monday). `life`: { week }, `before`: the one before it ({ fellAt }), or none.
+ */
+export const bornOf = (life, before) => Math.max(Date.parse(`${life.week}T00:00:00Z`), Number.isFinite(before?.fellAt) ? before.fellAt + G().rest : -Infinity);
+
+/**
+ * The health of the Giant that comes after `last` fell (`before`: the one before `last`, for when `last` came): enough to
+ * last T.giant.lasts days at the pace `last` was worn down (its health over the time it stood, an hour at least), but no
+ * more than `grow` times its health, nor less than `shrink` times it, nor under `least`; to a hundred, within those.
+ */
+export function nextHp(last, before) {
+    const stood = Math.max(3600 * 1000, last.fellAt - bornOf(last, before));
+    const want = (last.hp / stood) * G().lasts * DAY;
+    const hi = Math.floor(last.hp * G().grow), lo = Math.ceil(last.hp * G().shrink);
+    return Math.max(G().least, Math.min(hi, Math.max(lo, Math.round(want / 100) * 100)));
+}
+
+/** A Giant that starts afresh (the first of all, or the first after the weekly ones): a week of every swing of
+ *  T.giant.start players at T.giant.swing a swing; to a hundred, and `least` at the least. */
+export const startHp = () => Math.max(G().least, Math.round((G().start * G().swings * G().lasts * G().swing) / 100) * 100);
+
+/**
+ * Which Giant stands at `now`, from the two newest the database keeps (`lives`: [{ week, hp, dealt, fellAt, weekly }],
+ * the newest first: tools/supabase/schema.sql giant_lives; `weekly`: one of the weekly Giants of before 0.48.21):
+ * { week, hp, dealt, fellAt, next, born }.
+ *   standing:  fellAt null (a Giant due but not swung at yet has no row: its week, its health, dealt 0)
+ *   felled:    fellAt, and `next`, when the next comes (its week then: the day of `next`)
+ * The first of all comes on the day it is first asked for (startHp); the next after a weekly one starts afresh too.
+ */
+export function giantLife(lives, now) {
+    const [last, before] = Array.isArray(lives) ? lives.filter((x) => x && WEEK.test(x.week)) : [];
+    if (!last) { const week = dayKeyOf(now); return { week, hp: startHp(), dealt: 0, fellAt: null, next: null, born: Date.parse(`${week}T00:00:00Z`) }; }
+    const born = bornOf(last, before);
+    if (!Number.isFinite(last.fellAt)) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: null, next: null, born };
+    const next = last.fellAt + G().rest;
+    if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born };
+    const hp = last.weekly ? startHp() : nextHp(last, before);
+    return { week: dayKeyOf(next), hp, dealt: 0, fellAt: null, next: null, born: next };
+}
 
 const LEVEL_MULT = () => 1 + (G().level - 1) * T.level.statPct / 100;
 
@@ -78,15 +119,17 @@ export function giantOf(save) {
     };
 }
 
+/** Swings a save has a day: T.giant.swings, and one more with the Giant's Fist held (js/game/giantrelics.js). */
+export const swingsOf = (save) => G().swings + relicSum(save, 'swings');
 /** Swings a save has left on the day `dateKey`. */
-export const swingsLeft = (save, dateKey) => { const g = giantOf(save); return Math.max(0, G().swings - (g.day === dateKey ? g.n : 0)); };
+export const swingsLeft = (save, dateKey) => { const g = giantOf(save); return Math.max(0, swingsOf(save) - (g.day === dateKey ? g.n : 0)); };
 
-/** Whether the server is to look if the save's Giant fell (to pay it, or let it go): a week swung at and not settled, and
- *  the last look `checkMs` ago, or that week over. */
+/** Whether the server is to look if the save's Giant fell (to pay it, or let it go): one swung at and not settled, and the
+ *  last look `checkMs` ago. (Swinging at the next one, the server settles it first.) */
 export function giantDue(save, now) {
     const g = giantOf(save);
     if (!g.week || g.done.includes(g.week)) return false;
-    return weekKey(now) !== g.week || now - g.lookAt >= G().checkMs || now < g.lookAt;
+    return now - g.lookAt >= G().checkMs || now < g.lookAt;
 }
 
 /** A share of the Giant's health (0..1): `mine` of `hp`. */
@@ -106,15 +149,16 @@ export function giantLoot(share) {
 // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map under the River (js/ui/giant.js,
 // js/ui/hollow.js). Two things more there, both the server's to count (giant_parts, giant_hits.at:
 // tools/supabase/schema.sql "Giant's Hollow"):
-//   the catapult: built together, a new one each week. Everybody gives materials into the same counts (each row up to
-//     what it asks); built, every swing at that week's Giant fires it once: a boulder, after the squad's fight.
+//   the catapult: built together, a new one for each Giant (none while one is down). Everybody gives materials into the
+//     same counts (each row up to what it asks); built, every swing at that Giant fires it once: a boulder, after the
+//     squad's fight.
 //   swings together: a swing within T.giant.together.ms of another player's last swing at the same Giant hits harder.
 
 /** The catapult's rows (T.giant.catapult.rows): [{ id, need }], only materials the game has. */
 export const catapultRows = () => G().catapult.rows.filter((r) => CARDS[r.id] && Number.isInteger(r.need) && r.need > 0);
 
 /**
- * How a week's catapult stands, from the server's rows ([[user, name, item, n]]: every player's pieces given that week):
+ * How a Giant's catapult stands, from the server's rows ([[user, name, item, n]]: every player's pieces given to it):
  * { rows: [{ id, need, got, mine }], built, stage (its picture: 0 a build site .. 3 built), pct (0..100 of its worth, as
  * the town's: js/game/town.js worthOf), builders: [{ name, n, me }] (pieces given, the most first; no account named) }.
  */

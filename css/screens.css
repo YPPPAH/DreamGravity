@@ -61,9 +61,21 @@
 /* ---------------------------------------------------------------- cards */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px 4px; justify-items: center; padding: 6px 0; }
 /* A card's frame picture is wider than the card (room for the ornaments of the higher tiers): its empty
-   sides must not make a grid of cards scroll sideways. What a frame draws outside the card (8 art pixels at
-   most) is still shown. */
-.grid, .held, .prof-squad { overflow-x: clip; overflow-clip-margin: calc(8 * var(--uu, 3px)); }
+   sides must not make a grid of cards scroll sideways. They are cut at the grid's padding edge. (No
+   overflow-clip-margin: worked out from --uu it came to 0px in Chromium, which takes one only when both sides clip;
+   Safari has none: browsers did not agree, till 0.48.18.) */
+.grid, .held, .prof-squad { overflow-x: clip; }
+/* Grids of cards that can be locked (js/ui/card.js overNext): the box reaches into its panel's side padding, its
+   cards where they were, so the right-hand cards' padlocks are not cut at its edge, nor the frames at both ends. Not
+   past that padding: nothing scrolls sideways (the panel's padding 8px on a phone, 12px wider; a sheet's 16px; a
+   picker's grid that scrolls by itself holds them in that padding, its own: the same columns as before). The
+   Items tab's cards 2px to the left of where they were: its padlocks stick out on the right, its cards fill their
+   columns (rounded up to the screen's dots, a little more at some widths). */
+.grid.over-next { --edge: 8px; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
+.held.over-next { --edge: 8px; margin-inline: calc(-1 * var(--edge)); padding-left: var(--edge); padding-right: calc(4px + var(--edge)); }
+@media (min-width: 521px) { .grid.over-next, .held.over-next { --edge: 12px; } }
+.sheet .grid.over-next, .sheet .held.over-next { --edge: 16px; }
+@media (max-width: 420px) { .sheet .grid.over-next, .sheet .held.over-next { --edge: 10px; } }      /* (css/base.css .sheet) */
 .index-row { margin-top: 14px; }
 /* Cards in a grid (the chest, the book, the forge) are a size smaller than a card on its own, so
    that more of them fit a row. (On a phone that is 2.5 screen pixels to the art pixel, which is
@@ -87,7 +99,7 @@
 /* cards to pick (the squad, the Camp, expeditions, feeding): the cards themselves in a grid; the one
    picked glows gold; a tag on a card's corner says where it is or what it gives */
 .pick-grid { padding-top: 14px; }
-.pick .pick-grid, .feed .pick-grid { max-height: 56vh; overflow-y: auto; margin: 8px 0; }
+.pick .pick-grid, .feed .pick-grid { max-height: 56vh; overflow-y: auto; margin-block: 8px; }     /* (sides: .over-next's edge room) */
 .pick-card.is-on { filter: drop-shadow(0 0 calc(1.5 * var(--uu)) #ffd24a) drop-shadow(0 0 calc(1.5 * var(--uu)) #ffd24a); }
 .card-badge--soft { background: var(--panel-hi); color: var(--plain); }
 /* The teams: a row of numbered buttons, the one in use lit. Under each number, the elements of its
@@ -172,6 +184,10 @@ button.carry-item { cursor: pointer; }
 /* A creature's family pips, under it (js/ui/screens/squad.js familyPips): the family's crest on a grey plate and three
    pips, one filled for each of the family in the squad. With two or three the bonus is on: the plate takes the
    family's colour (as the Index's crest plates: css/library.css) and the filled pips light up. */
+/* the family bonus that is on, in a line above the slots (familyLine): its crest on its plate, the name in gold */
+.family-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 8px; padding: 0 6px; }
+.family-line .fam-crest { background: var(--plate); flex: none; }
+.family-line b { color: var(--gold, #ffd75e); }
 .fam-pips { display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px 2px 2px; background: var(--line); box-shadow: 0 0 0 1px #3a3f58; }
 .fam-crest { display: grid; place-items: center; width: 18px; height: 18px; background: #3a3f58; }
 .fam-crest .ico { height: 14px; vertical-align: 0; filter: grayscale(1) brightness(.6); opacity: .75; }
@@ -459,7 +475,8 @@ button.unit { cursor: default; }
 .prof-stat .ico { grid-row: span 2; justify-self: center; height: 20px; }
 .prof-stat-k { margin: 0 0 3px; font: 400 10px/1.1 var(--pixel); letter-spacing: .04em; text-transform: uppercase; color: var(--plain); }
 .prof-stat b { font: 700 16px/1.1 var(--read); color: var(--text); }
-.prof-best { margin-top: 8px; }
+.prof-stat--best { grid-column: 1 / -1; grid-template-columns: 48px minmax(0, 1fr); }
+.prof-stat .prof-fish { grid-row: span 2; justify-self: center; width: 48px; height: 36px; }
 .prof-squad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; container-type: inline-size; }
 /* three cards across whatever the width: the art pixel is worked out from the room (as in the Items tab) */
 .prof-slot { --pu: clamp(1.2px, calc((100cqw - 12px) / 3 / 58), 2.5px); }
@@ -480,6 +497,7 @@ button.unit { cursor: default; }
 .prof-sheet .row { margin-top: 12px; }
 @media (max-width: 460px) {
     .prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .prof-stat--best { grid-column: auto; }
     .prof-outfit .heropic { --s: 3; }
 }
 /* the Plaza's leaderboards (js/ui/screens/ranks.js): a tab for each board, the board under it */

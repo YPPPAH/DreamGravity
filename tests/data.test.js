@@ -46,7 +46,7 @@ test('the random generator is even enough', () => {
 });
 
 test('the set, per element: creatures of five rarities, five equipment and five blessings of each rarity to Rare, one material', () => {
-    assert.equal(CARD_IDS.length, 214 + 108 + 67 + 6 + 30 + 10 + 3 + 1 + 13 + 9 + 4 + 2 + 1 + 1 + 4 + 8 + 8, 'and 67 foraged or fished materials and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, the jeweler\'s 6 polished gems and 7 jewels, the smelter\'s 9, the 4 of the mine\'s floor below, the mine\'s 2 treasures (js/game/minetreasure.js), the Swift Boots of its chests (js/game/boots.js) and the Small Geode of the Mining levels (T.mining.track); the floors further down\'s 4 ingots and 8 finds (an ore and a rare gem each), and the deep floors\' 8 relics (js/game/relics.js)');
+    assert.equal(CARD_IDS.length, 214 + 108 + 68 + 6 + 30 + 10 + 3 + 1 + 13 + 9 + 4 + 2 + 1 + 1 + 8 + 1 + 4 + 8 + 8, 'and 68 foraged or fished materials (Finewood since 0.48.25) and 6 treasures of the land (js/game/forage.js), and the River\'s 30 fish, 10 finds, 3 run creatures and its treasure, the jeweler\'s 6 polished gems and 7 jewels, the smelter\'s 9, the 4 of the mine\'s floor below, the mine\'s 2 treasures (js/game/minetreasure.js), the Swift Boots of its chests (js/game/boots.js), the Small Geode of the Mining levels (T.mining.track) the Giant\'s 8 relics (js/game/giantrelics.js) and the merchants\' Golden Scales; the floors further down\'s 4 ingots and 8 finds (an ore and a rare gem each), and the deep floors\' 8 relics (js/game/relics.js)');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].made).length, 13 + 9 + 4 + 1 + 4 + 8, 'the jeweler\'s, the smelter\'s, the floor below\'s and the Mining levels\' (given only there); the floors further down\'s ingots and finds');
     assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'mine' && CARDS[id].kind !== 'treasure'), ['anthracite', 'silver_ore', 'fluorite', 'mithril_ore',
         'cobalt_ore', 'moonstone', 'platinum_ore', 'adamantite', 'orichalcum_ore', 'sunstone', 'starmetal_ore', 'void_crystal', 'small_geode'], 'the mine\'s floor below: its own materials (then each floor further down\'s); and the Small Geode, a Mining level\'s');
@@ -58,6 +58,8 @@ test('the set, per element: creatures of five rarities, five equipment and five 
         'and its chests\' Swift Boots, a treasure card of the Epic rarity, and the deep floors\' relics (the third and fourth floor\'s Epic, the fifth and sixth\'s Heroic)');
     for (const id of ['prospectors_pan', 'miners_helmet', 'titan_gloves', 'diamond_tip']) assert.equal(CARDS[id].rarity, 'epic', id);
     for (const id of ['deep_map', 'guild_seal', 'void_lens', 'geode_charm']) assert.equal(CARDS[id].rarity, 'heroic', id);
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].source === 'giant').map((id) => [id, CARDS[id].kind, CARDS[id].rarity]), [['giant_tooth', 'treasure', 'heroic'], ['moss_heart', 'treasure', 'heroic'], ['earthshaker_club', 'treasure', 'heroic'],
+        ['bramble_beard', 'treasure', 'epic'], ['war_horn', 'treasure', 'epic'], ['quake_drum', 'treasure', 'epic'], ['giant_fist', 'treasure', 'epic'], ['giants_crown', 'treasure', 'elite']], 'and the Giant\'s relics, treasure cards of rarities of their own (js/game/giantrelics.js)');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && !CARDS[id].water).length, 30, 'and the Lake\'s fish, five of each rarity');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'fish' && CARDS[id].water === 'river').length, 30, 'and the River\'s, as many');
     assert.equal(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'water').length, 3, 'and its treasures');
@@ -382,7 +384,7 @@ test('attachments add to their creature, half as much again when the element mat
 });
 
 test('packs: the Shop sells the four plain ones, so many a week, the rest are won; their size, serial numbers and repeatability', () => {
-    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs', 'lucky']);
+    assert.deepEqual(Object.keys(T.packs), ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'materials_epic', 'pack_of_packs', 'lucky']);
     // (a pack's price is what it is worth to the merchants; the Shop sells only T.shop's, so many a week to a player, from a level of its own)
     assert.deepEqual([T.shop.packs, T.shop.week, T.shop.from], [['starter', 'beginner', 'advanced', 'epic'], { starter: 5, beginner: 3, advanced: 2, epic: 1 }, { beginner: 10, advanced: 20, epic: 30 }]);
     assert.deepEqual([T.packs.advanced.name, T.packs.advanced.price > T.packs.beginner.price], ['Advanced Pack', true]);

@@ -33,6 +33,8 @@ export default {
     'The merchant has moved on. Another will come.': 'El mercader se fue. Ya vendrá otro.',
     'Leaves in {time}': 'Se va en {time}',
     'Rare find': 'Hallazgo raro',
+    // (the Golden Scales held: the sign's hint, "Balanza Dorada: 25% menos")
+    '{name}: {n}% less': '{name}: {n}% menos',
     'A mystery pack': 'Un sobre sorpresa',
     // (a material of a rarity, or fish of one: the rarity in brackets, as a variation is on a card's name)
     'A random {tier} material': 'Un material al azar ({tier})',
@@ -76,6 +78,7 @@ export default {
 
     // ---- the rules (js/game/ops.js merchantTrade)
     'The merchant has moved on.': 'El mercader se fue.',
+    'The travelling merchants come to you from level {n}.': 'Los mercaderes ambulantes vienen a ti desde el nivel {n}.',
     'The merchant has no such thing for you.': 'El mercader no tiene eso para ti.',
     'You have taken all you may of that.': 'Ya tomaste todo lo que podías de eso.',
     'That is not a number of times.': 'Eso no es un número de veces.',

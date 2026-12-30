@@ -14,7 +14,7 @@ export const starsOf = (card) => (Number.isInteger(card?.st) && card.st > 0 ? ca
 export function starPrice(card) {
     if (CARDS[card?.id]?.kind !== 'creature') return null;
     const S = T.magic.star, cap = maxLevelOf(card), next = starsOf(card) + 1;
-    const dust = Math.ceil(S.dustBase * S.dustGrow ** (cap - S.dustFrom) - 1e-9);
+    const dust = Math.ceil((S.first[CARDS[card.id].rarity] ?? S.first.epic) * S.grow ** (next - 1) - 1e-9);
     return {
         dust,
         coins: S.coins + (S.coinsPerDust || 0) * dust,             // (dearer with its Stardust: T.magic.star.coinsPerDust)

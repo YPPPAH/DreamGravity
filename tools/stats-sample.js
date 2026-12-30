@@ -58,6 +58,16 @@ export function world(now, { id = (i) => `${String(i+1).padStart(8,'0')}-1111-41
   for(let k=0;k<160;k++){const item=any(stk),at=now-Math.round(r.next()*40*D),n=1+r.int(6);for(let j=0;j<n;j++)db.sales.push({item,price:10+r.int(90),at,listing:undefined});}
   for(let k=1;k<=40;k++){const w=r.int(14),q=1+r.int(80),state=any(['open','open','done']);db.orders.push({id:k,user:id(w),name:NAMES[w],side:any(['sell','buy']),item:any(stk.slice(0,18)),price:5+r.int(120),qty:q,left:state==='done'?0:1+r.int(q),state,at:now-r.int(30)*D});}
   ['tide_pearl','golden_acorn','sunken_crown','golden_apple'].forEach((c,k)=>(db.saves[id(k*2)].data.index[c]={n:1,first:now,best:0},db.finds.push({id:k+1,user:id(k*2),name:NAMES[k*2],card:c,n:k+1,at:now-(k*4+1)*D})));
+  // trades between players (the post box's offers, as server/memory-db.js swapAdd keeps them): swaps and gifts, most of
+  // them taken; their own dice, so the numbers above stay the same
+  { const q=makeRng(91), side=(at)=>{ const cards=[], stacks={}; for(let j=1+q.int(3);j>0;j--){ if(q.int(2)){ const cid=num[q.int(num.length)], c=mint(cid,q,0,at); c.n=1+q.int(60); cards.push(c); } else stacks[stk[q.int(stk.length)]]=1+q.int(25); } return {cards,stacks}; };
+    db.swaps=[];
+    for(let k=1;k<=70;k++){ const s=q.int(12); let t=q.int(12); if(t===s)t=(t+1)%12; const at=now-Math.round(q.next()**1.3*40*D), gift=q.int(3)===0, give=side(at), ask=gift?{cards:[],stacks:{}}:side(at);
+      const state=k%9===0?'declined':k%11===0?'expired':k%13===0?'cancelled':k>66?'open':'done';
+      db.swaps.push({id:k,from:id(s),fromName:NAMES[s],to:id(t),toName:NAMES[t],kind:gift?'gift':'swap',give,ask,took:state==='done'?(gift?{}:structuredClone(ask)):null,state,live:true,sentRev:1,tookRev:null,heart:gift&&q.int(2)===0,at,ends:at+3*D}); }
+    // (Ivo gives Noor dear cards, again and again: what the page points out)
+    num.filter((x)=>CARDS[x].rarity==='epic').slice(0,4).forEach((cid,k)=>{ const at=now-(k*2+1)*D-3600e3, c=mint(cid,q,0,at); c.n=900+k;
+      db.swaps.push({id:71+k,from:id(12),fromName:NAMES[12],to:id(13),toName:NAMES[13],kind:'gift',give:{cards:[c],stacks:{}},ask:{cards:[],stacks:{}},took:{},state:'done',live:true,sentRev:1,tookRev:null,heart:k===0,at,ends:at+3*D}); }); }
   // by the hour, the last two days (as stats_add keeps them): busier in the evening, a few players an hour
   db.stats.hours={}; db.stats.hourUsers={};
   for(let h=Math.floor((now-48*3600e3)/3600e3)*3600e3;h<=now;h+=3600e3){ const busy=1+Math.round(3*Math.max(0,Math.sin((new Date(h).getHours()-7)/24*2*Math.PI))), x=(n)=>busy*r.int(n);

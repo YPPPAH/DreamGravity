@@ -1,22 +1,31 @@
 // Written out of js/data/tuning.js (it puts it back together as T): change the numbers here.
 
-// The Giant (js/game/giant.js): one a week (Monday to Monday, UTC, as the Deep's), with one health bar that every
-// player wears down. It stands in the Forest (js/ui/giant.js). A player gets `swings` a day: in each, their
-// squad fights it for `rounds` rounds at most (played by the server, on Auto), and the health it took comes off the
-// shared bar. When the bar is empty the Giant falls, and every player who dealt `minShare` of its health or more gets
-// a letter with loot by their share. Still standing at the week's end, it escapes, and pays nobody.
+// The Giant (js/game/giant.js): one at a time, with one health bar that every player wears down. It stands till it is
+// felled, and the next comes `rest` after (no longer one a week: the owner's ask, 2026-12-28). It stands in Giant's Hollow
+// (in the Forest while the Hollow is switched off: js/ui/giant.js). A player gets `swings` a day: in each, their squad fights it for `rounds` rounds at most (played by
+// the server, on Auto), and the health it took comes off the shared bar. When the bar is empty the Giant falls, and every
+// player who dealt `minShare` of its health or more gets a letter with loot by their share.
 //
-// Its health is set when the week's first swing comes: `hpPerPlayer` for each player who swung at the week before's
-// (`leastPlayers` at least), so a busy group gets a bigger Giant. A swing takes about 250 health with a squad of
-// level-10 Commons, 1,400 with level-30 Superiors, 3,700 with level-45 Epics (with some gear; played 300 times each).
-// So hpPerPlayer is some 11 swings of a level-30 squad: three of four friends, or two thirds of the swings, fell it (by
-// Saturday); the first week (nobody the week before) is a small Giant, quickly felled. (15,000 from 20,000: the owner's
-// pick, 2026-12-25, balance B16; a week's Giant keeps the health it got at its first swing.)
+// Its health is set as it comes, from the one before it: enough to last `lasts` days at the pace that one was worn down
+// (its health over the time it stood), so it follows how many swing at it and how hard; but no more than `grow` times the
+// one before's health, nor less than `shrink` times it (the owner: moderate changes, no big jumps), nor under `least`.
+// The first of all, and the first after the weekly Giants of before (0.48.21), start afresh: a week of every swing of
+// `start` players (the owner's "around 2,5 players", 2026-12-28) at `swing` a swing: 157,500. (Not measured on the
+// weekly Giant's swings: a few strong squads made it some 390,000, two weeks for one player; too big corrects slowly, too
+// small within a few Giants.) A Giant keeps the health it came with.
+// A swing takes about 250 health with a squad of level-10 Commons, 1,400 with level-30 Superiors, 3,700 with level-45
+// Epics (with some gear; played 300 times each). (Before: 15,000 for each player who swung at the week before's,
+// 2 at least, the owner's pick of 2026-12-25; a strong squad took a quarter of the smallest in one swing.)
 export const giant = {
     swings: 3,
     rounds: 6,
-    hpPerPlayer: 15000,
-    leastPlayers: 2,
+    rest: 24 * 3600 * 1000,
+    lasts: 7,
+    grow: 1.25,
+    shrink: 0.8,
+    least: 30000,
+    start: 2.5,
+    swing: 3000,
     // the Giant in a fight: an Earth creature of `level`, `damage` (before its level) a hit, `turns` turns a round
     // (as an Elder), and Rockfall every 3rd turn: `rockPct` of its damage to every creature of the squad
     level: 45,
@@ -35,17 +44,17 @@ export const giant = {
         { from: 0.35, packs: { epic: 1, mutated_epic: 1 } },
     ],
     // the server looks whether a Giant a player swung at fell (to pay them) at most this often (and at once when the
-    // week is over, or the page saw it fall)
+    // page saw it fall, or the player swings at the next one)
     checkMs: 10 * 60 * 1000,
-    weeksKept: 5,          // the database keeps a week's hits this many weeks (a player away longer is not paid)
+    weeksKept: 5,          // the database keeps a Giant's hits this many weeks after the one standing came (a player away longer is not paid)
 
     // ---- Giant's Hollow (the switch 'hollow', js/data/features.js): the Giant's own map, under the River (js/data/hollow.js).
     // Swings together: a swing within `ms` of another player's swing at the same Giant (the server keeps each player's last
     // swing) hits `pct`% harder: its squad's damage, as Fury's.
     together: { ms: 60 * 1000, pct: 25 },
-    // The catapult the players build together at the Giant, a new one each week (the Giant's week): everybody gives into the
-    // same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every row full), every swing at
-    // that week's Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
+    // The catapult the players build together at the Giant, a new one for each Giant (while one is down, none is built):
+    // everybody gives into the same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every
+    // row full), every swing at that Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
     // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
     // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
     catapult: {

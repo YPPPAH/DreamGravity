@@ -15,6 +15,7 @@ export default {
     'Mutated Epic Pack': 'Sobre Épico Mutado',
     'Materials Pack': 'Sobre de Materiales',
     'Advanced Materials Pack': 'Sobre de Materiales Avanzado',
+    'Epic Materials Pack': 'Sobre de Materiales Épico',
     'Pack of Packs': 'Sobre de Sobres',
     'Lucky Pack': 'Sobre de la Suerte',
     // a pack or some, in a sentence ("It held a Starter Pack!"; plural pack names are not made in Spanish: "2 × Sobre Inicial")

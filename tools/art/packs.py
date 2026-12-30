@@ -198,7 +198,7 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'pack_of_packs', 'lucky']
+IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'materials_epic', 'pack_of_packs', 'lucky']
 
 
 def build():
@@ -216,6 +216,8 @@ def build():
         'materials': lambda: pack('#8a6a44', '#4f3a22', '#c49c68', PLAIN, _emblem_elements),
         # (the Advanced Pack's red: red is the advanced tier's colour)
         'materials_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_elements),
+        # (the Epic Pack's violet: the travelling merchants' Epic Materials Pack)
+        'materials_epic': lambda: pack('#7a2a9a', '#40104f', '#c070e0', PLAIN, _emblem_elements),
         # the rarest pack there is: epic purple, rainbow ends, a gold ring (its own drawing)
         'pack_of_packs': pack_of_packs,
         # the Lucky Pack (Luck levels only): clover green foil, white trim, a four-leaf clover in the ring

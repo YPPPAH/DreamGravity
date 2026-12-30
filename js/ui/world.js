@@ -28,6 +28,9 @@ import { shownBadge, plateSrc } from './badges.js';
 const SPEED = 80 * (TEST ? 8 : 1);      // art pixels a second (the walk-through hurries)
 const RUN = 2.2;                        // how much faster the hero goes when its goal is tapped a second time
 const STEP_MS = 95;                     // how long one walking frame shows
+// the Giant's Crown over a holder's head (js/game/giantrelics.js; assets/world/giant-crown.png, tools/art/giantrelics.py): its
+// size in art pixels; it floats where the name would sit, and the name goes up over it
+const CROWN_ART = [10, 7];
 const IDLE_MS = 560;                    // how long one standing frame shows
 const DUEL_MS = 3200;                   // how long one pair spars in the training ring
 const NEAR = 13;                        // this close to a place's spot counts as standing at it
@@ -129,7 +132,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let k = 3;                           // screen pixels per art pixel
     let active = true;                   // taps and keys move the hero (off while a menu is open)
     let near = null;                     // the place the hero is standing at
-    const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, tone, off, w, h, below, shift, y }
+    const notes = new Map();             // the pinned notes over places (setNotes): id -> { el, title, text, tone, x, off, w, h, below, shift, y }
     let across = [0, 0];                 // the part of the world in view across, [left, width] (camera(): the notes keep inside it)
     let seen = [0, 0, 1, 1];             // and all of it: [left, top, width, height] (camera(): a shooting star crosses it)
     let openPlace = null;
@@ -349,8 +352,32 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     }
 
     function dress(a, name, actorLook) {
-        if (a.look !== actorLook) { a.look = actorLook; a.tall = isTall(actorLook); a.el.classList.toggle('is-tall', a.tall); dressSheet(a.sheet, actorLook); draw(a); }
+        if (a.look !== actorLook) { a.look = actorLook; a.tall = isTall(actorLook); a.el.classList.toggle('is-tall', a.tall); dressSheet(a.sheet, actorLook); placeCrown(a); draw(a); }
         if (a.named.textContent !== name) a.named.textContent = name;
+    }
+
+    /** The row of an actor's frame the name sits on (its bottom): over the hair, or over a hat; `head` above the feet. */
+    const nameRow = (a) => HERO.head + (a.tall ? HERO.tall : 0) + (a.look.includes('-') ? 5 : 3);
+    /** Puts an actor's crown where its name would sit, over the hair or the hat (its look may have changed). */
+    function placeCrown(a) {
+        if (a.crown) a.crown.style.setProperty('--top', HERO.feet[1] - nameRow(a) - CROWN_ART[1]);
+    }
+    /**
+     * The Giant's Crown over an actor's head (`on`: its player holds it, js/game/giantrelics.js): a small gold crown that
+     * floats where the name would sit, the name going up over it. Seen on every map, by the holder too.
+     */
+    function setCrown(a, on) {
+        on = on === true;
+        if (!!a.crown === on) return;
+        if (on) {
+            a.crown = h('span', { class: 'actor-crown' }, pix('assets/world/giant-crown.png', ''));
+            a.el.append(a.crown);
+            placeCrown(a);
+        } else {
+            a.crown.remove();
+            a.crown = null;
+        }
+        draw(a);
     }
 
     /**
@@ -444,7 +471,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         const deep = !!grassOver && !!inGrass?.(a.x, a.y);
         if (deep && !a.grass) { a.grass = pix(grassOver, '', 'actor-grass'); a.el.append(a.grass); }
         if (a.grass) a.grass.hidden = !deep;
-        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - HERO.head - (a.tall ? HERO.tall : 0) - (a.look.includes('-') ? 5 : 3)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat)
+        a.tag.style.transform = `translate3d(${Math.round(a.x) * k}px, ${(Math.round(a.y) - nameRow(a) - (a.crown ? CROWN_ART[1] + 1 : 0)) * k}px, 0) translate(-50%, -100%)`;      // (over the hair, or over a hat; over the Giant's Crown)
     }
 
     function face(a, dx, dy) {
@@ -519,6 +546,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     setAura(hero, me.aura);
     setDrink(hero, me.drink);
     setBadge(hero, me.badge);
+    setCrown(hero, me.crown);
 
     // ------------------------------------------------------------ other players
     const others = new Map();            // key -> { actor, n }: n counts the player's moves (see js/ui/lobby.js)
@@ -579,6 +607,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 setAura(o.actor, p.aura);
                 setDrink(o.actor, p.drink);
                 setBadge(o.actor, p.badge);
+                setCrown(o.actor, p.crown);
                 continue;
             }
             dress(o.actor, p.name, wearing(p.look, p.hat));
@@ -588,6 +617,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             setAura(o.actor, p.aura);
             setDrink(o.actor, p.drink);
             setBadge(o.actor, p.badge);
+            setCrown(o.actor, p.crown);
             // (one who starts fishing where they were drawn a step aside steps back onto their spot, by their rod)
             if (o.n === p.n && o.fishing === fishing) continue;
             o.n = p.n;
@@ -771,7 +801,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const out = n.tone !== 'now' && (p.at[0] + p.size[0] < across[0] || p.at[0] > across[0] + across[1]);
             if (out !== !!n.out) { n.out = out; n.el.hidden = out; }
             if (out) continue;
-            const mid = p.at[0] + p.size[0] / 2, half = n.w / k / 2, ht = n.h / k;
+            const mid = n.x ?? p.at[0] + p.size[0] / 2, half = n.w / k / 2, ht = n.h / k;
             const shift = Math.max(0, lo - (mid - half)) - Math.max(0, mid + half - hi);
             const over = p.plateH ? Math.min(p.at[1], p.over[1] - (p.plateH + 2) / k) : p.at[1];
             const top = n.below ? p.base + ARROW / k : over - ARROW / k - ht;
@@ -883,8 +913,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const p = places[id];
             const el = h('span', { class: `world-note${w.tone ? ` world-note--${w.tone}` : ''}`, role: 'note', data: { note: id } },
                 w.title ? h('b', null, w.title) : null, w.text);
-            // above the place, its arrow pointing down at it (under it, pointing up, where the world's top is too near)
-            notes.set(id, { el, title: w.title, text: w.text, tone: w.tone || '', off: pin([p.at[0] + p.size[0] / 2, p.at[1]], el) });
+            // above the place, its arrow pointing down at it (under it, pointing up, where the world's top is too near);
+            // over its middle, or (`plate`: js/ui/notes.js) over where its name plate sits
+            const x = w.plate && p.over ? p.over[0] : p.at[0] + p.size[0] / 2;
+            notes.set(id, { el, title: w.title, text: w.text, tone: w.tone || '', x, off: pin([x, p.at[1]], el) });
         }
         placeNotes();
     }
@@ -1672,10 +1704,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             stage.append(el);
             by.set(u.id, { ...u, el, fill, hp: u.maxHp });
         }
-        const pop = (u, text, cls) => {
+        const pop = (u, text, cls, dy = 0) => {
             const n = h('span', { class: `fight-num ${cls}` }, text);
             n.style.setProperty('--x', u.x);
-            n.style.setProperty('--y', u.y - mini(u.cardId)[1] * (u.big ? 2 : 1) - 2);
+            n.style.setProperty('--y', u.y - mini(u.cardId)[1] * (u.big ? 2 : 1) - 2 + dy);
             stage.append(n);
             setTimeout(() => n.remove(), 900);
         };
@@ -1700,6 +1732,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                     u.hp = e.hp;
                     u.fill.style.width = `${Math.max(0, Math.round(e.hp * 100 / u.maxHp))}%`;
                     if (e.amount > 0) pop(u, `+${e.amount}`, 'is-heal');
+                } else if (e.t === 'trigger' && u && e.name) {
+                    // (a passive at work, a Giant's relic's above all: its name over the creature for a moment, a little above
+                    // where the numbers pop, as the Cave shows it. Map fights left it out till 0.48.17: round 4's bug hunt, G6)
+                    pop(u, e.name, 'is-word', -8);
+                    await wait(ACT_MS / 2);
                 } else if (e.t === 'death' && u) {
                     u.el.classList.add('is-down');
                 } else if (e.t === 'end') {
@@ -2103,7 +2140,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         focus(id) { places[id]?.btn.focus({ preventScroll: true }); },
         /** The player's own name, cloak or hat changed (`badge`: the badge worn by the name; left as it is when not said). */
-        setMe({ name, look, hat, aura, drink, animal, badge }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); if (badge !== undefined) setBadge(hero, badge); },
+        setMe({ name, look, hat, aura, drink, animal, badge, crown }) { dress(hero, name, wearing(look, hat)); setAura(hero, aura); setDrink(hero, drink); setAnimal(hero, animal); if (badge !== undefined) setBadge(hero, badge); setCrown(hero, crown); },
         /** What the hero carries in hand while shopping ('basket'), or null. */
         setCarry(kind) { setCarry(hero, kind); },
         /** What a tap on the hero's own pet does. */

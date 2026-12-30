@@ -16,10 +16,12 @@
 //   collector   found materials traded up a tier (`up`: how many of each), for packs, for coins
 //   curio       each boost, the Forge Charm and some packs for coins and a found material
 // `rare`: trades a merchant only seldom brings (`weight` against 1 for every other trade; the offers
-// are picked by weight).
+// are picked by weight): a pack, or a `card`. `mid`: a merchant's bigger trades, each once a visit.
+// (The owner's pick 2026-12-28, B31: every merchant brings 5 trades, none gives back less than it takes, a
+// few bigger ones, and the Curio Dealer now and then the Golden Scales, a treasure, for 500,000 coins' worth.)
 // Gives: `coins`, `fish`/`mat` ([tier, n]: fish or found materials of that tier), `packs` ([pack, n]).
 // A player picks which found materials go (the move's `cards`); fish are picked for them.
-// Gets: `pack`, `item`, `card`, `coins`, `mat` (a found material of that tier at random), `bait`
+// Gets: `pack` (`n` of it), `item`, `card`, `coins`, `mat` (a found material of that tier at random), `bait`
 // ([bait, n]), `mystery` (a pack at random). Each trade at most `limit` times a visit for each player.
 export const merchants = {
     everyMs: 60 * 60 * 1000,
@@ -29,15 +31,18 @@ export const merchants = {
     graceMs: 60 * 1000,              // a trade asked for just after it left still goes through
     scenes: { plaza: 3, forest: 4, lake: 3, river: 3 },        // (not the Outpost: no room there for a cart)
     kinds: {
-        peddler: { name: 'Pack Peddler', weight: 35, offers: 4 },
-        fishmonger: { name: 'Fishmonger', weight: 25, offers: 4 },
-        collector: { name: 'Collector', weight: 28, offers: 4 },
-        curio: { name: 'Curio Dealer', weight: 12, offers: 3 },          // the rarest
+        peddler: { name: 'Pack Peddler', weight: 35, offers: 5 },
+        fishmonger: { name: 'Fishmonger', weight: 25, offers: 5 },
+        collector: { name: 'Collector', weight: 28, offers: 5 },
+        curio: { name: 'Curio Dealer', weight: 12, offers: 5 },          // the rarest
     },
     peddler: {
-        pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 150, materials_advanced: 600 },
-        swap: 3, swapLimit: 2,
+        // (the materials packs: about 120% of what they hold, at the Market's worth; 150 and 600 until 0.48.26)
+        pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 50, materials_advanced: 220, materials_epic: 700 },
+        // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
+        swap: 2, swapOf: { starter: 1, mutated: 1, materials: 3 }, swapLimit: 2,
         mystery: { coins: 300, limit: 1 },          // each pack as likely as 10,000 ÷ its coins here
+        mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: 'epic', n: 3 } } },          // (a trade's id: letters and _ only, js/game/save.js)
     },
     fishmonger: {
         packs: { common: [5, 'beginner'], uncommon: [3, 'advanced'], rare: [2, 'mutated'], superior: [1, 'mutated_beginner'], epic: [1, 'mutated_advanced'] },
@@ -46,17 +51,29 @@ export const merchants = {
         bait: { fish: ['rare', 1], n: 10 },                              // every bait that mastery opens
         treat: { fish: ['uncommon', 3] },
         limit: 2,
+        mid: { mutated_epic: { give: { fish: ['epic', 2] }, get: { pack: 'mutated_epic' } } },
     },
     collector: {
-        up: { junk: 5, uncommon: 4, rare: 3 }, upLimit: 3,
-        packs: { materials: ['junk', 6], materials_advanced: ['uncommon', 3], advanced: ['uncommon', 3] }, packLimit: 2,
+        up: { junk: 5, uncommon: 2, rare: 3 }, upLimit: 3,
+        packs: { materials: ['junk', 2], materials_advanced: ['uncommon', 2], advanced: ['uncommon', 3], materials_epic: ['rare', 3] }, packLimit: 2,
         coins: { rare: [2, 1000], epic: [1, 2500] },
         rare: { pack_of_packs: { give: { mat: ['epic', 3] }, weight: 0.12, limit: 1 } },
+        mid: { mutated_epic: { give: { mat: ['epic', 4] }, get: { pack: 'mutated_epic' } } },
     },
     curio: {
         boost: { coins: 400, mat: ['uncommon', 2] },
         charm: { coins: 800, mat: ['rare', 1] },
-        packs: { mutated_advanced: { coins: 2000, mat: ['epic', 1] }, materials_advanced: { coins: 300, mat: ['rare', 1] } },
-        rare: { pack_of_packs: { give: { coins: 3000, mat: ['epic', 2] }, weight: 0.12, limit: 1 } },
+        packs: { mutated_advanced: { coins: 1200, mat: ['epic', 1] }, materials_epic: { coins: 400, mat: ['rare', 1] } },
+        // (the Golden Scales: 150 Epic fish and 250 Epic finds, about 500,000 coins' worth at the fish shop and the Market)
+        rare: {
+            pack_of_packs: { give: { coins: 3000, mat: ['epic', 2] }, weight: 0.12, limit: 1 },
+            golden_scales: { card: 'golden_scales', give: { fish: ['epic', 150], mat: ['epic', 250] }, weight: 0.12, limit: 1 },
+        },
+        mid: { mutated_epic: { give: { coins: 3000, mat: ['rare', 2] }, get: { pack: 'mutated_epic' } } },
+    },
+    // What the merchants' treasure gives its holder, for good (one is enough, as T.fishing.treasureBonus): every merchant
+    // trade takes `merchantPct` % less of each thing it asks (coins to tens, the rest rounded, at least one).
+    treasureBonus: {
+        golden_scales: { merchantPct: 25 },
     },
 };

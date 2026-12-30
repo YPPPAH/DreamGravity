@@ -45,7 +45,7 @@ import { miningLevelScreen } from './screens/mininglevel.js';
 import { miningInfo } from '../game/mine.js';
 import { boardOrders } from '../game/minework.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
-import { basketOf, damNext } from '../game/river.js';
+import { basketOf, damNext, fisherOrders, fisherReady } from '../game/river.js';
 import { riverUpStatus } from './riverups.js';
 import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
@@ -152,7 +152,7 @@ const found = (save, ids) => `${ids.filter((id) => save.index[id]).length}/${ids
 export const backNow = (save) => save.expeditions.filter((e) => returnsAt(e) <= now()).length;
 const hasSquad = (save) => squadUnits(save).some(Boolean);
 /** Whether today's Daily Hunt is still to be won. */
-const huntOpen = (save) => hasSquad(save) && !(save.daily.date === dateKey() && save.daily.done);
+const huntOpen = (save) => hasSquad(save) && isOpen(save, 'hunt') && !(save.daily.date === dateKey() && save.daily.done);
 
 /**
  * How each place stands. `status` is for a screen reader, read with the place's name. `plate` is what
@@ -227,7 +227,11 @@ export function worldInfo(save, { verified = true } = {}) {
         otters: save.river?.otters?.length ? { status: `${num(save.river.otters.length)} otter${save.river.otters.length === 1 ? '' : 's'}` } : { status: 'No otters yet' },
         riverlog: { status: found(save, fishOf('river')) },
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),
-        hut: save.river?.hut === dateKey() ? { status: 'Helped today' } : { status: 'Wants three fish', plate: { mark: 'alert' } },
+        // (the old fisher's board, as the mine's; the alert mark while an order can be given)
+        hut: (() => {
+            const list = fisherOrders(save, dateKey()), left = list.filter((o) => !o.done).length;
+            return left ? { status: `${left} to deliver`, ...(list.some((o) => fisherReady(save, o)) ? { plate: { mark: 'alert' } } : {}) } : { status: 'All delivered today' };
+        })(),
         // (something left on a pan or a rack from when they took time: the alert mark)
         campfire: save.river?.pans?.length ? { status: 'A dish is ready', plate: { mark: 'alert' } } : { status: 'Cook River fish' },
         shed: save.river?.shed?.length ? { status: 'Wood is dry', plate: { mark: 'alert' } } : { status: 'Dry wood into better wood' },

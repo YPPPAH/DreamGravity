@@ -40,16 +40,20 @@ export default {
     // ---- a wing: its things, each given on its own
     'Rewards:': 'Recompensas:',
     'Give which {name}?': '¿Qué {name} donas?',
+    'This {name} is +{n}: its upgrades go to the museum with it.': 'Tu {name} es +{n}: sus mejoras también van al museo.',
     'It goes to the museum for good. Locked cards, cards in a team or out, and cards with stars are kept.': 'Se queda en el Museo para siempre. Las cartas bloqueadas, en una formación o fuera y con estrellas se guardan.',
     '#{n} · Lv {n2}': '#{n} · Nv {n2}',
     '#{n} · golden · Lv {n2}': '#{n} · dorada · Nv {n2}',
     '#{n} · rainbow · Lv {n2}': '#{n} · arcoíris · Nv {n2}',
+    // (an upgraded copy's line since 0.48.13: its golden and rainbow forms had no Spanish till 0.48.17: round 4's bug hunt, G7)
+    '#{n} · golden · +{n2}': '#{n} · dorada · +{n2}',
+    '#{n} · rainbow · +{n2}': '#{n} · arcoíris · +{n2}',
     'museum::Give': 'Donar',
+    'museum::Choose': 'Elegir',
     'Given': 'Donado',
     'Every one you have is locked, in a team, out on an expedition or has stars.': 'Todas tus copias están bloqueadas, en una formación, de expedición o con estrellas.',
     'All in use': 'En uso',
     'Next gift, whatever it is.': 'Siguiente donación, sea cual sea.',
-    'To claim at the dragon': 'Por reclamar en el dragón',
     'One of each, given for good. Every gift pays the same, a little more each time: claim it at the dragon. The first player to give a thing is named in the Hall of Firsts, and gets its rewards twice more.': 'Uno de cada cosa, donado para siempre. Cada donación paga lo mismo, un poco más cada vez: reclámalo en el dragón. El primer jugador que dona algo sale en el Salón de los Primeros y recibe su recompensa dos veces más.',
 
     // ---- the curator

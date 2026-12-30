@@ -21,6 +21,7 @@ export default {
     '{name}, {what}, {n} held': '{name}, {what}, tienes {n}',
     'a fish': 'un pez',
     'a treasure': 'un tesoro',
+    'a relic': 'una reliquia',
     'a material': 'un material',
     'Packs you buy or win wait here until you open them. Materials are kept here too.': 'Los sobres que compras o ganas esperan aquí hasta que los abras. Aquí también se guardan los materiales.',
     // things to use: what one does (itemText), on its card (js/ui/screens/event.js itemLines)
@@ -100,6 +101,7 @@ export default {
     'Slot {n}': 'Posición {n}',
     'Slot 1 acts first in a fight': 'La posición 1 actúa primero en un combate',
     '1st': '1.º',
+    '{two} (three: {three})': '{two} (tres: {three})',
     '{name} family: {n} of 3 in the squad, bonus on. Two: {two} Three: {three}': 'Familia {name}: {n} de 3 en el grupo, bonificación activa. Dos: {two} Tres: {three}',
     '{name} family: {n} of 3 in the squad, bonus off. Two: {two} Three: {three}': 'Familia {name}: {n} de 3 en el grupo, bonificación inactiva. Dos: {two} Tres: {three}',
     'Creatures kept together for expeditions. Choose one at the Expeditions signpost; Edit changes it.': 'Criaturas que van juntas de expedición. Elige una en el letrero de Expediciones; Editar la cambia.',

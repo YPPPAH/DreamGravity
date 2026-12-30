@@ -10,7 +10,7 @@ export const CHANGELOG = [
         v: '0.48.0', date: '2026-12-26', title: 'The Mountains, the Giant and more',
         shows: [
             { pic: 'mountains', name: 'The Mountains', at: 'World map', lv: 12, lines: ['A new mine every day, dug together', 'Pickaxes, a smelter and a Mining level'] },
-            { pic: 'giant', name: 'The Giant', at: 'Giant\u2019s Hollow', lv: 5, lines: ['A new one every Monday, for everybody', '3 swings a day · loot by your share'] },
+            { pic: 'giant', name: 'The Giant', at: 'Giant\u2019s Hollow', lv: 5, lines: ['Back a day after it falls, for everybody', '3 swings a day · loot by your share'] },
             { pic: 'deep', name: 'The Deep', at: 'In the Cave', lv: 15, lines: ['One family a week, each stage harder', 'The deepest three win a prize'] },
             { pic: 'museum', name: 'The Museum', at: 'Plaza', lv: 10, lines: ['Give one of every find, for good', 'The dragon pays · visitors want one a day'] },
             { pic: 'magic', name: 'Magic shop', at: 'Plaza', lv: 7, lines: ['Spare creatures make Stardust', 'A star lets a creature level higher'] },

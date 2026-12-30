@@ -69,6 +69,7 @@
     var can = all.filter(function (s) { return !seasons[s] || inSpan(seasons[s]); });
     var q = new URLSearchParams(location.search).get('scene');
     var from = can.length ? can : all;
+    el.dataset.scenes = from.join(' ');
     el.dataset.scene = all.indexOf(q) >= 0 ? q : from[Math.floor(Math.random() * from.length)];
 })(document.currentScript.parentNode);</script>
 <div class="loading-scene loading-scene--snow" aria-hidden="true"><i class="ls-sky"></i><i class="ls-stars"></i><i class="ls-twinkle"></i><i class="ls-aurora"></i><i class="ls-hills"></i><i class="ls-ground"></i><i class="ls-fall ls-fall--far"></i><i class="ls-trees ls-trees--l"></i><i class="ls-trees ls-trees--r"></i><i class="ls-back"></i><div class="ls-stage"><i class="ls-glow"></i><i class="ls-roof"></i><i class="ls-hero"></i><i class="ls-robin"></i></div><i class="ls-fg ls-fg--l"></i><i class="ls-fg ls-fg--r"></i><i class="ls-fall ls-fall--near"></i></div>

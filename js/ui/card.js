@@ -2,7 +2,7 @@
 // One CSS value (--u, the size of one art pixel) scales the whole thing; see css/card.css.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack, maxLevelOf } from '../game/cards.js';
+import { levelOf, statsOf, valueOf, isPerfect, mutationOf, fits, upgradeOf, uidOf, isStack, maxLevelOf, isRelic } from '../game/cards.js';
 import { h, append, pix, icon, num } from './dom.js';
 import { t, tr } from '../lang/index.js';
 import { abilityFace, passiveFace, blessingFace, blessingFaceAt, blessingRangeFace } from '../game/describe.js';
@@ -11,7 +11,7 @@ import { treasureBonuses } from '../game/event.js';
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
 /** What a treasure gives while held, short (T.fishing.treasureBonus, the mine's T.mining.treasureBonus, the Swift Boots'
- *  T.boots): '+10% coins'. */
+ *  T.boots, the Giant's relics' T.giantRelics.bonus): '+10% coins'. */
 export function treasureBonusText(id) {
     const b = treasureBonuses()[id] || {};
     return b.coinPct ? `+${b.coinPct}% coins` : b.xpPct ? `+${b.xpPct}% XP` : b.rarePct ? `+${b.rarePct}% rare fish`
@@ -19,7 +19,14 @@ export function treasureBonusText(id) {
             : b.fortunePct ? `Fortune: ${b.fortunePct}% chance of extra drops` : b.mineXpPct ? `+${b.mineXpPct}% Mining XP` : b.walkPct ? `Walk ${b.walkPct}% faster`
                 // (the deep floors' relics: js/game/relics.js)
                 : b.oreSee ? `Ore shows ${b.oreSee} cells off` : b.swingPct ? `Swings +${b.swingPct}%` : b.tipHard ? `Digs rock ${b.tipHard} harder` : b.gateMap ? 'Marks the way down'
-                    : b.orderPct ? `Orders +${b.orderPct}% coins` : b.chestSee ? `Chests show ${b.chestSee} cells off` : b.geodePct ? `1 rock in ${Math.round(100 / b.geodePct)}: a Geode` : '';
+                    : b.orderPct ? `Orders +${b.orderPct}% coins` : b.chestSee ? `Chests show ${b.chestSee} cells off` : b.geodePct ? `1 rock in ${Math.round(100 / b.geodePct)}: a Geode` 
+                // (the Giant's relics: js/game/giantrelics.js)
+                : b.slayPct ? `Giantslayer: +${b.slayPct}% damage to bigger foes` : b.endure ? 'Endure: survives a knockout once a fight'
+                    : b.shockPct ? `Aftershock: knockouts hit all foes ${b.shockPct}%` : b.thornPct ? `Thorns: hits back for ${b.thornPct}% damage`
+                        : b.hornPct ? `Battle cry: +${b.hornPct}% damage for ${T.giantRelics.hornTurns} turns` : b.quake ? 'Quake: a foe skips its first turn'
+                            : b.swings ? `+${b.swings} Giant swing a day` : b.giantPayPct ? `x${1 + b.giantPayPct / 100} Giant coins and Stardust`
+                                // (the merchants' treasure: js/game/merchant.js pricedFor)
+                                : b.merchantPct ? `Merchants ${b.merchantPct}% cheaper` : '';
 }
 /** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
  *  smaller, as a skill's. */
@@ -39,7 +46,7 @@ const GEAR_FRAMES = new Set(['heroic', 'elite', 'legendary']);
 const frameOf = (def) => (def.kind === 'gear' && def.id.startsWith('gear-pick_') && GEAR_FRAMES.has(def.rarity) ? `gear-${def.rarity}`
     : def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}` : def.rarity);
 
-/** The picture of an edition's rosette: 'First Winter' -> 'edition-first-winter'. */
+/** The picture of an edition's rosette: 'Winter 2026' -> 'edition-winter-2026'. */
 export const editionIcon = (edition) => `edition-${edition.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
 function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` }) {
@@ -59,8 +66,9 @@ function shell(def, { size, onClick, cls = '', art = `assets/art/${def.id}.png` 
         def.rarity === 'treasure' ? h('span', { class: 'card-shine card-shine--treasure', 'aria-hidden': 'true' }) : null,     // (a treasure gleams)
         pix(art, '', 'card-art'),
         pix(`assets/frame/${frameOf(def)}.png`, '', 'card-frame'),
-        // (a treasure wears its own badge; a foraged material its type, instead of an element)
-        def.kind === 'treasure' ? pix('assets/icon/type-treasure.png', 'Treasure', 'card-el') : def.wild ? pix(`assets/icon/type-${def.type}.png`, T.materialTypes[def.type], 'card-el') : pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
+        // (a treasure wears its own badge, a relic its own (an amulet: tools/art/icons.py); a foraged material its type,
+        // instead of an element)
+        def.kind === 'treasure' ? (isRelic(def.id) ? pix('assets/icon/type-relic.png', 'Relic', 'card-el') : pix('assets/icon/type-treasure.png', 'Treasure', 'card-el')) : def.wild ? pix(`assets/icon/type-${def.type}.png`, T.materialTypes[def.type], 'card-el') : pix(`assets/icon/el-${def.element}.png`, T.elementNames[def.element], 'card-el'),
         // an event's card wears its edition's rosette over the picture's corner (tools/art/icons.py)
         def.edition ? Object.assign(pix(`assets/icon/${editionIcon(def.edition)}.png`, def.edition, 'card-edition'), { title: tr(def.edition) }) : null,
         h('span', { class: 'card-name' }, h('span', { class: 'card-name-text' }, def.name)),
@@ -151,7 +159,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         );
     } else if (def.kind === 'treasure') {
         // (and who found it, for good: js/game/ops.js keeps their name on the card)
-        append(body, [h('div', { class: 'card-line' }, 'Treasure'), bonusLine(def.id),
+        append(body, [h('div', { class: 'card-line' }, isRelic(def.id) ? 'Relic' : 'Treasure'), bonusLine(def.id),
             card.by ? h('div', { class: 'card-line card-line--soft card-line--by', title: t('Found by {player}', { player: card.by }) }, t('Found by {player}', { player: card.by })) : null]);
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
@@ -197,7 +205,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     if (mutation) tint(el, mutation.id, !perfect);
     // (what a screen reader says of it: "Ember Fox, Common creature, value 412, level 5, number 17", in the player's language)
     const said = plain ? (def.kind === 'fish' ? t('{name}, a fish, sells for {n} coins', { name: def.name, n: def.price })
-        : def.kind === 'treasure' ? t('{name}, a treasure, worth {n} coins, number {n2}', { name: def.name, n: def.price, n2: card.n }) : t('{name}, a crafting material', { name: def.name }))
+        : def.kind === 'treasure' ? t(isRelic(def.id) ? '{name}, a relic, worth {n} coins, number {n2}' : '{name}, a treasure, worth {n} coins, number {n2}', { name: def.name, n: def.price, n2: card.n }) : t('{name}, a crafting material', { name: def.name }))
         : [t('{name}, {rarity} {kind}', { name: mutation ? t('{mutation} {name}', { mutation: mutation.name, name: def.name }) : def.name, rarity: RARITY[def.rarity].name, kind: KIND_NAME[def.kind].toLowerCase() }),
             t('value {n}', { n: value }),
             def.kind === 'creature' ? (card.st > 0 ? t(card.st === 1 ? 'level {n}, {n2} star' : 'level {n}, {n2} stars', { n: level, n2: card.st }) : t('level {n}', { n: level })) : `+${upgradeOf(card)}`,
@@ -229,6 +237,28 @@ export function gearEl({ id, name, rarity, lines = [], count = '', size = 'tile'
  * A card to pick, in a grid of them (the squad, the Camp, expeditions, feeding): the card itself, glowing
  * gold when `on`, with a tag over its corner that says where it is or what it gives (`soft`: in grey).
  */
+/**
+ * Cards side by side (a grid, a rack, a team's slot): in a row, each drawn over the ones after it. A locked card's
+ * padlock sits on its top right corner, a little out of it, where the next card's frame reaches out with its ornaments
+ * and its glow (a frame picture is 8 units wider than its card each side: Epic and up, treasures): drawn after, those
+ * covered the padlock, a whole row of locked relics in the Items tab (the owner, 2026-12-27). A row is still drawn over
+ * the one above it, as before: the padlock's top is over that row's glow. The rows as laid out, again when the box's
+ * width changes (columns come and go). css/card.css .over-next. @returns the box
+ */
+export function overNext(box) {
+    box.classList.add('over-next');
+    const order = () => {
+        const all = [...box.children], tops = all.map((el) => el.offsetTop);     // (all read first, then all set)
+        let row = 0, col = 0;
+        all.forEach((el, i) => {
+            if (i && Math.abs(tops[i] - tops[i - 1]) > 2) { row++; col = 0; }
+            el.style.zIndex = String(row * 1000 + 999 - Math.min(col++, 998));
+        });
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(order).observe(box);
+    return box;
+}
+
 export function pickCard(card, { on = false, tag = null, soft = false, onClick, uid = null }) {
     const el = cardEl(card, { onClick, badge: tag, cls: `pick-card ${on ? 'is-on' : ''}`.trim() });
     if (uid) el.dataset.uid = uid;
@@ -280,7 +310,7 @@ export function designEl(def, { found = true, size = 'tile', onClick = null, not
     } else if (def.kind === 'material') {
         body.append(h('div', { class: 'card-line' }, def.wild ? T.materialTypes[def.type] : 'Material'), h('div', { class: 'card-line card-line--soft' }, materialText(def)));
     } else if (def.kind === 'treasure') {
-        body.append(h('div', { class: 'card-line' }, 'Treasure'), bonusLine(def.id));
+        body.append(h('div', { class: 'card-line' }, isRelic(def.id) ? 'Relic' : 'Treasure'), bonusLine(def.id));
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
     } else {

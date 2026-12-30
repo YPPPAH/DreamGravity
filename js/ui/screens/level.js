@@ -7,10 +7,11 @@ import { clothName } from '../../data/looks.js';
 import { h, icon, num, button } from '../dom.js';
 import { SCENES } from '../scenes.js';
 import { packImg, packName } from './packs.js';
+import { playerShare, orderPlayerXp } from '../../game/levelups.js';
 
 /** What a level opens, in words: a place of the world by its name, or a thing the rules know. */
 const PERKS = { forest: () => 'The Forest', lake: () => 'The Lake: fishing', petshop: () => 'Pet shop', smithy: () => 'Blacksmith', jeweler: () => 'Jeweler', advent: () => 'Advent calendar', mountains: () => 'The Mountains',
-    swap: () => 'Trading' };           // (with another player: a right click on them, js/ui/livetrade.js)
+    swap: () => 'Trading', trips: () => 'Expeditions', hunt: () => 'Daily Hunt', town: () => 'Town projects', hollow: () => 'Giant\'s Hollow', merchants: () => 'Travelling merchants' };           // (with another player: a right click on them, js/ui/livetrade.js)
 export function unlockName(id) {
     if (PERKS[id]) return PERKS[id]();
     if (T.packs[id]) return T.packs[id].name;
@@ -43,6 +44,14 @@ export function levelFacts(save) {
                 cleared ? row(`Stage ${num(cleared)}`, 'again, by hand', winXp.hand(cleared)) : null,
                 row(`Stage ${num(cleared + 1)}`, 'the first time', winXp.newStage(cleared + 1), 'is-mine'),
                 row('Daily Hunt', 'once a day', winXp.daily(cleared + 1), 'is-mine'))),
+        // the other levels and the orders (B37: js/game/levelups.js), a share of this level
+        h('table', { class: 'wiki-table level-table', data: { table: 'more' } },
+            h('thead', null, h('tr', null, h('th', null, 'Also'), h('th', null, star(), ' for you'))),
+            h('tbody', null,
+                row('Fishing level', 'each one reached', playerShare(save, T.player.levelUps.fishing)),
+                row('Mining level', 'each one reached', playerShare(save, T.player.levelUps.mining)),
+                row('Luck level', 'each one reached', playerShare(save, T.player.levelUps.luck)),
+                row('An order', 'the mine\'s board, the fisher\'s', orderPlayerXp(save)))),
         h('table', { class: 'wiki-table level-table', data: { table: 'opens' } },
             h('thead', null, h('tr', null, h('th', null, 'Level'), h('th', null, 'Opens'))),
             h('tbody', null, unlocksOn().map((u) => h('tr', { class: level >= u.level ? 'is-open' : 'is-shut', data: { unlock: u.id } },

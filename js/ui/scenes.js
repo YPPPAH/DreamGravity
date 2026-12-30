@@ -42,10 +42,10 @@ function dressed(scene) {
 const FRAME = [124, 200];
 const framed = (scene) => ({ ...scene, view: FRAME });
 /** Whether this game may be in a scene: opened by its level (an upper floor or back room with its shop; Giant's Hollow
- *  with the Forest, and only while the Giant is on), the River by fishing level, and not switched off (js/data/features.js).
+ *  by its own, and only while the Giant is on), the River by fishing level, and not switched off (js/data/features.js).
  *  (Going there with a player, from the online list, too.) */
 export const sceneOpen = (save, id) => {
-    const shop = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains', hollow: 'forest' }[id] || (FLOORS[id] ? 'mountains' : id);
+    const shop = { casinoup: 'casino', clothesback: 'clothes', magicroom: 'magic', mine: 'mountains' }[id] || (FLOORS[id] ? 'mountains' : id);
     return !!SCENES[id] && featureOn(id) && featureOn(shop) && (id !== 'hollow' || featureOn('giant')) && (id === 'river' ? riverOpen(save) : isOpen(save, shop)) && (!FLOORS[id] || floorOpen(save, FLOORS[id]));
 };
 /** The mine's floors below the first, by scene (js/game/mine.js): open from their Mining level (the way down is the
@@ -82,6 +82,11 @@ export const arrival = (scene, from) => Object.values(scene.places).find((p) => 
 export const HOME = 'outpost';
 /** The rooms: no snow falls there, and it never gets dark. */
 export const INDOORS = ['library', 'cave', 'deep', 'casino', 'casinoup', 'clothes', 'clothesback', 'petshop', 'smithy', 'jeweler', 'magicroom', 'museum', 'mine', ...Object.keys(FLOORS)];
+/** The Plaza's buildings and their upper rooms: going in or out by a shop's door shows no loading screen, only a
+ *  change of place does (the owner, 2026-12-28: "in every shop door no, in every map change"). */
+export const SHOPS = ['library', 'casino', 'casinoup', 'clothes', 'clothesback', 'petshop', 'smithy', 'jeweler', 'magicroom', 'museum'];
+/** Whether going from scene `from` to `to` is only a step through a shop's door (between the Plaza and its buildings). */
+export const doorStep = (from, to) => from !== to && [from, to].some((x) => SHOPS.includes(x)) && [from, to].every((x) => x === 'plaza' || SHOPS.includes(x));
 /** Room for the largest of them: where a player can be, [width, height]. */
 export const WORLD_SIZE = [0, 1].map((i) => Math.max(...Object.values(SCENES).map((s) => s.size[i])));
 /** The picture of something in a scene. */

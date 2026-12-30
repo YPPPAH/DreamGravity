@@ -4,13 +4,13 @@ import { bootsOn, setBootsOn } from '../boots.js';
 import { BOOTS } from '../../game/boots.js';
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { uidOf, isMaxLevel, valueOf } from '../../game/cards.js';
+import { uidOf, isMaxLevel, valueOf, isRelic } from '../../game/cards.js';
 import { boostOn } from '../../game/event.js';
 import { now } from '../platform.js';
 import { squadValue } from '../../game/ops.js';
 import { h, button, num, icon, duration, setText } from '../dom.js';
 import { tr } from '../../lang/index.js';
-import { cardEl, gearEl } from '../card.js';
+import { cardEl, gearEl, overNext } from '../card.js';
 import { itemLines } from './event.js';
 import { mineView, openCard, chips } from './cards.js';
 import { squadScreen } from './squad.js';
@@ -53,13 +53,13 @@ function pickCreature(ui, item) {
     if (!mine.length) { ui.toast('None of your creatures can level up.'); return; }
     const close = ui.modal(h('div', { class: 'pick' },
         h('h2', { class: 'head' }, `${T.items[item].name}: for which creature?`),
-        h('div', { class: 'grid' }, mine.map((card) => cardEl(card, {
+        overNext(h('div', { class: 'grid' }, mine.map((card) => cardEl(card, {
             onClick: () => {
                 close();
                 const r = ui.act({ type: 'useItem', item, uid: uidOf(card) });
                 if (r) ui.toast(`${CARDS[card.id].name}: +${num(r.result.gain)} XP${r.result.level > r.result.before ? `, level ${r.result.level}!` : ''}`);
             },
-        }))),
+        })))),
         button('Cancel', () => close())));
 }
 
@@ -191,7 +191,7 @@ function itemsView(ui) {
     }, packImg(id), h('span', { class: 'held-n' }, `x${s.packs[id]}`), h('span', { class: 'held-name' }, packName(id)));
     const matCell = ({ key, card, n }, id = card.id) => h('button', {
         type: 'button', class: `held-pack held-mat ${n > 1 ? 'is-stack' : ''}`.trim(), data: { card: id }, onClick: () => openCard(ui, key),
-        'aria-label': `${CARDS[id].name}, ${{ fish: 'a fish', treasure: 'a treasure' }[CARDS[id].kind] || 'a material'}, ${n} held`,
+        'aria-label': `${CARDS[id].name}, ${isRelic(id) ? 'a relic' : { fish: 'a fish', treasure: 'a treasure' }[CARDS[id].kind] || 'a material'}, ${n} held`,
     }, h('span', { class: 'held-card' }, cardEl(card)), CARDS[id].kind === 'treasure' ? null : h('span', { class: 'held-n' }, `x${n}`));      // (its name is on its card)
     // (the Swift Boots: one pair is worn, the first held (the lowest number), its switch on its corner; the spare pairs,
     // with none, are for trading)
@@ -201,7 +201,8 @@ function itemsView(ui) {
     // everything held, as { kind, name, rarity (a pack: its place in the shop), n, el }
     const all = [
         ...PACK_ORDER.filter((id) => s.packs[id] > 0).map((id) => ({ kind: 'pack', name: packName(id), order: PACK_RANK.indexOf(id), n: s.packs[id], el: packCell(id) })),
-        ...stacks.map((x) => { const def = CARDS[x.card.id]; return { kind: def.kind, name: def.name, rarity: def.rarity, n: x.n, el: cellOf(x) }; }),
+        // (a relic, a treasure card of another rarity (js/game/cards.js isRelic), under Relics with the Gift Compass)
+        ...stacks.map((x) => { const def = CARDS[x.card.id]; return { kind: isRelic(def.id) ? 'relic' : def.kind, name: def.name, rarity: def.rarity, n: x.n, el: cellOf(x) }; }),
         ...usables(ui),
     ];
     if (!all.length) return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'Packs you buy or win wait here until you open them. Materials are kept here too.'));
@@ -224,7 +225,7 @@ function itemsView(ui) {
         h('div', { class: 'filters' },
             chips([['all', label('all', 'All')], ...kinds.map(([k, name]) => [k, label(k, name)])], itemsShown.kind, set('kind')),
             chips(ITEM_SORTS, itemsShown.sort, set('sort'))),
-        h('div', { class: 'held' }, shown.map((x) => x.el)));
+        overNext(h('div', { class: 'held' }, shown.map((x) => x.el))));
 }
 
 export function chestScreen(ui) {

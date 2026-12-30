@@ -1180,7 +1180,7 @@ def tide_starfish():
     sp.onto(s, 0, 0)
     return s
 
-# ---------------------------------------------------------------- the First Winter (event cards, drafted with tools/art/draft.mjs)
+# ---------------------------------------------------------------- Winter 2026 (event cards, drafted with tools/art/draft.mjs)
 
 def frost_stag():
     s = scenes.water(11, 'under')

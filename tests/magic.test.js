@@ -29,9 +29,14 @@ function shop(cards, { dust = 100000, coins = 1000000 } = {}) {
 test('a star\'s price goes by the cap it raises, so two creatures at the same cap pay the same', () => {
     const fox = first('creature', 'common'), top = first('creature', 'superior');
     assert.deepEqual(starPrice({ id: fox, st: 0 }), { dust: 5, coins: 550, copy: false, cap: T.level.max.common + 1 });
-    assert.equal(starPrice({ id: top }).dust, Math.ceil(5 * 1.25 ** (T.level.max.superior - 20)));
-    // a Common with 20 stars is at a Superior's cap: their next stars cost the same
-    assert.deepEqual(starPrice({ id: fox, st: T.level.max.superior - T.level.max.common }), starPrice({ id: top }));
+    assert.equal(starPrice({ id: top }).dust, 50);
+    // B34 (2026-12-28): by the creature's rarity, each star 20% dearer than the one before (rounded up), one level of cap
+    // each; 10 stars: a Common's cheap, an Epic's possible (about two weeks of Stardust)
+    assert.deepEqual([1, 2, 3, 10, 11].map((n) => starPrice({ id: fox, st: n - 1 }).dust), [5, 6, 8, 26, 31]);
+    const ten = (r) => { const id = first('creature', r); let d = 0; for (let st = 0; st < 10; st++) d += starPrice({ id, st }).dust; return d; };
+    assert.deepEqual(['common', 'basic', 'uncommon', 'rare', 'superior', 'epic'].map(ten), [133, 211, 393, 652, 1301, 2598]);
+    assert.equal(ten('event'), ten('superior'), 'an event creature as a Superior (the same cap, the same Stardust)');
+    assert.deepEqual([0, 9, 19].map((st) => starPrice({ id: first('creature', 'epic'), st }).cap), [46, 55, 65].map((c) => c), 'one level of cap a star');
     assert.deepEqual([1, 2, 3, 4, 5, 6, 10].map((n) => starPrice({ id: fox, st: n - 1 }).copy), [false, false, false, false, true, false, true], 'every 5th star takes a copy');
     assert.equal(starPrice({ id: first('equipment', 'common') }), null, 'only creatures get stars');
 });
@@ -42,17 +47,17 @@ test('B23 a star\'s coins grow with its Stardust: 500 and 10 a Stardust, and the
     assert.deepEqual([S.coins, S.coinsPerDust], [500, 10]);
     // (a Common's cap is 20: each star one more)
     const at = (cap) => starPrice({ id: fox, st: cap - T.level.max.common });
-    assert.deepEqual([20, 30, 40, 45, 50].map((cap) => at(cap).coins), [550, 970, 4840, 13740, 40890]);
+    assert.deepEqual([20, 30, 40, 45, 50].map((cap) => at(cap).coins), [550, 810, 2420, 5270, 12370]);
     for (let cap = 20; cap < 60; cap++) {
         const p = at(cap);
         assert.equal(p.coins, S.coins + S.coinsPerDust * p.dust, `cap ${cap}`);
         assert.ok(at(cap + 1).coins > p.coins, `the star after cap ${cap} costs more coins`);
     }
     // the move takes the price it shows, and is refused a coin short of it (the server plays the same move)
-    const { s, uids: [uid] } = shop([[fox, 1, { st: 40 - T.level.max.common }]], { dust: 10000, coins: 4840 });
-    assert.throws(() => op({ ...s, coins: 4839 }, { type: 'magicStar', uid }), /You need 1 more coins/);
+    const { s, uids: [uid] } = shop([[fox, 1, { st: 40 - T.level.max.common }]], { dust: 10000, coins: 2420 });
+    assert.throws(() => op({ ...s, coins: 2419 }, { type: 'magicStar', uid }), /You need 1 more coins/);
     const r = op(s, { type: 'magicStar', uid });
-    assert.deepEqual([r.result.coins, r.result.dust, r.save.coins, r.save.dust], [4840, 434, 0, 10000 - 434]);
+    assert.deepEqual([r.result.coins, r.result.dust, r.save.coins, r.save.dust], [2420, 192, 0, 10000 - 192]);
 });
 
 test('Stardust from spare creatures: by rarity, more for a golden or rainbow one; busy, locked or starred ones are kept', () => {

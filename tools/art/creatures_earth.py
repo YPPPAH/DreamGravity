@@ -1098,7 +1098,7 @@ def leaf_ladybug():
     sp.onto(s, 0, 0)
     return s
 
-# ---------------------------------------------------------------- the First Winter (event cards, drafted with tools/art/draft.mjs)
+# ---------------------------------------------------------------- Winter 2026 (event cards, drafted with tools/art/draft.mjs)
 
 def ginger_golem():
     s = scenes.earth(4, 'floor')

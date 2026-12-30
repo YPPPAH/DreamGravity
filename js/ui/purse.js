@@ -40,7 +40,10 @@ export function createPurse({ act, level = () => null, luck = () => null }) {
         const clover = luck();
         const lv = k === 'pxp' ? level() : k === 'lxp' ? (clover?.hidden ? null : clover?.isConnected ? clover : level()) : null;
         if (k === 'lxp' && !lv) return;
-        const at = lv || (k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : !extra[k]?.el.hidden ? extra[k].el : main);
+        // (only the currencies that can be ticked have a box of their own: the coins have none, so in the casino, where the
+        // chips have the bar's first box, the coins got or spent float under it, with their own picture)
+        const box1 = extra[k];
+        const at = lv || (k === 'coins' && !v.chipsShown ? main : k === 'chips' && v.chipsShown ? main : box1 && !box1.el.hidden ? box1.el : main);
         const under = lv ? (lv === clover ? 'luck' : 'level') : at === main ? 'main' : k;       // (each place under the bar has its own rows)
         const bar = main.parentElement;
         if (!bar || !at.isConnected) return;
@@ -112,15 +115,21 @@ export function createPurse({ act, level = () => null, luck = () => null }) {
     function refresh(v) {
         last = v;
         const now_ = amounts(v);
-        if (had && had.who === v.save.seed) {
+        // (what was there kept first, and a float that fails is let go: a float is only for show, and one that broke the
+        // bar here once (coins got in the casino, 0.47.36 to 0.48.11) left the amounts unkept, so every refresh floated
+        // the same XP again, ever bigger, and stopped the screens from drawing)
+        const before = had;
+        had = { ...now_, who: v.save.seed, ev: v.event?.name || null };
+        if (before && before.who === v.save.seed) {
             for (const k of FLOAT) {
                 if (k === 'chips' && (v.chipsShown || v.held)) continue;          // (the casino shows its own)
-                if (k === 'event' && had.ev !== (v.event?.name || null)) continue;
-                const d = now_[k] - had[k];
-                if (d > 0 || (d < 0 && k !== 'pxp' && k !== 'lxp')) floatUp(k, d);         // (spent too: "-N" in red; XP is never spent)
+                if (k === 'event' && before.ev !== (v.event?.name || null)) continue;
+                const d = now_[k] - before[k];
+                if (d > 0 || (d < 0 && k !== 'pxp' && k !== 'lxp')) {          // (spent too: "-N" in red; XP is never spent)
+                    try { floatUp(k, d); } catch { /* (only for show) */ }
+                }
             }
         }
-        had = { ...now_, who: v.save.seed, ev: v.event?.name || null };
         n.textContent = v.narrow ? short(v.money) : num(v.money);
         main.title = tr(`${v.chipsShown ? 'Chips' : 'Coins'}: ${num(v.money)}. All your currencies`);
         mainIcon.src = `assets/icon/${v.chipsShown ? 'chip' : 'coin'}.png`;

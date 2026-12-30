@@ -11,6 +11,8 @@ import { newSave, migrate, startOver } from '../js/game/save.js';
 import { swapSide, friendHandle, heartsOf } from '../js/game/trade.js';
 import { play } from '../server/play.js';
 import { memoryDb, heldCards } from '../server/memory-db.js';
+import { adminLook } from '../server/admin.js';
+import * as N from '../admin/numbers.js';
 
 const NOW = 1_800_000_000_000;
 const D = 86400000;
@@ -242,12 +244,20 @@ test('what was asked is sold, locked or used meanwhile: accepting is refused, an
 test('limits: offers a day, and waiting at once', async () => {
     const w = await two();
     w.give('ana', [['pebble', 20]]);
-    for (let i = 0; i < T.swap.perDay; i++) assert.ok((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } })).result);
+    // T.swap.open wait at once (more than the day allows: 10 a day, 5 waiting)
+    const sent = [];
+    for (let i = 0; i < T.swap.open; i++) { const r = await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }); assert.ok(r.result, r.error); sent.push(r.result.id); }
+    assert.match((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } })).error, /waiting already/);
+    // taken ones count for the day, not as waiting: T.swap.perDay in a day, then no more till the next
+    for (const id of sent) assert.ok((await w.one('ben', { type: 'swapAccept', id })).result);
+    for (let i = T.swap.open; i < T.swap.perDay; i++) {
+        const r = await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } });
+        assert.ok(r.result, r.error);
+        assert.ok((await w.one('ben', { type: 'swapAccept', id: r.result.id })).result);
+    }
     assert.match((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } })).error, /today/);
     assert.equal(w.save('ana').stacks.pebble, 25 - T.swap.perDay);
-    // the next day: more, till T.swap.open wait at once
-    for (let i = T.swap.perDay; i < T.swap.open; i++) assert.ok((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }, NOW + D * (1 + Math.floor(i / T.swap.perDay)))).result);
-    assert.match((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }, NOW + 5 * D)).error, /waiting already/);
+    assert.ok((await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 1 } } }, NOW + D)).result, 'the next day: more');
     assert.throws(() => swapSide({ cards: Array.from({ length: T.swap.cards + 1 }, (_, i) => `ember_fox#${i + 1}`) }), /at most/);
 });
 
@@ -347,4 +357,40 @@ test('the rules alone: a move checked without the server\'s part changes nothing
 
 test('the post box opens with the Market', () => {
     assert.equal(unlockLevel('swap'), unlockLevel('market'));
+});
+
+test('the owner\'s stats page sees each trade: who, what each side gave and its worth, and how the others ended', async () => {
+    const w = await two();
+    w.get().owners = ['ana'];
+    // a gift, a swap, and one declined
+    let r = await w.one('ana', { type: 'swapOffer', to: BEN, give: { stacks: { pebble: 2 } } });
+    assert.ok((await w.one('ben', { type: 'swapAccept', id: r.result.id }, NOW + 1000)).result);
+    r = await w.one('ana', { type: 'swapOffer', to: BEN, give: { cards: ['ember_fox#9001'] }, ask: { cards: ['fire_salamander#9003'] } }, NOW + 2000);
+    assert.ok((await w.one('ben', { type: 'swapAccept', id: r.result.id }, NOW + 3000)).result);
+    r = await w.one('ana', { type: 'swapOffer', to: BEN, give: { cards: ['cinder_moth#9002'] } }, NOW + 4000);
+    assert.ok((await w.one('ben', { type: 'swapDecline', id: r.result.id }, NOW + 5000)).result);
+    for (const u of ['ana', 'ben']) await w.look(u, {}, NOW + 6000);        // (settled: the taken ones are done)
+    const res = await adminLook({ user: 'ana', verified: true, days: 7, now: NOW + 7000, db: w.db });
+    assert.equal(res.status, 200);
+    const b = JSON.parse(JSON.stringify(res.body)), at = (name) => b.players.findIndex((p) => p.me === (name === 'ana'));
+    assert.ok(!JSON.stringify(b.swaps).includes('"ben"') && !JSON.stringify(b.swaps).includes('"ana"'), 'players go out by their number');
+    assert.deepEqual(b.swaps.map((o) => [o.kind, o.from, o.to]), [['swap', at('ana'), at('ben')], ['gift', at('ana'), at('ben')]], 'the taken ones, newest first');
+    const [swap, gift] = b.swaps;
+    assert.deepEqual(swap.give.cards.map(uidOf), ['ember_fox#9001']);
+    assert.deepEqual(swap.took.cards.map(uidOf), ['fire_salamander#9003'], 'what the taker gave back');
+    assert.deepEqual(gift.give.stacks, { pebble: 2 });
+    assert.equal(gift.heart, true, 'the first gift of the day between the two');
+    assert.deepEqual(b.swapEnds, { done: 2, declined: 1 });
+    assert.deepEqual(b.swapDays, [[new Date(NOW).toISOString().slice(0, 10), 1, 1]]);
+    // the page: worth both ways, and who gave and got what
+    const t = N.trades(b);
+    assert.equal(t[1].gave, N.worthOf({ id: 'pebble' }) * 2);
+    assert.equal(t[1].got, 0);
+    assert.equal(t[0].got, N.worthOf(swap.took.cards[0]));
+    const folk = N.tradeFolk(b);
+    assert.deepEqual(folk.map((x) => [x.i, x.n, x.gifts]).sort(), [[at('ana'), 2, 1], [at('ben'), 2, 0]].sort());
+    assert.equal(folk.find((x) => x.i === at('ben')).got, t[0].gave + t[1].gave);
+    // a game before the database had them: none, and the page says so
+    const old = await adminLook({ user: 'ana', verified: true, days: 7, now: NOW + 7000, db: { statsRead: async (...a) => { const raw = await w.db.statsRead(...a); delete raw.swaps; return raw; } } });
+    assert.equal(old.body.swaps, undefined);
 });

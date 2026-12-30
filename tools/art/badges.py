@@ -63,9 +63,7 @@ PICS = {
     'card': ([".WWWWW.", ".WyyyW.", ".WyWyW.", ".WyyyW.", ".WWWWW.", ".WLLLW.", ".WWWWW."], {'y': '#ffd24a', 'W': '#fff6c8'}),
     'card-rainbow': ([".WWWWW.", ".WrryW.", ".WryyW.", ".WggbW.", ".WWWWW.", ".WLLLW.", ".WWWWW."],
                      {'r': '#ff6b6b', 'y': '#ffe14a', 'g': '#7fd85a', 'b': '#6fc3ff'}),
-    # an advent gift: a box, its ribbon and bow
-    'gift': ([".y...y.", "..yLy..", "WWWyWWW", "WWWyWWL", "WWWyWWL", "WLLyLLL"], {'y': '#ffd24a'}),
-    # First Winter: a snowflake
+    # Winter 2026 (the badge 'first-winter'): a snowflake
     'flake': (["W..W..W", ".W.W.W.", "..WWW..", "WWWWWWW", "..WWL..", ".W.L.L.", "W..L..L"], {}),
     # first on a leaderboard: a cup, its handles out
     'cup': (["WWWWWWW", "W.WWW.L", ".WWWWL.", "..WWL..", "...L...", "..WWL..", ".WWWWL."], {}),
@@ -104,7 +102,6 @@ BADGES = {
     'golden': ('#3a3f6a', 'card'),
     'rainbow': ('#3a3f6a', 'card-rainbow'),
     'forged': ('#5f677d', 'anvil'),
-    'advent': ('#c8382a', 'gift'),
     'first-winter': ('#6fc3ff', 'flake'),
     'champion': ('#ffd24a', 'cup'),
     'high-roller': ('#8a4fc8', 'chip'),

@@ -5,7 +5,7 @@ import { valueOf, uidOf } from '../../game/cards.js';
 import { awayUids } from '../../game/expeditions.js';
 import { buddyOf } from '../../game/forest.js';
 import { h } from '../dom.js';
-import { pickCard } from '../card.js';
+import { pickCard, overNext } from '../card.js';
 
 export function campScreen(ui) {
     const s = ui.store.save;
@@ -19,6 +19,6 @@ export function campScreen(ui) {
     };
     return {
         el: h('section', { class: 'screen camp' },
-            list.length ? h('div', { class: 'grid pick-grid' }, list.map(row)) : h('p', { class: 'plain' }, 'You have no creatures at home.')),
+            list.length ? overNext(h('div', { class: 'grid pick-grid' }, list.map(row))) : h('p', { class: 'plain' }, 'You have no creatures at home.')),
     };
 }

@@ -26,7 +26,7 @@ const give = (s, id, n = 1) => {
 
 test('the pools: rock, tree, bush, water and river, each of four tiers, every card of one pool only and from there only', () => {
     const counts = Object.fromEntries(Object.entries(POOLS).map(([src, tiers]) => [src, Object.values(tiers).map((ids) => ids.length)]));
-    assert.deepEqual(counts, { rock: [5, 7, 5, 5], tree: [6, 6, 5, 3], bush: [5, 6, 4, 2], water: [5, 3, 2, 1], river: [4, 3, 2, 1] });
+    assert.deepEqual(counts, { rock: [5, 7, 5, 5], tree: [6, 7, 5, 3], bush: [5, 6, 4, 2], water: [5, 3, 2, 1], river: [4, 3, 2, 1] });
     assert.deepEqual(Object.fromEntries(Object.entries(TREASURES_OF).map(([k, v]) => [k, v.length])), { rock: 2, tree: 2, bush: 2, water: 3, river: 1 }, '(the River\'s treasure: the Golden Reel)');
     const pooled = Object.values(POOLS).flatMap((t) => Object.values(t).flat());
     assert.equal(new Set(pooled).size, pooled.length, 'no card is in two pools');
@@ -320,7 +320,8 @@ test('a foraged material is of a type, not an element, and the Forge does not ta
     const count = {};
     for (const id of wild) count[CARDS[id].type] = (count[CARDS[id].type] || 0) + 1;
     // (with the River's ten: a stone, two woods, a plant, a metal, a gem, three animals and a magic)
-    assert.deepEqual(count, { stone: 9, soil: 3, metal: 5, gem: 9, wood: 9, plant: 15, flower: 5, fruit: 6, animal: 10, magic: 6 });
+    // (and Finewood, 0.48.25: shaken from trees and dried from Logs)
+    assert.deepEqual(count, { stone: 9, soil: 3, metal: 5, gem: 9, wood: 10, plant: 15, flower: 5, fruit: 6, animal: 10, magic: 6 });
     assert.deepEqual(['thistle', 'sticks', 'wild_apple', 'silk', 'rune_stone'].map((id) => CARDS[id].type), ['flower', 'wood', 'fruit', 'animal', 'magic']);
     assert.deepEqual(['pebble', 'driftwood', 'feather'].map((id) => [CARDS[id].element, CARDS[id].type]), [['earth', 'stone'], ['water', 'wood'], ['air', 'animal']], 'the pack materials keep their element');
     const s = newSave(NOW);
@@ -353,6 +354,9 @@ test('every treasure is of a type too (what it is), though its badge is a crown 
         golden_acorn: 'fruit', golden_apple: 'fruit', moonbloom: 'flower', sunpetal: 'flower', golden_reel: 'metal',
         mountain_heart: 'gem', dragon_fossil: 'stone',          // (the mine's: js/game/minetreasure.js)
         swift_boots: 'magic',                                   // (the mine's chests': js/game/boots.js)
+        giant_tooth: 'stone', moss_heart: 'plant', earthshaker_club: 'wood', bramble_beard: 'plant', war_horn: 'animal', quake_drum: 'wood',
+        giant_fist: 'stone', giants_crown: 'metal',          // (the Giant's relics: js/game/giantrelics.js)
+        golden_scales: 'metal',                              // (the merchants': js/data/tuning/merchants.js)
         // (the deep floors' chests' relics: js/game/relics.js)
         prospectors_pan: 'metal', miners_helmet: 'metal', titan_gloves: 'metal', diamond_tip: 'gem', deep_map: 'magic', guild_seal: 'metal', void_lens: 'magic', geode_charm: 'gem',
     });

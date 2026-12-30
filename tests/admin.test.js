@@ -9,6 +9,10 @@ import { fairJobs, fairRun, fairAdd, fairRead, FAIR_TIERS } from '../admin/fair.
 import { esc, grid, plot } from '../admin/view.js';
 import { CATS, GROUPS, playerBox, cardBox } from '../admin/parts.js';
 import { PLACE, TABLE } from '../server/record.js';
+import { RULES } from '../admin/rules.js';
+import { readRules, rulesFile, ROOT } from '../tools/admin-rules.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const NOW = Date.parse('2026-12-12T15:30:00Z');
 const sample = world(NOW);
@@ -50,7 +54,19 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 48, 'every part: with Drop chances, Switches, Town buildings and the Mountains (and its pickaxes, and the swings by hardness)');
+    assert.equal(CATS.flatMap((c) => c[4]).length, 55, 'every part: with Drop chances, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness), the trades and the rules');
+});
+
+test('every part has a number of its own, kept when parts are added: no two share one', () => {
+    const parts = CATS.flatMap((c) => c[4]), no = parts.map((p) => p[4]);
+    assert.ok(no.every((n) => Number.isInteger(n) && n > 0), 'each part names its own number');
+    assert.equal(new Set(no).size, parts.length, 'no number twice');
+    assert.equal(new Set(parts.map((p) => p[0])).size, parts.length, 'no title twice (the page finds a part by it)');
+    // numbers the owner already knows stay where they were (0.48.20 moved the eight that were shared, to 47-54)
+    const of = Object.fromEntries(parts.map((p) => [p[0], p[4]]));
+    assert.deepEqual([of['Every casino table'], of['Every card there is'], of['New poll'], of.Messages, of['Drop chances'], of['Town buildings'], of['The mine, day by day'], of['Last trades']], [30, 31, 32, 34, 35, 37, 29, 46]);
+    assert.deepEqual([of['What was dug'], of['Cart: what it pays'], of['Server speed']], [47, 53, 54]);
+    assert.deepEqual([...no].sort((a, b) => a - b), parts.map((_, i) => i + 1), 'one to the last, none skipped');
 });
 
 test('every heading sits in one category, and no category is empty', () => {
@@ -185,4 +201,22 @@ test('shakes and packs opened are counted: what fell, what came out, and the sta
     assert.match(packs, /Epic/);
     assert.match(packs, /Turned into the pack above as they opened: Advanced Pack 1/);
     for (const html of [shake, packs]) assert.ok(!/undefined|NaN|\[object/.test(html));
+});
+
+test('the Rules heading shows rules.md as it is: run node tools/admin-rules.mjs after changing it (0.48.32)', () => {
+    const md = readFileSync(join(ROOT, 'rules.md'), 'utf8'), rules = readRules(md);
+    assert.deepEqual(RULES, rules, 'admin/rules.js is behind rules.md: run node tools/admin-rules.mjs');
+    assert.equal(readFileSync(join(ROOT, 'admin/rules.js'), 'utf8'), rulesFile(rules));
+    assert.deepEqual(rules.map((r) => r.n), rules.map((_, i) => i + 1), 'one rule a number, from 1, none skipped');
+    assert.equal((md.match(/^## /gm) || []).length, rules.length, 'every heading in rules.md is a rule the page shows');
+    const of = Object.fromEntries(CATS.map((c) => [c[0], c]));
+    const html = of.rules[4][0][2]();
+    for (const r of rules) assert.ok(html.includes(`<span class="rn">${r.n}</span>`), `rule ${r.n} is on the page`);
+    assert.ok(html.includes('Given 4 December 2026, changed 29 December 2026'), 'a changed rule says both days');
+    assert.ok(GROUPS.find((g) => g[0] === 'settings')[3].includes('rules'), 'under Settings');
+    // a rule taken back keeps its number and shows struck out; a rule it cannot read stops the tool
+    const gone = readRules('# Rules\n\n## Rule 1\n\n**2026-12-04, changed 2026-12-29, removed 2026-12-31**: Do the `thing`.\n');
+    assert.deepEqual(gone, [{ n: 1, given: '2026-12-04', changed: ['2026-12-29'], removed: '2026-12-31', text: 'Do the `thing`.' }]);
+    assert.throws(() => readRules('## Rule 1\n\nNo day here.\n'));
+    assert.throws(() => readRules('## Rule 1\n\n**2026-12-04, moved 2026-12-29**: x\n'));
 });

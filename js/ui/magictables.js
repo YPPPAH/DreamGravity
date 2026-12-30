@@ -14,7 +14,7 @@ import { uidOf, upgradeOf, upgradeCost, upgradeChance, heldOf, isUpgradable, max
 import { starPrice, starsOf, dustOf } from '../game/magic.js';
 import { luckPts } from '../game/luck.js';
 import { h, icon, num, button } from './dom.js';
-import { cardEl } from './card.js';
+import { cardEl, overNext } from './card.js';
 import { workSlot, workThing } from './work.js';
 import { dustIcon } from './screens/magic.js';
 
@@ -85,6 +85,7 @@ export function createMagic({ ui, store, world, onChange }) {
             return h('button', { class: `work-pick is-ok${isOn(uid) ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(isOn(uid)), disabled: busy,
                 data: { uid }, onclick: () => { if (!busy) onPick(uid); } }, cardEl(c), tag);
         }));
+        overNext(el);                                               // (a padlock not under the next card's frame)
         // (one row that slides sideways: a mouse's wheel turns it)
         el.addEventListener('wheel', (e) => { if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
         if (!(on instanceof Set)) {

@@ -60,6 +60,10 @@ TYPE_SMALL = {
     # teal of the treasure frame's tag
     'treasure': (["W.YY.W", "Y.YY.Y", "YYYYYY", "YrYYyY", "yyyyyy", ".dddd."],
                  pal(W='#fff6c8', Y='#ffd24a', y='#d89a20', d='#8a5a10', r='#e8212e'), '#0f3a38'),
+    # a relic's own badge (the Giant's relics, the Swift Boots: js/game/cards.js isRelic), as the treasure has its crown:
+    # an old amulet on its cord, a violet stone set in gold
+    'relic': ([".c..c.", "..cc..", ".yYYy.", "yYpPYd", "yYPPyd", ".dddd."],
+              pal(c='#c89a60', Y='#ffd24a', y='#d89a20', d='#8a5a10', p='#e8c8ff', P='#8a50e0'), '#24183a'),
     # a sparkle
     'magic': (["..p..W", "..W...", "pWWWp.", "..W...", "..p...", "W....."],
               pal(W='#ffffff', p='#c8a0ff'), '#221a3a'),
@@ -304,9 +308,9 @@ def _sleep():
 
 
 # ------------------------------------- editions, 9x12: the rosette an event's cards wear over their picture
-# One per edition (`edition` of a card in js/data/cards.js), named by it: 'First Winter' -> edition-first-winter.
+# One per edition (`edition` of a card in js/data/cards.js), named by it: 'Winter 2026' -> edition-winter-2026.
 EDITIONS = {
-    'first-winter': ([
+    'winter-2026': ([
         # a round medal, 9 by 9, the same mirrored left to right and top to bottom, and its two ribbons
         "..ooooo..",
         ".oLLWLLo.",
@@ -354,6 +358,9 @@ EVENT_ICONS = {
     # a white row above the mark, between the mark and its dot, and under the dot: the mark never touches the edge.
     # The note is wider than tall (11x8, its tail under it): 11x9, shown 3x (27px high) in .msg-btn so every pixel stays square
     'feedback': ([".ooooooooo.", "oWWWWWWWWWo", "oWWWWrWWWWo", "oWWWWrWWWWo", "oWWWWWWWWWo", "oWWWWrWWWWo", "oWWWWWWWWWo", ".oWooooooo.", ".oo........"], pal(o=O, W='#dfe8ff', r='#e0402a')),
+    # a scroll, rolled at both ends, two lines written on it: the owner's rules for Claude (the stats page's Rules heading, admin/parts.js)
+    'rules': ([".oooooo.", "oWPPPPdo", ".oddddo.", ".oPPPPo.", ".okkkko.", ".oPPPPo.", ".okkkPo.", ".oPPPPo.", "oWPPPPdo", ".oooooo."],
+              pal(o=O, P='#f4e8c8', W='#fffaf0', d='#c8a878', k='#7a5032')),
     # the Lake's baits: a tin of worms, a tin of sweetcorn, a shrimp, a golden spoon lure with its hook, a silver minnow
     'bait-worms': ([".p..p..", "pp.pp.p", "op.p.po", "ossssso", "osSSSso", "osSSSso", "ooooooo"], pal(o=O, p='#e88aa0', s='#8a95ab', S='#c0c8d8')),
     'bait-corn': (["..YyY..", ".YyYyY.", "oyYyYyo", "ossssso", "ogGgGgo", "osSSSso", "ooooooo"], pal(o=O, y='#f6c62a', Y='#ffe68a', s='#8a95ab', S='#c0c8d8', g='#3a9a3a', G='#ffe68a')),

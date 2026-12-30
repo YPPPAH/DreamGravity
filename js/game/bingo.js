@@ -16,6 +16,7 @@ import { T } from '../data/tuning.js';
 import { hashSeed, makeRng } from './rng.js';
 import { weekKey, deepNow } from './deep.js';
 import { everStats } from './fishing.js';
+import { weekPts } from './town.js';
 
 const B = () => T.bingo;
 const WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,7 +44,7 @@ export const COUNTS = {
     packs: (s) => s.counters?.pack,
     shake: (s) => s.counters?.shake,
     cave: (s) => s.counters?.battle,
-    town: { weekly: (s, week) => (s.town?.week === week ? s.town.pts : 0) },
+    town: { weekly: (s, week) => weekPts(s.town, week) },                         // (the points given that week, to any project)
     upgrade: (s) => s.counters?.upgrade,
     craft: (s) => s.counters?.craft,
     dust: (s) => s.counters?.dusted,

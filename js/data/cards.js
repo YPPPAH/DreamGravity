@@ -3,7 +3,7 @@
 // Uncommon, one Rare), six blessings (three Common, one Basic, two Uncommon) and one crafting material. Creatures come from packs; equipment and blessings come back
 // from expeditions; a material is a rare extra in some packs, and the Forge makes one piece of equipment
 // from the four of them.
-// Then the cards of events (rarity Event): each carries the `edition` it came from ("First Winter"), and is
+// Then the cards of events (rarity Event): each carries the `edition` it came from ("Winter 2026"), and is
 // as strong as its event makes it, not by a rule of the tier. They come from the event's shop and the Forge.
 // The theme, up to Superior, is fantasy very close to real things: every creature is a real animal with a touch
 // of its element (a lion with a mane like the sun, a falcon with fire on its wings), not a beast out of a myth.
@@ -14,8 +14,10 @@
 // Abilities and passives are plain data built from a few blocks (see js/game/effects.js):
 //   ops        damage, heal, shield, status, charge, cleanse
 //   targets    self, target, attacker, allEnemies, allAllies, randomEnemy, weakestEnemy, weakestAlly
-//   triggers   battleStart, turnStart, attack, damaged, kill, death
-//   mods       dealPct (with an optional `when`), takePct, evadeFirstHit, auraDealPct
+//   triggers   battleStart, turnStart, attack, damaged, kill, death (`once`: once a fight for its side)
+//   mods       dealPct (with an optional `when`, and `told` to show its name), takePct, evadeFirstHit, auraDealPct,
+//              endure (lives through one knockout a fight, at 1 health)
+//   (a passive's damage effect may `chain`: a foe it knocks out sets off that passive's `kill` again)
 // Every number is a percentage of the creature's own stats, so effects keep their weight at any level.
 //
 // To add a card: add an entry here and a 48x36 picture at assets/art/<id>.png (or a bigger 128x96 one: tools/art/hd/). Nothing else changes.
@@ -704,6 +706,7 @@ const LIST = [
     wild('tree', 'wood', 'uncommon')('resin', 'Resin'),
     wild('tree', 'plant', 'uncommon')('vine', 'Vine'),
     wild('tree', 'plant', 'uncommon')('mushroom', 'Mushroom'),
+    wild('tree', 'wood', 'uncommon')('finewood', 'Finewood'),         // (0.48.25: dried from Logs at the River's shed, now and then shaken from trees)
     wild('tree', 'animal', 'rare')('honeycomb', 'Honeycomb'),
     wild('tree', 'animal', 'rare')('bird_egg', 'Bird Egg'),
     wild('tree', 'wood', 'rare')('hardwood', 'Hardwood'),
@@ -811,6 +814,20 @@ const LIST = [
     // the Epic rarity it had as an item, not of the one in a million: numbered and kept who found it as a treasure, one
     // pair worn however many are held, the spare ones to trade (source 'chest': not one of the rocks' MINE_TREASURES)
     { ...treasure('swift_boots', 'Swift Boots', 5000, 'chest', 'magic'), rarity: 'epic' },
+    // the Giant's relics: the weekly Moss Giant drops one now and then as it falls, on top of its letter's loot
+    // (js/game/giantrelics.js; who gets one, how often and what each does: js/data/tuning/giantrelics.js). Treasure
+    // cards as the Swift Boots are, of rarities of their own: numbered and keeping who found them, one held is enough,
+    // the spare ones to trade (source 'giant'). Worth the Boots' 5,000 coins for an Epic, twice that each rarity up.
+    { ...treasure('giant_tooth', "Giant's Tooth", 10000, 'giant', 'stone'), rarity: 'heroic' },
+    { ...treasure('moss_heart', 'Moss Heart', 10000, 'giant', 'plant'), rarity: 'heroic' },
+    { ...treasure('earthshaker_club', 'Earthshaker Club', 10000, 'giant', 'wood'), rarity: 'heroic' },
+    { ...treasure('bramble_beard', 'Bramble Beard', 5000, 'giant', 'plant'), rarity: 'epic' },
+    { ...treasure('war_horn', 'War Horn', 5000, 'giant', 'animal'), rarity: 'epic' },
+    { ...treasure('quake_drum', 'Quake Drum', 5000, 'giant', 'wood'), rarity: 'epic' },
+    { ...treasure('giant_fist', "Giant's Fist", 5000, 'giant', 'stone'), rarity: 'epic' },
+    { ...treasure('giants_crown', "Giant's Crown", 20000, 'giant', 'metal'), rarity: 'elite' },
+    // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare)
+    treasure('golden_scales', 'Golden Scales', 1000000, 'merchant', 'metal'),
     // the deep floors' relics (js/data/tuning/relics.js; js/game/relics.js): treasures of the chests of floors 3 to 6,
     // two a floor, held like the Swift Boots, of the rarity the owner gave each (worth: mine)
     { ...treasure('prospectors_pan', "Prospector's Pan", 5000, 'chest', 'metal'), rarity: 'epic' },
@@ -921,24 +938,24 @@ const LIST = [
     // for a better chance (T.upgrade.charmPct). Forest wins and fishing find it; it fits no element.
     material('forge_charm', 'Forge Charm', 'any', 'uncommon'),
 
-    // ---------------------------------------------------------------- the First Winter (the winter event of 2026)
+    // ---------------------------------------------------------------- Winter 2026 (the winter event of 2026; its edition was named "First Winter" till 0.48.34)
     // Candy Canes are sold in the event's shop; the Forge makes the rest of them, a creature of each element among them.
-    edition(material('candy_cane', 'Candy Cane', 'any', 'event'), 'First Winter'),
+    edition(material('candy_cane', 'Candy Cane', 'any', 'event'), 'Winter 2026'),
     edition(creature('frost_stag', 'Frost Stag', 'water', 31, 124,
         { name: 'Frost Charge', cost: 3, target: 'enemy', ai: 'always', effects: [hit(190), { op: 'status', to: 'target', id: 'weaken', turns: 2, power: 30 }] },
-        { name: 'Winter Coat', mods: [{ mod: 'takePct', pct: -15 }], triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+        { name: 'Winter Coat', mods: [{ mod: 'takePct', pct: -15 }], triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'Winter 2026'),
     edition(creature('ginger_golem', 'Ginger Golem', 'earth', 26, 142,
         { name: 'Crumble Slam', cost: 4, target: 'enemy', ai: 'always', effects: [hit(200), { op: 'shield', to: 'self', pctMax: 20 }] },
-        { name: 'Sweet Crust', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'First Winter'),
+        { name: 'Sweet Crust', triggers: [{ on: 'damaged', effects: [{ op: 'heal', to: 'self', pctMax: 3 }] }] }, 'event'), 'Winter 2026'),
     edition(creature('yule_boar', 'Yule Boar', 'fire', 33, 130,
         { name: 'Ember Tusks', cost: 3, target: 'enemy', ai: 'always', effects: [hit(180), { op: 'status', to: 'target', id: 'burn', turns: 2, power: 40 }] },
-        { name: 'Yule Fire', mods: [{ mod: 'dealPct', pct: 25, when: 'targetBurning' }] }, 'event'), 'First Winter'),
+        { name: 'Yule Fire', mods: [{ mod: 'dealPct', pct: 25, when: 'targetBurning' }] }, 'event'), 'Winter 2026'),
     edition(creature('holly_robin', 'Holly Robin', 'air', 30, 118,
         { name: 'Berry Peck', cost: 3, target: 'enemy', ai: 'always', effects: [hit(80, { hits: 3 })] },
-        { name: 'Quick Wings', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'event'), 'First Winter'),
-    edition(equipment('peppermint_blade', 'Peppermint Blade', 'any', { damage: 8, health: 10 }, 'event'), 'First Winter'),
+        { name: 'Quick Wings', mods: [{ mod: 'evadeFirstHit', pct: 40 }] }, 'event'), 'Winter 2026'),
+    edition(equipment('peppermint_blade', 'Peppermint Blade', 'any', { damage: 8, health: 10 }, 'event'), 'Winter 2026'),
     edition(blessing('yule_blessing', 'Yule Blessing', 'any', 8, 3.5, 'Yule',
-        { name: 'Yule', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'event'), 'First Winter'),
+        { name: 'Yule', triggers: [{ on: 'turnStart', effects: [{ op: 'heal', to: 'self', pctMax: '$' }] }] }, 'event'), 'Winter 2026'),
 ];
 
 export const CARDS = Object.fromEntries(LIST.map((c) => [c.id, c]));

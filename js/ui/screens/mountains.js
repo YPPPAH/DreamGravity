@@ -7,6 +7,7 @@ import { CARDS } from '../../data/cards.js';
 import { heldOf } from '../../game/cards.js';
 import { smeltPrice, kitPrice, affordable, kitOf, SUPPLIES, KIT_NAMES, boardOrders, rerollCost, scrapPrice, blastSize } from '../../game/minework.js';
 import { DEEP_ITEMS } from '../../game/mineitems.js';
+import { orderPlayerXp } from '../../game/levelups.js';
 import { PICK_IDS, pickOf, pickPrice, pickBefore, pickHeld, pickLevelOk, pickWhy } from '../../game/pickaxes.js';
 import { GEODES, geodeCutOf } from '../../game/forage.js';
 import { dateKey, now } from '../platform.js';
@@ -163,6 +164,8 @@ export function ordersScreen(ui) {
                     needsEl(s, o.needs),
                     h('div', { class: 'mtn-order-pay' },
                         h('span', null, coins(o.coins)), h('span', null, icon('mxp', 'Mining XP'), ` +${num(o.xp)}`),
+                        // (and the player's own XP: B37, js/game/levelups.js)
+                        h('span', null, icon('pxp', 'XP'), ` +${num(orderPlayerXp(s))}`),
                         o.pack ? h('span', { class: 'mtn-order-pack' }, packImg(o.pack, 'mtn-pack-pic'), packName(o.pack)) : null),
                     o.done ? null : h('div', { class: 'mtn-order-go' },
                         button('Deliver', async () => {
