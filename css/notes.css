@@ -1,12 +1,14 @@
 /* the pinned notes (js/ui/notes.js, js/ui/world.js setNotes): a small box over a place, what it is for, with an
-   arrow pointing down at it (under it, pointing up, where the world's top is too near: .is-below). Never in the way of a press. */
+   arrow pointing down at it (under it, pointing up, where the world's top or the view's from its spot is too near: .is-below).
+   Never in the way of a press. */
 .world-note {
     --nb: #1c2040; --no: #0d0f1f; --nt: #ffd75e; --nx: #cfd3ea; --nh: rgba(255, 255, 255, .12);
 }
 /* (none during a fight, which they would cover; none for a place out of the view: js/ui/world.js fitNotes) */
 .worldbox.is-fight .world-note, .world-note.world-pin[hidden] { display: none; }
+/* (under everything else over the world: a player's name, said or found, is never hidden by a note; css/world.css .world-tags) */
 .world-note.world-pin {
-    z-index: 2500; pointer-events: none;
+    z-index: -1; pointer-events: none;
     transform: translate(-50%, calc(-100% - 9px));
     display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 132px; padding: 4px 8px 4px; box-sizing: border-box;
     background: var(--nb); color: var(--nx); box-shadow: 0 0 0 2px var(--no), inset 0 2px 0 var(--nh), 0 4px 0 2px rgba(13, 15, 31, .3);

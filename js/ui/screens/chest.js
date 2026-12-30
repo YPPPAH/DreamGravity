@@ -124,7 +124,7 @@ function usables(ui) {
     const tag = (text, on, onClick, label) => h('button', { type: 'button', class: `usable-tag ${on ? 'is-on' : ''}`.trim(), onClick, 'aria-pressed': String(on), 'aria-label': label, title: label }, text);
     // the pickaxe in use (js/game/pickaxes.js): a slot of its own, first, tagged as the bait on the hook is (the owner,
     // 2026-12-25); once the Mountains are open to the player
-    const pick = featureOn('mountains') && isOpen(s, 'mountains') ? pickOf(s).id : null;
+    const pick = pickShown(s);
     return [
         ...(pick ? [{ kind: 'tool', name: T.pickaxes.tiers[pick].name, rarity: T.pickaxes.tiers[pick].rarity, n: 1,
             el: tagged({ pick }, pickCard(pick), h('span', { class: 'usable-tag is-on', title: `${T.pickaxes.tiers[pick].name}: in use` }, 'In use')) }] : []),
@@ -164,6 +164,18 @@ function usables(ui) {
                     using ? `${b.name} is on the hook` : `Put ${b.name} on the hook`));
         })() })),
     ];
+}
+
+/** The pickaxe in use, shown first among the Items once the Mountains are open to the player (its id), or null. */
+const pickShown = (s) => (featureOn('mountains') && isOpen(s, 'mountains') ? pickOf(s).id : null);
+
+/** How many things the Items tab holds, as its All chip counts them: packs, materials, fish and treasures, things to use,
+ *  bait, the River's finds, and the pickaxe in use. */
+export function itemsHeld(s) {
+    const packs = Object.values(s.packs).reduce((a, b) => a + b, 0);
+    const materials = Object.values(s.cards).filter(isMaterial).length + Object.values(s.stacks || {}).reduce((a, b) => a + b, 0);
+    const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0) + Object.values(s.fishing?.bait || {}).reduce((a, b) => a + b, 0) + (s.river?.pieces || 0) + (s.river?.maps || 0) + (s.river?.otters?.length || 0);
+    return packs + materials + usable + (pickShown(s) ? 1 : 0);
 }
 
 // what the Items tab shows (kept between openings): a kind, and an order
@@ -231,11 +243,8 @@ function itemsView(ui) {
 export function chestScreen(ui) {
     const s = ui.store.save;
     const tab = TABS[ui.route[1]] ? ui.route[1] : 'cards';
-    const packs = Object.values(s.packs).reduce((a, b) => a + b, 0);
     const cards = Object.values(s.cards);
     const treasures = cards.filter(isMaterial).length;
-    const materials = treasures + Object.values(s.stacks || {}).reduce((a, b) => a + b, 0);
-    const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0) + Object.values(s.fishing?.bait || {}).reduce((a, b) => a + b, 0) + (s.river?.pieces || 0) + (s.river?.maps || 0) + (s.river?.otters?.length || 0);
     const seg = (id, label, n) => h('button', { type: 'button', class: `seg-b ${tab === id ? 'is-on' : ''}`, onClick: () => ui.go(TABS[id]) }, label, h('span', { class: 'seg-n' }, n));
     return {
         el: h('section', { class: 'screen chest' },
@@ -243,7 +252,7 @@ export function chestScreen(ui) {
             h('div', { class: 'seg' },
                 seg('cards', 'Cards', `${num(cards.length - treasures)} cards`),
                 seg('squad', 'Squad', `value ${num(squadValue(s))}`),
-                seg('items', 'Items', num(packs + materials + usable))),
+                seg('items', 'Items', num(itemsHeld(s)))),
             tab === 'squad' ? squadScreen(ui).el : tab === 'items' ? itemsView(ui) : mineView(ui)),
     };
 }

@@ -328,3 +328,12 @@ test('the Heroic, Elite and Legendary pickaxes wear frames of their own (the own
         }
     }
 });
+
+test('the Chest\'s Items tab counts the pickaxe in use, as its All chip does (a slot of its own once the Mountains are open)', async () => {
+    const { itemsHeld } = await import('../js/ui/screens/chest.js');
+    const s = give(player(1), { copper_ore: 3 });
+    s.packs.starter = 2;
+    assert.equal(itemsHeld(s), 2 + 3 + 1, 'two packs, three ores and the pickaxe');
+    s.player.xp = 0;
+    assert.equal(itemsHeld(s), 2 + 3, 'the Mountains not open yet: no pickaxe shown, none counted');
+});

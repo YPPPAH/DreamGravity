@@ -3303,12 +3303,13 @@ async function lobbyWalk() {
     // ---- what went over the wire: nothing the real server would punish, and nothing but what is drawn
     const end = await stats();
     check(!end.broken.length, `the channel's limits should be kept (${end.broken.join('; ')})`);
-    const records = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => Object.keys(m.track).sort().join());
-    // (s: the place they are in when it is not the outpost; b: the creature walking with them in the Forest;
-    // h: a hat; r: the rod in their hands; v: the build of the page they are on; a: until when a treasure's fire burns round them;
+    const tracked = end.log.map((line) => JSON.parse(line)).filter((m) => m.track).map((m) => m.track);
+    const records = tracked.map((t) => Object.keys(t).sort().join());
+    // (s: the place they are in when it is not the outpost; w: what they have on them, in one word (the creature walking with
+    // them in the Forest, a hat, the rod in their hands, a treasure's fire, a drink, a pet); v: the build of the page they are on;
     // o: which opening of an account it is, so an older one left away is no ghost)
-    check(records.length >= 4 && records.every((keys) => /^(a,)?(b,)?(d,du,)?(h,)?look,n,name,(o,)?(p,)?(r,)?(s,)?v,x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, the creature with them, a treasure's fire and the build, nothing else (${[...new Set(records)].join(' | ')})`);
-    check(records.includes('b,look,n,name,o,s,v,x,y'), 'and in the Forest the creature with them');
+    check(records.length >= 4 && records.every((keys) => /^look,n,name,(o,)?(s,)?v,(w,)?x,y(,z)?$/.test(keys)), `a presence record should hold a name, a cloak, a place, whether the player is away, what they have on them and the build, nothing else (${[...new Set(records)].join(' | ')})`);
+    check(tracked.some((t) => Object.keys(t).sort().join() === 'look,n,name,o,s,v,w,x,y' && /^b:/.test(t.w)), 'and in the Forest the creature with them');
     check(records.includes('look,n,name,o,v,x,y,z'), 'and a player who was away should have said so in it');
     check(!end.log.some((line) => /guest-|@/.test(line)), 'no account id or email should ever be said on the channel');
     console.log(`  [lobby] said in all: ${JSON.stringify(end.said)}, ${end.tracks} presence records, ${end.joins} joins`);

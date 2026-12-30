@@ -35,13 +35,13 @@
 //                 With `g` (1), the same for the Giant (js/ui/giant.js): k swung at it (whoever is in the Forest
 //                 looks at its bar again); with `w` too, k's swing felled it (everybody looks, and hears of it).
 //
-// The record also says which opening of the game it is, when it has room for it (o: '<account tag>.<when it was opened, base 36>'; the tag is
+// The record also says which opening of the game it is (o: '<account tag>.<when it was opened, base 36>'; the tag is
 // made from the account's id, never the id itself). An older opening of the same account that is away (a phone in a
 // pocket, its page out of sight, never told that the game went on elsewhere) is a ghost: the others leave it out, and
 // that page itself leaves the channel when it sees the newer one. (Only one that is away: a record anyone could copy
 // can hide no more than an AFK character.)
 //
-// In the Forest the presence record also says which creature walks with the player (b: its design).
+// In the Forest the presence record also says which creature walks with the player (b in w, below: its design).
 // It also says which build of the page the player is on (v): a game that sees a newer one asks its host
 // for it at once (onBuild, js/ui/update.js).
 //
@@ -55,13 +55,14 @@ import { cleanName, isLook, PLAIN_LOOK } from '../game/profile.js';
 import { BUILD } from '../data/build.js';
 import { cleanSheet, isBadge } from '../game/sheet.js';
 import { readPetWord } from '../game/pets.js';
+import { NIGHT_KINDS, SHAKE_KINDS } from '../game/forage.js';
 
 export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight', 'wave', 'heart', 'gem'];      // what can be shown over a head (wave, heart: the player menu; gem: a find in the mine)
 export const MAX_PLAYERS = 40;          // more than this are not drawn
 const MAX_N = 1e9;
 const TRACKS = 4;                       // presence records written per TRACK_WINDOW at most (the server closes the channel at more than 5)
 const TRACK_WINDOW = 30000;
-const RECORD_KEYS = 10;                 // keys in a presence record at most (the real channel's limit, tools/e2e/serve.mjs counts it)
+export const RECORD_KEYS = 10;          // keys in a presence record at most (the real channel's limit, tools/e2e/serve.mjs counts it)
 const GO_GAP = 250;                     // at least this long between two 'go' messages
 const SAY_GAP = 1500;
 const SNOW_GAP = 1000;                  // a snowball a second at most
@@ -91,6 +92,31 @@ export function readWorn(word) {
     return { look: isLook(look) ? look : PLAIN_LOOK, badge: isBadge(badge) ? badge : null, ...(mark === CROWN_MARK ? { crown: true } : {}) };
 }
 
+// What else a player has on them rides in one key of the record, `w`, as one short word: the creature walking with them in
+// the Forest (b), the hat (h), the rod (r), until when a treasure's fire burns (a), a drink from the bar and until when (d),
+// the pet from the pet shop (p): 'h:beanie,d:punch:mjx5k0a8,p:puppy.g.f'. So the record keeps to RECORD_KEYS keys with all
+// of them on, and the opening's mark (o) too. (A game of before reads none of them from it and draws the player without
+// them, till it loads the newer build: onBuild. A record from such a game, with a key for each, is still read.)
+const WEAR_KEYS = ['b', 'h', 'r', 'a', 'd', 'p'];
+/** The word `w` for what a player has on them at `t` ('' when nothing). */
+export function packWear({ pet, hat, rod, aura, drink, animal }, t) {
+    const said = (v) => typeof v === 'string' && v !== '' && !/[,:]/.test(v);
+    return [said(pet) && `b:${pet}`, said(hat) && `h:${hat}`, said(rod) && `r:${rod}`, aura > t && `a:${Math.floor(aura).toString(36)}`,
+        said(drink?.id) && drink.until > t && `d:${drink.id}:${Math.floor(drink.until).toString(36)}`, said(animal) && `p:${animal}`].filter(Boolean).join(',');
+}
+/** A word `w` read back as the keys a record of before had for each ({ b, h, r, a, d, du, p }: still to be checked one by one). */
+export function readWear(word) {
+    const out = {};
+    for (const part of typeof word === 'string' ? word.slice(0, 400).split(',') : []) {
+        const [k, v, until] = part.split(':');
+        if (!WEAR_KEYS.includes(k) || !v || Object.hasOwn(out, k)) continue;
+        if (k === 'a') out.a = parseInt(v, 36);
+        else if (k === 'd') { out.d = v; out.du = parseInt(until, 36); }
+        else out[k] = v;
+    }
+    return out;
+}
+
 /** A chat line made safe to show and short: one line, no control characters, CHAT_MAX letters at most ('' when nothing is left). */
 export const cleanChat = (m) => (typeof m === 'string' ? m.replace(/[\p{Cc}\u2028\u2029]/gu, ' ').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX) : '');
 export const HATS = Object.keys(HAT_NAMES);          // the hats there are
@@ -105,6 +131,9 @@ const ANSWER_STEP = 250;                // the next ones this much later each, i
 export const publicKey = (...parts) => hashSeed('outpost', ...parts).toString(16).padStart(8, '0');
 /** What the openings of one account have in common in their presence records (`o`): made from its id, not the id. */
 export const seatTag = (userId) => publicKey('seat', userId);
+
+// what a 'shake' names: '<scene>.<kind>.<slot>.<gen>', of a thing to shake or of the fireflies at night (js/game/forage.js)
+const SHAKEN = new RegExp(`^[a-z]{1,16}\\.(${[...SHAKE_KINDS, ...NIGHT_KINDS].join('|')})\\.\\d{1,3}\\.\\d{1,7}$`);
 
 const timer = (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };
 
@@ -231,9 +260,9 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
         tracks.push(t);
         const { name, look, pet, hat, rod, aura, drink, animal, badge, crown } = me();
         if (seat && !seatAt) seatAt = Math.max(1, Math.floor(seatClock()));
-        const record = { name, look: wornLook(look, badge, crown === true), x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(pet ? { b: pet } : {}), ...(hat ? { h: hat } : {}), ...(rod ? { r: rod } : {}), ...(aura > now() ? { a: aura } : {}), ...(drink?.until > now() ? { d: drink.id, du: drink.until } : {}), ...(animal ? { p: animal } : {}), v: BUILD };
-        // which opening this is, while the record has room for it (the channel takes RECORD_KEYS keys at most)
-        if (seat && Object.keys(record).length < RECORD_KEYS) record.o = `${seat}.${seatAt.toString(36)}`;
+        const wear = packWear({ pet, hat, rod, aura, drink, animal }, now());
+        // (which opening this is: o. Ten keys with everything on, the channel's most: RECORD_KEYS)
+        const record = { name, look: wornLook(look, badge, crown === true), x: mine.x, y: mine.y, n: mine.n, ...(away ? { z: 1 } : {}), ...(room !== HOME ? { s: room } : {}), ...(wear ? { w: wear } : {}), ...(seat ? { o: `${seat}.${seatAt.toString(36)}` } : {}), v: BUILD };
         link.track(record);
     }
 
@@ -329,21 +358,23 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             const o = seats.get(k);
             const known = players.get(k);
             if (o && latest.get(o.tag) > o.at && awayAt && !(known && known.n > awayAt)) continue;
+            // what they have on them (in one word, or a key each from a game of before)
+            const wear = typeof best.meta.w === 'string' ? readWear(best.meta.w) : best.meta;
             // the place they are in (a game from before there were two says nothing: the outpost)
             const where = placeOf(best.meta.s) || HOME;
             // the creature walking with them (only a name of a design: what it is, js/ui/world.js checks)
-            const pet = typeof best.meta.b === 'string' && /^[a-z0-9_-]{1,40}$/.test(best.meta.b) ? best.meta.b : null;
+            const pet = typeof wear.b === 'string' && /^[a-z0-9_-]{1,40}$/.test(wear.b) ? wear.b : null;
             // the hat on their head (only one there is: a sheet of that name must exist, js/ui/world.js)
-            const hat = HATS.includes(best.meta.h) ? best.meta.h : null;
+            const hat = HATS.includes(wear.h) ? wear.h : null;
             // the rod in their hands, fishing at the Lake (a name only: js/ui/waterfish.js draws it if it is a rod)
-            const rod = typeof best.meta.r === 'string' && /^[a-z]{1,16}$/.test(best.meta.r) ? best.meta.r : null;
+            const rod = typeof wear.r === 'string' && /^[a-z]{1,16}$/.test(wear.r) ? wear.r : null;
             // until when a fire of gold burns round them (a treasure found: a time, no more than an hour and a bit off)
-            const aura = Number.isFinite(best.meta.a) && best.meta.a > 0 && best.meta.a < now() + T.profile.auraMs + 600000 ? best.meta.a : 0;
+            const aura = Number.isFinite(wear.a) && wear.a > 0 && wear.a < now() + T.profile.auraMs + 600000 ? wear.a : 0;
             // a drink from the casino's bar in hand, and until when (one the bar serves; no more than its time off)
-            const drink = typeof best.meta.d === 'string' && Object.hasOwn(T.casino.bar.drinks, best.meta.d) && Number.isFinite(best.meta.du)
-                && best.meta.du < now() + T.casino.bar.ms + 600000 ? { id: best.meta.d, until: best.meta.du } : null;
+            const drink = typeof wear.d === 'string' && Object.hasOwn(T.casino.bar.drinks, wear.d) && Number.isFinite(wear.du)
+                && wear.du < now() + T.casino.bar.ms + 600000 ? { id: wear.d, until: wear.du } : null;
             // the pet from the pet shop following them (its word: js/game/pets.js petWord)
-            const animal = readPetWord(best.meta.p) ? best.meta.p : null;
+            const animal = readPetWord(wear.p) ? wear.p : null;
             const p = players.get(k);
             if (!p) {
                 players.set(k, { key: k, name, look, ...best.pos, run: false, pace: 1, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge, crown });
@@ -411,7 +442,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
         } else if (event === 'gift') {
             if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onGift(payload.k, payload.g);
         } else if (event === 'shake') {
-            if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && /^[a-z]{1,16}\.(tree|bush|rock)\.\d{1,3}\.\d{1,7}$/.test(payload.g)) onShake(payload.k, payload.g);
+            if (players.get(payload.k)?.room === room && typeof payload.g === 'string' && SHAKEN.test(payload.g)) onShake(payload.k, payload.g);
         } else if (event === 'dig') {
             if (players.get(payload.k)?.room === room && Array.isArray(payload.c) && payload.c.length <= 60) onDig(payload.k, payload.c);
         } else if (event === 'chat') {

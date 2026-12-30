@@ -19,6 +19,7 @@ import { FOREST as F } from '../js/data/forest-scene.js';
 import { T } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { makeGrid, nearestOpen, lineOpen, findPath, reachable, nearestReachable } from '../js/ui/path.js';
+import { stepAside } from '../js/ui/world.js';
 
 const asset = (path) => new URL(`../assets/${path}`, import.meta.url);
 
@@ -53,6 +54,22 @@ test('finding a way: around a wall, never through it, and null when there is non
     assert.deepEqual(nearestReachable(grid, [2, 2], [18, 2]), [18, 2], 'a goal a way leads to is kept');
     const pocket = nearestReachable(grid, [2, 2], [2, 22]);
     assert.ok(findPath(grid, [2, 2], pocket) !== null && pocket[1] < 22, `a tap on the cut-off row walks to the nearest ground a way reaches (${pocket})`);
+});
+
+test('players at one spot are drawn round it, each name clear of the others, at every scale', () => {
+    for (const k of [2, 3, 4, 6]) {
+        const drawn = [[150, 150]];                 // the hero, on the spot
+        for (let i = 0; i < 7; i++) drawn.push(stepAside(150, 150, drawn, k, (x, y) => [x, y], i));
+        for (let i = 0; i < drawn.length; i++) {
+            for (let j = i + 1; j < drawn.length; j++) {
+                const [a, b] = [drawn[i], drawn[j]];
+                assert.ok(Math.abs(a[0] - b[0]) * k >= 76 || Math.abs(a[1] - b[1]) * k >= 36, `scale ${k}: ${a} and ${b} cover each other's names`);
+            }
+        }
+    }
+    // a step that is not open ground is moved to the nearest that is; with no room anywhere, a step of their own
+    assert.deepEqual(stepAside(150, 150, [[150, 150]], 3, (x, y) => (x > 150 ? null : [x, y])), [122, 150], 'the right side walled: the left');
+    assert.deepEqual(stepAside(10, 10, [], 3, () => null), null);
 });
 
 test('the outpost: every place is inside the core and can be walked to', () => {

@@ -47,9 +47,27 @@ const BUBBLE_MS = TEST ? 5000 : 3600;   // how long a loot bubble stays (the wal
 const MOMENTS = { pack: 'pack', boss: 'elder', perfect: 'star', fish: 'fish', treasure: 'crown', shake: 'type-plant', fight: 'dmg', wave: 'wave', heart: 'heart', gem: 'type-gem' };       // what happened -> the icon shown for it
 // Where another player is drawn who stands at a spot: a step to one side of it, and a little up or
 // down so the names do not cover each other. A crowd at the cave is a group, not a pile, and nobody
-// stands inside the hero, who is always exactly on the spot.
+// stands inside the hero, who is always exactly on the spot. Each takes the first step in ASIDE where
+// their name is clear of everybody else's (NAME), so a few at one spot stand round it, not on each other.
 const OVERLAP = 8;                      // closer than this to someone else, another player is drawn a step aside
-const ASIDE = [[16, 7], [-16, 7], [15, -7], [-15, -7], [29, 1], [-29, 1], [3, 14], [-3, 14]];
+const ASIDE = [[1.1, 0], [-1.1, 0], [0.55, 1.1], [-0.55, 1.1], [0.6, -1], [-0.6, -1], [0, 2.1], [1.65, 1.1]];   // (in names: NAME at the scale, a body's size at least)
+const NAME = [76, 36];                  // screen pixels a name takes, across and up (a long one, with "AFK" over it): two closer than this cover each other
+const BODY = [24, 10];                  // art pixels: a step aside is never less than this (a big scale's names are small next to the bodies)
+/**
+ * Where a player is drawn who would stand on someone else at (x, y): the first step aside where their name is clear of
+ * the names of those drawn at `drawn` ([x, y] each), at the scale `k` (screen pixels to an art pixel). `open(x, y)`: the
+ * nearest open point to it, or null. None clear: the step `pick` falls on (each player one of their own).
+ */
+export function stepAside(x, y, drawn, k, open, pick = 0) {
+    const box = [NAME[0] / k, NAME[1] / k];
+    const step = [Math.max(box[0], BODY[0]), Math.max(box[1], BODY[1])];
+    const aside = ASIDE.map(([sx, sy]) => [x + Math.round(sx * step[0]), y + Math.round(sy * step[1])]);
+    for (const [ax, ay] of aside) {
+        const at = open(ax, ay);
+        if (at && !drawn.some((d) => Math.abs(d[0] - at[0]) < box[0] && Math.abs(d[1] - at[1]) < box[1])) return at;
+    }
+    return open(...aside[pick % aside.length]);
+}
 // the walking actions (their keys are the player's: js/ui/keys.js)
 const MOVES = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 const sprite = (name) => `assets/world/${name}.png`;
@@ -563,10 +581,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         if (fishing) return [x, y];                     // (a rod in hand is drawn where they stand: they stand by it, not a step off)
         // where they really are, as on every other screen; only one who would stand on the hero or on
         // another player (where each stands or walks to) steps aside, so the two are not drawn as one
-        const taken = [told, ...[...others].filter(([k]) => k !== key).map(([, o]) => o.at)];
+        const rest = [...others].filter(([k]) => k !== key).map(([, o]) => o);
+        const taken = [told, ...rest.map((o) => o.at)];
         if (!taken.some((t) => Math.hypot(t[0] - x, t[1] - y) < OVERLAP)) return [x, y];
-        const [dx, dy] = ASIDE[hashSeed('aside', key) % ASIDE.length];
-        return nearestOpen(grid, x + dx, y + dy) || nearestOpen(grid, x, y) || S.spawn;
+        // a step aside where the name is clear of the hero's and of the others' (where they are drawn)
+        const drawn = [told, ...rest.map((o) => o.drawn || o.at)];
+        return stepAside(x, y, drawn, k, (ax, ay) => nearestOpen(grid, ax, ay), hashSeed('aside', key)) || nearestOpen(grid, x, y) || S.spawn;
     }
 
     /** A player who has come to a place looks at it, as the hero does. */
@@ -603,7 +623,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             let o = others.get(p.key);
             if (!o) {
                 // somebody new is simply there: nobody saw them walk in
-                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n, at: [p.x, p.y], fishing };
+                o = { actor: makeActor(wearing(p.look, p.hat), at, p.name, 'other'), n: p.n, at: [p.x, p.y], drawn: at, fishing };
                 others.set(p.key, o);
                 settle(o.actor, p.x, p.y);
                 rest(o.actor, p.afk);
@@ -628,6 +648,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             o.n = p.n;
             o.fishing = fishing;
             o.at = [p.x, p.y];
+            o.drawn = at;
             const a = o.actor;
             a.pace = p.pace > 0 ? p.pace : 1;               // (as fast as they walk: the Swift Boots worn, js/ui/lobby.js)
             send(a, at, p.run, () => { a.run = false; settle(a, p.x, p.y); });
@@ -820,16 +841,25 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let panelEl = null;                  // what stands under the world (the fight's panel), or null
     let panelClose = null;               // (its X: the shop's own close, which forgets what it showed)
     let bottomRoom = 0;                  // screen pixels at the view's bottom under a bar (the mine's tools: setBottom), or 0
+    let aimAt = null;                    // a point the view is held on in place of the hero, at the same scale (a swing at the Giant: the fight whole), till the hero moves: { at, from }
+    // (less a bar's room at the bottom: the view may go that much further down, so what is at the world's bottom edge
+    // stands above the bar; never more than half the view)
+    const viewHigh = () => Math.max(view.clientHeight - bottomRoom, view.clientHeight / 2) / k;
+    // (rounded to a whole pixel, but never past the world's far edge: no strip of the page under or beside it)
+    const edge = (v, view, size) => (view < size ? Math.min(Math.round(v), Math.floor(size - view)) : Math.round(v));
+    /** The view's top, in art pixels, with the hero standing at height y (`vh`: the view's height). */
+    function topFor(y, vh) {
+        const c = focusBox || S.core;
+        return edge(axis(y - fh / 2, vh, H, c[1] - (focusBox ? 0 : PLATE_PX / k), c[3]), vh, H);     // with room for the name plates above the top places
+    }
     function camera() {
         const vw = view.clientWidth / k;
-        // (less a bar's room at the bottom: the view may go that much further down, so what is at the world's bottom edge
-        // stands above the bar; never more than half the view)
-        const vh = Math.max(view.clientHeight - bottomRoom, view.clientHeight / 2) / k;
+        const vh = viewHigh();
         const c = focusBox || S.core;
-        // (rounded to a whole pixel, but never past the world's far edge: no strip of the page under or beside it)
-        const edge = (v, view, size) => (view < size ? Math.min(Math.round(v), Math.floor(size - view)) : Math.round(v));
-        const cx = edge(axis(hero.x, vw, W, c[0], c[2]), vw, W);
-        const cy = edge(axis(hero.y - fh / 2, vh, H, c[1] - (focusBox ? 0 : PLATE_PX / k), c[3]), vh, H);     // with room for the name plates above the top places
+        if (aimAt && Math.hypot(hero.x - aimAt.from[0], hero.y - aimAt.from[1]) > 1) aimAt = null;
+        const on = (pos, viewSize, worldSize) => (viewSize >= worldSize ? (worldSize - viewSize) / 2 : clamp(pos - viewSize / 2, 0, worldSize - viewSize));
+        const cx = edge(aimAt ? on(aimAt.at[0], vw, W) : axis(hero.x, vw, W, c[0], c[2]), vw, W);
+        const cy = aimAt ? edge(on(aimAt.at[1], vh, H), vh, H) : topFor(hero.y, vh);
         world.style.transform = `translate3d(${-cx * k}px, ${-cy * k}px, 0)`;
         view.style.backgroundPosition = `${-cx * k}px ${-cy * k}px`;
         across = [cx, vw];
@@ -842,6 +872,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * one's goes up over the lower one's. None for a place wholly out of the view's sides (it would stand on whatever
      * is at the edge: a monster, a plate), but the green one of what to do next; and none under the bell and Write-to-us buttons at the top right (moved left
      * of them). The second hunt, 2026-12-25.
+     * One under its place (placeNotes) that would cover another moves aside, its arrow still on its place (the Plaza's
+     * town hall's, on the tree's Advent note), or where there is no room aside: over its place again if it went under only
+     * for the view, else down under the other. One that going up would go out of the view from its place's spot moves
+     * aside too, or goes under its place (the middle one of the town hall's three posters). The hunt of 2026-12-30.
      */
     function fitNotes() {
         const ARROW = 9;                 // (css/notes.css: the gap the arrow fills, in screen pixels)
@@ -849,7 +883,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         // the bell and Write-to-us buttons (css/river.css .inbox, css/feedback.css .msg: 40 px wide, 14 px in, down to 102 px)
         const col = { x0: seen[0] + seen[2] - CORNER[0] / k, y1: seen[1] + CORNER[1] / k };
         const GAP = 2 / k;               // (between two notes, one over the other)
-        const boxes = [];
+        const ups = [], unders = [];
         for (const [id, n] of notes) {
             const p = places[id];
             if (!p || !n.w) continue;
@@ -860,28 +894,77 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const mid = n.x ?? p.at[0] + p.size[0] / 2, half = n.w / k / 2, ht = n.h / k;
             const shift = Math.max(0, lo - (mid - half)) - Math.max(0, mid + half - hi);
             const over = p.plateH ? Math.min(p.at[1], p.over[1] - (p.plateH + 2) / k) : p.at[1];
-            const top = n.below ? p.base + ARROW / k : over - ARROW / k - ht;
-            boxes.push({ n, p, shift, x0: mid - half + shift, x1: mid + half + shift, y0: top, y1: top + ht });
+            const up = over - ARROW / k - ht, down = p.base + ARROW / k, below = n.flip || n.low;
+            (below ? unders : ups).push({ n, p, shift, below, up, down, x0: mid - half + shift, x1: mid + half + shift, y0: below ? down : up, y1: (below ? down : up) + ht });
         }
-        boxes.sort((a, b) => b.y1 - a.y1);
         const clear = (b) => {
             if (b.y0 >= col.y1 || b.y1 <= seen[1] || b.x1 <= col.x0) return;       // (one above the view: not seen anyway)
             const left = b.x1 - col.x0;
             b.x0 -= left; b.x1 -= left; b.shift -= left;
         };
         const put = [];
-        for (const b of boxes) {
-            clear(b);
-            for (let i = 0; !b.n.below && i < 8; i++) {
-                // (the same gap looked for as is left: a note just moved over another is not found on it again)
-                const o = put.find((o) => o.x0 < b.x1 + 1 && b.x0 < o.x1 + 1 && o.y0 - GAP < b.y1 - 0.001 && b.y0 < o.y1 + GAP);
+        // (the same gap looked for as is left: a note just moved over another is not found on it again)
+        const onOne = (b) => put.find((o) => o.x0 < b.x1 + 1 && b.x0 < o.x1 + 1 && o.y0 - GAP < b.y1 - 0.001 && b.y0 < o.y1 + GAP);
+        const move = (b, dx, dy) => { b.x0 += dx; b.x1 += dx; b.shift += dx; b.y0 += dy; b.y1 += dy; };
+        /** Moves a note aside, the least it can to be clear of all the others, inside the view, its arrow still over the
+         *  middle half of its place (the arrow keeps 10 px in from the box's ends). @returns whether it found such a spot */
+        function aside(b) {
+            const beside = put.filter((o) => o.y0 - GAP < b.y1 - 0.001 && b.y0 < o.y1 + GAP);
+            const mid = (b.x0 + b.x1) / 2 - b.shift, end = 10 / k, q = b.p.size[0] / 4, [p0, p1] = [b.p.at[0] + q, b.p.at[0] + b.p.size[0] - q];
+            const ok = (dx) => b.x0 + dx >= lo - 0.001 && b.x1 + dx <= hi + 0.001 && b.x0 + dx + end <= Math.max(mid, p1) && b.x1 + dx - end >= Math.min(mid, p0)
+                && !onOne({ x0: b.x0 + dx, x1: b.x1 + dx, y0: b.y0, y1: b.y1 });
+            const dx = beside.flatMap((o) => [o.x1 + 1.01 - b.x0, o.x0 - 1.01 - b.x1]).sort((a, c) => Math.abs(a) - Math.abs(c)).find(ok);
+            if (dx !== undefined) move(b, dx, 0);
+            return dx !== undefined;
+        }
+        /** Moves a note up, or down, till it is on no other one. */
+        function stack(b, upward) {
+            for (let i = 0; i < 8; i++) {
+                const o = onOne(b);
                 if (!o) break;
-                const up = b.y1 - (o.y0 - GAP);
-                b.y0 -= up; b.y1 -= up;
+                move(b, 0, upward ? (o.y0 - GAP) - b.y1 : (o.y1 + GAP) - b.y0);
                 clear(b);
             }
+        }
+        const fitsUnder = (b) => b.down + b.n.h / k <= b.n.top + seen[3];        // (in the view from its place's spot)
+        // over their places, the lowest first: one on another goes up over it; but one that would then be out of the view
+        // from its place's spot (under the top bar) moves aside instead, or where there is no room aside, goes under its place
+        for (const b of ups.sort((a, c) => c.y1 - a.y1)) {
+            clear(b);
+            stack(b, true);
+            if (b.y0 < b.up && b.y0 < b.n.top - 6 / k) {
+                move(b, 0, b.up - b.y0);
+                clear(b);
+                if (!aside(b) && fitsUnder(b)) {
+                    move(b, 0, b.down - b.y0);
+                    b.below = true;
+                    unders.push(b);
+                    continue;
+                }
+                stack(b, true);
+            }
             put.push(b);
-            const { n } = b, shift = Math.round(b.shift * k), y = n.below ? b.p.base : Math.round((b.y1 + ARROW / k) * 100) / 100;
+        }
+        // under their places, the highest first: one on another moves aside (the Plaza's town hall's, off the tree's Advent
+        // note), or where there is no room aside: over its place again if it went under only for the view, else down under it
+        for (const b of unders.sort((a, c) => a.y0 - c.y0)) {
+            clear(b);
+            if (onOne(b) && !aside(b)) {
+                if (!b.n.flip) {
+                    move(b, 0, b.up - b.y0);
+                    b.below = false;
+                }
+                stack(b, !b.below);
+            }
+            put.push(b);
+        }
+        for (const b of put) {
+            const { n } = b, shift = Math.round(b.shift * k), y = Math.round((b.below ? b.y0 - ARROW / k : b.y1 + ARROW / k) * 100) / 100;
+            if (b.below !== n.below) {
+                n.below = b.below;
+                n.el.classList.toggle('is-below', b.below);
+                n.y = null;
+            }
             if (shift !== n.shift) {
                 n.shift = shift;
                 n.el.style.marginLeft = shift ? `${shift}px` : '';
@@ -976,21 +1059,30 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         placeNotes();
     }
-    /** Each note above its place, or under it where the world's top is too near; inside the world's sides. */
+    /**
+     * Each note above its place, or under it where the world's top is too near (`flip`), or where the view's top with
+     * the hero at the place's spot is (under the top bar: the town hall's posters, on a phone on its side) and there is
+     * room under it in that view (`low`: fitNotes puts it back over its place where under it would cover another note);
+     * inside the world's sides.
+     */
     function placeNotes() {
+        const ARROW = 9, vh = viewHigh();
         for (const [id, n] of notes) {
             const p = places[id];
             n.el.hidden = n.out = false;           // (measured shown: fitNotes hides it again if its place is out of view)
             n.el.classList.remove('is-below');
             n.el.style.setProperty('--y', Math.round(p.at[1]));
-            if (n.el.getBoundingClientRect().top < world.getBoundingClientRect().top + 2) {
-                n.el.classList.add('is-below');
-                n.el.style.setProperty('--y', Math.round(p.base));
-            }
+            n.flip = n.el.getBoundingClientRect().top < world.getBoundingClientRect().top + 2;
             n.w = n.el.offsetWidth;
             n.h = n.el.offsetHeight;
             if (p.plateH !== undefined && !p.label.classList.contains('is-bare') && !p.label.classList.contains('place-label--inside')) p.plateH = p.label.offsetHeight;
-            n.below = n.el.classList.contains('is-below');
+            const over = p.plateH ? Math.min(p.at[1], p.over[1] - (p.plateH + 2) / k) : p.at[1];
+            n.top = Math.max(0, topFor(p.spot[1], vh));
+            // (cut by more than its outline and padding, 6 px: some of its text)
+            n.low = !n.flip && over - (ARROW + n.h) / k < n.top - 6 / k && p.base + (ARROW + n.h) / k <= n.top + vh;
+            n.below = n.flip || n.low;
+            n.el.classList.toggle('is-below', n.below);
+            if (n.below) n.el.style.setProperty('--y', Math.round(p.base));
             n.shift = n.y = null;
         }
         fitNotes();
@@ -2221,6 +2313,13 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (v === bottomRoom) return;
             bottomRoom = v;
             view.style.setProperty('--room-bottom', `${v}px`);          // (the joystick stands above that bar)
+            camera();
+            placeNotes();                       // (the view from each place's spot changed with it)
+        },
+        /** Holds the view on a point of the world [x, y] in place of the hero, at the same scale (rule 6), till the hero
+         *  moves; or (null) follows the hero again. */
+        aim(point) {
+            aimAt = point ? { at: [...point], from: [hero.x, hero.y] } : null;
             camera();
         },
         /** Shows a part of the world [x0, y0, x1, y1] whole and holds still on it, or (null) as before. */

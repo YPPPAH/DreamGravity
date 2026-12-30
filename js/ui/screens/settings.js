@@ -66,7 +66,7 @@ function languagePanel(ui) {
     };
     return h('div', { class: 'panel' },
         h('h2', { class: 'head' }, 'Language'),
-        h('div', { class: 'row' }, Object.entries(LANGS).map(([lang, name]) => h('button', {
+        h('div', { class: 'row row--wrap' }, Object.entries(LANGS).map(([lang, name]) => h('button', {
             type: 'button', class: `btn ${LANG === lang ? 'btn--go is-on' : ''}`.trim(), lang, translate: 'no', 'aria-pressed': String(LANG === lang), onClick: () => pick(lang),
         }, name))));
 }
@@ -77,7 +77,7 @@ function languagePanel(ui) {
  * begins) or Joystick (one in the corner). Kept on this device; the keys always work.
  */
 function movingPanel() {
-    const row = h('div', { class: 'row' });
+    const row = h('div', { class: 'row row--wrap' });      // (Tocar, Arrastrar, Joystick are wider than a phone in Spanish)
     const says = h('p', { class: 'plain' });
     const SAYS = {
         tap: 'Tap where to go, or hold and drag toward it.',
@@ -98,7 +98,7 @@ function movingPanel() {
 }
 
 function hintsPanel() {
-    const row = h('div', { class: 'row' });
+    const row = h('div', { class: 'row row--wrap' });
     const draw = () => row.replaceChildren(...[[true, 'On'], [false, 'Off']].map(([on, label]) =>
         button(label, () => { setHints(on); draw(); }, { cls: hintsOn() === on ? 'btn--go is-on' : '' })));
     draw();
@@ -179,10 +179,10 @@ export function settingsScreen(ui) {
             movingPanel(),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Battle speed'),
-                h('div', { class: 'row' }, speed(1, 'Normal'), speed(2, 'Fast'))),
+                h('div', { class: 'row row--wrap' }, speed(1, 'Normal'), speed(2, 'Fast'))),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Shake finds'),
-                h('div', { class: 'row' }, finds('card', 'Card'), finds('line', 'Line'), finds('chat', 'Chat'))),
+                h('div', { class: 'row row--wrap' }, finds('card', 'Card'), finds('line', 'Line'), finds('chat', 'Chat'))),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Chat'),
                 h('p', { class: 'plain' }, 'Talk and drops together, or apart under two tabs.'),
@@ -191,7 +191,7 @@ export function settingsScreen(ui) {
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Treasure fire'),
                 h('p', { class: 'plain' }, 'A gold fire round you for an hour after you find a treasure.'),
-                h('div', { class: 'row' }, aura('on', 'On'), aura('off', 'Off'))),
+                h('div', { class: 'row row--wrap' }, aura('on', 'On'), aura('off', 'Off'))),
             hintsPanel(),
             controlsPanel(ui),
             account,
