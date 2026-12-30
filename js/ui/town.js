@@ -12,6 +12,7 @@ import { CARDS } from '../data/cards.js';
 import { featureOn } from '../data/features.js';
 import { heldOf } from '../game/cards.js';
 import { townOrder, piecePay, pointsOf, townKey, townPosted, partFor } from '../game/town.js';
+import { builtList } from '../game/townbuilt.js';
 import { designEl } from './card.js';
 import { h, button, icon, num, pix } from './dom.js';
 import { packImg, packName } from './screens/packs.js';
@@ -58,7 +59,7 @@ async function ask(store) {
 export function createTown({ ui, store, world, looks }) {
     let here = null;                  // 'plaza', 'townhall' or null
     /** The lot's picture: its project at the stage reached, bare while it rests; or the posters on the board, each
-     *  project posted at its marks, the cork bare where none is. */
+     *  project posted at its marks, the cork bare where none is, and on the wall a picture of each building built. */
     function dress() {
         if (here === 'plaza') {
             const d = townNow(), stages = SCENES.plaza.places.town?.stages, key = townKey(now());
@@ -72,6 +73,7 @@ export function createTown({ ui, store, world, looks }) {
                 const p = SCENES.townhall.places[pid], key = posted[i], list = key && p?.stages[key];
                 if (p) world().setSprite(pid, list ? list[Math.min(townNow(key)?.reached || 0, list.length - 1)] : p.empty);
             });
+            world().setWhen?.(new Set(builtList().map((id) => `built:${id}`)));     // (the pictures on the wall of what stands)
         }
     }
     onChange = () => {

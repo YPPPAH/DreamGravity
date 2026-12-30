@@ -10,7 +10,8 @@ export const STRICT = true;
 
 /** Texts the scanner finds that are not words on screen. */
 export const KEEP = ['BINGO',        // (js/ui/bingo.js: the card's head, one letter in each box)
-    'built:{}'];                       // (the key of the bell's notice of a building built: js/ui/townnews.js)
+    'built:{}',                        // (the key of the bell's notice of a building built: js/ui/townnews.js)
+    'built:townhall', 'built:clocktower', 'built:garden'];     // (js/data/townhall.js: the pictures shown once each stands)
 
 export default {
     // (before its level: js/game/ops.js townGive)

@@ -56,6 +56,19 @@ test('the room: three posters on the project board, every project\'s at each mar
     // the Plaza's town hall leads in, and takes the lot's place away
     assert.equal(TOWN_BUILT.townhall.to, 'townhall');
     assert.equal(TOWN_BUILT.townhall.takes, 'town');
+    // (layout B, the owner's pick of 2026-12-30) the board up at the back, the pews in front of it, the clerk by the door
+    const prop = (sprite) => TOWNHALL.props.filter((q) => q.sprite === sprite);
+    const [board] = prop('board'), [desk] = prop('desk');
+    assert.ok(board.base < Math.min(...prop('pew').map((q) => q.at[1])), 'the board behind the pews');
+    assert.equal(prop('pew').length, 4);
+    assert.ok(desk.at[0] < P.door.at[0] && desk.base > TOWNHALL.size[1] * 0.7, 'the clerk at the front, beside the door');
+    // a picture on the wall for each project, shown once its building stands
+    const hung = TOWNHALL.props.filter((q) => q.when);
+    assert.deepEqual(hung.map((q) => q.when).sort(), T.town.projects.map((x) => `built:${x.id}`).sort());
+    for (const q of hung) {
+        assert.equal(q.sprite, q.when.replace(':', '-'));
+        assert.ok(q.at[1] + q.size[1] < board.base && existsSync(new URL(`../assets/townhall/${q.sprite}.png`, import.meta.url)), q.sprite);
+    }
 });
 
 test('the room opens while the town hall stands and town buildings show, at the town\'s level; the posters with the town\'s projects, the bingo board with bingo', async (t) => {
