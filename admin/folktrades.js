@@ -40,7 +40,7 @@ export const folkTradesPart = () => {
     <p class="quiet">Pay for a quest: ${num(F().quest.coins)} coins + ${num(F().quest.coinsPerLevel)} a player level (level 20: ${num(F().quest.coins + F().quest.coinsPerLevel * 20)}), ${F().quest.xpPct}% of the player's level in player XP, and a gift.</p>
     <p class="sub">The gift each one pays besides, in % (the Mountains' orders pay one too)</p>
     ${rows(Object.entries(w).map(([k, v]) => ({ lab: `${KIND[k]} <small>${KIND_WHEN[k]}</small>`, v: Math.round((v / sum) * 100) })), '300px')}
-    <p class="quiet">The share of each when all are open to the player; a kind not open yet is left out and the others share its part. A pack: the player's pack of the day (an order's: its own). Stardust: ${num(B().dust[0])} + ${B().dust[1]} a player level. The pickaxe's things: a third of one thing it takes, rounded up, one the player is short of first.</p>
+    <p class="quiet">The share of each when all are open to the player; a kind not open yet is left out and the others share its part. A pack: the player's pack of the day (an order's: its own). Stardust: ${num(B().dust[0])} + ${B().dust[1]} a player level. The pickaxe's things: a third of one thing it takes, rounded up, one the player is short of first. Each gift is drawn as the player's day begins (an order's, as it is drawn) and kept for the day.</p>
     <p class="quiet">Ores and geodes go by the player level: one of the ${B().recent} newest rows open to it.</p>
     <div class="ft-ores">${oreLine(B().ores)}</div><div class="ft-ores">${oreLine(B().geodes)}</div>`;
 };

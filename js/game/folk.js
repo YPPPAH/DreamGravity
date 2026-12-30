@@ -4,9 +4,10 @@
 // Where somebody is comes from the clock alone (folkWhere, folkSpot), so every page draws them at the same places. A
 // player's jobs of the day are drawn from their save's seed and the day (folkJobs): the people with requests, the
 // things and how many, and a task of each quest giver. The save keeps only the day's board (`save.folk`: { day, level,
-// river, base, done }): the level the jobs were drawn at and whether the River was open (so a level-up does not change
-// them mid-day), every count of the
-// bingo's tasks when the day began (a quest counts from there: js/game/bingo.js COUNTS), and who was already helped.
+// river, base, done, gifts }): the level the jobs were drawn at and whether the River was open (so a level-up does not
+// change them mid-day), every count of the
+// bingo's tasks when the day began (a quest counts from there: js/game/bingo.js COUNTS), who was already helped, and the
+// gift each job pays as drawn when the day began (so it stays the one shown: folkKept).
 // The board is begun by the day's first move (folkDay, from js/game/ops.js applyOp), as the bingo's week is.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
@@ -20,7 +21,7 @@ import { heldOf } from './cards.js';
 import { dailyPack } from './stages.js';
 import { writeLook } from './profile.js';
 import { underBuilt } from './townbuilt.js';
-import { drawBonus } from './bonus.js';
+import { drawBonus, isBonus } from './bonus.js';
 
 const F = () => T.folk;
 const HOUR = 3600 * 1000;
@@ -51,8 +52,13 @@ export function folkLeaves(id, now) {
 }
 /** Who is on a map at a time. */
 export const folkOn = (map, now) => FOLK.filter((id) => folkWhere(id, now) === map);
-/** Whether a townsperson is about for a job: where they are now, or were `graceMs` ago (they just went on). */
-export const folkAbout = (id, now) => folkWhere(id, now) || folkWhere(id, now - F().graceMs);
+/** Where a townsperson is about for a job: where they are now, or were `graceMs` ago (they just went on), or null.
+ *  `open`: whether the player may be on a map: of the two, the first open to them (one who went on to a map not open to
+ *  the player yet, the Mountains or the River, is still helped where they were: bug hunt 6). */
+export function folkAbout(id, now, open = () => true) {
+    const maps = [folkWhere(id, now), folkWhere(id, now - F().graceMs)].filter(Boolean);
+    return maps.find(open) || maps[0] || null;
+}
 
 
 /** How far a townsperson keeps from a gift lying on the map (and from one another): no standing on one (the owner). */
@@ -61,16 +67,22 @@ export const FOLK_CLEAR = 22;
  *  T.folk.strollMs (each on a beat of their own), so that they walk across it, through the middle (the owner, 2026-12-30:
  *  "townspeople dont transit the center of the plaza they all stay at the top borders all together": till 0.48.54 each
  *  kept to the few spots nearest a spot of the day). The same on every page. The map's spots are the gifts'
- *  (js/data/gift-spots.js): `avoid` ([[x, y]]: the gifts lying there now, the others already placed) keeps them off one
- *  (FOLK_CLEAR), as the spots under a town building that stands. */
+ *  (js/data/gift-spots.js), but those under a town building that stands. The beat's spot is drawn from all of them;
+ *  only when it is taken (`avoid`, [[x, y]]: the gifts lying there now, the others already placed, within FOLK_CLEAR)
+ *  do they stand at the open spot nearest it, so that a gift picked up or another one moving sends nobody else off
+ *  mid-walk (till 0.48.55 the draw was among the open spots, and any change before them moved them: bug hunt 6). */
 export function folkSpot(id, map, now, avoid = []) {
     const all = GIFT_SPOTS[map];
     if (!all?.length) return null;
-    const open = all.filter((p) => !underBuilt(map, p) && !avoid.some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < FOLK_CLEAR));
-    const spots = open.length ? open : all;
+    const free = all.filter((p) => !underBuilt(map, p));
+    const spots = free.length ? free : all;
     const lag = hashSeed('folk-beat', id) % F().strollMs;
     const beat = Math.floor((now + lag) / F().strollMs);
-    return spots[makeRng(hashSeed('folk-stroll', id, map, beat)).int(spots.length)];
+    const spot = spots[makeRng(hashSeed('folk-stroll', id, map, beat)).int(spots.length)];
+    const near = (p, [x, y]) => Math.hypot(p[0] - x, p[1] - y);
+    const open = spots.filter((p) => !avoid.some((a) => near(p, a) < FOLK_CLEAR));
+    if (!open.length || open.includes(spot)) return spot;
+    return open.reduce((best, p) => (near(p, spot) < near(best, spot) ? p : best));
 }
 /** When a townsperson next sets off for another spot (their beat's end). */
 export function folkNextStroll(id, now) {
@@ -102,10 +114,17 @@ export function folkBoard(save, day) {
     if (b && b.day === day) return b;
     return { day, level: playerLevel(save), river: riverOpen(save), base: countsOf(save), done: [] };
 }
+/** The day's board as it is kept: with `gifts` ({ who: gift }), what each job pays as drawn when the board began, so
+ *  that a gift stays the one shown all day whatever the player holds, makes or reaches meanwhile (till 0.48.55 it was
+ *  drawn again from the save each time: bug hunt 6). A board kept before has none: they are drawn when it is next kept. */
+export function folkKept(save, day) {
+    const b = folkBoard(save, day);
+    return b.gifts ? b : { ...b, gifts: Object.fromEntries(Object.values(folkJobs(save, day)).map((j) => [j.who, j.gift])) };
+}
 /** Begins the day's board at its first move (`before`: the save before it, whose counts the quests count from). */
 export function folkDay(before, s, day) {
-    if (typeof day !== 'string' || s.folk?.day === day) return;
-    s.folk = folkBoard(before, day);
+    if (typeof day !== 'string' || (s.folk?.day === day && s.folk.gifts)) return;
+    s.folk = s.folk?.day === day ? { ...s.folk, gifts: folkKept(before, day).gifts } : folkKept(before, day);
 }
 
 const round5 = (n) => Math.max(5, Math.round(n / 5) * 5);
@@ -118,7 +137,7 @@ const worthOf = (id) => (CARDS[id]?.kind === 'fish' ? CARDS[id].price || 0 : T.m
  * A player's jobs of a day: { who: job }, where a job is { who, kind: 'ask', id, n, coins, gift, xp } or { who, kind:
  * 'quest', task, n, coins, gift, xp }; the people with nothing for the player that day are left out. `gift`: what it
  * pays besides its coins and XP, drawn for the job (js/game/bonus.js: some of the next pickaxe's things, ores, a geode,
- * Stardust or the pack of the day; till 0.48.53 always the pack of the day).
+ * Stardust or the pack of the day; till 0.48.53 always the pack of the day), the one kept with the board once it began.
  */
 export function folkJobs(save, day) {
     const b = folkBoard(save, day), level = b.level, river = !!b.river;
@@ -135,13 +154,13 @@ export function folkJobs(save, day) {
         const id = ids[rng.int(ids.length)];
         const [lo, hi] = F().ask.count[CARDS[id].rarity] || [1, 1];
         const n = lo + rng.int(hi - lo + 1);
-        out[who] = { who, kind: 'ask', id, n, coins: askCoins(id, n), gift: giftOf(who), xp: xpOf(F().ask.xpPct) };
+        out[who] = { who, kind: 'ask', id, n, coins: askCoins(id, n), gift: b.gifts?.[who] || giftOf(who), xp: xpOf(F().ask.xpPct) };
     }
     const questers = FOLK.filter((id) => person(id).quests?.some((t) => canDo(at, t, river))).slice(0, F().quests);
     for (const who of questers) {
         const tasks = person(who).quests.filter((t) => canDo(at, t, river));
         const task = tasks[rng.int(tasks.length)];
-        out[who] = { who, kind: 'quest', task, n: F().quest.goals[task], coins: round5(F().quest.coins + F().quest.coinsPerLevel * level), gift: giftOf(who), xp: xpOf(F().quest.xpPct) };
+        out[who] = { who, kind: 'quest', task, n: F().quest.goals[task], coins: round5(F().quest.coins + F().quest.coinsPerLevel * level), gift: b.gifts?.[who] || giftOf(who), xp: xpOf(F().quest.xpPct) };
     }
     return out;
 }
@@ -162,5 +181,12 @@ export function cleanFolk(b) {
     if (!b || typeof b !== 'object' || typeof b.day !== 'string' || !Number.isSafeInteger(b.level) || b.level < 1 || typeof b.river !== 'boolean') return null;
     if (!b.base || typeof b.base !== 'object' || Array.isArray(b.base) || !Object.values(b.base).every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
     if (!Array.isArray(b.done) || !b.done.every((id) => person(id))) return null;
+    // (the jobs' gifts: a broken list is drawn again, as for a board kept before there were any)
+    const gifts = b.gifts;
+    if (gifts !== undefined && !(gifts && typeof gifts === 'object' && !Array.isArray(gifts) && Object.entries(gifts).every(([who, g]) => person(who) && isBonus(g)))) {
+        const out = { ...b };
+        delete out.gifts;
+        return out;
+    }
     return b;
 }

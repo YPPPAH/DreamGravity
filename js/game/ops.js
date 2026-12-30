@@ -19,7 +19,7 @@ import { prizeFor } from './prizes.js';
 import { wingOf, given as museumHas, isItem, thingName, giftPay, spareCopy, isSpare, dragonHeld, wishesOf, wishDone } from './museum.js';
 import { townOrder, givesOf, piecePay, pointsOf, townOf, townPosted, partOf, partFor, weekPts, isTownKey } from './town.js';
 import { bingoWeek, bingoPay, linePrize, squaresOf, lineBoard } from './bingo.js';
-import { person, folkAbout, folkBoard, folkDay, folkJobs, jobReady, questDone } from './folk.js';
+import { person, folkAbout, folkKept, folkDay, folkJobs, jobReady, questDone } from './folk.js';
 
 /** How many were on a board when its prizes were decided (sent by the server; anything else: not known). */
 const ofPlayers = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -52,7 +52,7 @@ import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, 
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, fisherBoard, fisherOrders, fisherReady, fisherRerollCost, fisherRerolled, fisherCaught, catchNeed, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
-import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, rerollCost, rerolled, scrapPrice } from './minework.js';
+import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, ordersDay, rerollCost, rerolled, scrapPrice } from './minework.js';
 import { giveBonus } from './bonus.js';
 import { pickPrice, pickWhy } from './pickaxes.js';
 import { claimTreasures, withFortune, rockXp, fossilXp } from './minetreasure.js';
@@ -408,6 +408,10 @@ function sceneCheck(s, scene) {
     if (SCENE_LOCK[scene] && !isOpen(s, SCENE_LOCK[scene])) throw new Error(`That opens at level ${unlockLevel(SCENE_LOCK[scene])}.`);
     if (scene === 'river' && !riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
 }
+/** Whether a scene is open to a save (sceneCheck, without its words). */
+function sceneOpen(s, scene) {
+    try { sceneCheck(s, scene); return true; } catch { return false; }
+}
 
 /** The water a fishing move is at ('lake' unless 'river'), checked open for the save. */
 function waterCheck(s, water) {
@@ -699,6 +703,9 @@ export function applyOp(save, op, ctx = {}) {
     const shut = offFor(op, save);                  // (switched off for a while by the owner: js/data/features.js)
     if (shut) throw new Error(offWords(shut));
     const s = structuredClone(save);
+    // (the Mountains' order board of the day kept as the player saw it, before the move: its orders and their gifts, which
+    // nothing the move does (a level reached, a pickaxe made, what it gives) changes then: js/game/minework.js ordersDay)
+    ordersDay(s, ctx.dateKey);
     setMoveNow(ctx.now);                            // (the pet's bonus counts if it is fed at the move's time: js/game/event.js)
     let result;
     try { result = run(s, op, ctx) || {}; } finally { setMoveNow(null); }
@@ -2075,10 +2082,10 @@ function run(s, op, ctx) {
         case 'folkClaim': {
             const p = person(op.who);
             if (!p) throw new Error('There is nobody of that name.');
-            const where = folkAbout(op.who, ctx.now);
+            const where = folkAbout(op.who, ctx.now, (map) => sceneOpen(s, map));
             if (!where) throw new Error(`${p.name} has gone home for the night.`);
             sceneCheck(s, where);
-            const day = ctx.dateKey, b = folkBoard(s, day), job = folkJobs(s, day)[op.who];
+            const day = ctx.dateKey, b = folkKept(s, day), job = folkJobs(s, day)[op.who];
             if (!job || job.kind !== (op.type === 'folkGive' ? 'ask' : 'quest')) throw new Error(`${p.name} has nothing for you today.`);
             if (b.done.includes(op.who)) throw new Error(`${p.name} thanks you again. Come back tomorrow!`);
             if (!jobReady(s, day, job)) {
@@ -2590,15 +2597,16 @@ function run(s, op, ctx) {
         // An order of the day's board filled: its materials given, its coins, Mining XP and its gift (js/game/bonus.js) taken.
         case 'orderFill': {
             sceneCheck(s, 'mountains');
-            const b = boardOf(s, ctx.dateKey);
-            const o = boardOrders(s, ctx.dateKey)[op.slot];
+            const b = boardOf(s, ctx.dateKey), shown = boardOrders(s, ctx.dateKey);
+            const o = shown[op.slot];
             if (!Number.isInteger(op.slot) || !o) throw new Error('There is no such order.');
             if (op.id !== undefined && op.id !== o.id) throw new Error('The orders have changed. Look at the board again.');   // (a new day's board)
             if (o.done) throw new Error('That order is filled already.');
             const st = payState(s, { coins: 0, needs: o.needs });
             if (!st.ok) throw new Error(`It takes ${st.needs.filter((x) => x.have < x.need).map((x) => `${x.need - x.have} more ${CARDS[x.id].name}`).join(' and ')}.`);
             for (const x of st.needs) takeStack(s, x.id, x.need);
-            s.mining.orders = { ...b, done: b.done.map((d, k) => d || k === op.slot) };
+            // (the gifts kept with it: a board kept before they were keeps them from now, as shown)
+            s.mining.orders = { ...b, gifts: b.gifts || shown.map((x) => x.gift), done: b.done.map((d, k) => d || k === op.slot) };
             s.coins += o.coins;
             const was = miningInfo(s.mining.xp).level;
             const rewards = gainMiningXp(s, o.xp, ctx.dateKey, ctx.now);

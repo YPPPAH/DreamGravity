@@ -6,6 +6,9 @@
 //
 // A gift is { packs?: { id: n }, cards?: { id: n }, dust?: n }: one kind each. Drawn from its own `rng` (the caller's:
 // a job's or an order's seed), so it is the same on every page and the server, and the other draws stay as they were.
+// It is drawn once, when the day's board begins (or an order is drawn again), and kept on the board (js/game/folk.js
+// folkKept, js/game/minework.js boardOf): what a job shows is what it pays all day, whatever the player holds, makes or
+// reaches meanwhile (till 0.48.55 it was drawn again from the save each time, so it changed under them: bug hunt 6).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { isOpen, playerLevel } from './player.js';
@@ -14,7 +17,7 @@ import { heldOf, putStack } from './cards.js';
 
 const B = () => T.bonus;
 /** Of a list of [from level, card, least, most]: the rows open at `level`, the newest `B().recent` of them. */
-const rowsAt = (rows, level) => rows.filter(([from, id]) => from <= level && CARDS[id]).slice(-B().recent);
+export const rowsAt = (rows, level) => rows.filter(([from, id]) => from <= level && CARDS[id]).slice(-B().recent);
 
 /** The pickaxe after the player's (null: they have the last, or the Mountains are not open to them). */
 function nextPick(save) {
@@ -64,6 +67,10 @@ export function giveBonus(s, gift, now) {
     if (gift?.dust > 0) s.dust = (s.dust || 0) + gift.dust;
 }
 
-/** Whether a gift is one as drawn here (for a save's checks and tests). */
-export const isBonus = (g) => !!g && typeof g === 'object' && Object.keys(g).length === 1
-    && (g.dust > 0 || Object.entries(g.packs || g.cards || {}).every(([id, n]) => Number.isInteger(n) && n > 0 && (g.packs ? !!T.packs[id] : !!CARDS[id])));
+/** Whether a gift is one as drawn here (for a save's checks and tests): one kind, of one thing. */
+export function isBonus(g) {
+    if (!g || typeof g !== 'object' || Array.isArray(g) || Object.keys(g).length !== 1) return false;
+    if ('dust' in g) return Number.isSafeInteger(g.dust) && g.dust > 0;
+    const of = g.packs || g.cards, list = of && typeof of === 'object' && !Array.isArray(of) ? Object.entries(of) : [];
+    return list.length === 1 && list.every(([id, n]) => Number.isSafeInteger(n) && n > 0 && Object.hasOwn(g.packs ? T.packs : CARDS, id));
+}

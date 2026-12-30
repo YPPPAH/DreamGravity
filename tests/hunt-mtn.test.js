@@ -63,3 +63,70 @@ test('the order board: drawn at the level of the day\'s first Mining XP, kept wh
     assert.throws(() => applyOp(up, { type: 'smelt', item: ['glass'] }, ctx), /no such thing|not allowed/);
     assert.throws(() => applyOp(up, { type: 'scrapSell', id: ['sand'] }, ctx), /only materials/);
 });
+
+test('an order\'s gift is drawn with it and kept: the day\'s first move keeps the board as shown, a Delivered order shows what it paid (bug hunt 6)', async () => {
+    const { CARDS } = await import('../js/data/cards.js');
+    const { newMining, cleanMining } = await import('../js/game/mine.js');
+    const ctx = { now: NOW, dateKey: DAY };
+    let paid = 0, moved = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+        let s = newSave(seed, NOW);
+        s.player = { xp: playerXpFor(20) };
+        s.mining = { ...newMining(), xp: 0 };
+        s.coins = 1000;
+        for (const id of Object.keys(CARDS)) if (CARDS[id].kind === 'material') s.stacks[id] = 500;
+        s.stacks.copper_ingot = 2;
+        s.stacks.wood_log = 2;
+        const shown = boardOrders(s, DAY);
+        s = applyOp(s, { type: 'seePlace', place: 'mountains' }, ctx).save;            // (the day's first move)
+        assert.deepEqual(s.mining.orders.gifts, shown.map((o) => o.gift), 'kept as shown');
+        // later that day: the next pickaxe made, levels reached, things got: the gifts stay
+        const later = structuredClone(s);
+        later.mining.pick = 'copper';
+        later.player.xp = playerXpFor(30);
+        later.stacks.copper_ingot = 9;
+        assert.deepEqual(boardOrders(later, DAY), boardOrders(s, DAY));
+        const unkept = structuredClone(later);
+        delete unkept.mining.orders.gifts;
+        if (JSON.stringify(boardOrders(unkept, DAY).map((o) => o.gift)) !== JSON.stringify(shown.map((o) => o.gift))) moved++;
+        // filled: it pays the gift shown, and still shows that one once Delivered
+        const o = shown.find((x) => x.gift.cards);
+        if (!o) continue;
+        const r = applyOp(s, { type: 'orderFill', slot: o.slot, id: o.id }, ctx);
+        assert.deepEqual(r.result.gift, o.gift);
+        const done = boardOrders(r.save, DAY);
+        assert.ok(done[o.slot].done);
+        assert.deepEqual(done.map((x) => x.gift), shown.map((x) => x.gift), `seed ${seed}: every order shows the gift it was drawn with`);
+        paid++;
+    }
+    assert.ok(paid > 10 && moved > 10, `${paid} filled, ${moved} boards whose gifts would have moved`);
+});
+
+test('a reroll draws its order\'s gift with it, the others kept; a board kept before there were gifts keeps them from its next move', async () => {
+    const { newMining, cleanMining } = await import('../js/game/mine.js');
+    const ctx = { now: NOW, dateKey: DAY };
+    let s = newSave(7, NOW);
+    s.player = { xp: playerXpFor(20) };
+    s.mining = newMining();
+    s.coins = 1000;
+    s = applyOp(s, { type: 'seePlace', place: 'mountains' }, ctx).save;
+    const before = s.mining.orders.gifts;
+    const r = applyOp(s, { type: 'orderReroll', slot: 1, id: s.mining.orders.ids[1] }, ctx).save;
+    assert.deepEqual([r.mining.orders.gifts[0], r.mining.orders.gifts[2]], [before[0], before[2]]);
+    assert.equal(r.mining.orders.gifts.length, 3);
+    assert.deepEqual(boardOrders(r, DAY).map((o) => o.gift), r.mining.orders.gifts);
+    // (as 0.48.55 kept a board: no gifts; the next move draws them as they are shown then)
+    const old = structuredClone(s);
+    delete old.mining.orders.gifts;
+    const shown = boardOrders(old, DAY).map((o) => o.gift);
+    assert.deepEqual(applyOp(old, { type: 'seePlace', place: 'plaza' }, ctx).save.mining.orders.gifts, shown);
+    // the save's checks keep good gifts and drop a broken list only (the orders and what was done stay)
+    assert.deepEqual(cleanMining(structuredClone(r.mining)).orders, r.mining.orders);
+    for (const bad of [[{ cards: { nothing: 1 } }, ...before.slice(1)], before.slice(1), 'x', [{ dust: -1 }, ...before.slice(1)]]) {
+        const kept = cleanMining({ ...structuredClone(r.mining), orders: { ...r.mining.orders, gifts: bad } }).orders;
+        assert.ok(kept && !('gifts' in kept) && kept.ids.length === 3, JSON.stringify(bad));
+    }
+    // (a player without the Mountains yet: no board kept)
+    const young = newSave(8, NOW);
+    assert.equal(applyOp(young, { type: 'seePlace', place: 'plaza' }, ctx).save.mining.orders, null);
+});

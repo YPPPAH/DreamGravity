@@ -9,7 +9,8 @@
 //                   one of them). A `with` or `gives` thing is one of { card, n } { fish: rarity, water, n } (any fish of it)
 //                   { mat: tier, n } (any found material of it) { pack, n } { item, n } { meal, n } { bait, n } { coins }
 //                   { dust } { xp } { flakes, currency } { up, of } (a place's upgrade) { gear, elements } (an upgrade try)
-//                   { charm, gear } { kit } (a tool shed supply) { reroll: rarity } { star: every } { mystery } { finds: n } (`more`: at least that; `each`: a piece)
+//                   { charm, gear } { kit } (a tool shed supply) { reroll: rarity } { star: every } { mystery } { finds: n }
+//                   { gift } (a job's gift: js/game/bonus.js; what gives each card lists them) (`more`: at least that; `each`: a piece)
 //   dropsOf(id)   every source that gives it: [{ at, place, pct, low, per, from, note, pack }]
 //                   pct: in how many of a hundred `per` (a pack, a shake, a cast...) it comes, where that can be told
 //                   (low: the least of a span); from: what it takes (a recipe, a trade's price); pack: the pack, for a pack's row
@@ -42,10 +43,24 @@ import { FOLK, person, askCoins } from './folk.js';
 import { BOOTS, bootsIn } from './boots.js';
 import { RELICS, relicIn } from './relics.js';
 import { pickOdds, relicChance } from './giantrelics.js';
+import { bonusKinds, rowsAt } from './bonus.js';
+import { PICK_IDS, pickPrice } from './pickaxes.js';
+import { playerXpFor, unlockLevel } from './player.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
 const of = (pairs, key) => pairs.find(([k]) => k === key)?.[1] || 0;
+/** How likely (%) a job's gift (js/game/bonus.js) is of a kind at a player level, in the plain case: each kind open to the
+ *  player as likely as its weight of theirs, a pickaxe still to make. */
+const giftPct = (kind, level) => { const kinds = bonusKinds({ player: { xp: playerXpFor(level) }, stacks: {} }, { level }); return (100 * of(kinds, kind)) / sum(kinds.map(([, w]) => w)); };
+/** The player levels after which the gifts' chances change no more (the last row's, the last kind's to open). */
+const giftTop = () => Math.max(...T.bonus.ores.map(([lv]) => lv), ...T.bonus.geodes.map(([lv]) => lv), ...T.rewards.dailyByLevel.map(([lv]) => lv), unlockLevel('mountains'), unlockLevel('magic'));
+/** Of a span of player levels [lo, hi] (hi null: on), the least and the most of `pct(level)` (0: never in it). */
+function spanPcts(lo, hi, pct) {
+    const all = [];
+    for (let lv = Math.max(1, lo); lv <= Math.min(hi ?? Infinity, Math.max(lo, giftTop())); lv++) all.push(pct(lv));
+    return { low: Math.min(...all), pct: Math.max(...all) };
+}
 /** A rarity's name; the materials' first tier is Common (as js/game/forage.js tierName). */
 export const rarityName = (r) => (r === 'junk' ? 'Common' : RARITY[r]?.name || r);
 /** A pet meal's name ('honey_treat': 'Honey treat'; the shop's sacks: 'Pet food'), as the pet shop writes them. */
@@ -218,12 +233,13 @@ function walkUses() {
         add(id, { at: 'museum', place: 'Museum', n: 1, gives: [{ coins: pay.coins, more: true }, { dust: pay.dust, more: true }], note: 'once' });
         if (isStack(id) && W.rarities.includes(thingRarity(id))) add(id, { at: 'wish', place: 'Museum visitor', n: 1, gives: [{ coins: W.coins }, { dust: W.dust }], note: 'when wanted' });
     }
-    // the townsfolk who ask for it, some days: its worth in coins, a pack and player XP by the player's level (js/game/folk.js)
+    // the townsfolk who ask for it, some days: its worth in coins, player XP by the player's level and a gift (js/game/folk.js;
+    // till 0.48.55 this said a Starter Pack: bug hunt 6)
     for (const who of FOLK) {
         for (const id of person(who).asks || []) {
             const [lo, hi] = T.folk.ask.count[CARDS[id]?.rarity] || [];
             if (!lo) continue;
-            add(id, { at: `folk.${who}`, place: `${person(who).name}, ${person(who).job.toLowerCase()}`, n: lo === hi ? lo : [lo, hi], gives: [{ coins: askCoins(id, lo), more: true }, { pack: 'starter', n: 1, more: true }], note: 'when asked' });
+            add(id, { at: `folk.${who}`, place: `${person(who).name}, ${person(who).job.toLowerCase()}`, n: lo === hi ? lo : [lo, hi], gives: [{ coins: askCoins(id, lo), more: true }, { gift: true }], note: 'when asked' });
         }
     }
     // the travelling merchants: fish or found materials of a tier for what they trade (trades alike but for which
@@ -274,7 +290,7 @@ function walkUses() {
         for (const [kit, k] of Object.entries(MI.kit)) for (const [id, n] of Object.entries(k.needs)) add(id, { at: 'toolshed', place: 'Tool shed', n, with: others(k.needs, id), gives: [{ kit, n: k.makes }] });
         for (const o of MI.orders.list) {
             const at = orderAt(o.id, o.from);
-            for (const [id, n] of Object.entries(at.needs)) add(id, { at: 'orders', place: o.name, n, with: others(at.needs, id), gives: [{ coins: at.coins }, { xp: at.xp }], note: `Mining level ${o.from}+, more as it grows` });
+            for (const [id, n] of Object.entries(at.needs)) add(id, { at: 'orders', place: o.name, n, with: others(at.needs, id), gives: [{ coins: at.coins }, { xp: at.xp }, { gift: true }], note: `Mining level ${o.from}+, more as it grows` });
         }
         for (const id of CARD_IDS) { const c = scrapPrice(id); if (c) add(id, { at: 'cart', place: 'Cart', n: 1, gives: [{ coins: c }] }); }
     }
@@ -306,6 +322,22 @@ function walkDrops() {
         for (const kind of Object.keys(T.mining.hp)) if (bootsIn(kind) > 0) add(BOOTS, { at: 'mine', place: 'Mine', pct: bootsIn(kind), per: 'rock', note: ROCK[kind] || kind });
         // (the deep floors' relics: in a chest of their floor, one of its two, js/game/relics.js)
         for (const id of RELICS) { const f = T.relics.list[id].floor; add(id, { at: 'mine', place: 'Mine', pct: relicIn(f) / RELICS.filter((x) => T.relics.list[x].floor === f).length, per: 'rock', note: `Chest, floor ${f}` }); }
+    }
+    // a job's gift (js/game/bonus.js: a townsperson's, an order's): ores and geodes by the player level, one of the newest
+    // rows open to it; some of the next pickaxe's things (each as likely: the plain case, nothing of it held yet)
+    if (T.bonus) {
+        const B = T.bonus, gift = { at: 'gift', place: 'Townsfolk, Order board', per: 'gift' }, few = (lo, hi) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
+        for (const [kind, rows] of [['ore', B.ores], ['geode', B.geodes]]) {
+            rows.forEach(([from, id, lo, hi], i) => {
+                const to = rows[i + B.recent]?.[0] ?? null;
+                const p = spanPcts(from, to === null ? null : to - 1, (lv) => (rowsAt(rows, lv).some((r) => r[1] === id) ? giftPct(kind, lv) / rowsAt(rows, lv).length : 0));
+                if (p.pct > 0) add(id, { ...gift, ...p, note: `x${few(lo, hi)}, player level ${to === null ? `${from}+` : `${from}–${to - 1}`}` });
+            });
+        }
+        for (const pick of PICK_IDS) {
+            const needs = Object.entries(pickPrice(pick)?.needs || {});
+            for (const [id, n] of needs) add(id, { ...gift, n: Math.max(1, Math.ceil(n / B.pickShare)), pct: giftPct('pick', giftTop()) / needs.length, note: `${T.pickaxes.tiers[pick].name} next` });
+        }
     }
     // the Giant's relics: its fall, on top of its loot, for the top hitter and for the others from T.giantRelics.from of its
     // health (js/game/giantrelics.js: relicChance, then its rarity and one of that rarity's, pickOdds)
@@ -528,9 +560,18 @@ function walkPacks() {
     // the Mountains: a chest in the mine's rock; an order filled (from a Mining level on)
     if (T.mining) {
         for (const [kind, list] of Object.entries(T.mining.loot)) if (kind !== 'gate') for (const [id, pct] of list) if (id.startsWith('pack:')) add(id.slice(5), { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind });
-        const O = T.mining.orders;
-        for (const [id, pct] of Object.entries(O.pack || {})) add(id, { at: 'orders', place: 'Order board', pct, per: 'order', note: `Mining level ${O.packFrom}+` });
+        // (the order's gift when it is a pack: the first of them below a Mining level, then one by its weight)
+        const O = T.mining.orders, all = sum(Object.values(O.pack || {})), pack = giftPct('pack', giftTop());
+        Object.entries(O.pack || {}).forEach(([id, w], i) => {
+            if (i === 0) add(id, { at: 'orders', place: 'Order board', pct: pack, per: 'gift', note: `below Mining level ${O.packFrom}` });
+            add(id, { at: 'orders', place: 'Order board', pct: (pack * w) / all, per: 'gift', note: `Mining level ${O.packFrom}+` });
+        });
     }
+    // a townsperson's gift when it is a pack: the player's pack of the day (js/game/stages.js dailyPack)
+    if (T.bonus) daily.forEach(([from, p], i) => {
+        const lo = Math.max(1, from), hi = daily[i + 1] ? daily[i + 1][0] - 1 : null;
+        add(p, { at: 'folk.gift', place: 'Townsfolk', ...spanPcts(lo, hi, (lv) => giftPct('pack', lv)), per: 'gift', note: hi ? `levels ${lo} to ${hi}` : `level ${lo}+` });
+    });
     // the night market; an event's shop
     const NM = T.night.market;
     NM.pool.forEach((o, i) => { if (o.kind === 'pack') add(o.pack, { at: 'night', place: 'Night market', pct: drawnPct(NM.pool.map((x) => x.weight), NM.count, NM.countWeights, i), per: 'night', from: [{ coins: o.coins }] }); });
