@@ -353,7 +353,7 @@ function database(admin) {
         },
         // the post box (tools/supabase/schema.sql swap_offers): gifts and swaps between friends
         async swapPlayers(since, n) {
-            return (must(await admin.rpc('swap_players', { p_since: iso(since), p_n: n })) || []).map((r) => ({ user: r.user, name: r.name ?? null, seed: Number(r.seed), xp: Number(r.xp) || 0 }));
+            return (must(await admin.rpc('swap_players', { p_since: iso(since), p_n: n })) || []).map((r) => ({ user: r.user, name: r.name ?? null, seed: Number(r.seed), xp: Number(r.xp) || 0, kept: Array.isArray(r.kept) ? r.kept : [] }));
         },
         async swapHeld(user) {
             const r = must(await admin.rpc('swap_held', { p_user: user }));

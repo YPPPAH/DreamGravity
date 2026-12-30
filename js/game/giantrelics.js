@@ -95,7 +95,7 @@ export function giantPay(save, loot) {
  * The fight relics a save holds, as passives for each creature of its squad (js/game/event.js withTreasures), each named
  * as its relic is, so that its name shows over the creature as it works: [] when it holds none. (Built from the engine's
  * blocks, js/game/effects.js: `told` shows a dealPct's name as it counts, `endure` keeps a creature up at 1 health once a
- * fight (`once`: the first of its side only), `chain` lets a passive's knockout set the same passive off again, `once` makes a trigger work once a fight for
+ * fight (`once`: the first of its holder's creatures only, `of`), `chain` lets a passive's knockout set the same passive off again, `once` makes a trigger work once a fight for
  * its side however many of the side's creatures carry it.)
  */
 export function relicPassives(save) {
@@ -103,7 +103,9 @@ export function relicPassives(save) {
     const name = (id) => CARDS[id]?.name || id;
     const out = [];
     if (n('slayPct') > 0) out.push({ name: name('giant_tooth'), mods: [{ mod: 'dealPct', pct: n('slayPct'), when: 'targetMoreHealth', told: true }] });
-    if (n('endure') > 0) out.push({ name: name('moss_heart'), mods: [{ mod: 'endure', once: true }] });
+    // (`of`: whose squad: once a fight for each holder's creatures, not once for a whole side, where a Forest boss party
+    // puts every member's creatures: bug hunt 5, G3. A hash, not the save's seed: other players see a party's units)
+    if (n('endure') > 0) out.push({ name: name('moss_heart'), mods: [{ mod: 'endure', once: true, of: hashSeed('moss', save.seed >>> 0, save.createdAt || 0) % 1e9 }] });
     if (n('shockPct') > 0) out.push({ name: name('earthshaker_club'), triggers: [{ on: 'kill', effects: [{ op: 'damage', to: 'allEnemies', pct: n('shockPct'), chain: true }] }] });
     if (n('thornPct') > 0) out.push({ name: name('bramble_beard'), triggers: [{ on: 'damaged', effects: [{ op: 'damage', to: 'attacker', pct: n('thornPct') }] }] });
     if (n('hornPct') > 0) out.push({ name: name('war_horn'), triggers: [{ on: 'battleStart', once: true, effects: [{ op: 'status', to: 'allAllies', id: 'boost', turns: R().hornTurns || 2, power: n('hornPct') }] }] });

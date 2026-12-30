@@ -75,6 +75,7 @@ export default {
     '{name} · Lv {n}': '{name} · Nv {n}',
     'Hide this notice': 'Ocultar este aviso',
     'Treasure!': '¡Tesoro!',
+    'Relic!': '¡Reliquia!',
     'fished up': 'pescó',
     'found': 'encontró',
     '{player} fished up {card} #{n}': '{player} pescó {card} #{n}',

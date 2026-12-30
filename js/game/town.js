@@ -21,7 +21,7 @@ const WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const isTownKey = (key) => typeof key === 'string' && (WEEK_RE.test(key) || T.town.projects.some((p) => p.id === key));
 // The Town hall was the project of the week of 21 December 2026, and that week ended short of its last mark: its gifts
 // were kept for it (tools/supabase/schema.sql copies them to its own key), so its order is that week's, the same rows.
-const ORDER_WEEK = { townhall: '2026-12-21' };
+export const ORDER_WEEK = { townhall: '2026-12-21' };
 /** A save's part in an order of a week whose gifts went on to a project: to that project (js/game/town.js cleanTown). */
 const CARRIED = Object.fromEntries(Object.entries(ORDER_WEEK).map(([id, week]) => [week, id]));
 
@@ -159,16 +159,22 @@ export function cleanTown(t) {
 /** The points a save's part gave in week `wk` (its Monday), to whatever project (one of before 0.48.36: its week's order's). */
 export const weekPts = (t, wk) => (t?.wk === wk ? t.wkPts : t?.week === wk ? t.pts : 0) || 0;
 /** The save's part for a gift to order `key`: the one it is in (open again, if the lot left it and came back), or a new one
- *  with the marks it was paid of that project before (`paidOf`). */
+ *  with the marks it was paid of that project before (`paidOf`, which keeps the part it leaves too). The week's points
+ *  (`wk`, `wkPts`: the bingo's) go with it. */
 export function townFor(t, key) {
-    const paidOf = t?.paidOf;
-    // (a building the owner took down starts again from nothing: one paid in full is a new part)
+    // (a building the owner took down starts again from nothing: one paid in full is a new part, from no mark)
     if (t?.week === key && !(t.closed && t.paid >= T.town.marks.length)) return { ...t, closed: false };
-    return { ...newTown(), week: key, paid: paidOf?.[key] || 0, ...(paidOf ? { paidOf } : {}) };
+    const isProject = (id) => T.town.projects.some((p) => p.id === id);
+    const paidOf = { ...(t?.paidOf || {}), ...(t?.week && isProject(t.week) ? { [t.week]: t.paid || 0 } : {}) };
+    const was = paidOf[key] || 0;
+    return { ...newTown(), week: key, paid: was >= T.town.marks.length ? 0 : was, ...(Object.keys(paidOf).length ? { paidOf } : {}), ...(t?.wk ? { wk: t.wk, wkPts: t.wkPts } : {}) };
 }
-/** Whether a save left project `key` before it was built (it was paid some of its marks, or none) and is in no open order
- *  now: the server counts it in that project again when the lot comes back to it (server/play.js). */
-export const townBack = (t, key) => !!(key && t?.closed && t.paidOf && Object.hasOwn(t.paidOf, key));
+/** Whether a save gave to project `key` before (`paidOf` has it: the marks it was paid there, maybe none) and is not in
+ *  an open part of it now (its part closed when the lot left it, or a part of another project): the server counts it in
+ *  `key` again when the lot comes back to it (server/play.js), once the part it is in owes nothing more (townDue). (Until
+ *  0.48.38 only a closed part was counted back: a gift of a few pieces to the owner's pick in between left a giver out of
+ *  the project for good: bug hunt 5, B2.) */
+export const townBack = (t, key) => !!(key && t?.week && (t.week !== key || t.closed) && t.paidOf && Object.hasOwn(t.paidOf, key) && t.paidOf[key] < T.town.marks.length);
 /** Whether the server should look again for marks a save is owed: it gave enough to an order whose marks are not all paid
  *  (`key`: the order the lot works on now, townKey; one before it is looked at once more, and closed). */
 export function townDue(s, now, key) {

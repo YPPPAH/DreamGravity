@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { CARDS } from '../js/data/cards.js';
-import { townOrder, projectOf, townState, marksOf, piecePay, pointsOf, weekKey, townDue, rowId, townCurrent, townKey, isTownKey, weekPts } from '../js/game/town.js';
+import { townOrder, projectOf, townState, marksOf, piecePay, pointsOf, weekKey, townDue, rowId, townCurrent, townKey, isTownKey, weekPts, townFor, townBack } from '../js/game/town.js';
 import { COUNTS } from '../js/game/bingo.js';
 import { setBuilt } from '../js/game/townbuilt.js';
 import { newSave, migrate, startOver } from '../js/game/save.js';
@@ -321,4 +321,86 @@ test('a save keeps its town part, and starting over keeps the marks paid', () =>
     assert.equal(marksOf(ORDER, {}), 0);
     assert.equal(marksOf(ORDER, caps), T.town.marks.length);
     assert.equal(townState(KEY, [['u', 'Ana', ORDER.rows[0].id, 3], ['u', 'Ana', 'ember_fox', 9]], 'u').mine, 3 * pointsOf(ORDER.rows[0].id), 'what the order does not ask for counts nothing');
+});
+
+// ---- bug hunt 5 (2026-12-30)
+const stock = (...keys) => Object.fromEntries(keys.flatMap((k) => townOrder(k).rows.map((r) => [r.id, 1000])));
+const toBronze = (order, row) => Math.ceil(T.town.marks[0].at / 100 * order.rows.reduce((x, r) => x + r.need * T.market.material[CARDS[r.id].rarity], 0) / T.market.material[CARDS[row.id].rarity]);
+const share = (row) => Math.ceil(T.town.least / pointsOf(row.id));
+const townLetters = (save) => save.letters.filter((l) => l.kind === 'townMark').map((l) => `${l.board}@${l.week}`);
+
+test('B1: a save that gave its 21 December part up for the next week\'s order (before 0.48.36) is not paid the Town hall\'s marks of that week twice', async () => {
+    const { send, player, saveOf, store } = server();
+    await player('ana', lots(1000));
+    await player('ben', lots(1000));
+    const [a, b] = ORDER.rows;
+    // the week of 21 December as the old code left it: ben gave his share, ana reached bronze, ben was paid it (by letter,
+    // at the look that closed his part); then he gave a few pieces to the next week's order, which took his part's place.
+    // The database: that week's rows, and the same rows copied to the Town hall's own key (tools/supabase/schema.sql)
+    const v = structuredClone(store.get());
+    const rows = { [`ben|${a.id}`]: { name: 'ben', n: share(a) }, [`ana|${b.id}`]: { name: 'ana', n: toBronze(ORDER, b) } };
+    v.town = { '2026-12-21': structuredClone(rows), townhall: structuredClone(rows), '2026-12-28': { [`ben|x`]: { name: 'ben', n: 3 } } };
+    v.saves.ben.data.town = { week: '2026-12-28', pts: 3, paid: 0, at: T0 + 7 * DAY, closed: false };
+    store.set(v);
+    const NOW = T0 + 9 * DAY;
+    // his next visit counts him in the Town hall with bronze paid already: no letter
+    await send('ben', [], NOW);
+    assert.deepEqual([saveOf('ben').town.week, saveOf('ben').town.paid, saveOf('ben').town.paidOf], [KEY, 1, { townhall: 1 }]);
+    assert.deepEqual(townLetters(saveOf('ben')), []);
+    // a gift to it: no mark paid twice
+    const r = await send('ben', [{ type: 'townGive', items: { [a.id]: 1 } }], NOW + 1000);
+    assert.deepEqual(r.body.results[0].result.marks, []);
+    // the Town hall built by ana: ben gets silver and gold, by letter, once
+    await send('ana', [{ type: 'townGive', items: Object.fromEntries(ORDER.rows.map((x) => [x.id, x.need])) }], NOW + 2000);
+    await send('ben', [], NOW + 3000);
+    await send('ben', [], NOW + 3000 + T.town.checkMs + 1);
+    assert.deepEqual(townLetters(saveOf('ben')), ['silver@townhall', 'gold@townhall']);
+    // cat gave her share that week too, then a few pieces to the next week's order, and comes back only now, the Town
+    // hall built: silver and gold by letter (bronze was paid that week), once
+    await player('cat', lots(0), NOW + 4000);
+    const c = structuredClone(store.get());
+    c.town['2026-12-21'][`cat|${a.id}`] = { name: 'cat', n: share(a) };
+    c.town.townhall[`cat|${a.id}`] = { name: 'cat', n: share(a) };
+    c.saves.cat.data.town = { week: '2026-12-28', pts: 3, paid: 0, at: T0 + 7 * DAY, closed: false };
+    store.set(c);
+    await send('cat', [], NOW + 5000);
+    await send('cat', [], NOW + 6000 + T.town.checkMs);
+    assert.deepEqual(townLetters(saveOf('cat')), ['silver@townhall', 'gold@townhall']);
+    assert.deepEqual(saveOf('cat').town.paidOf, { townhall: T.town.marks.length }, 'settled: never looked at again');
+});
+
+test('B2: a giver who gave a few pieces to the owner\'s pick is counted in again when the lot comes back, paid the rest once', async () => {
+    const { send, player, saveOf, owner } = server();
+    const G = townOrder('garden');
+    await player('ana', stock(KEY, 'garden'));
+    await player('ben', stock(KEY, 'garden'));
+    const [a, b] = ORDER.rows;
+    await send('ben', [{ type: 'townGive', items: { [a.id]: share(a) } }], T0 + 1000);
+    await send('ana', [{ type: 'townGive', items: { [b.id]: toBronze(ORDER, b) } }], T0 + 2000);
+    await owner({ do: 'pick', id: 'garden' }, T0 + 3000);
+    const t = T0 + 3000 + BUILT_MS;
+    // ben's next move: 5 pieces to the garden (the look before it settles his Town hall part: bronze)
+    await send('ben', [{ type: 'townGive', items: { [G.rows[0].id]: 5 } }], t);
+    assert.equal(saveOf('ben').town.week, 'garden');
+    assert.equal(saveOf('ben').town.paidOf.townhall, 1);
+    // ana builds the garden; the lot goes back to the Town hall by itself, and ana builds that too
+    await send('ana', [{ type: 'townGive', items: Object.fromEntries(G.rows.map((x) => [x.id, x.need])) }], t + 1000);
+    assert.equal((await send('ana', [{ type: 'townLook' }], t + 2000)).body.results[0].result.project, KEY);
+    await send('ana', [{ type: 'townGive', items: Object.fromEntries(ORDER.rows.map((x) => [x.id, x.need])) }], t + 3000);
+    // ben: counted in again, silver and gold by letter, bronze not twice; the badge
+    for (const k of [1, 2, 3]) await send('ben', [], t + 3000 + k * 10 * 60000);
+    assert.deepEqual(townLetters(saveOf('ben')), ['bronze@townhall', 'silver@townhall', 'gold@townhall']);
+    assert.ok(saveOf('ben').badges.includes('town-gold'));
+});
+
+test('B3: counted in a project again, a save keeps the week\'s points of the bingo\'s town square', () => {
+    const t = { week: 'garden', pts: 50, paid: 1, at: 1, closed: false, wk: '2027-01-11', wkPts: 10, paidOf: { clocktower: 1, garden: 1 } };
+    assert.ok(townBack(t, 'clocktower'));
+    const back = townFor(t, 'clocktower');
+    assert.deepEqual([back.week, back.paid, back.wk, back.wkPts, back.paidOf], ['clocktower', 1, '2027-01-11', 10, { clocktower: 1, garden: 1 }]);
+    assert.equal(weekPts(back, '2027-01-11'), 10);
+    // not counted back into a project paid in full, nor into the open part it is in
+    assert.ok(!townBack({ ...t, paidOf: { clocktower: 3 } }, 'clocktower'));
+    assert.ok(!townBack(t, 'garden'));
+    assert.ok(townBack({ ...t, closed: true }, 'garden'), 'its own part, closed when the lot left it');
 });

@@ -394,3 +394,12 @@ test('the owner\'s stats page sees each trade: who, what each side gave and its 
     const old = await adminLook({ user: 'ana', verified: true, days: 7, now: NOW + 7000, db: { statsRead: async (...a) => { const raw = await w.db.statsRead(...a); delete raw.swaps; return raw; } } });
     assert.equal(old.body.swaps, undefined);
 });
+
+test('a player below the Market\'s level who kept it from before the levels moved is a friend too (bug hunt 5)', async () => {
+    const w = await two();
+    w.edit('ben', (d) => { d.player.xp = playerXpFor(unlockLevel('market') - 1); d.player.kept = ['market', 'swap']; });
+    assert.deepEqual((await w.look('ana', { friends: true })).friends.map((f) => f.to), [BEN]);
+    // one who did not keep it: not
+    w.edit('ben', (d) => { delete d.player.kept; });
+    assert.deepEqual((await w.look('ana', { friends: true })).friends.map((f) => f.to), []);
+});

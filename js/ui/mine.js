@@ -37,7 +37,7 @@ import { pickOf, swingHits, pickUnits, pickHard, pickFor } from '../game/pickaxe
 import { rollBoots } from '../game/boots.js';
 import { rollTreasure, withFortune, rockXp } from '../game/minetreasure.js';
 import { treasurePct } from '../game/event.js';
-import { gotCard } from '../game/cards.js';
+import { gotCard, isRelic } from '../game/cards.js';
 import { miningLevelParts, miningLevelToast } from './levelup.js';
 import { CARDS } from '../data/cards.js';
 import { h, pix, icon, num, duration, button, setText } from './dom.js';
@@ -639,6 +639,13 @@ export function createMine({ ui, store, world, lobby }) {
         if (!gone && isHere(f) && !ahead) popOut(f.cell, { cards: [], dug: [card.id] });
         if (ahead > 1) dugAhead.set(f.cell, ahead - 1);
         else dugAhead.delete(f.cell);
+        // (a relic, the Swift Boots: in the chat's news as "Relic", no crown moment: relics are not treasures, the owner,
+        // 2026-12-30)
+        if (isRelic(card.id)) {
+            ui.foundTreasure?.(card);
+            ui.toast([icon('type-relic', ''), ` A relic! ${CARDS[card.id].name} #${card.n}`]);
+            return;
+        }
         lobby.say('treasure');
         world().showMoment?.('me', 'treasure');
         ui.foundTreasure?.(card);

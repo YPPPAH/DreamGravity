@@ -3,6 +3,7 @@ import { CHANGELOG } from '../../data/changelog.js';
 import { STORE } from '../platform.js';
 import { h, button, pix } from '../dom.js';
 import { lockTag } from '../locks.js';
+import { unlockLevel } from '../../game/player.js';
 import { LANG, said } from '../../lang/index.js';
 
 const KEY = `${STORE}.news`;            // the newest version this browser has shown the list for
@@ -19,7 +20,7 @@ const day = (date) => said(new Date(`${date}T12:00:00Z`).toLocaleDateString(LANG
 const shows = (list) => h('div', { class: 'news-shows' }, list.map((s) => h('figure', { class: 'news-show' },
     pix(`assets/news/${s.pic}.png`, '', 'news-pic'),
     h('figcaption', { class: 'news-show-text' },
-        h('span', { class: 'news-show-head' }, h('b', null, s.name), s.lv ? lockTag('level', s.lv) : null, s.at ? h('span', { class: 'news-at' }, s.at) : null),
+        h('span', { class: 'news-show-head' }, h('b', null, s.name), (s.open ? unlockLevel(s.open) : s.lv) > 1 ? lockTag('level', s.open ? unlockLevel(s.open) : s.lv) : null, s.at ? h('span', { class: 'news-at' }, s.at) : null),
         ...s.lines.map((line) => h('span', { class: 'news-line' }, line))))));
 
 /** Opens the list. `onSeen` runs once the newest entry counts as read. */

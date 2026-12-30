@@ -31,8 +31,13 @@ export const GIANT_NAME = 'Moss Giant';
 export const GIANT_SIZE = [84, 96];
 
 export { weekKey, weekEnds };
-/** The oldest Giant the database keeps, with `week` the one standing (older ones are deleted as hits come). */
-export const oldestWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - (G().weeksKept - 1) * 7 * DAY).toISOString().slice(0, 10);
+/** The oldest Giant the database keeps, with `week` the one standing (older ones are deleted as hits come), and `prev`
+ *  the one before it: kept whatever its age, so that a Giant that stood longer than T.giant.weeksKept is not deleted at the
+ *  next one's first swing, before those who swung at it were paid (bug hunt 5, G1). */
+export const oldestWeek = (week, prev = null) => {
+    const cut = new Date(Date.parse(`${week}T00:00:00Z`) - (G().weeksKept - 1) * 7 * DAY).toISOString().slice(0, 10);
+    return prev && WEEK.test(prev) && prev < cut ? prev : cut;
+};
 export const WEEK = /^\d{4}-\d{2}-\d{2}$/;
 /** The day (UTC, 'YYYY-MM-DD') of a time (ms). */
 export const dayKeyOf = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -71,11 +76,12 @@ export function giantLife(lives, now) {
     const [last, before] = Array.isArray(lives) ? lives.filter((x) => x && WEEK.test(x.week)) : [];
     if (!last) { const week = dayKeyOf(now); return { week, hp: startHp(), dealt: 0, fellAt: null, next: null, born: Date.parse(`${week}T00:00:00Z`) }; }
     const born = bornOf(last, before);
-    if (!Number.isFinite(last.fellAt)) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: null, next: null, born };
+    // (`prev`: the Giant before the one standing, which the database keeps whatever its age: server/play.js keepFrom)
+    if (!Number.isFinite(last.fellAt)) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: null, next: null, born, prev: before?.week ?? null };
     const next = last.fellAt + G().rest;
-    if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born };
+    if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born, prev: before?.week ?? null };
     const hp = last.weekly ? startHp() : nextHp(last, before);
-    return { week: dayKeyOf(next), hp, dealt: 0, fellAt: null, next: null, born: next };
+    return { week: dayKeyOf(next), hp, dealt: 0, fellAt: null, next: null, born: next, prev: last.week };
 }
 
 const LEVEL_MULT = () => 1 + (G().level - 1) * T.level.statPct / 100;

@@ -853,7 +853,7 @@ export function memoryDb(store) {
         async swapPlayers(since, n) {
             const db = read();
             return Object.entries(db.seen || {}).filter(([u, t]) => t >= since && db.saves[u]).sort((a, b) => b[1] - a[1]).slice(0, n)
-                .map(([u]) => { const d = db.saves[u].data; return { user: u, name: d.profile?.name ?? null, seed: d.seed, xp: d.player?.xp ?? 0 }; });
+                .map(([u]) => { const d = db.saves[u].data; return { user: u, name: d.profile?.name ?? null, seed: d.seed, xp: d.player?.xp ?? 0, kept: d.player?.kept ?? [] }; });
         },
         async swapHeld(user) {
             const db = read();

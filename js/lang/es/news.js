@@ -18,7 +18,6 @@ export default {
     'The dragon pays · visitors want one a day': 'El dragón paga · los visitantes piden uno al día',
     'Spare creatures make Stardust': 'Las criaturas que sobran dan polvo estelar',
     'A star lets a creature level higher': 'Una estrella deja subir más de nivel a una criatura',
-    'One project a week, built together': 'Una obra por semana, construida entre todos',
     'Every mark pays all who gave': 'Cada marca paga a todos los que dieron',
     'Also new: Luck levels, trades and helpers with friends, night life, and Spanish (Settings).': 'También nuevo: niveles de suerte, intercambios y ayudantes con amigos, vida nocturna y español (Ajustes).',
     // ---- 0.47.0 (the title of 0.46.0, 'Write to us', is the button's: js/lang/es/social.js)
