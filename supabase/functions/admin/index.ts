@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"de2d246a836a20179c5b2bdf3601b91b4df554fc4a32e94f87006a754fcd42d4","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"2f03e55d99e33e961ca316db9c14e293cab1ad24d000193f105838ba431e995e","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1644,7 +1644,6 @@ var folk = {
   asks: 3,
   quests: 2,
   strollMs: 40 * 1e3,
-  near: 6,
   graceMs: 5 * 60 * 1e3,
   ask: {
     count: { junk: [5, 8], uncommon: [1, 2], common: [3, 4], basic: [2, 2] },
@@ -1754,19 +1753,19 @@ var bonus = {
   pickShare: 3,
   recent: 3,
   ores: [
-    [1, "coal", 6, 12],
-    [1, "copper_ore", 4, 8],
-    [1, "tin_ore", 4, 8],
-    [6, "iron_ore", 3, 6],
-    [10, "gold_nugget", 2, 4],
-    [12, "quartz", 2, 4],
-    [20, "obsidian_shard", 3, 6],
-    [30, "silver_ore", 2, 4],
-    [34, "cobalt_ore", 2, 4],
-    [38, "platinum_ore", 2, 3],
-    [42, "mithril_ore", 1, 2]
+    [16, "coal", 6, 12],
+    [16, "copper_ore", 4, 8],
+    [16, "tin_ore", 4, 8],
+    [20, "iron_ore", 3, 6],
+    [25, "gold_nugget", 2, 4],
+    [28, "quartz", 2, 4],
+    [34, "obsidian_shard", 2, 4],
+    [42, "silver_ore", 1, 3],
+    [50, "cobalt_ore", 1, 2],
+    [58, "platinum_ore", 1, 2],
+    [66, "mithril_ore", 1, 1]
   ],
-  geodes: [[1, "small_geode", 1, 2], [15, "geode", 1, 1]],
+  geodes: [[16, "small_geode", 1, 2], [30, "geode", 1, 1]],
   dust: [10, 0.5]
 };
 

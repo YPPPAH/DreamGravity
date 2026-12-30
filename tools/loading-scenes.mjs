@@ -11,11 +11,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { T } from '../js/data/tuning.js';
+import { LOADING_SCENES, LOADING_SEASONAL } from '../js/data/loading.js';
 
-/** The scenes, by name: the snowman's first. */
-export const SCENES = ['snow', 'road', 'lake', 'camp', 'plaza', 'mine', 'river', 'forest', 'hollow'];
+/** The scenes, by name: the snowman's first (js/data/loading.js: what each shows, and where). */
+export const SCENES = LOADING_SCENES;
 /** The scenes only shown in a season: the snowman in winter. */
-export const SEASONAL = { snow: 'winter' };
+export const SEASONAL = LOADING_SEASONAL;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (f) => readFileSync(root + f, 'utf8');
@@ -49,13 +50,49 @@ export function build(html) {
     return out;
 }
 
+/**
+ * loading.html as it should be: the loading screen alone, for the stats page to show each scene ("Loading screens":
+ * admin/loading.js puts it in a frame, ?scene=<name>). No game code; it goes round the three steps by itself (?step=2
+ * holds one). Written whole from index.html's loading screen, so it is always the same.
+ */
+export function preview(html) {
+    // (from the loading screen's start to its end, after its line: its scenes have </div>s of their own)
+    const from = html.indexOf('<div class="loading" data-step="1" role="status">'), say = html.indexOf('<p class="loading-say">', from), to = html.indexOf('</div>', say);
+    if (from < 0 || say < 0 || to < 0) throw new Error('index.html: no loading screen');
+    const styles = ['css/base.css', 'css/loading.css', ...SCENES.map((s) => `css/loading-${s}.css`)];
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DreamGravity: loading screens</title>
+<!-- Written by tools/loading-scenes.mjs from index.html's loading screen: change it there, not here. -->
+${styles.map((f) => `<link rel="stylesheet" href="${f}">`).join('\n')}
+</head>
+<body>
+${html.slice(from, to)}</div>
+<script>(function (el) {     // the three steps, one after the other, round again (?step=2: that one held)
+    var held = Number(new URLSearchParams(location.search).get('step')), n = 1;
+    if (held >= 1 && held <= 3) { el.dataset.step = String(held); return; }
+    setInterval(function () { n = n % 3 + 1; el.dataset.step = String(n); }, 2500);
+})(document.querySelector('.loading'));</script>
+</body>
+</html>
+`;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
     const html = read('index.html');
-    const want = build(html);
+    const want = build(html), page = preview(want);
+    let page0 = '';
+    try { page0 = read('loading.html'); } catch { /* not there yet */ }
     if (process.argv.includes('--check')) {
-        console.log(want === html ? 'index.html: the loading scenes are up to date' : 'index.html: out of date (node tools/loading-scenes.mjs)');
-        process.exit(want === html ? 0 : 1);
+        const ok = want === html && page === page0;
+        console.log(ok ? 'index.html and loading.html: the loading scenes are up to date' : 'index.html or loading.html: out of date (node tools/loading-scenes.mjs)');
+        process.exit(ok ? 0 : 1);
     }
     if (want !== html) writeFileSync(root + 'index.html', want);
-    console.log(`index.html: ${SCENES.length} loading scenes (${SCENES.join(', ')})`);
+    if (page !== page0) writeFileSync(root + 'loading.html', page);
+    console.log(`index.html, loading.html: ${SCENES.length} loading scenes (${SCENES.join(', ')})`);
 }

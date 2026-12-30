@@ -48,14 +48,16 @@ test('where each is goes by the hour (Paris time): out by day, home at night but
     assert.equal(folkWhere('nobody', paris(12)), null);
 });
 
-test('on a map they stroll among a few spots near their spot of the day, the same on every page', () => {
+test('on a map they walk all over it, through the middle, the same on every page', () => {
     const t = paris(10);
     const at = folkSpot('rosa', 'plaza', t);
     assert.ok(GIFT_SPOTS.plaza.some(([x, y]) => x === at[0] && y === at[1]), 'one of the map\'s open spots');
     assert.deepEqual(folkSpot('rosa', 'plaza', t), at, 'the same each time asked');
     const seen = new Set();
-    for (let k = 0; k < 60; k++) seen.add(String(folkSpot('rosa', 'plaza', t + k * T.folk.strollMs)));
-    assert.ok(seen.size > 1 && seen.size <= T.folk.near, `a few spots: ${seen.size}`);
+    const ys = [];
+    for (let k = 0; k < 60; k++) { const p = folkSpot('rosa', 'plaza', t + k * T.folk.strollMs); seen.add(String(p)); ys.push(p[1]); }
+    assert.ok(seen.size >= 20, `many spots: ${seen.size}`);
+    assert.ok(ys.some((y) => y < 150) && ys.some((y) => y > 300) && ys.some((y) => y > 180 && y < 280), 'top, bottom and the middle');
 });
 
 test('a player\'s jobs of the day: two quests from the start, three requests once the Forest is open, only what they can come by', () => {
@@ -166,7 +168,8 @@ test('a townsperson never stands on a gift lying on the map, nor on another town
         assert.ok(Math.hypot(moved[0] - at[0], moved[1] - at[1]) >= FOLK_CLEAR, `${map}: off the gift`);
         const lastOne = GIFT_SPOTS[map].at(-1);
         const left = GIFT_SPOTS[map].filter((p) => p !== lastOne && Math.hypot(p[0] - lastOne[0], p[1] - lastOne[1]) >= FOLK_CLEAR);
-        assert.deepEqual(folkSpot('dusty', map, t, left), lastOne, `${map}: the one spot left clear`);
+        const got = folkSpot('dusty', map, t, left);
+        assert.ok(left.every((p) => Math.hypot(p[0] - got[0], p[1] - got[1]) >= FOLK_CLEAR) && Math.hypot(got[0] - lastOne[0], got[1] - lastOne[1]) < FOLK_CLEAR, `${map}: one of the spots left clear (${got})`);
     }
 });
 
@@ -180,13 +183,21 @@ test('a job\'s gift: some of the next pickaxe\'s things, ores, a geode, Stardust
     assert.deepEqual(bonusKinds(miner).map(([k]) => k).sort(), ['dust', 'geode', 'ore', 'pack', 'pick']);
     const seen = {};
     for (let k = 0; k < 400; k++) {
-        const g = drawBonus(miner, makeRng(k + 1), { pack: 'materials', mining: 1 });
+        const g = drawBonus(miner, makeRng(k + 1), { pack: 'materials', level: 18 });
         assert.ok(isBonus(g), JSON.stringify(g));
         for (const id of Object.keys(g.cards || {})) seen[id] = (seen[id] || 0) + 1;
         if (g.dust) seen.dust = (seen.dust || 0) + 1;
         if (g.packs) seen.pack = (seen.pack || 0) + 1;
     }
-    // (with the wooden pickaxe the copper one is next: a copper ingot or a log; Mining level 1: coal, copper, tin, small geodes)
+    // (with the wooden pickaxe the copper one is next: a copper ingot or a log; player level 18: coal, copper, tin, small geodes)
     for (const id of ['copper_ingot', 'wood_log', 'coal', 'copper_ore', 'tin_ore', 'small_geode', 'dust', 'pack']) assert.ok(seen[id] > 0, `${id}: ${JSON.stringify(seen)}`);
-    assert.ok(!seen.iron_ore && !seen.geode, 'nothing of a deeper Mining level');
+    assert.ok(!seen.iron_ore && !seen.geode, 'nothing of a higher player level');
+    // ores by the player level, whatever the Mining level (the owner: "calculated with the player levels"): no Cobalt Ore
+    // before level 50, however deep the player mines
+    const deep = newSave(3, paris(10));
+    deep.player.xp = playerXpFor(40);
+    deep.mining = { ...(deep.mining || {}), xp: 1e12 };
+    const ores = new Set();
+    for (let k = 0; k < 400; k++) for (const id of Object.keys(drawBonus(deep, makeRng(k + 1), { pack: 'materials' }).cards || {})) ores.add(id);
+    assert.ok(ores.has('obsidian_shard') && !ores.has('cobalt_ore') && !ores.has('silver_ore'), [...ores].join());
 });

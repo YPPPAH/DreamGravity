@@ -6,8 +6,9 @@
 // order board too, giving for example some copper needed to progress early on". The kinds open to a player, and how
 // likely each is (`weights`, of their sum):
 //   pick      one thing the player's next pickaxe takes (one they are short of first), 1 / `pickShare` of it, rounded up
-//   ore       ores of the player's Mining level: one of the `recent` newest rows of `ores` open to it ([Mining level
-//             from, card, least, most])
+//   ore       ores by the player level: one of the `recent` newest rows of `ores` open to it ([player level from, card,
+//             least, most]); the owner, 2026-12-30, after a townsperson paid Cobalt Ore: "calculated with the player
+//             levels" (till 0.48.54 by the Mining level, from 1). The Mountains open at level 16
 //   geode     the same, of `geodes`
 //   dust      Stardust: dust[0] + dust[1] x the player level (from the Magic tower's level)
 //   pack      a townsperson's: the pack of the day (as before); an order's: its pack (T.mining.orders.pack)
@@ -17,9 +18,9 @@ export const bonus = {
     pickShare: 3,
     recent: 3,
     ores: [
-        [1, 'coal', 6, 12], [1, 'copper_ore', 4, 8], [1, 'tin_ore', 4, 8], [6, 'iron_ore', 3, 6], [10, 'gold_nugget', 2, 4], [12, 'quartz', 2, 4],
-        [20, 'obsidian_shard', 3, 6], [30, 'silver_ore', 2, 4], [34, 'cobalt_ore', 2, 4], [38, 'platinum_ore', 2, 3], [42, 'mithril_ore', 1, 2],
+        [16, 'coal', 6, 12], [16, 'copper_ore', 4, 8], [16, 'tin_ore', 4, 8], [20, 'iron_ore', 3, 6], [25, 'gold_nugget', 2, 4], [28, 'quartz', 2, 4],
+        [34, 'obsidian_shard', 2, 4], [42, 'silver_ore', 1, 3], [50, 'cobalt_ore', 1, 2], [58, 'platinum_ore', 1, 2], [66, 'mithril_ore', 1, 1],
     ],
-    geodes: [[1, 'small_geode', 1, 2], [15, 'geode', 1, 1]],
+    geodes: [[16, 'small_geode', 1, 2], [30, 'geode', 1, 1]],
     dust: [10, 0.5],
 };

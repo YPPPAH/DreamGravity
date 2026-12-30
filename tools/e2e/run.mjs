@@ -667,7 +667,8 @@ async function walk(name) {
         await page.waitForSelector('.part--e:not(.is-empty), .part--b:not(.is-empty)');
         await shot('squad-geared');
         // the tab's rules are pictures, their words in titles: slot 1's '1st' tag, the match tag on each equipment or
-        // blessing of its creature's element (x1.5), family pips under each creature of a family
+        // blessing of its creature's element (x1.5), family pips under each creature of a family (and, since 0.48.37,
+        // the family bonus in a short line: the owner's "bring back a short line")
         {
             const rules = await page.evaluate(async () => {
                 const { CARDS } = await import('./js/data/cards.js');
@@ -677,7 +678,7 @@ async function walk(name) {
                 const s = window.__dg.store.save;
                 const matched = s.squad.flatMap((slot) => ['e', 'b'].filter((r) => slot[r] && slot.c && fits(CARDS[s.cards[slot[r]].id], CARDS[s.cards[slot.c].id])));
                 return {
-                    words: document.querySelectorAll('.squad > p').length, first: document.querySelectorAll('.squad .slot .first-tag').length,
+                    words: document.querySelectorAll('.squad > p:not(.family-line)').length, first: document.querySelectorAll('.squad .slot .first-tag').length,
                     tags: [...document.querySelectorAll('.squad .match-tag')].map((t) => t.textContent), matched: matched.length, x: `x${T.attach.matchPct / 100}`,
                     pips: document.querySelectorAll('.squad .fam-pips').length, families: s.squad.filter((slot) => slot.c && FAMILY_OF[s.cards[slot.c].id]).length,
                 };
@@ -2677,31 +2678,35 @@ async function cloudWalk() {
     await dg('__dg.store.sync()');
     check((await serverSave()).coins === left && (await serverSave()).packs.starter === 2, 'and that move should not be sent to it a second time');
     check(/being updated/.test((await dg('__dg.store.dispatch({ type: "buyPack", pack: "starter" })')).error || ''), 'while the versions differ a move should be refused with the reason');
-    await openHeld(page); await page.locator('.pack-open').click();
-    await page.getByText(/being updated: this page and the server are on different versions/).waitFor();
+    // (the loading screen held over the game, saying why: nothing to press under it; the owner, 2026-12-30)
+    await page.locator('.loading--hold').getByText(/being updated: this page and the server are on different versions/).waitFor();
+    check(await page.locator('.loading--hold .loading-say').innerText().then((t) => /being updated/i.test(t)), 'the loading screen should be held over the game while the versions differ, saying so');
+    await shot('versions-held');
     check((await serverSave()).packs.starter === 2 && Object.keys(await serverCards()).length === 0, 'and nothing more should reach the server: the pack stays unopened there');
     await page.evaluate(() => { window.__dgOldServer = false; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'once the versions agree the mark should go');
     check(await dg('__dg.store.save.coins') === left && await dg('__dg.store.save.packs.starter') === 2, 'and the page should show the game as the server has it');
-    await page.getByText(/being updated/).waitFor({ state: 'detached', timeout: 8000 });
+    await page.locator('.loading--hold').waitFor({ state: 'detached', timeout: 8000 });
     // the other way round: the server was brought up to date while this page stayed open. Only loading
     // the page again helps, so that is what it says
     await page.evaluate(() => { window.__dgNewServer = true; });
     check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'reload', 'a page from before an update should say "reload" in the top bar');
-    await openHeld(page); await page.locator('.pack-open').click();
-    await page.getByText('The game was updated. Reload this page to play on.').waitFor();
+    await page.locator('.loading--hold').getByText('The game was updated. Reload this page to play on.').waitFor();
+    check(/updated/.test((await dg('__dg.store.dispatch({ type: "openPack", pack: "starter" })')).error || ''), 'a move should be refused while this page is behind');
     check((await serverSave()).packs.starter === 2 && Object.keys(await serverCards()).length === 0, 'and it should not open a pack it could not show');
     await page.evaluate(() => { window.__dgNewServer = false; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'the mark should go when the versions agree again');
-    await page.getByText(/The game was updated/).waitFor({ state: 'detached', timeout: 8000 });
+    await page.locator('.loading--hold').waitFor({ state: 'detached', timeout: 8000 });
     // the game's version too, the save's being the same (the owner, 2026-12-30: no playing on another version): a server
     // on a later one makes the page say "reload"; one on an earlier, "updating" (server/play.js otherVersion)
     await page.evaluate(() => { window.__dgOtherVersion = '99.0.0'; });
     check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'reload', 'a server on a later version of the game should make the page say "reload"');
     await page.evaluate(() => { window.__dgOtherVersion = '0.0.1'; });
     check(await dg('__dg.store.sync()') === false && await page.locator('.net').innerText() === 'updating', 'and one on an earlier version "updating"');
+    check(await page.locator('.loading--hold').isVisible(), 'the loading screen held over the game while the game\'s versions differ too');
     await page.evaluate(() => { window.__dgOtherVersion = null; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'the mark should go when the versions agree again');
+    await page.locator('.loading--hold').waitFor({ state: 'detached', timeout: 8000 });
     await openHeld(page); await page.locator('.pack-open').click(); await click('Turn all over'); await page.waitForTimeout(700); await click('Done');
     check(await dg('Object.values(__dg.store.save.cards).every((c) => c.n === 101)'), 'a guest\'s cards should take their numbers from the shared count');
     const guestId = (await fake()).user.id;

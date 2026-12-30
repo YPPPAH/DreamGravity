@@ -79,7 +79,7 @@ import { connectCloud, SIGNED_OUT_KEY } from './cloud.js';
 import { openMenu, openProfile, closeMenu } from './profile.js';
 import { sheetOf, cleanSheet, wornBadge } from '../game/sheet.js';
 import { preloadImages } from './preload.js';
-import { loadingStep, loadingPause, keepLoading, travelCover } from './loading.js';
+import { loadingStep, loadingPause, keepLoading, travelCover, holdLoading } from './loading.js';
 import { watchBuild, newerBuild, loadAgain, tried, keepForReload, takeKept } from './update.js';
 import { featureOn, offSwitch, offWords } from '../data/features.js';
 import { cardMenu } from './cardmenu.js';
@@ -180,7 +180,12 @@ async function boot() {
             syncClock(first.now);
             save = first.save;
         } catch (e) {
-            if (e?.updating) { fatal(e.stale ? 'The game was updated' : 'The game is being updated', e.message, retry); waitForVersions(e.stale); }
+            if (e?.updating) {
+                // (on the loading screen, not a bare one: the owner, 2026-12-30; it puts itself right under it)
+                const title = e.stale ? 'The game was updated' : 'The game is being updated';
+                if (!holdLoading(app, title, h('p', { class: 'loading-hold-text' }, e.message), retry)) fatal(title, e.message, retry);
+                waitForVersions(e.stale);
+            }
             else fatal('No connection', `The game's server could not be reached. (${e.message})`, retry);
             return;
         }
@@ -511,7 +516,7 @@ function start(save, backend) {
         if (id !== sceneId && cave.fighting) { ui.toast('Finish the fight first.'); return false; }
         if (id !== sceneId || anew) {
             if (!anew) trade?.moved();                // (a trade ends with the place: js/ui/livetrade.js)
-            if (!anew && !doorStep(sceneId, id)) travelCover();   // (the loading screen for a second, the new place drawn under it, but not through a shop's door: js/ui/loading.js)
+            if (!anew && !doorStep(sceneId, id)) travelCover(id);   // (the loading screen for a second, the new place drawn under it, but not through a shop's door: js/ui/loading.js)
             const old = world;
             const from = sceneId;
             sceneId = id;
@@ -800,6 +805,16 @@ function start(save, backend) {
         // (the page and the server are brought up to date one after the other: in between, that is not "offline")
         setText(net, store.stale ? 'reload' : store.updating ? 'updating' : 'offline');
         net.title = tr(store.updating || 'The server cannot be reached. Your moves are kept and sent when it can.');
+        versionHold();
+    }
+    // The page and the server on different versions while playing: nothing can be played (the server takes no move), so
+    // the loading screen is held over the game, saying so, till they are the same again (this page behind: the new one
+    // loads by itself, js/ui/update.js; ahead: the server is asked again with each sync)
+    let versionHeld = null;
+    function versionHold() {
+        if (store.updating && !versionHeld) {
+            versionHeld = holdLoading(null, store.stale ? 'The game was updated' : 'The game is being updated', h('p', { class: 'loading-hold-text' }, store.updating));
+        } else if (!store.updating && versionHeld) { versionHeld.close(); versionHeld = null; }
     }
 
     /** The boosts running, at the bottom right of the world: each one's icon and the minutes it has left. */
@@ -1114,7 +1129,7 @@ function start(save, backend) {
         behind: () => store.stale,
         sync: async () => { await mine.flush().catch(() => {}); return store.sync(); },     // (the mine's hits waiting go first)
         toast: (text) => ui.toast(text),
-        cover: (text) => document.body.append(h('div', { class: 'update-cover', role: 'status' }, h('p', { class: 'boot' }, text))),
+        cover: (text) => holdLoading(null, text) || document.body.append(h('div', { class: 'update-cover', role: 'status' }, h('p', { class: 'boot' }, text))),
         keep: () => keepNow(),
     });
 

@@ -54,25 +54,23 @@ export const folkOn = (map, now) => FOLK.filter((id) => folkWhere(id, now) === m
 /** Whether a townsperson is about for a job: where they are now, or were `graceMs` ago (they just went on). */
 export const folkAbout = (id, now) => folkWhere(id, now) || folkWhere(id, now - F().graceMs);
 
-/** The UTC day of a time, as every board's. */
-const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
 
 /** How far a townsperson keeps from a gift lying on the map (and from one another): no standing on one (the owner). */
 export const FOLK_CLEAR = 22;
-/** Where a townsperson stands on a map at a time ([x, y]: their feet): one of the map's spots near their spot of the day
- *  there, a new one every T.folk.strollMs (each on a beat of their own). The same on every page. The map's spots are the
- *  gifts' (js/data/gift-spots.js): `avoid` ([[x, y]]: the gifts lying there now, the others already placed) keeps them
- *  off one (FOLK_CLEAR), as the spots under a town building that stands. */
+/** Where a townsperson stands on a map at a time ([x, y]: their feet): any of the map's open spots, a new one every
+ *  T.folk.strollMs (each on a beat of their own), so that they walk across it, through the middle (the owner, 2026-12-30:
+ *  "townspeople dont transit the center of the plaza they all stay at the top borders all together": till 0.48.54 each
+ *  kept to the few spots nearest a spot of the day). The same on every page. The map's spots are the gifts'
+ *  (js/data/gift-spots.js): `avoid` ([[x, y]]: the gifts lying there now, the others already placed) keeps them off one
+ *  (FOLK_CLEAR), as the spots under a town building that stands. */
 export function folkSpot(id, map, now, avoid = []) {
     const all = GIFT_SPOTS[map];
     if (!all?.length) return null;
     const open = all.filter((p) => !underBuilt(map, p) && !avoid.some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < FOLK_CLEAR));
     const spots = open.length ? open : all;
-    const home = all[makeRng(hashSeed('folk-home', id, map, dayOf(now))).int(all.length)];
-    const near = [...spots].sort((a, b) => Math.hypot(a[0] - home[0], a[1] - home[1]) - Math.hypot(b[0] - home[0], b[1] - home[1])).slice(0, F().near);
     const lag = hashSeed('folk-beat', id) % F().strollMs;
     const beat = Math.floor((now + lag) / F().strollMs);
-    return near[makeRng(hashSeed('folk-stroll', id, map, beat)).int(near.length)];
+    return spots[makeRng(hashSeed('folk-stroll', id, map, beat)).int(spots.length)];
 }
 /** When a townsperson next sets off for another spot (their beat's end). */
 export function folkNextStroll(id, now) {

@@ -1,6 +1,7 @@
 // The owner's stats page (admin.html): asks the server for the numbers (link.js), draws the open heading's parts
 // (parts.js) and listens to the buttons. It changes nothing in the game but the polls (polls.js), the switches (switches.js) and the town buildings (town.js).
 import { FILES } from '../js/data/build.js';
+import { CARDS } from '../js/data/cards.js';
 import { openLink } from './link.js';
 import { people } from './numbers.js';
 import { CATS, GROUPS, playerBox, cardBox } from './parts.js';
@@ -126,7 +127,7 @@ const polls = pollButtons({
     shut: () => box.close(),
 });
 function frame() {
-    page.innerHTML = `<header class="top"><div class="wrap"><h1>Game stats</h1><span class="fresh" id="fresh" role="status"></span><button type="button" class="btn" id="refresh">Refresh</button></div></header>
+    page.innerHTML = `<header class="top"><div class="wrap"><h1>Game stats</h1><span class="fresh" id="fresh" role="status"></span><div class="find"><input type="search" id="find" placeholder="Find a part, a player, a card" aria-label="Find a part, a heading, a player or a card" title="Find a part (its name or number), a heading, a player or a card. Press / to come here." autocomplete="off" aria-controls="found" aria-expanded="false"><div class="found" id="found" role="listbox" hidden></div></div><button type="button" class="btn" id="refresh">Refresh</button></div></header>
     <div class="tabs"><nav class="cats" aria-label="Categories"><div class="wrap" id="tabs">${GROUPS.map(([g, pic, name, ids]) => `<a href="#${ids[0]}" data-group="${g}">${icon(pic)}${name}</a>`).join('')}</div></nav><nav class="subs" aria-label="Headings"><div class="wrap" id="subs"></div></nav></div><main class="wrap" id="main"></main>`;
 }
 const told = () => { const at = got[ui.days]?.at; if (at) $('#fresh').textContent = `Updated at ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; };
@@ -192,9 +193,69 @@ document.addEventListener('keydown', (e) => {
     hint(cols[i < 0 ? cols.length - 1 : Math.max(0, Math.min(cols.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))]);
 });
 
+// ---- finding: a part (its name or number), a heading, a player or a card, from the box at the top (the owner,
+// 2026-12-30: "add a search on admin to look for things faster")
+const plain = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+let seekPart = null;                  // (a part to bring into view once its heading is drawn)
+function finds(q) {
+    const words = plain(q).split(/\s+/).filter(Boolean), no = /^#?(\d+)$/.exec(q.trim())?.[1];
+    if (!words.length) return [];
+    const hit = (...texts) => { const t = plain(texts.join(' ')); return words.every((w) => t.includes(w)); };
+    const out = [];
+    for (const [id, pic, name, line, parts] of CATS) {
+        if (!no && hit(name, line)) out.push({ at: `href="#${id}"`, pic: icon(pic), a: name, b: 'Heading' });
+        for (const p of parts) if (no ? String(p[4]) === no : hit(p[0], p[4])) out.push({ at: `href="#${id}" data-goto="${esc(p[0])}"`, pic: `<span class="no">${p[4]}</span>`, a: p[0], b: `Part, in ${name}` });
+    }
+    if (!no) {
+        const c = got[ui.days] || Object.values(got)[0];
+        if (c) people(c.body).forEach((p, i) => { if (hit(p.name)) out.push({ btn: `data-who="${i}"`, pic: icon('people'), a: p.name, b: `Player, level ${p.level}` }); });
+        for (const [id, card] of Object.entries(CARDS)) if (card.name && hit(card.name)) out.push({ btn: `data-card="${id}"`, pic: `<img class="art" src="assets/art/${id}.png" alt="" loading="lazy">`, a: card.name, b: `Card, ${card.rarity || card.kind || ''}` });
+    }
+    return out.slice(0, 14);
+}
+function drawFinds() {
+    const input = $('#find'), list = $('#found');
+    if (!input || !list) return;
+    const all = finds(input.value);
+    list.hidden = !input.value.trim();
+    input.setAttribute('aria-expanded', String(!list.hidden));
+    list.innerHTML = all.length ? all.map((f) => `<${f.btn ? `button type="button" ${f.btn}` : `a ${f.at}`} class="hit" role="option">${f.pic}<span><b>${esc(f.a)}</b><small>${esc(f.b)}</small></span></${f.btn ? 'button' : 'a'}>`).join('')
+        : '<p class="quiet">Nothing found</p>';
+}
+function closeFinds() { const list = $('#found'); if (list) list.hidden = true; $('#find')?.setAttribute('aria-expanded', 'false'); }
+/** Brings a part into view, lit for a moment. */
+function toPart(title) {
+    const el = $(`[data-part="${CSS.escape(title)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.classList.add('is-found');
+    setTimeout(() => el.classList.remove('is-found'), 2000);
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.target.closest?.('input, textarea, [contenteditable]') && $('#find')) { e.preventDefault(); $('#find').focus(); $('#find').select(); }
+    else if (e.target.id === 'find' && e.key === 'Escape') { e.target.value = ''; closeFinds(); }
+    else if (e.target.id === 'find' && e.key === 'Enter') { e.preventDefault(); $('#found .hit')?.click(); }
+    else if (e.target.id === 'find' && e.key === 'ArrowDown') { e.preventDefault(); $('#found .hit')?.focus(); }
+    else if (e.target.closest?.('#found') && /^Arrow(Up|Down)$/.test(e.key)) {
+        e.preventDefault();
+        const hits = $$('#found .hit'), i = hits.indexOf(e.target.closest('.hit')), to = i + (e.key === 'ArrowDown' ? 1 : -1);
+        if (to < 0) $('#find').focus(); else hits[Math.min(hits.length - 1, to)]?.focus();
+    }
+});
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.find')) closeFinds(); });
+document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('#found a.hit');
+    if (!a) return;
+    const title = a.dataset.goto, to = a.getAttribute('href');
+    closeFinds();
+    if (location.hash === to) { e.preventDefault(); if (title) toPart(title); else scrollTo(0, $('.tabs').offsetTop); }
+    else seekPart = title || null;
+});
+
 // ---- the buttons
 function show(html) { hint(null); box.innerHTML = html; if (!box.open) box.showModal(); box.scrollTop = 0; }
 document.addEventListener('input', (e) => {
+    if (e.target.id === 'find') drawFinds();
     if (e.target.dataset?.find) findGrid(e.target.dataset.find, e.target.value);
     if (e.target.id === 'seek') {
         ui.q = e.target.value;
@@ -209,6 +270,7 @@ document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
+    if (b.closest('#found')) closeFinds();
     if ('shut' in d) box.close();
     else if (d.who) show(playerBox(ctx(), Number(d.who)));
     else if (d.card) show(cardBox(ctx(), d.card));
@@ -229,6 +291,7 @@ addEventListener('drops', () => drawPart('Drop chances'));          // (a drop t
 addEventListener('hashchange', () => {
     if (!$('#main')) return;
     draw();
+    if (seekPart) { const t = seekPart; seekPart = null; toPart(t); return; }
     const top = $('.tabs').offsetTop;
     if (scrollY > top) scrollTo(0, top);
 });

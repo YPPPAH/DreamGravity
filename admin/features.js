@@ -196,11 +196,11 @@ const smallPart = (c) => {
 };
 
 /** The headings these parts are in, for admin/parts.js CATS (a part's numbers: never changed, the next free each). */
-export const FEATURE_CATS = (townsfolk) => [
+export const FEATURE_CATS = (townsfolk) => [          // (`townsfolk`: their parts, drawn in admin/parts.js and admin/folktrades.js)
     ['fights', 'dmg', 'Fights', 'The Forest, the Giant and the Deep: how often they are fought, and won.', [['Forest fights', 12, forestPart, 1, 58], ['The Giant', 12, giantPart, 1, 57], ['The Deep', 12, deepPart, 1, 59]], 1],
     ['water', 'fish', 'Lake and River', 'Fishing, and the River\'s work places.', [['Fishing', 12, fishPart, 1, 60], ['The River\'s places', 12, riverPart, 1, 61]], 1],
     ['shops', 'bell', 'Shops', 'What the Museum, the Magic tower, the smiths, the pet and clothes shops, the merchants and the night market are used for.',
         [['Museum', 6, museumPart, 1, 62], ['Magic tower', 6, magicPart, 1, 63], ['Forge, Blacksmith, Jeweler', 12, smithsPart, 1, 64], ['Pets and clothes', 12, shopsPart, 1, 65], ['Merchants and night market', 12, tradePart, 1, 66]], 1],
-    ['town', 'people', 'Town', 'Town projects, bingo and the townsfolk.', [['Town projects and bingo', 12, townPart, 1, 67], townsfolk], 1],
+    ['town', 'people', 'Town', 'Town projects, bingo and the townsfolk.', [['Town projects and bingo', 12, townPart, 1, 67], ...townsfolk], 1],
     ['extras', 'luck', 'Smaller things', 'Luck levels, helpers lent, badges, languages, and the places players open first.', [['Smaller things', 12, smallPart, 1, 68]], 1],
 ];

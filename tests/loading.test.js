@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
-import { SCENES, SEASONAL, build } from '../tools/loading-scenes.mjs';
+import { SCENES, SEASONAL, build, preview } from '../tools/loading-scenes.mjs';
 
 const root = new URL('..', import.meta.url);
 const read = (f) => readFileSync(new URL(f, root), 'utf8');
@@ -13,6 +13,10 @@ const read = (f) => readFileSync(new URL(f, root), 'utf8');
 test('index.html has every loading scene, as tools/loading-scenes.mjs puts them', () => {
     const html = read('index.html');
     assert.equal(build(html), html, 'run: node tools/loading-scenes.mjs');
+    assert.equal(preview(html), read('loading.html'), 'the stats page\'s loading.html: run node tools/loading-scenes.mjs');
+    const page = read('loading.html');
+    for (const s of SCENES) assert.ok(page.includes(`<div class="loading-scene loading-scene--${s}"`), `loading.html has ${s}`);
+    assert.match(page, /<p class="loading-title">DreamGravity<\/p><p class="loading-say">Loading<\/p>\n<\/div>\n<script>/, 'the whole loading screen, its title and line too');
     assert.ok(SCENES.includes('snow') && SCENES.length >= 2);
     for (const s of Object.keys(SEASONAL)) assert.ok(SCENES.includes(s));
 });

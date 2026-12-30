@@ -289,3 +289,32 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .upd-set{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0}
 .upd-set label{display:grid;gap:4px;font-weight:600}
 .upd-set input{font:inherit;padding:6px 8px;background:var(--panel-hi,#20243a);color:inherit;border:2px solid var(--line,#0d0f1f)}
+/* finding a part, a heading, a player or a card (admin/admin.js finds) */
+.find{position:relative;flex:0 1 300px}
+.find input{width:100%;min-height:44px;padding:0 12px;border:2px solid var(--hi);background:var(--bg2);font-size:16px}
+.find input::placeholder{color:var(--soft)}
+.found{position:absolute;z-index:30;top:calc(100% + 4px);right:0;width:min(420px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:var(--panel);border:2px solid var(--hi);box-shadow:0 8px 24px #0008;padding:4px}
+.found[hidden]{display:none}
+.found .quiet{padding:10px}
+.hit{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;border:0;background:none;text-align:left;text-decoration:none;color:var(--plain)}
+.hit:hover,.hit:focus-visible{background:var(--hi)}
+.hit>span{display:grid}
+.hit small{color:var(--soft);font-size:13px}
+.hit .no,.hit .ic,.hit .art{flex:none;width:32px;height:32px;display:grid;place-items:center;object-fit:contain}
+.hit .no{font:700 13px var(--pixel);color:var(--gold);border:2px solid var(--hi)}
+.part.is-found{outline:3px solid var(--gold);outline-offset:4px;transition:outline-color .4s}
+@media(max-width:640px){.top .wrap{flex-wrap:wrap}.find{flex:1 1 100%;order:3}}
+/* the loading screens (admin/loading.js): each scene in a frame, moving */
+.ls-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.ls-card{margin:0;display:grid;gap:8px;align-content:start}
+.ls-frame{overflow:hidden;border:2px solid var(--hi);background:#0d0f1f;max-width:100%}
+.ls-frame iframe{border:0;transform-origin:0 0;pointer-events:none;display:block}
+.ls-card figcaption{display:grid;gap:4px}
+.ls-card figcaption small{color:var(--soft);font-size:13px}
+/* the townsfolk's trades (admin/folktrades.js) */
+.ft-things,.ft-ores{display:flex;flex-wrap:wrap;gap:6px}
+.ft-thing,.ft-ore{display:inline-grid;justify-items:center;gap:1px;padding:4px;background:var(--bg2);border:1px solid var(--hi);min-width:58px}
+.ft-thing .art,.ft-ore .art{width:32px;height:32px;object-fit:contain}
+.ft-thing small,.ft-ore small{font-size:12px;color:var(--soft)}
+.ft-thing .ft-coins{color:var(--gold)}
+.ft-ores{margin-top:8px}

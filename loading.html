@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DreamGravity: loading screens</title>
+<!-- Written by tools/loading-scenes.mjs from index.html's loading screen: change it there, not here. -->
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/loading.css">
+<link rel="stylesheet" href="css/loading-snow.css">
+<link rel="stylesheet" href="css/loading-road.css">
+<link rel="stylesheet" href="css/loading-lake.css">
+<link rel="stylesheet" href="css/loading-camp.css">
+<link rel="stylesheet" href="css/loading-plaza.css">
+<link rel="stylesheet" href="css/loading-mine.css">
+<link rel="stylesheet" href="css/loading-river.css">
+<link rel="stylesheet" href="css/loading-forest.css">
+<link rel="stylesheet" href="css/loading-hollow.css">
+</head>
+<body>
+<div class="loading" data-step="1" role="status">
+<!-- loading scenes -->
+<script>(function (el) {
+    var all = ["snow","road","lake","camp","plaza","mine","river","forest","hollow"], seasons = {"snow":[[11,23],[1,18]]}, now = new Date(), md = [now.getUTCMonth() + 1, now.getUTCDate()];
+    var inSpan = function (s) { var f = s[0], t = s[1], after = md[0] > f[0] || (md[0] === f[0] && md[1] >= f[1]), before = md[0] < t[0] || (md[0] === t[0] && md[1] <= t[1]);
+        return (t[0] < f[0] || (t[0] === f[0] && t[1] < f[1])) ? after || before : after && before; };
+    var can = all.filter(function (s) { return !seasons[s] || inSpan(seasons[s]); });
+    var q = new URLSearchParams(location.search).get('scene');
+    var from = can.length ? can : all;
+    el.dataset.scenes = from.join(' ');
+    el.dataset.scene = all.indexOf(q) >= 0 ? q : from[Math.floor(Math.random() * from.length)];
+})(document.currentScript.parentNode);</script>
+<div class="loading-scene loading-scene--snow" aria-hidden="true"><i class="ls-sky"></i><i class="ls-stars"></i><i class="ls-twinkle"></i><i class="ls-aurora"></i><i class="ls-hills"></i><i class="ls-ground"></i><i class="ls-fall ls-fall--far"></i><i class="ls-trees ls-trees--l"></i><i class="ls-trees ls-trees--r"></i><i class="ls-back"></i><div class="ls-stage"><i class="ls-glow"></i><i class="ls-roof"></i><i class="ls-hero"></i><i class="ls-robin"></i></div><i class="ls-fg ls-fg--l"></i><i class="ls-fg ls-fg--r"></i><i class="ls-fall ls-fall--near"></i></div>
+<div class="loading-scene loading-scene--road" aria-hidden="true"><div class="road-sky"></div><div class="road-sky road-sky--day"></div><div class="road-sun"></div><div class="road-clouds"></div><div class="road-birds"></div><div class="road-mountains"></div><div class="road-outpost"><div class="road-outpost-in"></div><div class="road-gate"></div></div><div class="road-hills"></div><div class="road-near"></div><div class="road-hero"><div class="road-hero-in"></div></div><div class="road-fore"></div></div>
+<div class="loading-scene loading-scene--lake" aria-hidden="true"><i class="ll-sky"></i><i class="ll-stars"></i><i class="ll-twinkle"></i><i class="ll-moon"></i><i class="ll-star"></i><i class="ll-water"></i><i class="ll-shore"></i><i class="ll-path"></i><i class="ll-mist"></i><i class="ll-fish"></i><i class="ll-dock"></i><i class="ll-glow"></i><i class="ll-boat"></i><i class="ll-reeds"></i><i class="ll-flies"></i></div>
+<div class="loading-scene loading-scene--camp" aria-hidden="true"><div class="camp-sky"></div><div class="camp-stars"></div><div class="camp-twinkle"></div><div class="camp-far"></div><div class="camp-mid camp-mid--l"></div><div class="camp-mid camp-mid--r"></div><div class="camp-ground"></div><div class="camp-floor"></div><div class="camp-light"></div><div class="camp-trees camp-trees--l"><div class="camp-owl"></div></div><div class="camp-trees camp-trees--r"></div><div class="camp-stage"><div class="camp-fox"></div><div class="camp-hare"></div><div class="camp-glow"></div><div class="camp-fire"></div><div class="camp-sparks"></div><div class="camp-zzz"></div></div><div class="camp-fg camp-fg--l"></div><div class="camp-fg camp-fg--r"></div></div>
+<div class="loading-scene loading-scene--plaza" aria-hidden="true">
+<div class="lp-sky"></div><div class="lp-stars lp-stars--1"></div><div class="lp-stars lp-stars--2"></div><div class="lp-moon"></div>
+<div class="lp-far"></div><div class="lp-street"></div><div class="lp-wide lp-wide--l"></div><div class="lp-wide lp-wide--r"></div>
+<div class="lp-stage"><div class="lp-bunting"></div><div class="lp-smoke lp-smoke--petshop"></div><div class="lp-smoke lp-smoke--smithy"></div><div class="lp-attic"></div><div class="lp-lamp lp-lamp--petshop"></div><div class="lp-lamp lp-lamp--magic"></div><div class="lp-lamp lp-lamp--casino"></div><div class="lp-lamp lp-lamp--night"></div></div>
+<div class="lp-cat"><div class="lp-cat-walk"></div><div class="lp-cat-sit"></div></div>
+</div>
+<div class="loading-scene loading-scene--mine" aria-hidden="true"><i class="lm-stone"></i><i class="lm-earth"></i><i class="lm-earth-edge"></i><i class="lm-deep"></i><i class="lm-deep-edge"></i><i class="lm-fossil"></i><i class="lm-veins"></i><i class="lm-tunnel"></i><i class="lm-face"></i><i class="lm-cracks"></i><i class="lm-shaft-down"></i><i class="lm-shaft"></i><i class="lm-track"></i><i class="lm-stops"></i><i class="lm-cart"></i><i class="lm-lamp"></i><i class="lm-lamp lm-lamp--far"></i><i class="lm-torch"></i><i class="lm-hero"></i><i class="lm-dark"></i><i class="lm-glow"></i><i class="lm-glow lm-glow--far"></i><i class="lm-tglow"></i><i class="lm-crystal lm-crystal--1"></i><i class="lm-crystal lm-crystal--2"></i><i class="lm-crystal lm-crystal--3"></i><i class="lm-crystal lm-crystal--4"></i><i class="lm-glints"></i><i class="lm-motes"></i><i class="lm-hit"></i><i class="lm-pop"></i><i class="lm-sparkle"></i></div>
+<div class="loading-scene loading-scene--river" aria-hidden="true"><i class="lr-sky"></i><i class="lr-stars"></i><i class="lr-twinkle"></i><i class="lr-moon"></i><i class="lr-clouds"></i><i class="lr-sun"></i><i class="lr-far"></i><i class="lr-glint"></i><i class="lr-bats"></i><i class="lr-land"></i><i class="lr-river"></i><i class="lr-flow"></i><i class="lr-dam"></i><i class="lr-spill"></i><i class="lr-beaver"></i><i class="lr-trees lr-trees--l"></i><i class="lr-trees lr-trees--r"></i><i class="lr-willow"></i><i class="lr-hut"></i><i class="lr-window"></i><i class="lr-smoke"></i><i class="lr-fisher"></i><i class="lr-boat"></i><i class="lr-swim"></i><i class="lr-float"></i><i class="lr-catch"></i><i class="lr-salmon"></i><i class="lr-hero"></i><i class="lr-fg lr-fg--l"></i><i class="lr-fg lr-fg--r"></i></div>
+<div class="loading-scene loading-scene--forest" aria-hidden="true"><i class="lf-sky"></i><i class="lf-stars"></i><i class="lf-eve"></i><i class="lf-far"></i><i class="lf-near"></i><i class="lf-meadow"></i><i class="lf-clump"></i><i class="lf-eyes"></i><i class="lf-hero"></i><i class="lf-wolf"></i><i class="lf-grass"></i><i class="lf-mark"></i><i class="lf-flies"></i><i class="lf-flies lf-flies--b"></i><i class="lf-trunk lf-trunk--l"></i><i class="lf-foot lf-foot--l"></i><i class="lf-crown lf-crown--l"></i><i class="lf-trunk lf-trunk--r"></i><i class="lf-foot lf-foot--r"></i><i class="lf-crown lf-crown--r"></i><i class="lf-fore"></i></div>
+<div class="loading-scene loading-scene--hollow" aria-hidden="true"><i class="lh-sky"></i><i class="lh-stars"></i><i class="lh-glow"></i><i class="lh-clouds"></i><i class="lh-far"></i><i class="lh-giant"><i class="lh-giant-in"><i class="lh-wake"></i></i><i class="lh-pebbles"></i></i><i class="lh-floor"></i><i class="lh-mist"></i><i class="lh-hand"></i><i class="lh-side lh-side--l"></i><i class="lh-side lh-side--r"></i><i class="lh-crow lh-crow--1"></i><i class="lh-crow lh-crow--2"></i><i class="lh-low"></i><i class="lh-puff"></i><i class="lh-ground"></i><i class="lh-stage"></i><i class="lh-mark"></i><i class="lh-trail lh-trail--3"></i><i class="lh-trail lh-trail--2"></i><i class="lh-trail lh-trail--1"></i><i class="lh-shot"></i><i class="lh-corner lh-corner--l"></i><i class="lh-corner lh-corner--r"></i></div>
+<!-- /loading scenes -->
+<p class="loading-title">DreamGravity</p><p class="loading-say">Loading</p>
+</div>
+<script>(function (el) {     // the three steps, one after the other, round again (?step=2: that one held)
+    var held = Number(new URLSearchParams(location.search).get('step')), n = 1;
+    if (held >= 1 && held <= 3) { el.dataset.step = String(held); return; }
+    setInterval(function () { n = n % 3 + 1; el.dataset.step = String(n); }, 2500);
+})(document.querySelector('.loading'));</script>
+</body>
+</html>

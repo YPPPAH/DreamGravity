@@ -141,8 +141,9 @@ function orderPack(seed, day, slot, roll, level) {
     return packs[0][0];
 }
 /** What an order pays besides its coins and XP (js/game/bonus.js: some of the next pickaxe's things, ores, a geode,
- *  Stardust or a pack; till 0.48.53 a pack now and then), drawn for its slot and roll at the board's Mining level. */
-const orderGift = (save, day, slot, roll, level) => drawBonus(save, makeRng(hashSeed(save.seed, 'order-gift', day, slot, roll)), { pack: orderPack(save.seed, day, slot, roll, level), mining: level });
+ *  Stardust or a pack; till 0.48.53 a pack now and then), drawn for its slot and roll: its pack at the board's Mining
+ *  level, its ores and geodes at the player level (js/game/bonus.js). */
+const orderGift = (save, day, slot, roll, level) => drawBonus(save, makeRng(hashSeed(save.seed, 'order-gift', day, slot, roll)), { pack: orderPack(save.seed, day, slot, roll, level) });
 /**
  * The day's board as kept in the save: { day, level, ids, rolls, done, rerolls }. A new day draws new orders at the Mining
  * level of then (kept for the day: an order does not grow while it waits).

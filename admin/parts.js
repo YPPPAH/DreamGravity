@@ -14,6 +14,8 @@ import { gallery } from './cards.js';
 import { pollForm, pollList } from './polls.js';
 import { msgList } from './feedback.js';
 import { dropsPart } from './drops-run.js';
+import { folkTradesPart } from './folktrades.js';
+import { loadingPart } from './loading.js';
 import { switchList, updatePart } from './switches.js';
 import { MOUNTAIN_PARTS } from './mountains.js';
 import { FEATURE_CATS } from './features.js';
@@ -489,9 +491,10 @@ export const CATS = [
     ['drops', 'luck', 'Drop chances', 'What everything gives, and how often, worked out from the game itself.', [['Drop chances', 12, dropsPart, 0, 35]]],
     ['power', 'dmg', 'Card power', 'Which cards win, and which are left unused.', [['Every card in fights', 12, everyCard, 1, 22], ['Fair test', 12, fairPart, 0, 23], ['Cards worth a look', 12, worthLook, 1, 24], ['How used and how strong', 12, usedStrong, 1, 25]], 1],
     ['games', 'chip', 'Casino, fishing, shaking', 'Chips won and lost, the rarest finds, and what falls from what is shaken.', [['Casino today', 6, casino, 0, 26], ['Treasures found', 6, treasures, 0, 27], ['Shaking', 12, shakePart, 1, 28], ['Every casino table', 12, perTable, 1, 30]], 1],
-    ...FEATURE_CATS(['Townsfolk', 12, folkPart, 1, 56]),
+    ...FEATURE_CATS([['Townsfolk', 12, folkPart, 1, 56], ['Townsfolk trades', 12, folkTradesPart, 0, 70]]),
     ['mountains', 'spade', 'Mountains', 'How far the mine is dug each day (is it the right size?), who mines, and every trade there: orders, the cart, recipes.', MOUNTAIN_PARTS],
     ['polls', 'bottle', 'Polls', 'Ask the players something. It waits in their mailboxes.', [['New poll', 5, pollForm, 0, 32], ['Polls sent', 7, pollList, 0, 33]]],
+    ['loading', 'moon', 'Loading screens', 'Every loading screen of the game, moving as in the game, and when each one shows.', [['Loading screens', 12, loadingPart, 0, 71]]],
     ['switches', 'gear', 'Switches', 'The next update shown to the players; shut a part of the game for a while, and open it again.', [['Next update', 12, updatePart, 0, 69], ['Switches', 12, switchList, 0, 36], ['Town buildings', 12, townList, 0, 37]]],
     ['messages', 'feedback', 'Messages', 'What the players write with the button under the bell. Your answer goes to their mailbox.', [['Messages', 12, msgList, 0, 34]]],
     ['server', 'bell', 'Server', 'Whether the game answers fast.', [['Server speed', 12, speed, 1, 54]], 1],
@@ -507,7 +510,7 @@ export const GROUPS = [
     ['economy', 'coin', 'Economy', ['coins', 'market', 'trades', 'games', 'mountains']],
     ['places', 'compass-arrow', 'Places', ['fights', 'water', 'shops', 'town', 'extras']],          // (each feature its part: rule 15)
     ['messages', 'feedback', 'Messages', ['messages', 'polls']],
-    ['settings', 'gear', 'Settings', ['switches', 'server', 'rules']],
+    ['settings', 'gear', 'Settings', ['switches', 'loading', 'server', 'rules']],
 ];
 
 /** What the box says about one player. */

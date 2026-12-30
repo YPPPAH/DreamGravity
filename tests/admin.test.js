@@ -54,7 +54,7 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 69, 'every part: with Drop chances, the next update, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness), the trades, the rules, the townsfolk and each feature\'s own (rule 15)');
+    assert.equal(CATS.flatMap((c) => c[4]).length, 71, 'every part: with Drop chances, the next update, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness), the trades, the rules, the townsfolk and their trades, each feature\'s own (rule 15), the loading screens');
 });
 
 test('every part has a number of its own, kept when parts are added: no two share one', () => {
@@ -250,4 +250,28 @@ test('the Rules heading shows rules.md as it is: run node tools/admin-rules.mjs 
     assert.deepEqual(gone, [{ n: 1, given: '2026-12-04', changed: ['2026-12-29'], removed: '2026-12-31', text: 'Do the `thing`.' }]);
     assert.throws(() => readRules('## Rule 1\n\nNo day here.\n'));
     assert.throws(() => readRules('## Rule 1\n\n**2026-12-04, moved 2026-12-29**: x\n'));
+});
+
+test('the townsfolk\'s trades (70) and the loading screens (71): what may be offered, each scene and when it shows', async () => {
+    const { LOADING_SCENES, scenesFor } = await import('../js/data/loading.js');
+    const of = (n) => CATS.flatMap((c) => c[4]).find((x) => x[4] === n);
+    const trades = of(70)[2]({ b: {}, p: [], ui: {} });
+    assert.ok(!/undefined|NaN|\[object|Infinity/.test(trades), trades.slice(0, 200));
+    const text = trades.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const who of ['Rosa', 'Marina', 'Dusty', 'Tom', 'Quill']) assert.ok(text.includes(who), who);
+    assert.match(text, /LV 50: Cobalt Ore x1–2/, 'ores by the player level');
+    assert.ok(trades.includes('assets/art/copper_ore.png') && trades.includes('assets/art/perch.png'));
+    const shown = (ui) => of(71)[2]({ b: {}, p: [], ui });
+    const desk = shown({}), phone = shown({ lsize: 'phone' });
+    for (const id of LOADING_SCENES) assert.ok(desk.includes(`loading.html?scene=${id}`), id);
+    assert.ok(!/<b>(snow|road|lake|camp|plaza|mine|river|forest|hollow)<\/b>/.test(desk), 'each scene has its name on the page');
+    assert.ok(desk.includes('width:1280px;height:800px') && phone.includes('width:390px;height:844px'));
+    assert.match(desk.replace(/<[^>]+>/g, ' '), /in winter only \(23 Nov to 18 Jan\)/);
+    assert.match(desk.replace(/<[^>]+>/g, ' '), /on the way to Mountains, the mine/);
+    assert.ok(GROUPS.find((g) => g[0] === 'settings')[3].includes('loading'));
+    // which scene on the way where: the place's own, the seasonal ones in season beside them; elsewhere any
+    const all = ['snow', 'road', 'mine', 'river'];
+    assert.deepEqual(scenesFor('mountains', all), ['mine', 'snow']);
+    assert.deepEqual(scenesFor('mine3', ['road', 'mine']), ['mine'], 'out of season: only its own');
+    assert.deepEqual(scenesFor('cave', all), all, 'a place with none of its own: any');
 });

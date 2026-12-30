@@ -7,8 +7,8 @@
 // js/game/folk.js; the moves: js/game/ops.js folkGive, folkClaim; on the maps: js/ui/folk.js.
 //
 // Everybody sees the same people at the same places: where each is comes from the clock (`hours`, Paris time, as the
-// night's: T.night.zone), and on a map they stroll from one of its open spots to another (js/data/gift-spots.js), a new
-// one every `strollMs`, among the `near` spots nearest their spot of the day there. What each asks of a player is that
+// night's: T.night.zone), and on a map they stroll from one of its open spots to any other (js/data/gift-spots.js), a
+// new one every `strollMs`, so they cross it (the owner, 2026-12-30). What each asks of a player is that
 // player's own, drawn for the day (the day as every board's: UTC): `asks` of the people with `asks`, `quests` of those
 // with `quests`; the others only live there. A job may still be done `graceMs` after its giver went on elsewhere.
 //   people    id: { name, job (what they are), look, hat (js/data/looks.js), hours: [[from hour, map or null (home)], ...]
@@ -26,7 +26,6 @@ export const folk = {
     asks: 3,
     quests: 2,
     strollMs: 40 * 1000,
-    near: 6,
     graceMs: 5 * 60 * 1000,
     ask: {
         count: { junk: [5, 8], uncommon: [1, 2], common: [3, 4], basic: [2, 2] },

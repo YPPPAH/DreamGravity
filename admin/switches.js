@@ -72,7 +72,7 @@ export function updatePart() {
     <div class="upd-set"><label>Day and time <small>(your own time)</small><input type="datetime-local" id="upd-at" value="${value}"></label>
     <button type="button" class="btn go" data-update="set" ${busy ? 'disabled' : ''}>${busy === 'update' ? '…' : at && !past ? 'Change' : 'Show it'}</button>
     ${at && !past ? `<button type="button" class="btn" data-update="clear" ${busy ? 'disabled' : ''}>Take it down</button>` : ''}</div>
-    <p class="quiet">Shown at the top of the game's screen, in each player's own time, with how long till then. It goes by itself once the time is past. A page on another version than the server's cannot play: while the new version is going out it says the game is being updated, then loads itself again.</p>`;
+    <p class="quiet">Shown at the top of the game's screen, in each player's own time, with how long till then: for 20 seconds when the game is opened, when a player comes back to it after 5 minutes or more away, and when the time is set or changed; it stays for the last 30 minutes. It goes by itself once the time is past. A page on another version than the server's cannot play: while the new version is going out it says the game is being updated, then loads itself again.</p>`;
 }
 
 export function switchButtons({ ask, draw }) {

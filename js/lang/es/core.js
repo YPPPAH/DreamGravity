@@ -78,7 +78,7 @@ export const FILES = ['js/ui/main.js', 'js/ui/dom.js', 'js/ui/purse.js', 'js/ui/
     'js/ui/platform.js', 'js/ui/clock.js', 'js/ui/looks.js', 'js/ui/hero.js', 'js/ui/preload.js', 'js/data/build.js',
     'js/data/version.js', 'js/data/cloud.js', 'js/data/tuning/level.js', 'js/game/player.js', 'js/game/rng.js', 'js/game/idle.js',
     'js/game/season.js', 'js/game/rewards.js', 'js/game/stock.js', 'js/game/cardrows.js', 'js/game/ai.js',
-    'js/game/fightstats.js', 'js/game/preview.js', 'js/game/levelups.js', 'js/ui/nextupdate.js'];
+    'js/game/fightstats.js', 'js/game/preview.js', 'js/game/levelups.js', 'js/ui/nextupdate.js', 'js/data/loading.js'];
 /** Files that stay English: only the owner's stats page shows what they write (admin/). */
 export const ENGLISH = ['js/game/uses.js'];
 export const OPS = ['applyOp', 'checkOp', 'noBattle', 'addCards', 'setProfile', 'seePlace', 'rateArt'];

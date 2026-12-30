@@ -1,7 +1,7 @@
 // A gift for a job well done, besides its coins and XP: a townsperson's request or quest (js/game/folk.js), an order of
 // the Mountains' board (js/game/minework.js). One of a few kinds, drawn among those that help the player now (the owner,
 // 2026-12-30: "give more varied rewards not so fixed things ... giving for example some copper needed to progress early
-// on"): some of what their next pickaxe takes, ores of their Mining level, a geode, Stardust, or a pack. The kinds, how
+// on"): some of what their next pickaxe takes, ores of their player level, a geode, Stardust, or a pack. The kinds, how
 // likely each is and how much: T.bonus (my numbers).
 //
 // A gift is { packs?: { id: n }, cards?: { id: n }, dust?: n }: one kind each. Drawn from its own `rng` (the caller's:
@@ -9,7 +9,6 @@
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { isOpen, playerLevel } from './player.js';
-import { miningInfo } from './mine.js';
 import { PICK_IDS, pickOf, pickPrice } from './pickaxes.js';
 import { heldOf, putStack } from './cards.js';
 
@@ -24,25 +23,25 @@ function nextPick(save) {
     return next && pickPrice(next) ? next : null;
 }
 
-/** The kinds of gift open to a player, each [kind, weight] (`pack`: the pack this job gives as its pack). */
-export function bonusKinds(save, { mining = miningInfo(save?.mining?.xp).level } = {}) {
+/** The kinds of gift open to a player, each [kind, weight] (`level`: the player level the ores and geodes are of). */
+export function bonusKinds(save, { level = playerLevel(save) } = {}) {
     const w = B().weights, out = [['pack', w.pack]];
     if (isOpen(save, 'mountains')) {
         if (nextPick(save)) out.push(['pick', w.pick]);
-        if (rowsAt(B().ores, mining).length) out.push(['ore', w.ore]);
-        if (rowsAt(B().geodes, mining).length) out.push(['geode', w.geode]);
+        if (rowsAt(B().ores, level).length) out.push(['ore', w.ore]);
+        if (rowsAt(B().geodes, level).length) out.push(['geode', w.geode]);
     }
     if (isOpen(save, 'magic')) out.push(['dust', w.dust]);
     return out;
 }
 
 /**
- * A gift drawn for a player: `pack` the pack it gives when it is a pack, `mining` the Mining level its ores are of (a
- * board's: kept for the day). Some of the next pickaxe's things: one it takes, a third of it (rounded up: one copper
- * ingot of the copper pickaxe's three), one the player is short of first.
+ * A gift drawn for a player: `pack` the pack it gives when it is a pack, `level` the player level its ores and geodes are
+ * of (the townsfolk's: their board's, kept for the day). Some of the next pickaxe's things: one it takes, a third of it
+ * (rounded up: one copper ingot of the copper pickaxe's three), one the player is short of first.
  */
-export function drawBonus(save, rng, { pack, mining = miningInfo(save?.mining?.xp).level }) {
-    const kinds = bonusKinds(save, { mining });
+export function drawBonus(save, rng, { pack, level = playerLevel(save) }) {
+    const kinds = bonusKinds(save, { level });
     let r = rng.next() * kinds.reduce((a, [, w]) => a + w, 0), kind = kinds[0][0];
     for (const [k, w] of kinds) { if (r < w) { kind = k; break; } r -= w; }
     const between = ([, id, lo, hi]) => ({ cards: { [id]: lo + rng.int(hi - lo + 1) } });
@@ -52,8 +51,8 @@ export function drawBonus(save, rng, { pack, mining = miningInfo(save?.mining?.x
         const [id, n] = (short.length ? short : needs)[rng.int((short.length ? short : needs).length)];
         return { cards: { [id]: Math.max(1, Math.ceil(n / B().pickShare)) } };
     }
-    if (kind === 'ore') { const rows = rowsAt(B().ores, mining); return between(rows[rng.int(rows.length)]); }
-    if (kind === 'geode') { const rows = rowsAt(B().geodes, mining); return between(rows[rng.int(rows.length)]); }
+    if (kind === 'ore') { const rows = rowsAt(B().ores, level); return between(rows[rng.int(rows.length)]); }
+    if (kind === 'geode') { const rows = rowsAt(B().geodes, level); return between(rows[rng.int(rows.length)]); }
     if (kind === 'dust') return { dust: B().dust[0] + Math.round(B().dust[1] * playerLevel(save)) };
     return { packs: { [pack]: 1 } };
 }
