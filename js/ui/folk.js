@@ -41,7 +41,7 @@ export function createFolk({ ui, world }) {
     /** What shows over a townsperson's name for this player now. */
     function markOf(id, jobs, day, t) {
         const job = jobs[id];
-        if (job) return jobDone(save(), day, id) ? null : job.kind;
+        if (job) return jobDone(save(), day, id) ? 'done' : job.kind;          // (a tick once helped today)
         const mood = MOODS[id];
         return mood && (t + (hashSeed('folk-mood', id) % MOOD_EVERY)) % MOOD_EVERY < MOOD_FOR ? mood : null;
     }
@@ -100,20 +100,6 @@ export function createFolk({ ui, world }) {
     const payEl = (job) => h('div', { class: 'folk-pay mtn-order-pay' },
         h('span', null, coins(job.coins)), h('span', null, icon('pxp', 'XP'), ` +${num(job.xp)}`),
         h('span', { class: 'mtn-order-pack' }, packImg(job.pack, 'mtn-pack-pic'), packName(job.pack)));
-    /** The day's others with a job: their face, where they are now, a tick once helped. */
-    function todayEl(s, day, jobs, t) {
-        const ids = Object.keys(jobs);
-        if (!ids.length) return null;
-        return h('div', { class: 'folk-today' }, h('b', { class: 'folk-today-head' }, 'Today'),
-            h('div', { class: 'folk-today-list' }, ids.map((id) => {
-                const where = folkWhere(id, t), done = jobDone(s, day, id);
-                return h('span', { class: `folk-who ${done ? 'is-done' : ''}`.trim(), data: { folk: id } },
-                    h('span', { class: 'folk-who-face' }, heroPicture(wearing(folkLook(id), person(id).hat))),
-                    h('span', { class: 'folk-who-text' }, h('b', null, person(id).name),
-                        h('i', null, done ? 'Delivered' : where ? `In ${NAMES[where]}` : 'At home')),
-                    pix(`assets/folk/mark-${done ? 'done' : jobs[id].kind}.png`, '', 'folk-who-mark'));
-            })));
-    }
     function open(id, said = null) {
         if (talking !== id) return;
         const p = person(id), s = save(), t = now(), day = dateKey(t), jobs = folkJobs(s, day), job = jobs[id];
@@ -132,8 +118,7 @@ export function createFolk({ ui, world }) {
                     if (!out || out.error) return;
                     update();
                     open(id, 'Oh, wonderful! Thank you!');
-                }, { cls: ready ? 'btn--go' : '', disabled: !ready })) : null,
-            todayEl(s, day, jobs, t));
+                }, { cls: ready ? 'btn--go' : '', disabled: !ready })) : null);
         world().setPanel(el, hush);
         clearInterval(watch);
         watch = setInterval(() => {

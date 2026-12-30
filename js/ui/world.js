@@ -739,11 +739,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
         for (const [key, o] of folks) if (!keep.has(key)) { dropActor(o.actor); folks.delete(key); }
     }
-    /** The townsperson drawn under a point of the world (their body or their mark), or null. */
+    /** The townsperson drawn under a point of the world (their body, their name or their mark), or null. */
     function folkAtPoint(x, y) {
         let best = null;
         for (const [key, { actor: a, markOf }] of folks) {
-            const top = a.y - fh + 2 - (markOf ? 14 : 0);
+            const top = a.y - fh - 8 - (markOf ? 14 : 0);
             if (Math.abs(x - a.x) <= 8 && y >= top && y <= a.y + 1 && (!best || a.y > best.y)) best = { key, y: a.y };
         }
         return best?.key || null;
@@ -1261,9 +1261,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     };
     view.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
-        const label = e.target.closest('.place-label'), at = pointOf(e), id = label ? label.dataset.place : placeAt(...at);
-        hover(id);
-        hoverFolk(id ? null : folkAtPoint(...at));          // (a townsperson: their line under the name, js/ui/folk.js)
+        const label = e.target.closest('.place-label'), at = pointOf(e), folk = label ? null : folkAtPoint(...at);
+        // (a townsperson before the place behind them: their line under the name, js/ui/folk.js)
+        hover(folk ? null : label ? label.dataset.place : placeAt(...at));
+        hoverFolk(folk);
     });
     view.addEventListener('pointerleave', () => { hover(null); hoverFolk(null); });
 

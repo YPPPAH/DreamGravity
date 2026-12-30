@@ -28,14 +28,3 @@
 .folk-task b { font-family: var(--pixel); font-size: 13px; }
 .folk-task i { font-style: normal; font-weight: 700; }
 .folk-pay { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; font-weight: 700; }
-/* the day's others with a job: where each is now */
-.folk-today { margin-top: 12px; padding-top: 8px; border-top: 2px dashed rgba(106, 74, 42, .45); }
-.folk-today-head { display: block; margin-bottom: 6px; font-family: var(--pixel); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
-.folk-today-list { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-.folk-who { display: flex; align-items: center; gap: 6px; }
-.folk-who.is-done { opacity: .6; }
-.folk-who-face { flex: none; width: 30px; height: 30px; overflow: hidden; background: #e9c9b4; box-shadow: 0 0 0 2px #0d0f1f; }
-.folk-who-face .heropic { --s: 2; margin: -4px 0 0 -6px; }
-.folk-who-text { display: grid; line-height: 1.15; }
-.folk-who-text i { font-style: normal; font-size: 12px; opacity: .8; }
-.folk-who-mark { width: 7px; height: 9px; image-rendering: pixelated; transform: scale(2); margin: 0 4px; }

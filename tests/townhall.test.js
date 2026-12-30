@@ -56,12 +56,16 @@ test('the room: three posters on the project board, every project\'s at each mar
     // the Plaza's town hall leads in, and takes the lot's place away
     assert.equal(TOWN_BUILT.townhall.to, 'townhall');
     assert.equal(TOWN_BUILT.townhall.takes, 'town');
-    // (layout B, the owner's pick of 2026-12-30) the board up at the back, the pews in front of it, the clerk by the door
+    // (layout B, the owner's pick of 2026-12-30, then "it feels like a church and the desk is facing the void") the board
+    // up at the back, the clerk's counter beside it facing the hall, the council's table in the middle: no pews
     const prop = (sprite) => TOWNHALL.props.filter((q) => q.sprite === sprite);
-    const [board] = prop('board'), [desk] = prop('desk');
-    assert.ok(board.base < Math.min(...prop('pew').map((q) => q.at[1])), 'the board behind the pews');
-    assert.equal(prop('pew').length, 4);
-    assert.ok(desk.at[0] < P.door.at[0] && desk.base > TOWNHALL.size[1] * 0.7, 'the clerk at the front, beside the door');
+    const [board] = prop('board'), [desk] = prop('desk'), [table] = prop('table');
+    assert.equal(prop('pew').length, 0, 'no pews');
+    assert.ok(board.base < table.at[1], 'the board behind the table');
+    assert.ok(desk.at[0] + desk.size[0] <= board.at[0] && desk.base < table.base, 'the clerk at the back, left of the board');
+    // (in front of the counter, the floor: one can stand there and be served)
+    const front = [desk.at[0] + desk.size[0] / 2, desk.base + 6];
+    assert.equal(cellAt(front), '1', 'open floor in front of the counter');
     // a picture on the wall for each project, shown once its building stands
     const hung = TOWNHALL.props.filter((q) => q.when);
     assert.deepEqual(hung.map((q) => q.when).sort(), T.town.projects.map((x) => `built:${x.id}`).sort());

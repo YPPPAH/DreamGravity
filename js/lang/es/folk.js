@@ -47,7 +47,6 @@ export default {
     'Off to bed, the sun is coming.': 'A la cama, que sale el sol.',
     // ---- their window (js/ui/folk.js)
     'Request': 'Encargo',
-    'At home': 'En casa',
     'Could you bring me these? I\'ll make it worth your while.': '¿Me traerías esto? Te compensaré bien.',
     'I have a little task for you, if you have the time.': 'Tengo una tarea para ti, si tienes tiempo.',
     // ---- a job not done (js/game/ops.js folkGive, folkClaim)

@@ -3,19 +3,21 @@
 The owner's idea (2026-12-30): once the town hall stands, the town's projects are given inside it, not on lots around
 town: "inside the th we could do a board where multiple projects are posted and when one is fulfilled it drops in the
 game". Then (the same day, their pick of layout B, "a meeting hall"): the board up against the back wall, the clerk to
-the side, every prop drawn properly. One room seen from above and a little from the front, dressed as the hall outside
-(tools/art/townlot.py): a cream back wall under a stone cornice, oak panelling below; a floor of cream and grey marble
-squares, a red runner from the door to the board.
+the side, every prop drawn properly; and after seeing it, "the th feels like a church and the desk is facing the void,
+the exit arrow does not match the carpet": so no pews in rows and no aisle, a council's table instead, the clerk's
+counter facing the hall, a red rug at the door the way-out mat matches. One room seen from above and a little from the
+front, dressed as the hall outside (tools/art/townlot.py): a cream back wall under a stone cornice, oak panelling
+below; a floor of cream and grey marble squares.
 
 At the back the project board, under the town's clock in its carved crest: up to three posters pinned on it ("town",
 "town2", "town3": js/ui/town.js puts up each project posted, js/game/town.js townPosted), each the project's building as
 its plan, rising with each mark (bronze, silver, gold), the three medals at its foot; a place with no project shows only
 its pin. Either side of it on the wall, gilt frames under picture lights: a picture of each building the town built
-hangs in its own once it stands (`when`: js/ui/town.js), the frames still empty wait for the next. Left the town's
-archive, right the bingo board on its easel ("bingo": the week's card, js/ui/bingo.js). Pews in two rows facing the
-board, on blue carpets either side of the runner. By the door the clerk at the counter (decoration: writing in the
-town's book, stamping letters), palms either side of the door, the town in miniature under glass. No menu: one walks up
-to a thing.
+hangs in its own once it stands (`when`: js/ui/town.js), the frames still empty wait for the next. Back left the clerk
+at the counter, facing the hall (decoration: writing in the town's book, stamping letters), right the bingo board on its
+easel ("bingo": the week's card, js/ui/bingo.js). In the middle the council's table on a green rug, chairs round it. By
+the door, on its red rug, the town's archive and a palm on the left, a coat stand and the town in miniature under glass
+on the right. No menu: one walks up to a thing.
 
 build() draws the pictures into assets/townhall/, writes js/data/townhall.js and a picture of the whole room into
 build/sheets/.
@@ -27,7 +29,6 @@ import sys
 
 from px import Img, blend, load_png
 from world import CELL, GOLD, GOLD_D, GOLD_L, WOOD, WOOD_D, WOOD_DD, WOOD_L, cast, crop, ell, fit, halve, outline, paint, rect, shade, strip
-from library import door
 import casinoroom as R
 import herodata
 
@@ -54,15 +55,18 @@ POSTS = ('town', 'town2', 'town3')      # its three places, left to right
 SLOTS = [(BOARD_AT[0] + GAP + k * (POSTER[0] + GAP), BOARD_AT[1] + POSTER_Y) for k in range(3)]
 SPOT_Y = BOARD_AT[1] + BOARD[1] + 14     # where one stands to read a poster
 EASEL_AT, BINGO_SPOT = (262, 92), (291, 176)            # the bingo board on its easel, right
-ARCHIVE_AT = (33, 84)                   # the town's archive, left: a glass-fronted cabinet of ledgers and plans
-DESK_AT = (30, 214)                     # the clerk's counter by the door, left (a prop: the clerk behind it)
+ARCHIVE_AT = (33, 214)                  # the town's archive, by the door on the left: a glass-fronted cabinet of ledgers
+DESK_W = 68                             # the counter's width (it stands left of the board)
+DESK_AT = (30, 74)                      # the clerk's counter against the back wall, left, facing the hall (a prop: the clerk behind it)
 STRIPS = {'desk': (5, 700)}
 TO = {'door': 'plaza'}
 UNDER = {'door'}
-PEW = (58, 28)
-PEWS = tuple((x, y) for y in (144, 180) for x in (MID - 18 - PEW[0], MID + 18))     # in two rows facing the board
-CARPETS = ((MID - 82, 138, MID - 17, 214), (MID + 16, 138, MID + 81, 214))         # blue, under each pair of pews
-PALMS = ((133, 246), (194, 246))        # either side of the door
+TABLE = (132, 60)                       # the council's table in the middle, its chairs round it
+TABLE_AT = (MID + 18 - TABLE[0] // 2, 150)
+RUG = (TABLE_AT[0] - 8, TABLE_AT[1] + 8, TABLE_AT[0] + TABLE[0] + 7, TABLE_AT[1] + TABLE[1] + 4)   # green, under it
+ENTRY = (MID - 28, ROOM[3] - WALL - 30, MID + 27, ROOM[3] - WALL)                 # the red rug inside the door
+PALMS = ((104, 246),)                   # by the archive
+STAND_AT = (210, 238)                   # the coat stand, right of the door
 MODEL_AT = (234, 234)                   # the town in miniature under glass, front right
 FRAME = (28, 24)                        # the pictures of what the town built, on the back wall
 FRAMES_AT = ((36, 42), (67, 42), (257, 42), (288, 42))
@@ -86,6 +90,16 @@ INK = '#2a2a3a'
 
 
 # ------------------------------------------------------------------ the room
+def _round(x0, y0, x1, y1, r=3):
+    """A box with its corners cut round."""
+    pts = rect(x0, y0, x1, y1)
+    for cx, cy, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+        for k in range(r):
+            for j in range(r - k):
+                pts.discard((cx + sx * j, cy + sy * k))
+    return pts
+
+
 def land():
     """The floor and the walls: one full picture."""
     g = Img(W, H, DARK)
@@ -103,35 +117,29 @@ def land():
             elif grey and (u * 3 + v * 5 + cx) % 23 == 0:                        # a vein in the grey
                 c = '#9894a4'
             g.put(x, y, c)
-    for x0_, y0_, x1_, y1_ in CARPETS:                                                # a blue carpet under each pair of pews
-        for y in range(y0_, y1_ + 1):
-            for x in range(x0_, x1_ + 1):
-                e = min(x - x0_, x1_ - x, y - y0_, y1_ - y)
-                if e == 0:
-                    c = '#1c2648'
-                elif e in (2, 3):
-                    c = GOLD_D if e == 3 else GOLD
-                elif e == 5:
-                    c = '#4a5a9a'
-                elif e < 5:
-                    c = '#2a3a6a'
-                else:
-                    u, v = (x - x0_ - 6) % 10, (y - y0_ - 6) % 10                         # a pattern of small gold flowers
-                    c = '#34447a' if (u + v) % 2 == 0 else '#2e3d72'
-                    if (u, v) in ((5, 4), (4, 5), (6, 5), (5, 6)):
-                        c = '#a88a3a'
-                    elif (u, v) == (5, 5):
-                        c = RED
-                g.put(x, y, c)
-    rx0, rx1 = MID - 14, MID + 13                                                # the red runner from the door to the board
-    paint(g, rect(rx0, SPOT_Y - 6, rx1, y1 - WALL), RED)
-    for x in (rx0, rx1):
-        paint(g, rect(x, SPOT_Y - 6, x, y1 - WALL), GOLD_D)
-    for x in (rx0 + 2, rx1 - 2):
-        paint(g, rect(x, SPOT_Y - 6, x, y1 - WALL), GOLD)
-    paint(g, rect(rx0, SPOT_Y - 6, rx1, SPOT_Y - 6), GOLD)
-    for y in range(SPOT_Y + 4, y1 - WALL, 14):                                     # little gold keys down it
-        paint(g, rect(MID - 3, y, MID + 2, y) | rect(MID - 1, y - 2, MID, y + 2), RED_L)
+    def rug(box, r, base, alt, edge, line, line_d, flower):
+        """A rug, its corners round: a dark edge, a gold line, a field of small flowers."""
+        x0_, y0_, x1_, y1_ = box
+        pts = _round(x0_, y0_, x1_, y1_, r)
+        inner = _round(x0_ + 2, y0_ + 2, x1_ - 2, y1_ - 2, max(1, r - 2))
+        field = _round(x0_ + 5, y0_ + 5, x1_ - 5, y1_ - 5, max(1, r - 4))
+        for x, y in pts:
+            if (x, y) not in inner:
+                c = edge if (x, y) not in _round(x0_ + 1, y0_ + 1, x1_ - 1, y1_ - 1, max(1, r - 1)) else base
+            elif (x, y) not in _round(x0_ + 3, y0_ + 3, x1_ - 3, y1_ - 3, max(1, r - 3)):
+                c = line
+            elif (x, y) not in _round(x0_ + 4, y0_ + 4, x1_ - 4, y1_ - 4, max(1, r - 3)):
+                c = line_d
+            elif (x, y) not in field:
+                c = base
+            else:
+                u, v = (x - x0_ - 7) % 10, (y - y0_ - 7) % 10
+                c = base if (u + v) % 2 == 0 else alt
+                if (u, v) in ((5, 4), (4, 5), (6, 5), (5, 6)):
+                    c = flower
+            g.put(x, y, c)
+    rug(RUG, 8, '#2f5a3a', '#2a5234', '#16301e', GOLD, GOLD_D, '#6a8a4a')              # green, under the council's table
+    rug(ENTRY, 4, RED, '#ac3e2a', RED_D, GOLD, GOLD_D, RED_L)                            # red, inside the door
     for y in range(BACK_FOOT + 1, BACK_FOOT + 5):                                  # a soft shadow under the back wall
         for x in range(x0 + WALL, x1 - WALL + 1):
             if y < BACK_FOOT + 3 or (x + y) % 2 == 0:
@@ -181,21 +189,22 @@ def land():
     paint(g, rect(x0, BACK_TOP - 1, x1, BACK_TOP - 1), RED_D)
     # the doorway
     d0, d1 = MID - 11, MID + 10
-    paint(g, rect(d0, y1 - WALL + 1, d1, y1), '#e9d9a8')
+    sill = RED_D                                                                   # (the way out: the rug's red, on out)
+    paint(g, rect(d0, y1 - WALL + 1, d1, y1), sill)
+    paint(g, rect(d0 + 2, y1 - WALL + 1, d1 - 2, y1 - WALL + 1), RED)
     paint(g, rect(d0, y1 - WALL + 1, d0 + 1, y1) | rect(d1 - 1, y1 - WALL + 1, d1, y1), WOOD_D)
     for y in range(y1 + 1, y1 + 7):
         for x in range(d0 + 2 + (y - y1), d1 - 1 - (y - y1)):
             if y < y1 + 3 or (x + y) % 2 == 0:
-                g.put(x, y, blend('#e9d9a8', DARK, (y - y1) / 8))
+                g.put(x, y, blend(sill, DARK, (y - y1) / 8))
     return g, Img(W, H)
 
 
 # ------------------------------------------------------------- what stands in it
 def counter():
-    """The clerk's counter by the door, seen from the front: a green leather top with the town's book open, a rack of
-    pigeonholes for letters behind, the front in carved panels and the town's gold house; the clerk stands behind it
-    (desk_frame)."""
-    w, h = 100, 40
+    """The clerk's counter, seen from the front: a green leather top, the front in carved panels and the town's gold
+    house; the clerk stands behind it (desk_frame), the rack of pigeonholes for letters behind them."""
+    w, h = DESK_W, 40
     im = Img(w, h)
     shade(im, rect(0, 0, w - 1, 9), OAK_L, OAK_HL, OAK)                              # the top: oak, green leather inset
     paint(im, rect(3, 2, w - 4, 7), GREEN)
@@ -204,15 +213,15 @@ def counter():
     paint(im, rect(0, 10, w - 1, 11), OAK_D)                                          # its edge
     paint(im, rect(0, 10, w - 1, 10), GOLD_D)
     shade(im, rect(1, 12, w - 2, h - 3), OAK, OAK_L, OAK_D)                          # the front: carved panels
-    for k, x in enumerate((4, 36, 68)):
-        x1 = x + 27
+    for x in (4, 25, 46):
+        x1 = x + 17
         paint(im, rect(x, 15, x1, h - 7), OAK_D)
         paint(im, rect(x + 1, 16, x1, h - 7), OAK)
         paint(im, rect(x + 1, 16, x1 - 1, 16) | rect(x + 1, 16, x + 1, h - 8), OAK_L)
         paint(im, rect(x + 3, 18, x1 - 2, h - 9), OAK_D)
         paint(im, rect(x + 4, 19, x1 - 2, h - 9), OAK)
         paint(im, rect(x + 4, 19, x1 - 3, 19), OAK_L)
-    cx = 50                                                                          # the town's gold house in the middle
+    cx = w // 2                                                                      # the town's gold house in the middle
     house = rect(cx - 5, 23, cx + 4, 30) | {(cx - 4, 22), (cx + 3, 22), (cx - 3, 21), (cx + 2, 21), (cx - 2, 20), (cx + 1, 20), (cx - 1, 19), (cx, 19)}
     paint(im, {(x + 1, y + 1) for x, y in house}, OAK_DD)
     shade(im, house, GOLD, GOLD_L, GOLD_D)
@@ -225,15 +234,15 @@ def counter():
 
 def rack():
     """The pigeonholes behind the clerk: oak, rows of letters, a few rolled plans."""
-    w, h = 60, 32
+    w, h = 48, 32
     im = Img(w, h)
     shade(im, rect(0, 0, w - 1, h - 1), OAK, OAK_L, OAK_D)
     paint(im, rect(0, 0, w - 1, 1), OAK_HL)
     for r in range(3):
-        for c in range(6):
+        for c in range(5):
             x, y = 3 + c * 9, 4 + r * 8
             paint(im, rect(x, y, x + 7, y + 6), '#2a1e18')
-            k = (r * 6 + c) * 7 % 5
+            k = (r * 5 + c) * 7 % 5 if (r, c) != (1, 2) else 4
             if k == 0:
                 continue
             if k == 4:
@@ -248,56 +257,52 @@ def rack():
 
 
 def desk_frame(pose):
-    """The clerk at the counter by the door, facing us: `pose` 'rest' / 'breathe', 'write' (the quill down on the book),
+    """The clerk at the counter, facing the hall: `pose` 'rest' / 'breathe', 'write' (the quill down on the book),
     'look' (it raised, the book read over), 'stamp' (the stamp down on a letter)."""
-    w = 100
+    w = DESK_W
     out = Img(w, 74)
-    out.paste(rack(), 20, 0)
+    out.paste(rack(), (w - 48) // 2, 0)
     who = Img(20, 30)
     who.paste(herodata.figure(**CLERK, view='down'), 0, 1 if pose == 'breathe' else 0)
-    out.paste(outline(who), 40, 7)
+    out.paste(outline(who), (w - 20) // 2, 7)
     c = counter()
     out.paste(outline(c), 0, 34)
     t = Img(w, 20)                                                                    # what lies on the top
-    paint(t, rect(36, 2, 63, 7), PAPER)                                              # the town's book, open
-    paint(t, rect(36, 2, 63, 2), '#fffaf0')
-    paint(t, rect(49, 2, 50, 7), PAPER_D)
+    paint(t, rect(23, 2, 44, 7), PAPER)                                              # the town's book, open
+    paint(t, rect(23, 2, 44, 2), '#fffaf0')
+    paint(t, rect(33, 2, 34, 7), PAPER_D)
     for y in (4, 6):
-        paint(t, rect(38, y, 47, y) | rect(52, y, 61, y), '#9a9080')
-    paint(t, rect(35, 8, 64, 8), RED_D)
-    paint(t, {(35, 7), (64, 7)}, RED)
-    paint(t, rect(70, 2, 74, 6), INK)                                                  # the inkwell
-    paint(t, rect(71, 1, 73, 1), '#4a4a5a')
-    im_ = {(71, 3)}
-    paint(t, im_, '#5a5a7a')
+        paint(t, rect(25, y, 31, y) | rect(36, y, 42, y), '#9a9080')
+    paint(t, rect(22, 8, 45, 8), RED_D)
+    paint(t, {(22, 7), (45, 7)}, RED)
+    paint(t, rect(48, 2, 52, 6), INK)                                                  # the inkwell
+    paint(t, rect(49, 1, 51, 1), '#4a4a5a')
+    t.put(49, 3, '#5a5a7a')
     for k in range(4):                                                               # letters in a pile, a red seal
-        paint(t, rect(6 + k % 2, 6 - k * 2, 18 + k % 2, 7 - k * 2), PAPER if k % 2 == 0 else PAPER_D)
-    im = t
-    im.put(13, 1, RED)
-    im.put(12, 1, RED_D)
-    paint(t, rect(22, 4, 29, 7), '#2a2a3a')                                           # the ink pad
-    paint(t, rect(23, 4, 28, 5), RED_D)
+        paint(t, rect(3 + k % 2, 6 - k * 2, 11 + k % 2, 7 - k * 2), PAPER if k % 2 == 0 else PAPER_D)
+    t.put(8, 1, RED)
+    t.put(7, 1, RED_D)
+    paint(t, rect(13, 4, 19, 7), '#2a2a3a')                                           # the ink pad
+    paint(t, rect(14, 4, 18, 5), RED_D)
     if pose == 'stamp':
-        paint(t, rect(24, 0, 27, 3), RED)
-        paint(t, rect(25, -3 + 3, 26, 1), OAK_D)
+        paint(t, rect(14, 0, 17, 3), RED)
+        paint(t, rect(15, 0, 16, 1), OAK_D)
     else:
-        paint(t, rect(31, 3, 33, 6), RED)                                             # the stamp, standing
-        paint(t, rect(31, 0, 33, 2), OAK_D)
-        im.put(32, 0, OAK_L)
-    paint(t, ell(85.5, 4, 3.2, 2.6), GOLD)                                             # the bell
-    paint(t, {(84, 3), (85, 2)}, GOLD_L)
-    paint(t, rect(85, 0, 86, 1), GOLD_D)
-    paint(t, rect(82, 6, 89, 7), GOLD_D)
+        paint(t, rect(15, 0, 17, 2), OAK_D)                                           # the stamp, standing on the pad
+        paint(t, rect(15, 3, 17, 3), RED)
+        t.put(16, 0, OAK_L)
+    paint(t, ell(59.5, 4, 3.2, 2.6), GOLD)                                             # the bell
+    paint(t, {(58, 3), (59, 2)}, GOLD_L)
+    paint(t, rect(59, 0, 60, 1), GOLD_D)
+    paint(t, rect(56, 6, 63, 7), GOLD_D)
     if pose == 'write':                                                              # the quill: on the page, or raised
-        paint(t, {(55 + k, 5 - k) for k in range(6)}, '#f4f0e6')
-        paint(t, {(56 + k, 5 - k) for k in range(5)}, '#d8d0c0')
-        t.put(54, 6, INK)
-    else:
-        paint(t, {(72 + k // 3, 1 - k) for k in range(1)}, '#f4f0e6')
+        paint(t, {(38 + k, 5 - k) for k in range(6)}, '#f4f0e6')
+        paint(t, {(39 + k, 5 - k) for k in range(5)}, '#d8d0c0')
+        t.put(37, 6, INK)
     out.paste(outline(t), 0, 30)
     if pose != 'write':                                                              # the quill stands in the inkwell
-        paint(out, {(73 + k // 3, 31 - k) for k in range(8)}, '#f4f0e6')
-        paint(out, {(74 + k // 3, 31 - k) for k in range(6)}, '#d8d0c0')
+        paint(out, {(51 + k // 3, 31 - k) for k in range(8)}, '#f4f0e6')
+        paint(out, {(52 + k // 3, 31 - k) for k in range(6)}, '#d8d0c0')
     return out
 
 
@@ -578,32 +583,163 @@ def archive():
     return outline(im)
 
 
-def pew():
-    """A pew seen from behind (it faces the board): over its back the seat's red cushion, the back two planks with a book
-    rail between, the ends rising in curls, the dark under the seat."""
-    w, h = 58, 28
+def _chair_front(im, x, y):
+    """A council chair across the table, seen from the front: a tall back of green leather, gold studs, an oak crest."""
+    shade(im, rect(x, y + 2, x + 13, y + 15), OAK, OAK_L, OAK_D)                      # the frame
+    paint(im, _round(x + 1, y, x + 12, y + 3, 2), OAK_L)                               # its crest, curved
+    paint(im, rect(x + 3, y, x + 10, y), OAK_HL)
+    shade(im, rect(x + 2, y + 4, x + 11, y + 14), GREEN, GREEN_L, '#2e5530')           # the leather
+    for k in range(x + 3, x + 11, 2):
+        im.put(k, y + 4, GOLD)
+    for k in range(y + 6, y + 14, 2):
+        im.put(x + 2, k, GOLD)
+        im.put(x + 11, k, GOLD_D)
+    paint(im, rect(x + 5, y + 7, x + 8, y + 7), '#2e5530')                             # a button tuft
+    im.put(x + 6, y + 9, '#2e5530')
+
+
+def _chair_back(im, x, y):
+    """A council chair on this side, seen from behind: the oak back, its top rail curved, the seat's leather peeping."""
+    paint(im, rect(x + 1, y + 13, x + 12, y + 14), GREEN)                              # the seat, either side of the back
+    shade(im, rect(x, y + 2, x + 13, y + 12), OAK, OAK_L, OAK_D)
+    paint(im, _round(x, y, x + 13, y + 3, 2), OAK_L)
+    paint(im, rect(x + 2, y, x + 11, y), OAK_HL)
+    for k in (x + 4, x + 6, x + 8):                                                    # the back's slats
+        paint(im, rect(k, y + 4, k, y + 10), OAK_D)
+    paint(im, rect(x + 2, y + 11, x + 11, y + 11), OAK_DD)
+    paint(im, rect(x, y + 13, x + 1, y + 18) | rect(x + 12, y + 13, x + 13, y + 18), OAK_D)   # the back legs
+    paint(im, rect(x, y + 18, x + 1, y + 18) | rect(x + 12, y + 18, x + 13, y + 18), OAK_DD)
+
+
+def _chair_side(im, x, y, flip):
+    """A chair at the table's end, seen from the side: its tall back edge on, the leather seat toward the table."""
+    bx = x + (7 if flip else 0)
+    shade(im, rect(bx, y - 6, bx + 2, y + 22), OAK_L, OAK_HL, OAK_D)                  # the back post, high
+    paint(im, rect(bx, y - 6, bx + 2, y - 6), OAK_HL)
+    paint(im, rect(bx, y - 3, bx + 2, y + 8), GREEN)                                   # its leather, edge on
+    paint(im, rect(bx + (0 if flip else 2), y - 3, bx + (0 if flip else 2), y + 8), '#2e5530')
+    paint(im, rect(x, y + 12, x + 9, y + 14), GREEN)                                   # the seat
+    paint(im, rect(x, y + 12, x + 9, y + 12), GREEN_L)
+    paint(im, rect(x, y + 15, x + 9, y + 15), OAK_D)
+    for lx in (x, x + 8):
+        paint(im, rect(lx, y + 16, lx + 1, y + 22), OAK_D)
+
+
+def door():
+    """The way out: a mat of the entrance rug's red, gold at its ends, a gold arrow pointing out (as the Museum's)."""
+    im = Img(24, 12)
+    shade(im, rect(1, 1, 22, 10), RED, RED_L, RED_D)
+    paint(im, rect(2, 2, 2, 9) | rect(21, 2, 21, 9), GOLD_D)
+    paint(im, rect(11, 2, 12, 5), GOLD_L)                                    # the arrow's shaft, then its head
+    for y, (a, b) in enumerate(((8, 15), (9, 14), (10, 13), (11, 12)), 6):
+        paint(im, rect(a, y, b, y), GOLD_L)
+    return outline(im, '#4a1a10')
+
+
+def coat_stand():
+    """An oak coat stand by the door, three hooks at its top: a bowler and a striped scarf on the left, a long plum coat
+    hung by its collar on the right, an umbrella leaning at its feet."""
+    w, h = 22, 48
     im = Img(w, h)
-    paint(im, rect(3, 4, w - 4, 6), RED)                                            # the cushion on the seat, behind
-    paint(im, rect(3, 4, w - 4, 4), RED_L)
-    for x in range(9, w - 8, 10):
-        im.put(x, 5, RED_D)
-    shade(im, rect(3, 7, w - 4, 11), OAK_L, OAK_HL, OAK, 1, 1)                        # the top plank
-    paint(im, rect(3, 12, w - 4, 12), OAK_DD)
-    paint(im, rect(3, 13, w - 4, 15), OAK_D)                                          # the book rail, hymn books in it
-    for k, x in enumerate(range(6, w - 8, 7)):
-        c = (RED_D, '#2a4a78', GREEN, '#6a4a7a')[k % 4]
-        paint(im, rect(x, 12 + k % 2, x + 2, 14), c)
-    paint(im, rect(3, 15, w - 4, 15), OAK)
-    shade(im, rect(3, 16, w - 4, 19), OAK_L, OAK_HL, OAK, 1, 1)                       # the lower plank
-    paint(im, rect(4, 20, w - 5, 24), '#2a1c14')                                      # the dark under the seat
-    paint(im, rect(4, 20, w - 5, 20), OAK_DD)
-    for x in (0, w - 4):                                                             # the ends, curled at the top
-        shade(im, rect(x, 3, x + 3, h - 1), OAK_L, OAK_HL, OAK_D)
-        paint(im, ell(x + 1.5, 2.2, 2.6, 2.4), OAK_L)
-        paint(im, {(x + 1, 1), (x + 2, 1)}, OAK_HL)
-        im.put(x + 2, 2, OAK_DD)
-        paint(im, rect(x, h - 2, x + 3, h - 1), OAK_D)
-    paint(im, rect(w // 2 - 1, 20, w // 2, h - 1), OAK_D)                              # a middle leg
+    px_ = 10
+    shade(im, rect(px_, 5, px_ + 1, 43), OAK_L, OAK_HL, OAK_D)                        # the pole, turned at the top
+    paint(im, rect(px_ - 1, 1, px_ + 2, 3) | rect(px_, 0, px_ + 1, 0), OAK_L)
+    paint(im, rect(px_, 1, px_ + 1, 1), OAK_HL)
+    paint(im, rect(px_ - 1, 4, px_ + 2, 4), OAK_D)
+    paint(im, {(px_ - 2, 6), (px_ - 3, 5), (px_ - 4, 5), (px_ + 3, 6), (px_ + 4, 5), (px_ + 5, 5)}, OAK_D)   # the hooks
+    paint(im, rect(px_ - 1, 38, px_ + 2, 39), OAK_D)                                  # the collar, then three feet
+    paint(im, {(px_ - 2 - k, 40 + k) for k in range(5)} | {(px_ + 3 + k, 40 + k) for k in range(5)} | rect(px_, 40, px_ + 1, 45), OAK_D)
+    paint(im, {(px_ - 3 - k, 40 + k) for k in range(4)} | {(px_ + 2 + k, 40 + k) for k in range(4)}, OAK)
+    # the coat: hung by its collar from the right hook, shoulders falling, wider to its hem
+    coat = set()
+    for y in range(7, 35):
+        half = 2 if y < 9 else 3 if y < 11 else 4 if y < 24 else 5
+        cx = px_ + 6
+        coat |= rect(cx - half, y, cx + half - (1 if y < 11 else 0), y)
+    shade(im, coat, '#6a3a72', '#8a5a92', '#42244a')
+    paint(im, rect(px_ + 5, 7, px_ + 7, 9), '#42244a')                                  # its collar
+    paint(im, {(px_ + 5, 10), (px_ + 7, 10)}, '#2a1430')
+    paint(im, rect(px_ + 6, 11, px_ + 6, 34), '#42244a')                                # the opening, buttons
+    for y in (14, 19, 24):
+        im.put(px_ + 7, y, GOLD)
+    paint(im, rect(px_ + 9, 13, px_ + 9, 29), '#52305a')                                # a sleeve, hanging
+    paint(im, rect(px_ + 8, 30, px_ + 10, 31), '#e8c8a8')                               # (a glove peeping)
+    paint(im, {(px_ + 2, 34), (px_ + 4, 34), (px_ + 8, 34), (px_ + 10, 34)}, '#42244a')   # its hem
+    # the bowler on the left hook, a striped scarf under it
+    paint(im, rect(px_ - 8, 1, px_ - 4, 3) | rect(px_ - 7, 0, px_ - 5, 0), INK)
+    paint(im, rect(px_ - 7, 0, px_ - 6, 1), '#4a4a5a')
+    paint(im, rect(px_ - 8, 3, px_ - 4, 3), RED_D)
+    paint(im, rect(px_ - 10, 4, px_ - 2, 4), INK)
+    scarf = rect(px_ - 6, 6, px_ - 4, 22) | rect(px_ - 9, 6, px_ - 7, 17)
+    for x, y in scarf:
+        im.put(x, y, RED if (y // 2) % 2 == 0 else '#e8c048')
+    paint(im, rect(px_ - 9, 6, px_ - 4, 6), '#e8c048')
+    paint(im, {(px_ - 6, 23), (px_ - 4, 23), (px_ - 9, 18), (px_ - 7, 18)}, RED_D)      # fringe
+    # an umbrella leaning at its feet: the crook, the furled canopy, the tip
+    paint(im, {(1, 22), (2, 21), (3, 21), (4, 22), (4, 23)}, OAK_D)
+    paint(im, {(1 + k // 6, 23 + k) for k in range(22)}, INK)
+    canopy = {(x + k // 7, 28 + k) for k in range(14) for x in (0, 1, 2) if x - (1 if k < 3 or k > 10 else 0) >= 0}
+    paint(im, canopy, GLASS_D)
+    paint(im, {(0 + k // 7, 28 + k) for k in range(14)}, GLASS)
+    return outline(im)
+
+
+def council_table():
+    """The council's table in the middle of the hall, where the town's projects are talked over: an oval of polished
+    oak with a green leather top and a gold line, three chairs across it, three on this side, one at each end; on it
+    an open ledger, papers, an inkwell and quill, the gavel on its block, a water jug and glasses, a little town flag."""
+    w, h = TABLE
+    im = Img(w, h)
+    tx0, tx1, ty0, ty1 = 10, w - 11, 12, 38                                           # the top
+    for x in (26, 59, 92):                                                             # the chairs across, behind it
+        _chair_front(im, x, 0)
+    _chair_side(im, 0, 14, False)
+    _chair_side(im, w - 10, 14, True)
+    top = _round(tx0, ty0, tx1, ty1, 6)
+    shade(im, top, OAK_L, OAK_HL, OAK_D, 1, 1)
+    paint(im, _round(tx0 + 4, ty0 + 3, tx1 - 4, ty1 - 4, 4), GREEN)                    # the leather, a gold line round it
+    paint(im, _round(tx0 + 4, ty0 + 3, tx1 - 4, ty1 - 4, 4) - _round(tx0 + 5, ty0 + 4, tx1 - 5, ty1 - 5, 3), GOLD_D)
+    paint(im, rect(tx0 + 9, ty0 + 5, tx1 - 9, ty0 + 5), GREEN_L)
+    apron = rect(tx0 + 2, ty1 + 1, tx1 - 2, ty1 + 4) - {(tx0 + 2, ty1 + 4), (tx1 - 2, ty1 + 4)}
+    paint(im, apron, OAK_D)
+    paint(im, rect(tx0 + 3, ty1 + 1, tx1 - 3, ty1 + 1), OAK)
+    paint(im, rect(tx0 + 4, ty1 + 5, tx1 - 4, ty1 + 9), '#2a1c14')                    # the dark under it
+    for lx in (tx0 + 8, tx1 - 10):                                                      # two thick legs at the ends
+        shade(im, rect(lx, ty1 + 5, lx + 2, ty1 + 12), OAK, OAK_L, OAK_D)
+    # what lies on it
+    lx, ly = 50, 18                                                                     # the open ledger
+    paint(im, rect(lx, ly, lx + 15, ly + 9), PAPER)
+    paint(im, rect(lx + 7, ly, lx + 8, ly + 9), PAPER_D)
+    paint(im, rect(lx, ly + 10, lx + 15, ly + 10), '#7a3a2a')
+    for k in range(ly + 2, ly + 9, 2):
+        paint(im, rect(lx + 2, k, lx + 5, k) | rect(lx + 10, k, lx + 13, k), '#9a907a')
+    for px_, py_ in ((22, 17), (27, 23), (88, 18)):                                       # loose papers, a plan among them
+        paint(im, rect(px_, py_, px_ + 8, py_ + 6), PAPER)
+        paint(im, rect(px_, py_ + 6, px_ + 8, py_ + 6), PAPER_D)
+        paint(im, rect(px_ + 2, py_ + 2, px_ + 6, py_ + 2) | rect(px_ + 2, py_ + 4, px_ + 5, py_ + 4), '#9a907a')
+    paint(im, rect(88, 18, 96, 24), PLAN)
+    paint(im, rect(89, 19, 95, 19) | rect(89, 19, 89, 23) | rect(92, 21, 95, 21), PLAN_L)
+    paint(im, rect(70, 22, 72, 25), INK)                                                 # the inkwell, a quill in it
+    paint(im, rect(70, 22, 72, 22), '#5a5a6a')
+    paint(im, {(73, 21), (74, 20), (75, 19), (76, 18), (74, 19), (75, 18)}, '#f4f0e8')
+    paint(im, rect(100, 27, 107, 29), OAK_DD)                                             # the gavel on its block
+    paint(im, rect(101, 26, 106, 26), OAK_D)
+    paint(im, rect(101, 22, 106, 24), OAK_L)
+    paint(im, rect(101, 22, 106, 22), OAK_HL)
+    paint(im, rect(103, 25, 104, 27) | rect(105, 24, 109, 24), OAK_D)
+    paint(im, rect(36, 15, 38, 21), GLASS_L)                                              # the water jug and two glasses
+    paint(im, rect(36, 15, 38, 15) | {(39, 16), (39, 17)}, '#ffffff')
+    paint(im, rect(37, 18, 38, 21), GLASS)
+    for gx in (41, 44):
+        paint(im, rect(gx, 19, gx + 1, 21), GLASS_L)
+        im.put(gx, 21, GLASS)
+    paint(im, rect(65, 7, 65, 20), GOLD_D)                                                # the town's little flag
+    paint(im, rect(66, 7, 72, 11), RED)
+    paint(im, rect(66, 7, 72, 7), RED_L)
+    paint(im, {(68, 9), (69, 9), (70, 9), (69, 8)}, GOLD_L)
+    paint(im, rect(63, 20, 67, 21), GOLD)
+    for x in (26, 59, 92):                                                               # the chairs on this side, in front
+        _chair_back(im, x, 33)
     return outline(im)
 
 
@@ -771,8 +907,9 @@ def scene(project=None, stage=0):
         place(pid, 'Town project', 'poster-0', poster(), at, (at[0] + POSTER[0] // 2, SPOT_Y), whole=True, base=base)
     place('bingo', 'Bingo', 'bingo', easel(), EASEL_AT, BINGO_SPOT)
     place('door', 'Door', 'door', door(), (MID - 12, ROOM[3] - 18), (MID, ROOM[3] - 11), 'down')
-    for at in PEWS:
-        prop('pew', pew(), at)
+    prop('table', council_table(), TABLE_AT)
+    img, at2 = fit(coat_stand(), STAND_AT)
+    prop('stand', img, at2)
     for at in PALMS:
         img, at2 = fit(palm(), at)
         prop('palm', img, at2)
@@ -803,9 +940,10 @@ def feet(places):
     """What may not be stepped on, as boxes (x0, y0, x1, y1) on the floor."""
     b = places['bingo']
     bx0, by1 = BOARD_AT[0], BOARD_AT[1] + BOARD[1] - 1
-    return {'desk': (DESK_AT[0] + 1, DESK_AT[1] + 26, DESK_AT[0] + 98, DESK_AT[1] + 73),
+    return {'desk': (DESK_AT[0] + 1, DESK_AT[1] + 26, DESK_AT[0] + DESK_W - 2, DESK_AT[1] + 73),
             'board': (bx0 + 6, by1 - 8, bx0 + BOARD[0] - 7, by1),
-            'bingo': (b['at'][0] + 4, b['base'] - 6, b['at'][0] + b['size'][0] - 5, b['base'])}
+            'bingo': (b['at'][0] + 4, b['base'] - 6, b['at'][0] + b['size'][0] - 5, b['base']),
+            'table': (TABLE_AT[0] + 1, TABLE_AT[1] + 14, TABLE_AT[0] + TABLE[0] - 2, TABLE_AT[1] + TABLE[1] - 6)}
 
 
 HEADER = """\
