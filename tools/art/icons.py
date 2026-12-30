@@ -60,6 +60,10 @@ TYPE_SMALL = {
     # teal of the treasure frame's tag
     'treasure': (["W.YY.W", "Y.YY.Y", "YYYYYY", "YrYYyY", "yyyyyy", ".dddd."],
                  pal(W='#fff6c8', Y='#ffd24a', y='#d89a20', d='#8a5a10', r='#e8212e'), '#0f3a38'),
+    # a relic's own badge (the Giant's relics, the Swift Boots: js/game/cards.js isRelic), as the treasure has its crown:
+    # an old amulet on its cord, a violet stone set in gold
+    'relic': ([".c..c.", "..cc..", ".yYYy.", "yYpPYd", "yYPPyd", ".dddd."],
+              pal(c='#c89a60', Y='#ffd24a', y='#d89a20', d='#8a5a10', p='#e8c8ff', P='#8a50e0'), '#24183a'),
     # a sparkle
     'magic': (["..p..W", "..W...", "pWWWp.", "..W...", "..p...", "W....."],
               pal(W='#ffffff', p='#c8a0ff'), '#221a3a'),

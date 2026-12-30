@@ -21,6 +21,7 @@ export default {
     '{name}, {what}, {n} held': '{name}, {what}, tienes {n}',
     'a fish': 'un pez',
     'a treasure': 'un tesoro',
+    'a relic': 'una reliquia',
     'a material': 'un material',
     'Packs you buy or win wait here until you open them. Materials are kept here too.': 'Los sobres que compras o ganas esperan aquí hasta que los abras. Aquí también se guardan los materiales.',
     // things to use: what one does (itemText), on its card (js/ui/screens/event.js itemLines)

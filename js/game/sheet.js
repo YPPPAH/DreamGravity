@@ -114,7 +114,8 @@ export function sheetOf(save) {
             ...(board.bestFish ? { best: board.bestFish } : {}),
         },
         sq: s.squad.map((slot) => [slot.c, slot.e, slot.b].map((uid) => slim(uid ? s.cards[uid] : null))),
-        tr: Object.values(s.cards).filter((c) => isShownTreasure(c.id)).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.n - b.n)
+        // (the treasures and the relics alike: the profile puts each on its own shelf, js/ui/profile.js)
+        tr: Object.values(s.cards).filter((c) => CARDS[c.id]?.kind === 'treasure').sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.n - b.n)
             .map((c) => ({ id: c.id, n: c.n, ...(c.by ? { by: c.by } : {}) })),
     };
 }

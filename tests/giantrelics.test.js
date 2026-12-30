@@ -3,13 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
-import { CARDS } from '../js/data/cards.js';
+import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { setFeature } from '../js/data/features.js';
 import { GIANT_RELICS, CROWN, rollRelic, relicChance, pickOdds, giantPay, holds } from '../js/game/giantrelics.js';
 import { withTreasures } from '../js/game/event.js';
 import { createBattle, applyAction } from '../js/game/battle.js';
 import { damage } from '../js/game/effects.js';
-import { wildUnit } from '../js/game/cards.js';
+import { wildUnit, isRelic, isShownTreasure } from '../js/game/cards.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
 import { swingsLeft, swingsOf, giantLoot, shareOf, giantOf } from '../js/game/giant.js';
@@ -109,14 +109,16 @@ test('the prize: the relic is numbered by the server, kept in the letter, and cl
     assert.deepEqual([mintPlan(newSave(dry, MON), op(), MON + DAY), d.save.letters.at(-1).relic, d.result.relic], [[], undefined, undefined]);
 });
 
-test('the Giant\'s Crown: the letter pays twice the coins and Stardust (the packs as they are); it shows over the head', () => {
+test('the Giant\'s Crown: the letter pays half as much again in coins and Stardust (0.48.31; the packs as they are); it shows over the head', () => {
     const plain = newSave(5, MON), crowned = holding([CROWN], 5);
     const won = giantLoot(.25);
     assert.deepEqual(giantPay(plain, won), won);
-    assert.deepEqual(giantPay(crowned, won), { ...won, coins: won.coins * 2, dust: won.dust * 2 });
+    assert.equal(T.giantRelics.bonus.giants_crown.giantPayPct, 50);
+    const more = (x) => Math.round(x * 1.5);
+    assert.deepEqual(giantPay(crowned, won), { ...won, coins: more(won.coins), dust: more(won.dust) });
     const r = applyOp(crowned, { type: 'giantPrize', week: WEEK, fell: true, mine: 250, hp: 1000 }, ctxAt(MON + DAY));
     const l = r.save.letters.find((x) => x.kind === 'giantWon');
-    assert.deepEqual([l.coins, l.dust, l.packs], [won.coins * 2, won.dust * 2, won.packs]);
+    assert.deepEqual([l.coins, l.dust, l.packs], [more(won.coins), more(won.dust), won.packs]);
     // over the head: the profile says so, and the lobby carries it on the look word (older pages read it as ever)
     assert.equal(profileOf(crowned).crown, true);
     assert.equal('crown' in profileOf(plain), false);
@@ -147,7 +149,7 @@ test('the Giant\'s Fist: a 4th swing a day, on the page', () => {
 
 // ---- the fights: each fight relic, held by the player whose squad fights (js/game/event.js withTreasures)
 
-test('Giant\'s Tooth: a quarter more damage to a bigger foe, its name shown; none more to a smaller one', () => {
+test('Giant\'s Tooth: more damage to a bigger foe (a fifth since 0.48.31), its name shown; none more to a smaller one', () => {
     const save = holding(['giant_tooth']);
     const hit = (src, foe) => {
         const { state } = createBattle({ seed: 1, sides: [[src, null, null], [foe, null, null]] });
@@ -156,54 +158,62 @@ test('Giant\'s Tooth: a quarter more damage to a bigger foe, its name shown; non
     const big = unit({ maxHp: 9999 }), small = unit({ maxHp: 5 });
     const base = hit(unit(), big).find((e) => e.t === 'damage').amount;
     const ev = hit(withTreasures(unit(), save), big);
-    assert.equal(ev.find((e) => e.t === 'damage').amount, Math.floor(unit().dmg * 125 / 100));
+    assert.equal(T.giantRelics.bonus.giant_tooth.slayPct, 20);
+    assert.equal(ev.find((e) => e.t === 'damage').amount, Math.floor(unit().dmg * (100 + T.giantRelics.bonus.giant_tooth.slayPct) / 100));
     assert.ok(base < ev.find((e) => e.t === 'damage').amount);
     assert.ok(ev.some((e) => e.t === 'trigger' && e.name === "Giant's Tooth"));
     const ev2 = hit(withTreasures(unit({ maxHp: 9000 }), save), small);
     assert.ok(!ev2.some((e) => e.t === 'trigger'), 'not bigger: no name');
 });
 
-test('Moss Heart: each creature lives through one knockout a fight at 1 health (a burn too), the next one fells it', () => {
+test('Moss Heart: once a fight, the first of the squad to be knocked out lives through it at 1 health (a burn too); not the rest (0.48.31)', () => {
     const save = holding(['moss_heart']);
-    const { state } = createBattle({ seed: 1, sides: [[withTreasures(unit(), save), withTreasures(unit(), save), null], [unit(), null, null]] });
+    const { state } = createBattle({ seed: 1, sides: [[withTreasures(unit(), save), withTreasures(unit(), save), null], [withTreasures(unit(), save), unit(), null]] });
     const [a, b] = state.units;
     const ev = [];
-    damage(state, a, 99999, ev, { kind: 'hit' });
-    assert.equal(a.hp, 1);
+    damage(state, a, 99999, ev, { kind: 'burn' });
+    assert.equal(a.hp, 1, 'a burn as any blow');
     assert.deepEqual(ev.map((e) => e.t), ['trigger', 'damage'], 'its name, then the blow');
     assert.equal(ev[0].name, 'Moss Heart');
     damage(state, a, 99999, ev, {});
     assert.equal(a.hp, 0, 'once a fight');
-    const burn = [];
-    damage(state, b, 99999, burn, { kind: 'burn' });
-    assert.equal(b.hp, 1, 'each creature its own once, a burn as any blow');
-    // a foe without it falls at once
+    const next = [];
+    damage(state, b, 99999, next, { kind: 'hit' });
+    assert.equal(b.hp, 0, 'once for the whole squad, not each creature');
+    assert.ok(!next.some((e) => e.t === 'trigger'));
+    // the other side holding it too: its own once
     damage(state, state.units[3], 99999, [], {});
-    assert.equal(state.units[3].hp, 0);
+    assert.equal(state.units[3].hp, 1);
+    // a foe without it falls at once
+    damage(state, state.units[4], 99999, [], {});
+    assert.equal(state.units[4].hp, 0);
 });
 
 test('Earthshaker Club: a knockout brings rocks down on every other foe, and a foe they knock out brings down more', () => {
     const save = holding(['earthshaker_club']);
     const hitter = withTreasures(unit({ dmg: 100 }), save);
-    // A falls to the blow; the rocks (30 each) fell B, and B's fall brings more rocks: C (55) falls only to those
-    const foes = [unit({ maxHp: 50 }), unit({ maxHp: 30 }), unit({ maxHp: 55 })];
+    // A falls to the blow; the rocks (20 each since 0.48.31) fell B, and B's fall brings more rocks: C falls only to those
+    const rock = T.giantRelics.bonus.earthshaker_club.shockPct;
+    assert.equal(rock, 20);
+    const foes = [unit({ maxHp: 50 }), unit({ maxHp: rock }), unit({ maxHp: rock * 2 - 5 })];
     const { state } = createBattle({ seed: 1, sides: [[hitter, null, null], foes] });
     const r = applyAction(state, { type: 'attack', target: 3 });
     assert.deepEqual(r.state.units.slice(3).map((u) => u.hp), [0, 0, 0]);
     assert.equal(r.events.filter((e) => e.t === 'trigger' && e.name === 'Earthshaker Club').length, 2);
-    assert.ok(r.events.filter((e) => e.t === 'damage' && e.kind === 'reflect').every((e) => e.amount === 30));
+    assert.ok(r.events.filter((e) => e.t === 'damage' && e.kind === 'reflect').every((e) => e.amount === rock));
     // without it, the blow fells A only
     const plain = applyAction(createBattle({ seed: 1, sides: [[unit({ dmg: 100 }), null, null], foes] }).state, { type: 'attack', target: 3 });
-    assert.deepEqual(plain.state.units.slice(3).map((u) => u.hp), [0, 30, 55]);
+    assert.deepEqual(plain.state.units.slice(3).map((u) => u.hp), [0, rock, rock * 2 - 5]);
 });
 
-test('Bramble Beard: whoever hits the holder\'s creature takes 15% of its damage back; thorns set off no thorns', () => {
+test('Bramble Beard: whoever hits the holder\'s creature takes a part of its damage back (10% since 0.48.31); thorns set off no thorns', () => {
     const save = holding(['bramble_beard']);
     const thorny = withTreasures(unit({ dmg: 40, maxHp: 500 }), save);
     const { state } = createBattle({ seed: 1, sides: [[unit({ dmg: 20, maxHp: 500 }), null, null], [thorny, null, null]] });
     const r = applyAction(state, { type: 'attack', target: 3 });
     const back = r.events.filter((e) => e.t === 'damage' && e.unit === 0);
-    assert.deepEqual(back.map((e) => e.amount), [Math.floor(40 * 15 / 100)], 'its own damage, 15%');
+    assert.equal(T.giantRelics.bonus.bramble_beard.thornPct, 10);
+    assert.deepEqual(back.map((e) => e.amount), [Math.floor(40 * T.giantRelics.bonus.bramble_beard.thornPct / 100)], 'its own damage, 10%');
     assert.ok(r.events.some((e) => e.t === 'trigger' && e.name === 'Bramble Beard'));
     // both sides thorny: one answer only, not back and forth
     const both = createBattle({ seed: 1, sides: [[withTreasures(unit({ dmg: 20, maxHp: 500 }), save), null, null], [thorny, null, null]] });
@@ -217,14 +227,15 @@ test('War Horn and Quake Drum: as a fight starts, the squad boosted for two turn
     const { state, events } = createBattle({ seed: 9, sides: [squad, [unit(), unit(), unit()]] });
     assert.equal(events.filter((e) => e.t === 'trigger' && e.name === 'War Horn').length, 1, 'three carry it, once');
     assert.equal(events.filter((e) => e.t === 'trigger' && e.name === 'Quake Drum').length, 1);
-    for (const u of state.units.slice(0, 3)) assert.deepEqual(u.statuses.map((x) => [x.id, x.turns, x.power]), [['boost', T.giantRelics.hornTurns, 25]]);
+    for (const u of state.units.slice(0, 3)) assert.deepEqual(u.statuses.map((x) => [x.id, x.turns, x.power]), [['boost', T.giantRelics.hornTurns, T.giantRelics.bonus.war_horn.hornPct]]);
     assert.equal(state.units.slice(3).filter((u) => u.statuses.some((x) => x.id === 'stun')).length, 1, 'one foe');
     // on the other side too, each side its own once
     const other = createBattle({ seed: 9, sides: [squad, [withTreasures(unit(), save), null, null]] });
     assert.equal(other.events.filter((e) => e.t === 'trigger' && e.name === 'War Horn').length, 2);
-    // the boost: a quarter more damage in the first turns
+    // the boost: a fifth more damage in the first turns (since 0.48.31)
+    assert.equal(T.giantRelics.bonus.war_horn.hornPct, 20);
     const r = applyAction(createBattle({ seed: 9, sides: [[withTreasures(unit(), holding(['war_horn'])), null, null], [unit({ maxHp: 999 }), null, null]] }).state, { type: 'attack', target: 3 });
-    assert.equal(r.events.find((e) => e.t === 'damage').amount, Math.floor(unit().dmg * 125 / 100));
+    assert.equal(r.events.find((e) => e.t === 'damage').amount, Math.floor(unit().dmg * (100 + T.giantRelics.bonus.war_horn.hornPct) / 100));
 });
 
 test('no relic held: nothing changes in a fight', () => {
@@ -326,22 +337,23 @@ test('a relic holder\'s grass fight is the same fight on an onlooker\'s screen: 
     assert.equal(differ, 0);
 });
 
-test('the Giant\'s relics are treasures to the profile: on its shelf, for the "Holds a treasure" badge, and the gold fire when one comes (round 4, G5)', () => {
+test('relics are no treasures (the owner, 2026-12-30): not for the "Holds a treasure" badge, no gold fire; on the profile\'s sheet for its Relics shelf', () => {
+    assert.deepEqual([...GIANT_RELICS, 'swift_boots'].filter((id) => !isRelic(id)), [], 'the Giant\'s relics and the Swift Boots are relics');
+    assert.deepEqual(CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && !isRelic(id)).every((id) => isShownTreasure(id) && CARDS[id].rarity === 'treasure'), true);
+    assert.equal([...GIANT_RELICS, 'swift_boots'].some(isShownTreasure), false);
     const s = newSave(7, Date.parse('2026-12-21'));
-    assert.equal(hasBadge(s, 'treasure'), false);
     GIANT_RELICS.forEach((id, i) => { s.cards[`${id}#${i + 1}`] = { id, n: i + 1, q: {}, xp: 0, at: 0, by: 'Ana' }; });
-    assert.deepEqual(cleanSheet(sheetOf(s)).tr.map((t) => t.id).sort(), [...GIANT_RELICS].sort());
-    assert.equal(hasBadge(s, 'treasure'), true);
-    // not the Swift Boots: a treasure card of the mine's chests
-    const b = newSave(8, Date.parse('2026-12-21'));
-    b.cards['swift_boots#1'] = { id: 'swift_boots', n: 1, q: {}, xp: 0, at: 0 };
-    assert.deepEqual(sheetOf(b).tr, []);
-    assert.equal(hasBadge(b, 'treasure'), false);
-    // a relic claimed from the Giant's letter lights the gold fire, as a Lake treasure does
+    s.cards['swift_boots#1'] = { id: 'swift_boots', n: 1, q: {}, xp: 0, at: 0 };
+    assert.deepEqual(cleanSheet(sheetOf(s)).tr.map((t) => t.id).sort(), [...GIANT_RELICS, 'swift_boots'].sort(), 'carried for the Relics shelf');
+    assert.equal(hasBadge(s, 'treasure'), false);
+    s.cards['tide_pearl#1'] = { id: 'tide_pearl', n: 1, q: {}, xp: 0, at: 0 };
+    assert.equal(hasBadge(s, 'treasure'), true, 'a treasure is');
+    // a relic claimed from the Giant's letter lights no gold fire
     const now = 1_800_000_000_000;
     const l = newSave(3, 0);
     l.letters = [{ at: now - 1000, kind: 'giantWon', week: '2027-01-11', share: 0.4, packs: {}, coins: 100, dust: 0, relic: { id: 'giants_crown', n: 1, at: now - 1000 }, read: false, held: true }];
     const r = applyOp(l, { type: 'claimLetter' }, { now, dateKey: '2027-01-15' });
-    assert.ok(r.save.aura > now);
+    assert.ok(r.save.cards['giants_crown#1'] || Object.values(r.save.cards).some((c) => c.id === 'giants_crown'), 'the relic came');
+    assert.ok(!(r.save.aura > now));
 });
 

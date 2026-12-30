@@ -18,8 +18,9 @@
 // `bonus`, what each gives while held (the keys are js/game/event.js treasurePct's: each counted once):
 // - giant_tooth, Giantslayer: the holder's creatures deal `slayPct` % more to a foe with more health (max health) than
 //   they have (the engine's dealPct when targetMoreHealth: js/game/effects.js);
-// - moss_heart, Endure: once a fight, each of the holder's creatures lives through the blow that would knock it out
-//   (any damage, a burn too), left with 1 health (`endure`: the mod of that name, js/game/effects.js damage);
+// - moss_heart, Endure: once a fight, the first of the holder's creatures to be knocked out lives through that blow
+//   (any damage, a burn too), left with 1 health (`endure`: the mod of that name, js/game/effects.js damage; once for
+//   the squad, not each creature's once, since 0.48.31);
 // - earthshaker_club, Aftershock: a foe knocked out by one of the holder's creatures brings rocks down on every other
 //   foe, `shockPct` % of that creature's damage each; a foe the rocks knock out brings down more (the effect's `chain`);
 // - bramble_beard, Thorns: whoever hits one of the holder's creatures takes `thornPct` % of that creature's damage back
@@ -42,6 +43,10 @@
 // drop". Mine: the odds, lowered after "a bit high" to one fall in 2 for the top dealer and one in 6 for the others
 // from 8% of its health; the 70/25/5 by rarity; and each relic's worth (js/data/cards.js): the Swift Boots' 5,000
 // coins for an Epic, as they are Epic too, and twice that each rarity up.)
+//
+// (The owner, 2026-12-30: "nerf relics a bit". Mine, the numbers of 0.48.31: the Tooth 25 -> 20 %, the Club 30 -> 20 %,
+// the Beard 15 -> 10 %, the Horn 25 -> 20 %, the Crown's pay 100 -> 50 % more, and the Moss Heart once a fight for the
+// whole squad instead of once for each creature; the Quake Drum, the Fist and the odds as they were.)
 export const giantRelics = {
     top: 2,
     others: 6,
@@ -49,13 +54,13 @@ export const giantRelics = {
     pick: { epic: 70, heroic: 25, elite: 5 },
     hornTurns: 2,
     bonus: {
-        giant_tooth: { slayPct: 25 },
+        giant_tooth: { slayPct: 20 },
         moss_heart: { endure: 1 },
-        earthshaker_club: { shockPct: 30 },
-        bramble_beard: { thornPct: 15 },
-        war_horn: { hornPct: 25 },
+        earthshaker_club: { shockPct: 20 },
+        bramble_beard: { thornPct: 10 },
+        war_horn: { hornPct: 20 },
         quake_drum: { quake: 1 },
         giant_fist: { swings: 1 },
-        giants_crown: { giantPayPct: 100 },
+        giants_crown: { giantPayPct: 50 },
     },
 };

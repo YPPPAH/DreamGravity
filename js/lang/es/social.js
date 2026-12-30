@@ -77,6 +77,7 @@ export default {
     'Hearts': 'Corazones',
     'No squad yet.': 'Aún sin grupo.',
     'Treasures {n}': 'Tesoros {n}',
+    'Relics {n}': 'Reliquias {n}',
     'None yet.': 'Ninguno aún.',
     'Asking {player} for their profile...': 'Pidiendo su perfil a {player}...',
     "{player}'s profile could not be read. Their game may be out of reach, or older than yours.": 'No se pudo leer el perfil de {player}. Puede que su partida no esté al alcance, o que sea más antigua que la tuya.',

@@ -70,7 +70,8 @@ const endurer = (u) => u.passives.find((p) => (p.mods || []).some((m) => m.mod =
 /**
  * Takes health (shield first unless `pierce`). Returns the health actually lost. A creature with an `endure` mod (the
  * Giant's Moss Heart: js/game/giantrelics.js) lives through the first blow of the fight that would knock it out, any
- * blow (a burn too), left with 1 health; its passive's name shows as it does.
+ * blow (a burn too), left with 1 health; its passive's name shows as it does. With `once` on the mod, only the first of
+ * its side to fall does, however many carry it (noted in the battle's state, `once`, as a once-a-fight trigger is).
  */
 export function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = 'hit', strong = false, weak = false } = {}) {
     if (!alive(tgt)) return 0;
@@ -80,9 +81,12 @@ export function damage(s, tgt, amount, ev, { from = null, pierce = false, kind =
         tgt.shield -= absorbed;
     }
     let lost = Math.min(tgt.hp, amount - absorbed);
-    const endures = lost >= tgt.hp && !tgt.endured ? endurer(tgt) : null;
+    const could = lost >= tgt.hp && !tgt.endured ? endurer(tgt) : null;
+    const side = could?.mods.some((m) => m.mod === 'endure' && m.once) ? `${tgt.side}:${could.name}` : null;     // (as a once trigger's key: the Moss Heart has none)
+    const endures = could && !(side && (s.once || []).includes(side)) ? could : null;
     if (endures) {
         tgt.endured = true;
+        if (side) (s.once ||= []).push(side);
         lost = tgt.hp - 1;
         ev.push({ t: 'trigger', unit: tgt.id, name: endures.name });
     }

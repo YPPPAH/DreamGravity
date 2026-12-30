@@ -97,7 +97,7 @@ export default {
     '{n}% chance of extra drops from each rock you break': '{n}% de probabilidad de botín extra en cada roca que rompes',
     '{n}% more Mining XP': '{n}% más XP de minería',
     // the Swift Boots, a treasure card of the mine's chests (js/game/boots.js): its page, what it gives while held
-    'A treasure found in a chest in the mine.': 'Un tesoro hallado en un cofre de la mina.',
+    'A relic found in a chest in the mine.': 'Una reliquia hallada en un cofre de la mina.',
     'you walk {n}% faster': 'caminas un {n}% más rápido',
     // one dug up by somebody, told to everybody: the chat's news and the treasure's notice (js/ui/chat.js, js/ui/bossnote.js;
     // 'dug up' alone is the chat's "You dug up", said to the player)

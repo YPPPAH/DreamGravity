@@ -12,6 +12,7 @@ import { cardEl } from './card.js';
 import { heroPicture } from './hero.js';
 import { plateEl, plateSrc, badgesOn } from './badges.js';
 import { LANG } from '../lang/index.js';
+import { isRelic } from '../game/cards.js';
 import { featureOn } from '../data/features.js';
 import { luckOff } from '../game/luck.js';
 
@@ -78,6 +79,10 @@ export function sheetView(p, where = null, own = null) {
         h('h4', { class: 'prof-stat-k' }, title), h('b', null, value));
     const best = p.s.best ? CARDS[p.s.best] : null;
     const pick = !!own && badgesOn();             // (badges to wear: none while the owner has them switched off)
+    // (the treasures and relics held, each card three across as the squad's)
+    const treasures = p.tr.filter((x) => !isRelic(x.id)), relics = p.tr.filter((x) => isRelic(x.id));
+    const shelf = (list) => h('div', { class: 'prof-squad prof-treasures' }, list.map((x) => h('div', { class: 'prof-slot' },
+        ((card) => looked(cardEl(card, { cls: 'prof-card' }), card))({ id: x.id, n: x.n, q: {}, xp: 0, at: 0, ...(x.by ? { by: x.by } : {}) }))));
     return h('div', { class: 'prof' },
         h('header', { class: 'prof-head' },
             h('div', { class: 'prof-outfit' }, heroPicture(look)),
@@ -125,11 +130,11 @@ export function sheetView(p, where = null, own = null) {
                     ? looked(cardEl(x, { cls: 'prof-card prof-mini' }), x)
                     : h('div', { class: 'prof-mini-empty', title: i ? 'No blessing' : 'No equipment' }, icon(i ? 'kind-blessing' : 'kind-equipment', ''))))) : null)))
                 : h('p', { class: 'prof-soft' }, 'No squad yet.')),
-        section(`Treasures ${p.tr.length}`,
+        section(`Treasures ${treasures.length}`,
             // (the cards themselves, three across as the squad's; who found each on its third line)
-            p.tr.length ? h('div', { class: 'prof-squad prof-treasures' }, p.tr.map((t) => h('div', { class: 'prof-slot' },
-                ((card) => looked(cardEl(card, { cls: 'prof-card' }), card))({ id: t.id, n: t.n, q: {}, xp: 0, at: 0, ...(t.by ? { by: t.by } : {}) }))))
-                : h('p', { class: 'prof-soft' }, 'None yet.')));
+            treasures.length ? shelf(treasures) : h('p', { class: 'prof-soft' }, 'None yet.')),
+        // (the relics, no treasures (js/game/cards.js isRelic): a shelf of their own, there when there are some)
+        relics.length ? section(`Relics ${relics.length}`, shelf(relics)) : null);
 }
 
 /**

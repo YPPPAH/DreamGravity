@@ -105,6 +105,7 @@ export default {
     // what a screen reader says of a card
     '{name}, a fish, sells for {n} coins': '{name}, un pez, se vende por {n} monedas',
     '{name}, a treasure, worth {n} coins, number {n2}': '{name}, un tesoro, vale {n} monedas, número {n2}',
+    '{name}, a relic, worth {n} coins, number {n2}': '{name}, una reliquia, vale {n} monedas, número {n2}',
     '{name}, a crafting material': '{name}, un material para fabricar',
     '{name}, {rarity} {kind}': '{name}, {kind} {rarity}',
     'value {n}': 'valor {n}',
