@@ -214,3 +214,21 @@ test('giant-4: the tall grass\'s creature and fight are the server\'s dice, not 
     const b = applyOp(s, { type: 'forestGrass', ring: 0, luck: [0.5] }, ctxAt(NOW)).result;
     assert.deepEqual([a.seed, a.won, a.coins, a.pack], [b.seed, b.won, b.coins, b.pack]);
 });
+
+test('giant-4, the creatures standing in the spots (when the tall grass is off): their fight is the server\'s dice too', (t) => {
+    setFeature('grass', false);
+    t.after(() => setFeature('grass', true));
+    assert.ok(DICE.includes('forestFight'));
+    let s = newSave(7, 0);
+    s.packs.starter = 2;
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctxAt(0)).save;
+    s = applyOp(s, { type: 'openPack', pack: 'starter' }, ctxAt(0)).save;
+    s = applyOp(s, { type: 'autoSquad' }, ctxAt(0)).save;
+    s.player = { xp: playerXpFor(unlockLevel('forest')) };
+    const NOW = Date.UTC(2027, 0, 4, 12);
+    const fight = (luck) => applyOp(s, { type: 'forestFight', spot: 0, gen: 3, taken: true, luck }, ctxAt(NOW)).result;
+    const seeds = new Set(Array.from({ length: 20 }, (_, k) => fight([k / 20]).seed));
+    assert.ok(seeds.size > 15, `the same save and creature, other dice: ${seeds.size} fights of 20`);
+    const [a, b] = [fight([0.5]), fight([0.5])];
+    assert.deepEqual([a.seed, a.won, a.coins, a.pack], [b.seed, b.won, b.coins, b.pack], 'the same dice, the same fight (the page plays back the answer)');
+});

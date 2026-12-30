@@ -321,7 +321,7 @@ function countsOf(save, op, now) {
     if (op.type === 'forestFight') {
         const wild = wildAt(op.spot, op.gen);
         const unit = furious(buddyUnit(save, awayUids(save)), save, now);
-        return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest }) : [];
+        return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest, seed: diceSeed(save, op) }) : [];
     }
     if (op.type === 'forestGrass') {
         const seed = diceSeed(save, op);
@@ -1796,7 +1796,8 @@ function run(s, op, ctx) {
             const unit = furious(buddyUnit(s, awayUids(s)), s, ctx.now);
             if (!unit) throw new Error('Bring a creature to the Forest first.');
             if (!op.taken) throw new Error('That creature is not there any more.');
-            return forestPaid(s, wild, unit, op, ctx);
+            // (how the fight goes: the server's dice, as the grass's, so a page cannot work out before which fights win)
+            return forestPaid(s, wild, unit, op, ctx, diceSeed(s, op));
         }
         // A creature that jumped out of the tall grass at the player (the page rolled it as they walked; the server
         // only allows one every T.forest.grass.gapMs). Only theirs: nothing shared is taken. Paid as one of a spot.
