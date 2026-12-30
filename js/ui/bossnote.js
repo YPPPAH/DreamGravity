@@ -7,6 +7,7 @@
 // minutes, not told yet on this device, is told as a gold banner (who, which, its number).
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
+import { isRelic } from '../game/cards.js';
 import { bossById } from '../game/forest.js';
 import { h, button, pix } from './dom.js';
 import { SEASON } from './scenes.js';
@@ -58,7 +59,8 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         setTimeout(gone, SHOW_MS);
     }
 
-    /** A treasure fished up, shaken out or dug up by someone: a gold banner with its picture, who and its number. */
+    /** A treasure fished up, shaken out or dug up by someone: a gold banner with its picture, who and its number (a relic:
+     *  "Relic!", not "Treasure!": relics are not treasures). */
     function tellFind(f) {
         const card = CARDS[f.card];
         if (!card) return;
@@ -66,7 +68,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         const note = h('div', { class: 'notice notice--treasure', role: 'status', data: { find: f.id } },
             h('span', { class: 'notice-pic' }, pix(`assets/art/${f.card}.png`, '')),
             h('span', { class: 'notice-text' },
-                h('b', null, 'Treasure!'),
+                h('b', null, isRelic(f.card) ? 'Relic!' : 'Treasure!'),
                 h('span', null, h('b', { translate: 'no' }, f.name), card.source === 'water' ? ' fished up' : card.source === 'mine' ? [' ', t('dug up', null, 'news')] : ' found'),
                 h('span', { class: 'notice-find' }, `${card.name} #${f.n}`)),
             h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Hide this notice', onClick: gone }, '×'));
@@ -80,7 +82,7 @@ export function bossNotice({ store, open, here, go, el, onFind = () => {}, onNot
         // every find not yet seen goes with the notices, for a day: also one made while this player was away (no banner then)
         for (const f of (res?.finds || []).slice().reverse()) {
             const card = CARDS[f.card];
-            if (card && !told.has(f.id) && !f.me) onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : card.source === 'mine' ? 'dug up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_KEEP_MS });
+            if (card && !told.has(f.id) && !f.me) onNote({ key: `find:${f.id}`, pic: `assets/art/${f.card}.png`, title: isRelic(f.card) ? 'Relic!' : 'Treasure!', text: `${f.name} ${card.source === 'water' ? 'fished up' : card.source === 'mine' ? 'dug up' : 'found'} ${card.name} #${f.n}`, until: f.at + FIND_KEEP_MS });
         }
         for (const f of res?.finds || []) told.add(f.id);          // (old ones too: never told later)
         keepTold(told);

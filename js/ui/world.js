@@ -17,6 +17,7 @@ import { HERO_VARS, dressSheet, heroSheet, isTall, wearing } from './hero.js';
 import { makeGrid, findPath, nearestOpen, nearestReachable } from './path.js';
 import { TEST, now } from './platform.js';
 import { actionOf, is as keyIs } from './keys.js';
+import { moveMode, onMoveMode, pushOf, SLOWEST } from './moving.js';
 import { nightLayer } from './night.js';
 import { every } from './clock.js';
 import { PETS, PET_FRAME, PET_FEET, PET_POSES, PET_VIEWS } from '../data/pets.js';
@@ -139,6 +140,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const held = new Set();              // walking actions held down (up, down, left, right)
     let drag = null;                     // a press held and dragged on the ground: the hero walks toward it ({ id, x0, y0, cx, cy, on })
     let draggedAt = -1e9;                // when a drag ended (the click that ends it is not a tap)
+    let mode = moveMode();               // how a press walks the hero (Settings, Moving: js/ui/moving.js): 'tap', 'drag', 'stick'
+    let pad = null;                      // a stick pushed (a drag in 'drag', the joystick in 'stick'): [dx, dy] of length 0..1
     const actors = [];
 
     // ------------------------------------------------------------ night (outdoors: js/ui/night.js)
@@ -482,7 +485,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     /** Moves an actor for `dt` seconds. @returns whether it is still on its way */
     function step(a, dt, t) {
         let moved = false;
-        const pull = a === hero && active && !rooted && !committed && !held.size ? steer() : null;
+        const pull = a === hero && active && !rooted && !committed && !held.size ? (pad || steer()) : null;
         if (a === hero && (held.size || pull) && active && !rooted && !committed) {
             // walking with the keys, or toward a held press: slide along whatever is in the way
             let dx = 0;
@@ -491,8 +494,10 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             if (pull) [dx, dy] = pull;
             if (dx || dy) {
                 const len = Math.hypot(dx, dy);
-                const nx = a.x + dx / len * SPEED * paceAt(a) * dt;
-                const ny = a.y + dy / len * SPEED * paceAt(a) * dt;
+                // (a stick: as fast as it is pushed, from SLOWEST of the pace to all of it: js/ui/moving.js)
+                const fast = pull && pull === pad ? Math.max(SLOWEST, Math.min(1, len)) : 1;
+                const nx = a.x + dx / len * SPEED * fast * paceAt(a) * dt;
+                const ny = a.y + dy / len * SPEED * fast * paceAt(a) * dt;
                 a.path = [];
                 a.onArrive = null;
                 a.run = false;
@@ -504,7 +509,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 else {
                     // a jagged edge (a river's bank) catches both slides: turn a little either way, up to
                     // almost square to the way pressed, and go along it rather than stop dead
-                    const d = SPEED * paceAt(a) * dt;
+                    const d = SPEED * fast * paceAt(a) * dt;
                     const base = Math.atan2(dy, dx);
                     for (const turn of [.4, -.4, .8, -.8, 1.2, -1.2, 1.5, -1.5]) {
                         const tx = a.x + Math.cos(base + turn) * d;
@@ -733,7 +738,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             keyed = false;
             if (!hero.path.length) tell(Math.round(hero.x), Math.round(hero.y));
         }
-        if (busy || keyed || ((held.size || drag?.on) && active)) raf = requestAnimationFrame(loop);
+        if (busy || keyed || ((held.size || drag?.on || pad) && active)) raf = requestAnimationFrame(loop);
     }
     function wake() {
         if (raf) return;
@@ -1054,14 +1059,14 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const DRAG_PX = 10;
     function justDragged() { return performance.now() - draggedAt < 400; }
     function steer() {
-        if (!drag?.on || rooted || committed) return null;
+        if (!drag?.on || rooted || committed || mode === 'drag') return null;
         const [x, y] = pointOf({ clientX: drag.cx, clientY: drag.cy });
         const dx = x - hero.x;
         const dy = y - (hero.y - fh / 2);
         return Math.hypot(dx, dy) < 4 ? null : [dx, dy];
     }
     view.addEventListener('pointerdown', (e) => {
-        if (!active || rooted || committed || e.button !== 0 || e.target.closest('button:not(.place), .loot-bubble')) return;    // (a drag may start on a place's picture)
+        if (!active || rooted || committed || e.button !== 0 || e.target.closest('button:not(.place), .loot-bubble, .move-stick')) return;    // (a drag may start on a place's picture)
         drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, on: false };
     });
     view.addEventListener('pointermove', (e) => {
@@ -1075,15 +1080,99 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             hero.path = [];
             hero.onArrive = null;
             setGoal(null);
+            if (mode === 'drag') floatShow(drag.x0, drag.y0);
             wake();
         }
+        if (drag.on && mode === 'drag') floatPush();
     });
     const letGo = (e) => {
         if (!drag || e.pointerId !== drag.id) return;
         if (drag.on) draggedAt = performance.now();
         drag = null;
         view.classList.remove('is-steering');
+        if (floatEl && !floatEl.hidden) { floatEl.hidden = true; pad = null; }
     };
+
+    // ------------------------------------------------------------ the sticks (Settings, Moving: js/ui/moving.js)
+    // 'drag': a ring drawn where the press began, its knob under the finger; the way from the ring's middle is the way
+    // walked, the further the faster. The ring follows a finger that goes past its reach, so turning back is quick.
+    // 'stick': a joystick in the bottom left corner, above the chat's button (and above a bar at the bottom: the mine's
+    // tools, setBottom). The reach of either: a share of its width.
+    const REACH = 0.32;
+    const knobAt = (el, x, y) => { el.style.setProperty('--kx', `${Math.round(x)}px`); el.style.setProperty('--ky', `${Math.round(y)}px`); };
+    let floatEl = null, floatKnob = null;
+    function floatShow(x, y) {
+        if (!floatEl) {
+            floatKnob = h('span', { class: 'move-stick-knob' });
+            floatEl = h('div', { class: 'move-stick is-float', 'aria-hidden': 'true' }, floatKnob);
+            view.append(floatEl);
+        }
+        floatEl.hidden = false;
+        const r = view.getBoundingClientRect();
+        drag.ox = x;
+        drag.oy = y;
+        floatEl.style.left = `${Math.round(x - r.left)}px`;
+        floatEl.style.top = `${Math.round(y - r.top)}px`;
+    }
+    function floatPush() {
+        const reach = floatEl.offsetWidth * REACH;
+        let ox = drag.cx - drag.ox, oy = drag.cy - drag.oy;
+        const d = Math.hypot(ox, oy);
+        if (d > reach * 1.5) {
+            // (past its reach: the ring comes along behind the finger)
+            drag.ox = drag.cx - ox / d * reach * 1.5;
+            drag.oy = drag.cy - oy / d * reach * 1.5;
+            const r = view.getBoundingClientRect();
+            floatEl.style.left = `${Math.round(drag.ox - r.left)}px`;
+            floatEl.style.top = `${Math.round(drag.oy - r.top)}px`;
+            ox = drag.cx - drag.ox;
+            oy = drag.cy - drag.oy;
+        }
+        pad = pushOf(ox, oy, reach);
+        const out = Math.min(1, reach / (Math.hypot(ox, oy) || 1));
+        knobAt(floatKnob, ox * out, oy * out);
+        wake();
+    }
+    const stickKnob = h('span', { class: 'move-stick-knob' });
+    const stickEl = h('div', { class: 'move-stick', hidden: mode !== 'stick', title: 'Push the way to go', 'aria-hidden': 'true' }, stickKnob);
+    view.append(stickEl);
+    let stickId = null;
+    function stickPush(e) {
+        const r = stickEl.getBoundingClientRect(), reach = r.width * REACH;
+        const ox = e.clientX - (r.left + r.width / 2), oy = e.clientY - (r.top + r.height / 2);
+        pad = active && !rooted && !committed ? pushOf(ox, oy, reach) : null;
+        const out = Math.min(1, reach / (Math.hypot(ox, oy) || 1));
+        knobAt(stickKnob, ox * out, oy * out);
+        if (pad) { hero.path = []; hero.onArrive = null; setGoal(null); wake(); }
+    }
+    const stickLet = (e) => {
+        if (e.pointerId !== stickId) return;
+        stickId = null;
+        pad = null;
+        knobAt(stickKnob, 0, 0);
+        stickEl.classList.remove('is-held');
+    };
+    stickEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();                    // (not a press on the land)
+        stickId = e.pointerId;
+        stickEl.setPointerCapture?.(e.pointerId);
+        stickEl.classList.add('is-held');
+        stickPush(e);
+    });
+    stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) stickPush(e); });
+    stickEl.addEventListener('pointerup', stickLet);
+    stickEl.addEventListener('pointercancel', stickLet);
+    stickEl.addEventListener('click', (e) => e.stopPropagation());
+    off.signal.addEventListener('abort', onMoveMode((m) => {
+        mode = m;
+        pad = null;
+        stickId = null;
+        stickEl.hidden = m !== 'stick';
+        knobAt(stickKnob, 0, 0);
+        if (floatEl) floatEl.hidden = true;
+    }));
     view.addEventListener('pointerup', letGo);
     view.addEventListener('pointercancel', letGo);
     view.addEventListener('click', (e) => {
@@ -1138,7 +1227,15 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         }
     }, { signal: off.signal });
     document.addEventListener('keyup', (e) => { const move = actionOf({ key: e.key }); if (MOVES[move]) held.delete(move); }, { signal: off.signal });
-    window.addEventListener('blur', () => { held.clear(); drag = null; view.classList.remove('is-steering'); }, { signal: off.signal });
+    window.addEventListener('blur', () => {
+        held.clear();
+        drag = null;
+        pad = null;
+        stickId = null;
+        knobAt(stickKnob, 0, 0);
+        if (floatEl) floatEl.hidden = true;
+        view.classList.remove('is-steering');
+    }, { signal: off.signal });
 
     /** The other player drawn under a point of the world (their body, not their name), or null. */
     function playerAtPoint(x, y) {
@@ -2070,6 +2167,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const v = Math.max(0, Math.round(Number(px) || 0));
             if (v === bottomRoom) return;
             bottomRoom = v;
+            view.style.setProperty('--room-bottom', `${v}px`);          // (the joystick stands above that bar)
             camera();
         },
         /** Shows a part of the world [x0, y0, x1, y1] whole and holds still on it, or (null) as before. */
@@ -2111,7 +2209,8 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         /** Keeps the hero where they are (taps on the world and the walking keys do nothing), or lets them go. */
         root(on) {
             rooted = !!on;
-            if (rooted) { held.clear(); hero.path = []; hero.onArrive = null; setGoal(null); }
+            if (rooted) { held.clear(); pad = null; hero.path = []; hero.onArrive = null; setGoal(null); }
+            stickEl.classList.toggle('is-off', rooted);                // (the joystick greyed while it can do nothing)
         },
         /** Draws a place with another of its pictures (the Lake's rod, as the one the player owns). */
         setSprite(id, sprite, ms = 0) {

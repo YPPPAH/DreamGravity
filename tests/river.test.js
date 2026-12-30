@@ -240,6 +240,21 @@ test('the old fisher\'s board: three orders a day of River fish, the same each t
     for (const key of ['bring:dace', 'catch:dace,chub', 'bring:chub,dace', 'catch:minnow', 'catch:steelhead', 'pick:dace', 'bring:dace,dace']) assert.equal(fisherOrderAt(key, 30), null, key);
 });
 
+test('the day\'s board is kept before a fishing level is reached: its orders do not grow while they wait (bug hunt 5)', () => {
+    const s = fisher();
+    const xpTo = (L) => { let x = 0; for (let l = 1; l < L; l++) x += masteryXpFor(l); return x; };
+    s.fishing.xp = xpTo(45) - 1;
+    const before = fisherOrders(s, DAY);
+    assert.notEqual(s.river.board?.day, DAY, '(not kept by a look)');
+    assert.notDeepEqual(fisherOrders({ ...s, fishing: { ...s.fishing, xp: xpTo(45) } }, DAY).map((o) => o.needs), before.map((o) => o.needs), '(the level 45 board asks more)');
+    const r = reel(s, 'dace');
+    assert.equal(r.levelUp, 45);
+    assert.deepEqual(fisherOrders(s, DAY), before, 'as seen in the morning');
+    assert.equal(s.river.board.level, 44);
+    // the next day: drawn at the level of then
+    assert.equal(fisherBoard(s, 'd2').level, 45);
+});
+
 test('a bring order is given from the bag at once: its fish, for coins, fishing XP and the player\'s XP; once', () => {
     const s = fisher();
     s.river.board = board(['bring:dace,chub', 'catch:gudgeon', 'bring:bleak,nase']);

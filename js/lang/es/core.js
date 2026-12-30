@@ -74,7 +74,7 @@
 // STRICT). OPS: the moves of js/game/ops.js whose messages are this area's.
 
 export const FILES = ['js/ui/main.js', 'js/ui/dom.js', 'js/ui/purse.js', 'js/ui/xplist.js', 'js/ui/screens/settings.js',
-    'js/ui/screens/level.js', 'js/ui/update.js', 'js/ui/keys.js', 'js/data/features.js', 'js/ui/store.js', 'js/ui/cloud.js',
+    'js/ui/screens/level.js', 'js/ui/update.js', 'js/ui/keys.js', 'js/ui/moving.js', 'js/data/features.js', 'js/ui/store.js', 'js/ui/cloud.js',
     'js/ui/platform.js', 'js/ui/clock.js', 'js/ui/looks.js', 'js/ui/hero.js', 'js/ui/preload.js', 'js/data/build.js',
     'js/data/version.js', 'js/data/cloud.js', 'js/data/tuning/level.js', 'js/game/player.js', 'js/game/rng.js', 'js/game/idle.js',
     'js/game/season.js', 'js/game/rewards.js', 'js/game/stock.js', 'js/game/cardrows.js', 'js/game/ai.js',
@@ -261,6 +261,14 @@ export default {
     '{key} cannot be used.': '{key} no se puede usar.',
     '{key} was {from}: now {to}.': '{key} era {from}: ahora {to}.',
     'Key hints': 'Pistas de teclas',
+    // (Settings, Moving: js/ui/moving.js)
+    'Moving': 'Moverse',
+    'Tap': 'Tocar',
+    'Drag': 'Arrastrar',
+    'Joystick': 'Joystick',
+    'Tap where to go, or hold and drag toward it.': 'Toca adónde ir, o mantén pulsado y arrastra hacia allí.',
+    'Press anywhere and drag the way to go: the further, the faster.': 'Pulsa en cualquier sitio y arrastra hacia donde ir: cuanto más lejos, más rápido.',
+    'A joystick in the corner: push it the way to go.': 'Un joystick en la esquina: empújalo hacia donde ir.',
     'Small lines while fishing, like "Space to start fishing".': 'Líneas cortas al pescar, como "Espacio para empezar a pescar".',
     'Start over? Every card and all progress in this game will be erased.': '¿Empezar de nuevo? Se borrarán todas las cartas y todo el progreso de esta partida.',
     'Erase everything': 'Borrar todo',

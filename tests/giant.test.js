@@ -9,7 +9,7 @@ import { applyOp, giantSquad } from '../js/game/ops.js';
 import { newSave, startOver } from '../js/game/save.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
 import { wildUnit } from '../js/game/cards.js';
-import { play } from '../server/play.js';
+import { play, forgetGiant } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
 const MON = Date.parse('2026-12-21T00:00:00Z');
@@ -93,11 +93,11 @@ test('one Giant at a time: it stands till it falls, the next comes a day after, 
     assert.deepEqual(giantLife([], MON + 5 * H), { week: WEEK, hp: 157500, dealt: 0, fellAt: null, next: null, born: MON });
     // standing: as the database has it, however long
     const stands = { week: WEEK, hp: 40000, dealt: 1000, fellAt: null };
-    assert.deepEqual(giantLife([stands], MON + 30 * DAY), { ...stands, next: null, born: MON });
+    assert.deepEqual(giantLife([stands], MON + 30 * DAY), { ...stands, next: null, born: MON, prev: null });
     // felled on day 3: down for a day, then a new one, on the day it comes
     const fell = MON + 3 * DAY + 6 * H;
     const down = { week: WEEK, hp: 40000, dealt: 40000, fellAt: fell };
-    assert.deepEqual(giantLife([down], fell + H), { ...down, next: fell + 24 * H, born: MON });
+    assert.deepEqual(giantLife([down], fell + H), { ...down, next: fell + 24 * H, born: MON, prev: null });
     const next = giantLife([down], fell + 24 * H);
     assert.deepEqual([next.week, next.dealt, next.fellAt, next.born], [dayKeyOf(fell + 24 * H), 0, null, fell + 24 * H]);
     assert.equal(next.week, '2026-12-25');
@@ -333,4 +333,30 @@ test('the stats page\u2019s drop tables have the Giant\u2019s loot, by share, fr
     assert.deepEqual(relics({ share: 0.2, top: 'yes' }), { bramble_beard: 8.75, war_horn: 8.75, quake_drum: 8.75, giant_fist: 8.75, giant_tooth: 4.17, moss_heart: 4.17, earthshaker_club: 4.17, giants_crown: 2.5 });
     assert.ok(Math.abs(exactly({ share: 0.2 }).reduce((a, r) => a + r.pct, 0) - 100 / 6) < 1e-9, '1 in 6 in all');
     assert.deepEqual(relics({ share: 0.05 }), {}, 'under 8%: none');
+});
+
+test('a Giant that stood longer than the weeks kept is not deleted at the next one\'s first swing: its givers are paid (bug hunt 5, G1)', async () => {
+    const w = world();
+    const D0 = Date.parse('2026-12-28T00:00:00Z'), H = 3600 * 1000;
+    await w.join('ana', D0 + 1000);
+    await w.join('ben', D0 + 1000);
+    const a = await w.swing('ana', D0 + 2000);
+    await w.swing('ben', D0 + 3000);
+    const week = a.results[0].result.week;
+    // it stands 30 days; ben fells it (its health set to what is left and one)
+    const v = structuredClone(w.data()); v.giant[week].hp = v.giant[week].dealt + 1; w.store.set(v);
+    const F = D0 + 30 * DAY + 5 * H;
+    forgetGiant(w.db);
+    assert.equal((await w.swing('ben', F)).results[0].result.fell, true);
+    // ana is away; ben swings at the next one first
+    const N = F + T.giant.rest + 60 * 1000;
+    forgetGiant(w.db);
+    const next = (await w.swing('ben', N)).results[0].result.week;
+    assert.notEqual(next, week);
+    assert.deepEqual(Object.keys(w.data().giant).sort(), [week, next].sort(), 'the one before kept');
+    assert.equal(oldestWeek(next, week), week);
+    assert.equal(oldestWeek(next, null), oldestWeek(next));
+    // ana, back: her share by letter
+    const back = (await w.send('ana', [], N + 2 * H)).body.save;
+    assert.equal(back.letters.filter((l) => l.kind === 'giantWon').length, 1);
 });

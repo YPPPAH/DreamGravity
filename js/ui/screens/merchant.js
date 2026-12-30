@@ -158,9 +158,11 @@ export function merchantScreen(ui) {
         footer.querySelector('button').focus();
     }
 
-    /** The fish or found materials a trade (made `times` times) takes, picked by the player: none picked at first. */
-    function pickMats(offer, times = 1) {
-        const kind = offer.give.fish ? 'fish' : 'mat';
+    /** The fish or found materials a trade (made `times` times) takes, picked by the player: none picked at first. A trade
+     *  that takes both (the Curio Dealer's Golden Scales): the fish first, Next, then the materials (`kinds`, `before`: the
+     *  ones picked already). (Until 0.48.38 only the fish: the trade was refused, bug hunt 5.) */
+    function pickMats(offer, times = 1, kinds = ['fish', 'mat'].filter((k) => offer.give[k]), before = []) {
+        const kind = kinds[0], last = kinds.length === 1;
         const [tier, per] = offer.give[kind];
         const n = per * times;
         const held = heldBy(s, kind, tier);
@@ -187,8 +189,12 @@ export function merchantScreen(ui) {
                             k === have ? h('small', null, 'your last') : null));
                 })),
                 h('div', { class: 'row row--center' },
-                    button(`Trade ${total()} of ${n}`, () => { if (busy) return; close(); trade(offer, times, held.flatMap(([id]) => Array(count[id] || 0).fill(id))); },
-                        { cls: 'btn--go', disabled: total() !== n }),
+                    button(last ? `Trade ${total()} of ${n}` : 'Next', () => {
+                        if (busy) return;
+                        close();
+                        const ids = [...before, ...held.flatMap(([id]) => Array(count[id] || 0).fill(id))];
+                        if (last) trade(offer, times, ids); else pickMats(offer, times, kinds.slice(1), ids);
+                    }, { cls: 'btn--go', disabled: total() !== n }),
                     button('Cancel', close, { cls: 'btn--quiet' })));
             const grid = body.querySelector('.matpick-grid');
             if (grid) grid.scrollTop = gridAt;

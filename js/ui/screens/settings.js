@@ -6,6 +6,7 @@ import { LANGS, LANG, chooseLang, langOn } from '../../lang/index.js';
 import { openChangelog } from './changelog.js';
 import { ACTIONS, SLOTS, bindings, bind, bindable, keyOf, keyName, resetKeys } from '../keys.js';
 import { hintsOn, setHints } from '../hints.js';
+import { moveMode, setMoveMode } from '../moving.js';
 
 /**
  * The keyboard's controls: each action with its two keys. A tap on a key waits for the next key pressed,
@@ -71,6 +72,31 @@ function languagePanel(ui) {
 }
 
 /** The small lines under the hero while fishing ("Space to start fishing"): on or off, on this device (js/ui/hints.js). */
+/**
+ * How a press on the screen walks the hero (js/ui/moving.js): Tap (as it always was), Drag (a stick wherever the press
+ * begins) or Joystick (one in the corner). Kept on this device; the keys always work.
+ */
+function movingPanel() {
+    const row = h('div', { class: 'row' });
+    const says = h('p', { class: 'plain' });
+    const SAYS = {
+        tap: 'Tap where to go, or hold and drag toward it.',
+        drag: 'Press anywhere and drag the way to go: the further, the faster.',
+        stick: 'A joystick in the corner: push it the way to go.',
+    };
+    const draw = () => {
+        const m = moveMode();
+        row.replaceChildren(...[['tap', 'Tap'], ['drag', 'Drag'], ['stick', 'Joystick']].map(([id, label]) =>
+            button(label, () => { setMoveMode(id); draw(); }, { cls: m === id ? 'btn--go is-on' : '' })));
+        setText(says, SAYS[m]);
+    };
+    draw();
+    return h('div', { class: 'panel', data: { panel: 'moving' } },
+        h('h2', { class: 'head' }, 'Moving'),
+        row,
+        says);
+}
+
 function hintsPanel() {
     const row = h('div', { class: 'row' });
     const draw = () => row.replaceChildren(...[[true, 'On'], [false, 'Off']].map(([on, label]) =>
@@ -150,6 +176,7 @@ export function settingsScreen(ui) {
         onLobby: tellCrowd,
         el: h('section', { class: 'screen settings' },
             languagePanel(ui),
+            movingPanel(),
             h('div', { class: 'panel' },
                 h('h2', { class: 'head' }, 'Battle speed'),
                 h('div', { class: 'row' }, speed(1, 'Normal'), speed(2, 'Fast'))),

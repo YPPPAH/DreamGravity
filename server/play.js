@@ -94,7 +94,7 @@ import { downHidden } from '../js/game/ops.js';
 import { canPut, toolCells, tooHardFor, THING_CODE, CODE_THING, KIT_NAMES } from '../js/game/minework.js';
 import { BLAST_KINDS, DIRS, FLARE_CELL, FLARE_LIT, FLARE_OPEN } from '../js/game/mineitems.js';
 import { swingHits } from '../js/game/pickaxes.js';
-import { townOrder, townState, townDue, townKey, townBack } from '../js/game/town.js';
+import { townOrder, townState, townDue, townKey, townBack, ORDER_WEEK } from '../js/game/town.js';
 import { lendLook, lendFight, lendWon, lendSettle, lendSeen, lendShare } from './lend.js';
 import { builtTown, builtList, setBuilt, isBuilding, setTownPick, townPick } from '../js/game/townbuilt.js';
 import { bingoNew, bingoDue, bingoBoard } from '../js/game/bingo.js';
@@ -419,14 +419,29 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         // town projects: the marks reached by everybody's gifts since, of the order the player last gave to (by letter): looked
         // for at most every T.town.checkMs while the lot works on it, and once more after it (js/game/town.js townDue). A
         // project the lot comes back to (the owner's pick took it off before it was built) counts its givers in again (townBack)
-        const townNowKey = townKey(now), back = townBack(save.town, townNowKey);
-        if (back || townDue(save, now, townNowKey)) {
-            const tw = back ? townNowKey : save.town.week;
-            const rows = await quiet(() => db.townLook(tw));
+        // (a part still owed marks is looked at first; then a project the player gave to before is looked at again, the one
+        // the lot works on now or one built since: townBack)
+        const townNowKey = townKey(now), townOld = save.town?.week;
+        // A save of before 0.48.36 whose part is an order of a week after the Town hall's (ORDER_WEEK): it gave that week's
+        // part up for it, and the rules paid that part every mark it reached first (it could not give to the next order
+        // before). Those marks are paid already: `before`, for the project that carries that week's gifts on. (A save still
+        // in that week's part is in the project's (cleanTown), paid as it was.) Bug hunt 5, B1.
+        const townLegacy = /^\d{4}-\d{2}-\d{2}$/.test(townOld || '') ? Object.keys(ORDER_WEEK).find((p) => townOld > ORDER_WEEK[p] && !Object.hasOwn(save.town?.paidOf || {}, p)) : undefined;
+        let townBefore;
+        if (townLegacy) {
+            const rows = await quiet(() => db.townLook(ORDER_WEEK[townLegacy]));
+            if (rows) { const st = townState(ORDER_WEEK[townLegacy], rows, user); townBefore = st.mine >= T.town.least ? st.reached : 0; }
+        }
+        const townOwed = townDue(save, now, townNowKey);
+        const townTo = townOwed ? save.town.week : [townNowKey, ...builtList()].find((p) => p && townBack(save.town, p)) || (townBefore !== undefined ? townLegacy : null);
+        if (townTo) {
+            const rows = await quiet(() => db.townLook(townTo));
             if (rows) {
-                const st = townState(tw, rows, user);
+                const st = townState(townTo, rows, user);
                 await townBuild(db, st, now);
-                made({ type: 'townMarks', week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== townKey(now) });
+                // (`settled`: a project built: nothing more to look for in it, ever; `before`, above)
+                made({ type: 'townMarks', week: townTo, reached: st.reached, pts: st.mine, letter: true, closed: townTo !== townKey(now),
+                    ...(builtList().includes(townTo) ? { settled: true } : {}), ...(!townOwed && townTo === townLegacy && townBefore !== undefined ? { before: townBefore } : {}) });
             }
         }
         // the town hall's bingo (js/game/bingo.js): the lines everybody's squares filled since, of a week the player did a
@@ -689,7 +704,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     const friend = hollow ? togetherWith(g.by, user, now) : null;
                     const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now, !!friend), left });
                     const boulder = hollow && catapultState(g.parts).built ? boulderOf(left, f.dealt) : 0;
-                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week)));
+                    const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week, g.prev)));
                     giantCache.delete(giantKey(db));
                     op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell, ...(friend ? { together: true, friend: friend.name } : {}), ...(boulder ? { boulder } : {}) };
                 }
@@ -710,7 +725,8 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                 if (townAfter) {
                     // (the gift that reached the last mark: built for good, once the gift is the save's, as the lot goes on)
                     await townBuild(db, townAfter, now);
-                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine, closed: townAfter.reached >= T.town.marks.length });
+                    const marks = made({ type: 'townMarks', week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine, closed: townAfter.reached >= T.town.marks.length,
+                        ...(townBefore !== undefined && townAfter.week === townLegacy ? { before: townBefore } : {}) });
                     out.result = { ...out.result, marks: marks.result.paid, town: townLook(townAfter) };
                 }
                 // (an offer taken back: what it held is given at once, the Market's way)
@@ -1358,8 +1374,10 @@ const nameOf = (r) => (typeof r.name === 'string' && r.name ? r.name : defaultPr
  *  [{ user, to: their handle, name, lv }] (`user` never leaves the server). */
 async function swapFriends(db, user, now) {
     const rows = await market(() => db.swapPlayers(now - T.swap.seenDays * DAY_MS, T.swap.friends));
-    return (rows || []).filter((r) => r.user !== user).map((r) => ({ user: r.user, to: friendHandle(r.user), name: nameOf(r), lv: playerLevelInfo(Number(r.xp) || 0).level }))
-        .filter((f) => f.lv >= unlockLevel('market'));
+    // (at the Market's level, or kept from before the levels moved, as isOpen says: bug hunt 5; `kept` is told by the
+    // database since 0.48.38, none from one of before)
+    return (rows || []).filter((r) => r.user !== user && isOpen({ player: { xp: Number(r.xp) || 0, kept: Array.isArray(r.kept) ? r.kept : [] } }, 'market'))
+        .map((r) => ({ user: r.user, to: friendHandle(r.user), name: nameOf(r), lv: playerLevelInfo(Number(r.xp) || 0).level }));
 }
 
 /** The server's part of a post box move, before the move itself is made with what it says (op.placed, op.offer and
@@ -1447,7 +1465,7 @@ async function giantShared(db, now, fresh = false) {
     const r = await db.giantLook(life.week, '');
     // (felled between the two reads: as the second says)
     const fellAt = r.fellAt ?? life.fellAt;
-    const v = { ...r, week: life.week, born: life.born, hp: r.hp ?? life.hp, dealt: r.hp == null ? 0 : r.dealt, fellAt, next: fellAt != null ? fellAt + T.giant.rest : null,
+    const v = { ...r, week: life.week, prev: life.prev ?? null, born: life.born, hp: r.hp ?? life.hp, dealt: r.hp == null ? 0 : r.dealt, fellAt, next: fellAt != null ? fellAt + T.giant.rest : null,
         by: Array.isArray(r.by) ? r.by : [], parts: Array.isArray(r.parts) ? r.parts : [] };
     giantCache.set(giantKey(db), { at: now, v });
     return v;

@@ -523,3 +523,19 @@ body:has(.battle-panel) .toasts { bottom: calc(clamp(240px, 36vh, 300px) + 12px)
 @media (prefers-reduced-motion: reduce) { .turn-strip.is-moving .ts-face { animation: none; } }
 /* the "N here" count: not while the Online button (with everybody's count) is there */
 .stage:has(.online:not([hidden])) .world-crowd { display: none; }
+
+/* The joystick (Settings, Moving: js/ui/moving.js, js/ui/world.js): bottom left, above the chat's button and above a
+   bar at the view's foot (the mine's tools: --room-bottom); its pictures 36 and 16 px, at x3 (a thumb's size on a phone
+   too). A drag's ring ('drag') is the same at x2, drawn where the press began, its middle there. */
+.move-stick { position: absolute; left: 12px; bottom: max(64px, calc(var(--room-bottom, 0px) + 10px)); z-index: 6; width: 108px; height: 108px;
+    background: url(../assets/icon/stick-base.png) center / 100% 100% no-repeat; image-rendering: pixelated; touch-action: none; cursor: grab; }
+.move-stick.is-held { cursor: grabbing; }
+.move-stick.is-off { opacity: .45; }
+.move-stick-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; pointer-events: none;
+    background: url(../assets/icon/stick-knob.png) center / 100% 100% no-repeat; image-rendering: pixelated;
+    transform: translate(var(--kx, 0px), var(--ky, 0px)); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4)); }
+.move-stick.is-float { left: 0; top: 0; bottom: auto; width: 72px; height: 72px; margin: -36px 0 0 -36px; opacity: .85; pointer-events: none; }
+.move-stick.is-float .move-stick-knob { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+@media (max-width: 640px) {
+    .move-stick:not(.is-float) { left: 8px; }
+}

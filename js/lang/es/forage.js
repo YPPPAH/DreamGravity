@@ -17,4 +17,5 @@ export default {
     'Nothing under it.': 'No había nada debajo.',
     'They flew off.': 'Se fueron volando.',
     'A treasure! {name} #{n}': '¡Un tesoro! {name} #{n}',
+    'A relic! {name} #{n}': '¡Una reliquia! {name} #{n}',
 };

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"77c2d3447d30ba41f897eb40883f7b756b0d2a2a9679664870f0cbe821ea6e7d","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"675db309a37ee8ed88c5a7001f385aaf620d9b469645cd7a83198c1e84bb9c41","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -6022,7 +6022,7 @@ function relicPassives(save) {
   const name = (id) => CARDS[id]?.name || id;
   const out = [];
   if (n("slayPct") > 0) out.push({ name: name("giant_tooth"), mods: [{ mod: "dealPct", pct: n("slayPct"), when: "targetMoreHealth", told: true }] });
-  if (n("endure") > 0) out.push({ name: name("moss_heart"), mods: [{ mod: "endure", once: true }] });
+  if (n("endure") > 0) out.push({ name: name("moss_heart"), mods: [{ mod: "endure", once: true, of: hashSeed("moss", save.seed >>> 0, save.createdAt || 0) % 1e9 }] });
   if (n("shockPct") > 0) out.push({ name: name("earthshaker_club"), triggers: [{ on: "kill", effects: [{ op: "damage", to: "allEnemies", pct: n("shockPct"), chain: true }] }] });
   if (n("thornPct") > 0) out.push({ name: name("bramble_beard"), triggers: [{ on: "damaged", effects: [{ op: "damage", to: "attacker", pct: n("thornPct") }] }] });
   if (n("hornPct") > 0) out.push({ name: name("war_horn"), triggers: [{ on: "battleStart", once: true, effects: [{ op: "status", to: "allAllies", id: "boost", turns: R2().hornTurns || 2, power: n("hornPct") }] }] });
@@ -7951,11 +7951,13 @@ function cleanTown(t) {
 }
 var weekPts = (t, wk) => (t?.wk === wk ? t.wkPts : t?.week === wk ? t.pts : 0) || 0;
 function townFor(t, key) {
-  const paidOf2 = t?.paidOf;
   if (t?.week === key && !(t.closed && t.paid >= T.town.marks.length)) return { ...t, closed: false };
-  return { ...newTown(), week: key, paid: paidOf2?.[key] || 0, ...paidOf2 ? { paidOf: paidOf2 } : {} };
+  const isProject = (id) => T.town.projects.some((p) => p.id === id);
+  const paidOf2 = { ...t?.paidOf || {}, ...t?.week && isProject(t.week) ? { [t.week]: t.paid || 0 } : {} };
+  const was = paidOf2[key] || 0;
+  return { ...newTown(), week: key, paid: was >= T.town.marks.length ? 0 : was, ...Object.keys(paidOf2).length ? { paidOf: paidOf2 } : {}, ...t?.wk ? { wk: t.wk, wkPts: t.wkPts } : {} };
 }
-var townBack = (t, key) => !!(key && t?.closed && t.paidOf && Object.hasOwn(t.paidOf, key));
+var townBack = (t, key) => !!(key && t?.week && (t.week !== key || t.closed) && t.paidOf && Object.hasOwn(t.paidOf, key) && t.paidOf[key] < T.town.marks.length);
 function townDue(s, now, key) {
   const t = s.town;
   if (!t?.week || t.closed || t.paid >= T.town.marks.length || t.pts < T.town.least) return false;
@@ -8991,7 +8993,8 @@ function damage(s, tgt, amount, ev, { from = null, pierce = false, kind = "hit",
   }
   let lost = Math.min(tgt.hp, amount - absorbed);
   const could = lost >= tgt.hp && !tgt.endured ? endurer(tgt) : null;
-  const side = could?.mods.some((m) => m.mod === "endure" && m.once) ? `${tgt.side}:${could.name}` : null;
+  const once = could?.mods.find((m) => m.mod === "endure" && m.once);
+  const side = once ? `${tgt.side}:${could.name}${once.of != null ? `:${once.of}` : ""}` : null;
   const endures = could && !(side && (s.once || []).includes(side)) ? could : null;
   if (endures) {
     tgt.endured = true;
@@ -10721,7 +10724,10 @@ var G = () => T.giant;
 var DAY7 = 24 * 3600 * 1e3;
 var GIANT_ID = "moss_giant";
 var GIANT_NAME = "Moss Giant";
-var oldestWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) - (G().weeksKept - 1) * 7 * DAY7).toISOString().slice(0, 10);
+var oldestWeek = (week, prev = null) => {
+  const cut = new Date(Date.parse(`${week}T00:00:00Z`) - (G().weeksKept - 1) * 7 * DAY7).toISOString().slice(0, 10);
+  return prev && WEEK2.test(prev) && prev < cut ? prev : cut;
+};
 var WEEK2 = /^\d{4}-\d{2}-\d{2}$/;
 var dayKeyOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 var bornOf = (life, before2) => Math.max(Date.parse(`${life.week}T00:00:00Z`), Number.isFinite(before2?.fellAt) ? before2.fellAt + G().rest : -Infinity);
@@ -10739,11 +10745,11 @@ function giantLife(lives, now) {
     return { week, hp: startHp(), dealt: 0, fellAt: null, next: null, born: Date.parse(`${week}T00:00:00Z`) };
   }
   const born = bornOf(last, before2);
-  if (!Number.isFinite(last.fellAt)) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: null, next: null, born };
+  if (!Number.isFinite(last.fellAt)) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: null, next: null, born, prev: before2?.week ?? null };
   const next = last.fellAt + G().rest;
-  if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born };
+  if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born, prev: before2?.week ?? null };
   const hp = last.weekly ? startHp() : nextHp(last, before2);
-  return { week: dayKeyOf(next), hp, dealt: 0, fellAt: null, next: null, born: next };
+  return { week: dayKeyOf(next), hp, dealt: 0, fellAt: null, next: null, born: next, prev: last.week };
 }
 var LEVEL_MULT = () => 1 + (G().level - 1) * T.level.statPct / 100;
 function giantUnit(left) {
@@ -11171,8 +11177,9 @@ var trackIds = (save, xp) => {
   for (const r of trackBetween(masteryLevel(save.fishing.xp), masteryLevel(save.fishing.xp + xp))) for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
   return out;
 };
-function gainMastery(s, xp) {
+function gainMastery(s, xp, day = null) {
   const before2 = masteryLevel(s.fishing.xp);
+  if (day && s.river && s.river.board?.day !== day && masteryLevel(s.fishing.xp + xp) > before2) s.river.board = fisherBoard(s, day);
   s.fishing.xp += xp;
   const level = masteryLevel(s.fishing.xp);
   const rewards = trackBetween(before2, level);
@@ -11259,7 +11266,7 @@ function landCatch(s, c, { auto, given: given2, now, cast, day, times = 1 }) {
   }
   const set = c.kind === "card" ? fishSet(s, c.id) : null;
   if (set) out.set = set;
-  const m = gainMastery(s, catchXp(c, auto, times));
+  const m = gainMastery(s, catchXp(c, auto, times), day);
   if (day) countToday(s, day, c.kind === "card" ? c.id : null, m.xp, grams);
   return Object.assign(out, m);
 }
@@ -12037,7 +12044,7 @@ function run2(s, op, ctx) {
       s.coins += o.coins;
       if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
       const ids = trackIds(s, o.xp);
-      const m = gainMastery(s, o.xp);
+      const m = gainMastery(s, o.xp, ctx.dateKey);
       const player = gainPlayerXp(s, orderPlayerXp(s));
       const cards2 = mintIds(s, ids, op.serials || null, ["hut-mint", ctx.dateKey, op.slot, b.rolls[op.slot]], ctx.now);
       return { slot: op.slot, id: o.key, coins: o.coins, pack: o.pack, cards: cards2, player, ...m };
@@ -12816,14 +12823,16 @@ function run2(s, op, ctx) {
     // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the order
     // is over (its building built, or a week of before), and nothing more is looked for.
     case "townMarks": {
-      const t = townBack(townOf(s), op.week) ? townFor(townOf(s), op.week) : townOf(s);
+      const t = townBack(townOf(s), op.week) || Number.isInteger(op.before) && townOf(s).week !== op.week ? townFor(townOf(s), op.week) : townOf(s);
       if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
       const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
       const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
-      const due = pts >= T.town.least ? Math.max(reached, t.paid) : t.paid;
+      const before2 = Number.isInteger(op.before) ? Math.min(Math.max(op.before, 0), T.town.marks.length) : 0;
+      const from = Math.max(t.paid, before2);
+      const due = pts >= T.town.least ? Math.max(reached, from) : from;
       const project = townOrder(t.week).project;
       const paid = [];
-      for (let k = t.paid; k < due; k++) {
+      for (let k = from; k < due; k++) {
         const m = T.town.marks[k];
         const prize = { coins: m.coins || 0, dust: m.dust || 0, packs: { ...m.packs || {} } };
         if (op.letter) s.letters = keepLetters([...s.letters || [], { at: ctx.now, kind: "townMark", board: m.id, week: t.week, project, ...prize, read: false, held: true }]);
@@ -12835,7 +12844,7 @@ function run2(s, op, ctx) {
         paid.push({ mark: m.id, ...prize });
       }
       s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
-      if (op.closed === true && due < T.town.marks.length && T.town.projects.some((p) => p.id === t.week)) s.town.paidOf = { ...t.paidOf || {}, [t.week]: due };
+      if (T.town.projects.some((p) => p.id === t.week)) s.town.paidOf = { ...t.paidOf || {}, [t.week]: op.settled === true ? T.town.marks.length : due };
       if (due >= T.town.marks.length) keepBadge(s, "town-gold");
       return { week: t.week, paid, letter: !!op.letter };
     }
@@ -13410,7 +13419,7 @@ function run2(s, op, ctx) {
         Object.assign(out, { level: lv, levelUp: lv > was ? lv : null, ...rewards.length ? { rewards } : {} });
       } else if (got.kind === "fishing") {
         const ids = trackIds(s, got.xp);
-        const m = gainMastery(s, got.xp);
+        const m = gainMastery(s, got.xp, ctx.dateKey);
         out.cards = mintIds(s, ids, op.serials || null, ["star-mint", op.star], ctx.now);
         Object.assign(out, { level: m.level, levelUp: m.levelUp, rewards: m.rewards });
       }
@@ -14564,14 +14573,33 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         deepNew = true;
       }
     }
-    const townNowKey = townKey(now), back = townBack(save.town, townNowKey);
-    if (back || townDue(save, now, townNowKey)) {
-      const tw = back ? townNowKey : save.town.week;
-      const rows = await quiet2(() => db.townLook(tw));
+    const townNowKey = townKey(now), townOld = save.town?.week;
+    const townLegacy = /^\d{4}-\d{2}-\d{2}$/.test(townOld || "") ? Object.keys(ORDER_WEEK).find((p) => townOld > ORDER_WEEK[p] && !Object.hasOwn(save.town?.paidOf || {}, p)) : void 0;
+    let townBefore;
+    if (townLegacy) {
+      const rows = await quiet2(() => db.townLook(ORDER_WEEK[townLegacy]));
       if (rows) {
-        const st = townState(tw, rows, user);
+        const st = townState(ORDER_WEEK[townLegacy], rows, user);
+        townBefore = st.mine >= T.town.least ? st.reached : 0;
+      }
+    }
+    const townOwed = townDue(save, now, townNowKey);
+    const townTo = townOwed ? save.town.week : [townNowKey, ...builtList()].find((p) => p && townBack(save.town, p)) || (townBefore !== void 0 ? townLegacy : null);
+    if (townTo) {
+      const rows = await quiet2(() => db.townLook(townTo));
+      if (rows) {
+        const st = townState(townTo, rows, user);
         await townBuild(db, st, now);
-        made2({ type: "townMarks", week: tw, reached: st.reached, pts: st.mine, letter: true, closed: tw !== townKey(now) });
+        made2({
+          type: "townMarks",
+          week: townTo,
+          reached: st.reached,
+          pts: st.mine,
+          letter: true,
+          closed: townTo !== townKey(now),
+          ...builtList().includes(townTo) ? { settled: true } : {},
+          ...!townOwed && townTo === townLegacy && townBefore !== void 0 ? { before: townBefore } : {}
+        });
       }
     }
     if (featureOn("bingo")) {
@@ -14779,10 +14807,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         if (op.type === "bazaarCancel") {
           applyOp(save, op, ctx);
-          const back2 = await market2(() => db.bazaarCancel(op.id, user));
-          if (!back2) throw new Error("That order was filled, or is gone.");
+          const back = await market2(() => db.bazaarCancel(op.id, user));
+          if (!back) throw new Error("That order was filled, or is gone.");
           cancelledNow.push({ id: op.id, bazaar: true });
-          op.back = back2;
+          op.back = back;
         }
         if (SWAPS.includes(op.type)) {
           op.verified = verified;
@@ -14806,7 +14834,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
           const friend = hollow ? togetherWith(g.by, user, now) : null;
           const f = giantFight({ seed: giantSeed(save, op, week2, ctx.dateKey), squad: giantSquad(save, now, !!friend), left });
           const boulder = hollow && catapultState(g.parts).built ? boulderOf(left, f.dealt) : 0;
-          const r = await giantCall(() => db.giantHit(user, week2, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week2)));
+          const r = await giantCall(() => db.giantHit(user, week2, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week2, g.prev)));
           giantCache.delete(giantKey(db));
           op.hit = { week: week2, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell, ...friend ? { together: true, friend: friend.name } : {}, ...boulder ? { boulder } : {} };
         }
@@ -14824,14 +14852,21 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         }
         if (townAfter) {
           await townBuild(db, townAfter, now);
-          const marks2 = made2({ type: "townMarks", week: townAfter.week, reached: townAfter.reached, pts: townAfter.mine, closed: townAfter.reached >= T.town.marks.length });
+          const marks2 = made2({
+            type: "townMarks",
+            week: townAfter.week,
+            reached: townAfter.reached,
+            pts: townAfter.mine,
+            closed: townAfter.reached >= T.town.marks.length,
+            ...townBefore !== void 0 && townAfter.week === townLegacy ? { before: townBefore } : {}
+          });
           out.result = { ...out.result, marks: marks2.result.paid, town: townLook(townAfter) };
         }
         if (op.type === "swapCancel") {
-          const back2 = (await quiet2(() => db.marketOwed(user)) || []).filter((r) => !owedGiven.includes(r.id));
-          if (back2.length) {
-            made2({ type: "marketGot", rows: back2 });
-            owedGiven.push(...back2.map((r) => r.id));
+          const back = (await quiet2(() => db.marketOwed(user)) || []).filter((r) => !owedGiven.includes(r.id));
+          if (back.length) {
+            made2({ type: "marketGot", rows: back });
+            owedGiven.push(...back.map((r) => r.id));
           }
         }
         if (op.type === "fishReel" || op.type === "fishAuto" || op.type === "shake" || op.type === "merchantTrade") {
@@ -15410,7 +15445,7 @@ var dayStartOf = (now) => Math.floor(now / DAY_MS2) * DAY_MS2;
 var nameOf = (r) => (typeof r.name === "string" && r.name ? r.name : defaultProfile(r.seed).name).slice(0, 40);
 async function swapFriends(db, user, now) {
   const rows = await market2(() => db.swapPlayers(now - T.swap.seenDays * DAY_MS2, T.swap.friends));
-  return (rows || []).filter((r) => r.user !== user).map((r) => ({ user: r.user, to: friendHandle(r.user), name: nameOf(r), lv: playerLevelInfo(Number(r.xp) || 0).level })).filter((f) => f.lv >= unlockLevel("market"));
+  return (rows || []).filter((r) => r.user !== user && isOpen({ player: { xp: Number(r.xp) || 0, kept: Array.isArray(r.kept) ? r.kept : [] } }, "market")).map((r) => ({ user: r.user, to: friendHandle(r.user), name: nameOf(r), lv: playerLevelInfo(Number(r.xp) || 0).level }));
 }
 async function swapStep(op, { user, save, db, now, ctx, rev }) {
   if (op.type === "swapOffer") {
@@ -15496,6 +15531,7 @@ async function giantShared(db, now, fresh = false) {
   const v = {
     ...r,
     week: life.week,
+    prev: life.prev ?? null,
     born: life.born,
     hp: r.hp ?? life.hp,
     dealt: r.hp == null ? 0 : r.dealt,
@@ -16039,7 +16075,7 @@ function database(admin) {
     },
     // the post box (tools/supabase/schema.sql swap_offers): gifts and swaps between friends
     async swapPlayers(since, n) {
-      return (must(await admin.rpc("swap_players", { p_since: iso(since), p_n: n })) || []).map((r) => ({ user: r.user, name: r.name ?? null, seed: Number(r.seed), xp: Number(r.xp) || 0 }));
+      return (must(await admin.rpc("swap_players", { p_since: iso(since), p_n: n })) || []).map((r) => ({ user: r.user, name: r.name ?? null, seed: Number(r.seed), xp: Number(r.xp) || 0, kept: Array.isArray(r.kept) ? r.kept : [] }));
     },
     async swapHeld(user) {
       const r = must(await admin.rpc("swap_held", { p_user: user }));

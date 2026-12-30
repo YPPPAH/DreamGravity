@@ -1995,10 +1995,12 @@ begin
 end $$;
 
 -- The friends to pick from: players with a confirmed email (only they are seen) seen since p_since, the latest first:
--- [{ user, name, seed, xp }] (name: the one they chose, or null).
+-- [{ user, name, seed, xp, kept }] (name: the one they chose, or null; kept: the parts kept from before the levels moved,
+-- js/game/player.js keptOf, since 0.48.38: a level-10 player who kept the Market is a friend too).
 create or replace function public.swap_players(p_since timestamptz, p_n int) returns jsonb
 language sql stable security definer set search_path = public as $$
-    select coalesce(jsonb_agg(jsonb_build_object('user', p.user_id, 'name', s.data->'profile'->>'name', 'seed', s.data->'seed', 'xp', s.data->'player'->'xp') order by p.seen_at desc), '[]'::jsonb)
+    select coalesce(jsonb_agg(jsonb_build_object('user', p.user_id, 'name', s.data->'profile'->>'name', 'seed', s.data->'seed', 'xp', s.data->'player'->'xp',
+        'kept', coalesce(s.data->'player'->'kept', '[]'::jsonb)) order by p.seen_at desc), '[]'::jsonb)
     from (select user_id, seen_at from public.players_seen where seen_at >= p_since order by seen_at desc limit p_n) p
     join public.saves s on s.user_id = p.user_id;
 $$;

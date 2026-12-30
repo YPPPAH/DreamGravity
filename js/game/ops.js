@@ -428,9 +428,12 @@ const trackIds = (save, xp) => {
     for (const r of trackBetween(masteryLevel(save.fishing.xp), masteryLevel(save.fishing.xp + xp))) for (const [id, n] of Object.entries(r.cards || {})) for (let i = 0; i < n; i++) out.push(id);
     return out;
 };
-/** Fishing XP added, and what the levels it reaches give on the track (their cards are minted by the caller). @returns { xp, level, levelUp, rewards } */
-function gainMastery(s, xp) {
+/** Fishing XP added, and what the levels it reaches give on the track (their cards are minted by the caller). `day`: a
+ *  level reached keeps the day's fisher board first, at the level it was drawn at (an order does not grow while it waits:
+ *  bug hunt 5). @returns { xp, level, levelUp, rewards } */
+function gainMastery(s, xp, day = null) {
     const before = masteryLevel(s.fishing.xp);
+    if (day && s.river && s.river.board?.day !== day && masteryLevel(s.fishing.xp + xp) > before) s.river.board = fisherBoard(s, day);
     s.fishing.xp += xp;
     const level = masteryLevel(s.fishing.xp);
     const rewards = trackBetween(before, level);
@@ -528,7 +531,7 @@ function landCatch(s, c, { auto, given, now, cast, day, times = 1 }) {
     // the last fish of its water's rarity not caught before: every one of them is now, and the set gives its reward (once)
     const set = c.kind === 'card' ? fishSet(s, c.id) : null;
     if (set) out.set = set;
-    const m = gainMastery(s, catchXp(c, auto, times));
+    const m = gainMastery(s, catchXp(c, auto, times), day);
     if (day) countToday(s, day, c.kind === 'card' ? c.id : null, m.xp, grams);      // (the day's leaderboard)
     return Object.assign(out, m);
 }
@@ -1356,7 +1359,7 @@ function run(s, op, ctx) {
             s.coins += o.coins;
             if (o.pack) s.packs[o.pack] = (s.packs[o.pack] || 0) + 1;
             const ids = trackIds(s, o.xp);
-            const m = gainMastery(s, o.xp);
+            const m = gainMastery(s, o.xp, ctx.dateKey);
             const player = gainPlayerXp(s, orderPlayerXp(s));          // (player XP too: B37, js/game/levelups.js)
             const cards = mintIds(s, ids, op.serials || null, ['hut-mint', ctx.dateKey, op.slot, b.rolls[op.slot]], ctx.now);
             return { slot: op.slot, id: o.key, coins: o.coins, pack: o.pack, cards, player, ...m };
@@ -2124,15 +2127,20 @@ function run(s, op, ctx) {
         // points, by letter (`letter`: they were away) or at once (they gave the piece that reached it). `closed`: the order
         // is over (its building built, or a week of before), and nothing more is looked for.
         case 'townMarks': {
-            // (the lot came back to a project the player left before it was built: counted in it again, its marks paid kept)
-            const t = townBack(townOf(s), op.week) ? townFor(townOf(s), op.week) : townOf(s);
+            // (the lot came back to a project the player left before it was built: counted in it again, its marks paid kept;
+            // or a save of before 0.48.36 counted in the project that carries its old week on, `before`: server/play.js)
+            const t = townBack(townOf(s), op.week) || (Number.isInteger(op.before) && townOf(s).week !== op.week) ? townFor(townOf(s), op.week) : townOf(s);
             if (!t.week || t.week !== op.week) return { week: op.week, paid: [] };
             const pts = Number.isSafeInteger(op.pts) && op.pts >= 0 ? Math.max(op.pts, t.pts) : t.pts;
             const reached = Number.isInteger(op.reached) ? Math.min(Math.max(op.reached, 0), T.town.marks.length) : 0;
-            const due = pts >= T.town.least ? Math.max(reached, t.paid) : t.paid;
+            // (`before`: the server's word, the marks of this project the player was paid in its week before 0.48.36, when a
+            // gift to the next week's order took that part's place in the save: js/game/town.js ORDER_WEEK; bug hunt 5, B1)
+            const before = Number.isInteger(op.before) ? Math.min(Math.max(op.before, 0), T.town.marks.length) : 0;
+            const from = Math.max(t.paid, before);
+            const due = pts >= T.town.least ? Math.max(reached, from) : from;
             const project = townOrder(t.week).project;
             const paid = [];
-            for (let k = t.paid; k < due; k++) {
+            for (let k = from; k < due; k++) {
                 const m = T.town.marks[k];
                 const prize = { coins: m.coins || 0, dust: m.dust || 0, packs: { ...(m.packs || {}) } };
                 // (`board`: which mark, so each letter of the same moment is claimed on its own: claimLetter)
@@ -2145,8 +2153,10 @@ function run(s, op, ctx) {
                 paid.push({ mark: m.id, ...prize });
             }
             s.town = { ...t, pts, paid: due, at: ctx.now, closed: t.closed || op.closed === true };
-            // (a project the lot left before it was built, the owner's pick: what it paid is kept, should the lot come back)
-            if (op.closed === true && due < T.town.marks.length && T.town.projects.some((p) => p.id === t.week)) s.town.paidOf = { ...(t.paidOf || {}), [t.week]: due };
+            // (what each project paid is kept, so that a part of it again (the lot left it before it was built, the owner's
+            // pick, and came back) pays none twice: townFor, townBack)
+            // (`settled`, the server's word: the project is built, and this was the look after it: nothing more to look for)
+            if (T.town.projects.some((p) => p.id === t.week)) s.town.paidOf = { ...(t.paidOf || {}), [t.week]: op.settled === true ? T.town.marks.length : due };
             if (due >= T.town.marks.length) keepBadge(s, 'town-gold');          // (kept for good: the badge, js/game/sheet.js)
             return { week: t.week, paid, letter: !!op.letter };
         }
@@ -2739,7 +2749,7 @@ function run(s, op, ctx) {
             else if (got.kind === 'fishing') {
                 // (as the old fisher's: the fishing levels it reaches give what their track gives, its cards numbered here)
                 const ids = trackIds(s, got.xp);
-                const m = gainMastery(s, got.xp);
+                const m = gainMastery(s, got.xp, ctx.dateKey);
                 out.cards = mintIds(s, ids, op.serials || null, ['star-mint', op.star], ctx.now);
                 Object.assign(out, { level: m.level, levelUp: m.levelUp, rewards: m.rewards });
             }

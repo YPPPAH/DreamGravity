@@ -1187,7 +1187,8 @@ function start(save, backend) {
     function levelled() {
         const now_ = playerLevel(barSave());
         if (now_ > level) {
-            const opened = unlocksOn().filter((u) => u.level > level && u.level <= now_).map((u) => unlockName(u.id));
+            const kept = barSave().player?.kept || [];          // (kept from before the levels moved: open already, not told again)
+            const opened = unlocksOn().filter((u) => u.level > level && u.level <= now_ && !kept.includes(u.id)).map((u) => unlockName(u.id));
             ui.toast(`Level ${now_}!${opened.length ? ` Now open: ${opened.join(', ')}.` : ''}`);
             const box = xps.at('pxp');                // (the player's own box: the first, or its own when shown apart)
             box.classList.remove('is-up');

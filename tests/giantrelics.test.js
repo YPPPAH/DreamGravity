@@ -189,6 +189,16 @@ test('Moss Heart: once a fight, the first of the squad to be knocked out lives t
     assert.equal(state.units[4].hp, 0);
 });
 
+test('Moss Heart: in a Forest boss party, each holder\'s first creature knocked out lives through it (bug hunt 5, G3)', () => {
+    const ana = holding(['moss_heart'], 3), ben = holding(['moss_heart'], 4);
+    const { state } = createBattle({ seed: 1, sides: [[withTreasures(unit(), ana), withTreasures(unit(), ana), withTreasures(unit(), ben)], [unit(), null, null]] });
+    const [a1, a2, b1] = state.units;
+    for (const u of [a1, a2, b1]) damage(state, u, 99999, [], {});
+    assert.deepEqual([a1.hp, a2.hp, b1.hp], [1, 0, 1], 'ana\'s once, ben\'s once');
+    // what a party's units carry: no save's seed
+    assert.ok(!JSON.stringify(withTreasures(unit(), ana)).includes(`"seed"`));
+});
+
 test('Earthshaker Club: a knockout brings rocks down on every other foe, and a foe they knock out brings down more', () => {
     const save = holding(['earthshaker_club']);
     const hitter = withTreasures(unit({ dmg: 100 }), save);

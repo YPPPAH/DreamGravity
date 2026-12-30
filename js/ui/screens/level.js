@@ -1,7 +1,7 @@
 // The player's own level: the sheet the top bar's "LV" opens, and the same facts for the wiki. Every
 // number is read from the rules (js/game/player.js, T.player), for the stage this player is at.
 import { T } from '../../data/tuning.js';
-import { playerLevelInfo, playerLevel, winXp, unlockList, unlocksOn, playerTrackBetween } from '../../game/player.js';
+import { playerLevelInfo, playerLevel, winXp, unlockList, unlocksOn, playerTrackBetween, isOpen } from '../../game/player.js';
 import { LEVEL_CLOTHES } from '../../game/rewards.js';
 import { clothName } from '../../data/looks.js';
 import { h, icon, num, button } from '../dom.js';
@@ -54,8 +54,9 @@ export function levelFacts(save) {
                 row('An order', 'the mine\'s board, the fisher\'s', orderPlayerXp(save)))),
         h('table', { class: 'wiki-table level-table', data: { table: 'opens' } },
             h('thead', null, h('tr', null, h('th', null, 'Level'), h('th', null, 'Opens'))),
-            h('tbody', null, unlocksOn().map((u) => h('tr', { class: level >= u.level ? 'is-open' : 'is-shut', data: { unlock: u.id } },
-                h('td', { class: 'level-at' }, `LV ${u.level}`), h('td', null, unlockName(u.id), level >= u.level ? h('span', { class: 'level-tick', 'aria-label': 'open' }, ' ✓') : null))))),
+            // (open: its level reached, or kept from before the levels moved, isOpen: bug hunt 5)
+            h('tbody', null, unlocksOn().map((u) => h('tr', { class: isOpen(save, u.id) ? 'is-open' : 'is-shut', data: { unlock: u.id } },
+                h('td', { class: 'level-at' }, `LV ${u.level}`), h('td', null, unlockName(u.id), isOpen(save, u.id) ? h('span', { class: 'level-tick', 'aria-label': 'open' }, ' ✓') : null))))),
         h('table', { class: 'wiki-table level-table', data: { table: 'gives' } },
             h('thead', null, h('tr', null, h('th', null, 'Level'), h('th', null, 'Gives'))),
             h('tbody', null, levelGifts().map((g) => h('tr', { class: level >= g.level ? 'is-open' : 'is-shut', data: { level: g.level } },

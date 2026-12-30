@@ -33,7 +33,7 @@ import { mutatedOf } from './stages.js';
 import { luckPrize } from './luck.js';
 import { inBand } from './prizes.js';
 import { wingOf, thingRarity, giftPay } from './museum.js';
-import { townOrder, piecePay, pointsOf, weekKey } from './town.js';
+import { townOrder, piecePay, pointsOf } from './town.js';
 import { dustOf } from './magic.js';
 import { upgradeMaterial } from './ops.js';
 import { orderAt, scrapPrice } from './minework.js';
@@ -205,16 +205,10 @@ function walkUses() {
     for (const [jewel, j] of Object.entries(T.jeweler.jewels)) for (const [id, n] of Object.entries(j.needs)) {
         add(id, { at: 'jeweler', place: 'Jeweler', n, with: [...others(j.needs, id), { coins: j.coins }], gives: [{ card: jewel, n: 1 }] });
     }
-    // the town's projects: each week's order asks one material of each row (js/game/town.js townOrder); three years of
-    // weeks see every one of them
-    const seen = new Set(), start = Date.parse(`${weekKey(Date.UTC(2026, 0, 7))}T00:00:00Z`);
-    for (let w = 0; w < 52 * 3; w++) {
-        const order = townOrder(new Date(start + w * 7 * 86400000).toISOString().slice(0, 10));
-        for (const r of order.rows) {
-            if (seen.has(`${order.project}|${r.id}`)) continue;
-            seen.add(`${order.project}|${r.id}`);
-            add(r.id, { at: `town.${order.project}`, place: order.name, n: r.need, gives: [{ coins: piecePay(r.id), each: true }], note: `${pointsOf(r.id)} pt${pointsOf(r.id) === 1 ? '' : 's'} each, some weeks` });
-        }
+    // the town's projects: one order each since 0.48.36 (js/game/town.js townOrder: a material of each row)
+    for (const p of T.town.projects) {
+        const order = townOrder(p.id);
+        for (const r of order.rows) add(r.id, { at: `town.${order.project}`, place: order.name, n: r.need, gives: [{ coins: piecePay(r.id), each: true }], note: `${pointsOf(r.id)} pt${pointsOf(r.id) === 1 ? '' : 's'} each` });
     }
     // the museum: one of everything given for good (more coins the more were given), and the visitors' finds of the day
     const pay = giftPay(1), W = T.museum.wish;

@@ -82,7 +82,9 @@ export function damage(s, tgt, amount, ev, { from = null, pierce = false, kind =
     }
     let lost = Math.min(tgt.hp, amount - absorbed);
     const could = lost >= tgt.hp && !tgt.endured ? endurer(tgt) : null;
-    const side = could?.mods.some((m) => m.mod === 'endure' && m.once) ? `${tgt.side}:${could.name}` : null;     // (as a once trigger's key: the Moss Heart has none)
+    // (as a once trigger's key, its side's; `of`: its holder's, when a side holds several players' creatures)
+    const once = could?.mods.find((m) => m.mod === 'endure' && m.once);
+    const side = once ? `${tgt.side}:${could.name}${once.of != null ? `:${once.of}` : ''}` : null;
     const endures = could && !(side && (s.once || []).includes(side)) ? could : null;
     if (endures) {
         tgt.endured = true;
