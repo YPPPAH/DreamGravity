@@ -96,12 +96,14 @@ export const knowsCard = (save, id) => !!CARDS[id] && (!!save.index?.[id] || hel
  * id, isNew, g? }. (A fish's caught counts are kept first by js/game/ops.js addCards, which hands every stack card here.)
  */
 export function putStack(s, card, now) {
-    s.stacks[card.id] = heldOf(s, card.id) + 1;
+    // (`x`: so many of it at once, a mining pack's ores: js/game/packs.js `many`)
+    const x = Number.isInteger(card.x) && card.x > 1 ? card.x : 1;
+    s.stacks[card.id] = heldOf(s, card.id) + x;
     const ix = s.index[card.id] || (s.index[card.id] = { n: 0, first: now, best: 0 });
     const isNew = ix.n === 0;
-    ix.n++;
+    ix.n += x;
     if (card.g > 0) ix.g = Math.max(ix.g || 0, card.g);
-    return { uid: null, id: card.id, isNew, ...(card.g > 0 ? { g: card.g } : {}) };
+    return { uid: null, id: card.id, isNew, ...(card.g > 0 ? { g: card.g } : {}), ...(x > 1 ? { x } : {}) };
 }
 /** Takes `n` of a stack design out of the save (all there, or an error). */
 export function takeStack(s, id, n = 1) {
@@ -115,7 +117,7 @@ export function takeStack(s, id, n = 1) {
  */
 export function gotCard(save, got) {
     if (got?.uid && save.cards[got.uid]) return save.cards[got.uid];
-    return got?.id && isStack(got.id) ? { id: got.id, n: 0, q: {}, xp: 0, ...(got.g ? { g: got.g } : {}) } : null;
+    return got?.id && isStack(got.id) ? { id: got.id, n: 0, q: {}, xp: 0, ...(got.g ? { g: got.g } : {}), ...(got.x > 1 ? { x: got.x } : {}) } : null;
 }
 
 /**

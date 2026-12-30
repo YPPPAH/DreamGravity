@@ -116,6 +116,41 @@ def _emblem_clover(img, cx, cy, *_):
     sparkle(img, cx + 6, cy - 7, '#ffffff', '#ffd24a')
 
 
+def _emblem_fish(img, cx, cy, *_):
+    """A silver-blue fish swimming right, a bubble over it: the fishing packs (fish of both waters)."""
+    g = [".......ooo.......",
+         "......oFFFoo.....",
+         "o....ooLLLLLoo...",
+         "oo..oLWWLLLLLLoo.",
+         "oToooLWLLLLLLLeLo",
+         "oTTTLLLLLLLLLLLDo",
+         "oToooLLLLLLLLLDDo",
+         "oo..oDLLLLLLLDDo.",
+         "o....ooDDDDDDoo..",
+         ".......oFFo......",
+         "........oo......."]
+    img.blit(g, pal(o='#0e2a4a', L='#9fd8ff', W='#ffffff', D='#3f7fc8', e='#0e1a2a', T='#5f9fe0', F='#5f9fe0'), cx - 8, cy - 5)
+    for x, y in ((cx + 6, cy - 7), (cx + 8, cy - 9)):                 # bubbles
+        img.put(x, y, '#ffffff')
+
+
+def _emblem_ore(img, cx, cy, *_):
+    """A lump of rock veined with gold and copper, a glint on it: the mining packs (the mine's ores)."""
+    g = ["....ooooooo....",
+         "..ooLLLLLGGoo..",
+         ".oLLWWLLLLGGLo.",
+         "oLLWLLLLLLLGLDo",
+         "oLLLLCCLLLLLLDo",
+         "oLLLCCCCLLLLDDo",
+         "oLLLLCCLLLGLDDo",
+         "oLLLLLLLLGGGDDo",
+         ".oDLLLLLLLGDDo.",
+         "..oDDDLLLDDDo..",
+         "...ooooooooo..."]
+    img.blit(g, pal(o='#1a1a24', L='#b8b8c8', W='#ecECF4', D='#70707e', G='#ffd24a', C='#e8823a'), cx - 7, cy - 5)
+    sparkle(img, cx + 6, cy - 6, '#ffffff', '#ffd24a')
+
+
 def pack(body, dark, light, trim, emblem, ec1='#ffd24a', ec2='#e89a2c'):
     img = Img(W, H)
     body_c, dark_c, light_c, trim_c = hx(body), hx(dark), hx(light), hx(trim)
@@ -198,7 +233,8 @@ MUTATED = '#ffd24a'
 
 # The packs the game has (js/data/tuning.js). The other wrappers are kept so that a pack added there
 # only needs its name added to IN_GAME.
-IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'materials_epic', 'pack_of_packs', 'lucky']
+IN_GAME = ['starter', 'beginner', 'advanced', 'epic', 'mutated', 'mutated_beginner', 'mutated_advanced', 'mutated_epic', 'materials', 'materials_advanced', 'materials_epic', 'pack_of_packs', 'lucky',
+           'fishing', 'fishing_advanced', 'mining', 'mining_advanced']
 
 
 def build():
@@ -222,6 +258,12 @@ def build():
         'pack_of_packs': pack_of_packs,
         # the Lucky Pack (Luck levels only): clover green foil, white trim, a four-leaf clover in the ring
         'lucky': lambda: pack('#2f9a42', '#0f3a1c', '#6fd86a', PLAIN, _emblem_clover),
+        # the fishing and mining packs (2026-12-30): the low one in its own foil (the Lake's blue, the mine's slate), the mid
+        # one in the Advanced Pack's red, as the Materials Packs go
+        'fishing': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', PLAIN, _emblem_fish),
+        'fishing_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_fish),
+        'mining': lambda: pack('#5f6a78', '#333a46', '#9aa6b6', PLAIN, _emblem_ore),
+        'mining_advanced': lambda: pack('#a8323e', '#5e1622', '#e0686a', PLAIN, _emblem_ore),
         'fire': lambda: pack('#c8382a', '#7a1c1c', '#f0704a', PLAIN, _emblem_flame),
         'water': lambda: pack('#2f6fc8', '#1b3f86', '#6fb0ff', PLAIN, _emblem_drop),
         'earth': lambda: pack('#3f8a3a', '#1f5a2a', '#7fc85a', PLAIN, _emblem_leaf),

@@ -200,12 +200,14 @@ const LEVEL = `
             if (masteryLevel(save.fishing.xp || 0) < mastery) save.fishing.xp = xp;
         }
         if (ask.has('mail')) {
-            // as the server writes them: a leaderboard prize (two tabs won) and the end of an event, held till claimed
+            // as the server writes them: a leaderboard prize (two tabs won), the mine's (two tabs) and the end of an event, held till claimed
             const at = Date.now(), day = new Date(at).toISOString().slice(0, 10);
             save.letters = [...(save.letters || []),
                 { at: at - 2, kind: 'eventEnd', event: 'winter-2026', flakes: 40, coins: 120, read: false, held: true },
                 { at: at - 1, kind: 'boardWon', board: 'most', day, packs: { mutated_advanced: 1 }, coins: 1000, read: false, held: true },
-                { at, kind: 'boardWon', board: 'mastery', day, packs: { mutated_advanced: 1 }, coins: 1000, read: false, held: true }];
+                { at, kind: 'boardWon', board: 'mastery', day, packs: { mutated_advanced: 1 }, coins: 1000, read: false, held: true },
+                { at: at + 1, kind: 'mineWon', board: 'blocks', day, place: 1, packs: { mining_advanced: 1 }, coins: 0, read: false, held: true },
+                { at: at + 2, kind: 'mineWon', board: 'level', day, place: 3, packs: { fishing: 1 }, coins: 0, read: false, held: true }];
         }
         if (ask.has('goods')) {
             // some of everything: 3 of every material (found and crafted), 2 of every fish, every treasure,

@@ -295,6 +295,8 @@ export default {
     'Alligator Gar': 'Catán', 'Taimen': 'Taimen', 'Tigerfish': 'Pez Tigre', 'Sawfish': 'Pez Sierra',
     'Starlight Koi': 'Koi Estelar', 'Glacier Pike': 'Lucio Glaciar', 'Storm Eel': 'Anguila Tormenta',
     'Abyss Angler': 'Rape Abisal', 'Sun Dragonfish': 'Pez Dragón Solar',
+    'Crowned Carp': 'Carpa Coronada', 'Aurora Sturgeon': 'Esturión Aurora', 'Phoenix Koi': 'Koi Fénix',
+    'Moonveil Ray': 'Raya Velo de Luna', 'Lake Leviathan': 'Leviatán del Lago',
     'Dace': 'Leucisco', 'Gudgeon': 'Gobio', 'Bleak': 'Alburno', 'Stone Loach': 'Lobo de Río', 'Ruffe': 'Acerina',
     'Chub': 'Cacho', 'Grayling': 'Tímalo', 'Barbel': 'Barbo', 'Brook Trout': 'Trucha de Arroyo', 'Nase': 'Boga',
     'Brown Trout': 'Trucha Marrón', 'Ide': 'Ido', 'Burbot': 'Lota', 'Asp': 'Aspio', 'Walleye': 'Lucioperca Americana',
@@ -304,6 +306,8 @@ export default {
     'Piraiba': 'Piraíba', 'River Stingray': 'Raya de Río',
     'Rapids Serpent': 'Serpiente de Rápidos', 'Moonlit Salmon': 'Salmón Lunar', 'Ember Trout': 'Trucha Ascua',
     'Mossback Pike': 'Lucio Musgoso', 'Crystal Gar': 'Catán de Cristal',
+    'Wisp Eel': 'Anguila Fuego Fatuo', 'Thunder Salmon': 'Salmón del Trueno', 'Jade Arowana': 'Arowana de Jade',
+    'Stonejaw Catfish': 'Bagre Quijada de Piedra', 'Dragon Gate Carp': 'Carpa de la Puerta del Dragón',
 
     // ---------------------------------------------------------------- treasures
     'Sunken Crown': 'Corona Hundida', 'Tide Pearl': 'Perla de Marea', 'Drowned Idol': 'Ídolo Ahogado',

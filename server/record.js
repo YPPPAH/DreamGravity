@@ -163,6 +163,8 @@ export function recorder() {
         }
         if (t === 'leaveBattle' && mode === 'deep') add(all, 'deep.left');
         if (t === 'deepPrize' && !r.again && op.place) add(all, `deep.prize.${op.place}`);
+        // the mine's leaderboard prizes (since 0.48.56), by tab and place
+        if (t === 'minePrize' && !r.again && op.place) add(all, `mine.prize.${op.board}.${op.place}`);
         // fishing: casts by water, what bit and whether it was landed (by hand or the auto rod), the fishing XP
         if (t === 'fishCast') { add(all, `fish.cast.${op.water === 'river' ? 'river' : 'lake'}`); if (r.bait) add(all, `fish.bait.${r.bait}`); }
         if (t === 'fishReel' || t === 'fishAuto') {

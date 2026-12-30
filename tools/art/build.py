@@ -25,7 +25,8 @@ from px import Img, hx, sheet  # noqa: E402
 # The files that draw cards: each has a CARDS table, id -> function. They are loaded when asked for, so
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
-              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'deepfinds', 'relics', 'deeprelics', 'giantrelics')
+              'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'deepfinds', 'relics', 'deeprelics', 'giantrelics',
+              'fish_heroic', 'river_fish_heroic')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -133,6 +134,8 @@ ORDER = [
     'arapaima', 'alligator_gar', 'taimen', 'tigerfish', 'sawfish',
     # epic, fish of fantasy (fish_epic.py), and the treasures (treasures.py)
     'starlight_koi', 'glacier_pike', 'storm_eel', 'abyss_angler', 'sunscale_dragonfish',
+    # heroic, the Lake's grandest fish of fantasy (fish_heroic.py, 2026-12-30)
+    'crowned_carp', 'aurora_sturgeon', 'phoenix_koi', 'moonveil_ray', 'lake_leviathan',
     'sunken_crown', 'tide_pearl', 'drowned_idol',
     # what is shaken out of stones, trees and bushes and fished up at the Lake (materials.py), a row a
     # place: Material, Uncommon, Rare, Epic; then the treasures of the land (treasures.py)
@@ -150,6 +153,7 @@ ORDER = [
     'brown_trout', 'ide', 'burbot', 'asp', 'walleye', 'steelhead', 'huchen', 'nile_perch', 'peacock_bass', 'golden_dorado',
     'wels_catfish', 'giant_snakehead', 'mekong_catfish', 'piraiba', 'river_stingray',
     'rapids_serpent', 'moonlit_salmon', 'ember_trout', 'mossback_pike', 'crystal_gar',
+    'wisp_eel', 'thunder_salmon', 'jade_arowana', 'stonejaw_catfish', 'dragon_carp',      # heroic (river_fish_heroic.py, 2026-12-30)
     'smooth_pebble', 'willow_twig', 'caddis_case', 'watercress', 'gold_flake', 'kingfisher_feather', 'river_agate',
     'bog_oak', 'beaver_tooth', 'naiad_tear', 'giant_otter', 'pink_river_dolphin', 'giant_salamander',
     'cut_quartz', 'cut_amber', 'cut_ruby', 'cut_sapphire', 'cut_emerald', 'cut_amethyst',
@@ -446,7 +450,8 @@ def main():
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
     import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics))
+    import fish_heroic, river_fish_heroic
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics, fish_heroic, river_fish_heroic))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
     giantrelics.save_crown(ROOT)                       # the Giant's Crown over a holder's head on the maps (js/ui/world.js)

@@ -59,6 +59,8 @@ export const folk = {
             hours: [[7, 'lake'], [11, 'river'], [15, 'lake'], [18, 'plaza'], [20, null]],
             asks: ['minnow', 'perch', 'bluegill', 'roach', 'smelt', 'trout', 'carp', 'bream', 'seaweed', 'reed', 'snail_shell', 'dace', 'gudgeon', 'chub'],
             lines: ['The wind is good today.', 'I\'ve sailed every water there is.'],
+            // (her gift, when it is a pack: a fishing one, not the pack of the day: [from player level, pack]; mine, 2026-12-30)
+            packs: [[1, 'fishing'], [30, 'fishing_advanced']],
         },
         dusty: {
             name: 'Dusty', job: 'Miner', hat: 'cap',
@@ -66,6 +68,7 @@ export const folk = {
             hours: [[7, 'mountains'], [11, 'plaza'], [14, 'mountains'], [19, null]],
             asks: ['cobblestone', 'gravel', 'clay', 'flint', 'coal', 'copper_ore', 'tin_ore', 'iron_ore'],
             lines: ['Deeper is darker, and richer.', 'Watch your head in the mine.'],
+            packs: [[1, 'mining'], [30, 'mining_advanced']],          // (as Marina's: a mining pack)
         },
         hazel: {
             name: 'Hazel', job: 'Herbalist', hat: 'witch',

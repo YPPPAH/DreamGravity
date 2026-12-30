@@ -230,7 +230,7 @@ export function unusual(body) {
 // ---- packs
 const BOUGHT = new Set(['buyPack', 'nightBuy']);
 const SOURCE = { finishBattle: 'Cave stages', dailyHunt: 'Daily Hunt', fishReel: 'Fishing', fishAuto: 'Fishing', otterBasket: 'River', riverBottle: 'River', riverDig: 'River', hutGive: 'River',
-    openAdvent: 'Advent calendar', claimLetter: 'Prizes in letters', boardPrize: 'Prizes in letters', casinoPrize: 'Prizes in letters', forestFight: 'Forest', forestClaim: 'Forest boss',
+    openAdvent: 'Advent calendar', claimLetter: 'Prizes in letters', boardPrize: 'Prizes in letters', casinoPrize: 'Prizes in letters', minePrize: 'Prizes in letters', orderFill: 'Order board', forestFight: 'Forest', forestClaim: 'Forest boss',
     merchantTrade: 'Merchants', folkGive: 'Townsfolk', folkClaim: 'Townsfolk', eventBuy: 'Event shop', casinoWheel: 'Casino', bookClaim: 'Library Index', openPack: 'Out of other packs' };
 /** { list: [{ id, name, bought, won, opened }], from: [{ lab, v }] }: the span's packs, and where the won ones came from. */
 export function packs(body) {

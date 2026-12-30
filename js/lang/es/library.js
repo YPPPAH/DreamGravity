@@ -39,6 +39,8 @@ export default {
     'from the travelling merchants': 'de los mercaderes ambulantes',
     'materials, every element as likely': 'materiales, todos los elementos igual de probables',
     'creatures, each of another element': 'criaturas, cada una de otro elemento',
+    'fish, of the Lake and the River': 'peces, del Lago y del Río',
+    'ores, a handful of each': 'minerales, un puñado de cada uno',
     'each Luck level': 'cada nivel de suerte',
     '{n} · {n2} a week': '{n} · {n2} a la semana',
     '· from level {n}': '· desde el nivel {n}',

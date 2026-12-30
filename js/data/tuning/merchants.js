@@ -38,7 +38,7 @@ export const merchants = {
     },
     peddler: {
         // (the materials packs: about 120% of what they hold, at the Market's worth; 150 and 600 until 0.48.26)
-        pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 50, materials_advanced: 220, materials_epic: 700 },
+        pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 150, mining_advanced: 600 },        // (the fishing and mining packs: mine, 2026-12-30)
         // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
         swap: 2, swapOf: { starter: 1, mutated: 1, materials: 3 }, swapLimit: 2,
         mystery: { coins: 300, limit: 1 },          // each pack as likely as 10,000 ÷ its coins here

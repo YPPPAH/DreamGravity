@@ -15,7 +15,8 @@ import { river } from './river.js';
 export const fishing = {
     // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
     pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
-    fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4 },
+    // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
+    fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
     creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
     // Packs a cast can hook: each from a fishing level level on, with its weight in the pool.
     packs: {
@@ -49,8 +50,8 @@ export const fishing = {
         golden_reel: { autoPct: 20 },                // (the River's) the rod fishing by itself waits 20% less for a catch
     },
     hits: 3,
-    zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, treasure: 34, junk: 32 },
-    sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, epic: 600, treasure: 1400, junk: 1300 },
+    zonePct: { common: 30, basic: 26, uncommon: 22, rare: 17, superior: 13, epic: 10, heroic: 8, treasure: 34, junk: 32 },
+    sweepMs: { common: 1300, basic: 1150, uncommon: 1000, rare: 850, superior: 700, epic: 600, heroic: 520, treasure: 1400, junk: 1300 },
     castMs: 4000, minReelMs: 1500, maxReelMs: 120000,
     auto: { rarePct: 50, xpPct: 50 },              // the rod fishing by itself (every rods[...].autoMs): rarer catches and XP cut so
     // (`rarity`: only the border of its card in the shop)
@@ -80,9 +81,9 @@ export const fishing = {
     // A fish's weight, in kg: each fish caught weighs between its rarity's lightest and heaviest (the
     // rarities overlap: a big one of a rarity outweighs a small one of the next). Heavy ones are rarer:
     // the place in the range is a draw to the power `kgSkew`. The Best catch board: the day's heaviest.
-    kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60] },
+    kg: { common: [0.1, 1.5], basic: [0.3, 3], uncommon: [0.8, 6], rare: [2, 12], superior: [5, 25], epic: [12, 60], heroic: [30, 150] },
     kgSkew: 2.2,
-    xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250 },
+    xp: { common: 10, basic: 15, uncommon: 25, rare: 50, superior: 100, epic: 250, heroic: 600 },
     xpTreasure: 1000,
     // Every fish of a rarity caught (each at least once): given once, on the catch that makes it whole.
     // The Lake's (the River's own: river.sets).
@@ -93,6 +94,7 @@ export const fishing = {
         rare: { coins: 5000, packs: { mutated_advanced: 1 } },
         superior: { coins: 15000, packs: { mutated_advanced: 2 } },
         epic: { coins: 50000, packs: { mutated_advanced: 3, pack_of_packs: 1 } },
+        heroic: { coins: 120000, packs: { mutated_epic: 2, pack_of_packs: 2 } },
     },
     // The leaderboard by the fishing shop (only players signed in with a confirmed email are on it):
     // three tabs, the `top` first of each shown. At each day's change (midnight UTC) the first three on

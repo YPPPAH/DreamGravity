@@ -35,6 +35,7 @@ import { shop } from './tuning/shop.js';
 import { giant } from './tuning/giant.js';
 import { lend } from './tuning/lend.js';
 import { luck, luckyPack } from './tuning/luck.js';
+import { boardPacks } from './tuning/boardpacks.js';
 import { playerTrack } from './tuning/level.js';
 import { boots } from './tuning/boots.js';
 import { relics } from './tuning/relics.js';
@@ -121,6 +122,8 @@ export const T = {
         pack_of_packs: { name: 'Pack of Packs', price: null, contains: 'pack', holds: {}, odds: {} },
         // given by Luck levels only (js/data/tuning/luck.js): `holds.any`, cards of any kind, each by `any`'s weights
         lucky: luckyPack,
+        // the fishing and mining packs, low and mid (js/data/tuning/boardpacks.js: `holds.fish`, `cards`, `many`, `board`, `rank`)
+        ...boardPacks,
     },
     // A pack that has an `up` turns into that pack as it is opened, in so many of a hundred: its cards are the better one's
     packUpPct: 1,

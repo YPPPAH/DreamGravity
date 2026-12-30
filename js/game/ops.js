@@ -1010,6 +1010,17 @@ function run(s, op, ctx) {
             s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'casinoWon', board: op.board, day: String(op.day || ''), place: op.place, packs: prize.packs || {}, chips: prize.chips || 0, coins: 0, read: false, held: true }]);
             return { board: op.board, place: op.place, ...prize };
         }
+        // (made by the server only, at a day's change, for a player among the first three (`place`) on a tab of the mine's
+        // leaderboard, the blocks or the Mining XP, of the day before: its prize, by letter)
+        case 'minePrize': {
+            const key = `${op.day}/${op.board}`;
+            if (!T.mining.board.prizes[op.place - 1] || !['blocks', 'level'].includes(op.board)) throw new Error('There is no such leaderboard.');
+            const prize = prizeFor('daily', `mine.${op.board}`, String(op.day || ''), op.place, ofPlayers(op.of), T.mining.board.prizes[op.place - 1]);
+            if (s.mining.won.includes(key)) return { board: op.board, again: true };     // (paid already)
+            s.mining.won = [...s.mining.won, key].slice(-PRIZES_KEPT);
+            s.letters = keepLetters([...(s.letters || []), { at: ctx.now, kind: 'mineWon', board: op.board, day: String(op.day || ''), place: op.place, packs: prize.packs || {}, coins: prize.coins || 0, read: false, held: true }]);
+            return { board: op.board, place: op.place, ...prize };
+        }
         // ---- the Market (js/game/trade.js). Each move is first only checked (asked without the server's part);
         // the server then does what touches others, and the move is made with what it says.
         //

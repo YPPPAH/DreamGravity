@@ -26,12 +26,12 @@ import { fishOdds, poolOdds, fishOf, RUN_CREATURES, WATER_CREATURES } from './fi
 import { oddsOf as tripOdds } from './expeditions.js';
 import { smeltOdds } from './smithy.js';
 import { poolOf as tradesOf, MERCHANT_KINDS, MATS_OF, packCoins } from './merchant.js';
-import { PACK_OF_PACKS_POOL } from './packs.js';
+import { PACK_OF_PACKS_POOL, packPool } from './packs.js';
 import { fallingPct, materialOf, MATERIALS, nightPack, nightPackOdds } from './forest.js';
 import { adventOdds } from './advent.js';
 import { mutatedOf } from './stages.js';
 import { luckPrize } from './luck.js';
-import { inBand } from './prizes.js';
+import { inBand, ownInBand } from './prizes.js';
 import { wingOf, thingRarity, giftPay } from './museum.js';
 import { townOrder, piecePay, pointsOf } from './town.js';
 import { dustOf } from './magic.js';
@@ -89,10 +89,9 @@ export function packChance(packId, id) {
     const n = pack.holds?.any ? pack.holds.any : pack.holds?.[d.kind] || 0;
     const share = pack.holds?.any ? (pack.any?.[d.kind] || 0) / sum(Object.values(pack.any || {})) : 1;
     let miss = 1;
-    // (what is found in the world only in a pack that says so; only that in one that says that: js/game/packs.js rollDesigns)
-    const fits = (x) => (pack.wildOnly ? x.wild : pack.wild || !x.wild);
-    if (n && share && fits(d) && !d.run && !d.made) {
-        const pool = CARD_IDS.filter((x) => CARDS[x].kind === d.kind && fits(CARDS[x]) && !CARDS[x].run && !CARDS[x].made && (d.kind !== 'creature' || CARDS[x].element === d.element));
+    // (the designs it can hold: js/game/packs.js packPool)
+    const pool = n && share ? packPool(pack, d.kind, d.kind === 'creature' ? d.element : null) : [];
+    if (pool.includes(id)) {
         const tiers = Object.keys(pack.odds).filter((r) => pack.odds[r] > 0 && pool.some((x) => CARDS[x].rarity === r));
         const p = ((pack.odds[d.rarity] || 0) / sum(tiers.map((r) => pack.odds[r]))) / pool.filter((x) => CARDS[x].rarity === d.rarity).length;
         // creatures: each slot another element (a pack has no more slots than there are elements); the others: every slot alike
@@ -484,6 +483,14 @@ function walkPacks() {
         for (const [id, places] of Object.entries(got)) add(id, { at, place, note: places.join(', ') });
     };
     board(T.prizes.daily, 'boards', 'Daily leaderboards');
+    // a board's own packs (the fishing and mining packs: js/data/tuning/boardpacks.js), in T.prizes.ownPct of its places
+    for (const [family, place] of [['fishing', 'Fishing leaderboard'], ['mine', 'Mining leaderboard']]) {
+        const got = {};
+        T.prizes.daily.forEach((b, i) => { for (const id of ownInBand(family, b.from, b.to)) (got[id] ||= []).push(`#${i + 1}`); });
+        for (const [id, places] of Object.entries(got)) add(id, { at: 'boards', place, pct: T.prizes.ownPct, per: 'place', note: places.join(', ') });
+    }
+    // the townsfolk who give a pack of their work (T.folk.people `packs`: from a player level on)
+    for (const p of Object.values(T.folk?.people || {})) for (const [lv, id] of p.packs || []) add(id, { at: 'folk', place: p.name, note: `level ${lv}+` });
     board(T.prizes.weekly, 'deep', 'The Deep, weekly');
     const lucky = {};
     for (let lv = 1; lv <= T.luck.prize.every; lv++) for (const id of Object.keys(luckPrize(lv).packs)) (lucky[id] ||= []).push(lv);

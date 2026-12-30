@@ -35,7 +35,7 @@ export const emptySquad = () => [0, 1, 2].map(() => ({ c: null, e: null, b: null
 const newFishing = () => ({ xp: 0, casts: 0, caught: {}, pending: null, lastCast: 0, lastAuto: 0, rod: 'wooden', bait: {}, use: null, sets: [], boardDay: '', won: [], first: false, today: null, autoWater: 'lake' });
 
 /** The letters that bring a prize, kept in them (`held`) until it is claimed in the mailbox (the claimLetter op). */
-export const HOLDING = ['boardWon', 'casinoWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon', 'lendWon', 'bingoLine'];
+export const HOLDING = ['boardWon', 'casinoWon', 'mineWon', 'eventEnd', 'deepWon', 'museumFirst', 'townMark', 'giantWon', 'lendWon', 'bingoLine'];
 
 /** The letters kept: the newest T.letters.keep, and every one whose prize is not claimed yet however old. */
 export function keepLetters(list) {
@@ -701,6 +701,8 @@ export function startOver(old, fresh, also = [], firsts = []) {
     s.fishing.boardDay = old?.fishing?.boardDay || '';
     s.casino.won = [...(old?.casino?.won || [])];
     s.casino.boardDay = old?.casino?.boardDay || '';
+    s.mining.won = [...(old?.mining?.won || [])];
+    s.mining.boardDay = old?.mining?.boardDay || '';
     s.forest.claimed = [...(old?.forest?.claimed || [])];
     if (old?.advent) s.advent = structuredClone(old.advent);
     // (the Deep's weekly prizes given, and its badges: not given again)
