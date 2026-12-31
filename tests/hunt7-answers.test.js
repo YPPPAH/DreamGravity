@@ -14,6 +14,8 @@ import { folkBoard, folkJobs, questDone } from '../js/game/folk.js';
 import { COUNTS, progressOf, bingoCard } from '../js/game/bingo.js';
 import { weekKey } from '../js/game/deep.js';
 import { poolOf, packCoins, mysteryPack, pricedFor } from '../js/game/merchant.js';
+import { mineLayout, mineKey, gotKey, gotOfLayout, cleanMining, MINE_V } from '../js/game/mine.js';
+import { unlockLevel } from '../js/game/player.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { bonusKinds, drawBonus, partFrom } from '../js/game/bonus.js';
 import { PICK_IDS, pickPrice } from '../js/game/pickaxes.js';
@@ -195,4 +197,37 @@ test('H5: the Golden Scales take 25% off rounded down, so every trade asks less:
     }
     // (only those asking one of each thing ask as much: one cannot be less. 19 of 62 did, rounded to the nearest)
     assert.ok(all > 50 && same < 12, `${same} of ${all} trades ask as much`);
+});
+
+test('H6: on the day a new mine layout comes out, the cells a player took that morning under the old one give once more, never twice', () => {
+    const now = Date.UTC(2027, 0, 1, 10), day = '2027-01-01', at = { now, dateKey: day };
+    const lay = mineLayout(day), cell = lay.kinds.findIndex((k) => k === 'copper');
+    // a save as 0.48.17 kept it (save version 24, the mine's layout 5): that cell taken this morning, by the day
+    const old = newSave(3, now);
+    old.player.xp = playerXpFor(unlockLevel('mountains'));
+    delete old.player.kept;
+    old.v = 24;
+    old.mining.got = { [day]: [cell, 7], [`${day}/2`]: [11], '2026-12-31': [4] };
+    const s = migrate(old);
+    assert.deepEqual(s.mining.got, { [`${day}v5`]: [cell, 7], [`${day}v502`]: [11], '2026-12-31v5': [4] }, 'kept, under the layout they were taken in');
+    assert.equal(gotKey(day), mineKey(day), 'the cells are kept by the layout now');
+    assert.ok(MINE_V !== 5 && !s.mining.got[gotKey(day)]);
+    // the new layout's rock: broken again, it gives its finds
+    const r = applyOp(s, { type: 'mineHit', done: [], claims: [[day, cell, 3, true]] }, at);
+    assert.equal(r.result.finds.length, 1, 'the new layout\'s rock pays');
+    assert.ok(r.result.xp > 0);
+    assert.deepEqual(r.save.mining.got[gotKey(day)], [cell]);
+    assert.deepEqual(r.save.mining.got[`${day}v5`], [cell, 7], 'the old layout\'s kept as it was');
+    // once only in a layout
+    const again = applyOp(r.save, { type: 'mineHit', done: [], claims: [[day, cell, 3, true]] }, at);
+    assert.equal(again.result.finds.length, 0, 'taken once');
+    // and kept through a save's checks (the database's round trip)
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(r.save))).mining.got, r.save.mining.got);
+    // a save of this version kept by the day (before the key changed): its cells are the layout's now, not given again
+    const now7 = cleanMining({ got: { [day]: [cell], [`${day}/2`]: [3], [mineKey(day)]: [9] } }).got;
+    assert.deepEqual(now7, { [mineKey(day)]: [cell, 9], [mineKey(day, 2)]: [3] });
+    const s7 = { ...structuredClone(s), mining: { ...s.mining, got: now7 } };
+    assert.equal(applyOp(s7, { type: 'mineHit', done: [], claims: [[day, cell, 3, true]] }, at).result.finds.length, 0);
+    // (nothing is lost moving them: every cell has a key)
+    assert.deepEqual(gotOfLayout({ [day]: [1, 2], [`${day}/3`]: [5], x: [1] }, 5), { [`${day}v5`]: [1, 2], [`${day}v503`]: [5], x: [1] });
 });

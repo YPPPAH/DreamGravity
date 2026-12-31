@@ -8,7 +8,7 @@ import { cleanName, isLook, ownLook, readLook } from './profile.js';
 import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS, caughtFromIndex } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
-import { newMining, cleanMining } from './mine.js';
+import { newMining, cleanMining, gotOfLayout } from './mine.js';
 import { newPets, cleanPets } from './pets.js';
 import { newMuseum, THINGS } from './museum.js';
 import { cleanTown } from './town.js';
@@ -214,8 +214,10 @@ const MIGRATIONS = {
     // (the hat of the Event Shop, and the hairstyle and hair colour worn, chosen when they were free: kept as the player's)
     23: (s) => ({ ...s, v: 24, closet: [s.hat, ...['hair', 'hairc'].map((k) => readLook(s.profile?.look)?.[k])].filter((id) => id && kindOf(id)) }),
     // 24 -> 25: every level from 2 to 20 opens one part of the game (B37, 0.48.27): what the levels had opened for a save
-    // from before stays open for it (js/game/player.js keptOf), till its own level opens it again
-    24: (s) => ({ ...s, v: 25, player: { ...(s.player || { xp: 0 }), kept: keptOf(s) } }),
+    // from before stays open for it (js/game/player.js keptOf), till its own level opens it again. And the mine's cells
+    // taken, kept by the day till then, go under the key of the layout they were taken in, 0.48.17's (v5: js/game/mine.js
+    // gotKey), so the day's rock of the new layout gives them once more (bug hunt 7)
+    24: (s) => ({ ...s, v: 25, player: { ...(s.player || { xp: 0 }), kept: keptOf(s) }, ...(s.mining?.got ? { mining: { ...s.mining, got: gotOfLayout(s.mining.got, 5) } } : {}) }),
     // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
     // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
     22: (s) => ({ ...s, v: 23, stacks: {} }),

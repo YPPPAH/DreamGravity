@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature } from '../js/data/features.js';
-import { mineLayout, geoOf, canHit, reachedFloor, cellXY, newMining, isRock, hpAt, hardAt, lastFloor } from '../js/game/mine.js';
+import { mineLayout, geoOf, canHit, reachedFloor, cellXY, newMining, isRock, hpAt, hardAt, lastFloor, gotKey } from '../js/game/mine.js';
 import { DEEP_ITEMS, USE_KINDS, BLAST_KINDS, FLARE_CELL, drillCells, fortuneAt, bellOn, tonicTimes, runs } from '../js/game/mineitems.js';
 import { blastCells, blastSize, toolCells, KIT_NAMES, blastHard, tooHardFor } from '../js/game/minework.js';
 import { swingHits, swingCut } from '../js/game/pickaxes.js';
@@ -186,7 +186,7 @@ test('the Flare: lit once a day a floor, shown to everybody on it, through the f
     const hit = await w.res('ana', { type: 'mineHit', hits: [[cell, 1]], day: DAY, floor: 3 }, NOW + 60e3);
     assert.ok(!hit.error, hit.error);
     assert.ok(!hit.result.finds.some((f) => f.cell === FLARE_CELL));
-    assert.ok(!(w.get().saves.ana.data.mining.got?.[`${DAY}/3`] || []).includes(FLARE_CELL));
+    assert.ok(!(w.get().saves.ana.data.mining.got?.[gotKey(DAY, 3)] || []).includes(FLARE_CELL));
     // floor 6 has no way down: refused, kept
     const six = await w.res('cat', { type: 'mineUse', kind: 'flare', floor: 6, day: DAY });
     assert.match(six.error || '', /no way down/);
