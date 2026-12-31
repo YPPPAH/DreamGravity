@@ -16,12 +16,23 @@
 //             task ids] (js/data/tuning/bingo.js: their names, pictures and what they count), lines: what they say when
 //             they have nothing for the player }
 //             (never a material only the Forge's recipes take: tests/forge.test.js keeps those for them)
-//   ask       how many of a thing a request wants, by the thing's rarity (a range); its pay: `coinsPct` % of the things'
-//             worth in coins (fish: their price; materials: T.market.material), `xpPct` % of the player's level in player
-//             XP, and the player's pack of the day (js/game/stages.js dailyPack: the player's level's)
+//   ask       a request (the owner, 2026-12-31: "townfolks ask smartly for the items most in hand and swap them for other
+//             resources"; their picks: the things held most are favoured, "not guaranteed but favorable"; "could be 1 but
+//             the reward has to be proportional"; paid in the things missed, "+ some packs of the things you miss or
+//             random packs"). Of the person's things the player can come by, each as likely as 1 + the square root of
+//             how many they hold; how many: any number from 1 to the larger of the rarity's `count` top and `share` %
+//             of what they hold of it, at most `most`. Its pay, drawn with it as the day's board begins and kept: the
+//             person's other things the player holds least of (one or two kinds: `kinds`), as many as come nearest to
+//             what is given is worth (fish: their price; materials: T.market.material), at least one; packs worth about
+//             `packPct` % of it (as many as it pays for, the rest a chance of one more): the pack of the kind of the
+//             thing held least (`packs`, by kind: `fish`, `ore` one the Mining Pack holds, `material` any other; each
+//             [from player level, pack]: the costliest open one the share pays for once, else the first), or 1
+//             time in `randomOneIn` any pack the Pack Peddler sells (the cheaper ones likelier: as its mystery pack);
+//             `xpPct` % of the player's level in player XP, and a gift (js/game/bonus.js). No coins (till 0.48.56: the
+//             things' worth in coins, and `count` was the whole range)
 //   quest     each task's goal (a day's, smaller than the bingo's week); pay: `coins` + `coinsPerLevel` x the player's
 //             level, `xpPct` % of their level, and the pack of the day
-//   (my numbers, 2026-12-30: the owner picked the kinds of pay, not how much)
+//   (my numbers, 2026-12-30 and 2026-12-31: the owner picked the kinds of pay, not how much)
 export const folk = {
     asks: 3,
     quests: 2,
@@ -29,7 +40,12 @@ export const folk = {
     graceMs: 5 * 60 * 1000,
     ask: {
         count: { junk: [5, 8], uncommon: [1, 2], common: [3, 4], basic: [2, 2] },
-        coinsPct: 100,
+        share: 15,
+        most: 50,
+        kinds: 2,
+        packPct: 50,
+        randomOneIn: 3,
+        packs: { fish: [[1, 'fishing'], [30, 'fishing_advanced']], ore: [[1, 'mining'], [30, 'mining_advanced']], material: [[1, 'materials'], [1, 'materials_advanced']] },
         xpPct: 3,
     },
     quest: {

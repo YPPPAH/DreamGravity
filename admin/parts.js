@@ -15,6 +15,8 @@ import { pollForm, pollList } from './polls.js';
 import { msgList } from './feedback.js';
 import { dropsPart } from './drops-run.js';
 import { folkTradesPart } from './folktrades.js';
+import { askKind, askWorth } from '../js/game/folk.js';
+import { packCoins } from '../js/game/merchant.js';
 import { loadingPart } from './loading.js';
 import { switchList, updatePart } from './switches.js';
 import { MOUNTAIN_PARTS } from './mountains.js';
@@ -373,7 +375,11 @@ const folkPart = (c) => {
     if (!f.offered && !f.done) return empty(FROM_FOLK);
     const people = f.people.map((x) => ({ ...x, name: P[x.id]?.name || x.id, job: P[x.id]?.job || '', role: P[x.id]?.quests ? 'quest' : 'ask', rate: x.offered ? x.done / x.offered : 0 }));
     const tasks = f.tasks.map((x) => ({ ...x, name: T.bingo.tasks[x.id]?.name || x.id, rate: x.offered ? x.done / x.offered : 0 }));
-    const took = Object.entries(f.took).map(([id, n]) => ({ id, n, name: N.nameOf(id), rarity: CARDS[id]?.rarity || 'other' }));
+    // (what they asked for and was given; and what was asked for but never given)
+    const thing = (id, n) => ({ id, n, name: N.nameOf(id), rarity: CARDS[id]?.rarity || 'other', asked: f.asked[id]?.times || 0, each: f.asked[id]?.times ? f.asked[id].n / f.asked[id].times : 0 });
+    const took = [...Object.entries(f.took).map(([id, n]) => thing(id, n)), ...Object.keys(f.asked).filter((id) => !f.took[id]).map((id) => thing(id, 0))];
+    const got = Object.entries(f.pay.cards).map(([id, n]) => ({ id, n, name: N.nameOf(id), kind: FOLK_KINDS[askKind(id)] }));
+    const paidPacks = Object.entries(f.pay.packs).sort((a, b) => b[1] - a[1]), swaps = folkSwaps(f);
     const packs = Object.entries(f.packs).sort((a, b) => b[1] - a[1]), gifts = N.gifts(c.b, 'folk');
     const place = N.places(c.b).find((x) => x.id === 'folk');
     const rate = { k: 'rate', n: 'Done', show: (r) => p100(r.done, r.offered) };
@@ -384,10 +390,23 @@ const folkPart = (c) => {
         { k: 'offered', n: 'Offered', show: (r) => num(r.offered) }, { k: 'done', n: 'Done', show: (r) => num(r.done) }, { ...rate, n: 'Share done' }] })}
     ${tasks.length ? `<p class="sub">Quests by task</p>${grid('folktasks', { by: 'offered', list: tasks, cols: [{ k: 'name', n: 'Task', show: (r) => esc(r.name), by: (r) => r.name },
         { k: 'offered', n: 'Offered', show: (r) => num(r.offered) }, { k: 'done', n: 'Done', show: (r) => num(r.done) }, { ...rate, n: 'Share done' }] })}` : ''}
-    ${took.length ? `<p class="sub">What was given to them</p>${grid('folktook', { by: 'n', first: 10, cls: 'cards', list: took, cols: [{ k: 'name', n: 'Thing', show: (r) => pic(r.id, esc(r.name)) },
-        { k: 'rarity', n: 'Rarity', hide: true, show: (r) => tier(r.rarity) }, { k: 'n', n: 'How many', show: (r) => num(r.n) }] })}` : ''}
-    <p class="quiet">Offered: the jobs each player had on the days they played (three requests and two quests at most). A low share done: a request too dear, or a quest too long.</p>`;
+    ${swaps.length ? `<p class="sub">Requests: what was given and got, by kind</p>${grid('folkswaps', { by: null, list: swaps, cols: [{ k: 'name', n: 'Kind', show: (r) => esc(r.name) },
+        { k: 'gave', n: 'Given', show: (r) => `${num(r.gave)} <small>worth ${num(r.gaveW)}</small>` }, { k: 'got', n: 'Got for it', show: (r) => `${num(r.got)} <small>worth ${num(r.gotW)}</small>` }] })}` : ''}
+    ${paidPacks.length ? `<p class="quiet">And packs: ${paidPacks.map(([id, n]) => `${packPic(id)} ${num(n)} <small>${esc(T.packs[id]?.name || id)}</small>`).join(' · ')} (worth ${num(paidPacks.reduce((a, [id, n]) => a + n * (packCoins(id) || 0), 0))} at the Pack Peddler)</p>` : ''}
+    ${took.length ? `<p class="sub">What they asked for and was given to them</p>${grid('folktook', { by: 'n', first: 10, cls: 'cards', list: took, cols: [{ k: 'name', n: 'Thing', show: (r) => pic(r.id, esc(r.name)) },
+        { k: 'rarity', n: 'Rarity', hide: true, show: (r) => tier(r.rarity) }, { k: 'asked', n: 'Asked', show: (r) => (r.asked ? `${num(r.asked)} <small>x${few(r.each)} each</small>` : '–') }, { k: 'n', n: 'Given', show: (r) => num(r.n) }] })}` : ''}
+    ${got.length ? `<p class="sub">What the requests paid for it</p>${grid('folkgot', { by: 'n', first: 10, cls: 'cards', list: got, cols: [{ k: 'name', n: 'Thing', show: (r) => pic(r.id, esc(r.name)) },
+        { k: 'kind', n: 'Kind', hide: true, show: (r) => esc(r.kind) }, { k: 'n', n: 'How many', show: (r) => num(r.n) }] })}` : ''}
+    <p class="quiet">Offered: the jobs each player had on the days they played (three requests and two quests at most). A low share done: a request too dear, or a quest too long. Asked: the requests drawn for a thing and how many each asked, on average (counted from version 0.48.57 on): the more a player holds of it, the likelier and the more. A request pays in the person's things the player holds least of, and packs (Townsfolk trades says how); a quest pays coins.</p>`;
 };
+const FOLK_KINDS = { fish: 'Fish', ore: 'Ores', material: 'Other materials' };
+/** A request's swaps by kind of thing (js/game/folk.js askKind): how many were given and got, and what they were worth. */
+function folkSwaps(f) {
+    const by = Object.fromEntries(Object.keys(FOLK_KINDS).map((k) => [k, { k, name: FOLK_KINDS[k], gave: 0, gaveW: 0, got: 0, gotW: 0 }]));
+    for (const [id, n] of Object.entries(f.took)) if (CARDS[id]) { const r = by[askKind(id)]; r.gave += n; r.gaveW += n * askWorth(id); }
+    for (const [id, n] of Object.entries(f.pay.cards)) if (CARDS[id]) { const r = by[askKind(id)]; r.got += n; r.gotW += n * askWorth(id); }
+    return Object.values(by).filter((r) => r.gave || r.got);
+}
 
 // ---- shaking: what fell from the trees, bushes and rocks
 const FROM_SHAKE = 'Counted from version 0.47.18 on: no shake was counted yet.';

@@ -46,6 +46,11 @@ function thing(x, words = false) {
     if (x.kit) return named(img(`mine/kit-${x.kit}`, 'th', KIT_NAMES[x.kit]), KIT_NAMES[x.kit]);
     if (x.mystery) return named(`${icon('pack', 'A mystery pack')}?`, 'a mystery pack');
     if (x.gift) return named(icon('gift-0', 'A gift (what gives each card lists them)'), 'a gift');
+    // (a townsperson's request: some of their other things, those held least; the first few drawn, the rest counted)
+    if (x.least) {
+        const says = `Some of these, those the player holds least of: ${x.least.map((id) => CARDS[id]?.name || id).join(', ')}`;
+        return named(`<span class="amt" title="${esc(says)}">${x.least.slice(0, 3).map((id) => img(`art/${id}`, 'th', CARDS[id]?.name)).join('')}${x.least.length > 3 ? `+${x.least.length - 3}` : ''}</span>`, 'those held least');
+    }
     const amount = (pic, n, more = '') => `<span class="amt">${pic}${num(n)}${x.more ? '+' : ''}${more}</span>`;
     if (x.coins != null) return amount(icon('coin', 'Coins'), x.coins, x.each ? ' each' : '');
     if (x.dust != null) return amount('<i class="dust" title="Stardust"></i>', x.dust);

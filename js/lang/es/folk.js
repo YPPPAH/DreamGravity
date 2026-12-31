@@ -49,6 +49,8 @@ export default {
     'Request': 'Encargo',
     'Could you bring me these? I\'ll make it worth your while.': '¿Me traerías esto? Te compensaré bien.',
     'I have a little task for you, if you have the time.': 'Tengo una tarea para ti, si tienes tiempo.',
+    // (the Deliver button's tooltip, a request's things held)
+    'Give {n} {name} to {who}': 'Da {n} × {name} a {who}',
     // ---- a job not done (js/game/ops.js folkGive, folkClaim)
     'There is nobody of that name.': 'No hay nadie con ese nombre.',
     '{name} has gone home for the night.': '{name} se ha ido a casa a dormir.',

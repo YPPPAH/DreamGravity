@@ -3,7 +3,8 @@
 // on every page; one who comes or goes with the hour walks in from the map's way in, or out by it. Over a name: a gold
 // mark when they want something of the player, a blue one for a small quest, now and then a mood for the others. A tap
 // walks up to them and they wait while spoken to: their window says what they want (as the Mountains' order board:
-// the things with held/needed, the pay, Deliver), and where the day's others with a job are.
+// the things with held/needed, the pay, Deliver), and where the day's others with a job are. A request pays things and
+// packs (js/game/folk.js askOf), each drawn as a gift is (js/ui/bonus.js); a quest coins.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { featureOn } from '../data/features.js';
@@ -98,9 +99,16 @@ export function createFolk({ ui, world, gifts = () => [] }) {
     const thingEl = (s, job) => h('div', { class: `cook-needs folk-needs`, style: { '--n': 1 } },
         h('div', { class: `cook-need ${heldOf(s, job.id) >= job.n ? 'is-ok' : ''}`.trim() },
             designEl(CARDS[job.id], { found: !!s.index[job.id] || heldOf(s, job.id) > 0, named: true, note: `${num(heldOf(s, job.id))}/${num(job.n)}` })));
+    /** What a job pays: a request the things and packs it gives for what it asks (as kept for the day), a quest its coins;
+     *  either player XP and its gift. */
     const payEl = (job) => h('div', { class: 'folk-pay mtn-order-pay' },
-        h('span', null, coins(job.coins)), h('span', null, icon('pxp', 'XP'), ` +${num(job.xp)}`),
+        job.pay ? [...Object.entries(job.pay.cards).map(([id, n]) => giftEl({ cards: { [id]: n } })), ...Object.entries(job.pay.packs).map(([id, n]) => giftEl({ packs: { [id]: n } }))]
+            : h('span', null, coins(job.coins)),
+        h('span', { title: 'Player XP' }, icon('pxp', 'XP'), ` +${num(job.xp)}`),
         giftEl(job.gift));
+    /** The Deliver (Claim) button's tooltip: what it gives them, or what it still takes. */
+    const goTitle = (s, day, job, p) => (job.kind !== 'ask' ? `${T.bingo.tasks[job.task].name}: ${num(Math.min(job.n, questDone(s, day, job.task)))} of ${num(job.n)}.`
+        : heldOf(s, job.id) >= job.n ? `Give ${num(job.n)} ${CARDS[job.id].name} to ${p.name}` : `It takes ${num(job.n - heldOf(s, job.id))} more ${CARDS[job.id].name}.`);
     function open(id, said = null) {
         if (talking !== id) return;
         const p = person(id), s = save(), t = now(), day = dateKey(t), jobs = folkJobs(s, day), job = jobs[id];
@@ -119,7 +127,7 @@ export function createFolk({ ui, world, gifts = () => [] }) {
                     if (!out || out.error) return;
                     update();
                     open(id, 'Oh, wonderful! Thank you!');
-                }, { cls: ready ? 'btn--go' : '', disabled: !ready })) : null);
+                }, { cls: ready ? 'btn--go' : '', disabled: !ready, title: goTitle(s, day, job, p) })) : null);
         world().setPanel(el, hush);
         clearInterval(watch);
         watch = setInterval(() => {

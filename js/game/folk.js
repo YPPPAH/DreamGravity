@@ -4,10 +4,11 @@
 // Where somebody is comes from the clock alone (folkWhere, folkSpot), so every page draws them at the same places. A
 // player's jobs of the day are drawn from their save's seed and the day (folkJobs): the people with requests, the
 // things and how many, and a task of each quest giver. The save keeps only the day's board (`save.folk`: { day, level,
-// river, base, done, gifts }): the level the jobs were drawn at and whether the River was open (so a level-up does not
-// change them mid-day), every count of the
-// bingo's tasks when the day began (a quest counts from there: js/game/bingo.js COUNTS), who was already helped, and the
-// gift each job pays as drawn when the day began (so it stays the one shown: folkKept).
+// river, base, done, gifts, asks }): the level the jobs were drawn at and whether the River was open (so a level-up does
+// not change them mid-day), every count of the
+// bingo's tasks when the day began (a quest counts from there: js/game/bingo.js COUNTS), who was already helped, the
+// gift each job pays as drawn when the day began (so it stays the one shown: folkKept), and each request as drawn then:
+// what it asks, how many and what it pays (drawn from what the player held then: askOf).
 // The board is begun by the day's first move (folkDay, from js/game/ops.js applyOp), as the bingo's week is.
 import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
@@ -22,6 +23,7 @@ import { dailyPack } from './stages.js';
 import { writeLook } from './profile.js';
 import { underBuilt } from './townbuilt.js';
 import { drawBonus, isBonus } from './bonus.js';
+import { packCoins } from './merchant.js';
 
 const F = () => T.folk;
 const HOUR = 3600 * 1000;
@@ -116,28 +118,102 @@ export function folkBoard(save, day) {
 }
 /** The day's board as it is kept: with `gifts` ({ who: gift }), what each job pays as drawn when the board began, so
  *  that a gift stays the one shown all day whatever the player holds, makes or reaches meanwhile (till 0.48.55 it was
- *  drawn again from the save each time: bug hunt 6). A board kept before has none: they are drawn when it is next kept. */
+ *  drawn again from the save each time: bug hunt 6), and `asks` ({ who: { id, n, pay } }), each request as drawn then
+ *  from what the player held (till 0.48.56 a request did not go by it). A board kept before has neither, or no `asks`:
+ *  they are drawn when it is next kept, from the save as it is then. */
 export function folkKept(save, day) {
     const b = folkBoard(save, day);
-    return b.gifts ? b : { ...b, gifts: Object.fromEntries(Object.values(folkJobs(save, day)).map((j) => [j.who, j.gift])) };
+    if (b.gifts && b.asks) return b;
+    const jobs = Object.values(folkJobs(save, day));
+    return {
+        ...b,
+        gifts: b.gifts || Object.fromEntries(jobs.map((j) => [j.who, j.gift])),
+        asks: b.asks || Object.fromEntries(jobs.filter((j) => j.kind === 'ask').map((j) => [j.who, { id: j.id, n: j.n, pay: j.pay }])),
+    };
 }
-/** Begins the day's board at its first move (`before`: the save before it, whose counts the quests count from). */
+/** Begins the day's board at its first move (`before`: the save before it, whose counts the quests count from, and
+ *  whose things held the requests are drawn from). */
 export function folkDay(before, s, day) {
-    if (typeof day !== 'string' || (s.folk?.day === day && s.folk.gifts)) return;
-    s.folk = s.folk?.day === day ? { ...s.folk, gifts: folkKept(before, day).gifts } : folkKept(before, day);
+    if (typeof day !== 'string' || (s.folk?.day === day && s.folk.gifts && s.folk.asks)) return;
+    if (s.folk?.day !== day) { s.folk = folkKept(before, day); return; }
+    const kept = folkKept(before, day);
+    s.folk = { ...s.folk, gifts: s.folk.gifts || kept.gifts, asks: s.folk.asks || kept.asks };
 }
 
 const round5 = (n) => Math.max(5, Math.round(n / 5) * 5);
-/** The coins a request pays for `n` of a thing: its worth, by T.folk.ask.coinsPct (js/game/uses.js shows it too). */
-export const askCoins = (id, n) => round5((worthOf(id) * n * F().ask.coinsPct) / 100);
-/** What a thing is worth for a request: a fish its price, a material its Market worth by rarity. */
-const worthOf = (id) => (CARDS[id]?.kind === 'fish' ? CARDS[id].price || 0 : T.market.material[CARDS[id]?.rarity] ?? 20);
+/** What one of a thing is worth for a request: a fish its price, a material its Market worth by rarity. */
+export const askWorth = (id) => (CARDS[id]?.kind === 'fish' ? CARDS[id].price || 0 : T.market.material[CARDS[id]?.rarity] ?? 20);
+/** The kind of a thing, for the pack a request pays (T.folk.ask.packs): a fish, an ore (one the Mining Pack holds), or
+ *  another material. */
+export const askKind = (id) => (CARDS[id]?.kind === 'fish' ? 'fish' : T.packs.mining?.cards?.includes(id) ? 'ore' : 'material');
+/** The most a request may ask of a thing, for a player holding `held` of it (T.folk.ask: the rarity's top, or a share of
+ *  the pile). */
+export function askTop(id, held) {
+    const A = F().ask, [, hi] = A.count[CARDS[id]?.rarity] || [1, 1];
+    return Math.min(A.most, Math.max(hi, Math.round((held * A.share) / 100)));
+}
+/** The pack of a kind a request pays at a player level, for a share of its worth: of those open at the level, the
+ *  costliest the share pays for once, else the first. */
+export function kindPack(kind, level, share) {
+    const rows = (F().ask.packs[kind] || []).filter(([lv, id]) => level >= lv && packCoins(id));
+    const fit = rows.filter(([, id]) => packCoins(id) <= share);
+    return (fit.length ? fit.reduce((a, b) => (packCoins(b[1]) > packCoins(a[1]) ? b : a)) : rows[0])?.[1] || null;
+}
+/** The packs a request's random pack is drawn among, for a share of its worth: those the Pack Peddler sells that the share
+ *  pays for once (all of them, when it pays for none), each as likely as 10,000 ÷ its coins (as its mystery pack). */
+export function randomPacks(share) {
+    const all = Object.keys(T.packs).filter((id) => packCoins(id));
+    const fit = all.filter((id) => packCoins(id) <= share);
+    return Object.fromEntries((fit.length ? fit : all).map((id) => [id, 10000 / packCoins(id)]));
+}
+
+/** Whole numbers of the things `least` (one or two, those held least first) as near as they come to `worth`: one of
+ *  them alone, the other alone, or half the worth in the first and the rest in the second; the nearest of those (two
+ *  kinds before one, the first before the second when as near), at least one of something. */
+export function payThings(least, worth) {
+    const [a, b] = least, w = askWorth;
+    if (!a) return {};
+    const alone = (id) => ({ [id]: Math.max(1, Math.round(worth / w(id))) });
+    const ways = [];
+    if (b) {
+        const na = Math.max(1, Math.round(worth / 2 / w(a)));
+        const nb = Math.round((worth - na * w(a)) / w(b));
+        if (nb >= 1) ways.push({ [a]: na, [b]: nb });
+    }
+    ways.push(alone(a));
+    if (b) ways.push(alone(b));
+    const off = (way) => Math.abs(Object.entries(way).reduce((t, [id, n]) => t + n * w(id), 0) - worth);
+    return ways.reduce((best, way) => (off(way) < off(best) ? way : best));
+}
 
 /**
- * A player's jobs of a day: { who: job }, where a job is { who, kind: 'ask', id, n, coins, gift, xp } or { who, kind:
- * 'quest', task, n, coins, gift, xp }; the people with nothing for the player that day are left out. `gift`: what it
- * pays besides its coins and XP, drawn for the job (js/game/bonus.js: some of the next pickaxe's things, ores, a geode,
- * Stardust or the pack of the day; till 0.48.53 always the pack of the day), the one kept with the board once it began.
+ * A request of a townsperson for a player (`save`: as at the board's level; `ids`: the things of theirs the player can come
+ * by; `rng`: the request's own): { id, n, pay: { cards, packs } }. The thing: each as likely as 1 + the square root of how
+ * many the player holds of it, so a big pile is likely but not sure; how many: 1 to askTop, each as likely. Its pay: the
+ * other things the player holds least of (T.folk.ask.kinds of them; held alike: drawn), as near as whole ones come to
+ * what is given is worth; and packs worth about T.folk.ask.packPct % of it: the pack of the kind of the thing held least,
+ * or 1 time in T.folk.ask.randomOneIn a random one, as many as the share pays for, and one more as likely as what is left
+ * of it. (One who has nothing else the player can come by pays the whole worth in packs.)
+ */
+export function askOf(save, ids, rng, level) {
+    const A = F().ask;
+    const id = ids[rng.weighted(ids.map((x) => 1 + Math.sqrt(heldOf(save, x))))];
+    const n = 1 + rng.int(askTop(id, heldOf(save, id)));
+    const worth = askWorth(id) * n;
+    const least = rng.shuffle(ids.filter((x) => x !== id)).sort((a, b) => heldOf(save, a) - heldOf(save, b)).slice(0, A.kinds);
+    const share = (worth * (least.length ? A.packPct : 100)) / 100;
+    const pick = rng.int(A.randomOneIn) === 0 ? Object.entries(randomPacks(share)) : null;
+    const pack = pick ? pick[rng.weighted(pick.map(([, w]) => w))][0] : kindPack(askKind(least[0] || id), level, share);
+    const k = pack ? Math.max(least.length ? 0 : 1, Math.floor(share / packCoins(pack) + rng.next())) : 0;
+    return { id, n, pay: { cards: payThings(least, worth), packs: k > 0 ? { [pack]: k } : {} } };
+}
+
+/**
+ * A player's jobs of a day: { who: job }, where a job is { who, kind: 'ask', id, n, pay, gift, xp } (askOf: what it asks
+ * and what it pays for it, kept with the board once it began) or { who, kind: 'quest', task, n, coins, gift, xp }; the
+ * people with nothing for the player that day are left out. `gift`: what it pays besides, drawn for the job
+ * (js/game/bonus.js: some of the next pickaxe's things, ores, a geode, Stardust or the pack of the day; till 0.48.53
+ * always the pack of the day), the one kept with the board once it began.
  */
 export function folkJobs(save, day) {
     const b = folkBoard(save, day), level = b.level, river = !!b.river;
@@ -153,10 +229,10 @@ export function folkJobs(save, day) {
     const askers = FOLK.filter((id) => person(id).asks?.some((x) => canGet(at, x, river)));
     for (const who of rng.shuffle(askers).slice(0, F().asks)) {
         const ids = person(who).asks.filter((x) => canGet(at, x, river));
-        const id = ids[rng.int(ids.length)];
-        const [lo, hi] = F().ask.count[CARDS[id].rarity] || [1, 1];
-        const n = lo + rng.int(hi - lo + 1);
-        out[who] = { who, kind: 'ask', id, n, coins: askCoins(id, n), gift: b.gifts?.[who] || giftOf(who), xp: xpOf(F().ask.xpPct) };
+        rng.next();
+        rng.next();               // (the thing and how many as drawn till 0.48.56: so the quests drawn after stay the day's)
+        const ask = b.asks?.[who] || askOf(at, ids, makeRng(hashSeed(save.seed, 'folk-ask', day, who)), level);
+        out[who] = { who, kind: 'ask', id: ask.id, n: ask.n, pay: ask.pay, gift: b.gifts?.[who] || giftOf(who), xp: xpOf(F().ask.xpPct) };
     }
     const questers = FOLK.filter((id) => person(id).quests?.some((t) => canDo(at, t, river))).slice(0, F().quests);
     for (const who of questers) {
@@ -183,12 +259,16 @@ export function cleanFolk(b) {
     if (!b || typeof b !== 'object' || typeof b.day !== 'string' || !Number.isSafeInteger(b.level) || b.level < 1 || typeof b.river !== 'boolean') return null;
     if (!b.base || typeof b.base !== 'object' || Array.isArray(b.base) || !Object.values(b.base).every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
     if (!Array.isArray(b.done) || !b.done.every((id) => person(id))) return null;
-    // (the jobs' gifts: a broken list is drawn again, as for a board kept before there were any)
-    const gifts = b.gifts;
-    if (gifts !== undefined && !(gifts && typeof gifts === 'object' && !Array.isArray(gifts) && Object.entries(gifts).every(([who, g]) => person(who) && isBonus(g)))) {
-        const out = { ...b };
-        delete out.gifts;
-        return out;
-    }
-    return b;
+    // (the jobs' gifts and the requests: a broken list is drawn again, as for a board kept before there were any)
+    const list = (x, ok) => x && typeof x === 'object' && !Array.isArray(x) && Object.entries(x).every(([who, v]) => person(who) && ok(v, who));
+    const out = { ...b };
+    if (b.gifts !== undefined && !list(b.gifts, isBonus)) delete out.gifts;
+    if (b.asks !== undefined && !list(b.asks, isAsk)) delete out.asks;
+    return out.gifts === b.gifts && out.asks === b.asks ? b : out;
+}
+/** Whether a kept request is one as drawn (askOf): one of the person's things, how many, and a pay of things and packs. */
+function isAsk(a, who) {
+    const counts = (x, ok) => x && typeof x === 'object' && !Array.isArray(x) && Object.entries(x).every(([id, n]) => ok(id) && Number.isSafeInteger(n) && n > 0);
+    return !!a && typeof a === 'object' && !!person(who).asks?.includes(a.id) && Number.isSafeInteger(a.n) && a.n > 0 && !!a.pay && typeof a.pay === 'object'
+        && counts(a.pay.cards, (id) => Object.hasOwn(CARDS, id) && (CARDS[id].kind === 'fish' || CARDS[id].kind === 'material')) && counts(a.pay.packs, (id) => Object.hasOwn(T.packs, id));
 }

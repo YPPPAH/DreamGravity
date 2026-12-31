@@ -19,7 +19,9 @@
 //             art.up.<card>, art.down.<card>   likes and dislikes of a card's picture (a changed vote: -1 on the old, +1 on the new)
 //             folk.offer.<who>, folk.done.<who>   the townsfolk's jobs drawn for the players (each player's day begins with
 //                                              its board: js/game/folk.js) and those done; folk.task.offer.<task>,
-//                                              folk.task.done.<task> the same for the quests by task; folk.xp the player XP they paid
+//                                              folk.task.done.<task> the same for the quests by task; folk.xp the player XP they paid;
+//             folk.asked.<card>, folk.askedn.<card>   the requests drawn for a thing and how many of it they asked, in all;
+//             folk.pay.c.<card>, folk.pay.p.<pack>   what the requests done paid for the things given (out.folkGive.<card>)
 //             shake.n.<scene>.<kind>           shakes (a tree, bush or rock), shake.tier.<kind>.<tier> what fell (`none`: nothing),
 //                                              shake.got.<card> each thing that fell
 //             pk.n.<pack>                      packs opened, by the pack whose cards came out (one that turned up: the one above);
@@ -268,13 +270,20 @@ export function recorder() {
             }
             // the townsfolk: a player's day's jobs, drawn by their first move of the day, and each one done
             if (after.folk?.day && after.folk.day !== before.folk?.day && featureOn('folk')) {          // (switched off: nothing offered)
-                for (const j of Object.values(folkJobs(after, after.folk.day))) { add(all, `folk.offer.${j.who}`); if (j.task) add(all, `folk.task.offer.${j.task}`); }
+                for (const j of Object.values(folkJobs(after, after.folk.day))) {
+                    add(all, `folk.offer.${j.who}`);
+                    if (j.task) add(all, `folk.task.offer.${j.task}`);
+                    if (j.kind === 'ask') { add(all, `folk.asked.${j.id}`); add(all, `folk.askedn.${j.id}`, j.n); }
+                }
             }
             if ((t === 'folkGive' || t === 'folkClaim') && result?.who) {
                 add(all, `folk.done.${result.who}`);
                 add(all, 'folk.xp', result.xp || 0);
                 const task = folkJobs(after, after.folk.day)[result.who]?.task;
                 if (task) add(all, `folk.task.done.${task}`);
+                // (a request's pay: the things and packs it gave for what it took)
+                for (const [id, k] of Object.entries(result.pay?.cards || {})) add(all, `folk.pay.c.${id}`, k);
+                for (const [id, k] of Object.entries(result.pay?.packs || {})) add(all, `folk.pay.p.${id}`, k);
             }
             features(before, after, op, t, result || {}, now);
             if (t === 'rateArt') {          // (a vote changed: the old one taken off, the new one on)

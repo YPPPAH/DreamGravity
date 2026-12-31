@@ -8,7 +8,9 @@ import { CARDS } from '../js/data/cards.js';
 import { GIFT_SPOTS } from '../js/data/gift-spots.js';
 import { HATS } from '../js/data/hero.js';
 import { setLiveOff } from '../js/data/features.js';
-import { FOLK, person, folkLook, folkWhere, folkSpot, folkOn, folkJobs, folkBoard, questDone, cleanFolk, FOLK_MAPS } from '../js/game/folk.js';
+import { FOLK, person, folkLook, folkWhere, folkSpot, folkOn, folkJobs, folkBoard, folkKept, questDone, cleanFolk, FOLK_MAPS, askOf, askTop, askWorth, askKind, kindPack, payThings } from '../js/game/folk.js';
+import { packCoins } from '../js/game/merchant.js';
+import { makeRng, hashSeed } from '../js/game/rng.js';
 import { COUNTS } from '../js/game/bingo.js';
 import { isBonus } from '../js/game/bonus.js';
 import { readLook } from '../js/game/profile.js';
@@ -73,7 +75,8 @@ test('a player\'s jobs of the day: two quests from the start, three requests onc
     assert.equal(asks.length, 3);
     assert.equal(Object.values(jobs).filter((j) => j.kind === 'quest').length, 2);
     for (const j of asks) {
-        assert.ok(person(j.who).asks.includes(j.id) && j.n >= 1 && j.coins > 0 && j.xp > 0 && isBonus(j.gift), JSON.stringify(j));
+        assert.ok(person(j.who).asks.includes(j.id) && j.n >= 1 && !j.coins && j.xp > 0 && isBonus(j.gift), JSON.stringify(j));
+        assert.ok(Object.keys(j.pay.cards).length >= 1 && Object.keys(j.pay.cards).every((id) => id !== j.id && person(j.who).asks.includes(id)), 'paid in other things of theirs');
         if (CARDS[j.id].water === 'river' || CARDS[j.id].source === 'river') assert.fail('the River is not open to this save');
     }
     assert.deepEqual(folkJobs(old, '2027-01-04'), jobs, 'the same all day');
@@ -84,7 +87,7 @@ test('a player\'s jobs of the day: two quests from the start, three requests onc
     assert.notDeepEqual(folkJobs(old, '2027-01-05'), jobs, 'new ones the next day');
 });
 
-test('a request: its things given at once pay coins, its gift and player XP, once a day', () => {
+test('a request: its things given at once pay other things, packs, its gift and player XP, once a day', () => {
     const now = paris(13), ctx = ctxAt(now);
     let s = newSave(11, now);
     s.player.xp = playerXpFor(40);
@@ -97,14 +100,19 @@ test('a request: its things given at once pay coins, its gift and player XP, onc
     assert.throws(() => applyOp(s, { type: 'folkGive', who: job.who }, ctx), /It takes/);
     s.stacks = { ...s.stacks, [job.id]: job.n + 2 };
     const coins = s.coins, xp = s.player.xp, [[gid, gn] = []] = Object.entries(job.gift.packs || job.gift.cards || {});
-    const had = job.gift.packs ? s.packs[gid] || 0 : job.gift.cards ? (s.stacks[gid] || 0) - (gid === job.id ? job.n : 0) : s.dust;   // (less what is given, when the gift is the same thing)
+    const paid = (id) => (job.pay.cards[id] || 0), packed = (id) => (job.pay.packs[id] || 0);
+    const had = job.gift.packs ? (s.packs[gid] || 0) + packed(gid) : job.gift.cards ? (s.stacks[gid] || 0) - (gid === job.id ? job.n : 0) + paid(gid) : s.dust;   // (less what is given, and with its pay, when the gift is the same thing)
+    const before = structuredClone(s);
     const out = applyOp(s, { type: 'folkGive', who: job.who }, ctx);
     s = out.save;
     assert.equal(s.stacks[job.id], 2);
-    assert.ok(s.coins >= coins + job.coins);
+    assert.ok(s.coins >= coins, 'no coins for a request (a player level reached pays its own)');
+    for (const [id, n] of Object.entries(job.pay.cards)) assert.ok(s.stacks[id] >= (before.stacks[id] || 0) + n, `${n} ${id} paid`);
+    for (const [id, n] of Object.entries(job.pay.packs)) assert.ok(s.packs[id] >= (before.packs[id] || 0) + n, `${n} ${id} paid`);
     const has = job.gift.packs ? s.packs[gid] : job.gift.cards ? s.stacks[gid] : s.dust;
     assert.ok(has >= had + (gn || job.gift.dust), 'its gift (and maybe more: a player level reached pays its own)');
-    assert.equal(out.result.coins, job.coins);
+    assert.equal(out.result.coins, 0);
+    assert.deepEqual(out.result.pay, job.pay);
     assert.deepEqual(out.result.gift, job.gift);
     assert.ok(s.player.xp >= xp + job.xp);
     assert.deepEqual(s.folk.done, [job.who]);
@@ -277,4 +285,158 @@ test('one moving or a gift picked up sends nobody else off: their spot is their 
         assert.deepEqual(folkSpot('pip', map, t, far), alone, `${map}: others away from it change nothing`);
         assert.deepEqual(folkSpot('pip', map, t, far.slice(2)), alone, `${map}: nor a gift gone`);
     }
+});
+
+// ------------------------------------------------------------------ requests by what is held (the owner, 2026-12-31)
+// "townfolks ask smartly for the items most in hand and swap them for other resources": the piles favoured, "not
+// guaranteed but favorable"; "could be 1 but the reward has to be proportional"; paid in the things missed and packs.
+const worthOf = (pay) => Object.entries(pay.cards).reduce((t, [id, n]) => t + n * askWorth(id), 0);
+const packWorth = (pay) => Object.entries(pay.packs).reduce((t, [id, n]) => t + n * packCoins(id), 0);
+const ROSA = () => person('rosa').asks;
+const holding = (stacks, level = 40) => { const s = newSave(7, paris(10)); s.player.xp = playerXpFor(level); s.stacks = { ...stacks }; return s; };
+
+test('a request leans to what the player holds most, not surely; how many follows the pile (up to 15% of it, at most 50)', () => {
+    const s = holding({ seeds: 400 }), N = 3000, asked = {}, n = { seeds: [], other: [] };
+    for (let k = 0; k < N; k++) {
+        const a = askOf(s, ROSA(), makeRng(hashSeed('t', k)), 40);
+        asked[a.id] = (asked[a.id] || 0) + 1;
+        (a.id === 'seeds' ? n.seeds : n.other).push(a.n);
+    }
+    // (400 Seeds: as likely as 1 + 20 = 21, each of her five others as 1)
+    const share = asked.seeds / N;
+    assert.ok(share > 0.76 && share < 0.86, `the pile asked ${Math.round(share * 100)}% of the time`);
+    assert.ok(ROSA().every((id) => asked[id] > 0), 'the others now and then');
+    assert.equal(askTop('seeds', 400), 50, '15% of 400, at most 50');
+    assert.equal(askTop('seeds', 100), 15);
+    assert.equal(askTop('seeds', 20), T.folk.ask.count.junk[1], 'a small pile: the rarity\'s top');
+    assert.equal(askTop('wild_apple', 0), T.folk.ask.count.uncommon[1]);
+    assert.ok(Math.min(...n.seeds) === 1 && Math.max(...n.seeds) === 50, 'from 1 up to the top');
+    const mean = n.seeds.reduce((a, b) => a + b, 0) / n.seeds.length;
+    assert.ok(mean > 22 && mean < 29, `each as likely: ${mean}`);
+    assert.ok(n.other.every((x) => x >= 1 && x <= 8), 'none held: as few as before');
+});
+
+test('a request pays the things held least, as near its worth as whole ones come, and packs worth about half of it', () => {
+    // (Rosa's things held: Herbs and Wild Berries the least)
+    const s = holding({ seeds: 300, herbs: 2, wild_berries: 0, wild_apple: 60, wild_onion: 70, acorn: 80 });
+    let given = 0, packs = 0, kindPacks = 0, withPacks = 0, small = { some: 0, none: 0 };
+    const seen = new Set();
+    for (let k = 0; k < 4000; k++) {
+        const a = askOf(s, ROSA(), makeRng(hashSeed('pay', k)), 40);
+        const worth = a.n * askWorth(a.id), got = worthOf(a.pay), ids = Object.keys(a.pay.cards);
+        const least = ROSA().filter((x) => x !== a.id).sort((x, y) => (s.stacks[x] || 0) - (s.stacks[y] || 0)).slice(0, 2);
+        assert.ok(ids.length >= 1 && ids.length <= 2 && ids.every((id) => least.includes(id)), `${a.id}: paid ${ids} (the least held: ${least})`);
+        assert.ok(Object.values(a.pay.cards).every((x) => Number.isInteger(x) && x >= 1));
+        // (as near as whole ones come: within half of the dearest thing paid, or the one thing it takes at least)
+        const step = Math.max(...ids.map(askWorth));
+        assert.ok(Math.abs(got - worth) <= step / 2 || (ids.length === 1 && a.pay.cards[ids[0]] === 1), `${a.n} ${a.id} (${worth}) paid ${JSON.stringify(a.pay.cards)} (${got})`);
+        given += worth;
+        packs += packWorth(a.pay);
+        for (const id of Object.keys(a.pay.packs)) { seen.add(id); withPacks++; if (id.startsWith('materials')) kindPacks++; }
+        if (a.n === 1 && a.id === 'seeds') small[Object.keys(a.pay.packs).length ? 'some' : 'none']++;
+    }
+    assert.ok(packs / given > 0.45 && packs / given < 0.55, `packs worth ${Math.round((packs / given) * 100)}% of what was given`);
+    assert.ok(kindPacks / withPacks > 0.6, 'mostly the pack of the kind missed (materials)');
+    assert.ok([...seen].some((id) => !id.startsWith('materials')), `now and then a random one: ${[...seen]}`);
+    assert.ok(small.some > 0 && small.none > small.some, `a request of 1 Seeds: now and then a pack (${small.some} of ${small.some + small.none})`);
+    // the kind's pack: fish a fishing one, ores a mining one, the rest a materials one; the bigger one when the share pays it
+    assert.deepEqual([askKind('perch'), askKind('copper_ore'), askKind('cobblestone'), askKind('seaweed')], ['fish', 'ore', 'material', 'material']);
+    assert.equal(kindPack('fish', 40, 100), 'fishing');
+    assert.equal(kindPack('fish', 40, 800), 'fishing_advanced');
+    assert.equal(kindPack('fish', 20, 800), 'fishing', 'the advanced one from level 30');
+    assert.equal(kindPack('material', 5, 300), 'materials_advanced');
+    assert.equal(kindPack('ore', 10, 20), 'mining', 'a share too small for any: the first, as a chance');
+    // two kinds only when both come near: 1 Wild Apple (100) is paid 5 junk things, not 1 junk and 1 uncommon
+    assert.deepEqual(payThings(['herbs', 'acorn'], 100), { herbs: 5 });
+    assert.deepEqual(payThings(['acorn', 'herbs'], 20), { herbs: 1 }, 'one Herbs for a junk thing, not an Acorn');
+    assert.deepEqual(payThings(['acorn', 'wild_apple'], 600), { acorn: 3, wild_apple: 3 });
+});
+
+test('a request is drawn once, as the day\'s board begins, and kept: what is held later changes neither what it asks nor what it pays', () => {
+    const now = paris(10), ctx = ctxAt(now), day = ctx.dateKey;
+    let differ = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+        let s = newSave(seed, now);
+        s.player.xp = playerXpFor(40);
+        s.stacks = { seeds: 250, wood_log: 120, minnow: 60, cobblestone: 90, herbs: 30 };
+        const shown = folkJobs(s, day);
+        s = applyOp(s, { type: 'seePlace', place: 'plaza' }, ctx).save;
+        const asks = Object.values(shown).filter((j) => j.kind === 'ask');
+        assert.deepEqual(s.folk.asks, Object.fromEntries(asks.map((j) => [j.who, { id: j.id, n: j.n, pay: j.pay }])), 'kept as shown');
+        // (later that day: the piles traded away, others grown)
+        const later = structuredClone(s);
+        later.stacks = { acorn: 500, perch: 300, gravel: 400, sticks: 200 };
+        assert.deepEqual(folkJobs(later, day), shown, `seed ${seed}: the same requests and pay all day`);
+        const unkept = { ...later, folk: { ...later.folk } };
+        delete unkept.folk.asks;
+        if (JSON.stringify(folkJobs(unkept, day)) !== JSON.stringify(shown)) differ++;
+    }
+    assert.ok(differ > 20, `drawn again from the save, ${differ} of 30 boards would have changed`);
+    // the quests and who asks do not go by what is held (drawn as before: the same day, the same ones)
+    const a = holding({}), b = holding({ seeds: 999, minnow: 999 });
+    const kinds = (j) => Object.values(j).map((x) => `${x.who}:${x.task || x.kind}`);
+    assert.deepEqual(kinds(folkJobs(a, '2027-01-04')), kinds(folkJobs(b, '2027-01-04')));
+});
+
+test('the move pays exactly what the request showed, and is refused without the things', () => {
+    const now = paris(13), ctx = ctxAt(now), day = ctx.dateKey;
+    let s = null, job = null;
+    for (let seed = 1; seed < 200 && !job; seed++) {
+        s = newSave(seed, now);
+        s.player.xp = playerXpFor(40);
+        s.stacks = { seeds: 300, herbs: 200, wood_log: 200, sticks: 150, cobblestone: 180, gravel: 90 };
+        job = Object.values(folkJobs(s, day)).find((j) => j.kind === 'ask' && j.n > 8 && Object.keys(j.pay.packs).length && folkWhere(j.who, now) && folkWhere(j.who, now) !== 'river') || null;
+    }
+    assert.ok(job, 'a request for a good number, paid with packs');
+    s = applyOp(s, { type: 'seePlace', place: 'plaza' }, ctx).save;                   // (the board begun: the request kept)
+    const short = structuredClone(s);
+    short.stacks[job.id] = job.n - 1;
+    assert.throws(() => applyOp(short, { type: 'folkGive', who: job.who }, ctx), new RegExp(`It takes 1 more ${CARDS[job.id].name}`));
+    // (what is held changed since: the pay is the one shown, not one drawn from it)
+    s.stacks = { ...s.stacks, [job.id]: job.n + 3, ...Object.fromEntries(Object.keys(job.pay.cards).map((id) => [id, 500])) };
+    const before = structuredClone(s);
+    const { save: after, result } = applyOp(s, { type: 'folkGive', who: job.who }, ctx);
+    assert.deepEqual(result.pay, job.pay);
+    const gift = job.gift.cards || {}, giftPacks = job.gift.packs || {};
+    assert.equal(after.stacks[job.id], 3 + (gift[job.id] || 0));
+    for (const [id, n] of Object.entries(job.pay.cards)) assert.equal(after.stacks[id], before.stacks[id] + n + (gift[id] || 0), id);
+    for (const [id, n] of Object.entries(job.pay.packs)) assert.ok(after.packs[id] >= (before.packs[id] || 0) + n + (giftPacks[id] || 0), id);
+    assert.equal(after.coins >= before.coins, true);
+    assert.deepEqual(after.folk.asks, before.folk.asks, 'the board as it was');
+    assert.throws(() => applyOp(after, { type: 'folkGive', who: job.who }, ctx), /Come back tomorrow/);
+});
+
+test('a board kept before requests were (0.48.56: gifts, no asks) draws them at its next move, from the save then; a broken list is drawn again', () => {
+    const now = paris(13), ctx = ctxAt(now), day = ctx.dateKey;
+    let s = newSave(11, now);
+    s.player.xp = playerXpFor(40);
+    s.stacks = { seeds: 120, minnow: 80 };
+    const old = folkKept(s, day);
+    delete old.asks;
+    const job = Object.values(folkJobs(s, day)).find((j) => j.kind === 'ask' && folkWhere(j.who, now) && folkWhere(j.who, now) !== 'river');
+    s.folk = { ...old, done: [job.who] };                                             // (somebody helped already, the old way)
+    assert.ok(cleanFolk(structuredClone(s.folk)), 'the old board is a good one');
+    const shown = folkJobs(s, day);
+    const next = applyOp(s, { type: 'seePlace', place: 'plaza' }, ctx).save;
+    assert.deepEqual(next.folk.asks, Object.fromEntries(Object.values(shown).filter((j) => j.kind === 'ask').map((j) => [j.who, { id: j.id, n: j.n, pay: j.pay }])));
+    assert.deepEqual(next.folk.gifts, old.gifts, 'its gifts as they were');
+    assert.deepEqual(next.folk.done, [job.who], 'who was helped stays helped');
+    assert.deepEqual(next.folk.base, old.base);
+    assert.throws(() => applyOp(next, { type: 'folkGive', who: job.who }, ctx), /Come back tomorrow/);
+    // a board kept with neither (0.48.54): both drawn, nothing else changed
+    const older = { ...old };
+    delete older.gifts;
+    s.folk = older;
+    const both = applyOp(s, { type: 'seePlace', place: 'plaza' }, ctx).save.folk;
+    assert.ok(both.gifts && both.asks && both.day === day && both.done.length === 0);
+    // the save's checks: good requests kept; a broken one drops the list only
+    assert.deepEqual(cleanFolk(structuredClone(next.folk)), next.folk);
+    const who = Object.keys(next.folk.asks)[0], a = next.folk.asks[who];
+    for (const bad of [{ ...a, id: 'perch_nothing' }, { ...a, n: 0 }, { ...a, n: 1.5 }, { ...a, pay: { cards: { nothing: 1 }, packs: {} } }, { ...a, pay: { cards: {}, packs: { constructor: 1 } } },
+        { ...a, pay: { cards: { ember_fox: 1 }, packs: {} } }, { ...a, pay: null }, { ...a, id: 'packs' }]) {
+        const kept = cleanFolk({ ...structuredClone(next.folk), asks: { ...next.folk.asks, [who]: bad } });
+        assert.ok(kept && !('asks' in kept) && kept.gifts && kept.done.includes(job.who), JSON.stringify(bad));
+    }
+    assert.ok(!('asks' in cleanFolk({ ...structuredClone(next.folk), asks: { tom: a } })), 'one who asks for nothing');
+    assert.ok(!('asks' in cleanFolk({ ...structuredClone(next.folk), asks: [] })));
 });

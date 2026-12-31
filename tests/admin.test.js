@@ -10,6 +10,7 @@ import { esc, grid, plot } from '../admin/view.js';
 import { CATS, GROUPS, playerBox, cardBox } from '../admin/parts.js';
 import { PLACE, TABLE } from '../server/record.js';
 import { RULES } from '../admin/rules.js';
+import { T } from '../js/data/tuning.js';
 import { readRules, rulesFile, ROOT } from '../tools/admin-rules.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -277,6 +278,33 @@ test('the townsfolk\'s trades (70) and the loading screens (71): what may be off
     assert.deepEqual(scenesFor('mountains', all), ['mine', 'snow']);
     assert.deepEqual(scenesFor('mine3', ['road', 'mine']), ['mine'], 'out of season: only its own');
     assert.deepEqual(scenesFor('cave', all), all, 'a place with none of its own: any');
+});
+
+test('the townsfolk (56) and their trades (70): a request\'s rule, and what was asked, given and got for it, by kind, packs too', () => {
+    const of = (n) => CATS.flatMap((c) => c[4]).find((x) => x[4] === n);
+    const sums = {
+        'folk.offer.rosa': 4, 'folk.done.rosa': 2, 'folk.offer.dusty': 3, 'folk.done.dusty': 1, 'folk.offer.tom': 5, 'folk.done.tom': 3, 'folk.xp': 900, 'coin+.folkClaim': 1200,
+        'folk.asked.seeds': 3, 'folk.askedn.seeds': 60, 'folk.asked.coal': 2, 'folk.askedn.coal': 3, 'folk.asked.perch': 1, 'folk.askedn.perch': 4,
+        'out.folkGive.seeds': 40, 'out.folkGive.coal': 2, 'folk.pay.c.acorn': 4, 'folk.pay.c.wild_apple': 4, 'folk.pay.c.flint': 2, 'folk.pay.p.materials_advanced': 2, 'folk.pay.p.starter': 1,
+        'pack+.materials_advanced.folkGive': 2, 'pack+.starter.folkGive': 1,
+    };
+    const b = { sums, did: [], days: 7, live: '2026-12-01', today: '2026-12-30', now: Date.now(), daily: [], made: [], players: [] };
+    const html = of(56)[2]({ b, p: [], ui: {} });
+    assert.ok(!/undefined|NaN|\[object|Infinity/.test(html), html.slice(0, 300));
+    const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(text, /Ores 2 worth 200 0 worth 0/, 'two Coal given, nothing of the ores got');
+    assert.match(text, /Other materials 40 worth 800 10 worth 1,000/, '40 Seeds for 4 Acorns, 4 Wild Apples and 2 Flint');
+    assert.match(text, /And packs: 2 Advanced Materials Pack · 1 Starter Pack \(worth 560 at the Pack Peddler\)/);
+    assert.match(text, /Seeds Junk 3 x20 each 40/, 'Seeds: asked three times, 20 each on average, 40 given');
+    assert.match(text, /Perch Common 1 x4 each 0/, 'asked, never given');
+    assert.ok(html.includes('assets/art/acorn.png') && html.includes('assets/art/flint.png'), 'what they paid, by thing');
+    const trades = of(70)[2]({ b: {}, p: [], ui: {} }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(trades, /each as likely as 1 \+ the square root of how many they hold/);
+    assert.match(trades, new RegExp(`and ${T.folk.ask.share}% of what they hold of it, at most ${T.folk.ask.most}`));
+    assert.match(trades, /packs worth about 50% of it/);
+    assert.match(trades, /Fish: Fishing Pack, Advanced Fishing Pack from level 30/);
+    assert.match(trades, /holding 200 Seeds, none of Wild Berries or Wild Apple and some of the rest: she asks 1 to 30\. 30 \(worth 600\) pay 3 Wild Berries and 3 Wild Apple, and packs worth 300: 1 Advanced Materials Pack and a 36% chance of one more/);
+    assert.ok(!/coins shown|coins paid/.test(trades), 'no coins for a request any more');
 });
 
 test('the search at the top has classes of its own: the tables\' search boxes keep their look', () => {

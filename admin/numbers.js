@@ -154,9 +154,10 @@ export function gifts(body, src) {
 }
 
 // ---- the townsfolk (server/record.js folk.): the jobs drawn for players and those done, and what they paid
-/** { offered, done, xp, coins, people: [{ id, offered, done }], tasks: [{ id, offered, done }], packs: { pack: n }, took: { id: n } }. */
+/** { offered, done, xp, coins, people: [{ id, offered, done }], tasks: [{ id, offered, done }], packs: { pack: n }, took: { id: n },
+ *  asked: { id: { times, n } } (the requests drawn), pay: { cards: { id: n }, packs: { pack: n } } (what the requests done paid) }. */
 export function townsfolk(body) {
-    const people = {}, tasks = {}, packs = {}, took = {};
+    const people = {}, tasks = {}, packs = {}, took = {}, asked = {}, pay = { cards: {}, packs: {} };
     let xp = 0, coins = 0;
     for (const [k, v] of Object.entries(body.sums)) {
         let m;
@@ -166,9 +167,11 @@ export function townsfolk(body) {
         else if (k === 'coin+.folkGive' || k === 'coin+.folkClaim') coins += v;
         else if ((m = /^pack\+\.([a-z_]+)\.folk(Give|Claim)$/.exec(k))) packs[m[1]] = (packs[m[1]] || 0) + v;
         else if ((m = /^out\.folkGive\.(.+)$/.exec(k))) took[m[1]] = (took[m[1]] || 0) + v;
+        else if ((m = /^folk\.asked(n?)\.(.+)$/.exec(k))) (asked[m[2]] ||= { times: 0, n: 0 })[m[1] ? 'n' : 'times'] += v;
+        else if ((m = /^folk\.pay\.([cp])\.(.+)$/.exec(k))) { const of = pay[m[1] === 'c' ? 'cards' : 'packs']; of[m[2]] = (of[m[2]] || 0) + v; }
     }
     const list = Object.values(people);
-    return { offered: sum(list.map((p) => p.offered)), done: sum(list.map((p) => p.done)), xp, coins, people: list, tasks: Object.values(tasks), packs, took };
+    return { offered: sum(list.map((p) => p.offered)), done: sum(list.map((p) => p.done)), xp, coins, people: list, tasks: Object.values(tasks), packs, took, asked, pay };
 }
 /** Each pack opened: [{ id, name, n, cards, r: { rarity: n }, m: { gold, rainbow }, up (turned into the one above), bonus, packs, c: { card: n } }], the most opened first. */
 export function packsGive(body) {

@@ -55,7 +55,9 @@ test('what a material goes into: the Forge, the upgrades, the River\'s works, th
 test('what a creature, a fish and an equipment go into', () => {
     assert.deepEqual(usesOf('ember_fox').map((r) => r.at), ['magic', 'magic', 'museum', 'feed']);
     assert.deepEqual(usesOf('minnow').map((r) => r.at).filter((at) => !at.startsWith('merchant.')), ['petfood', 'fishshop', 'museum', 'wish', 'folk.marina']);
-    assert.deepEqual(use('minnow', 'folk.marina')[0].n, T.folk.ask.count[CARDS.minnow.rarity], 'the sailor asks for some, when she does');
+    assert.deepEqual(use('minnow', 'folk.marina')[0].n, [1, T.folk.ask.most], 'the sailor asks for some, when she does: more of a pile');
+    assert.deepEqual(use('minnow', 'folk.marina')[0].gives.map((x) => Object.keys(x)[0]), ['least', 'pack', 'pack', 'gift'], 'her other things held least, a fishing or a materials pack, a gift');
+    assert.ok(!use('minnow', 'folk.marina')[0].gives[0].least.includes('minnow') && dropsOf('minnow').some((r) => r.at === 'folk.marina'), 'paid for her other things');
     assert.equal(use('minnow', 'fishshop')[0].gives[0].coins, CARDS.minnow.price);
     assert.ok(use('dace', 'campfire').length && use('dace', 'hut').length, 'a River fish: the campfire and the old fisher');
     assert.ok(!use('minnow', 'campfire').length && !use('minnow', 'hut').length, 'a Lake fish: neither');
@@ -199,7 +201,9 @@ test('a townsperson\'s request and an order pay a gift, not a Starter Pack; the 
     const { drawBonus } = await import('../js/game/bonus.js');
     const { playerXpFor } = await import('../js/game/player.js');
     for (const r of usesOf('coal').filter((x) => x.at.startsWith('folk.') || x.at === 'orders')) {
-        assert.ok(r.gives.some((x) => x.gift) && !r.gives.some((x) => x.pack), JSON.stringify(r));
+        // (a request's packs: those of the kinds of the person's things, T.folk.ask.packs; an order's: none)
+        const kinds = r.at === 'orders' ? [] : Object.values(T.folk.ask.packs).flatMap((rows) => rows.map(([, p]) => p));
+        assert.ok(r.gives.some((x) => x.gift) && r.gives.every((x) => !x.pack || kinds.includes(x.pack)) && !r.gives.some((x) => x.pack === 'starter'), JSON.stringify(r));
     }
     // a player of level 18, nothing of the Copper Pickaxe held yet: coal, copper, tin, small geodes, its ingot and its log
     const save = { seed: 3, player: { xp: playerXpFor(18) }, stacks: {} };

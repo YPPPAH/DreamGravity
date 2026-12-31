@@ -333,3 +333,36 @@ test('a job whose gift is the thing it took: what was given and what was got are
     assert.equal(all[`out.folkGive.${job.id}`], job.n, 'what was given to him');
     assert.equal(all[`in.${job.id}`], job.gift.cards[job.id], 'what he gave');
 });
+
+test('a townsperson\'s request: what is asked as the day begins, and what it paid for the things given, counted by thing and pack', async () => {
+    const { recorder } = await import('../server/record.js');
+    const { applyOp } = await import('../js/game/ops.js');
+    const { newSave } = await import('../js/game/save.js');
+    const { folkJobs, folkWhere } = await import('../js/game/folk.js');
+    const { playerXpFor } = await import('../js/game/player.js');
+    const N = await import('../admin/numbers.js');
+    const now = Date.UTC(2027, 0, 4, 12), ctx = { now, dateKey: '2027-01-04' };
+    let s = null, job = null;
+    for (let seed = 1; seed < 300 && !job; seed++) {
+        s = newSave(seed, now);
+        s.player.xp = playerXpFor(40);
+        s.stacks = { seeds: 300, wood_log: 300, cobblestone: 300, herbs: 300 };
+        job = Object.values(folkJobs(s, ctx.dateKey)).find((j) => j.kind === 'ask' && j.n <= (s.stacks[j.id] || 0) && Object.keys(j.pay.packs).length && folkWhere(j.who, now) && folkWhere(j.who, now) !== 'river') || null;
+    }
+    assert.ok(job);
+    const rec = recorder();
+    const begun = applyOp(s, { type: 'seePlace', place: 'plaza' }, ctx).save;
+    rec.move(s, begun, { type: 'seePlace', place: 'plaza' }, {}, now);
+    const { save: after, result } = applyOp(begun, { type: 'folkGive', who: job.who }, ctx);
+    rec.move(begun, after, { type: 'folkGive', who: job.who }, result, now);
+    const { all } = rec.rows();
+    assert.equal(all[`folk.asked.${job.id}`], 1);
+    assert.equal(all[`folk.askedn.${job.id}`], job.n);
+    for (const [id, n] of Object.entries(job.pay.cards)) assert.equal(all[`folk.pay.c.${id}`], n, id);
+    for (const [id, n] of Object.entries(job.pay.packs)) assert.equal(all[`folk.pay.p.${id}`], n, id);
+    assert.equal(all[`out.folkGive.${job.id}`], job.n);
+    assert.ok(!all['coin+.folkGive'], 'no coins for a request');
+    const f = N.townsfolk({ sums: all });
+    assert.deepEqual(f.pay, { cards: job.pay.cards, packs: job.pay.packs });
+    assert.equal(f.asked[job.id].n, job.n);
+});

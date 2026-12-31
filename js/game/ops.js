@@ -2092,7 +2092,8 @@ function run(s, op, ctx) {
         // for coins and a little Stardust, paid at once (no longer held by the dragon: the owner, 2026-12-28). Each
         // visitor once a day.
         // A townsperson's job of the day done (js/game/folk.js): a request's things given (folkGive), or a quest's task
-        // done enough times since the day began (folkClaim). Either pays coins, player XP and its gift (js/game/bonus.js).
+        // done enough times since the day began (folkClaim). A request pays the things and packs kept with the day's
+        // board (what was shown all day: folkKept), a quest coins; either player XP and its gift (js/game/bonus.js).
         case 'folkGive':
         case 'folkClaim': {
             const p = person(op.who);
@@ -2100,19 +2101,22 @@ function run(s, op, ctx) {
             const where = folkAbout(op.who, ctx.now, (map) => sceneOpen(s, map));
             if (!where) throw new Error(`${p.name} has gone home for the night.`);
             sceneCheck(s, where);
-            const day = ctx.dateKey, b = folkKept(s, day), job = folkJobs(s, day)[op.who];
+            const day = ctx.dateKey, b = folkKept(s, day), job = folkJobs({ ...s, folk: b }, day)[op.who];
             if (!job || job.kind !== (op.type === 'folkGive' ? 'ask' : 'quest')) throw new Error(`${p.name} has nothing for you today.`);
             if (b.done.includes(op.who)) throw new Error(`${p.name} thanks you again. Come back tomorrow!`);
             if (!jobReady(s, day, job)) {
                 if (job.kind === 'ask') throw new Error(`It takes ${job.n - heldOf(s, job.id)} more ${CARDS[job.id].name}.`);
                 throw new Error(`${T.bingo.tasks[job.task].name}: ${questDone(s, day, job.task)} of ${job.n}.`);
             }
-            if (job.kind === 'ask') takeStack(s, job.id, job.n);
+            if (job.kind === 'ask') {
+                takeStack(s, job.id, job.n);
+                giveBonus(s, job.pay, ctx.now);              // (its things and packs: given as a gift's are)
+            }
             s.folk = { ...b, done: [...b.done, op.who] };
-            s.coins += job.coins;
+            s.coins += job.coins || 0;
             giveBonus(s, job.gift, ctx.now);
             const player = gainPlayerXp(s, job.xp);
-            return { who: op.who, kind: job.kind, coins: job.coins, gift: job.gift, xp: job.xp, player };
+            return { who: op.who, kind: job.kind, coins: job.coins || 0, ...(job.pay ? { pay: job.pay } : {}), gift: job.gift, xp: job.xp, player };
         }
         case 'museumWish': {
             if (!isOpen(s, 'museum')) throw new Error(`The museum opens at level ${unlockLevel('museum')}.`);

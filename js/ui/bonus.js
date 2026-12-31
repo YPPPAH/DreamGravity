@@ -8,7 +8,7 @@ import { dustIcon } from './screens/magic.js';
 
 export function giftEl(g) {
     const [id, n] = Object.entries(g?.packs || g?.cards || {})[0] || [];
-    if (g?.packs) return h('span', { class: 'mtn-order-pack' }, packImg(id, 'mtn-pack-pic'), n > 1 ? `x${num(n)} ` : '', packName(id));
+    if (g?.packs) return h('span', { class: 'mtn-order-pack', title: packName(id) }, packImg(id, 'mtn-pack-pic'), n > 1 ? `x${num(n)} ` : '', packName(id));
     if (g?.cards && CARDS[id]) return h('span', { class: 'mtn-order-pack', title: CARDS[id].name }, pix(`assets/art/${id}.png`, CARDS[id].name, 'mtn-gift-pic'), h('span', null, `x${num(n)} `, CARDS[id].name));
     if (g?.dust > 0) return h('span', { class: 'mtn-order-pack', title: 'Stardust' }, dustIcon(), h('span', null, `+${num(g.dust)}`));
     return null;
