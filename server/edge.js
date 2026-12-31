@@ -449,6 +449,7 @@ Deno.serve(async (req) => {
         const out = await play({
             user: who.user.id, ops: body?.ops ?? [], base: Number.isInteger(body?.base) ? body.base : null, seat: typeof body?.seat === 'string' ? body.seat : null, db: database(admin), now: Date.now(),
             ver: typeof body?.ver === 'string' ? body.ver : null,           // (a page before 0.48.53 says none: an old one, never played: server/play.js otherVersion)
+            social: body?.social ?? null,           // (what the player did with the others, counted by the page: checked in server/record.js)
             // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
             // once confirmed: an email being added waits elsewhere until its link is followed)
             verified: who.verified,

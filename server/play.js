@@ -258,6 +258,8 @@ function clean(op) {
  *   seat: the page's own id, made anew each time the game is loaded: the newest page to send moves plays, and one it
  *   took over from (on another device: a newer tab is stopped by the browser itself) is answered 423, { elsewhere }.
  *   defer: runs what can be done after the answer (others' view of the player); by default at once, waited for.
+ *   social: what the player did with the others, as the page counted it ({ chat, wave, ... }: js/game/social.js), or null:
+ *   counted for the stats page only (server/record.js), never part of a save.
  * @returns {Promise<{ status: number, body: object }>} body is { save, rev, results, now } or { error }; with `base`
  *   the save the server had, { save (no cards), cards: { put, drop }, rev, results, now }; for moves that
  *   only look (LOOKS) { v, results, now }: the save was not needed, and is not sent
@@ -329,7 +331,7 @@ export async function play(args) {
     return out;
 }
 
-async function playMoves({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {
+async function playMoves({ user, verified = false, ops, db, now, seed, base = null, seat = null, social = null, defer = (f) => f() }) {
     let listedNow = [];                  // (the Market's listings made in this request, until its save is written)
     let boughtNow = [];                  // (and the ones bought: put up again if it never is)
     let bidNow = [];                     // (and the bids made: undone if it never is)
@@ -380,6 +382,9 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
         const ctx = { now, dateKey: dateKeyOf(now) };
         const lendBefore = lendSeen(save);          // (what friends see of this player's helper: written again if it changes)
         const lendWins = [];                         // (the Cave fights won with a friend's helper: counted once the save is written)
+        // what the player did with the others, as the page counted it (js/game/social.js): no more than the time since
+        // their last request allows (the clock's lastSeen: that request's, the tick below makes it this one's)
+        try { rec.social(social, now - (save.clock?.lastSeen ?? now)); } catch { /* (only the stats page's count) */ }
         // time first: whatever the Farm did since the last request, by the server's clock
         // a move made: the save goes on from it, and it is counted
         const made = (op) => {

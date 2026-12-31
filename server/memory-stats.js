@@ -123,6 +123,9 @@ export function statsOf(db, days, now, skip) {
         swapEnds: Object.fromEntries(group(swaps.filter((o) => o.at >= t0), (o) => o.state).map(([k, l]) => [k, l.length])),
         swapDays: group(swaps.filter((o) => o.state === 'done'), (o) => dayOf(o.at)).sort(by((g) => g[0])).map(([d, l]) => [d, ...kinds(l)]),
         swapHours: group(swaps.filter((o) => o.state === 'done' && o.at >= now - 48 * 3600000), (o) => Math.floor(o.at / 3600000) * 3600000).sort(by((g) => g[0])).map(([h, l]) => [h, ...kinds(l)]),
+        // what players did with each other, by the day: [day, { key: n }]
+        social: Object.entries(st.days).sort(by((x) => x[0])).map(([day, o]) => [day, Object.fromEntries(Object.entries(o).filter(([k]) => k.startsWith('social.')))])
+            .filter(([, o]) => Object.keys(o).length),
     };
 }
 /** Swaps and gifts of a list of offers: [swaps, gifts]. */

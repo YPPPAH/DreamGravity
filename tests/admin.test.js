@@ -54,7 +54,7 @@ test('every part draws: a full month, the first day, and a game nobody has playe
         c.p.forEach((_, i) => assert.ok(!/undefined|NaN/.test(playerBox(c, i))));
         for (const id of ['ember_fox', 'frost_spear', 'mend_blessing']) assert.ok(!/undefined|NaN/.test(cardBox(c, id)));
     }
-    assert.equal(CATS.flatMap((c) => c[4]).length, 71, 'every part: with Drop chances, the next update, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness), the trades, the rules, the townsfolk and their trades, each feature\'s own (rule 15), the loading screens');
+    assert.equal(CATS.flatMap((c) => c[4]).length, 72, 'every part: with Drop chances, the next update, Switches, Town buildings, the Mountains (and its pickaxes, and the swings by hardness), the trades, the rules, the townsfolk and their trades, each feature\'s own (rule 15), the loading screens, players together');
 });
 
 test('every part has a number of its own, kept when parts are added: no two share one', () => {
