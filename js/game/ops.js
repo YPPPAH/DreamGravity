@@ -1623,6 +1623,7 @@ function run(s, op, ctx) {
             const winner = replay({ ...b, enemy: autoAction }).state.winner;
             if (winner == null) throw new Error('The battle is not over yet.');
             s.battle = null;
+            s.counters.fought = (s.counters.fought || 0) + 1;         // (a fight ended: "Fight in the Cave", js/game/bingo.js COUNTS)
             const won = winner === 0;
             const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, player: null };
             if (b.helper) out.helper = { ...b.helper };          // (a friend's helper fought: a win counts for its owner, server/lend.js)
@@ -1662,6 +1663,8 @@ function run(s, op, ctx) {
             return out;
         }
         case 'leaveBattle': {
+            // (given up: it counts as a loss, as the page says, so as a fight ended too: js/game/bingo.js COUNTS)
+            if (s.battle) s.counters.fought = (s.counters.fought || 0) + 1;
             s.battle = null;
             return {};
         }

@@ -5,8 +5,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
-import { newSave } from '../js/game/save.js';
+import { newSave, migrate, validate } from '../js/game/save.js';
 import { playerXpFor } from '../js/game/player.js';
+import { applyOp } from '../js/game/ops.js';
+import { replay } from '../js/game/battle.js';
+import { autoAction } from '../js/game/ai.js';
+import { folkBoard, folkJobs, questDone } from '../js/game/folk.js';
+import { COUNTS, progressOf, bingoCard } from '../js/game/bingo.js';
+import { weekKey } from '../js/game/deep.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { bonusKinds, drawBonus, partFrom } from '../js/game/bonus.js';
 import { PICK_IDS, pickPrice } from '../js/game/pickaxes.js';
@@ -79,4 +85,81 @@ test('H1: what gives a card says the player level a pickaxe\'s thing is a gift f
     const page = folkTradesPart();
     assert.ok(page.includes('LV 66: Mithril Ore x2') && page.includes('Never: Adamantite x2') && page.includes('Obsidian Pickaxe next'), 'the stats page lists them');
     assert.ok(CARDS.adamantite && CARDS.mithril_ore);
+});
+
+// (10:00 in Paris on a Monday: Tom keeps the Plaza then)
+const NOW = Date.UTC(2027, 0, 4, 9);
+const ctx = { now: NOW, dateKey: '2027-01-04' };
+/** A level-3 save whose day has Tom's quest "Fight in the Cave", its squad made, its day's board begun. */
+function caveQuester() {
+    for (let seed = 1; seed < 800; seed++) {
+        const x = newSave(seed, NOW);
+        x.player = { xp: playerXpFor(3) };
+        if (folkJobs(x, ctx.dateKey).tom?.task !== 'cave') continue;
+        let s = applyOp(x, { type: 'openPack', pack: 'starter' }, ctx).save;
+        s = applyOp(s, { type: 'autoSquad' }, ctx).save;
+        return s;
+    }
+    throw new Error('no seed with the quest');
+}
+/** Plays the fight going on to its end (by the game's own choice of moves) and finishes it. */
+function fightOut(s) {
+    for (;;) {
+        const { state } = replay({ ...s.battle, enemy: autoAction });
+        if (state.winner != null) return applyOp(s, { type: 'finishBattle' }, ctx).save;
+        s = applyOp(s, { type: 'battleAction', action: autoAction(state) }, ctx).save;
+    }
+}
+
+test('H2: "Fight in the Cave" counts a fight as it ends, won or lost (given up: lost), not as it begins', () => {
+    let s = caveQuester();
+    const at = () => questDone(s, ctx.dateKey, 'cave');
+    assert.equal(at(), 0);
+    s = applyOp(s, { type: 'startBattle', mode: 'trail', stage: 1 }, ctx).save;
+    assert.equal(at(), 0, 'begun: nothing yet');
+    s = fightOut(s);
+    assert.equal(at(), 1, 'ended: one');
+    s = applyOp(s, { type: 'startBattle', mode: 'trail', stage: 1 }, ctx).save;
+    s = applyOp(s, { type: 'leaveBattle' }, ctx).save;
+    assert.equal(at(), 2, 'given up: a loss, so a fight too');
+    s = applyOp(s, { type: 'leaveBattle' }, ctx).save;
+    assert.equal(at(), 2, 'leaving with no fight going on counts nothing');
+    assert.throws(() => applyOp(s, { type: 'folkClaim', who: 'tom' }, ctx), /./, 'not done yet: 2 of 5');
+    assert.equal(s.counters.fought, 2);
+    assert.equal(COUNTS.cave(s), 2);
+    // a fresh save counts from 0
+    assert.equal(newSave(1, NOW).counters.fought, 0);
+});
+
+test('H2: a save from before counts on from where its quest and bingo square were: no jump, nothing lost', () => {
+    let s = caveQuester();
+    s = applyOp(s, { type: 'startBattle', mode: 'trail', stage: 1 }, ctx).save;
+    s = fightOut(s);                              // (the board begun and one fight done, as the game does now)
+    // the same save as the game before kept it: fights counted as begun, no count of those ended; three begun today
+    // (the bases taken from that count), the third one still going on
+    const old = structuredClone(s);
+    delete old.counters.fought;
+    old.counters.battle = 40;
+    old.folk = { ...old.folk, base: { ...old.folk.base, cave: 37 } };
+    // (a week whose bingo card has the square, begun with 30 fights)
+    let week = weekKey(NOW);
+    while (!bingoCard(week).includes('cave')) week = weekKey(Date.parse(week) + 7 * 86400000 + 3600000);
+    old.bingo = { week, base: { ...(old.bingo?.base || {}), cave: 30 }, did: [], paid: [], at: 0, closed: false };
+    old.battle = structuredClone(applyOp(s, { type: 'startBattle', mode: 'trail', stage: 1 }, ctx).save.battle);
+    const read = migrate(old);
+    assert.equal(read.counters.fought, 39, 'the fights begun, but the one going on');
+    assert.equal(questDone(read, ctx.dateKey, 'cave'), 2, 'the two that ended today');
+    assert.equal(progressOf(read, week)[bingoCard(week).indexOf('cave')], 9, 'the week\'s square: the nine that ended');
+    const after = fightOut(read);
+    assert.equal(questDone(after, ctx.dateKey, 'cave'), 3, 'the one going on counts as it ends');
+    // nothing going on: every fight begun has ended; a broken count is worked out again
+    const idle = structuredClone(old);
+    idle.battle = null;
+    assert.equal(validate(idle).counters.fought, 40);
+    const broken = structuredClone(idle);
+    broken.counters.fought = -3;
+    assert.equal(validate(broken).counters.fought, 40);
+    const kept = structuredClone(idle);
+    kept.counters.fought = 12;
+    assert.equal(validate(kept).counters.fought, 12, 'a count of its own is kept');
 });

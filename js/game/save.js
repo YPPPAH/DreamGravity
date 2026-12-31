@@ -72,7 +72,7 @@ export function newSave(seed, now) {
         stacks: {},                      // fish and materials, held as counts: card id -> how many (isStack in js/game/cards.js)
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation; a fish's g: its heaviest (grams)
-        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0 },
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0, fought: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
@@ -540,6 +540,13 @@ export function validate(save) {
         if (l) save.lend = l; else delete save.lend;
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
+    // the fights ended, won or lost (the town hall's bingo and the townsfolk's "Fight in the Cave": js/game/bingo.js
+    // COUNTS; till bug hunt 7 the fights begun counted). A save from before counts those it began, but one going on:
+    // the others all ended, so the day's quest and the week's square count on from where they were, without a jump
+    if (!Number.isSafeInteger(save.counters.fought) || save.counters.fought < 0) {
+        const begun = Number.isSafeInteger(save.counters.battle) && save.counters.battle > 0 ? save.counters.battle : 0;
+        save.counters.fought = Math.max(0, begun - (save.battle ? 1 : 0));
+    }
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust: kept only when whole numbers
     // (and the Forest's wins, counted since the town hall's bingo: js/game/bingo.js; the Small Geodes cracked: js/game/ops.js openGeode)
     for (const key of ['star', 'dusted', 'forestWon', 'smallGeode']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
