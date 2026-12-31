@@ -1391,6 +1391,11 @@ begin
         'swapHours', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.swaps, x.gifts) order by x.h), '[]'::jsonb) from (
             select floor(extract(epoch from date_trunc('hour', at)) * 1000)::bigint h, count(*) filter (where kind = 'swap') swaps, count(*) filter (where kind = 'gift') gifts
             from public.swap_offers where state = 'done' and at >= p_now - interval '48 hours' group by 1) x));
+    out := out || jsonb_build_object(
+        -- (2026-12-31) what players did with each other (server/record.js social.), by the day since it was first counted:
+        -- [day, { key: n }]
+        'social', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.kv) order by x.day), '[]'::jsonb) from (
+            select day, jsonb_object_agg(k, v) kv from public.stats_days where k like 'social.%' group by day) x));
     return out;
 end $$;
 revoke all on function public.stats_read(uuid, int, timestamptz, text[]) from public, anon, authenticated;

@@ -90,6 +90,24 @@ const whatPlayed = (c) => {
     return `<table class="packs places"><thead><tr><th>Place</th><th class="hide"></th><th>Players</th><th>Times</th><th class="hide">Used it</th><th>Change</th></tr></thead><tbody>${l.map((x) => `<tr><td><span class="lab">${icon(x.pic)}${x.name}</span></td><td class="hide mix"><div><i style="width:${(x.players / top) * 100}%;background:${A}"></i></div></td><td>${few(x.players)}</td><td>${few(x.times)}</td><td class="hide">${x.users} of ${c.p.length}</td><td>${move(x.change)}</td></tr>`).join('')}</tbody></table>
     <p class="quiet">Players and times are for an average day. ${c.b.days ? `Change is in players, against the ${c.b.days === 1 ? 'day' : `${c.b.days} days`} before${l.every((x) => x.change == null) ? ' (shown once those are counted)' : ''}.` : ''}</p>`;
 };
+// what players do with each other: it goes from player to player only (the live channel), so each player's game counts it
+// and sends the counts with its moves (server/record.js social.): how many, never what was said, nor to whom
+const SOCIAL_FROM = 'Counted from version 0.48.57 on: nothing counted yet.';
+const together = (c) => {
+    const b = c.b, rows = b.social || [], s = (k) => N.one(b, `social.${k}`);
+    const users = (k) => (b.did.find((d) => d[0] === `social.${k}`) || [])[2] || 0;        // (players who did it in these days)
+    if (!rows.length) return empty(SOCIAL_FROM);
+    // (by the day from the first day counted: the days before it had nothing to count)
+    const shown = N.countedDays(b).filter((d) => d >= rows[0][0]), days = Math.max(1, shown.length), aDay = (v) => `${few(v / days)} a day`;
+    const by = Object.fromEntries(rows), line = (...ks) => Object.fromEntries(shown.map((d) => [d, sum(ks.map((k) => by[d]?.[`social.${k}`] || 0))]));
+    return `${tiles([['feedback', 'Chat lines', num(s('chat')), `${aDay(s('chat'))} · ${many(users('chat'), 'player')}`], ['wave', 'Waves', num(s('wave')), aDay(s('wave'))],
+        ['heart', 'Hearts', num(s('heart')), aDay(s('heart'))], ['snowball', 'Snowballs thrown', num(s('snow')), `${num(s('hit'))} hit somebody`],
+        ['people', 'Friends met', num(s('met')), `${many(users('met'), 'player')} met somebody`]])}
+    ${shown.length > 1 ? `<p class="sub">By the day</p>${key([['Chat lines', A], ['Waves and hearts', B], ['Snowballs', C], ['Friends met', 'var(--gold)']])}${plot(shown, [
+        { name: 'chat lines', short: 'Chat', color: A, values: line('chat') }, { name: 'waves and hearts', short: 'Waves, hearts', color: B, values: line('wave', 'heart') },
+        { name: 'snowballs', short: 'Snowballs', color: C, values: line('snow') }, { name: 'friends met', short: 'Met', color: 'var(--gold)', values: line('met') }], { fmt: num })}` : ''}
+    <p class="quiet">Totals ${per(b)}; counted since ${shortDay(rows[0][0])}. Each player's game counts these and sends how many with its moves: never what was said, nor to whom. Friends met: every other player a player stood in the same place with, once a day each (two players who meet count two). Hit: snowballs that landed on a player, as that player saw them.</p>`;
+};
 const stuck = (c) => {
     const s = N.stuck(c.b), h = N.hardest(c.b);
     return `<div class="pair"><div><p class="sub">Not moved up for ${N.STUCK_DAYS} days or more</p>${s.length ? grid('stuck', { by: 'days', first: 8, list: s, text: (r) => r.name, cols: [
@@ -481,7 +499,8 @@ const rulesPart = () => `<ol class="rules">${RULES.map((r) => `<li class="rule${
 /** The headings: [id, picture, name, what it is for, its parts, whether the day buttons change it]. A part's fifth: its number (see the top of this file). */
 export const CATS = [
     ['overview', 'star', 'Overview', 'What to look at first.', [['Right now', 12, rightNow, 0, 1], ['Looks unusual', 12, unusual, 0, 2]]],
-    ['players', 'people', 'Players', 'Who plays, and how far they are.', [['Players per day', 12, playersDay, 1, 3], ['What people play', 12, whatPlayed, 1, 4], ['Where players get stuck', 12, stuck, 1, 5], ['Every player', 12, everyPlayer, 0, 6]], 1],
+    ['players', 'people', 'Players', 'Who plays, and how far they are, and what they do together.', [['Players per day', 12, playersDay, 1, 3], ['What people play', 12, whatPlayed, 1, 4], ['Players together', 12, together, 0, 72],
+        ['Where players get stuck', 12, stuck, 1, 5], ['Every player', 12, everyPlayer, 0, 6]], 1],
     ['coins', 'coin', 'Coins', 'Whether the game gives out too many or too few.', [['Coins earned and spent', 12, coins, 1, 7]], 1],
     ['market', 'cup', 'Market', 'What players sell to each other, and for how much.', [['Market at a glance', 12, glance, 0, 8], ['Coins traded per day', 7, perDay, 0, 9], ['Prices far from worth', 5, farFrom, 0, 10], ['Most traded', 7, mostTraded, 0, 11], ['Bazaar: what waits', 5, book, 0, 12], ['For sale now', 7, forSale, 0, 13], ['Who trades', 5, traders, 0, 14], ['Last sales', 12, lastSales, 0, 15]], 1],
     ['trades', 'trade', 'Trades', 'What players give each other: swaps and gifts, live or by the post box.', [['Trades at a glance', 12, tradeGlance, 0, 41], ['Trades per day', 7, tradesPerDay, 0, 42],

@@ -48,6 +48,10 @@
 // `n` counts a player's moves. For each player the highest `n` wins, so news that arrives late or
 // twice never puts anybody back where they were. A player who has moved since the record that says
 // "away" was written is not away any more, whatever the record still says.
+//
+// What this player does with the others is counted for the owner's stats page (js/ui/social.js, js/game/social.js): each
+// chat line said, wave, heart and snowball thrown, each snowball that hits this player, and each other player met here
+// (in the same place, neither of them away: by their account's tag, else their key). Only how many: nothing said.
 import { HAT_NAMES } from '../data/looks.js';
 import { T } from '../data/tuning.js';
 import { hashSeed } from '../game/rng.js';
@@ -56,6 +60,7 @@ import { BUILD } from '../data/build.js';
 import { cleanSheet, isBadge } from '../game/sheet.js';
 import { readPetWord } from '../game/pets.js';
 import { NIGHT_KINDS, SHAKE_KINDS } from '../game/forage.js';
+import { socialCount, socialMet } from './social.js';
 
 export const MOMENTS = ['pack', 'boss', 'perfect', 'fish', 'treasure', 'shake', 'fight', 'wave', 'heart', 'gem'];      // what can be shown over a head (wave, heart: the player menu; gem: a find in the mine)
 export const MAX_PLAYERS = 40;          // more than this are not drawn
@@ -163,8 +168,10 @@ const HOME = 'outpost';                 // the place everybody starts in
  * @param {(fn: Function, ms: number) => Function} [o.later]   a timer that returns its own cancel (tests pass their own)
  * @param {?string} [o.seat]   this account's tag (seatTag): with it, an older opening of the same account that is away is left out
  * @param {() => number} [o.seatClock]   the clock this opening's time is read from (the server's, as far as the page knows it)
+ * @param {(kind: string) => void} [o.count]   counts what this player did with the others (js/ui/social.js socialCount)
+ * @param {(id: string, day: string) => void} [o.met]   another player met here, on the server's day (socialMet)
  */
-export function createLobby({ key, me, at, size, open, seat = null, seatClock = Date.now, now = Date.now, onChange = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGiant = () => {}, onGift = () => {}, onShake = () => {}, onDig = () => {}, onSnow = () => {}, onTrade = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer }) {
+export function createLobby({ key, me, at, size, open, seat = null, seatClock = Date.now, now = Date.now, onChange: changed = () => {}, onMoment = () => {}, onFight = () => {}, onBoss = () => {}, onGiant = () => {}, onGift = () => {}, onShake = () => {}, onDig = () => {}, onSnow = () => {}, onTrade = () => {}, onChat = () => {}, onBuild = () => {}, sheet = () => null, later = timer, count = socialCount, met = socialMet }) {
     const players = new Map();          // key -> { key, name, look, x, y, n, run, awayAt }: everybody but this player
     const early = new Map();            // news about players presence has not shown yet: key -> { x, y, n, run }
     let link = null;
@@ -190,6 +197,14 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
     const asked = new Map();            // profiles asked for: key -> { done(sheet or null), at }
     const sentTo = new Map();           // (when this player's profile was last sent to each who asked)
     const live = () => state === 'on' && link !== null;
+    /** The others here now, neither away: each met (counted once a day each, js/ui/social.js). */
+    function meet() {
+        if (!live() || away) return;
+        const day = new Date(seatClock()).toISOString().slice(0, 10);       // (the server's day, as far as the page knows it)
+        for (const p of players.values()) if (p.room === room && !(p.awayAt > 0 && p.awayAt >= p.n)) met(p.tag || p.key, day);
+    }
+    /** The players, or the link, changed: those met are counted, then the page is told. */
+    const onChange = () => { meet(); changed(); };
     let seatAt = 0;                     // when this opening of the game first said it was here (seatClock)
     let ousted = false;                 // a newer opening of this account is here and this one is away: this one stays out
 
@@ -377,7 +392,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             const animal = readPetWord(wear.p) ? wear.p : null;
             const p = players.get(k);
             if (!p) {
-                players.set(k, { key: k, name, look, ...best.pos, run: false, pace: 1, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge, crown });
+                players.set(k, { key: k, name, look, ...best.pos, run: false, pace: 1, awayAt, room: where, pet, hat, rod, aura, drink, animal, badge, crown, tag: o?.tag || null });
                 const heard = early.get(k);
                 early.delete(k);
                 if (heard) place(k, heard, heard.run, heard.where);
@@ -395,6 +410,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
                 p.animal = animal;
                 p.badge = badge;
                 p.crown = crown;
+                p.tag = o?.tag || null;
                 place(k, best.pos, false);
             }
         }
@@ -476,7 +492,10 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             onTrade(k, m);
         } else if (event === 'snow') {
             // a snowball from k at t (t: another player's key, or this one's)
-            if (players.get(payload.k)?.room === room && isKey(payload.t) && (payload.t === key || players.get(payload.t)?.room === room)) onSnow(payload.k, payload.t === key ? 'me' : payload.t);
+            if (players.get(payload.k)?.room === room && isKey(payload.t) && (payload.t === key || players.get(payload.t)?.room === room)) {
+                if (payload.t === key) count('hit');
+                onSnow(payload.k, payload.t === key ? 'me' : payload.t);
+            }
         }
     }
 
@@ -559,6 +578,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             if (!live() || !MOMENTS.includes(what) || (what !== 'treasure' && now() - saidAt < SAY_GAP)) return false;    // (a treasure is always told: it may come right after the shake that found it)
             saidAt = now();
             link.send('did', { k: key, w: what });
+            if (what === 'wave' || what === 'heart') count(what);
             return true;
         },
         /** Tells everybody here of a fight this player has: what to play again (js/ui/forest.js). */
@@ -585,6 +605,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             if (!live() || !m || now() - chatAt < CHAT_GAP) return '';
             if (link.send('chat', { k: key, m }) === false) return '';       // (the link is down, not yet told: the line went nowhere)
             chatAt = now();
+            count('chat');
             return m;
         },
         /** Throws a snowball at another player here (by key), for everybody to see. @returns whether it flew */
@@ -592,6 +613,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             if (!live() || now() - snowAt < SNOW_GAP || !players.has(target)) return false;
             snowAt = now();
             link.send('snow', { k: key, t: target });
+            count('snow');
             return true;
         },
         /** Sends a live trade's message to one other player (`target`: their key; m: { i, w, ... }). @returns whether it went */
@@ -630,7 +652,7 @@ export function createLobby({ key, me, at, size, open, seat = null, seatClock = 
             link.send('boss', fell ? { k: key, w: 1, g: 1 } : { k: key, g: 1 });
         },
         /** Everybody else who is here: [{ key, name, look, x, y, n, run, pace, afk, pet, hat, rod, aura, drink, animal, badge }] */
-        get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, roomN: _n, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
+        get players() { return [...players.values()].filter((p) => p.room === room).map(({ awayAt, room: _, roomN: _n, tag: _t, ...p }) => ({ ...p, afk: awayAt > 0 && awayAt >= p.n })); },
         /** Everybody else online, wherever they are: [{ key, name, look, hat, room, afk }] */
         get everyone() { return [...players.values()].map((p) => ({ key: p.key, name: p.name, look: p.look, hat: p.hat, room: p.room ?? HOME, afk: p.awayAt > 0 && p.awayAt >= p.n })); },
         /** state: 'on' | 'joining' | 'off'; why: what the link said when it went off; others: how many else are here */

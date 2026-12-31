@@ -21,6 +21,7 @@ import { now, dateKey, storeCache, syncClock } from './platform.js';
 import { setLiveOff } from '../data/features.js';
 import { setBuilt, setTownPick, setTownBegun } from '../game/townbuilt.js';
 import { setNextUpdate } from './nextupdate.js';
+import { socialTake, socialBack, socialPlayed } from './social.js';
 
 const ELSEWHERE = 'The game is open in another tab.';
 const LOOK_TRIES = 3;                         // a look that moves keep overtaking goes in the queue after this many
@@ -82,16 +83,24 @@ export function createStore(initial, backend, waiting = []) {
             const sent = queue.length;
             let body;
             let moved = false;                // whether the moves went out in a request
+            let social = null;                // what this player did with the others since, counted (js/ui/social.js): with a request that plays
             try {
                 // known to be on another version: first only ask, and stop here while it still is
                 let asked = null;
                 if (store.updating) {
                     asked = await backend.play([], baseRev());
+                    socialPlayed(asked?.now);
                     versions(null);
                 }
                 moved = true;
-                body = asked && !sent && !extra.length ? asked : await backend.play([...queue.slice(0, sent), ...extra], baseRev());
+                if (asked && !sent && !extra.length) body = asked;
+                else {
+                    // (only a request with moves, or none, plays: one of looks alone is answered without the save, and counts nothing)
+                    social = sent || !extra.length ? socialTake(now()) : null;
+                    body = await backend.play([...queue.slice(0, sent), ...extra], baseRev(), social);
+                }
             } catch (e) {
+                if (social) socialBack(social);
                 store.online = false;
                 if (e?.updating === true) {
                     // The server answered, in a form this page cannot read. One on another version of the game
@@ -111,6 +120,7 @@ export function createStore(initial, backend, waiting = []) {
             store.online = true;
             versions(null);
             syncClock(body.now);
+            if (body.save) socialPlayed(body.now);
             switches(body);
             const refused = body.results.slice(0, sent).find((r) => r.error);
             // (a request that only looked at what all players share gets no save back: the one here stands, and so

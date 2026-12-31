@@ -73,6 +73,11 @@ export function world(now, { id = (i) => `${String(i+1).padStart(8,'0')}-1111-41
   for(let h=Math.floor((now-48*3600e3)/3600e3)*3600e3;h<=now;h+=3600e3){ const busy=1+Math.round(3*Math.max(0,Math.sin((new Date(h).getHours()-7)/24*2*Math.PI))), x=(n)=>busy*r.int(n);
     db.stats.hours[h]={'coin+':x(900),'coin-':x(800),gone:x(6),in:x(40),out:x(25),'pack-':x(4),'move.n':x(120),'move.slow':r.int(4)?0:1,error:0,refused:r.int(6)?0:1};
     db.stats.hourUsers[h]=Object.fromEntries(NAMES.map((_,i)=>id(i)).filter(()=>r.int(6)<busy).map((u)=>[u,1])); }
+  // what players did with each other, the last 20 days (server/record.js social.): their own dice, so the numbers above stay the same
+  { const q=makeRng(57);
+    for(let d=Math.min(spanDays,20);d>=0;d--){ const k=day(now-d*D), o=db.stats.days[k], us=db.stats.users[k];
+      for(const u of Object.keys(us)){ const sn=q.int(3)?0:q.int(25);
+        for(const [x,v] of [['chat',q.int(4)?q.int(30):0],['wave',q.int(6)],['heart',q.int(5)],['snow',sn],['hit',Math.round(sn*.7)],['met',q.int(4)]]) if(v){ add(us[u],`social.${x}`,v); add(o,`social.${x}`,v); } } } }
   for (const l of db.cards) l.owner=id(0);
   return db;
 }
