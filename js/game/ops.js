@@ -39,7 +39,7 @@ import { polishPrice, jewelPrice } from './jeweler.js';
 import { winXp, gainPlayerXp, isOpen, unlockLevel, playerLevel, earnTrack } from './player.js';
 import { earnLevelUps, orderPlayerXp } from './levelups.js';
 import { SHOP_PACKS, shopOpen, shopLevel, shopLeft, shopPrice, shopAdd } from './shop.js';
-import { wildAt, grassWild, buddyOf, buddyUnit, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
+import { wildAt, grassWild, buddyOf, buddyUnit, buddyLevel, forestFight, forestCounts, bossById, bossFight, bossLoot, bossCounts } from './forest.js';
 import { eventAt, giftAt, shopItem, priceOf, stockLeft, weekOf, boostOn, boostShare, boosted, furious, withFury, withDishes, FIGHT_DISHES, treasurePct, withTreasures, setMoveNow } from './event.js';
 import { shakeAt, shakeKey, rollShake, crackGeode, geodeCutOf, SHAKE_SCENES } from './forage.js';
 import { merchantAt, offersOf, tradesLeft, cardsToGive, cardGot, mysteryPack, pricedFor, PICK_MOST } from './merchant.js';
@@ -325,7 +325,7 @@ function countsOf(save, op, now) {
     }
     if (op.type === 'forestGrass') {
         const seed = diceSeed(save, op);
-        const wild = grassWild(seed, save.counters.forest, op.ring, nightLife(now));
+        const wild = grassWild(seed, save.counters.forest, op.ring, nightLife(now), buddyLevel(save, awayUids(save)));
         const unit = furious(buddyUnit(save, awayUids(save)), save, now);
         return wild && unit ? forestCounts({ save, wild, unit, no: save.counters.forest, seed }) : [];
     }
@@ -1814,7 +1814,7 @@ function run(s, op, ctx) {
             s.forest.grassAt = ctx.now;
             // (what jumps out and how the fight goes: the server's dice, never known to the page before: DICE in server/play.js)
             const dice = diceSeed(s, op);
-            return forestPaid(s, grassWild(dice, s.counters.forest, op.ring, nightLife(ctx.now)), unit, op, ctx, dice);
+            return forestPaid(s, grassWild(dice, s.counters.forest, op.ring, nightLife(ctx.now), buddyLevel(s, awayUids(s))), unit, op, ctx, dice);
         }
         // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
         // units in the order they joined) after checking the player was one of them and the fight is on.

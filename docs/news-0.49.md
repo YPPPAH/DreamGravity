@@ -10,8 +10,12 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.62, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.63, for step 1 (the big ones first):
 
+- 0.48.63: the Forest pays more for the time (rule 16): more coins a win (10 + 1.2 a level), Materials, packs and
+  Forge Charms likelier, and still fair when the creature brought is well above the wild one; the inner ring's
+  creatures grow with the creature brought (12 levels under it to 2 over). The rod fishing by itself takes twice as
+  long (the best rods 2 minutes; Smoked Fish, the Golden Reel and pets still cut it); otters too.
 - 0.48.62: one frame for each rarity (rule 17): the Heroic fish wear the frame of the Heroic pickaxes and relics.
   0.48.61: packs while fishing and mining: a Fishing Pack on about 1 catch in 40 (the Advanced one now and then from
   fishing level 30), a Mining Pack in 1 rock in 700 (one in ten the Advanced one from Mining 30). The Mining Packs cost

@@ -62,15 +62,17 @@ export const fishing = {
     // (`rarity`: only the border of its card in the shop)
     // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
     // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
+    // (`autoMs` doubled on 2026-12-31, rule 16: the best rod 2 minutes, the owner's word; what cuts it, Smoked Fish,
+    // the Golden Reel, a pet's tag, has no floor. Otters fish at their rod's pace, so they too take twice as long.)
     rods: {
-        wooden: { name: 'Wooden Rod', rarity: 'common', mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1000 },
-        bamboo: { name: 'Bamboo Rod', rarity: 'uncommon', mastery: 10, price: 2000, zone: 4, rare: 1.2, autoMs: 105 * 1000 },
-        carbon: { name: 'Carbon Rod', rarity: 'rare', mastery: 25, price: 10000, zone: 8, rare: 1.5, autoMs: 90 * 1000 },
-        golden: { name: 'Golden Rod', rarity: 'superior', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 60 * 1000 },
+        wooden: { name: 'Wooden Rod', rarity: 'common', mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 4 * 60 * 1000 },
+        bamboo: { name: 'Bamboo Rod', rarity: 'uncommon', mastery: 10, price: 2000, zone: 4, rare: 1.2, autoMs: 210 * 1000 },
+        carbon: { name: 'Carbon Rod', rarity: 'rare', mastery: 25, price: 10000, zone: 8, rare: 1.5, autoMs: 180 * 1000 },
+        golden: { name: 'Golden Rod', rarity: 'superior', mastery: 40, price: 50000, zone: 12, rare: 2, autoMs: 2 * 60 * 1000 },
         // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
         // coins. A little better than the Golden Rod (zone 14, rare x2.25: the owner's pick, 2026-12-30), and for its owner
         // the fish run counts `runWide` times as wide.)
-        leaping: { name: 'Leaping Salmon Rod', rarity: 'epic', mastery: 30, price: 50000, zone: 14, rare: 2.25, autoMs: 60 * 1000, built: true, runWide: 2 },
+        leaping: { name: 'Leaping Salmon Rod', rarity: 'epic', mastery: 30, price: 50000, zone: 14, rare: 2.25, autoMs: 2 * 60 * 1000, built: true, runWide: 2 },
     },
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
     // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many

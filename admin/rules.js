@@ -8,7 +8,7 @@ export const RULES = [
     {"n":5,"given":"2026-12-18","changed":[],"removed":null,"text":"Remove the logging completely: the server writes no log lines."},
     {"n":6,"given":"2026-12-20","changed":[],"removed":null,"text":"Keep the zoom the same on all maps, so the character is always the same size."},
     {"n":7,"given":"2026-12-21","changed":[],"removed":null,"text":"Stop telling me to look for things in folders: I can't reach them."},
-    {"n":8,"given":"2026-12-23","changed":[],"removed":null,"text":"Follow the same card language; don't invent texts."},
+    {"n":8,"given":"2026-12-23","changed":["2026-12-31"],"removed":null,"text":"Follow the same card language; don't invent texts. What it means (the owner, 2026-12-31): \"R8 means that you use the card usual spots because in some cases you were putting texts were it should not be\". So a card's texts go only in its usual spots. Naming a new item is not inventing a text."},
     {"n":9,"given":"2026-12-24","changed":[],"removed":null,"text":"Save notes in git, because this place can be deleted at any time."},
     {"n":10,"given":"2026-12-24","changed":[],"removed":null,"text":"When I say I want to change items from a list, ask me how to do each one before building."},
     {"n":11,"given":"2026-12-29","changed":[],"removed":null,"text":"The Forest boss can't be done alone: 2 players at least."},

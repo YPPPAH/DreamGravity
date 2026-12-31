@@ -4,6 +4,8 @@
 // The Forest (js/game/forest.js): a place of the world where wild creatures jump out of the tall grass
 // (`grass` below). The player brings one creature and fights a wild one 1 against 1, on Auto, where it
 // jumped out. Rings, from the edge in: wild creatures of a level from `levels` and a tier by `tiers` (weights).
+// A ring with `follow` goes up with the creature brought (rule 16, 2026-12-31: the Forest pays more as you grow): its
+// levels run from `under` levels below that creature's to `over` above it, never under `levels` (ringLevels).
 // (Before the grass, creatures stood in `spots` spots of each ring, shared by every player, back `respawnMs`
 // after being fought: those rules are still there, 'forestFight', but the page shows none and the server
 // refuses them while the grass is on.)
@@ -18,13 +20,13 @@ export const forest = {
     rings: [
         { spots: 14, levels: [1, 12], tiers: { common: 60, basic: 40 } },
         { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
-        { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } },
+        { spots: 6, levels: [25, 40], follow: { under: 12, over: 2 }, tiers: { rare: 55, superior: 45 } },
     ],
-    coinBase: 3,
-    coinPerLevel: 0.5,
-    junk: { pct: 40, perLevel: 2, min: 4 },
-    pack: { pct: 6, perLevel: 0.3, min: 0.5 },
-    charm: { pct: 8, perLevel: 0.4, min: 1 },          // a Forge Charm card (T.upgrade.charm), by the same level gap
+    coinBase: 10,                                      // (rule 16, 2026-12-31: was 3 + 0.5 a level)
+    coinPerLevel: 1.2,
+    junk: { pct: 40, perLevel: 0.5, min: 25 },         // (was 40, 2, 4)
+    pack: { pct: 8, perLevel: 0.1, min: 5 },           // (was 6, 0.3, 0.5)
+    charm: { pct: 8, perLevel: 0.1, min: 5 },          // a Forge Charm card (T.upgrade.charm), by the same level gap (was 8, 0.4, 1)
     packs: [{ below: 12, pack: 'starter' }, { below: 25, pack: 'beginner' }, { below: Infinity, pack: 'advanced' }],
     xpWins: 3,
     // Tall grass: walking through it, every `stepPx` art pixels a wild creature may jump out, of the ring the grass

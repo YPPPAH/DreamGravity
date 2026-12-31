@@ -36,7 +36,9 @@ The owner's stats page shows these rules too (Settings > Rules). After changing 
 
 ## Rule 8
 
-**2026-12-23**: Follow the same card language; don't invent texts.
+**2026-12-23, changed 2026-12-31**: Follow the same card language; don't invent texts.
+
+What it means (the owner, 2026-12-31): "R8 means that you use the card usual spots because in some cases you were putting texts were it should not be". So a card's texts go only in its usual spots. Naming a new item is not inventing a text.
 
 ## Rule 9
 

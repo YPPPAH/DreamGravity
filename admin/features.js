@@ -50,7 +50,7 @@ const giantPart = (c) => {
 };
 
 // ---- the Forest: wild fights by ring, the boss's loot by party size
-const RING = (r) => (r === 'old' ? 'Wild (before tall grass)' : T.forest.rings[r] ? `Ring ${Number(r) + 1} <small>levels ${T.forest.rings[r].levels.join('–')}</small>` : esc(r));
+const RING = (r) => (r === 'old' ? 'Wild (before tall grass)' : T.forest.rings[r] ? `Ring ${Number(r) + 1} <small>levels ${T.forest.rings[r].levels.join('–')}${T.forest.rings[r].follow ? ', up with the creature' : ''}</small>` : esc(r));
 const forestPart = (c) => {
     const b = c.b, n = N.keyed(b, 'forest.n.'), won = N.keyed(b, 'forest.won.'), party = N.keyed(b, 'boss.party.');
     if (!total(n) && !N.one(b, 'boss.claim')) return empty(FROM);

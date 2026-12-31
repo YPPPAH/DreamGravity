@@ -7,7 +7,7 @@ import { CARDS } from '../js/data/cards.js';
 import { applyOp, mintPlan } from '../js/game/ops.js';
 import { newSave, migrate, validate, SAVE_VERSION } from '../js/game/save.js';
 import { playerXpFor, unlockLevel, playerLevel } from '../js/game/player.js';
-import { SPOTS, wildAt, grassWild, standing, buddyOf, fallingPct, forestFight, bossTurn, bossDue, bossOf, bossAt, bossById, bossState, bossFight, bossUnit, tierHasCreatures } from '../js/game/forest.js';
+import { SPOTS, wildAt, grassWild, ringLevels, buddyLevel, standing, buddyOf, fallingPct, forestFight, bossTurn, bossDue, bossOf, bossAt, bossById, bossState, bossFight, bossUnit, tierHasCreatures } from '../js/game/forest.js';
 import { play } from '../server/play.js';
 import { mint, unitOf, xpCapOf, isStack } from '../js/game/cards.js';
 import { makeRng } from '../js/game/rng.js';
@@ -125,10 +125,28 @@ test('tall grass: a creature of its ring jumps out, only the player\'s, one ever
     assert.throws(() => op(s, { type: 'forestFight', spot: 0, gen: 0, taken: true }), /hide in the tall grass/);
 });
 
-test('wild loot: coins by the creature\'s level; Materials and packs best in an even fight, rare when picking on smaller ones', () => {
-    // by how far the player's creature is above the wild one: no higher pays in full
-    assert.deepEqual([-10, 0, 5, 10, 40].map((over) => fallingPct(T.forest.junk, over)), [40, 40, 30, 20, 4]);
-    assert.deepEqual([-10, 0, 5, 10, 40].map((over) => fallingPct(T.forest.pack, over)), [6, 6, 4.5, 3, 0.5]);
+test('the inner ring goes up with the creature brought (rule 16): from 12 below it to 2 above, never under its own levels', () => {
+    assert.deepEqual(ringLevels(2, 0), [25, 40], 'no creature: as it always was');
+    assert.deepEqual(ringLevels(2, 28), [25, 40]);
+    assert.deepEqual(ringLevels(2, 44), [32, 46]);
+    assert.deepEqual(ringLevels(2, 70), [58, 72]);
+    assert.deepEqual([ringLevels(0, 70), ringLevels(1, 70)], [T.forest.rings[0].levels, T.forest.rings[1].levels], 'the outer rings stay');
+    for (let no = 0; no < 200; no++) {
+        const w = grassWild(5, no, 2, false, 60);
+        assert.ok(w.level >= 48 && w.level <= 62, `${no}: ${w.level}`);
+    }
+    // the server rolls it with the level of the creature the save brings
+    const s = ready();
+    const L = buddyLevel(s);
+    assert.ok(L > 0);
+    const r = op(s, { type: 'forestGrass', ring: 2 });
+    assert.equal(r.result.sides[1][0].cardId, grassWild(s.seed, s.counters.forest, 2, false, L).id);
+});
+
+test('wild loot: coins by the creature\'s level; Materials and packs best in an even fight, lower when picking on smaller ones', () => {
+    // by how far the player's creature is above the wild one: no higher pays in full, and never under `min`
+    assert.deepEqual([-10, 0, 5, 10, 40].map((over) => fallingPct(T.forest.junk, over)), [40, 40, 37.5, 35, 25]);
+    assert.deepEqual([-10, 0, 5, 10, 40].map((over) => fallingPct(T.forest.pack, over)), [8, 8, 7.5, 7, 5]);
     const share = (over) => {
         const save = ready(3, 20);
         const got = { fights: 0, junk: 0, packs: {}, charms: 0 };
@@ -149,13 +167,14 @@ test('wild loot: coins by the creature\'s level; Materials and packs best in an 
     };
     const even = share(0);
     const bully = share(30);
-    assert.ok(Math.abs(even.junk / even.fights * 100 - 40) < 3, JSON.stringify(even));
-    assert.ok(bully.junk / bully.fights * 100 < 6, JSON.stringify(bully));
+    const F = T.forest, near = (got, want, by) => Math.abs(got - want) < by;
+    assert.ok(near(even.junk / even.fights * 100, fallingPct(F.junk, 0), 3), JSON.stringify(even));
+    assert.ok(near(bully.junk / bully.fights * 100, fallingPct(F.junk, 30), 3), JSON.stringify(bully));
     const packs = (g) => Object.values(g.packs).reduce((a, b) => a + b, 0) / g.fights * 100;
-    assert.ok(Math.abs(packs(even) - 6) < 1.2 && packs(bully) < 1.2, `${packs(even)} / ${packs(bully)}`);
+    assert.ok(near(packs(even), fallingPct(F.pack, 0), 1.2) && near(packs(bully), fallingPct(F.pack, 30), 1.2), `${packs(even)} / ${packs(bully)}`);
     assert.deepEqual(Object.keys(even.packs).sort(), ['advanced', 'beginner', 'starter']);
     // a Forge Charm, by the same level gap
-    assert.ok(Math.abs(even.charms / even.fights * 100 - T.forest.charm.pct) < 1.5 && bully.charms / bully.fights * 100 < 2, `${even.charms} / ${bully.charms}`);
+    assert.ok(near(even.charms / even.fights * 100, F.charm.pct, 1.5) && near(bully.charms / bully.fights * 100, fallingPct(F.charm, 30), 1.5), `${even.charms} / ${bully.charms}`);
 });
 
 test('a version 12 save: brought nobody to the Forest yet', () => {

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"e519ee56485a256c0725ed19930ccc850b82f7b6feea79a1e34e175fc80f0aad","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"db57cddf893a2f525e839c989df413ccee896c4ac74968848c9323971f6471ef","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -179,15 +179,17 @@ var fishing = {
   // (`rarity`: only the border of its card in the shop)
   // Rods, the best one owned is used: bought at the fishing shop once mastery reaches `mastery`. Each widens the
   // green zone (`zone` points of %), makes rarer fish likelier (x`rare`) and the rod by itself quicker.
+  // (`autoMs` doubled on 2026-12-31, rule 16: the best rod 2 minutes, the owner's word; what cuts it, Smoked Fish,
+  // the Golden Reel, a pet's tag, has no floor. Otters fish at their rod's pace, so they too take twice as long.)
   rods: {
-    wooden: { name: "Wooden Rod", rarity: "common", mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 2 * 60 * 1e3 },
-    bamboo: { name: "Bamboo Rod", rarity: "uncommon", mastery: 10, price: 2e3, zone: 4, rare: 1.2, autoMs: 105 * 1e3 },
-    carbon: { name: "Carbon Rod", rarity: "rare", mastery: 25, price: 1e4, zone: 8, rare: 1.5, autoMs: 90 * 1e3 },
-    golden: { name: "Golden Rod", rarity: "superior", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 60 * 1e3 },
+    wooden: { name: "Wooden Rod", rarity: "common", mastery: 1, price: 0, zone: 0, rare: 1, autoMs: 4 * 60 * 1e3 },
+    bamboo: { name: "Bamboo Rod", rarity: "uncommon", mastery: 10, price: 2e3, zone: 4, rare: 1.2, autoMs: 210 * 1e3 },
+    carbon: { name: "Carbon Rod", rarity: "rare", mastery: 25, price: 1e4, zone: 8, rare: 1.5, autoMs: 180 * 1e3 },
+    golden: { name: "Golden Rod", rarity: "superior", mastery: 40, price: 5e4, zone: 12, rare: 2, autoMs: 2 * 60 * 1e3 },
     // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
     // coins. A little better than the Golden Rod (zone 14, rare x2.25: the owner's pick, 2026-12-30), and for its owner
     // the fish run counts `runWide` times as wide.)
-    leaping: { name: "Leaping Salmon Rod", rarity: "epic", mastery: 30, price: 5e4, zone: 14, rare: 2.25, autoMs: 60 * 1e3, built: true, runWide: 2 }
+    leaping: { name: "Leaping Salmon Rod", rarity: "epic", mastery: 30, price: 5e4, zone: 14, rare: 2.25, autoMs: 2 * 60 * 1e3, built: true, runWide: 2 }
   },
   // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
   // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many
@@ -842,14 +844,17 @@ var forest = {
   rings: [
     { spots: 14, levels: [1, 12], tiers: { common: 60, basic: 40 } },
     { spots: 10, levels: [12, 25], tiers: { uncommon: 60, rare: 40 } },
-    { spots: 6, levels: [25, 40], tiers: { rare: 55, superior: 45 } }
+    { spots: 6, levels: [25, 40], follow: { under: 12, over: 2 }, tiers: { rare: 55, superior: 45 } }
   ],
-  coinBase: 3,
-  coinPerLevel: 0.5,
-  junk: { pct: 40, perLevel: 2, min: 4 },
-  pack: { pct: 6, perLevel: 0.3, min: 0.5 },
-  charm: { pct: 8, perLevel: 0.4, min: 1 },
-  // a Forge Charm card (T.upgrade.charm), by the same level gap
+  coinBase: 10,
+  // (rule 16, 2026-12-31: was 3 + 0.5 a level)
+  coinPerLevel: 1.2,
+  junk: { pct: 40, perLevel: 0.5, min: 25 },
+  // (was 40, 2, 4)
+  pack: { pct: 8, perLevel: 0.1, min: 5 },
+  // (was 6, 0.3, 0.5)
+  charm: { pct: 8, perLevel: 0.1, min: 5 },
+  // a Forge Charm card (T.upgrade.charm), by the same level gap (was 8, 0.4, 1)
   packs: [{ below: 12, pack: "starter" }, { below: 25, pack: "beginner" }, { below: Infinity, pack: "advanced" }],
   xpWins: 3,
   // Tall grass: walking through it, every `stepPx` art pixels a wild creature may jump out, of the ring the grass
@@ -2384,7 +2389,7 @@ function setLiveOff(ids) {
 }
 
 // js/data/version.js
-var VERSION = "0.48.62";
+var VERSION = "0.48.63";
 
 // js/game/cardrows.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -10950,14 +10955,20 @@ function wildAt(spot, gen) {
   return { spot, gen, ring: at2.ring, id, level, unit: wildUnit(id, levelMult(level)) };
 }
 var nightPool = (tier) => (T.night.life?.forest.pool[tier] || []).filter((id) => byTier[tier]?.includes(id));
-function grassWild(seed, no, ring, night2 = false) {
+function ringLevels(ring, L3 = 0) {
+  const r = T.forest.rings[ring];
+  if (!r) return null;
+  const [lo, hi] = r.levels, f = r.follow;
+  return f && L3 > 0 ? [Math.max(lo, L3 - f.under), Math.max(hi, L3 + f.over)] : [lo, hi];
+}
+function grassWild(seed, no, ring, night2 = false, L3 = 0) {
   const r = T.forest.rings[ring];
   if (!r || !Number.isInteger(no) || no < 0) return null;
   const rng = makeRng(hashSeed(seed, "forest-grass", no));
   const tier = pickTier(rng, r.tiers);
   const dark = night2 ? nightPool(tier) : [];
   const id = rng.pick(dark.length ? dark : byTier[tier]);
-  const [lo, hi] = r.levels;
+  const [lo, hi] = ringLevels(ring, L3);
   const level = lo + Math.floor(rng.next() * (hi - lo + 1));
   return { spot: null, gen: no, ring, id, level, unit: wildUnit(id, levelMult(level)), ...dark.length ? { night: true } : {} };
 }
@@ -10969,6 +10980,10 @@ function buddyOf(save, away = []) {
   const slot = teams.flat().find((x) => x.c === c);
   const has = (uid) => uid && save.cards[uid] ? uid : null;
   return { c, e: has(slot?.e), b: has(slot?.b) };
+}
+function buddyLevel(save, away = []) {
+  const b = buddyOf(save, away);
+  return b ? cardLevel(save.cards[b.c]) : 0;
 }
 function buddyUnit(save, away = []) {
   const b = buddyOf(save, away);
@@ -11790,7 +11805,7 @@ function countsOf2(save, op, now) {
   }
   if (op.type === "forestGrass") {
     const seed = diceSeed(save, op);
-    const wild2 = grassWild(seed, save.counters.forest, op.ring, nightLife(now));
+    const wild2 = grassWild(seed, save.counters.forest, op.ring, nightLife(now), buddyLevel(save, awayUids(save)));
     const unit = furious(buddyUnit(save, awayUids(save)), save, now);
     return wild2 && unit ? forestCounts({ save, wild: wild2, unit, no: save.counters.forest, seed }) : [];
   }
@@ -13226,7 +13241,7 @@ function run2(s, op, ctx) {
       if (ctx.now - s.forest.grassAt < T.forest.grass.gapMs) throw new Error("Nothing stirs in the grass yet.");
       s.forest.grassAt = ctx.now;
       const dice = diceSeed(s, op);
-      return forestPaid(s, grassWild(dice, s.counters.forest, op.ring, nightLife(ctx.now)), unit, op, ctx, dice);
+      return forestPaid(s, grassWild(dice, s.counters.forest, op.ring, nightLife(ctx.now), buddyLevel(s, awayUids(s))), unit, op, ctx, dice);
     }
     // What a won boss fight gives one of its party, once. The server puts the party in `party` (the
     // units in the order they joined) after checking the player was one of them and the fight is on.

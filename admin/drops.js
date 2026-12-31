@@ -9,7 +9,7 @@ import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { openPack, packOdds } from '../js/game/packs.js';
-import { grassWild, fallingPct, bossById, bossLoot, nightPack, nightPackOdds, dayPackOf } from '../js/game/forest.js';
+import { grassWild, ringLevels, fallingPct, bossById, bossLoot, nightPack, nightPackOdds, dayPackOf } from '../js/game/forest.js';
 import { rollCatch } from '../js/game/fishing.js';
 import { rollShake, crackGeode, geodeCutOf } from '../js/game/forage.js';
 import { giftOf } from '../js/game/pets.js';
@@ -79,17 +79,18 @@ export const SOURCES = [
     // the Forest
     ...RINGS.map((name, ring) => ({
         group: 'Forest', id: `grass.${ring}`, name: `Tall grass: ${name.toLowerCase()}`, tries: 20000, per: 'creature that jumps out',
-        note: `Levels ${T.forest.rings[ring].levels.join(' to ')}. A creature jumps out ${T.forest.grass.stepPct} times in 100 every ${T.forest.grass.stepPx} pixels walked in the grass, at most once every ${T.forest.grass.gapMs / 1000} s.`,
+        note: `Levels ${T.forest.rings[ring].levels.join(' to ')}${T.forest.rings[ring].follow ? ` (higher with a stronger creature: from ${T.forest.rings[ring].follow.under} levels below the player's creature to ${T.forest.rings[ring].follow.over} above it)` : ''}. A creature jumps out ${T.forest.grass.stepPct} times in 100 every ${T.forest.grass.stepPx} pixels walked in the grass, at most once every ${T.forest.grass.gapMs / 1000} s.`,
         roll: ({ base, i }) => { const w = grassWild(base, i, ring); return w ? [[cardKey(w.id), 1]] : [['nothing', 1]]; },
     })),
     {
         group: 'Forest', id: 'forest.win', name: 'A won Forest fight', per: 'win',
         opts: { gap: [[0, 'Even fight'], [5, '5 levels above it'], [10, '10 above'], [20, '20 above']], ring: RINGS.map((n, r) => [r, n]), when: [['day', 'By day'], ['night', 'At night']],
-            level: [[30, 'Player level 30+'], [20, 'Player level 20 to 29'], [10, 'Player level 10 to 19'], [5, 'Player level 5 to 9']] },
-        note: 'Coins come with every win. The Material is the beaten creature\'s element\'s. Being above the wild creature lowers the chances; being below does not raise them. '
+            level: [[30, 'Player level 30+'], [20, 'Player level 20 to 29'], [10, 'Player level 10 to 19'], [5, 'Player level 5 to 9']],
+            buddy: [[0, 'Creature up to level 38'], [45, 'Creature level 45'], [55, 'Creature level 55'], [70, 'Creature level 70']] },
+        note: 'Coins come with every win. The Material is the beaten creature\'s element\'s. Being above the wild creature lowers the chances; being below does not raise them. The inner ring\'s creatures go up with the player\'s creature (pick its level; the other rings stay as they are). '
             + `At night the pack chance is ${T.night.life.forest.packPct}% of the day's, and the pack one of the creature packs by the night's odds of the creature's band (night.life.forest.packOdds): a pack the Shop does not sell yet at the player's level gives its share to the band's day pack (by day the level changes nothing).`,
         exact: (o) => {
-            const F = T.forest, over = Number(o.gap), [lo, hi] = F.rings[Number(o.ring)].levels, night = o.when === 'night';
+            const F = T.forest, over = Number(o.gap), [lo, hi] = ringLevels(Number(o.ring), Number(o.buddy)), night = o.when === 'night';
             const packs = {};
             for (let l = lo; l <= hi; l++) {
                 const odds = night ? nightPackOdds(dayPackOf(l), Number(o.level)) : [[dayPackOf(l), 1]];

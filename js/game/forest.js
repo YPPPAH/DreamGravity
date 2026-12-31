@@ -12,7 +12,7 @@
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { wildUnit, unitOf, mint, serialGiver, countOf } from './cards.js';
+import { wildUnit, unitOf, mint, serialGiver, countOf, cardLevel } from './cards.js';
 import { playOut } from './battle.js';
 import { autoAction } from './ai.js';
 import { stageInfo } from './stages.js';
@@ -65,18 +65,30 @@ export function wildAt(spot, gen) {
 export const nightPool = (tier) => (T.night.life?.forest.pool[tier] || []).filter((id) => byTier[tier]?.includes(id));
 
 /**
+ * The levels [lo, hi] of a ring's wild creatures for a player whose Forest creature is level `L` (0: none, or not known):
+ * the ring's `levels`, or for a ring that `follow`s the creature, from `under` below it to `over` above it, never lower.
+ */
+export function ringLevels(ring, L = 0) {
+    const r = T.forest.rings[ring];
+    if (!r) return null;
+    const [lo, hi] = r.levels, f = r.follow;
+    return f && L > 0 ? [Math.max(lo, L - f.under), Math.max(hi, L + f.over)] : [lo, hi];
+}
+
+/**
  * The wild creature that jumps out of the tall grass at a save's `no`-th Forest fight, in a ring:
  * { spot: null, gen: no, ring, id, level, unit }, or null. Only the save's own: nobody else sees it.
  * At `night` (js/game/night.js nightLife) it is one of the night's creatures of its tier, and says so (`night`).
+ * `L`: the level of the creature the player brings (buddyLevel), for a ring that follows it (ringLevels).
  */
-export function grassWild(seed, no, ring, night = false) {
+export function grassWild(seed, no, ring, night = false, L = 0) {
     const r = T.forest.rings[ring];
     if (!r || !Number.isInteger(no) || no < 0) return null;
     const rng = makeRng(hashSeed(seed, 'forest-grass', no));
     const tier = pickTier(rng, r.tiers);
     const dark = night ? nightPool(tier) : [];
     const id = rng.pick(dark.length ? dark : byTier[tier]);
-    const [lo, hi] = r.levels;
+    const [lo, hi] = ringLevels(ring, L);
     const level = lo + Math.floor(rng.next() * (hi - lo + 1));
     return { spot: null, gen: no, ring, id, level, unit: wildUnit(id, levelMult(level)), ...(dark.length ? { night: true } : {}) };
 }
@@ -102,6 +114,12 @@ export function buddyOf(save, away = []) {
     const slot = teams.flat().find((x) => x.c === c);
     const has = (uid) => (uid && save.cards[uid] ? uid : null);
     return { c, e: has(slot?.e), b: has(slot?.b) };
+}
+
+/** The level of the creature a save brings to the Forest (cardLevel), or 0 with none. */
+export function buddyLevel(save, away = []) {
+    const b = buddyOf(save, away);
+    return b ? cardLevel(save.cards[b.c]) : 0;
 }
 
 /** The battle unit of a save's Forest creature, or null. */
