@@ -318,11 +318,11 @@ test('a job whose gift is the thing it took: what was given and what was got are
     const { playerXpFor } = await import('../js/game/player.js');
     const now = Date.UTC(2027, 0, 4, 12), ctx = { now, dateKey: '2027-01-04' };      // (13:00 in Paris: Dusty on the Plaza)
     let s = null, job = null;
-    for (let seed = 1; seed < 400 && !job; seed++) {
+    for (let seed = 1; seed < 3000 && !job; seed++) {
         s = newSave(seed, now);
         s.player.xp = playerXpFor(20);
         const j = folkJobs(s, ctx.dateKey).dusty;
-        if (j?.kind === 'ask' && j.gift.cards?.[j.id] && folkWhere('dusty', now) === 'plaza') job = j;
+        if (j?.kind === 'ask' && j.gift?.cards?.[j.id] && folkWhere('dusty', now) === 'plaza') job = j;
     }
     assert.ok(job, 'a day Dusty pays in what he asks for');
     s.stacks = { ...s.stacks, [job.id]: job.n + 1 };

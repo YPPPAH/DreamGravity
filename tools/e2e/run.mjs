@@ -149,7 +149,7 @@ async function walk(name) {
 
     // ---- the world: eight places, a hint for the new player, and a hero that walks
     check(await page.locator('.place').count() === 8, 'the outpost should have eight places');
-    check(await page.locator('.actor').count() === 1, 'the hero should be standing in the outpost');
+    check(await page.locator('.actor:not(.actor--folk)').count() === 1, 'the hero should be standing in the outpost');      // (the townsfolk walk there by the hour: not counted)
     check(/^v\d+\.\d+\.\d+$/.test(await page.locator('.version').innerText()), 'the version should show in the top bar');
     // ---- what is new: the version is a button, marked until the list has been looked at
     check(await page.locator('.version.has-news').count() === 1, 'a version the player has not read about should be marked as new');
@@ -2802,7 +2802,7 @@ async function lobbyWalk() {
     check(await sees(ana, 1) && await sees(ben, 1), 'two players in the outpost should see each other');
     check(await ana.page.locator('.world-crowd').innerText() === '2 here', 'the count should say two are here');
     check(await ana.page.locator('.nametag--me').isVisible() && await ana.page.locator('.nametag--other').isVisible(), 'with somebody else here, both names should show');
-    check(await ana.page.locator('.actor--other').count() === 1 && await ana.page.locator('.actor').count() === 2, 'the other player should be drawn once');
+    check(await ana.page.locator('.actor--other').count() === 1 && await ana.page.locator('.actor:not(.actor--folk)').count() === 2, 'the other player should be drawn once');
     check((await ana.others())[0].key === ben.key && /^[0-9a-f]{8}$/.test(ben.key) && ben.key !== ana.key, `players should be known by a short key of their own (${ana.key}, ${ben.key})`);
     check(await seesAt(ana, ben.key, spots.spawn) && await seesAt(ben, ana.key, spots.spawn), 'a player who has just arrived should stand where players arrive');
     await shoot(ana.page, 'lobby-01-two-here');
@@ -3298,7 +3298,7 @@ async function lobbyWalk() {
     await cho.context.close();
     check(await sees(ana, 1) && (await ana.others())[0].key === deeKey, 'and so should one whose game was out of sight when it was closed');
     await dee.context.close();
-    check(await sees(ana, 0) && await ana.page.locator('.world-crowd').isHidden() && await ana.page.locator('.actor').count() === 1, 'and the last one should be alone again');
+    check(await sees(ana, 0) && await ana.page.locator('.world-crowd').isHidden() && await ana.page.locator('.actor:not(.actor--folk)').count() === 1, 'and the last one should be alone again');
 
     // ---- what went over the wire: nothing the real server would punish, and nothing but what is drawn
     const end = await stats();

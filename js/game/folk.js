@@ -143,6 +143,9 @@ export function folkDay(before, s, day) {
 const round5 = (n) => Math.max(5, Math.round(n / 5) * 5);
 /** What one of a thing is worth for a request: a fish its price, a material its Market worth by rarity. */
 export const askWorth = (id) => (CARDS[id]?.kind === 'fish' ? CARDS[id].price || 0 : T.market.material[CARDS[id]?.rarity] ?? 20);
+/** How much of a whole request's XP and gift one pays (0 to 1): what it asks is worth, against T.folk.ask.fullPerLevel x
+ *  the player level (the owner, 2026-12-31: a request of 3 stones pays as little). */
+export const askPart = (id, n, level) => Math.min(1, (askWorth(id) * n) / (F().ask.fullPerLevel * Math.max(1, level)));
 /** The kind of a thing, for the pack a request pays (T.folk.ask.packs): a fish, an ore (one the Mining Pack holds), or
  *  another material. */
 export const askKind = (id) => (CARDS[id]?.kind === 'fish' ? 'fish' : T.packs.mining?.cards?.includes(id) ? 'ore' : 'material');
@@ -235,7 +238,10 @@ export function folkJobs(save, day) {
         rng.next();
         rng.next();               // (the thing and how many as drawn till 0.48.56: so the quests drawn after stay the day's)
         const ask = b.asks?.[who] || askOf(at, ids, makeRng(hashSeed(save.seed, 'folk-ask', day, who)), level);
-        out[who] = { who, kind: 'ask', id: ask.id, n: ask.n, pay: ask.pay, gift: b.gifts?.[who] || giftOf(who), xp: xpOf(F().ask.xpPct) };
+        // (its XP and gift in proportion to it, askPart: the gift as likely as its share, drawn once and kept, none too)
+        const part = askPart(ask.id, ask.n, level);
+        const gift = b.gifts && Object.hasOwn(b.gifts, who) ? b.gifts[who] : makeRng(hashSeed(save.seed, 'folk-gift-part', day, who)).next() < part ? giftOf(who) : null;
+        out[who] = { who, kind: 'ask', id: ask.id, n: ask.n, pay: ask.pay, gift, xp: Math.max(1, Math.round(xpOf(F().ask.xpPct) * part)) };
     }
     const questers = FOLK.filter((id) => person(id).quests?.some((t) => canDo(at, t, river))).slice(0, F().quests);
     for (const who of questers) {
@@ -265,7 +271,7 @@ export function cleanFolk(b) {
     // (the jobs' gifts and the requests: a broken list is drawn again, as for a board kept before there were any)
     const list = (x, ok) => x && typeof x === 'object' && !Array.isArray(x) && Object.entries(x).every(([who, v]) => person(who) && ok(v, who));
     const out = { ...b };
-    if (b.gifts !== undefined && !list(b.gifts, isBonus)) delete out.gifts;
+    if (b.gifts !== undefined && !list(b.gifts, (g) => g === null || isBonus(g))) delete out.gifts;      // (null: a small request's, none)
     if (b.asks !== undefined && !list(b.asks, isAsk)) delete out.asks;
     return out.gifts === b.gifts && out.asks === b.asks ? b : out;
 }

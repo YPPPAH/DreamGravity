@@ -302,14 +302,7 @@ def t_epic():
 def t_heroic():
     c = Card()
     base(c, '#ff8a7a', '#a81a22', '#3a1016', inner='#d9a43a', artline='#d9a43a', cost=None)
-    c.rect(-5, 4, 60, 9, '#c8283a')
-    c.rect(-5, 4, 60, 4, '#ff6a7a')
-    c.rect(-5, 9, 60, 9, '#7a0f1a')
-    for x in (-5, -4, 59, 60):
-        for y in (6, 7):
-            c.clear(x, y)
-    c.rect(-1, 10, 0, 10, '#5a0812')
-    c.rect(55, 10, 56, 10, '#5a0812')
+    # (no red banner across the top any more: the owner, 2026-12-31)
     costbox(c, '#fff2a8', '#ffd24a', '#c8861e')
     c.blit(SHIELD, pal(o=D, y='#ffd24a', r='#c8283a'), 24, -6)
     studs(c, pal(L='#fff6c0', m='#ffd24a', D='#c8861e'), pts=((-1, 76), (54, 76)))

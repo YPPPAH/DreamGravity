@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"bb9621da94f51d86b9b7f0df35991e8a06ae110c096f2707a50e39c62486d3e9","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"ecce1bd83ea819051443a1ecc921b8232c71fe0832763792a4640384be826bab","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1714,7 +1714,8 @@ var folk = {
     packPct: 50,
     randomOneIn: 3,
     packs: { fish: [[1, "fishing"], [30, "fishing_advanced"]], ore: [[1, "mining"], [30, "mining_advanced"]], material: [[1, "materials"], [1, "materials_advanced"]] },
-    xpPct: 3
+    xpPct: 3,
+    fullPerLevel: 25
   },
   quest: {
     goals: { fish: 6, forest: 3, shake: 5, cave: 5, trips: 1, geode: 1, bottle: 1, dam: 1, packs: 2, upgrade: 1, craft: 1, dust: 3, museum: 1, merchant: 1, dry: 1 },
@@ -2368,7 +2369,7 @@ function setLiveOff(ids) {
 }
 
 // js/data/version.js
-var VERSION = "0.48.57";
+var VERSION = "0.48.58";
 
 // js/game/cardrows.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -9113,6 +9114,7 @@ function folkDay(before2, s, day) {
 }
 var round5 = (n) => Math.max(5, Math.round(n / 5) * 5);
 var askWorth = (id) => CARDS[id]?.kind === "fish" ? CARDS[id].price || 0 : T.market.material[CARDS[id]?.rarity] ?? 20;
+var askPart = (id, n, level) => Math.min(1, askWorth(id) * n / (F3().ask.fullPerLevel * Math.max(1, level)));
 var askKind = (id) => CARDS[id]?.kind === "fish" ? "fish" : T.packs.mining?.cards?.includes(id) ? "ore" : "material";
 function askTop(id, held) {
   const A = F3().ask, [, hi] = A.count[CARDS[id]?.rarity] || [1, 1];
@@ -9172,7 +9174,9 @@ function folkJobs(save, day) {
     rng.next();
     rng.next();
     const ask = b.asks?.[who] || askOf(at2, ids, makeRng(hashSeed(save.seed, "folk-ask", day, who)), level);
-    out[who] = { who, kind: "ask", id: ask.id, n: ask.n, pay: ask.pay, gift: b.gifts?.[who] || giftOf2(who), xp: xpOf2(F3().ask.xpPct) };
+    const part = askPart(ask.id, ask.n, level);
+    const gift = b.gifts && Object.hasOwn(b.gifts, who) ? b.gifts[who] : makeRng(hashSeed(save.seed, "folk-gift-part", day, who)).next() < part ? giftOf2(who) : null;
+    out[who] = { who, kind: "ask", id: ask.id, n: ask.n, pay: ask.pay, gift, xp: Math.max(1, Math.round(xpOf2(F3().ask.xpPct) * part)) };
   }
   const questers = FOLK.filter((id) => person(id).quests?.some((t) => canDo(at2, t, river2))).slice(0, F3().quests);
   for (const who of questers) {
@@ -9195,7 +9199,7 @@ function cleanFolk(b) {
   if (!Array.isArray(b.done) || !b.done.every((id) => person(id))) return null;
   const list = (x, ok) => x && typeof x === "object" && !Array.isArray(x) && Object.entries(x).every(([who, v]) => person(who) && ok(v, who));
   const out = { ...b };
-  if (b.gifts !== void 0 && !list(b.gifts, isBonus)) delete out.gifts;
+  if (b.gifts !== void 0 && !list(b.gifts, (g) => g === null || isBonus(g))) delete out.gifts;
   if (b.asks !== void 0 && !list(b.asks, isAsk)) delete out.asks;
   return out.gifts === b.gifts && out.asks === b.asks ? b : out;
 }

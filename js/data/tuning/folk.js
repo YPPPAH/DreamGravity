@@ -29,8 +29,11 @@
 //             thing held least (`packs`, by kind: `fish`, `ore` one the Mining Pack holds, `material` any other; each
 //             [from player level, pack]: the costliest open one the share pays for once, else the first), or 1
 //             time in `randomOneIn` any pack the Pack Peddler sells (the cheaper ones likelier: as its mystery pack);
-//             `xpPct` % of the player's level in player XP, and a gift (js/game/bonus.js). No coins (till 0.48.56: the
-//             things' worth in coins, and `count` was the whole range)
+//             `xpPct` % of the player's level in player XP and a gift (js/game/bonus.js), both in proportion to its
+//             size (the owner, 2026-12-31: 3 stones paid as much XP and a gift as a big request): a request worth
+//             `fullPerLevel` x the player level or more pays them whole, a smaller one that share of the XP (at least 1)
+//             and the gift as likely as that share. No coins (till 0.48.56: the things' worth in coins, and `count` was
+//             the whole range)
 //   quest     each task's goal (a day's, smaller than the bingo's week); pay: `coins` + `coinsPerLevel` x the player's
 //             level, `xpPct` % of their level, and the pack of the day
 //   (my numbers, 2026-12-30 and 2026-12-31: the owner picked the kinds of pay, not how much)
@@ -48,6 +51,7 @@ export const folk = {
         randomOneIn: 3,
         packs: { fish: [[1, 'fishing'], [30, 'fishing_advanced']], ore: [[1, 'mining'], [30, 'mining_advanced']], material: [[1, 'materials'], [1, 'materials_advanced']] },
         xpPct: 3,
+        fullPerLevel: 25,
     },
     quest: {
         goals: { fish: 6, forest: 3, shake: 5, cave: 5, trips: 1, geode: 1, bottle: 1, dam: 1, packs: 2, upgrade: 1, craft: 1, dust: 3, museum: 1, merchant: 1, dry: 1 },

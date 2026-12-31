@@ -9,14 +9,16 @@ import { boostOn } from '../../game/event.js';
 import { now } from '../platform.js';
 import { squadValue } from '../../game/ops.js';
 import { h, button, num, icon, duration, setText } from '../dom.js';
-import { tr } from '../../lang/index.js';
+import { tr, t } from '../../lang/index.js';
 import { cardEl, gearEl, overNext } from '../card.js';
 import { itemLines } from './event.js';
 import { mineView, openCard, chips } from './cards.js';
 import { squadScreen } from './squad.js';
 import { openPacks, packImg, packName } from './packs.js';
 import { pickCard } from './mountains.js';
-import { pickOf } from '../../game/pickaxes.js';
+import { pickOf, PICK_IDS } from '../../game/pickaxes.js';
+import { rodOf, ROD_IDS } from '../../game/fishing.js';
+import { rodEl } from './fishing.js';
 import { isOpen } from '../../game/player.js';
 import { featureOn } from '../../data/features.js';
 
@@ -122,12 +124,20 @@ function usables(ui) {
     // (a relic's switch and a bait's choice: a tag on the card's corner, nothing under it)
     const tagged = (data, card, tag) => h('div', { class: 'usable usable--tagged', data }, card, tag);
     const tag = (text, on, onClick, label) => h('button', { type: 'button', class: `usable-tag ${on ? 'is-on' : ''}`.trim(), onClick, 'aria-pressed': String(on), 'aria-label': label, title: label }, text);
-    // the pickaxe in use (js/game/pickaxes.js): a slot of its own, first, tagged as the bait on the hook is (the owner,
-    // 2026-12-25); once the Mountains are open to the player
-    const pick = pickShown(s);
+    // the tools: every pickaxe and rod owned (js/game/pickaxes.js, js/game/fishing.js), the ones in use first and tagged as
+    // the bait on the hook is (the owner, 2026-12-25; all of them owned: 2026-12-31), the others "Owned" as at the
+    // blacksmith's and the fishing shop
+    const inUse = (name) => h('span', { class: 'usable-tag is-on', title: `${name}: in use` }, 'In use');
+    // ("Owned" as the blacksmith says it of a pickaxe, and the fishing shop of a rod)
+    const owned = (pick) => h('span', { class: 'usable-tag' }, pick ? t('Owned', null, 'pick') : 'Owned');
+    const tool = (data, name, rarity, card, using, tagEl = null) => ({ kind: 'tool', name, rarity, n: 1, first: using,
+        el: tagged(data, card, tagEl || (using ? inUse(name) : owned(!!data.pick))) });
     return [
-        ...(pick ? [{ kind: 'tool', name: T.pickaxes.tiers[pick].name, rarity: T.pickaxes.tiers[pick].rarity, n: 1,
-            el: tagged({ pick }, pickCard(pick), h('span', { class: 'usable-tag is-on', title: `${T.pickaxes.tiers[pick].name}: in use` }, 'In use')) }] : []),
+        ...toolsHeld(s).map(({ kind, id, using }) => (kind === 'pick'
+            ? tool({ pick: id }, T.pickaxes.tiers[id].name, T.pickaxes.tiers[id].rarity, pickCard(id), using)
+            : kind === 'rod' ? tool({ rod: id }, T.fishing.rods[id].name, T.fishing.rods[id].rarity, rodEl(id), using)
+                : tool({ otterRod: id }, T.fishing.rods[id].name, T.fishing.rods[id].rarity, rodEl(id), false,
+                    h('span', { class: 'usable-tag', title: `The otters fish with a ${T.fishing.rods[id].name}.` }, 'Otters')))),
         ...ids.map((id) => ({ kind: T.items[id].relic ? 'relic' : 'use', name: T.items[id].name, rarity: T.items[id].rarity || 'basic', n: s.items[id], el: (() => {
             const def = T.items[id];
             const running = def.ms && boostOn(s, id, t);
@@ -166,16 +176,31 @@ function usables(ui) {
     ];
 }
 
-/** The pickaxe in use, shown first among the Items once the Mountains are open to the player (its id), or null. */
-const pickShown = (s) => (featureOn('mountains') && isOpen(s, 'mountains') ? pickOf(s).id : null);
+/**
+ * The tools held, as { kind: 'pick' | 'rod' | 'otterRod', id, using }: the pickaxes once the Mountains are open to the
+ * player (the one in use and those before it, made into it: "Owned" at the blacksmith's), the rods once the Lake is (the
+ * one in use and the shop's before it, as the fishing shop counts them; a rod built at the mill only while in use), and
+ * the otters' rod at the River.
+ */
+export function toolsHeld(s) {
+    const picks = featureOn('mountains') && isOpen(s, 'mountains') ? PICK_IDS.slice(0, PICK_IDS.indexOf(pickOf(s).id) + 1) : [];
+    const rod = rodOf(s).id;
+    const rods = isOpen(s, 'lake') ? ROD_IDS.slice(0, ROD_IDS.indexOf(rod) + 1).filter((id) => id === rod || !T.fishing.rods[id].built) : [];
+    const otters = T.fishing.rods[s.river?.otterRod] ? [s.river.otterRod] : [];
+    return [
+        ...picks.map((id) => ({ kind: 'pick', id, using: id === pickOf(s).id })),
+        ...rods.map((id) => ({ kind: 'rod', id, using: id === rod })),
+        ...otters.map((id) => ({ kind: 'otterRod', id, using: false })),
+    ];
+}
 
 /** How many things the Items tab holds, as its All chip counts them: packs, materials, fish and treasures, things to use,
- *  bait, the River's finds, and the pickaxe in use. */
+ *  bait, the River's finds, and the tools (toolsHeld). */
 export function itemsHeld(s) {
     const packs = Object.values(s.packs).reduce((a, b) => a + b, 0);
     const materials = Object.values(s.cards).filter(isMaterial).length + Object.values(s.stacks || {}).reduce((a, b) => a + b, 0);
     const usable = Object.values(s.items || {}).reduce((a, b) => a + b, 0) + Object.values(s.fishing?.bait || {}).reduce((a, b) => a + b, 0) + (s.river?.pieces || 0) + (s.river?.maps || 0) + (s.river?.otters?.length || 0);
-    return packs + materials + usable + (pickShown(s) ? 1 : 0);
+    return packs + materials + usable + toolsHeld(s).length;
 }
 
 // what the Items tab shows (kept between openings): a kind, and an order
@@ -227,7 +252,7 @@ function itemsView(ui) {
         most: (a, b) => b.n - a.n || a.name.localeCompare(b.name),
         name: (a, b) => a.name.localeCompare(b.name),
     }[itemsShown.sort];
-    const pinned = (a, b) => (b.kind === 'tool') - (a.kind === 'tool');          // (the pickaxe in use first, whatever the order)
+    const pinned = (a, b) => (b.kind === 'tool') - (a.kind === 'tool') || !!b.first - !!a.first;     // (the tools first, those in use first of all, whatever the order)
     const shown = all.filter((x) => itemsShown.kind === 'all' || x.kind === itemsShown.kind).sort((a, b) => pinned(a, b) || order(a, b));
     const set = (key) => (v) => { itemsShown[key] = v; ui.refresh(); };
     const count = (k) => all.filter((x) => k === 'all' || x.kind === k).reduce((a, x) => a + x.n, 0);

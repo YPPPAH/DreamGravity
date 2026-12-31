@@ -329,11 +329,23 @@ test('the Heroic, Elite and Legendary pickaxes wear frames of their own (the own
     }
 });
 
-test('the Chest\'s Items tab counts the pickaxe in use, as its All chip does (a slot of its own once the Mountains are open)', async () => {
-    const { itemsHeld } = await import('../js/ui/screens/chest.js');
+test('the Chest\'s Tools: every pickaxe and rod owned, the ones in use first; counted as its All chip counts them', async () => {
+    const { itemsHeld, toolsHeld } = await import('../js/ui/screens/chest.js');
+    const { isOpen } = await import('../js/game/player.js');
     const s = give(player(1), { copper_ore: 3 });
     s.packs.starter = 2;
-    assert.equal(itemsHeld(s), 2 + 3 + 1, 'two packs, three ores and the pickaxe');
+    const tools = toolsHeld(s);
+    assert.equal(itemsHeld(s), 2 + 3 + tools.length, 'two packs, three ores and the tools');
+    assert.deepEqual(tools.filter((x) => x.kind === 'pick'), [{ kind: 'pick', id: 'wooden', using: true }]);
+    // a better pickaxe and rod: those before them are owned too (as the blacksmith and the fishing shop say), a rod built
+    // at the mill only while in use, and the otters' rod
+    s.mining.pick = 'bronze'; s.fishing.rod = 'carbon'; s.river = { ...(s.river || {}), otterRod: 'bamboo' };
+    const held = toolsHeld(s).map((x) => `${x.kind}:${x.id}${x.using ? '*' : ''}`);
+    assert.ok(held.includes('pick:bronze*') && held.includes('otterRod:bamboo'), held.join());
+    if (isOpen(s, 'lake')) assert.deepEqual(held.filter((x) => x.startsWith('rod:')), ['rod:wooden', 'rod:bamboo', 'rod:carbon*']);
+    assert.ok(!held.includes('rod:leaping'), 'the mill rod is not owned till built');
+    s.fishing.rod = 'leaping';
+    assert.ok(toolsHeld(s).some((x) => x.kind === 'rod' && x.id === 'leaping' && x.using));
     s.player.xp = 0;
-    assert.equal(itemsHeld(s), 2 + 3, 'the Mountains not open yet: no pickaxe shown, none counted');
+    assert.ok(!toolsHeld(s).some((x) => x.kind === 'pick'), 'the Mountains not open yet: no pickaxe shown, none counted');
 });

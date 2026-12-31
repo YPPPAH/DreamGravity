@@ -14,6 +14,8 @@ import { packImg, packName } from './packs.js';
 import { lockTag } from '../locks.js';
 
 const clock = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+/** A rod's card: what it does to the catch, and its auto rod's pace (the shop's, and the chest's Tools). */
+export const rodEl = (id) => { const r = T.fishing.rods[id]; return gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }); };
 const RARITIES = ['common', 'basic', 'uncommon', 'rare', 'superior', 'epic', 'heroic', 'treasure'];      // (the last row: the treasures)
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
@@ -69,7 +71,7 @@ export function fishShopScreen(ui) {
                 base === 'mill' ? button('Workshop', () => ui.pointAt('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
         }
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
-            gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Auto ${clock(r.autoMs)}`] }),
+            rodEl(id),
             using ? h('span', { class: 'shop-tag' }, 'In use') : owned ? h('span', { class: 'shop-tag shop-tag--soft' }, 'Owned')
                 : shut ? h('span', { class: 'shop-tag shop-tag--shut' }, lockTag('fishing', r.mastery))
                     : button(coins(r.price), () => buy({ type: 'buyRod', rod: id }, `${r.name}!`), { cls: 'btn--go', disabled: s.coins < r.price })));

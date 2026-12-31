@@ -8,7 +8,7 @@ import { CARDS } from '../js/data/cards.js';
 import { GIFT_SPOTS } from '../js/data/gift-spots.js';
 import { HATS } from '../js/data/hero.js';
 import { setLiveOff } from '../js/data/features.js';
-import { FOLK, person, folkLook, folkWhere, folkSpot, folkOn, folkJobs, folkBoard, folkKept, questDone, cleanFolk, FOLK_MAPS, askOf, askTop, askWorth, askKind, kindPack, payThings } from '../js/game/folk.js';
+import { FOLK, person, folkLook, folkWhere, folkSpot, folkOn, folkJobs, folkBoard, folkKept, questDone, cleanFolk, FOLK_MAPS, askOf, askTop, askWorth, askKind, kindPack, payThings, askPart } from '../js/game/folk.js';
 import { packCoins } from '../js/game/merchant.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { COUNTS } from '../js/game/bingo.js';
@@ -75,7 +75,7 @@ test('a player\'s jobs of the day: two quests from the start, three requests onc
     assert.equal(asks.length, 3);
     assert.equal(Object.values(jobs).filter((j) => j.kind === 'quest').length, 2);
     for (const j of asks) {
-        assert.ok(person(j.who).asks.includes(j.id) && j.n >= 1 && !j.coins && j.xp > 0 && isBonus(j.gift), JSON.stringify(j));
+        assert.ok(person(j.who).asks.includes(j.id) && j.n >= 1 && !j.coins && j.xp > 0 && (j.gift === null || isBonus(j.gift)), JSON.stringify(j));
         assert.ok(Object.keys(j.pay.cards).length >= 1 && Object.keys(j.pay.cards).every((id) => id !== j.id && person(j.who).asks.includes(id)), 'paid in other things of theirs');
         if (CARDS[j.id].water === 'river' || CARDS[j.id].source === 'river') assert.fail('the River is not open to this save');
     }
@@ -99,9 +99,10 @@ test('a request: its things given at once pay other things, packs, its gift and 
     if (far) assert.throws(() => applyOp(s, { type: far.kind === 'ask' ? 'folkGive' : 'folkClaim', who: far.who }, ctx), /River opens/);
     assert.throws(() => applyOp(s, { type: 'folkGive', who: job.who }, ctx), /It takes/);
     s.stacks = { ...s.stacks, [job.id]: job.n + 2 };
-    const coins = s.coins, xp = s.player.xp, [[gid, gn] = []] = Object.entries(job.gift.packs || job.gift.cards || {});
+    const gift = job.gift || {};             // (a small request may pay no gift: askPart)
+    const coins = s.coins, xp = s.player.xp, [[gid, gn] = []] = Object.entries(gift.packs || gift.cards || {});
     const paid = (id) => (job.pay.cards[id] || 0), packed = (id) => (job.pay.packs[id] || 0);
-    const had = job.gift.packs ? (s.packs[gid] || 0) + packed(gid) : job.gift.cards ? (s.stacks[gid] || 0) - (gid === job.id ? job.n : 0) + paid(gid) : s.dust;   // (less what is given, and with its pay, when the gift is the same thing)
+    const had = gift.packs ? (s.packs[gid] || 0) + packed(gid) : gift.cards ? (s.stacks[gid] || 0) - (gid === job.id ? job.n : 0) + paid(gid) : s.dust;   // (less what is given, and with its pay, when the gift is the same thing)
     const before = structuredClone(s);
     const out = applyOp(s, { type: 'folkGive', who: job.who }, ctx);
     s = out.save;
@@ -109,8 +110,8 @@ test('a request: its things given at once pay other things, packs, its gift and 
     assert.ok(s.coins >= coins, 'no coins for a request (a player level reached pays its own)');
     for (const [id, n] of Object.entries(job.pay.cards)) assert.ok(s.stacks[id] >= (before.stacks[id] || 0) + n, `${n} ${id} paid`);
     for (const [id, n] of Object.entries(job.pay.packs)) assert.ok(s.packs[id] >= (before.packs[id] || 0) + n, `${n} ${id} paid`);
-    const has = job.gift.packs ? s.packs[gid] : job.gift.cards ? s.stacks[gid] : s.dust;
-    assert.ok(has >= had + (gn || job.gift.dust), 'its gift (and maybe more: a player level reached pays its own)');
+    const has = gift.packs ? s.packs[gid] : gift.cards ? s.stacks[gid] : s.dust;
+    assert.ok(has >= had + (gn || gift.dust || 0), 'its gift (and maybe more: a player level reached pays its own)');
     assert.equal(out.result.coins, 0);
     assert.deepEqual(out.result.pay, job.pay);
     assert.deepEqual(out.result.gift, job.gift);
@@ -406,7 +407,7 @@ test('the move pays exactly what the request showed, and is refused without the 
     const before = structuredClone(s);
     const { save: after, result } = applyOp(s, { type: 'folkGive', who: job.who }, ctx);
     assert.deepEqual(result.pay, job.pay);
-    const gift = job.gift.cards || {}, giftPacks = job.gift.packs || {};
+    const gift = job.gift?.cards || {}, giftPacks = job.gift?.packs || {};       // (a small request may pay no gift)
     assert.equal(after.stacks[job.id], 3 + (gift[job.id] || 0));
     for (const [id, n] of Object.entries(job.pay.cards)) assert.equal(after.stacks[id], before.stacks[id] + n + (gift[id] || 0), id);
     for (const [id, n] of Object.entries(job.pay.packs)) assert.ok(after.packs[id] >= (before.packs[id] || 0) + n + (giftPacks[id] || 0), id);
@@ -469,4 +470,34 @@ test('H10: a townsperson\'s window moves the view up over it, the scale as it is
     assert.match(world, /const fit = Math\.min\(vw \/ seeW, \(vh - \(focusBox \? 0 : PLATE_PX\)\) \/ seeH\);/, 'the scale: from the view, not the room under a bar');
     // a phone held sideways: the window in one row, short enough to leave the hero room above it
     assert.match(css, /@media \(max-height: 520px\) and \(min-width: 560px\) \{\s*\.tailor\.folk \{ display: grid;/);
+});
+
+test('a request pays its XP and gift in proportion to it: a few stones little XP and seldom a gift, a big one all (the owner, 2026-12-31)', () => {
+    const full = T.folk.ask.fullPerLevel * 40;
+    assert.equal(askPart('cobblestone', 3, 40), (askWorth('cobblestone') * 3) / full);
+    assert.ok(askPart('cobblestone', 3, 40) < 0.1, '3 stones at level 40: under a tenth');
+    assert.equal(askPart('cobblestone', 1000, 40), 1, 'never more than whole');
+    let n = 0, gifts = 0, part = 0, small = null;
+    for (let seed = 1; seed <= 300; seed++) {
+        const s = newSave(seed, paris(10));
+        s.player.xp = playerXpFor(40);
+        for (const j of Object.values(folkJobs(s, '2027-01-04')).filter((x) => x.kind === 'ask')) {
+            const p = askPart(j.id, j.n, 40);
+            n++; part += p; gifts += j.gift ? 1 : 0;
+            const whole = Math.round((T.folk.ask.xpPct * (playerXpFor(41) - playerXpFor(40))) / 100);
+            assert.equal(j.xp, Math.max(1, Math.round(whole * p)), 'its share of the XP');
+            if (p < 0.1 && !small) small = j;
+        }
+    }
+    assert.ok(Math.abs(gifts - part) < 4 * Math.sqrt(part) + 3, `gifts as likely as the share: ${gifts} for ${part.toFixed(1)}`);
+    assert.ok(small, 'small requests are drawn');
+    // (kept with the board as drawn, none too: a board begun keeps its null and the save's checks keep it)
+    const s = newSave(7, paris(10));
+    s.player.xp = playerXpFor(40);
+    const kept = folkKept(s, '2027-01-04');
+    const none = Object.entries(kept.gifts).find(([, g]) => g === null);
+    if (none) {
+        assert.equal(cleanFolk(kept).gifts, kept.gifts, 'a null gift is kept');
+        assert.equal(folkJobs({ ...s, folk: kept }, '2027-01-04')[none[0]].gift, null);
+    }
 });
