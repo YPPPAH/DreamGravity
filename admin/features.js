@@ -69,6 +69,7 @@ const deepPart = (c) => {
     const prizes = N.keyed(b, 'deep.prize.');
     return `${tiles([playersTile(c, 'deep', 'mark-fight'), ['dmg', 'Fights', num(total(tr)), per(b)], ['crown', 'Won', pct(total(won), total(tr)), `${num(total(won))} fights`], ['star', 'Stardust paid', num(N.one(b, 'deep.dust')), `${num(N.one(b, 'deep.left'))} left a fight`]])}
     <p class="sub">By stage: where players stall (a low share won)</p>${grid('deepstages', { by: 'st', list, cols: [{ k: 'st', n: 'Stage', show: (x) => `${x.st}${x.st % T.deep.bossEvery === 0 ? ' <small>Boss</small>' : ''}` }, { k: 'n', n: 'Fights', show: (x) => num(x.n) }, { k: 'won', n: 'Won', by: (x) => x.won / x.n, show: (x) => pct(x.won, x.n) }] })}
+    <p class="quiet">Stage 1 is as strong as Trail stage ${T.deep.from}, each next one ${T.deep.step} Trail stages more (4 till 31 December 2026: a stage counted before then was harder).</p>
     ${total(prizes) ? `<p class="quiet">Weekly prizes paid: ${Object.entries(prizes).sort((a, b_) => a[0] - b_[0]).map(([p, v]) => `place ${p}: ${num(v)}`).join(' · ')}</p>` : ''}`;
 };
 
