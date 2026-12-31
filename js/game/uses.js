@@ -43,16 +43,19 @@ import { FOLK, person, askCoins } from './folk.js';
 import { BOOTS, bootsIn } from './boots.js';
 import { RELICS, relicIn } from './relics.js';
 import { pickOdds, relicChance } from './giantrelics.js';
-import { bonusKinds, rowsAt } from './bonus.js';
-import { PICK_IDS, pickPrice } from './pickaxes.js';
+import { bonusKinds, partFrom, rowsAt } from './bonus.js';
+import { PICK_IDS, pickBefore, pickPrice } from './pickaxes.js';
 import { playerXpFor, unlockLevel } from './player.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** A value of [[key, value]] pairs (0 when not there). */
 const of = (pairs, key) => pairs.find(([k]) => k === key)?.[1] || 0;
 /** How likely (%) a job's gift (js/game/bonus.js) is of a kind at a player level, in the plain case: each kind open to the
- *  player as likely as its weight of theirs, a pickaxe still to make. */
-const giftPct = (kind, level) => { const kinds = bonusKinds({ player: { xp: playerXpFor(level) }, stacks: {} }, { level }); return (100 * of(kinds, kind)) / sum(kinds.map(([, w]) => w)); };
+ *  player as likely as its weight of theirs, `next` the pickaxe still to make (the Copper one: a Wooden one held). */
+const giftPct = (kind, level, next = PICK_IDS[1]) => {
+    const kinds = bonusKinds({ player: { xp: playerXpFor(level) }, stacks: {}, mining: { pick: pickBefore(next) } }, { level });
+    return (100 * of(kinds, kind)) / sum(kinds.map(([, w]) => w));
+};
 /** The player levels after which the gifts' chances change no more (the last row's, the last kind's to open). */
 const giftTop = () => Math.max(...T.bonus.ores.map(([lv]) => lv), ...T.bonus.geodes.map(([lv]) => lv), ...T.rewards.dailyByLevel.map(([lv]) => lv), unlockLevel('mountains'), unlockLevel('magic'));
 /** Of a span of player levels [lo, hi] (hi null: on), the least and the most of `pct(level)` (0: never in it). */
@@ -323,7 +326,8 @@ function walkDrops() {
         for (const id of RELICS) { const f = T.relics.list[id].floor; add(id, { at: 'mine', place: 'Mine', pct: relicIn(f) / RELICS.filter((x) => T.relics.list[x].floor === f).length, per: 'rock', note: `Chest, floor ${f}` }); }
     }
     // a job's gift (js/game/bonus.js: a townsperson's, an order's): ores and geodes by the player level, one of the newest
-    // rows open to it; some of the next pickaxe's things (each as likely: the plain case, nothing of it held yet)
+    // rows open to it; some of the next pickaxe's things, those whose ore is open at the player level (partFrom; each as
+    // likely: the plain case, nothing of it held yet)
     if (T.bonus) {
         const B = T.bonus, gift = { at: 'gift', place: 'Townsfolk, Order board', per: 'gift' }, few = (lo, hi) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
         for (const [kind, rows] of [['ore', B.ores], ['geode', B.geodes]]) {
@@ -335,7 +339,11 @@ function walkDrops() {
         }
         for (const pick of PICK_IDS) {
             const needs = Object.entries(pickPrice(pick)?.needs || {});
-            for (const [id, n] of needs) add(id, { ...gift, n: Math.max(1, Math.ceil(n / B.pickShare)), pct: giftPct('pick', giftTop()) / needs.length, note: `${T.pickaxes.tiers[pick].name} next` });
+            for (const [id, n] of needs.filter(([x]) => Number.isFinite(partFrom(x)))) {
+                const from = Math.max(partFrom(id), unlockLevel('mountains'));
+                const p = spanPcts(from, null, (lv) => giftPct('pick', lv, pick) / needs.filter(([x]) => partFrom(x) <= lv).length);
+                add(id, { ...gift, n: Math.max(1, Math.ceil(n / B.pickShare)), ...p, note: `${T.pickaxes.tiers[pick].name} next, player level ${from}+` });
+            }
         }
     }
     // the Giant's relics: its fall, on top of its loot, for the top hitter and for the others from T.giantRelics.from of its
