@@ -10,8 +10,16 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.56, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.57, for step 1 (the big ones first):
 
+- 0.48.57: townsfolk ask for what a player holds most of (likely, not sure), from 1 up to 15% of the pile (at most
+  50), and pay in the things of their kind the player holds least of, worth the same, plus packs worth about half (a
+  pack of what the player misses, now and then a random one), in place of coins; kept for the day. Giant relics that
+  change hands can't change hands again for 7 days (a warning says so first). An Auto pick button on the merchants' pick
+  sheets. The Index pays more (mutated packs on the rainbow rows, +300 Stardust per Epic on family pages), the Deep
+  goes about twice as deep (2 Trail stages a step), three Forge blessings take Moonleaf or Rare Petals (night plants give
+  Nightshade too), the Blasting Charge takes starmetal ore, the mystery pack costs 225. A townsperson's window keeps the
+  hero in view. Stats page: Players together (part 72), finished town buildings locked instead of taken down.
 - 0.48.56: the Mining leaderboard pays its first three each day, on both tabs (Most blocks broken, Mining level), by
   letter like the other boards. Four new packs: Fishing Pack and Advanced Fishing Pack (3 fish of the Lake and the River),
   Mining Pack and Advanced Mining Pack (3 ores, a handful of each): leaderboard prizes, Marina's and Dusty's gifts, the

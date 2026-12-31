@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4ba965c8278cf8d52088e64abf9ae41d67638f1acc31b4a609459a0b65a0a621","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"bb9621da94f51d86b9b7f0df35991e8a06ae110c096f2707a50e39c62486d3e9","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -367,10 +367,11 @@ var night = {
     // The owner's three more (2026-12-24), each a player's own (not shared, as the fireflies are), counted a night
     // (js/game/nightlife.js; what each gives is the server's dice: DICE in server/play.js):
     // - moonleaf: `perNight` glowing plants in the Forest, on spots of js/data/night-spots.js picked by the night
-    //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, or Rare Petals.
+    //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, Nightshade or Rare
+    //   Petals (Nightshade: the owner's pick, 2026-12-31).
     moonleaf: {
       perNight: 3,
-      finds: { moonleaf: 4, rare_petals: 1 }
+      finds: { moonleaf: 3, nightshade: 1, rare_petals: 1 }
     },
     // - moths: round the street lamps of the Plaza and the outpost's lanterns, `slots` of them out at once on each
     //   (a lamp caught at has no more that night), `perNight` caught at most (the maps together); each one gives
@@ -488,8 +489,9 @@ var merchants = {
     swap: 2,
     swapOf: { starter: 1, mutated: 1, materials: 3 },
     swapLimit: 2,
-    mystery: { coins: 300, limit: 1 },
-    // each pack as likely as 10,000 ÷ its coins here
+    // (each pack as likely as 10,000 ÷ its coins here, so worth about 230 on average: 225, under it, the owner's pick
+    // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26)
+    mystery: { coins: 225, limit: 1 },
     mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: "epic", n: 3 } } }
     // (a trade's id: letters and _ only, js/game/save.js)
   },
@@ -526,7 +528,8 @@ var merchants = {
     mid: { mutated_epic: { give: { coins: 3e3, mat: ["rare", 2] }, get: { pack: "mutated_epic" } } }
   },
   // What the merchants' treasure gives its holder, for good (one is enough, as T.fishing.treasureBonus): every merchant
-  // trade takes `merchantPct` % less of each thing it asks (coins to tens, the rest rounded, at least one).
+  // trade takes `merchantPct` % less of each thing it asks, rounded down (coins to tens, at least ten; the rest at least
+  // one: 2 fish asked, 1). Rounded to the nearest till bug hunt 7, so a trade asking 1 or 2 asked as much (the owner, 2026-12-31).
   treasureBonus: {
     golden_scales: { merchantPct: 25 }
   }
@@ -732,8 +735,8 @@ var magic = {
 var deep = {
   from: 10,
   // stage 1 of the Deep is as strong as this stage of the Trail,
-  step: 4,
-  // and each stage more as many Trail stages more
+  step: 2,
+  // and each stage more as many Trail stages more (4 till 2026-12-31: the owner's pick, twice as deep)
   bossEvery: 5,
   // every 5th stage is the family's Elder, alone
   rarities: ["common", "basic", "uncommon"],
@@ -1230,7 +1233,8 @@ var mining = {
     // longest it can be made to run by using more); the tonic's `times`, the brew's `pct` (Fortune: in how many of a
     // hundred rocks the cards come twice), the Drill's `length` (cells), the Blasting Charge's `r` (dynamite's 2.25:
     // 21 cells, this 41). (The items, what each does and the 10 minutes, 60 seconds, 12 cells, 1 rock in 4 and the r
-    // about 3.2 the owner's; the recipes, rarities and `most` mine.)
+    // about 3.2 the owner's; the recipes, rarities and `most` mine. The Blasting Charge takes the Starmetal Ore itself,
+    // not an ingot of it: the owner's pick, 2026-12-31.)
     flare: { rarity: "rare", needs: { moonstone: 1, coal: 2, resin: 2 }, makes: 1 },
     ladder: { rarity: "rare", needs: { cobalt_ingot: 1, wood_log: 4 }, makes: 1 },
     drill: { rarity: "epic", needs: { platinum_ingot: 1, coal: 4, wood_log: 3 }, makes: 1, length: 12 },
@@ -1238,7 +1242,7 @@ var mining = {
     bell: { rarity: "epic", needs: { platinum_ingot: 1, quartz: 2, snail_shell: 3 }, makes: 1, ms: 6e4, most: 6e5 },
     brew: { rarity: "epic", needs: { moonstone: 1, glass: 1, mushroom: 3 }, makes: 1, ms: 6e5, most: 36e5, pct: 25 },
     warp: { rarity: "rare", needs: { cobalt_ingot: 1, sea_glass: 2 }, makes: 1 },
-    charge: { rarity: "epic", needs: { starmetal_ingot: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2, hard: 8 }
+    charge: { rarity: "epic", needs: { starmetal_ore: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2, hard: 8 }
   },
   kitMost: 99,
   thingsMost: 3e3,
@@ -1387,12 +1391,12 @@ var recipes = {
   siren_blessing: { makes: "siren_blessing", needs: { mermaid_scale: 1, driftwood: 2 } },
   // earth: a crown of leaves and thorns on hardwood (all materials, no coins)
   oak_crown: { makes: "oak_crown", needs: { leaves: 10, thorns: 1, hardwood: 1, pebble: 4 } },
-  verdant_blessing: { makes: "verdant_blessing", needs: { dryad_seed: 1, pebble: 2 } },
-  titan_blessing: { makes: "titan_blessing", needs: { petrified_wood: 1, pebble: 2 } },
+  verdant_blessing: { makes: "verdant_blessing", needs: { moonleaf: 5, pebble: 2 } },
+  titan_blessing: { makes: "titan_blessing", needs: { moonleaf: 5, pebble: 2 } },
   // air: a hardwood bow, a mantle of leaves, both with mint
   storm_bow: { makes: "storm_bow", needs: { hardwood: 1, mint: 2, feather: 4 }, coins: 100 },
   wing_mantle: { makes: "wing_mantle", needs: { leaves: 10, mint: 1, feather: 4 }, coins: 200 },
-  aurora_blessing: { makes: "aurora_blessing", needs: { fairy_dust: 1, feather: 2 } },
+  aurora_blessing: { makes: "aurora_blessing", needs: { rare_petals: 5, feather: 2 } },
   // the winter event's: Candy Canes come from its shop
   stag: { makes: "frost_stag", needs: { candy_cane: 16 }, event: "winter" },
   golem: { makes: "ginger_golem", needs: { candy_cane: 8 }, event: "winter" },
@@ -1422,17 +1426,19 @@ var book = {
       epic: { packs: { epic: 2 } }
     },
     rainbow: {
-      common: { packs: { starter: 1 } },
-      basic: { packs: { beginner: 1 } },
-      uncommon: { packs: { advanced: 1 } },
-      rare: { packs: { advanced: 2 } },
-      superior: { packs: { epic: 1 } },
-      epic: { packs: { epic: 2 } }
+      common: { packs: { mutated: 1 } },
+      basic: { packs: { mutated_beginner: 1 } },
+      uncommon: { packs: { mutated_advanced: 1 } },
+      rare: { packs: { mutated_advanced: 2 } },
+      superior: { packs: { mutated_epic: 1 } },
+      epic: { packs: { mutated_epic: 2 } }
     }
   },
   // A family's page (js/data/families.js; its event creatures left out) all found: this much Stardust, once,
-  // and the family's crest on the profile (js/game/sheet.js). About twice what one of each turns into.
-  families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 }
+  // and the family's crest on the profile (js/game/sheet.js). About twice what one of each turns into, and `perEpic`
+  // more for each Epic creature on the page (the owner's pick, 2026-12-31: the hardest pages pay more).
+  families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 },
+  perEpic: 300
 };
 
 // js/data/tuning/town.js
@@ -1681,6 +1687,7 @@ var giantRelics = {
   from: 0.08,
   pick: { epic: 70, heroic: 25, elite: 5 },
   hornTurns: 2,
+  tradeDays: 7,
   bonus: {
     giant_tooth: { slayPct: 20 },
     moss_heart: { endure: 1 },
@@ -1701,7 +1708,12 @@ var folk = {
   graceMs: 5 * 60 * 1e3,
   ask: {
     count: { junk: [5, 8], uncommon: [1, 2], common: [3, 4], basic: [2, 2] },
-    coinsPct: 100,
+    share: 15,
+    most: 50,
+    kinds: 2,
+    packPct: 50,
+    randomOneIn: 3,
+    packs: { fish: [[1, "fishing"], [30, "fishing_advanced"]], ore: [[1, "mining"], [30, "mining_advanced"]], material: [[1, "materials"], [1, "materials_advanced"]] },
     xpPct: 3
   },
   quest: {
@@ -2325,22 +2337,30 @@ var SWITCHES = [
     ["forgeupgrade", "Upgrades at the Forge", [], (op) => op.type === "upgrade" && upgradeAt(op) === "forge", true]
   ])
 ];
+var LOCKS = [
+  // (the town hall: its door, and the board inside it, where the projects are given while it stands; its bingo goes on
+  // being counted and paid, as a switched-off place's prizes are)
+  { id: "townhall", name: "The Town hall", covers: [], ops: (op) => op.type === "townGive" && featureOn("buildings") },
+  { id: "clocktower", name: "The Clock tower", covers: [], ops: () => false },
+  { id: "garden", name: "The Flower garden", covers: [], ops: () => false }
+];
 var NEXT_UPDATE = "nextupdate";
 var STARTS_OFF = SWITCHES.filter((w) => w.start === "off").map((w) => w.id);
 var LIVE = new Set(STARTS_OFF);
 var READ = false;
+var ALL = [...SWITCHES, ...LOCKS];
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
-var BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
+var BY_ID = new Map(ALL.map((w) => [w.id, w]));
 var shutBy = (w) => w.parent && LIVE.has(w.parent) ? BY_ID.get(w.parent) : LIVE.has(w.id) ? w : null;
 function liveOff(id) {
   return !!offSwitch(id);
 }
 var offSwitch = (id) => BY_ID.has(id) ? shutBy(BY_ID.get(id)) : COVERED.has(id) ? shutBy(COVERED.get(id)) : null;
-var offFor = (op, save = null) => LIVE.size ? SWITCHES.find((w) => LIVE.has(w.id) && w.ops(op, save)) || null : null;
+var offFor = (op, save = null) => LIVE.size ? ALL.find((w) => LIVE.has(w.id) && w.ops(op, save)) || null : null;
 var offWords = (w) => `${w.name} ${w.are ? "are" : "is"} temporarily unavailable.`;
 function setLiveOff(ids) {
   READ = true;
-  const next = new Set((Array.isArray(ids) ? ids : []).filter((id) => SWITCHES.some((w) => w.id === id)));
+  const next = new Set((Array.isArray(ids) ? ids : []).filter((id) => BY_ID.has(id)));
   if (next.size === LIVE.size && [...next].every((id) => LIVE.has(id))) return false;
   LIVE.clear();
   for (const id of next) LIVE.add(id);
@@ -2348,7 +2368,7 @@ function setLiveOff(ids) {
 }
 
 // js/data/version.js
-var VERSION = "0.48.56";
+var VERSION = "0.48.57";
 
 // js/game/cardrows.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -6209,6 +6229,14 @@ function petWord(save, now) {
 var R2 = () => T.giantRelics;
 var GIANT_RELICS = CARD_IDS.filter((id) => CARDS[id].kind === "treasure" && CARDS[id].source === "giant");
 var CROWN = "giants_crown";
+var isGiantRelic = (id) => GIANT_RELICS.includes(id);
+var tradeRestMs = () => Math.max(0, R2().tradeDays || 0) * 864e5;
+function tradeableAt(card) {
+  return isGiantRelic(card?.id) && Number.isSafeInteger(card.traded) && card.traded > 0 ? card.traded + tradeRestMs() : 0;
+}
+function arrived(card, now) {
+  return card && isGiantRelic(card.id) && Number.isSafeInteger(now) && now > 0 ? { ...card, traded: now } : card;
+}
 var heldIds = /* @__PURE__ */ new WeakMap();
 function holds(save, id) {
   const cards2 = save?.cards;
@@ -7901,10 +7929,25 @@ function nextPick(save) {
   const next = PICK_IDS[PICK_IDS.indexOf(pickOf(save).id) + 1];
   return next && pickPrice(next) ? next : null;
 }
+function partFrom(id) {
+  const row = B2().ores.find(([, x]) => x === id);
+  if (row) return row[0];
+  const smelt = T.mining?.smelt?.[id];
+  if (smelt) {
+    const of = Object.keys(smelt).map(partFrom).filter(Number.isFinite);
+    return of.length ? Math.max(...of) : Infinity;
+  }
+  const mined = Object.values(T.mining?.loot || {}).some((list) => list.some(([x]) => x === id));
+  return mined ? Infinity : Math.min(...B2().ores.map(([lv]) => lv));
+}
+var pickParts = (save, level) => {
+  const next = nextPick(save);
+  return next ? Object.entries(pickPrice(next).needs).filter(([id]) => partFrom(id) <= level) : [];
+};
 function bonusKinds(save, { level = playerLevel(save) } = {}) {
   const w = B2().weights, out = [["pack", w.pack]];
   if (isOpen(save, "mountains")) {
-    if (nextPick(save)) out.push(["pick", w.pick]);
+    if (pickParts(save, level).length) out.push(["pick", w.pick]);
     if (rowsAt(B2().ores, level).length) out.push(["ore", w.ore]);
     if (rowsAt(B2().geodes, level).length) out.push(["geode", w.geode]);
   }
@@ -7923,7 +7966,7 @@ function drawBonus(save, rng, { pack, level = playerLevel(save) }) {
   }
   const between = ([, id, lo, hi]) => ({ cards: { [id]: lo + rng.int(hi - lo + 1) } });
   if (kind === "pick") {
-    const needs2 = Object.entries(pickPrice(nextPick(save)).needs);
+    const needs2 = pickParts(save, level);
     const short = needs2.filter(([id2, n2]) => heldOf(save, id2) < n2);
     const [id, n] = (short.length ? short : needs2)[rng.int((short.length ? short : needs2).length)];
     return { cards: { [id]: Math.max(1, Math.ceil(n / B2().pickShare)) } };
@@ -8215,11 +8258,20 @@ function keyOf(key) {
   for (let f = 1; f <= lastFloor(); f++) if (key === mineKey(day, f)) return { day, floor: f };
   return null;
 }
-var gotKey = (day, floor = 1) => floor > 1 ? `${day}/${floor}` : day;
-function readGotKey(k) {
+var gotKey = (day, floor = 1) => mineKey(day, floor);
+function dayKeyOf(k) {
   const m = typeof k === "string" && /^(\d{4}-\d{2}-\d{2})(?:\/(\d{1,2}))?$/.exec(k);
   const floor = m ? m[2] ? Number(m[2]) : 1 : 0;
   return m && isFloor(floor) && (floor > 1 || !m[2]) ? { day: m[1], floor } : null;
+}
+function gotOfLayout(got, v) {
+  const out = {};
+  for (const [k, cells] of Object.entries(got && typeof got === "object" && !Array.isArray(got) ? got : {})) {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:\/(\d{1,2}))?$/.exec(k);
+    const key = m ? `${m[1]}v${v}${m[2] ? m[2].padStart(2, "0") : ""}` : k;
+    out[key] = Array.isArray(out[key]) && Array.isArray(cells) ? [.../* @__PURE__ */ new Set([...out[key], ...cells])] : cells;
+  }
+  return out;
 }
 var wentDown = (m, day, floor) => floor === 1 || Number.isInteger(m?.down?.[day]) && m.down[day] >= floor;
 var atAfter = (m, now, used) => Math.max(m?.at || 0, now - M2().burst * M2().hitMs) + used * M2().hitMs;
@@ -8288,11 +8340,13 @@ function cleanHits(list, most = HIT_SWINGS, floor = 1) {
 function cleanMining(m) {
   const o = m && typeof m === "object" && !Array.isArray(m) ? m : {};
   const whole5 = (n) => Number.isInteger(n) && n >= 0 ? n : 0;
-  const got = {};
+  const got = {}, most = Math.max(...Array.from({ length: lastFloor() }, (_, f) => geoOf(f + 1).size));
   for (const [k, cells] of Object.entries(o.got && typeof o.got === "object" ? o.got : {})) {
-    const at2 = readGotKey(k);
-    const size = at2 && geoOf(at2.floor).size;
-    if (at2 && Array.isArray(cells)) got[k] = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < size).slice(0, size);
+    const was = dayKeyOf(k), key = was ? mineKey(was.day, was.floor) : k, at2 = keyOf(key);
+    if (!Array.isArray(cells) || !(at2 || /^\d{4}-\d{2}-\d{2}v\d{1,4}$/.test(key))) continue;
+    const size = at2 ? geoOf(at2.floor).size : most;
+    const list2 = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < size);
+    got[key] = (got[key] ? [.../* @__PURE__ */ new Set([...got[key], ...list2])] : list2).slice(0, size);
   }
   const down = {};
   for (const [day, f] of Object.entries(o.down && typeof o.down === "object" && !Array.isArray(o.down) ? o.down : {})) {
@@ -8648,7 +8702,7 @@ var B3 = () => T.bingo;
 var WEEK_RE2 = /^\d{4}-\d{2}-\d{2}$/;
 var SIDE = 4;
 var SQUARES = SIDE * SIDE;
-var ALL = [...Array(SQUARES).keys()];
+var ALL2 = [...Array(SQUARES).keys()];
 var LINES = [
   ...[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => r * SIDE + c)),
   ...[0, 1, 2, 3].map((c) => [0, 1, 2, 3].map((r) => r * SIDE + c)),
@@ -8662,7 +8716,8 @@ var COUNTS = {
   forest: (s) => s.counters?.forestWon,
   packs: (s) => s.counters?.pack,
   shake: (s) => s.counters?.shake,
-  cave: (s) => s.counters?.battle,
+  cave: (s) => s.counters?.fought,
+  // (fights ended, won or lost, below)
   town: { weekly: (s, week) => weekPts(s.town, week) },
   // (the points given that week, to any project)
   upgrade: (s) => s.counters?.upgrade,
@@ -8713,7 +8768,7 @@ function bingoNew(s, week) {
 function linesOf(done) {
   const set = new Set(done);
   const out = LINES.flatMap((l, i) => l.every((q) => set.has(q)) ? [i] : []);
-  if (ALL.every((q) => set.has(q))) out.push(FULL);
+  if (ALL2.every((q) => set.has(q))) out.push(FULL);
   return out;
 }
 var lineBoard = (line2) => line2 === FULL ? "card" : `line${line2}`;
@@ -8744,7 +8799,7 @@ function bingoPay(w, { did = [], done = [], closed = false, letter = false } = {
   return { part: { ...w, did: mine, paid: linesIn([...w.paid, ...due]), closed: w.closed === true || closed }, due, letter };
 }
 function bingoBoard(week, rows, user) {
-  const squares = ALL.map(() => ({ first: null, n: 0, mine: false }));
+  const squares = ALL2.map(() => ({ first: null, n: 0, mine: false }));
   const players = /* @__PURE__ */ new Set();
   for (const r of Array.isArray(rows) ? rows : []) {
     if (!Array.isArray(r)) continue;
@@ -8756,7 +8811,7 @@ function bingoBoard(week, rows, user) {
     if (who === user) sq.mine = true;
     if (!sq.first) sq.first = { name: String(name || ""), look: String(look2 || ""), hat: String(hat || ""), me: who === user };
   }
-  const done = ALL.filter((q) => squares[q].n > 0);
+  const done = ALL2.filter((q) => squares[q].n > 0);
   return { week, squares, done, lines: linesOf(done), players: players.size };
 }
 function cleanBingo(b) {
@@ -8793,6 +8848,200 @@ function cleanShop(x) {
   if (!x || typeof x !== "object" || typeof x.week !== "string" || !WEEK_RE3.test(x.week)) return void 0;
   const b = x.bought && typeof x.bought === "object" && !Array.isArray(x.bought) ? x.bought : {};
   return { week: x.week, bought: Object.fromEntries(Object.entries(b).filter(([id, n]) => SHOP_PACKS.includes(id) && Number.isInteger(n) && n > 0 && n <= 1e6)) };
+}
+
+// js/data/merchant-spots.js
+var MERCHANT_SPOTS = {
+  plaza: [[326, 338]],
+  forest: [[706, 1090]],
+  lake: [[462, 370]],
+  river: [[254, 774]]
+};
+
+// js/game/merchant.js
+var M3 = () => T.merchants;
+var MERCHANT_KINDS = Object.keys(T.merchants.kinds);
+var MATS_OF = Object.fromEntries(["junk", "uncommon", "rare", "epic"].map((tier) => [
+  tier,
+  CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].source && !CARDS[id].made && CARDS[id].rarity === tier)
+]));
+var tens = (n) => Math.max(10, Math.round(n / 10) * 10);
+var tensDown = (n) => Math.max(10, Math.floor(n / 10) * 10);
+function packCoins(id) {
+  const c = M3().peddler;
+  const p = T.packs[id];
+  if (!p) return null;
+  if (p.price != null) return tens(p.price * c.pct / 100);
+  if (p.mutation && T.packs[p.of]?.price != null) return tens(T.packs[p.of].price * c.mutatedTimes);
+  return c.coins[id] ?? null;
+}
+var POOLS2 = {};
+function poolOf3(kind) {
+  if (POOLS2[kind]) return POOLS2[kind];
+  const m = M3();
+  const out = [];
+  const add = (id, give, get, limit, weight = 1) => out.push({ id, give, get, limit, weight });
+  const rare = (c) => {
+    for (const [id, t] of Object.entries(c.rare || {})) if (t.card ? CARDS[t.card] : T.packs[id]) add(`rare:${id}`, { ...t.give }, t.card ? { card: t.card } : { pack: id }, t.limit, t.weight);
+  };
+  const mid = (c) => {
+    for (const [id, t] of Object.entries(c.mid || {})) if (!t.get.pack || T.packs[t.get.pack]) add(`mid:${id}`, { ...t.give }, { ...t.get }, t.limit ?? 1);
+  };
+  if (kind === "peddler") {
+    const c = m.peddler;
+    for (const [id, p] of Object.entries(T.packs)) {
+      const coins = packCoins(id);
+      if (coins != null) add(`buy:${id}`, { coins }, { pack: id }, p.mutation ? c.mutatedLimit : c.limit);
+      if (p.up && T.packs[p.up]) add(`swap:${id}`, { packs: [id, c.swapOf?.[id] ?? c.swap] }, { pack: p.up }, c.swapLimit);
+    }
+    add("mystery", { coins: c.mystery.coins }, { mystery: true }, c.mystery.limit);
+    mid(c);
+  } else if (kind === "fishmonger") {
+    const c = m.fishmonger;
+    const fish2 = CARD_IDS.filter((id) => CARDS[id].kind === "fish");
+    const rarities = Object.keys(RARITY).filter((r) => fish2.some((id) => CARDS[id].rarity === r));
+    for (const r of rarities) {
+      const [n, pack] = c.packs[r] || [];
+      if (pack && T.packs[pack]) add(`fish:${r}`, { fish: [r, n] }, { pack }, c.limit);
+      const [k, item] = c.items[r] || [];
+      if (item && T.items[item]) add(`fishitem:${r}`, { fish: [r, k] }, { item }, c.limit);
+      if (c.coins[r]) {
+        const cheapest = Math.min(...fish2.filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price));
+        add(`fishcoins:${r}`, { fish: [r, c.coins[r]] }, { coins: tens(cheapest * c.coins[r] * c.coinTimes) }, c.limit);
+      }
+    }
+    for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
+    for (const [id, def] of Object.entries(T.items)) if ((def.farmWins || def.levels) && !def.cookOnly) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
+    mid(c);
+  } else if (kind === "collector") {
+    const c = m.collector;
+    const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
+    tiers.forEach((t, i) => {
+      if (c.up[t] && tiers[i + 1]) add(`up:${t}`, { mat: [t, c.up[t]] }, { mat: tiers[i + 1] }, c.upLimit);
+    });
+    for (const [pack, [t, n]] of Object.entries(c.packs)) if (T.packs[pack]) add(`matpack:${pack}`, { mat: [t, n] }, { pack }, c.packLimit);
+    for (const [t, [n, coins]] of Object.entries(c.coins)) add(`matcoins:${t}`, { mat: [t, n] }, { coins }, 1);
+    mid(c);
+    rare(c);
+  } else if (kind === "curio") {
+    const c = m.curio;
+    for (const [id, def] of Object.entries(T.items)) if (def.ms && !def.relic) add(`boost:${id}`, { ...c.boost }, { item: id }, 1);
+    if (CARDS.forge_charm) add("charm", { ...c.charm }, { card: "forge_charm" }, 1);
+    for (const [pack, give] of Object.entries(c.packs)) if (T.packs[pack]) add(`curio:${pack}`, { ...give }, { pack }, 1);
+    mid(c);
+    rare(c);
+  }
+  return POOLS2[kind] = out;
+}
+function pricedFor(save, offer) {
+  const pct = offer ? Math.min(90, treasurePct(save, "merchantPct")) : 0;
+  if (!pct) return offer;
+  const g = offer.give, give = { ...g };
+  const less = (n) => Math.max(1, Math.floor(n * (100 - pct) / 100));
+  if (g.coins) give.coins = tensDown(g.coins * (100 - pct) / 100);
+  for (const k of ["fish", "mat", "packs"]) if (g[k]) give[k] = [g[k][0], less(g[k][1])];
+  return { ...offer, give, cut: pct };
+}
+function mysteryPack(seed, no) {
+  const w = Object.fromEntries(Object.keys(T.packs).filter((id) => packCoins(id)).map((id) => [id, 1e4 / packCoins(id)]));
+  return weighted(makeRng(hashSeed(seed, "merchant-mystery", no)), w);
+}
+function weighted(rng, weights) {
+  const list = Object.entries(weights);
+  let r = rng.next() * list.reduce((a, [, w]) => a + w, 0);
+  for (const [id, w] of list) if ((r -= w) < 0) return id;
+  return list[list.length - 1][0];
+}
+function visitOf(no) {
+  if (!Number.isInteger(no) || no < 0) return null;
+  const m = M3();
+  const rng = makeRng(hashSeed("merchant", no));
+  if (rng.next() >= m.chance) return null;
+  const kind = weighted(rng, Object.fromEntries(MERCHANT_KINDS.map((k) => [k, m.kinds[k].weight])));
+  const scene = weighted(rng, m.scenes);
+  const spots = MERCHANT_SPOTS[scene] || [];
+  if (!spots.length) return null;
+  const start = no * m.everyMs + rng.int(m.arriveMs);
+  return { id: no, kind, name: m.kinds[kind].name, scene, at: [...spots[0]], start, end: start + m.stayMs };
+}
+function offersOf(visit, seed) {
+  const pool = poolOf3(visit.kind);
+  const rng = makeRng(hashSeed("merchant-offers", visit.id, seed >>> 0));
+  const left = pool.map((_, i) => i);
+  const picked = [];
+  while (picked.length < M3().kinds[visit.kind].offers && left.length) {
+    const at2 = rng.weighted(left.map((i) => pool[i].weight));
+    picked.push(left.splice(at2, 1)[0]);
+  }
+  return picked.sort((a, b) => a - b).map((i) => pool[i]);
+}
+function merchantAt(now, grace = 0) {
+  const no = Math.floor(now / M3().everyMs);
+  for (const n of [no, no - 1]) {
+    const v = visitOf(n);
+    if (v && v.start <= now && now < v.end + grace) return v;
+  }
+  return null;
+}
+function tradesLeft(save, visit, offer) {
+  const took = save.merchant?.visit === visit.id ? save.merchant.bought[offer.id] || 0 : 0;
+  return Math.max(0, offer.limit - took);
+}
+function payable(save, kind, tier) {
+  return Object.keys(save.stacks || {}).filter((id) => {
+    const d = CARDS[id];
+    return kind === "fish" ? d.kind === "fish" && d.rarity === tier : d.kind === "material" && !!d.source && !d.made && d.rarity === tier;
+  });
+}
+var heldOf2 = (save, kind, tier) => payable(save, kind, tier).reduce((a, id) => a + save.stacks[id], 0);
+var PICK_MOST = (() => {
+  const most = (kind) => Math.max(0, ...Object.keys(RARITY).map((tier) => CARD_IDS.filter((id) => {
+    const d = CARDS[id];
+    return d.rarity === tier && (kind === "fish" ? d.kind === "fish" : d.kind === "material" && !!d.source && !d.made);
+  }).length));
+  return most("fish") + most("mat");
+})();
+function cardsToGive(save, offer, chosen = null, times = 1) {
+  const out = {};
+  for (const kind of ["fish", "mat"]) {
+    const want = offer.give[kind];
+    if (!want) continue;
+    const [tier, per] = want;
+    const n = per * times;
+    const ids = payable(save, kind, tier);
+    if (heldOf2(save, kind, tier) < n) return null;
+    if (chosen) {
+      const mine = Object.entries(chosen).filter(([id]) => ids.includes(id) || CARDS[id] && (kind === "fish" ? CARDS[id].kind === "fish" : CARDS[id].kind === "material"));
+      if (mine.some(([id, k]) => !ids.includes(id) || !(Number.isInteger(k) && k > 0) || k > save.stacks[id])) return false;
+      if (mine.reduce((a, [, k]) => a + k, 0) !== n) return false;
+      for (const [id, k] of mine) out[id] = k;
+      continue;
+    }
+    const held = (id) => save.stacks[id];
+    ids.sort((a, b) => (kind === "fish" ? CARDS[a].price - CARDS[b].price : held(b) - held(a)) || (a < b ? -1 : 1));
+    let left = n;
+    for (const lastToo of [false, true]) {
+      for (const id of ids) {
+        if (!left) break;
+        const room = held(id) - (out[id] || 0) - (lastToo ? 0 : 1);
+        const k = Math.min(left, Math.max(0, room));
+        if (k) {
+          out[id] = (out[id] || 0) + k;
+          left -= k;
+        }
+      }
+    }
+  }
+  if (chosen && Object.keys(chosen).some((id) => !(id in out))) return false;
+  return out;
+}
+function cardGot(save, offer, k = 0, seed = save.seed) {
+  if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
+  if (offer.get.mat) {
+    const pool = MATS_OF[offer.get.mat];
+    return pool.length ? pool[makeRng(hashSeed(seed, "merchant-mat", (save.counters.merchant || 0) + k)).int(pool.length)] : null;
+  }
+  return null;
 }
 
 // js/game/folk.js
@@ -8845,15 +9094,69 @@ function folkBoard(save, day) {
 }
 function folkKept(save, day) {
   const b = folkBoard(save, day);
-  return b.gifts ? b : { ...b, gifts: Object.fromEntries(Object.values(folkJobs(save, day)).map((j) => [j.who, j.gift])) };
+  if (b.gifts && b.asks) return b;
+  const jobs = Object.values(folkJobs(save, day));
+  return {
+    ...b,
+    gifts: b.gifts || Object.fromEntries(jobs.map((j) => [j.who, j.gift])),
+    asks: b.asks || Object.fromEntries(jobs.filter((j) => j.kind === "ask").map((j) => [j.who, { id: j.id, n: j.n, pay: j.pay }]))
+  };
 }
 function folkDay(before2, s, day) {
-  if (typeof day !== "string" || s.folk?.day === day && s.folk.gifts) return;
-  s.folk = s.folk?.day === day ? { ...s.folk, gifts: folkKept(before2, day).gifts } : folkKept(before2, day);
+  if (typeof day !== "string" || s.folk?.day === day && s.folk.gifts && s.folk.asks) return;
+  if (s.folk?.day !== day) {
+    s.folk = folkKept(before2, day);
+    return;
+  }
+  const kept2 = folkKept(before2, day);
+  s.folk = { ...s.folk, gifts: s.folk.gifts || kept2.gifts, asks: s.folk.asks || kept2.asks };
 }
 var round5 = (n) => Math.max(5, Math.round(n / 5) * 5);
-var askCoins = (id, n) => round5(worthOf3(id) * n * F3().ask.coinsPct / 100);
-var worthOf3 = (id) => CARDS[id]?.kind === "fish" ? CARDS[id].price || 0 : T.market.material[CARDS[id]?.rarity] ?? 20;
+var askWorth = (id) => CARDS[id]?.kind === "fish" ? CARDS[id].price || 0 : T.market.material[CARDS[id]?.rarity] ?? 20;
+var askKind = (id) => CARDS[id]?.kind === "fish" ? "fish" : T.packs.mining?.cards?.includes(id) ? "ore" : "material";
+function askTop(id, held) {
+  const A = F3().ask, [, hi] = A.count[CARDS[id]?.rarity] || [1, 1];
+  return Math.min(A.most, Math.max(hi, Math.round(held * A.share / 100)));
+}
+function kindPack(kind, level, share) {
+  const rows = (F3().ask.packs[kind] || []).filter(([lv, id]) => level >= lv && packCoins(id));
+  const fit = rows.filter(([, id]) => packCoins(id) <= share);
+  return (fit.length ? fit.reduce((a, b) => packCoins(b[1]) > packCoins(a[1]) ? b : a) : rows[0])?.[1] || null;
+}
+function randomPacks(share) {
+  const all = Object.keys(T.packs).filter((id) => packCoins(id));
+  const fit = all.filter((id) => packCoins(id) <= share);
+  return Object.fromEntries((fit.length ? fit : all).map((id) => [id, 1e4 / packCoins(id)]));
+}
+function payThings(least, worth) {
+  const [a, b] = least, w = askWorth;
+  if (!a) return {};
+  const alone = (id) => ({ [id]: Math.max(1, Math.round(worth / w(id))) });
+  const ways = [];
+  if (b) {
+    const na = Math.max(1, Math.round(worth / 2 / w(a)));
+    const nb = Math.round((worth - na * w(a)) / w(b));
+    if (nb >= 1) ways.push({ [a]: na, [b]: nb });
+  }
+  ways.push(alone(a));
+  if (b) ways.push(alone(b));
+  const off = (way) => Math.abs(Object.entries(way).reduce((t, [id, n]) => t + n * w(id), 0) - worth);
+  return ways.reduce((best, way) => off(way) < off(best) ? way : best);
+}
+function askOf(save, ids, rng, level) {
+  const A = F3().ask;
+  const id = ids[rng.weighted(ids.map((x) => 1 + Math.sqrt(heldOf(save, x))))];
+  const n = 1 + rng.int(askTop(id, heldOf(save, id)));
+  const worth = askWorth(id) * n;
+  const others = rng.shuffle(ids.filter((x) => x !== id)).sort((a, b) => heldOf(save, a) - heldOf(save, b));
+  const fit = others.filter((x) => askWorth(x) <= worth);
+  const least = fit.length ? fit.slice(0, A.kinds) : [...others].sort((a, b) => askWorth(a) - askWorth(b)).slice(0, 1);
+  const share = worth * (least.length ? A.packPct : 100) / 100;
+  const pick = rng.int(A.randomOneIn) === 0 ? Object.entries(randomPacks(share)) : null;
+  const pack = pick ? pick[rng.weighted(pick.map(([, w]) => w))][0] : kindPack(askKind(least[0] || id), level, share);
+  const k = pack ? Math.max(least.length ? 0 : 1, Math.floor(share / packCoins(pack) + rng.next())) : 0;
+  return { id, n, pay: { cards: payThings(least, worth), packs: k > 0 ? { [pack]: k } : {} } };
+}
 function folkJobs(save, day) {
   const b = folkBoard(save, day), level = b.level, river2 = !!b.river;
   const at2 = { ...save, player: { ...save.player, xp: playerXpFor(level) } };
@@ -8866,10 +9169,10 @@ function folkJobs(save, day) {
   const askers = FOLK.filter((id) => person(id).asks?.some((x) => canGet(at2, x, river2)));
   for (const who of rng.shuffle(askers).slice(0, F3().asks)) {
     const ids = person(who).asks.filter((x) => canGet(at2, x, river2));
-    const id = ids[rng.int(ids.length)];
-    const [lo, hi] = F3().ask.count[CARDS[id].rarity] || [1, 1];
-    const n = lo + rng.int(hi - lo + 1);
-    out[who] = { who, kind: "ask", id, n, coins: askCoins(id, n), gift: b.gifts?.[who] || giftOf2(who), xp: xpOf2(F3().ask.xpPct) };
+    rng.next();
+    rng.next();
+    const ask = b.asks?.[who] || askOf(at2, ids, makeRng(hashSeed(save.seed, "folk-ask", day, who)), level);
+    out[who] = { who, kind: "ask", id: ask.id, n: ask.n, pay: ask.pay, gift: b.gifts?.[who] || giftOf2(who), xp: xpOf2(F3().ask.xpPct) };
   }
   const questers = FOLK.filter((id) => person(id).quests?.some((t) => canDo(at2, t, river2))).slice(0, F3().quests);
   for (const who of questers) {
@@ -8890,13 +9193,15 @@ function cleanFolk(b) {
   if (!b || typeof b !== "object" || typeof b.day !== "string" || !Number.isSafeInteger(b.level) || b.level < 1 || typeof b.river !== "boolean") return null;
   if (!b.base || typeof b.base !== "object" || Array.isArray(b.base) || !Object.values(b.base).every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
   if (!Array.isArray(b.done) || !b.done.every((id) => person(id))) return null;
-  const gifts = b.gifts;
-  if (gifts !== void 0 && !(gifts && typeof gifts === "object" && !Array.isArray(gifts) && Object.entries(gifts).every(([who, g]) => person(who) && isBonus(g)))) {
-    const out = { ...b };
-    delete out.gifts;
-    return out;
-  }
-  return b;
+  const list = (x, ok) => x && typeof x === "object" && !Array.isArray(x) && Object.entries(x).every(([who, v]) => person(who) && ok(v, who));
+  const out = { ...b };
+  if (b.gifts !== void 0 && !list(b.gifts, isBonus)) delete out.gifts;
+  if (b.asks !== void 0 && !list(b.asks, isAsk)) delete out.asks;
+  return out.gifts === b.gifts && out.asks === b.asks ? b : out;
+}
+function isAsk(a, who) {
+  const counts = (x, ok) => x && typeof x === "object" && !Array.isArray(x) && Object.entries(x).every(([id, n]) => ok(id) && Number.isSafeInteger(n) && n > 0);
+  return !!a && typeof a === "object" && !!person(who).asks?.includes(a.id) && Number.isSafeInteger(a.n) && a.n > 0 && !!a.pay && typeof a.pay === "object" && counts(a.pay.cards, (id) => Object.hasOwn(CARDS, id) && (CARDS[id].kind === "fish" || CARDS[id].kind === "material")) && counts(a.pay.packs, (id) => Object.hasOwn(T.packs, id));
 }
 
 // js/game/lend.js
@@ -9005,7 +9310,7 @@ function newSave(seed, now) {
     // count (a design, or a design's variation) -> cards created so far
     index: {},
     // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation; a fish's g: its heaviest (grams)
-    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0 },
+    counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0, fought: 0 },
     squad: emptySquad(),
     // the team in use: three slots of { c, e, b }, uids or null
     team: 0,
@@ -9176,8 +9481,10 @@ var MIGRATIONS = {
   // (the hat of the Event Shop, and the hairstyle and hair colour worn, chosen when they were free: kept as the player's)
   23: (s) => ({ ...s, v: 24, closet: [s.hat, ...["hair", "hairc"].map((k) => readLook(s.profile?.look)?.[k])].filter((id) => id && kindOf(id)) }),
   // 24 -> 25: every level from 2 to 20 opens one part of the game (B37, 0.48.27): what the levels had opened for a save
-  // from before stays open for it (js/game/player.js keptOf), till its own level opens it again
-  24: (s) => ({ ...s, v: 25, player: { ...s.player || { xp: 0 }, kept: keptOf(s) } }),
+  // from before stays open for it (js/game/player.js keptOf), till its own level opens it again. And the mine's cells
+  // taken, kept by the day till then, go under the key of the layout they were taken in, 0.48.17's (v5: js/game/mine.js
+  // gotKey), so the day's rock of the new layout gives them once more (bug hunt 7)
+  24: (s) => ({ ...s, v: 25, player: { ...s.player || { xp: 0 }, kept: keptOf(s) }, ...s.mining?.got ? { mining: { ...s.mining, got: gotOfLayout(s.mining.got, 5) } } : {} }),
   // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
   // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
   22: (s) => ({ ...s, v: 23, stacks: {} }),
@@ -9292,6 +9599,7 @@ function validate(save) {
     const kind = CARDS[card.id].kind;
     if (kind === "treasure" && typeof card.by === "string" && card.by.trim()) card.by = card.by.trim().slice(0, 40);
     else delete card.by;
+    if (!(kind === "treasure" && CARDS[card.id].source === "giant" && Number.isSafeInteger(card.traded) && card.traded > 0)) delete card.traded;
     if (kind === "fish" && Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6) {
     } else delete card.g;
     if ((kind === "equipment" || kind === "blessing") && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
@@ -9474,6 +9782,10 @@ function validate(save) {
     else delete save.lend;
   }
   for (const key of ["shake", "geode", "merchant"]) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;
+  if (!Number.isSafeInteger(save.counters.fought) || save.counters.fought < 0) {
+    const begun = Number.isSafeInteger(save.counters.battle) && save.counters.battle > 0 ? save.counters.battle : 0;
+    save.counters.fought = Math.max(0, begun - (save.battle ? 1 : 0));
+  }
   for (const key of ["star", "dusted", "forestWon", "smallGeode"]) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];
   delete save.counters.bought;
   {
@@ -10397,7 +10709,7 @@ var FAMILY_IDS = Object.keys(FAMILIES);
 var rowKey = (tab, rarity) => tab ? `${tab}:${rarity}` : rarity;
 var familyKey = (f) => `family:${f}`;
 var rowReward = (tab, rarity) => T.book.rows[tab || ""]?.[rarity];
-var familyDust = (f) => T.book.families[f] || 0;
+var familyDust = (f) => T.book.families[f] > 0 ? T.book.families[f] + (T.book.perEpic || 0) * familyIds(f).filter((id) => CARDS[id].rarity === "epic").length : 0;
 var foundOn = (s, id, tab) => (tab ? s.index?.[id]?.[tab] : s.index?.[id]?.n) || 0;
 var whole4 = (s, ids, tab) => ids.length > 0 && ids.every((id) => foundOn(s, id, tab) > 0);
 var paidOf = (s) => Array.isArray(s.book) ? s.book : [];
@@ -10731,199 +11043,6 @@ function bossLoot({ save, boss, attempt, serials, given: given2 = null, now }) {
 }
 var bossCounts = (args) => bossLoot({ ...args, serials: {}, given: null, now: 0 }).cards.map((c) => countOf(c.id, c.m));
 
-// js/data/merchant-spots.js
-var MERCHANT_SPOTS = {
-  plaza: [[326, 338]],
-  forest: [[706, 1090]],
-  lake: [[462, 370]],
-  river: [[254, 774]]
-};
-
-// js/game/merchant.js
-var M3 = () => T.merchants;
-var MERCHANT_KINDS = Object.keys(T.merchants.kinds);
-var MATS_OF = Object.fromEntries(["junk", "uncommon", "rare", "epic"].map((tier) => [
-  tier,
-  CARD_IDS.filter((id) => CARDS[id].kind === "material" && CARDS[id].source && !CARDS[id].made && CARDS[id].rarity === tier)
-]));
-var tens = (n) => Math.max(10, Math.round(n / 10) * 10);
-function packCoins(id) {
-  const c = M3().peddler;
-  const p = T.packs[id];
-  if (!p) return null;
-  if (p.price != null) return tens(p.price * c.pct / 100);
-  if (p.mutation && T.packs[p.of]?.price != null) return tens(T.packs[p.of].price * c.mutatedTimes);
-  return c.coins[id] ?? null;
-}
-var POOLS2 = {};
-function poolOf3(kind) {
-  if (POOLS2[kind]) return POOLS2[kind];
-  const m = M3();
-  const out = [];
-  const add = (id, give, get, limit, weight = 1) => out.push({ id, give, get, limit, weight });
-  const rare = (c) => {
-    for (const [id, t] of Object.entries(c.rare || {})) if (t.card ? CARDS[t.card] : T.packs[id]) add(`rare:${id}`, { ...t.give }, t.card ? { card: t.card } : { pack: id }, t.limit, t.weight);
-  };
-  const mid = (c) => {
-    for (const [id, t] of Object.entries(c.mid || {})) if (!t.get.pack || T.packs[t.get.pack]) add(`mid:${id}`, { ...t.give }, { ...t.get }, t.limit ?? 1);
-  };
-  if (kind === "peddler") {
-    const c = m.peddler;
-    for (const [id, p] of Object.entries(T.packs)) {
-      const coins = packCoins(id);
-      if (coins != null) add(`buy:${id}`, { coins }, { pack: id }, p.mutation ? c.mutatedLimit : c.limit);
-      if (p.up && T.packs[p.up]) add(`swap:${id}`, { packs: [id, c.swapOf?.[id] ?? c.swap] }, { pack: p.up }, c.swapLimit);
-    }
-    add("mystery", { coins: c.mystery.coins }, { mystery: true }, c.mystery.limit);
-    mid(c);
-  } else if (kind === "fishmonger") {
-    const c = m.fishmonger;
-    const fish2 = CARD_IDS.filter((id) => CARDS[id].kind === "fish");
-    const rarities = Object.keys(RARITY).filter((r) => fish2.some((id) => CARDS[id].rarity === r));
-    for (const r of rarities) {
-      const [n, pack] = c.packs[r] || [];
-      if (pack && T.packs[pack]) add(`fish:${r}`, { fish: [r, n] }, { pack }, c.limit);
-      const [k, item] = c.items[r] || [];
-      if (item && T.items[item]) add(`fishitem:${r}`, { fish: [r, k] }, { item }, c.limit);
-      if (c.coins[r]) {
-        const cheapest = Math.min(...fish2.filter((id) => CARDS[id].rarity === r).map((id) => CARDS[id].price));
-        add(`fishcoins:${r}`, { fish: [r, c.coins[r]] }, { coins: tens(cheapest * c.coins[r] * c.coinTimes) }, c.limit);
-      }
-    }
-    for (const [id, b] of Object.entries(T.fishing.bait)) if (b.mastery) add(`bait:${id}`, { fish: c.bait.fish }, { bait: [id, c.bait.n] }, c.limit);
-    for (const [id, def] of Object.entries(T.items)) if ((def.farmWins || def.levels) && !def.cookOnly) add(`treat:${id}`, { fish: c.treat.fish }, { item: id }, c.limit);
-    mid(c);
-  } else if (kind === "collector") {
-    const c = m.collector;
-    const tiers = Object.keys(MATS_OF).filter((t) => MATS_OF[t].length);
-    tiers.forEach((t, i) => {
-      if (c.up[t] && tiers[i + 1]) add(`up:${t}`, { mat: [t, c.up[t]] }, { mat: tiers[i + 1] }, c.upLimit);
-    });
-    for (const [pack, [t, n]] of Object.entries(c.packs)) if (T.packs[pack]) add(`matpack:${pack}`, { mat: [t, n] }, { pack }, c.packLimit);
-    for (const [t, [n, coins]] of Object.entries(c.coins)) add(`matcoins:${t}`, { mat: [t, n] }, { coins }, 1);
-    mid(c);
-    rare(c);
-  } else if (kind === "curio") {
-    const c = m.curio;
-    for (const [id, def] of Object.entries(T.items)) if (def.ms && !def.relic) add(`boost:${id}`, { ...c.boost }, { item: id }, 1);
-    if (CARDS.forge_charm) add("charm", { ...c.charm }, { card: "forge_charm" }, 1);
-    for (const [pack, give] of Object.entries(c.packs)) if (T.packs[pack]) add(`curio:${pack}`, { ...give }, { pack }, 1);
-    mid(c);
-    rare(c);
-  }
-  return POOLS2[kind] = out;
-}
-function pricedFor(save, offer) {
-  const pct = offer ? Math.min(90, treasurePct(save, "merchantPct")) : 0;
-  if (!pct) return offer;
-  const g = offer.give, give = { ...g };
-  const less = (n) => Math.max(1, Math.round(n * (100 - pct) / 100));
-  if (g.coins) give.coins = tens(g.coins * (100 - pct) / 100);
-  for (const k of ["fish", "mat", "packs"]) if (g[k]) give[k] = [g[k][0], less(g[k][1])];
-  return { ...offer, give, cut: pct };
-}
-function mysteryPack(seed, no) {
-  const w = Object.fromEntries(Object.keys(T.packs).filter((id) => packCoins(id)).map((id) => [id, 1e4 / packCoins(id)]));
-  return weighted(makeRng(hashSeed(seed, "merchant-mystery", no)), w);
-}
-function weighted(rng, weights) {
-  const list = Object.entries(weights);
-  let r = rng.next() * list.reduce((a, [, w]) => a + w, 0);
-  for (const [id, w] of list) if ((r -= w) < 0) return id;
-  return list[list.length - 1][0];
-}
-function visitOf(no) {
-  if (!Number.isInteger(no) || no < 0) return null;
-  const m = M3();
-  const rng = makeRng(hashSeed("merchant", no));
-  if (rng.next() >= m.chance) return null;
-  const kind = weighted(rng, Object.fromEntries(MERCHANT_KINDS.map((k) => [k, m.kinds[k].weight])));
-  const scene = weighted(rng, m.scenes);
-  const spots = MERCHANT_SPOTS[scene] || [];
-  if (!spots.length) return null;
-  const start = no * m.everyMs + rng.int(m.arriveMs);
-  return { id: no, kind, name: m.kinds[kind].name, scene, at: [...spots[0]], start, end: start + m.stayMs };
-}
-function offersOf(visit, seed) {
-  const pool = poolOf3(visit.kind);
-  const rng = makeRng(hashSeed("merchant-offers", visit.id, seed >>> 0));
-  const left = pool.map((_, i) => i);
-  const picked = [];
-  while (picked.length < M3().kinds[visit.kind].offers && left.length) {
-    const at2 = rng.weighted(left.map((i) => pool[i].weight));
-    picked.push(left.splice(at2, 1)[0]);
-  }
-  return picked.sort((a, b) => a - b).map((i) => pool[i]);
-}
-function merchantAt(now, grace = 0) {
-  const no = Math.floor(now / M3().everyMs);
-  for (const n of [no, no - 1]) {
-    const v = visitOf(n);
-    if (v && v.start <= now && now < v.end + grace) return v;
-  }
-  return null;
-}
-function tradesLeft(save, visit, offer) {
-  const took = save.merchant?.visit === visit.id ? save.merchant.bought[offer.id] || 0 : 0;
-  return Math.max(0, offer.limit - took);
-}
-function payable(save, kind, tier) {
-  return Object.keys(save.stacks || {}).filter((id) => {
-    const d = CARDS[id];
-    return kind === "fish" ? d.kind === "fish" && d.rarity === tier : d.kind === "material" && !!d.source && !d.made && d.rarity === tier;
-  });
-}
-var heldOf2 = (save, kind, tier) => payable(save, kind, tier).reduce((a, id) => a + save.stacks[id], 0);
-var PICK_MOST = (() => {
-  const most = (kind) => Math.max(0, ...Object.keys(RARITY).map((tier) => CARD_IDS.filter((id) => {
-    const d = CARDS[id];
-    return d.rarity === tier && (kind === "fish" ? d.kind === "fish" : d.kind === "material" && !!d.source && !d.made);
-  }).length));
-  return most("fish") + most("mat");
-})();
-function cardsToGive(save, offer, chosen = null, times = 1) {
-  const out = {};
-  for (const kind of ["fish", "mat"]) {
-    const want = offer.give[kind];
-    if (!want) continue;
-    const [tier, per] = want;
-    const n = per * times;
-    const ids = payable(save, kind, tier);
-    if (heldOf2(save, kind, tier) < n) return null;
-    if (chosen) {
-      const mine = Object.entries(chosen).filter(([id]) => ids.includes(id) || CARDS[id] && (kind === "fish" ? CARDS[id].kind === "fish" : CARDS[id].kind === "material"));
-      if (mine.some(([id, k]) => !ids.includes(id) || !(Number.isInteger(k) && k > 0) || k > save.stacks[id])) return false;
-      if (mine.reduce((a, [, k]) => a + k, 0) !== n) return false;
-      for (const [id, k] of mine) out[id] = k;
-      continue;
-    }
-    const held = (id) => save.stacks[id];
-    ids.sort((a, b) => (kind === "fish" ? CARDS[a].price - CARDS[b].price : held(b) - held(a)) || (a < b ? -1 : 1));
-    let left = n;
-    for (const lastToo of [false, true]) {
-      for (const id of ids) {
-        if (!left) break;
-        const room = held(id) - (out[id] || 0) - (lastToo ? 0 : 1);
-        const k = Math.min(left, Math.max(0, room));
-        if (k) {
-          out[id] = (out[id] || 0) + k;
-          left -= k;
-        }
-      }
-    }
-  }
-  if (chosen && Object.keys(chosen).some((id) => !(id in out))) return false;
-  return out;
-}
-function cardGot(save, offer, k = 0, seed = save.seed) {
-  if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
-  if (offer.get.mat) {
-    const pool = MATS_OF[offer.get.mat];
-    return pool.length ? pool[makeRng(hashSeed(seed, "merchant-mat", (save.counters.merchant || 0) + k)).int(pool.length)] : null;
-  }
-  return null;
-}
-
 // js/game/casino.js
 var C = () => T.casino;
 var SYMBOLS = () => Object.keys(C().slots.weight);
@@ -11087,16 +11206,22 @@ var afterFee = (price) => price - feeOf(price);
 var FOREVER_MS = 100 * 365 * 864e5;
 var hoursOk = (h) => M4().auction.hours.includes(h);
 var upFor = (auction, hours) => auction ? hours * 36e5 : M4().days ? M4().days * 864e5 : FOREVER_MS;
-function cantSell(save, uid, teams) {
+function stillResting(card, now) {
+  const left = tradeableAt(card) - now;
+  if (!(left > 0)) return null;
+  const days = Math.ceil(left / 864e5), hours = Math.ceil(left / 36e5);
+  return days > 1 ? `This relic can be traded again in ${days} days.` : hours > 1 ? `This relic can be traded again in ${hours} hours.` : "This relic can be traded again in an hour.";
+}
+function cantSell(save, uid, teams, now = Date.now()) {
   const card = save.cards[uid];
   if (!card || !CARDS[card.id]) return "You do not have that card.";
   if (teams.has(uid)) return "Cards in one of your teams cannot be sold. Take them out first.";
   if (awayUids(save).includes(uid)) return "That card is out on an expedition.";
   if (card.lock) return "That card is locked. Unlock it first.";
-  return null;
+  return stillResting(card, now);
 }
-function cantList(save, uid, teams) {
-  const why = cantSell(save, uid, teams);
+function cantList(save, uid, teams, now = Date.now()) {
+  const why = cantSell(save, uid, teams, now);
   if (why) return why;
   if (isBazaar(save.cards[uid].id)) return `${CARDS[save.cards[uid].id].name} is traded at the Bazaar.`;
   if (M4().most && (save.trade?.open || []).length >= M4().most) return `You can have ${M4().most} cards up at once.`;
@@ -11131,18 +11256,18 @@ function swapSide(raw) {
 }
 var swapEmpty = (side) => !side?.cards?.length && !Object.keys(side?.stacks || {}).length;
 var swapCount = (side) => (side?.cards?.length || 0) + Object.values(side?.stacks || {}).reduce((a, n) => a + n, 0);
-function cantSwap(save, side, teams) {
+function cantSwap(save, side, teams, now = Date.now()) {
   for (const uid of side.cards) {
-    const why = cantSell(save, uid, teams);
+    const why = cantSell(save, uid, teams, now);
     if (why) return why;
     if (isStack(save.cards[uid].id)) return "You do not have that card.";
   }
   for (const [id, n] of Object.entries(side.stacks)) if (heldOf(save, id) < n) return `You have ${heldOf(save, id)} ${CARDS[id].name}.`;
   return null;
 }
-function swapShelf(save, teams) {
+function swapShelf(save, teams, now = Date.now()) {
   const away = new Set(awayUids(save));
-  const cards2 = Object.values(save.cards || {}).filter((c) => CARDS[c.id] && !isStack(c.id) && !c.lock && !teams.has(uidOf(c)) && !away.has(uidOf(c)));
+  const cards2 = Object.values(save.cards || {}).filter((c) => CARDS[c.id] && !isStack(c.id) && !c.lock && !teams.has(uidOf(c)) && !away.has(uidOf(c)) && !(tradeableAt(c) > now));
   const stacks = Object.fromEntries(Object.entries(save.stacks || {}).filter(([id, n]) => Object.hasOwn(CARDS, id) && isStack(id) && n > 0));
   return { cards: cards2, stacks };
 }
@@ -11283,7 +11408,7 @@ var oldestWeek = (week, prev = null) => {
   return prev && WEEK2.test(prev) && prev < cut ? prev : cut;
 };
 var WEEK2 = /^\d{4}-\d{2}-\d{2}$/;
-var dayKeyOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+var dayKeyOf2 = (ms) => new Date(ms).toISOString().slice(0, 10);
 var bornOf = (life, before2) => Math.max(Date.parse(`${life.week}T00:00:00Z`), Number.isFinite(before2?.fellAt) ? before2.fellAt + G().rest : -Infinity);
 function nextHp(last, before2) {
   const stood = Math.max(3600 * 1e3, last.fellAt - bornOf(last, before2));
@@ -11295,7 +11420,7 @@ var startHp = () => Math.max(G().least, Math.round(G().start * G().swings * G().
 function giantLife(lives, now) {
   const [last, before2] = Array.isArray(lives) ? lives.filter((x) => x && WEEK2.test(x.week)) : [];
   if (!last) {
-    const week = dayKeyOf(now);
+    const week = dayKeyOf2(now);
     return { week, hp: startHp(), dealt: 0, fellAt: null, next: null, born: Date.parse(`${week}T00:00:00Z`) };
   }
   const born = bornOf(last, before2);
@@ -11303,7 +11428,7 @@ function giantLife(lives, now) {
   const next = last.fellAt + G().rest;
   if (now < next) return { week: last.week, hp: last.hp, dealt: last.dealt, fellAt: last.fellAt, next, born, prev: before2?.week ?? null };
   const hp = last.weekly ? startHp() : nextHp(last, before2);
-  return { week: dayKeyOf(next), hp, dealt: 0, fellAt: null, next: null, born: next, prev: last.week };
+  return { week: dayKeyOf2(next), hp, dealt: 0, fellAt: null, next: null, born: next, prev: last.week };
 }
 var LEVEL_MULT = () => 1 + (G().level - 1) * T.level.statPct / 100;
 function giantUnit(left) {
@@ -12259,7 +12384,7 @@ function run2(s, op, ctx) {
     // starting bid, for `hours`. The server gives the listing (`listing` { id, ends }) once it is kept.
     case "tradeList": {
       tradeOpen(s, op);
-      const why = cantList(s, op.uid, new Set(teamUids(s)));
+      const why = cantList(s, op.uid, new Set(teamUids(s)), ctx.now);
       if (why) throw new Error(why);
       const card = s.cards[op.uid];
       if (!askOk(op.price)) throw new Error(`A price is a whole number of coins, from ${T.trade.least} to ${T.trade.top.toLocaleString("en")}.`);
@@ -12289,7 +12414,7 @@ function run2(s, op, ctx) {
       if (!l) return { check: true };
       if (s.cards[uidOf(l.card)]) throw new Error("That card number is already in your collection.");
       s.coins -= price;
-      const [got] = addCards(s, [l.card], ctx.now);
+      const [got] = addCards(s, [arrived(l.card, ctx.now)], ctx.now);
       return { uid: got.uid, isNew: got.isNew, price };
     }
     // A bid of `amount` in an auction (`id`): the coins are held from now (`bid`: the server took it). An
@@ -12379,7 +12504,7 @@ function run2(s, op, ctx) {
       const ask = swapSide(op.ask);
       if (swapEmpty(give)) throw new Error("Lay down something to give.");
       if (typeof op.to !== "string" || !op.to) throw new Error("Pick a friend first.");
-      const why = cantSwap(s, give, new Set(teamUids(s)));
+      const why = cantSwap(s, give, new Set(teamUids(s)), ctx.now);
       if (why) throw new Error(why);
       const cards2 = give.cards.map((uid) => s.cards[uid]);
       if (!op.placed) return { check: true, give: { cards: cards2, stacks: give.stacks }, ask, gift: swapEmpty(ask) };
@@ -12402,7 +12527,7 @@ function run2(s, op, ctx) {
       if (w.took.includes(o.id)) throw new Error("You took that offer already.");
       const asked = (Array.isArray(o.ask?.cards) ? o.ask.cards : []).filter((c) => c && CARDS[c.id]);
       const ask = swapSide({ cards: asked.map(uidOf), stacks: o.ask?.stacks || {} });
-      const why = cantSwap(s, ask, new Set(teamUids(s)));
+      const why = cantSwap(s, ask, new Set(teamUids(s)), ctx.now);
       if (why) throw new Error(why === "You do not have that card." ? "You no longer have a card it asks for." : why);
       const gave = (Array.isArray(o.give?.cards) ? o.give.cards : []).filter((c) => c && CARDS[c.id] && !isStack(c.id) && Number.isSafeInteger(c.n));
       const stacks = swapSide({ stacks: o.give?.stacks || {} }).stacks;
@@ -12410,7 +12535,7 @@ function run2(s, op, ctx) {
       if (!op.settled) return { check: true, ask: { cards: ask.cards.map((uid) => s.cards[uid]), stacks: ask.stacks } };
       for (const uid of ask.cards) delete s.cards[uid];
       for (const [item, n] of Object.entries(ask.stacks)) takeStack(s, item, n);
-      const got = addCards(s, gave.map((c) => structuredClone(c)), ctx.now);
+      const got = addCards(s, gave.map((c) => arrived(structuredClone(c), ctx.now)), ctx.now);
       for (const [item, n] of Object.entries(stacks)) addStack(s, item, n, ctx.now);
       w.took = [...w.took.filter((x) => x !== o.id), o.id].slice(-T.swap.keep);
       if (op.settled.heart) w.hearts++;
@@ -12449,7 +12574,7 @@ function run2(s, op, ctx) {
         if (r.what === "heart") swapIn(s).hearts++;
         if (SWAP_ROWS.has(r.what)) {
           if (r.back) for (const c of cards2) s.cards[uidOf(c)] = c;
-          else addCards(s, cards2, ctx.now);
+          else addCards(s, cards2.map((c) => arrived(c, ctx.now)), ctx.now);
           if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
           else addCards(s, stacked.map((id) => ({ id })), ctx.now);
           const got = {};
@@ -12459,7 +12584,7 @@ function run2(s, op, ctx) {
         }
         if (!all.length && r.what === "bzBought" && isStack(r.item)) stacked.push(...Array(Math.min(countIn(r), 1e6)).fill(r.item));
         if (r.back) for (const c of cards2) s.cards[uidOf(c)] = c;
-        else addCards(s, cards2, ctx.now);
+        else addCards(s, cards2.map((c) => arrived(c, ctx.now)), ctx.now);
         if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
         else addCards(s, stacked.map((id) => ({ id })), ctx.now);
         const line2 = { what: r.what, item: r.item, n: r.n ?? null, count: r.count || cards2.length + stacked.length || 1, coins: r.coins || 0 };
@@ -12867,6 +12992,7 @@ function run2(s, op, ctx) {
       const winner = replay({ ...b, enemy: autoAction }).state.winner;
       if (winner == null) throw new Error("The battle is not over yet.");
       s.battle = null;
+      s.counters.fought = (s.counters.fought || 0) + 1;
       const won = winner === 0;
       const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, player: null };
       if (b.helper) out.helper = { ...b.helper };
@@ -12904,6 +13030,7 @@ function run2(s, op, ctx) {
       return out;
     }
     case "leaveBattle": {
+      if (s.battle) s.counters.fought = (s.counters.fought || 0) + 1;
       s.battle = null;
       return {};
     }
@@ -13343,7 +13470,8 @@ function run2(s, op, ctx) {
     // for coins and a little Stardust, paid at once (no longer held by the dragon: the owner, 2026-12-28). Each
     // visitor once a day.
     // A townsperson's job of the day done (js/game/folk.js): a request's things given (folkGive), or a quest's task
-    // done enough times since the day began (folkClaim). Either pays coins, player XP and its gift (js/game/bonus.js).
+    // done enough times since the day began (folkClaim). A request pays the things and packs kept with the day's
+    // board (what was shown all day: folkKept), a quest coins; either player XP and its gift (js/game/bonus.js).
     case "folkGive":
     case "folkClaim": {
       const p = person(op.who);
@@ -13351,19 +13479,22 @@ function run2(s, op, ctx) {
       const where = folkAbout(op.who, ctx.now, (map) => sceneOpen(s, map));
       if (!where) throw new Error(`${p.name} has gone home for the night.`);
       sceneCheck(s, where);
-      const day = ctx.dateKey, b = folkKept(s, day), job = folkJobs(s, day)[op.who];
+      const day = ctx.dateKey, b = folkKept(s, day), job = folkJobs({ ...s, folk: b }, day)[op.who];
       if (!job || job.kind !== (op.type === "folkGive" ? "ask" : "quest")) throw new Error(`${p.name} has nothing for you today.`);
       if (b.done.includes(op.who)) throw new Error(`${p.name} thanks you again. Come back tomorrow!`);
       if (!jobReady(s, day, job)) {
         if (job.kind === "ask") throw new Error(`It takes ${job.n - heldOf(s, job.id)} more ${CARDS[job.id].name}.`);
         throw new Error(`${T.bingo.tasks[job.task].name}: ${questDone(s, day, job.task)} of ${job.n}.`);
       }
-      if (job.kind === "ask") takeStack(s, job.id, job.n);
+      if (job.kind === "ask") {
+        takeStack(s, job.id, job.n);
+        giveBonus(s, job.pay, ctx.now);
+      }
       s.folk = { ...b, done: [...b.done, op.who] };
-      s.coins += job.coins;
+      s.coins += job.coins || 0;
       giveBonus(s, job.gift, ctx.now);
       const player = gainPlayerXp(s, job.xp);
-      return { who: op.who, kind: job.kind, coins: job.coins, gift: job.gift, xp: job.xp, player };
+      return { who: op.who, kind: job.kind, coins: job.coins || 0, ...job.pay ? { pay: job.pay } : {}, gift: job.gift, xp: job.xp, player };
     }
     case "museumWish": {
       if (!isOpen(s, "museum")) throw new Error(`The museum opens at level ${unlockLevel("museum")}.`);
@@ -13986,7 +14117,7 @@ function run2(s, op, ctx) {
     }
     // ---- night life's own (js/game/nightlife.js): each a player's own, so many a night; what it gives is the move's
     // dice (the server's: DICE in server/play.js)
-    // A moonleaf walked into in the Forest: a Moonleaf, or Rare Petals.
+    // A moonleaf walked into in the Forest: a Moonleaf, Nightshade or Rare Petals.
     case "leafPick": {
       if (!nightLife(ctx.now)) throw new Error("Moonleaf glows at night only.");
       sceneCheck(s, "forest");
@@ -14592,6 +14723,22 @@ function evenChance({ save, uids, build, enemies: enemies2, rng, times = 24 }) {
   return won / times;
 }
 
+// js/game/social.js
+var EVERY = { chat: 1500, wave: 1500, heart: 1500, snow: 1e3, hit: 250, met: 1e3 };
+var MOST = { chat: 60, wave: 60, heart: 60, snow: 120, hit: 120, met: 40 };
+var SOCIAL = Object.keys(MOST);
+function cleanSocial(raw, ms = Infinity) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out = {}, since = Number.isFinite(ms) ? Math.max(0, ms) : Infinity;
+  for (const k of SOCIAL) {
+    const n = raw[k];
+    if (!Number.isInteger(n) || n <= 0) continue;
+    const take = Math.min(n, MOST[k], Math.floor(since / EVERY[k]));
+    if (take > 0) out[k] = take;
+  }
+  return out;
+}
+
 // server/record.js
 var MARKET = ["tradeList", "tradeCancel", "tradeBuy", "tradeBid", "bazaarSell", "bazaarBuy", "bazaarOrder", "bazaarCancel"];
 var TRADE = /* @__PURE__ */ new Set([...MARKET, "marketGot", "swapOffer", "swapAccept", "swapCancel", "swapDecline"]);
@@ -14893,6 +15040,10 @@ function recorder() {
         for (const j of Object.values(folkJobs(after2, after2.folk.day))) {
           add(all, `folk.offer.${j.who}`);
           if (j.task) add(all, `folk.task.offer.${j.task}`);
+          if (j.kind === "ask") {
+            add(all, `folk.asked.${j.id}`);
+            add(all, `folk.askedn.${j.id}`, j.n);
+          }
         }
       }
       if ((t === "folkGive" || t === "folkClaim") && result?.who) {
@@ -14900,6 +15051,8 @@ function recorder() {
         add(all, "folk.xp", result.xp || 0);
         const task = folkJobs(after2, after2.folk.day)[result.who]?.task;
         if (task) add(all, `folk.task.done.${task}`);
+        for (const [id, k] of Object.entries(result.pay?.cards || {})) add(all, `folk.pay.c.${id}`, k);
+        for (const [id, k] of Object.entries(result.pay?.packs || {})) add(all, `folk.pay.p.${id}`, k);
       }
       features(before2, after2, op, t, result || {}, now);
       if (t === "rateArt") {
@@ -14965,6 +15118,14 @@ function recorder() {
     refused() {
       add(all, "refused");
       add(me, "refused");
+    },
+    /** What the player did with the others, as their page counted it (`raw`), `ms` after their last request: only as much
+     *  as could be done in that time (js/game/social.js cleanSocial). */
+    social(raw, ms) {
+      for (const [k, n] of Object.entries(cleanSocial(raw, ms))) {
+        add(all, `social.${k}`, n);
+        add(me, `social.${k}`, n);
+      }
     },
     /** How long the request took, and the first move in it. */
     took(ms, first) {
@@ -15287,7 +15448,7 @@ async function play(args) {
   if (out.status === 200 && out.body) Object.assign(out.body, { off, ver: VERSION, next: switchRead.next, built: builtList(), ...townPick() ? { townPick: townPick() } : {}, ...townBegun().length ? { townBegun: townBegun() } : {} });
   return out;
 }
-async function playMoves({ user, verified = false, ops, db, now, seed, base = null, seat = null, defer = (f) => f() }) {
+async function playMoves({ user, verified = false, ops, db, now, seed, base = null, seat = null, social = null, defer = (f) => f() }) {
   let listedNow = [];
   let boughtNow = [];
   let bidNow = [];
@@ -15329,6 +15490,10 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
     const ctx = { now, dateKey: dateKeyOf(now) };
     const lendBefore = lendSeen(save);
     const lendWins = [];
+    try {
+      rec.social(social, now - (save.clock?.lastSeen ?? now));
+    } catch {
+    }
     const made2 = (op) => {
       const out = applyOp(save, op, ctx);
       try {
@@ -16277,7 +16442,7 @@ async function swapStep(op, { user, save, db, now, ctx, rev }) {
     if (!swapEmpty(ask)) {
       const theirs = await market2(() => db.swapHeld(friend.user));
       if (!theirs) throw new Error("That friend cannot get offers now.");
-      const shelf = swapShelf(theirs, new Set(teamUids(theirs)));
+      const shelf = swapShelf(theirs, new Set(teamUids(theirs)), now);
       const byUid = new Map(shelf.cards.map((c) => [uidOf(c), c]));
       const cards2 = ask.cards.map((uid) => byUid.get(uid));
       if (cards2.some((c) => !c)) throw new Error(`${friend.name} cannot give one of those now.`);
@@ -16332,7 +16497,7 @@ async function swapLook(raw, { user, verified, db, now }) {
     const friend = typeof raw.to === "string" ? friends.find((f) => f.to === raw.to) : null;
     if (friend) {
       const theirs = await quiet2(() => db.swapHeld(friend.user));
-      if (theirs) out.theirs = { to: friend.to, ...swapShelf(theirs, new Set(teamUids(theirs))) };
+      if (theirs) out.theirs = { to: friend.to, ...swapShelf(theirs, new Set(teamUids(theirs)), now) };
     }
   }
   return { result: out };
@@ -17008,6 +17173,8 @@ Deno.serve(async (req) => {
       now: Date.now(),
       ver: typeof body?.ver === "string" ? body.ver : null,
       // (a page before 0.48.53 says none: an old one, never played: server/play.js otherVersion)
+      social: body?.social ?? null,
+      // (what the player did with the others, counted by the page: checked in server/record.js)
       // (a confirmed email, not a guest: only such players are on leaderboards. In a token, `email` is there only
       // once confirmed: an email being added waits elsewhere until its link is followed)
       verified: who.verified,

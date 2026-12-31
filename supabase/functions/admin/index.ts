@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"0f70d1bfeeaceaf58032ae3cdda3f1b47f0ab456970683cd07f9a7ccc75826b2","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"b2880b60c179588a928f2b391e82ed82f95d23c50d07e84666d587dc110984c0","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -367,10 +367,11 @@ var night = {
     // The owner's three more (2026-12-24), each a player's own (not shared, as the fireflies are), counted a night
     // (js/game/nightlife.js; what each gives is the server's dice: DICE in server/play.js):
     // - moonleaf: `perNight` glowing plants in the Forest, on spots of js/data/night-spots.js picked by the night
-    //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, or Rare Petals.
+    //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, Nightshade or Rare
+    //   Petals (Nightshade: the owner's pick, 2026-12-31).
     moonleaf: {
       perNight: 3,
-      finds: { moonleaf: 4, rare_petals: 1 }
+      finds: { moonleaf: 3, nightshade: 1, rare_petals: 1 }
     },
     // - moths: round the street lamps of the Plaza and the outpost's lanterns, `slots` of them out at once on each
     //   (a lamp caught at has no more that night), `perNight` caught at most (the maps together); each one gives
@@ -488,8 +489,9 @@ var merchants = {
     swap: 2,
     swapOf: { starter: 1, mutated: 1, materials: 3 },
     swapLimit: 2,
-    mystery: { coins: 300, limit: 1 },
-    // each pack as likely as 10,000 ÷ its coins here
+    // (each pack as likely as 10,000 ÷ its coins here, so worth about 230 on average: 225, under it, the owner's pick
+    // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26)
+    mystery: { coins: 225, limit: 1 },
     mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: "epic", n: 3 } } }
     // (a trade's id: letters and _ only, js/game/save.js)
   },
@@ -526,7 +528,8 @@ var merchants = {
     mid: { mutated_epic: { give: { coins: 3e3, mat: ["rare", 2] }, get: { pack: "mutated_epic" } } }
   },
   // What the merchants' treasure gives its holder, for good (one is enough, as T.fishing.treasureBonus): every merchant
-  // trade takes `merchantPct` % less of each thing it asks (coins to tens, the rest rounded, at least one).
+  // trade takes `merchantPct` % less of each thing it asks, rounded down (coins to tens, at least ten; the rest at least
+  // one: 2 fish asked, 1). Rounded to the nearest till bug hunt 7, so a trade asking 1 or 2 asked as much (the owner, 2026-12-31).
   treasureBonus: {
     golden_scales: { merchantPct: 25 }
   }
@@ -732,8 +735,8 @@ var magic = {
 var deep = {
   from: 10,
   // stage 1 of the Deep is as strong as this stage of the Trail,
-  step: 4,
-  // and each stage more as many Trail stages more
+  step: 2,
+  // and each stage more as many Trail stages more (4 till 2026-12-31: the owner's pick, twice as deep)
   bossEvery: 5,
   // every 5th stage is the family's Elder, alone
   rarities: ["common", "basic", "uncommon"],
@@ -1230,7 +1233,8 @@ var mining = {
     // longest it can be made to run by using more); the tonic's `times`, the brew's `pct` (Fortune: in how many of a
     // hundred rocks the cards come twice), the Drill's `length` (cells), the Blasting Charge's `r` (dynamite's 2.25:
     // 21 cells, this 41). (The items, what each does and the 10 minutes, 60 seconds, 12 cells, 1 rock in 4 and the r
-    // about 3.2 the owner's; the recipes, rarities and `most` mine.)
+    // about 3.2 the owner's; the recipes, rarities and `most` mine. The Blasting Charge takes the Starmetal Ore itself,
+    // not an ingot of it: the owner's pick, 2026-12-31.)
     flare: { rarity: "rare", needs: { moonstone: 1, coal: 2, resin: 2 }, makes: 1 },
     ladder: { rarity: "rare", needs: { cobalt_ingot: 1, wood_log: 4 }, makes: 1 },
     drill: { rarity: "epic", needs: { platinum_ingot: 1, coal: 4, wood_log: 3 }, makes: 1, length: 12 },
@@ -1238,7 +1242,7 @@ var mining = {
     bell: { rarity: "epic", needs: { platinum_ingot: 1, quartz: 2, snail_shell: 3 }, makes: 1, ms: 6e4, most: 6e5 },
     brew: { rarity: "epic", needs: { moonstone: 1, glass: 1, mushroom: 3 }, makes: 1, ms: 6e5, most: 36e5, pct: 25 },
     warp: { rarity: "rare", needs: { cobalt_ingot: 1, sea_glass: 2 }, makes: 1 },
-    charge: { rarity: "epic", needs: { starmetal_ingot: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2, hard: 8 }
+    charge: { rarity: "epic", needs: { starmetal_ore: 1, coal: 3, vine: 4 }, makes: 1, r: 3.2, hard: 8 }
   },
   kitMost: 99,
   thingsMost: 3e3,
@@ -1387,12 +1391,12 @@ var recipes = {
   siren_blessing: { makes: "siren_blessing", needs: { mermaid_scale: 1, driftwood: 2 } },
   // earth: a crown of leaves and thorns on hardwood (all materials, no coins)
   oak_crown: { makes: "oak_crown", needs: { leaves: 10, thorns: 1, hardwood: 1, pebble: 4 } },
-  verdant_blessing: { makes: "verdant_blessing", needs: { dryad_seed: 1, pebble: 2 } },
-  titan_blessing: { makes: "titan_blessing", needs: { petrified_wood: 1, pebble: 2 } },
+  verdant_blessing: { makes: "verdant_blessing", needs: { moonleaf: 5, pebble: 2 } },
+  titan_blessing: { makes: "titan_blessing", needs: { moonleaf: 5, pebble: 2 } },
   // air: a hardwood bow, a mantle of leaves, both with mint
   storm_bow: { makes: "storm_bow", needs: { hardwood: 1, mint: 2, feather: 4 }, coins: 100 },
   wing_mantle: { makes: "wing_mantle", needs: { leaves: 10, mint: 1, feather: 4 }, coins: 200 },
-  aurora_blessing: { makes: "aurora_blessing", needs: { fairy_dust: 1, feather: 2 } },
+  aurora_blessing: { makes: "aurora_blessing", needs: { rare_petals: 5, feather: 2 } },
   // the winter event's: Candy Canes come from its shop
   stag: { makes: "frost_stag", needs: { candy_cane: 16 }, event: "winter" },
   golem: { makes: "ginger_golem", needs: { candy_cane: 8 }, event: "winter" },
@@ -1422,17 +1426,19 @@ var book = {
       epic: { packs: { epic: 2 } }
     },
     rainbow: {
-      common: { packs: { starter: 1 } },
-      basic: { packs: { beginner: 1 } },
-      uncommon: { packs: { advanced: 1 } },
-      rare: { packs: { advanced: 2 } },
-      superior: { packs: { epic: 1 } },
-      epic: { packs: { epic: 2 } }
+      common: { packs: { mutated: 1 } },
+      basic: { packs: { mutated_beginner: 1 } },
+      uncommon: { packs: { mutated_advanced: 1 } },
+      rare: { packs: { mutated_advanced: 2 } },
+      superior: { packs: { mutated_epic: 1 } },
+      epic: { packs: { mutated_epic: 2 } }
     }
   },
   // A family's page (js/data/families.js; its event creatures left out) all found: this much Stardust, once,
-  // and the family's crest on the profile (js/game/sheet.js). About twice what one of each turns into.
-  families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 }
+  // and the family's crest on the profile (js/game/sheet.js). About twice what one of each turns into, and `perEpic`
+  // more for each Epic creature on the page (the owner's pick, 2026-12-31: the hardest pages pay more).
+  families: { hunters: 320, wings: 630, sea: 580, shells: 120, bugs: 80, scales: 470, beasts: 400 },
+  perEpic: 300
 };
 
 // js/data/tuning/town.js
@@ -1681,6 +1687,7 @@ var giantRelics = {
   from: 0.08,
   pick: { epic: 70, heroic: 25, elite: 5 },
   hornTurns: 2,
+  tradeDays: 7,
   bonus: {
     giant_tooth: { slayPct: 20 },
     moss_heart: { endure: 1 },
@@ -1701,7 +1708,12 @@ var folk = {
   graceMs: 5 * 60 * 1e3,
   ask: {
     count: { junk: [5, 8], uncommon: [1, 2], common: [3, 4], basic: [2, 2] },
-    coinsPct: 100,
+    share: 15,
+    most: 50,
+    kinds: 2,
+    packPct: 50,
+    randomOneIn: 3,
+    packs: { fish: [[1, "fishing"], [30, "fishing_advanced"]], ore: [[1, "mining"], [30, "mining_advanced"]], material: [[1, "materials"], [1, "materials_advanced"]] },
     xpPct: 3
   },
   quest: {
@@ -4902,6 +4914,8 @@ function cleanReply(x) {
 }
 
 // js/data/features.js
+var FEATURES = {};
+var featureOn = (id) => FEATURES[id] !== false && !liveOff(id);
 var water = (op, save) => {
   const w = op.water ?? (op.type === "fishAuto" ? save?.fishing?.autoWater : op.type === "fishReel" ? save?.fishing?.pending?.water : void 0);
   return w === "river" ? "river" : "lake";
@@ -5036,11 +5050,24 @@ var SWITCHES = [
     ["forgeupgrade", "Upgrades at the Forge", [], (op) => op.type === "upgrade" && upgradeAt(op) === "forge", true]
   ])
 ];
+var LOCKS = [
+  // (the town hall: its door, and the board inside it, where the projects are given while it stands; its bingo goes on
+  // being counted and paid, as a switched-off place's prizes are)
+  { id: "townhall", name: "The Town hall", covers: [], ops: (op) => op.type === "townGive" && featureOn("buildings") },
+  { id: "clocktower", name: "The Clock tower", covers: [], ops: () => false },
+  { id: "garden", name: "The Flower garden", covers: [], ops: () => false }
+];
 var NEXT_UPDATE = "nextupdate";
 var STARTS_OFF = SWITCHES.filter((w) => w.start === "off").map((w) => w.id);
 var LIVE = new Set(STARTS_OFF);
+var ALL = [...SWITCHES, ...LOCKS];
 var COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
-var BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
+var BY_ID = new Map(ALL.map((w) => [w.id, w]));
+var shutBy = (w) => w.parent && LIVE.has(w.parent) ? BY_ID.get(w.parent) : LIVE.has(w.id) ? w : null;
+function liveOff(id) {
+  return !!offSwitch(id);
+}
+var offSwitch = (id) => BY_ID.has(id) ? shutBy(BY_ID.get(id)) : COVERED.has(id) ? shutBy(COVERED.get(id)) : null;
 
 // js/game/player.js
 var need2 = [0];
@@ -5163,19 +5190,36 @@ async function adminSwitches({ user, verified, sw, now, db }) {
 var UPDATE_AHEAD = 60 * 24 * 60 * 60 * 1e3;
 async function adminTown({ user, verified, town: town2, now, db }) {
   if (!verified) return no;
-  let id = null, built = false, pick = null;
+  let id = null, built = false, pick = null, lock = null;
   if (town2?.do === "set") {
     if (!isBuilding(town2.id) || typeof town2.built !== "boolean") return { status: 400, body: { error: "There is no such building." } };
     ({ id, built } = town2);
+  } else if (town2?.do === "lock") {
+    if (!LOCKS.some((l) => l.id === town2.id) || typeof town2.locked !== "boolean") return { status: 400, body: { error: "There is no such building." } };
+    lock = town2;
   } else if (town2?.do === "pick") {
     if (town2.id !== "" && !isBuilding(town2.id)) return { status: 400, body: { error: "There is no such building." } };
     pick = town2.id;
   } else if (town2?.do !== "list") return { status: 400, body: { error: "Buildings cannot do that." } };
+  if (id && !built || lock?.locked) {
+    const was = await db.townBuiltAdmin(user, null, false, now);
+    if (!was) return no;
+    const finished = !!was.find((r) => r.id === (id || lock.id))?.week;
+    if (id && finished) return { status: 400, body: { error: "A building its project finished is not taken down: lock it instead." } };
+    if (lock && !finished) return { status: 400, body: { error: "Only a building its project finished is locked." } };
+  }
   const rows = await db.townBuiltAdmin(user, id, built, now);
   const picked = rows && await db.townPickAdmin(user, pick, now);
-  const switches = picked && await db.switchAdmin(user, null, false, now);
+  const switches = picked && await db.switchAdmin(user, lock ? lock.id : null, lock ? lock.locked : false, now);
   const told = switches && await db.townNow();
-  return told ? { status: 200, body: { now, built: rows, pick: picked.pick || null, begun: told.begun || [], board: switches.some((w) => w.id === "buildings" && w.off === false) } } : no;
+  return told ? { status: 200, body: {
+    now,
+    built: rows,
+    pick: picked.pick || null,
+    begun: told.begun || [],
+    board: switches.some((w) => w.id === "buildings" && w.off === false),
+    locked: switches.filter((w) => w.off && LOCKS.some((l) => l.id === w.id)).map((w) => w.id).sort()
+  } } : no;
 }
 async function adminFeedback({ user, verified, feedback, now, db }) {
   if (!verified) return no;
