@@ -8,11 +8,14 @@
 // A quiet day (fewer than `quiet` on the tab): each place gets the band of the place under it, and half the chips
 // or Stardust.
 // A board with packs of its own (T.packs `board`: the fishing and mining packs, js/data/tuning/boardpacks.js): a place's
-// pack is one of them, of its band, in `ownPct` of a hundred (mine, 2026-12-30); no other board draws them.
+// pack is one of them, of its band, in `ownPct` of a hundred (mine, 2026-12-30). Every board (its own pack not drawn): one of
+// the fishing and mining packs of its band, in `anyPct` of a hundred (the owner, 2026-12-31: "give some fish and mining
+// packs in each leaderboard"; the 25 mine).
 export const prizes = {
     quiet: 5,
     upPct: 10,
     ownPct: 50,
+    anyPct: 25,
     most: 5.6,
     // the daily boards (fishing, the casino: each tab), #1 to #3: about a Beginner/Advanced Pack, a Starter/Beginner, a Materials/Starter
     daily: [{ from: 3.4, to: 4.6 }, { from: 2.4, to: 3.6 }, { from: 0, to: 2.6 }],

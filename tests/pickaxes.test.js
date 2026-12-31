@@ -321,7 +321,7 @@ test('the Heroic, Elite and Legendary pickaxes wear frames of their own (the own
     const top = Object.entries(T.pickaxes.tiers).filter(([, p]) => ['heroic', 'elite', 'legendary'].includes(p.rarity));
     assert.deepEqual(top.map(([id]) => id).sort(), ['adamantite', 'orichalcum'], 'the two of the deeper floors');
     const card = readFileSync(new URL('../js/ui/card.js', import.meta.url), 'utf8');
-    assert.match(card, /def\.id\.startsWith\('gear-pick_'\) && GEAR_FRAMES\.has\(def\.rarity\) \? `gear-\$\{def\.rarity\}`/, 'a pickaxe card of those rarities takes gear-<rarity>.png');
+    assert.match(card, /\(\(def\.kind === 'gear' && def\.id\.startsWith\('gear-pick_'\)\) \|\| isRelic\(def\.id\)\) && GEAR_FRAMES\.has\(def\.rarity\) \? `gear-\$\{def\.rarity\}`/, 'a pickaxe card of those rarities takes gear-<rarity>.png, and so does a relic (the owner, 2026-12-31)');
     for (const id of ['adamantite', 'orichalcum']) {
         for (const f of [`art/gear-pick_${id}.png`, `mine/pick-${id}.png`, `mine/pickaxe-${id}.png`]) {
             assert.ok(readFileSync(new URL(`../assets/${f}`, import.meta.url)).length > 100, f);

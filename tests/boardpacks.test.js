@@ -73,12 +73,21 @@ test('the mining packs hold only their ores, each by the handful, and the save g
     assert.deepEqual(validate(structuredClone(s)).stacks, s.stacks);
 });
 
-test('a board\'s own packs: drawn for its places only, the mid one for #1, the low one for #2 and #3; no other board has them', () => {
+test('a board\'s own packs: the mid one for #1, the low one for #2 and #3, half the days; every other board draws them too, in T.prizes.anyPct of its places (the owner, 2026-12-31)', () => {
     const days = Array.from({ length: 200 }, (_, i) => new Date(NOW + i * 86400000).toISOString().slice(0, 10));
     for (const id of BOARD) assert.ok(!inBand(-1, 99).includes(id), `${id} is in no other board's band`);
     const drawn = (board, place, of = null) => days.map((d) => Object.keys(prizeFor('daily', board, d, place, of, {}).packs)[0]);
-    for (const tab of ['casino.win', 'casino.bet', 'casino.net']) assert.ok(drawn(tab, 1).every((id) => !BOARD.includes(id)), tab);
-    assert.ok(['weekly'].every(() => days.every((d) => !BOARD.includes(Object.keys(prizeFor('weekly', 'deep', d, 1, null, {}).packs)[0]))), 'nor the Deep');
+    const any = T.prizes.anyPct / 100, near = (x, p) => Math.abs(x - p) < 0.1;
+    for (const tab of ['casino.win', 'casino.bet', 'casino.net']) for (const place of [1, 2, 3]) {
+        const l = drawn(tab, place), got = l.filter((id) => BOARD.includes(id));
+        assert.ok(near(got.length / l.length, any), `${tab} #${place}: about ${any} of the days (${got.length / l.length})`);
+        assert.ok(got.some((id) => T.packs[id].board === 'fishing') && got.some((id) => T.packs[id].board === 'mine'), `${tab} #${place}: fishing and mining packs both`);
+    }
+    const deep = (place) => days.map((d) => Object.keys(prizeFor('weekly', 'deep', d, place, null, {}).packs)[0]);
+    assert.ok(deep(1).every((id) => !BOARD.includes(id)), 'the Deep\'s #1: its band is above them all');
+    assert.ok(near(deep(2).filter((id) => BOARD.includes(id)).length / days.length, any) && deep(2).filter((id) => BOARD.includes(id)).every((id) => id.endsWith('_advanced')), 'the Deep\'s #2: the advanced ones');
+    // (its own board: its own half the days, and on the others a quarter of the rest one of them all)
+    assert.ok(drawn('fishing.best', 2).some((id) => id === 'mining'), 'the fishing board may draw a mining pack too');
     for (const [fam, low, mid] of [['mine.blocks', 'mining', 'mining_advanced'], ['mine.level', 'mining', 'mining_advanced'], ['fishing.best', 'fishing', 'fishing_advanced']]) {
         const first = drawn(fam, 1), second = drawn(fam, 2), third = drawn(fam, 3);
         const share = (l, id) => l.filter((x) => x === id).length / l.length;
@@ -92,6 +101,7 @@ test('a board\'s own packs: drawn for its places only, the mid one for #1, the l
     const places = (id) => packFrom(id).map((r) => r.place);
     assert.ok(places('mining').includes('Mining leaderboard') && places('mining').includes('Order board') && places('mining').includes('Dusty'));
     assert.ok(places('fishing_advanced').includes('Fishing leaderboard') && places('fishing').includes('Marina'));
+    assert.ok(places('mining').includes('Daily leaderboards') && places('fishing_advanced').includes('The Deep, weekly'));
 });
 
 test('the Heroic fish: five at each water, rarer than the Epic ones, landed by the rarer-fish bonuses as the others', () => {

@@ -41,9 +41,9 @@ export const materialText = (def) => (def.id === 'geode' || def.id === 'small_ge
 
 /** The frame of a card: a material of a higher tier wears the Material frame with a rim of its tier's metal. */
 // (the pickaxes of the top rarities wear frames of their own, assets/frame/gear-<rarity>.png: tools/art/frames.py GEAR, the
-// owner's picks, 2026-12-26; the creature cards of those rarities keep theirs)
+// owner's picks, 2026-12-26; the creature cards of those rarities keep theirs; the relics wear them too: the owner, 2026-12-31)
 const GEAR_FRAMES = new Set(['heroic', 'elite', 'legendary']);
-const frameOf = (def) => (def.kind === 'gear' && def.id.startsWith('gear-pick_') && GEAR_FRAMES.has(def.rarity) ? `gear-${def.rarity}`
+const frameOf = (def) => (((def.kind === 'gear' && def.id.startsWith('gear-pick_')) || isRelic(def.id)) && GEAR_FRAMES.has(def.rarity) ? `gear-${def.rarity}`
     : def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}` : def.rarity);
 
 /** The picture of an edition's rosette: 'Winter 2026' -> 'edition-winter-2026'. */

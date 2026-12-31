@@ -25,8 +25,8 @@ export function packRank(id) {
 // (a pack `given` by one thing only, the Lucky Pack by Luck levels, is never a prize; one of a board's own, `board`, only
 // that board's: ownInBand) (js/game/uses.js reads the bands too)
 export const inBand = (from, to) => Object.keys(T.packs).filter((id) => { const r = packRank(id); return !T.packs[id].given && !T.packs[id].board && r >= from && r <= to && r <= P().most; });
-/** A board's own packs of a band (`family`: the board's first word, 'fishing' or 'mine'). */
-export const ownInBand = (family, from, to) => Object.keys(T.packs).filter((id) => { const r = packRank(id); return T.packs[id].board === family && !T.packs[id].given && r >= from && r <= to; });
+/** A board's own packs of a band (`family`: the board's first word, 'fishing' or 'mine'; null: every board's). */
+export const ownInBand = (family, from, to) => Object.keys(T.packs).filter((id) => { const r = packRank(id); return T.packs[id].board && (family === null || T.packs[id].board === family) && !T.packs[id].given && r >= from && r <= to; });
 
 /**
  * A place's prize: { packs: { id: 1 }, ...its chips or Stardust }.
@@ -48,7 +48,11 @@ export function prizeFor(kind, board, key, place, of = null, base = {}) {
     // a board with packs of its own (the fishing and mining packs): one of them instead, in ownPct of a hundred (a draw of
     // its own, so the other packs come as they did)
     const own = ownInBand(String(board).split('.')[0], band.from, band.to);
-    if (own.length) { const r = makeRng(hashSeed('prize-own', board, key, place)); if (r.next() * 100 < P().ownPct) pack = r.pick(own); }
+    let mine = false;
+    if (own.length) { const r = makeRng(hashSeed('prize-own', board, key, place)); if (r.next() * 100 < P().ownPct) { pack = r.pick(own); mine = true; } }
+    // any board (its own not drawn): one of the fishing and mining packs of its band, in anyPct of a hundred (a draw of its own too)
+    const any = mine ? [] : ownInBand(null, band.from, band.to);
+    if (any.length) { const r = makeRng(hashSeed('prize-any', board, key, place)); if (r.next() * 100 < (P().anyPct || 0)) pack = r.pick(any); }
     const half = (n) => (quiet ? Math.ceil(n / 2) : n);
     return {
         packs: { [pack]: 1 },

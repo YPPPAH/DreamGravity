@@ -535,6 +535,14 @@ function walkPacks() {
         T.prizes.daily.forEach((b, i) => { for (const id of ownInBand(family, b.from, b.to)) (got[id] ||= []).push(`#${i + 1}`); });
         for (const [id, places] of Object.entries(got)) add(id, { at: 'boards', place, pct: T.prizes.ownPct, per: 'place', note: places.join(', ') });
     }
+    // and any board's, in T.prizes.anyPct of its places (its own not drawn): one of them all of its band
+    if (T.prizes.anyPct) {
+        for (const [kind, place] of [['daily', 'Daily leaderboards'], ['weekly', 'The Deep, weekly']]) {
+            const got = {};
+            T.prizes[kind].forEach((b, i) => { for (const id of ownInBand(null, b.from, b.to)) (got[id] ||= []).push(`#${i + 1}`); });
+            for (const [id, places] of Object.entries(got)) add(id, { at: kind === 'weekly' ? 'deep' : 'boards', place, pct: T.prizes.anyPct, per: 'place', note: places.join(', ') });
+        }
+    }
     // a townsperson's request (js/game/folk.js askOf): the pack of the kind of the thing held least (T.folk.ask.packs), or
     // now and then any the Pack Peddler sells
     if (T.folk?.ask?.packs) {
