@@ -190,8 +190,9 @@ export function payThings(least, worth) {
  * A request of a townsperson for a player (`save`: as at the board's level; `ids`: the things of theirs the player can come
  * by; `rng`: the request's own): { id, n, pay: { cards, packs } }. The thing: each as likely as 1 + the square root of how
  * many the player holds of it, so a big pile is likely but not sure; how many: 1 to askTop, each as likely. Its pay: the
- * other things the player holds least of (T.folk.ask.kinds of them; held alike: drawn), as near as whole ones come to
- * what is given is worth; and packs worth about T.folk.ask.packPct % of it: the pack of the kind of the thing held least,
+ * other things the player holds least of (T.folk.ask.kinds of them; held alike: drawn) among those worth no more than
+ * what is given (so that it stays in proportion: none, the cheapest one), as near as whole ones come to what is given
+ * is worth; and packs worth about T.folk.ask.packPct % of it: the pack of the kind of the thing held least,
  * or 1 time in T.folk.ask.randomOneIn a random one, as many as the share pays for, and one more as likely as what is left
  * of it. (One who has nothing else the player can come by pays the whole worth in packs.)
  */
@@ -200,7 +201,9 @@ export function askOf(save, ids, rng, level) {
     const id = ids[rng.weighted(ids.map((x) => 1 + Math.sqrt(heldOf(save, x))))];
     const n = 1 + rng.int(askTop(id, heldOf(save, id)));
     const worth = askWorth(id) * n;
-    const least = rng.shuffle(ids.filter((x) => x !== id)).sort((a, b) => heldOf(save, a) - heldOf(save, b)).slice(0, A.kinds);
+    const others = rng.shuffle(ids.filter((x) => x !== id)).sort((a, b) => heldOf(save, a) - heldOf(save, b));
+    const fit = others.filter((x) => askWorth(x) <= worth);
+    const least = fit.length ? fit.slice(0, A.kinds) : [...others].sort((a, b) => askWorth(a) - askWorth(b)).slice(0, 1);
     const share = (worth * (least.length ? A.packPct : 100)) / 100;
     const pick = rng.int(A.randomOneIn) === 0 ? Object.entries(randomPacks(share)) : null;
     const pack = pick ? pick[rng.weighted(pick.map(([, w]) => w))][0] : kindPack(askKind(least[0] || id), level, share);

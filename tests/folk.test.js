@@ -324,12 +324,13 @@ test('a request pays the things held least, as near its worth as whole ones come
     for (let k = 0; k < 4000; k++) {
         const a = askOf(s, ROSA(), makeRng(hashSeed('pay', k)), 40);
         const worth = a.n * askWorth(a.id), got = worthOf(a.pay), ids = Object.keys(a.pay.cards);
-        const least = ROSA().filter((x) => x !== a.id).sort((x, y) => (s.stacks[x] || 0) - (s.stacks[y] || 0)).slice(0, 2);
+        // (of those worth no more than what is given: in proportion)
+        const least = ROSA().filter((x) => x !== a.id && askWorth(x) <= worth).sort((x, y) => (s.stacks[x] || 0) - (s.stacks[y] || 0)).slice(0, 2);
         assert.ok(ids.length >= 1 && ids.length <= 2 && ids.every((id) => least.includes(id)), `${a.id}: paid ${ids} (the least held: ${least})`);
         assert.ok(Object.values(a.pay.cards).every((x) => Number.isInteger(x) && x >= 1));
         // (as near as whole ones come: within half of the dearest thing paid, or the one thing it takes at least)
         const step = Math.max(...ids.map(askWorth));
-        assert.ok(Math.abs(got - worth) <= step / 2 || (ids.length === 1 && a.pay.cards[ids[0]] === 1), `${a.n} ${a.id} (${worth}) paid ${JSON.stringify(a.pay.cards)} (${got})`);
+        assert.ok(Math.abs(got - worth) <= step / 2, `${a.n} ${a.id} (${worth}) paid ${JSON.stringify(a.pay.cards)} (${got})`);
         given += worth;
         packs += packWorth(a.pay);
         for (const id of Object.keys(a.pay.packs)) { seen.add(id); withPacks++; if (id.startsWith('materials')) kindPacks++; }
@@ -350,6 +351,14 @@ test('a request pays the things held least, as near its worth as whole ones come
     assert.deepEqual(payThings(['herbs', 'acorn'], 100), { herbs: 5 });
     assert.deepEqual(payThings(['acorn', 'herbs'], 20), { herbs: 1 }, 'one Herbs for a junk thing, not an Acorn');
     assert.deepEqual(payThings(['acorn', 'wild_apple'], 600), { acorn: 3, wild_apple: 3 });
+    // in proportion: 2 Cobblestone (40) are paid in junk things Dusty asks for, not a Coal (100) held less
+    const dusty = holding({ cobblestone: 300, gravel: 5, clay: 9, flint: 0, coal: 0, copper_ore: 0, tin_ore: 0, iron_ore: 0 });
+    for (let k = 0; k < 300; k++) {
+        const a = askOf(dusty, person('dusty').asks, makeRng(hashSeed('dusty', k)), 40);
+        const worth = a.n * askWorth(a.id), got = worthOf(a.pay);
+        assert.ok(Math.abs(got - worth) <= 50, `${a.n} ${a.id} (${worth}) paid ${JSON.stringify(a.pay.cards)} (${got})`);
+        if (a.id === 'cobblestone' && worth < 100) assert.ok(Object.keys(a.pay.cards).every((x) => ['gravel', 'clay'].includes(x)), JSON.stringify(a.pay.cards));
+    }
 });
 
 test('a request is drawn once, as the day\'s board begins, and kept: what is held later changes neither what it asks nor what it pays', () => {

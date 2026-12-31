@@ -22,7 +22,8 @@
 //             random packs"). Of the person's things the player can come by, each as likely as 1 + the square root of
 //             how many they hold; how many: any number from 1 to the larger of the rarity's `count` top and `share` %
 //             of what they hold of it, at most `most`. Its pay, drawn with it as the day's board begins and kept: the
-//             person's other things the player holds least of (one or two kinds: `kinds`), as many as come nearest to
+//             person's other things the player holds least of, of those worth no more than what is given (one or two
+//             kinds: `kinds`; none: the cheapest one), as many as come nearest to
 //             what is given is worth (fish: their price; materials: T.market.material), at least one; packs worth about
 //             `packPct` % of it (as many as it pays for, the rest a chance of one more): the pack of the kind of the
 //             thing held least (`packs`, by kind: `fish`, `ore` one the Mining Pack holds, `material` any other; each
