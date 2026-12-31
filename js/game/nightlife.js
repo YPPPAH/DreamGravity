@@ -4,7 +4,7 @@
 // They are out only while night life is on (nightLife in js/game/night.js: the one switch), and what each gives comes
 // of the move's dice, the server's (DICE in server/play.js): a page knows the save's seed, and would know it before.
 //   moonleaf   a few plants in the Forest, on spots of js/data/night-spots.js picked by the night's name (the same for
-//              everybody), each walked into once for a Moonleaf (or Rare Petals)
+//              everybody), each walked into once for a Moonleaf (or Nightshade, or Rare Petals)
 //   moths      round the lamps of the Plaza and the outpost: a few out at once on each, the lamps taken in an order of
 //              the night's; each caught gives a little Stardust, so many a night
 //   stars      shooting stars over the Lake and the River, the same for everybody: the clock in turns, a star in some of

@@ -77,10 +77,11 @@ export const night = {
         // The owner's three more (2026-12-24), each a player's own (not shared, as the fireflies are), counted a night
         // (js/game/nightlife.js; what each gives is the server's dice: DICE in server/play.js):
         // - moonleaf: `perNight` glowing plants in the Forest, on spots of js/data/night-spots.js picked by the night
-        //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, or Rare Petals.
+        //   (the same for everybody), walked into for one of `finds` (by weight): the Moonleaf card, Nightshade or Rare
+        //   Petals (Nightshade: the owner's pick, 2026-12-31).
         moonleaf: {
             perNight: 3,
-            finds: { moonleaf: 4, rare_petals: 1 },
+            finds: { moonleaf: 3, nightshade: 1, rare_petals: 1 },
         },
         // - moths: round the street lamps of the Plaza and the outpost's lanterns, `slots` of them out at once on each
         //   (a lamp caught at has no more that night), `perNight` caught at most (the maps together); each one gives

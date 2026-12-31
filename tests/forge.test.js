@@ -40,6 +40,7 @@ function usedElsewhere() {
         for (const [k, v] of Object.entries(node)) {
             if (path === 'T' && k === 'recipes') continue;
             if (k === 'loot' && path.startsWith('T.mining')) continue;   // (what the mine gives, not what it takes)
+            if (k === 'finds' && path === 'T.night.life.moonleaf') continue;   // (what the night plant gives)
             if (CARDS[k]?.kind === 'material') out.set(k, `${path}.${k}`);
             walk(v, `${path}.${k}`);
         }
@@ -52,6 +53,9 @@ function usedElsewhere() {
 const MOUNTAIN = ['cobblestone', 'gravel', 'sand', 'clay', 'flint', 'coal', 'copper_ore', 'iron_ore', 'tin_ore', 'salt_crystals', 'lichen', 'gold_nugget', 'quartz', 'obsidian_shard', 'fossil', 'geode', 'wood_log'];
 const DRIED = ['wood_log', 'hardwood', 'bog_oak'];                  // (the drying shed's: T.fishing.river.shed.dry)
 const ELEMENTS = ['charcoal', 'driftwood', 'pebble', 'feather'];    // (the elements' own materials, the Materials Pack's)
+// the three blessings of the night plant's common finds, in the place of an Epic material (the owner, 2026-12-31): the
+// town's garden takes Moonleaf and Rare Petals too
+const NIGHT = { verdant_blessing: 'moonleaf', titan_blessing: 'moonleaf', aurora_blessing: 'rare_petals' };
 
 test('8 to 12 new recipes, each an existing Rare equipment or blessing, every element both ways', () => {
     assert.ok(NEW.length >= 8 && NEW.length <= 12, `${NEW.length} new recipes`);
@@ -75,10 +79,10 @@ test('8 to 12 new recipes, each an existing Rare equipment or blessing, every el
     assert.ok(Object.keys(T.recipes).filter((id) => T.recipes[id].event).every((id) => T.recipes[id].event === 'winter'));
 });
 
-test('the new recipes take the materials nothing else takes, with dried wood and the elements\' own', () => {
+test('the new recipes take the materials nothing else takes, with dried wood and the elements\' own; three blessings the night plant\'s finds', () => {
     const used = usedElsewhere();
     const free = new Set();
-    for (const id of NEW) {
+    for (const id of NEW.filter((x) => !NIGHT[x])) {
         const needs = Object.keys(T.recipes[id].needs);
         const own = needs.filter((m) => !DRIED.includes(m) && !ELEMENTS.includes(m));
         assert.ok(own.length >= 1, `${id} takes at least one material nothing else uses`);
@@ -89,7 +93,17 @@ test('the new recipes take the materials nothing else takes, with dried wood and
             free.add(m);
         }
     }
-    assert.ok(free.size >= 8, `${[...free].join()}: most of the materials nothing used`);
+    assert.ok(free.size >= 6, `${[...free].join()}: most of the materials nothing used`);
+    // the night plant's blessings: five of its find and two of the element's own; Nightshade, the fang's and the abyss
+    // blade's, comes from the night plant now too
+    for (const [id, m] of Object.entries(NIGHT)) {
+        const r = T.recipes[id];
+        assert.equal(r.needs[m], 5, id);
+        assert.deepEqual(Object.keys(r.needs).filter((x) => x !== m).map((x) => [ELEMENTS.includes(x), r.needs[x]]), [[true, 2]], id);
+        assert.ok(T.night.life.moonleaf.finds[m] > 0, `${id}: ${m} grows at night`);
+        assert.equal(r.coins, undefined, `${id}: no coins, as before`);
+    }
+    assert.deepEqual(T.night.life.moonleaf.finds, { moonleaf: 3, nightshade: 1, rare_petals: 1 });
 });
 
 test('a Rare equipment takes about the totem\'s 580 of Market worth, a blessing about 1,000', () => {
