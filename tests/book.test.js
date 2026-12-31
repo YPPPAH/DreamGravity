@@ -9,7 +9,7 @@ import { CARDS } from '../js/data/cards.js';
 import { MEMBERS } from '../js/data/families.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
-import { rowIds, tabRarities, familyIds, bookDue, BOOK_TABS, FAMILY_IDS } from '../js/game/book.js';
+import { rowIds, tabRarities, familyIds, familyDust, bookDue, BOOK_TABS, FAMILY_IDS } from '../js/game/book.js';
 import { sheetOf, cleanSheet, BADGES, BADGE_GROUPS } from '../js/game/sheet.js';
 import { worldInfo, alertsByScene } from '../js/ui/places.js';
 import { now as clockNow, shiftClock } from '../js/ui/platform.js';
@@ -45,6 +45,27 @@ test('every row and family page has its reward, and the rows are the creatures o
     assert.deepEqual(T.book.rows[''].epic.packs, { mutated_epic: 1 });
     for (const f of FAMILY_IDS) assert.ok(T.book.families[f] > 0 && familyIds(f).length > 0, f);
     assert.ok(familyIds('beasts').length < MEMBERS.beasts.length && familyIds('beasts').every((id) => CARDS[id].rarity !== 'event'), 'a family page leaves its event creatures out');
+});
+
+test('the hardest pay more (the owner, 2026-12-31): a Rainbow row the Golden row\'s packs mutated, a family page 300 more for each Epic', () => {
+    const plainOf = Object.fromEntries(Object.entries(T.packs).filter(([, p]) => p.of).map(([id, p]) => [p.of, id]));
+    for (const r of tabRarities('rainbow')) {
+        const want = Object.fromEntries(Object.entries(T.book.rows.gold[r].packs).map(([p, n]) => [plainOf[p], n]));
+        assert.deepEqual(T.book.rows.rainbow[r].packs, want, r);
+        assert.ok(Object.keys(want).every((p) => T.packs[p]?.of), `${r}: Mutated Packs`);
+    }
+    assert.deepEqual(T.book.rows.rainbow.common.packs, { mutated: 1 });
+    assert.deepEqual(T.book.rows.rainbow.epic.packs, { mutated_epic: 2 });
+    const epics = (f) => familyIds(f).filter((id) => CARDS[id].rarity === 'epic').length;
+    for (const f of FAMILY_IDS) assert.equal(familyDust(f), T.book.families[f] + 300 * epics(f), f);
+    assert.deepEqual(Object.fromEntries(FAMILY_IDS.map((f) => [f, familyDust(f)])), { hunters: 1520, wings: 1830, sea: 1780, shells: 120, bugs: 80, scales: 1970, beasts: 1300 });
+    // a page claimed before is not paid again (nor the difference): what was paid is kept by its key
+    const s = found(newSave(5, NOW), familyIds('hunters'));
+    s.book = ['family:hunters'];
+    assert.ok(!bookDue(s).some((d) => d.family === 'hunters'));
+    assert.equal(refused(() => claim(s, 'family', 'hunters')), 'That was claimed already.');
+    const one = claim(found(newSave(5, NOW), familyIds('hunters')), 'family', 'hunters');
+    assert.equal(one.result.book.dust, 1520);
 });
 
 test('a whole row pays nothing by itself, whatever the move: it waits for its Claim, which pays once', () => {
