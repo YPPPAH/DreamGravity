@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { MERCHANT_SPOTS } from '../js/data/merchant-spots.js';
-import { visitOf, offersOf, poolOf, packCoins, mysteryPack, merchantAt, nextMerchant, tradesLeft, cardsToGive, MATS_OF, MERCHANT_KINDS, pricedFor } from '../js/game/merchant.js';
+import { visitOf, offersOf, poolOf, packCoins, mysteryPack, merchantAt, nextMerchant, tradesLeft, cardsToGive, autoPick, MATS_OF, MERCHANT_KINDS, pricedFor } from '../js/game/merchant.js';
 import { newSave, migrate, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { openPack, PACKS_IN_PACK, PACK_OF_PACKS_POOL } from '../js/game/packs.js';
@@ -379,11 +379,14 @@ test('B31: the Golden Scales, a treasure the Curio Dealer seldom brings, for 150
     const card = Object.values(r.save.cards).find((c) => c.id === 'golden_scales');
     assert.ok(card && card.n >= 1 && typeof card.by === 'string', JSON.stringify(card));
     assert.equal(Object.keys(r.save.stacks).filter((id) => CARDS[id].rarity === 'epic').length, 0, 'the fish and the finds were given');
-    // held: what every trade asks, 25% less (coins to tens, the rest rounded, at least one); not held: as it is
+    // held: what every trade asks, 25% less, rounded down (coins to tens, at least ten; the rest at least one: bug hunt
+    // 7, 2026-12-31); not held: as it is
     const held = r.save;
     const cut = (x) => pricedFor(held, x).give;
-    assert.deepEqual(cut({ id: 'a', give: { coins: 300, mat: ['rare', 1] }, get: {} }), { coins: 230, mat: ['rare', 1] });
-    assert.deepEqual(cut({ id: 'b', give: { fish: ['epic', 150], mat: ['epic', 250] }, get: {} }), { fish: ['epic', 113], mat: ['epic', 188] });
+    assert.deepEqual(cut({ id: 'a', give: { coins: 300, mat: ['rare', 1] }, get: {} }), { coins: 220, mat: ['rare', 1] });
+    assert.deepEqual(cut({ id: 'b', give: { fish: ['epic', 150], mat: ['epic', 250] }, get: {} }), { fish: ['epic', 112], mat: ['epic', 187] });
+    assert.deepEqual(cut({ id: 'f', give: { fish: ['rare', 2] }, get: {} }), { fish: ['rare', 1] }, '2 asked: 1');
+    assert.deepEqual(cut({ id: 'g', give: { coins: 50 }, get: {} }), { coins: 30 });
     assert.deepEqual(cut({ id: 'c', give: { packs: ['starter', 1], mat: ['uncommon', 4] }, get: {} }), { packs: ['starter', 1], mat: ['uncommon', 3] });
     assert.equal(pricedFor(held, { id: 'd', give: { coins: 300 }, get: {} }).cut, 25);
     const plain = { id: 'e', give: { coins: 300 }, get: {} };
@@ -395,4 +398,36 @@ test('B31: the Golden Scales, a treasure the Curio Dealer seldom brings, for 150
     const after = applyOp(rich, { type: 'merchantTrade', visit: peddler.id, offer: buy.id }, ctxAt(peddler.start + 1000)).save;
     assert.equal(1e6 - after.coins, pricedFor(held, buy).give.coins);
     assert.ok(pricedFor(held, buy).give.coins < buy.give.coins);
+});
+
+test('H3: the pick sheet\'s Auto pick is the server\'s own pick: the cheapest fish, the finds held most, kind by kind', () => {
+    const o = poolOf('curio').find((x) => x.id === 'rare:golden_scales');
+    const [visit, seed] = (() => { for (let no = Math.floor(BASE / M.everyMs); ; no++) { const x = visitOf(no); if (x?.kind === 'curio' && x.scene === 'plaza') for (let sd = 1; sd < 4000; sd++) if (offersOf(x, sd).some((y) => y.id === o.id)) return [x, sd]; } })();
+    const epicFish = Object.keys(CARDS).filter((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === 'epic').sort((a, b) => CARDS[a].price - CARDS[b].price || (a < b ? -1 : 1));
+    const s = newSave(seed, BASE);
+    s.player.xp = playerXpFor(40);
+    // more than asked, of several designs: the dearest fish held most, so "cheapest" and "held most" differ
+    s.stacks[epicFish[0]] = 60; s.stacks[epicFish[1]] = 60; s.stacks[epicFish.at(-1)] = 200;
+    s.stacks[MATS_OF.epic[0]] = 40; s.stacks[MATS_OF.epic[1]] = 300;
+    const fish = autoPick(s, o, 'fish'), mat = autoPick(s, o, 'mat');
+    assert.equal(Object.values(fish).reduce((a, b) => a + b, 0), 150);
+    assert.equal(Object.values(mat).reduce((a, b) => a + b, 0), 250);
+    assert.deepEqual(fish, { [epicFish[0]]: 59, [epicFish[1]]: 59, [epicFish.at(-1)]: 32 }, 'the cheapest first, the last of each only if need be');
+    assert.deepEqual(mat, { [MATS_OF.epic[1]]: 250 }, 'the finds held most first');
+    assert.deepEqual({ ...fish, ...mat }, cardsToGive(s, o), 'both kinds: just what the server takes with no pick');
+    // traded with the auto pick, or with none: the same
+    const ctx = ctxAt(visit.start + 1000);
+    const picked = applyOp(s, { type: 'merchantTrade', visit: visit.id, offer: o.id, cards: { ...fish, ...mat } }, ctx);
+    const none = applyOp(s, { type: 'merchantTrade', visit: visit.id, offer: o.id }, ctx);
+    assert.deepEqual(picked.save, none.save);
+    // too few, or a kind the offer does not ask: nothing to pick
+    assert.equal(autoPick({ ...s, stacks: { [epicFish[0]]: 149 } }, o, 'fish'), null);
+    assert.equal(autoPick(s, { ...o, give: { mat: o.give.mat } }, 'fish'), null);
+    // made several times at once: times x as many
+    const fm = poolOf('fishmonger').find((x) => x.give.fish && x.limit >= 2);
+    const [tier, per] = fm.give.fish;
+    const ofTier = Object.keys(CARDS).filter((id) => CARDS[id].kind === 'fish' && CARDS[id].rarity === tier);
+    const t = { ...s, stacks: Object.fromEntries(ofTier.map((id) => [id, per * 2])) };
+    assert.equal(Object.values(autoPick(t, fm, 'fish', 2)).reduce((a, b) => a + b, 0), per * 2);
+    assert.deepEqual(autoPick(t, fm, 'fish', 2), cardsToGive(t, fm, null, 2));
 });

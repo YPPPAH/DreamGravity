@@ -5,16 +5,28 @@
 // a row with Take back. (Not answered in T.swap.days, an offer goes back to its sender by itself.) Asked of the server
 // a little after the game opens, when the mailbox opens, and after a trade: offers come only from trades now, so
 // nothing asks again by itself. Only players with a confirmed email have them (the server tells a guest nothing).
+import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { uidOf } from '../game/cards.js';
 import { swapEmpty } from '../game/trade.js';
+import { isGiantRelic, tradeableAt } from '../game/giantrelics.js';
 import { h, button, icon, num } from './dom.js';
 import { cardEl } from './card.js';
 import { TEST } from './platform.js';
 import { LANG, said } from '../lang/index.js';
 
 /** The day an offer was made, short ("Dec 25"), in the language in use. */
-const dayOf = (at) => said(new Date(at).toLocaleDateString(LANG === 'en' ? undefined : LANG, { day: 'numeric', month: 'short' }));
+export const dayOf = (at) => said(new Date(at).toLocaleDateString(LANG === 'en' ? undefined : LANG, { day: 'numeric', month: 'short' }));
+
+// ---- the Giant's relics that change hands rest a while before they can again (js/game/giantrelics.js tradeableAt)
+/** How many Giant's relics are among cards. */
+export const giantRelicsIn = (cards) => (cards || []).filter((c) => c && isGiantRelic(c.id)).length;
+/** The warning shown before a Giant's relic goes to another player (the owner's words, 2026-12-31), or null when none
+ *  of `n` relics: a line of the window. */
+export const relicRestText = (n) => (n > 1 ? `These relics can't be traded again for ${T.giantRelics.tradeDays} days.` : `This relic can't be traded again for ${T.giantRelics.tradeDays} days.`);
+export const relicRestNote = (n, cls = 'relic-rest') => (n > 0 ? h('p', { class: cls }, relicRestText(n)) : null);
+/** When a resting relic can be traded again, in words (its card's tooltip, its detail). */
+export const restUntil = (card) => `Can be traded again on ${dayOf(tradeableAt(card))}.`;
 
 const FIRST_MS = TEST ? 900 : 7000;          // (the game's own first requests go before it)
 const AGAIN_MS = 20000;                      // the mailbox opened again this soon does not ask again
@@ -152,7 +164,8 @@ export function swapLetter(ui, o, { isNew = false } = {}) {
         h('div', { class: 'sw-body' },
             h('p', { class: 'sw-from' }, gift ? icon('heart', '') : null, h('b', { translate: 'no' }, o.from), h('span', { class: 'sw-kind' }, gift ? 'Gift' : 'Swap')),
             h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You get'), sideRow(o.give)),
-            gift ? null : h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You give'), sideRow(o.ask))),
+            gift ? null : h('div', { class: 'sw-side' }, h('span', { class: 'sw-side-k' }, 'You give'), sideRow(o.ask)),
+            relicRestNote(giantRelicsIn([...(o.give?.cards || []), ...(o.ask?.cards || [])]))),
         h('div', { class: 'mail-side' },
             h('div', { class: 'mail-top' }, isNew ? h('span', { class: 'mail-new' }, 'New') : null, h('span', { class: 'mail-when' }, dayOf(o.at))),
             h('div', { class: 'sw-acts' },

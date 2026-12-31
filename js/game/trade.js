@@ -17,6 +17,7 @@ import { coinsOf, uidOf } from './cards.js';
 import { awayUids } from './expeditions.js';
 import { isStack, heldOf } from './cards.js';
 import { hashSeed } from './rng.js';
+import { tradeableAt } from './giantrelics.js';
 
 const M = () => T.trade;
 
@@ -59,18 +60,27 @@ export const endless = (ends, now = Date.now()) => ends - now > FOREVER_MS / 2;
 export const hoursOk = (h) => M().auction.hours.includes(h);
 export const upFor = (auction, hours) => (auction ? hours * 3600000 : M().days ? M().days * 86400000 : FOREVER_MS);
 
-/** Why a player's card cannot leave for the Market (null: it can). `teams`: uids in a team. */
-export function cantSell(save, uid, teams) {
+/** Why a Giant's relic that came by a trade cannot change hands again yet (js/game/giantrelics.js tradeableAt), at
+ *  `now`: null when it can (or it is no such relic). */
+export function stillResting(card, now) {
+    const left = tradeableAt(card) - now;
+    if (!(left > 0)) return null;
+    const days = Math.ceil(left / 86400000), hours = Math.ceil(left / 3600000);
+    return days > 1 ? `This relic can be traded again in ${days} days.` : hours > 1 ? `This relic can be traded again in ${hours} hours.` : 'This relic can be traded again in an hour.';
+}
+
+/** Why a player's card cannot leave for the Market or a friend (null: it can). `teams`: uids in a team. */
+export function cantSell(save, uid, teams, now = Date.now()) {
     const card = save.cards[uid];
     if (!card || !CARDS[card.id]) return 'You do not have that card.';
     if (teams.has(uid)) return 'Cards in one of your teams cannot be sold. Take them out first.';
     if (awayUids(save).includes(uid)) return 'That card is out on an expedition.';
     if (card.lock) return 'That card is locked. Unlock it first.';
-    return null;
+    return stillResting(card, now);
 }
 /** Why a card cannot be put up at the Auction House (null: it can). */
-export function cantList(save, uid, teams) {
-    const why = cantSell(save, uid, teams);
+export function cantList(save, uid, teams, now = Date.now()) {
+    const why = cantSell(save, uid, teams, now);
     if (why) return why;
     if (isBazaar(save.cards[uid].id)) return `${CARDS[save.cards[uid].id].name} is traded at the Bazaar.`;
     if (M().most && (save.trade?.open || []).length >= M().most) return `You can have ${M().most} cards up at once.`;
@@ -128,11 +138,12 @@ export const swapEmpty = (side) => !side?.cards?.length && !Object.keys(side?.st
 /** How many things a side holds (each fish or material one). */
 export const swapCount = (side) => (side?.cards?.length || 0) + Object.values(side?.stacks || {}).reduce((a, n) => a + n, 0);
 
-/** Why a side cannot leave a save (null: it can): every card held and free (in no team, not away, not locked: as for
- *  the Market), no fish or material among the cards, every fish and material held. `teams`: uids in a team. */
-export function cantSwap(save, side, teams) {
+/** Why a side cannot leave a save (null: it can): every card held and free (in no team, not away, not locked, no
+ *  Giant's relic come by a trade lately: as for the Market), no fish or material among the cards, every fish and
+ *  material held. `teams`: uids in a team. */
+export function cantSwap(save, side, teams, now = Date.now()) {
     for (const uid of side.cards) {
-        const why = cantSell(save, uid, teams);
+        const why = cantSell(save, uid, teams, now);
         if (why) return why;
         if (isStack(save.cards[uid].id)) return 'You do not have that card.';
     }
@@ -142,9 +153,9 @@ export function cantSwap(save, side, teams) {
 
 /** What of a save could go in an offer: its free numbered cards (as cantSwap), and its fish and materials. What a friend
  *  is shown to ask for. `teams`: uids in a team. */
-export function swapShelf(save, teams) {
+export function swapShelf(save, teams, now = Date.now()) {
     const away = new Set(awayUids(save));
-    const cards = Object.values(save.cards || {}).filter((c) => CARDS[c.id] && !isStack(c.id) && !c.lock && !teams.has(uidOf(c)) && !away.has(uidOf(c)));
+    const cards = Object.values(save.cards || {}).filter((c) => CARDS[c.id] && !isStack(c.id) && !c.lock && !teams.has(uidOf(c)) && !away.has(uidOf(c)) && !(tradeableAt(c) > now));
     const stacks = Object.fromEntries(Object.entries(save.stacks || {}).filter(([id, n]) => Object.hasOwn(CARDS, id) && isStack(id) && n > 0));
     return { cards, stacks };
 }

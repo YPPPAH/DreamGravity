@@ -3,7 +3,7 @@
 // can be taken this visit. Packs and things to use go to the chest; cards to the collection.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { offersOf, tradesLeft, heldOf, pricedFor } from '../../game/merchant.js';
+import { offersOf, tradesLeft, heldOf, pricedFor, autoPick } from '../../game/merchant.js';
 import { tierName } from '../../game/forage.js';
 import { h, button, icon, num, duration, fill, setText } from '../dom.js';
 import { t } from '../../lang/index.js';
@@ -160,7 +160,9 @@ export function merchantScreen(ui) {
 
     /** The fish or found materials a trade (made `times` times) takes, picked by the player: none picked at first. A trade
      *  that takes both (the Curio Dealer's Golden Scales): the fish first, Next, then the materials (`kinds`, `before`: the
-     *  ones picked already). (Until 0.48.38 only the fish: the trade was refused, bug hunt 5.) */
+     *  ones picked already). (Until 0.48.38 only the fish: the trade was refused, bug hunt 5.) Auto pick fills it as the
+     *  server would pick with none given (js/game/merchant.js autoPick: the cheapest fish, the materials held most), to
+     *  change by hand after: the Golden Scales' 400 took 400 taps before (the owner's pick, 2026-12-31). */
     function pickMats(offer, times = 1, kinds = ['fish', 'mat'].filter((k) => offer.give[k]), before = []) {
         const kind = kinds[0], last = kinds.length === 1;
         const [tier, per] = offer.give[kind];
@@ -168,6 +170,8 @@ export function merchantScreen(ui) {
         const held = heldBy(s, kind, tier);
         const count = {};
         const total = () => Object.values(count).reduce((a, b) => a + b, 0);
+        const auto = autoPick(s, offer, kind, times);
+        const autoTip = kind === 'fish' ? 'Picks the cheapest fish' : 'Picks the ones you have most of';
         const body = h('div', { class: 'matpick' });
         const close = ui.modal(body, { cls: 'sheet--wide' });
         // (a pick or an unpick redraws the sheet where it was scrolled: the sheet and the grid keep their place)
@@ -189,6 +193,11 @@ export function merchantScreen(ui) {
                             k === have ? h('small', null, 'your last') : null));
                 })),
                 h('div', { class: 'row row--center' },
+                    button('Auto pick', () => {
+                        for (const id of Object.keys(count)) delete count[id];
+                        Object.assign(count, auto);
+                        draw();
+                    }, { cls: 'matpick-auto', disabled: !auto, title: autoTip }),
                     button(last ? `Trade ${total()} of ${n}` : 'Next', () => {
                         if (busy) return;
                         close();

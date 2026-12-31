@@ -8,7 +8,7 @@ import { cleanName, isLook, ownLook, readLook } from './profile.js';
 import { HAT_NAMES, HAT_NEEDS, kindOf } from '../data/looks.js';
 import { FISH_IDS, caughtFromIndex } from './fishing.js';
 import { newRiver, cleanRiver } from './river.js';
-import { newMining, cleanMining } from './mine.js';
+import { newMining, cleanMining, gotOfLayout } from './mine.js';
 import { newPets, cleanPets } from './pets.js';
 import { newMuseum, THINGS } from './museum.js';
 import { cleanTown } from './town.js';
@@ -72,7 +72,7 @@ export function newSave(seed, now) {
         stacks: {},                      // fish and materials, held as counts: card id -> how many (isStack in js/game/cards.js)
         serials: {},                     // count (a design, or a design's variation) -> cards created so far
         index: {},                       // card id -> { n, first, best }, and gold / rainbow: how many of the n were that variation; a fish's g: its heaviest (grams)
-        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0 },
+        counters: { pack: 0, battle: 0, farm: 0, expedition: 0, craft: 0, forest: 0, buy: 0, upgrade: 0, shake: 0, geode: 0, merchant: 0, fought: 0 },
         squad: emptySquad(),             // the team in use: three slots of { c, e, b }, uids or null
         team: 0,                         // which of the teams the squad is
         teams: Array.from({ length: T.teams.count }, () => null),   // the other teams, as they were left; null for an empty one and where the squad is
@@ -214,8 +214,10 @@ const MIGRATIONS = {
     // (the hat of the Event Shop, and the hairstyle and hair colour worn, chosen when they were free: kept as the player's)
     23: (s) => ({ ...s, v: 24, closet: [s.hat, ...['hair', 'hairc'].map((k) => readLook(s.profile?.look)?.[k])].filter((id) => id && kindOf(id)) }),
     // 24 -> 25: every level from 2 to 20 opens one part of the game (B37, 0.48.27): what the levels had opened for a save
-    // from before stays open for it (js/game/player.js keptOf), till its own level opens it again
-    24: (s) => ({ ...s, v: 25, player: { ...(s.player || { xp: 0 }), kept: keptOf(s) } }),
+    // from before stays open for it (js/game/player.js keptOf), till its own level opens it again. And the mine's cells
+    // taken, kept by the day till then, go under the key of the layout they were taken in, 0.48.17's (v5: js/game/mine.js
+    // gotKey), so the day's rock of the new layout gives them once more (bug hunt 7)
+    24: (s) => ({ ...s, v: 25, player: { ...(s.player || { xp: 0 }), kept: keptOf(s) }, ...(s.mining?.got ? { mining: { ...s.mining, got: gotOfLayout(s.mining.got, 5) } } : {}) }),
     // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
     // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
     22: (s) => ({ ...s, v: 23, stacks: {} }),
@@ -346,6 +348,9 @@ export function validate(save) {
         // `by`: on a treasure, who fished it up
         if (kind === 'treasure' && typeof card.by === 'string' && card.by.trim()) card.by = card.by.trim().slice(0, 40);
         else delete card.by;
+        // `traded`: on a Giant's relic, when it came from another player (it rests a while before it can go again:
+        // js/game/giantrelics.js tradeableAt); none: found by the player, or held from before it
+        if (!(kind === 'treasure' && CARDS[card.id].source === 'giant' && Number.isSafeInteger(card.traded) && card.traded > 0)) delete card.traded;
         // `g`: on a fish, what it weighed (grams)
         if (kind === 'fish' && Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6) { /* kept */ } else delete card.g;
         if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
@@ -540,6 +545,13 @@ export function validate(save) {
         if (l) save.lend = l; else delete save.lend;
     }
     for (const key of ['shake', 'geode', 'merchant']) if (!Number.isInteger(save.counters[key]) || save.counters[key] < 0) save.counters[key] = 0;      // (foraging: js/game/forage.js)
+    // the fights ended, won or lost (the town hall's bingo and the townsfolk's "Fight in the Cave": js/game/bingo.js
+    // COUNTS; till bug hunt 7 the fights begun counted). A save from before counts those it began, but one going on:
+    // the others all ended, so the day's quest and the week's square count on from where they were, without a jump
+    if (!Number.isSafeInteger(save.counters.fought) || save.counters.fought < 0) {
+        const begun = Number.isSafeInteger(save.counters.battle) && save.counters.battle > 0 ? save.counters.battle : 0;
+        save.counters.fought = Math.max(0, begun - (save.battle ? 1 : 0));
+    }
     // the Magic shop (js/game/magic.js): stars given and creatures turned into Stardust: kept only when whole numbers
     // (and the Forest's wins, counted since the town hall's bingo: js/game/bingo.js; the Small Geodes cracked: js/game/ops.js openGeode)
     for (const key of ['star', 'dusted', 'forestWon', 'smallGeode']) if (key in save.counters && !(Number.isInteger(save.counters[key]) && save.counters[key] >= 0)) delete save.counters[key];

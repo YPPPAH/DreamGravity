@@ -37,13 +37,15 @@ export const FULL = LINES.length;
 const whole = (n) => (Number.isSafeInteger(n) && n > 0 ? n : 0);
 
 /** What each task counts in a save: of all time (the week's: what it grew by since the week began), or (`weekly`) of
- *  the week itself, which the save keeps by itself. */
+ *  the week itself, which the save keeps by itself. "Fight in the Cave" counts a fight as it ends, won or lost (given
+ *  up: lost, as the page says), not as it begins: started and left at once, it counted for nothing done (the owner,
+ *  2026-12-31, bug hunt 7; js/game/save.js validate starts the count of a save from before). */
 export const COUNTS = {
     fish: (s) => everStats(s).fish,
     forest: (s) => s.counters?.forestWon,
     packs: (s) => s.counters?.pack,
     shake: (s) => s.counters?.shake,
-    cave: (s) => s.counters?.battle,
+    cave: (s) => s.counters?.fought,                                             // (fights ended, won or lost, below)
     town: { weekly: (s, week) => weekPts(s.town, week) },                         // (the points given that week, to any project)
     upgrade: (s) => s.counters?.upgrade,
     craft: (s) => s.counters?.craft,

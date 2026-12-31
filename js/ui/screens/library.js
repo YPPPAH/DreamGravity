@@ -167,7 +167,9 @@ function idleTab(save) {
         featureOn('giant') ? part('Giant\u2019s relics',
             h('ul', { class: 'facts' },
                 fact('Felled: a relic for the top hitter', big(`1 in ${T.giantRelics.top}`)),
-                fact('For the others, from', big(`${Math.round(T.giantRelics.from * 100)}%`), 'of its health', big(`1 in ${T.giantRelics.others}`))),
+                fact('For the others, from', big(`${Math.round(T.giantRelics.from * 100)}%`), 'of its health', big(`1 in ${T.giantRelics.others}`)),
+                // (one that changed hands rests before it can again: js/game/giantrelics.js tradeableAt)
+                fact('Traded: it can be traded again after', big(`${T.giantRelics.tradeDays} days`))),
             h('div', { class: 'wiki-odds', data: { giant: 'relic' } }, relicRarities().map(([r, p]) => tag(r, `${RARITY[r].name} ${share(p)}`))),
             h('ul', { class: 'facts' }, ...GIANT_RELICS.map((id) => fact(tag(CARDS[id].rarity, CARDS[id].name), big(treasureBonusText(id)))))) : null,
     ].filter(Boolean);

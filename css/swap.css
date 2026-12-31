@@ -81,3 +81,9 @@
     .sw-letter .mail-side, .sw-mine .mail-side { order: 2; display: flex; justify-content: space-between; align-items: center; }
     .sw-acts { display: flex; }
 }
+
+/* a Giant's relic that came by a trade lately (js/game/giantrelics.js): greyed, no tap, the day it can go again on its
+   badge; and the line that warns of it before one goes (the trade window, a letter, the Market's sheets) */
+.sw-card.is-resting { opacity: .6; filter: grayscale(.7); cursor: not-allowed; }
+.relic-rest { margin: 0; font: 600 13px/1.35 var(--read); color: #ffd27a; }
+.mk-item.is-resting .mk-cardwrap { opacity: .6; filter: grayscale(.7); }

@@ -47,7 +47,7 @@ function bump(s, id, n, week) {
     const r = (key) => { s.river[key] += n; };
     ({
         fish: () => { s.fishing.caught.perch = (s.fishing.caught.perch || 0) + n; },
-        forest: () => c('forestWon'), packs: () => c('pack'), shake: () => c('shake'), cave: () => c('battle'), upgrade: () => c('upgrade'),
+        forest: () => c('forestWon'), packs: () => c('pack'), shake: () => c('shake'), cave: () => c('fought'), upgrade: () => c('upgrade'),
         craft: () => c('craft'), dust: () => c('dusted'), trips: () => c('expedition'), geode: () => c('geode'), merchant: () => c('merchant'),
         town: () => { s.town = { parts: { townhall: { pts: (s.town?.parts?.townhall?.pts || 0) + n, paid: 0, at: 0, closed: false } }, wk: week, wkPts: (s.town?.wk === week ? s.town.wkPts : 0) + n }; },
         found: () => { for (const k of Object.keys(CARDS).filter((k) => CARDS[k].kind === 'creature' && !s.index[k]).slice(0, n)) s.index[k] = { n: 1 }; },

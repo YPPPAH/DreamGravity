@@ -47,12 +47,18 @@
 // (The owner, 2026-12-30: "nerf relics a bit". Mine, the numbers of 0.48.31: the Tooth 25 -> 20 %, the Club 30 -> 20 %,
 // the Beard 15 -> 10 %, the Horn 25 -> 20 %, the Crown's pay 100 -> 50 % more, and the Moss Heart once a fight for the
 // whole squad instead of once for each creature; the Quake Drum, the Fist and the odds as they were.)
+//
+// `tradeDays`: a relic that changed hands (a live trade, the post box, the Market) cannot change hands again for so
+// many days from when it came (js/game/giantrelics.js tradeableAt; the card keeps when: `traded`), so that one relic's
+// bonus is not passed round friends the same day, one after the other (bug hunt 5's multi-7). One found by the player
+// itself has none. (The owner's pick, 2026-12-31: Giant relics only, 7 days, with a warning before.)
 export const giantRelics = {
     top: 2,
     others: 6,
     from: 0.08,
     pick: { epic: 70, heroic: 25, elite: 5 },
     hornTurns: 2,
+    tradeDays: 7,
     bonus: {
         giant_tooth: { slayPct: 20 },
         moss_heart: { endure: 1 },

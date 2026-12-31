@@ -25,3 +25,16 @@
 .folk-task b { font-family: var(--pixel); font-size: 13px; }
 .folk-task i { font-style: normal; font-weight: 700; }
 .folk-pay { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; font-weight: 700; }
+
+/* on a short screen (a phone held sideways) the window in one row, the job beside the words, so that it takes the view's
+   bottom only and the hero and the one spoken to stand above it (js/ui/folk.js fitRoom moves the view up: the owner's
+   pick, 2026-12-31); its X in the corner, the job kept clear of it */
+@media (max-height: 520px) and (min-width: 560px) {
+    .tailor.folk { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; width: min(100% - 28px, 760px); padding: 8px 46px 8px 10px; }
+    .tailor.folk > .panel-x { position: absolute; top: 8px; right: 8px; float: none; margin: 0; }
+    .tailor.folk .smith-top { margin: 0; }
+    .tailor.folk .folk-job { grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 8px 14px; margin: 0; padding: 8px 12px 10px; }
+    .tailor.folk .folk-job > :first-child { grid-row: 1 / 3; }
+    .tailor.folk .folk-pay { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .tailor.folk .folk-job > .btn { align-self: start; }
+}

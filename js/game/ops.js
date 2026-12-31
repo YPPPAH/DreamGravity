@@ -63,7 +63,7 @@ import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
 import { catapultGives, withTogether } from './giant.js';
-import { rollRelic, giantPay } from './giantrelics.js';
+import { rollRelic, giantPay, arrived } from './giantrelics.js';
 
 const KIND = { c: 'creature', e: 'equipment', b: 'blessing' };
 
@@ -1036,7 +1036,7 @@ function run(s, op, ctx) {
         // starting bid, for `hours`. The server gives the listing (`listing` { id, ends }) once it is kept.
         case 'tradeList': {
             tradeOpen(s, op);
-            const why = cantList(s, op.uid, new Set(teamUids(s)));
+            const why = cantList(s, op.uid, new Set(teamUids(s)), ctx.now);
             if (why) throw new Error(why);
             const card = s.cards[op.uid];
             if (!askOk(op.price)) throw new Error(`A price is a whole number of coins, from ${T.trade.least} to ${T.trade.top.toLocaleString('en')}.`);
@@ -1066,7 +1066,7 @@ function run(s, op, ctx) {
             if (!l) return { check: true };
             if (s.cards[uidOf(l.card)]) throw new Error('That card number is already in your collection.');
             s.coins -= price;
-            const [got] = addCards(s, [l.card], ctx.now);
+            const [got] = addCards(s, [arrived(l.card, ctx.now)], ctx.now);        // (a Giant's relic: held a while, js/game/giantrelics.js)
             return { uid: got.uid, isNew: got.isNew, price };
         }
         // A bid of `amount` in an auction (`id`): the coins are held from now (`bid`: the server took it). An
@@ -1156,7 +1156,7 @@ function run(s, op, ctx) {
             const ask = swapSide(op.ask);
             if (swapEmpty(give)) throw new Error('Lay down something to give.');
             if (typeof op.to !== 'string' || !op.to) throw new Error('Pick a friend first.');
-            const why = cantSwap(s, give, new Set(teamUids(s)));
+            const why = cantSwap(s, give, new Set(teamUids(s)), ctx.now);
             if (why) throw new Error(why);
             const cards = give.cards.map((uid) => s.cards[uid]);
             if (!op.placed) return { check: true, give: { cards, stacks: give.stacks }, ask, gift: swapEmpty(ask) };
@@ -1179,7 +1179,7 @@ function run(s, op, ctx) {
             if (w.took.includes(o.id)) throw new Error('You took that offer already.');
             const asked = (Array.isArray(o.ask?.cards) ? o.ask.cards : []).filter((c) => c && CARDS[c.id]);
             const ask = swapSide({ cards: asked.map(uidOf), stacks: o.ask?.stacks || {} });
-            const why = cantSwap(s, ask, new Set(teamUids(s)));
+            const why = cantSwap(s, ask, new Set(teamUids(s)), ctx.now);
             if (why) throw new Error(why === 'You do not have that card.' ? 'You no longer have a card it asks for.' : why);
             const gave = (Array.isArray(o.give?.cards) ? o.give.cards : []).filter((c) => c && CARDS[c.id] && !isStack(c.id) && Number.isSafeInteger(c.n));
             const stacks = swapSide({ stacks: o.give?.stacks || {} }).stacks;
@@ -1188,7 +1188,7 @@ function run(s, op, ctx) {
             if (!op.settled) return { check: true, ask: { cards: ask.cards.map((uid) => s.cards[uid]), stacks: ask.stacks } };
             for (const uid of ask.cards) delete s.cards[uid];
             for (const [item, n] of Object.entries(ask.stacks)) takeStack(s, item, n);
-            const got = addCards(s, gave.map((c) => structuredClone(c)), ctx.now);
+            const got = addCards(s, gave.map((c) => arrived(structuredClone(c), ctx.now)), ctx.now);
             for (const [item, n] of Object.entries(stacks)) addStack(s, item, n, ctx.now);
             w.took = [...w.took.filter((x) => x !== o.id), o.id].slice(-T.swap.keep);
             if (op.settled.heart) w.hearts++;
@@ -1228,7 +1228,7 @@ function run(s, op, ctx) {
                 if (r.what === 'heart') swapIn(s).hearts++;
                 if (SWAP_ROWS.has(r.what)) {
                     if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
-                    else addCards(s, cards, ctx.now);
+                    else addCards(s, cards.map((c) => arrived(c, ctx.now)), ctx.now);           // (from a friend: a Giant's relic held a while)
                     if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
                     else addCards(s, stacked.map((id) => ({ id })), ctx.now);
                     const got = {};
@@ -1238,7 +1238,7 @@ function run(s, op, ctx) {
                 }
                 if (!all.length && r.what === 'bzBought' && isStack(r.item)) stacked.push(...Array(Math.min(countIn(r), 1e6)).fill(r.item));
                 if (r.back) for (const c of cards) s.cards[uidOf(c)] = c;
-                else addCards(s, cards, ctx.now);
+                else addCards(s, cards.map((c) => arrived(c, ctx.now)), ctx.now);               // (bought or won: the same)
                 if (r.back) for (const id of stacked) s.stacks[id] = heldOf(s, id) + 1;
                 else addCards(s, stacked.map((id) => ({ id })), ctx.now);
                 // (alike lines together: pebbles sold in three trades are one line)
@@ -1623,6 +1623,7 @@ function run(s, op, ctx) {
             const winner = replay({ ...b, enemy: autoAction }).state.winner;
             if (winner == null) throw new Error('The battle is not over yet.');
             s.battle = null;
+            s.counters.fought = (s.counters.fought || 0) + 1;         // (a fight ended: "Fight in the Cave", js/game/bingo.js COUNTS)
             const won = winner === 0;
             const out = { won, mode: b.mode, stage: b.stage, firstClear: false, pack: null, count: 0, player: null };
             if (b.helper) out.helper = { ...b.helper };          // (a friend's helper fought: a win counts for its owner, server/lend.js)
@@ -1662,6 +1663,8 @@ function run(s, op, ctx) {
             return out;
         }
         case 'leaveBattle': {
+            // (given up: it counts as a loss, as the page says, so as a fight ended too: js/game/bingo.js COUNTS)
+            if (s.battle) s.counters.fought = (s.counters.fought || 0) + 1;
             s.battle = null;
             return {};
         }
