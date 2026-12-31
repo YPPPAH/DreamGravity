@@ -65,3 +65,7 @@ The owner's stats page shows these rules too (Settings > Rules). After changing 
 ## Rule 15
 
 **2026-12-30**: Every feature of the game is tracked on the admin panel, in a useful way.
+
+## Rule 16
+
+**2026-12-31**: Balance all activities to give about the same amount of resources (coins and the rest) for the time played: PvE (Cave and Forest), fishing and mining alike.

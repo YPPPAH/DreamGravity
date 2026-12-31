@@ -9,7 +9,7 @@ import { boostOn } from '../../game/event.js';
 import { now } from '../platform.js';
 import { squadValue } from '../../game/ops.js';
 import { h, button, num, icon, duration, setText } from '../dom.js';
-import { tr, t } from '../../lang/index.js';
+import { tr, t as say } from '../../lang/index.js';
 import { cardEl, gearEl, overNext } from '../card.js';
 import { itemLines } from './event.js';
 import { mineView, openCard, chips } from './cards.js';
@@ -129,7 +129,7 @@ function usables(ui) {
     // blacksmith's and the fishing shop
     const inUse = (name) => h('span', { class: 'usable-tag is-on', title: `${name}: in use` }, 'In use');
     // ("Owned" as the blacksmith says it of a pickaxe, and the fishing shop of a rod)
-    const owned = (pick) => h('span', { class: 'usable-tag' }, pick ? t('Owned', null, 'pick') : 'Owned');
+    const owned = (pick) => h('span', { class: 'usable-tag' }, pick ? say('Owned', null, 'pick') : 'Owned');
     const tool = (data, name, rarity, card, using, tagEl = null) => ({ kind: 'tool', name, rarity, n: 1, first: using,
         el: tagged(data, card, tagEl || (using ? inUse(name) : owned(!!data.pick))) });
     return [
