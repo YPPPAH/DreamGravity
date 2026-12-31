@@ -193,3 +193,12 @@ drawn by `tools/art/townbuilt.py`), and the town hall opens a weekly 4 x 4 bingo
 The deeper floors' What's new entry (four pictures and two notes, with its Spanish) waits in `docs/news-0.49.md`: the
 owner put it on the push day (Friday 2027-01-01) as 0.49, "with the changes" made by then. That file says how to
 put it in.
+
+
+## The casino wheel's Stardust (B26, put off by the owner on 2026-12-31)
+
+One slice in 24 of the casino wheel is a Mutated Advanced Pack, and spins are unlimited: a spin costs 500 coins of chips
+and gives about half back, so each Stardust from it costs about 134 coins (an hour of fishing at level 40 buys about 190
+there, as much as an hour of Forest fights at night). The proposal on the picks page (B26): that slice pays 150 chips
+instead, so the wheel stays a coin game and Stardust comes from playing (Stardust a spin 1.85 -> 0, chips a spin gives
+back 50% -> 63%). The owner chose "Later".
