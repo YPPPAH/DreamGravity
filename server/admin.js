@@ -11,7 +11,7 @@ import { unpackCard } from '../js/game/cardrows.js';
 import { cleanPoll } from '../js/game/polls.js';
 import { cleanReply } from '../js/game/feedback.js';
 import { playerLevelInfo } from '../js/game/player.js';
-import { SWITCHES, NEXT_UPDATE } from '../js/data/features.js';
+import { SWITCHES, NEXT_UPDATE, LOCKS } from '../js/data/features.js';
 import { isBuilding } from '../js/game/townbuilt.js';
 
 /** The spans the page can ask for, in days. 0: since the game began. */
@@ -118,27 +118,43 @@ const UPDATE_AHEAD = 60 * 24 * 60 * 60 * 1000;
 
 /**
  * Town buildings (js/game/townbuilt.js): { do: 'list' }, { do: 'set', id, built } to build one for good (a test) or take
- * it down again (its project starts again from nothing), or { do: 'pick', id } to put a project up next ('' for none:
- * the next in order). The play function reads them within a minute (server/play.js builtNow).
- * @returns body: { now, built: [{ id, week, at }], pick, begun, board } (week: the week a town project built it; '' when
- *   set here; begun: the projects somebody gave to; board: whether town buildings are switched on, so that the town hall,
- *   built, posts the projects on its board: js/game/town.js townPosted)
+ * one built so down again (its project starts again from nothing; what was given to it is kept on record, no longer
+ * counted), { do: 'lock', id, locked } to lock a building its project finished, or unlock it (it stands, every gift to it
+ * kept, but nobody goes in or uses it: js/data/features.js LOCKS; the owner, 2026-12-31: such a building is never taken
+ * down), or { do: 'pick', id } to put a project up next ('' for none: the next in order). The play function reads them
+ * within a minute (server/play.js builtNow; a lock, as a switch, within 15 seconds).
+ * @returns body: { now, built: [{ id, week, at }], pick, begun, board, locked } (week: the week a town project built it; ''
+ *   when set here; begun: the projects somebody gave to; board: whether town buildings are switched on, so that the town
+ *   hall, built, posts the projects on its board: js/game/town.js townPosted; locked: the buildings locked)
  */
 export async function adminTown({ user, verified, town, now, db }) {
     if (!verified) return no;
-    let id = null, built = false, pick = null;
+    let id = null, built = false, pick = null, lock = null;
     if (town?.do === 'set') {
         if (!isBuilding(town.id) || typeof town.built !== 'boolean') return { status: 400, body: { error: 'There is no such building.' } };
         ({ id, built } = town);
+    } else if (town?.do === 'lock') {
+        if (!LOCKS.some((l) => l.id === town.id) || typeof town.locked !== 'boolean') return { status: 400, body: { error: 'There is no such building.' } };
+        lock = town;
     } else if (town?.do === 'pick') {
         if (town.id !== '' && !isBuilding(town.id)) return { status: 400, body: { error: 'There is no such building.' } };
         pick = town.id;
     } else if (town?.do !== 'list') return { status: 400, body: { error: 'Buildings cannot do that.' } };
+    // (a building its project finished stands for good: locked at most, never taken down; one built here, for a test, is
+    // taken down, not locked. The database keeps to it too: town_built_admin)
+    if ((id && !built) || lock?.locked) {
+        const was = await db.townBuiltAdmin(user, null, false, now);
+        if (!was) return no;
+        const finished = !!was.find((r) => r.id === (id || lock.id))?.week;
+        if (id && finished) return { status: 400, body: { error: 'A building its project finished is not taken down: lock it instead.' } };
+        if (lock && !finished) return { status: 400, body: { error: 'Only a building its project finished is locked.' } };
+    }
     const rows = await db.townBuiltAdmin(user, id, built, now);
     const picked = rows && await db.townPickAdmin(user, pick, now);
-    const switches = picked && await db.switchAdmin(user, null, false, now);
+    const switches = picked && await db.switchAdmin(user, lock ? lock.id : null, lock ? lock.locked : false, now);
     const told = switches && await db.townNow();
-    return told ? { status: 200, body: { now, built: rows, pick: picked.pick || null, begun: told.begun || [], board: switches.some((w) => w.id === 'buildings' && w.off === false) } } : no;
+    return told ? { status: 200, body: { now, built: rows, pick: picked.pick || null, begun: told.begun || [], board: switches.some((w) => w.id === 'buildings' && w.off === false),
+        locked: switches.filter((w) => w.off && LOCKS.some((l) => l.id === w.id)).map((w) => w.id).sort() } } : no;
 }
 
 /**

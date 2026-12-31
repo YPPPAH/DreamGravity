@@ -8,7 +8,8 @@
 //   user()             { id, email, guest, verified }   (verified: has an email, so may buy, sell and be on leaderboards)
 //   onChange(f)        f(user) when the player changes (signed in from an email link, signed out)
 //   play(ops, base)    sends moves to server/play.js -> { save, rev, results, now }, or with `base` (the rev of the save
-//                      the page holds) { save without cards, cards: { put, drop }, ... }; throws when it cannot be reached
+//                      the page holds) { save without cards, cards: { put, drop }, ... }; throws when it cannot be reached.
+//                      `social` (third): what the player did with the others, counted (js/ui/social.js), or null
 //   addEmail(email)    a guest claims an email: a link is sent, the game stays. -> { taken: true } if the
 //                      email already has an account
 //   signIn(email)      sends a sign-in link for an account that exists
@@ -235,9 +236,9 @@ async function supabaseBackend({ url, anonKey }) {
         },
         user: () => user,
         onChange(f) { listeners.add(f); },
-        async play(ops, base = null, seat = null, ver = VERSION) {
+        async play(ops, base = null, seat = null, ver = VERSION, social = null) {
             for (let attempt = 0; ; attempt++) {
-                const { data, error } = await client.functions.invoke('play', { body: { ops, ...(base === null ? {} : { base }), ...(seat ? { seat } : {}), ver } });
+                const { data, error } = await client.functions.invoke('play', { body: { ops, ...(base === null ? {} : { base }), ...(seat ? { seat } : {}), ver, ...(social ? { social } : {}) } });
                 if (!error) return data;
                 const status = error.context?.status;
                 if (status === 423) throw Object.assign(new Error('Your game goes on on another device.'), { elsewhere: true });
@@ -304,8 +305,8 @@ export async function connectCloud() {
     // 2026-12-30: "make sure a player in a version newer of older cant play"; server/play.js otherVersion). A server
     // before 0.48.53 says none: an older one.
     const play = backend.play;
-    backend.play = async (ops, base = null) => {
-        const body = await play(ops, base, SEAT, VERSION);
+    backend.play = async (ops, base = null, social = null) => {
+        const body = await play(ops, base, SEAT, VERSION, social);
         const v = body.save ? body.save.v : body.v;          // (an answer to looks only carries no save: its version alone)
         if (v !== SAVE_VERSION || body.ver !== VERSION) {
             const stale = v !== SAVE_VERSION ? v > SAVE_VERSION : newerVersion(body.ver, VERSION);

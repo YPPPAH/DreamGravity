@@ -415,6 +415,10 @@ export default {
     'Giant\u2019s Hollow': 'Hondonada del Gigante',
     'Town buildings': 'Edificios del pueblo',
     'Town bingo': 'Bingo del pueblo',
+    // (a town building the owner locked: js/data/features.js LOCKS)
+    'The Town hall': 'El Ayuntamiento',
+    'The Clock tower': 'La torre del reloj',
+    'The Flower garden': 'El jardín de flores',
     'Twenty-One': 'Veintiuno',
     'High or low': 'Mayor o menor',
     'Dice': 'Dados',

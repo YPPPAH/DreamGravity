@@ -4,7 +4,7 @@
 // {typed} in a template. A helper is an "ayudante", a notice an "aviso", a poll an "encuesta", a badge an "insignia".
 export const FILES = ['js/ui/chat.js', 'js/ui/online.js', 'js/ui/lobby.js', 'js/ui/profile.js', 'js/ui/badges.js', 'js/game/sheet.js',
     'js/ui/polls.js', 'js/game/polls.js', 'js/ui/feedback.js', 'js/game/feedback.js', 'js/ui/inbox.js',
-    'js/ui/lend.js', 'js/game/lend.js', 'js/data/tuning/lend.js'];
+    'js/ui/lend.js', 'js/game/lend.js', 'js/data/tuning/lend.js', 'js/ui/social.js', 'js/game/social.js'];
 export const OPS = ['lendSet', 'lendTake', 'lendPaid'];
 export const STRICT = true;
 

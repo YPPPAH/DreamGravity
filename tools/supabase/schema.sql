@@ -1391,6 +1391,11 @@ begin
         'swapHours', (select coalesce(jsonb_agg(jsonb_build_array(x.h, x.swaps, x.gifts) order by x.h), '[]'::jsonb) from (
             select floor(extract(epoch from date_trunc('hour', at)) * 1000)::bigint h, count(*) filter (where kind = 'swap') swaps, count(*) filter (where kind = 'gift') gifts
             from public.swap_offers where state = 'done' and at >= p_now - interval '48 hours' group by 1) x));
+    out := out || jsonb_build_object(
+        -- (2026-12-31) what players did with each other (server/record.js social.), by the day since it was first counted:
+        -- [day, { key: n }]
+        'social', (select coalesce(jsonb_agg(jsonb_build_array(x.day, x.kv) order by x.day), '[]'::jsonb) from (
+            select day, jsonb_object_agg(k, v) kv from public.stats_days where k like 'social.%' group by day) x));
     return out;
 end $$;
 revoke all on function public.stats_read(uuid, int, timestamptz, text[]) from public, anon, authenticated;
@@ -1603,7 +1608,8 @@ grant execute on function public.feedback_admin(uuid, text, jsonb, timestamptz) 
 -- ---------------------------------------------------------------- switches: parts of the game the owner shuts for a while
 -- Set on the owner's stats page (the "admin" function, switch_admin), read by the "play" function (every 15 s at most:
 -- server/play.js), which refuses the moves of what is off and tells every page, which sends its player out of it
--- (js/data/features.js SWITCHES: the ids). A row stays when switched on again (off false). No player can read the table.
+-- (js/data/features.js SWITCHES: the ids; a town building's lock is a row of its id too, off while it is locked: LOCKS). A
+-- row stays when switched on again (off false). No player can read the table.
 create table if not exists public.switches (
     id         text primary key check (id ~ '^[a-z]{1,24}$'),
     off        boolean not null default false,
@@ -2495,7 +2501,8 @@ grant execute on function public.market_fee(bigint) to service_role;
 --
 -- town_built: a town project's building, built for good, for everybody, when everybody's gifts to it reached its last mark
 -- (js/game/townbuilt.js: the "play" function writes it, town_build, and reads it every minute with the owner's pick,
--- town_now). The owner can build one, or take one down, for a test on the stats page (town_built_admin).
+-- town_now). The owner can build one, or take one down, for a test on the stats page (town_built_admin); one its project
+-- finished (`week` said) is never taken down, only locked (the switches' row of its id: js/data/features.js LOCKS).
 create table if not exists public.town_built (
     id   text primary key check (id ~ '^[a-z]{1,24}$'),                      -- (the project's id: js/data/tuning/town.js)
     week text not null default '' check (week = '' or week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     -- (the week it was built: '' set by the owner)
@@ -2515,9 +2522,26 @@ end $$;
 revoke all on function public.town_build(text, text) from public, anon, authenticated;
 grant execute on function public.town_build(text, text) to service_role;
 
--- The owner's: p_id null lists them; else builds that one (p_built true) or takes it down: then its project starts again
--- from nothing (what was given to it is cleared: else its last mark, reached, would build it again at once). Null for
--- anybody but an owner.
+-- (2026-12-31) town_gives_old: the gifts to a project whose building the owner took down, kept on record (rule 14: no
+-- player's gift is ever deleted), no longer counted; `gone`: when it was taken down.
+create table if not exists public.town_gives_old (
+    week    text not null,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    item    text not null,
+    name    text not null default '',
+    n       int not null default 0,
+    at      timestamptz not null,
+    gone    timestamptz not null default now(),
+    primary key (week, user_id, item, gone)
+);
+alter table public.town_gives_old enable row level security;
+revoke all on public.town_gives_old from anon, authenticated;
+grant select, insert, update, delete on public.town_gives_old to service_role;
+
+-- The owner's: p_id null lists them; else builds that one (p_built true) or takes it down. Only one built here is taken
+-- down (`week` ''): one its project finished stands for good (the owner, 2026-12-31: it is locked instead, the switches'
+-- row of its id). Taken down, its project starts again from nothing: what was given to it moves to town_gives_old (else
+-- its last mark, reached, would build it again at once). Null for anybody but an owner.
 create or replace function public.town_built_admin(p_user uuid, p_id text, p_built boolean, p_now timestamptz) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
@@ -2525,8 +2549,13 @@ begin
     if p_id is not null and coalesce(p_built, false) then
         insert into public.town_built (id, week, at) values (p_id, '', p_now) on conflict (id) do nothing;
     elsif p_id is not null then
-        delete from public.town_built where id = p_id;
-        delete from public.town_gives where week = p_id;
+        delete from public.town_built where id = p_id and week = '';
+        if found then
+            with moved as (delete from public.town_gives where week = p_id returning week, user_id, item, name, n, at)
+            insert into public.town_gives_old as o (week, user_id, item, name, n, at, gone)
+                select week, user_id, item, name, n, at, p_now from moved
+                on conflict (week, user_id, item, gone) do update set n = o.n + excluded.n;
+        end if;
     end if;
     return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'week', week, 'at', at) order by id), '[]'::jsonb) from public.town_built);
 end $$;

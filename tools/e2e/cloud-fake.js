@@ -31,12 +31,12 @@ export function fakeBackend() {
         async start() { if (!read().user) write(guest(read())); },
         user,
         onChange(f) { listeners.add(f); },
-        async play(ops, base = null, seat = null, ver = undefined) {
+        async play(ops, base = null, seat = null, ver = undefined, social = null) {
             if (window.__dgOffline) throw new Error('The server could not be reached.');
             if (window.__dgSlow) await new Promise((r) => setTimeout(r, window.__dgSlow));      // (a slow connection, in ms)
             // (a server on another version of the game plays nothing, and says only its versions: server/play.js otherVersion)
             if (window.__dgOtherVersion) return { v: SAVE_VERSION, ver: window.__dgOtherVersion, results: [], now: now() };
-            const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), base, seat, db, now: now(), seed: () => seeds++, ver });
+            const out = await play({ user: user().id, verified: user().verified, ops: JSON.parse(JSON.stringify(ops)), base, seat, db, now: now(), seed: () => seeds++, ver, social: social && JSON.parse(JSON.stringify(social)) });
             if (out.status === 423) throw Object.assign(new Error(out.body.error), { elsewhere: true });
             if (out.status !== 200) throw new Error(out.body.error);
             const body = JSON.parse(JSON.stringify(out.body));

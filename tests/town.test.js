@@ -13,13 +13,14 @@ import { applyOp } from '../js/game/ops.js';
 import { play, forgetBuilt, forgetSwitches } from '../server/play.js';
 import { adminTown } from '../server/admin.js';
 import { memoryDb } from '../server/memory-db.js';
-import { setLiveOff } from '../js/data/features.js';
+import { setLiveOff, offSwitch, offWords } from '../js/data/features.js';
 
 const DAY = 86400000;
 const T0 = Date.UTC(2026, 11, 21, 10);              // a Monday, 10:00 UTC
 const ctxAt = (now) => ({ now, dateKey: new Date(now).toISOString().slice(0, 10) });
 const KEY = 'townhall';                              // (nothing built: the first project, the lot's)
 const ORDER = townOrder(KEY);
+const ORDER_C = townOrder('clocktower');
 const BUILT_MS = 60 * 1000;                          // (how often a server reads the buildings and the owner's pick: server/play.js)
 const caps = Object.fromEntries(ORDER.rows.map((r) => [r.id, r.need]));
 
@@ -298,12 +299,43 @@ test('the owner puts another project on the lot: its givers keep what it paid th
     await send('ana', [{ type: 'townGive', items: Object.fromEntries(ORDER.rows.map((x) => [x.id, x.need])) }], back + 2000);
     await send('ben', [], back + 3000);
     assert.deepEqual(saveOf('ben').letters.filter((l) => l.kind === 'townMark').map((l) => l.board), ['bronze', 'silver', 'gold']);
-    // the list the stats page shows; a building taken down starts again from nothing
+    // the list the stats page shows. Built by its project, it is never taken down (rule 14: the owner, 2026-12-31): it is
+    // locked instead, every gift to it kept
     const list = await owner({ do: 'list' }, back + 4000);
-    assert.deepEqual([list.body.built.map((x) => x.id), list.body.pick], [['townhall'], null]);
-    await owner({ do: 'set', id: 'townhall', built: false }, back + 5000);
-    const fresh = (await send('ana', [{ type: 'townLook' }], back + 5000 + BUILT_MS)).body.results[0].result;
-    assert.deepEqual([fresh.project, fresh.reached, fresh.givers], ['townhall', 0, 0]);
+    assert.deepEqual([list.body.built.map((x) => x.id), list.body.pick, list.body.locked], [['townhall'], null, []]);
+    const gifts = structuredClone(store.get().town.townhall);
+    const down = await owner({ do: 'set', id: 'townhall', built: false }, back + 5000);
+    assert.deepEqual([down.status, down.body.error], [400, 'A building its project finished is not taken down: lock it instead.']);
+    const locked = await owner({ do: 'lock', id: 'townhall', locked: true }, back + 5000);
+    assert.deepEqual([locked.status, locked.body.built.map((x) => x.id), locked.body.locked], [200, ['townhall'], ['townhall']]);
+    assert.deepEqual(store.get().town.townhall, gifts, 'every gift kept');
+    assert.deepEqual(store.get().townBuilt.townhall.week, list.body.built[0].week, 'still built, the week it was');
+    // the game's server has it with the switches: every answer says it, and the town hall is shut while it is
+    forgetSwitches();
+    const told = await send('ana', [], back + 6000);
+    assert.ok(told.body.off.includes('townhall') && told.body.built.includes('townhall'));
+    assert.equal(offSwitch('townhall')?.name, 'The Town hall');
+    assert.equal(offWords(offSwitch('townhall')), 'The Town hall is temporarily unavailable.');
+    // unlocked: open again, as it was
+    assert.deepEqual((await owner({ do: 'lock', id: 'townhall', locked: false }, back + 7000)).body.locked, []);
+    forgetSwitches();
+    assert.ok(!(await send('ana', [], back + 8000)).body.off.includes('townhall'));
+    assert.equal(offSwitch('townhall'), null);
+    // one built here (a test) is taken down, not locked: its project starts again from nothing, what was given to it kept on record
+    await player('cy', { [ORDER_C.rows[0].id]: 50 }, back + 9000);
+    await owner({ do: 'pick', id: 'clocktower' }, back + 9000);
+    forgetBuilt();
+    assert.equal((await send('cy', [{ type: 'townGive', items: { [ORDER_C.rows[0].id]: 5 } }], back + 10000)).body.results[0].error, undefined);
+    await owner({ do: 'set', id: 'clocktower', built: true }, back + 11000);
+    assert.equal((await owner({ do: 'lock', id: 'clocktower', locked: true }, back + 11000)).body.error, 'Only a building its project finished is locked.');
+    const given = structuredClone(store.get().town.clocktower);
+    const gone = await owner({ do: 'set', id: 'clocktower', built: false }, back + 12000);
+    assert.deepEqual(gone.body.built.map((x) => x.id), ['townhall']);
+    assert.equal(store.get().town.clocktower, undefined, 'no longer counted');
+    assert.deepEqual(store.get().townOld, [{ week: 'clocktower', gone: back + 12000, gifts: given }], 'kept on record');
+    forgetBuilt();
+    const fresh = (await send('ana', [{ type: 'townLook' }], back + 13000)).body.results[0].result;
+    assert.deepEqual([fresh.project, fresh.reached, fresh.givers], ['clocktower', 0, 0]);
 });
 
 test('a save keeps its town part, and starting over keeps the marks paid; a part of before 0.48.48 is read into parts, nothing lost', () => {

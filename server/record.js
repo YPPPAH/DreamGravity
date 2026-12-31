@@ -28,8 +28,11 @@
 //                                              pk.r.<pack>.<rarity>, pk.c.<pack>.<card>, pk.m.<pack>.<gold|rainbow> what came out;
 //                                              pk.up.<pack> turned into the one above, pk.b.<pack>.<bonus> a pack on top,
 //                                              pk.p.<pack>.<pack> a Pack of Packs' pack
+//             social.<kind>                    what players did with each other, as each page counted it (js/game/social.js):
+//                                              social.chat lines said, .wave, .heart, .snow snowballs thrown, .hit those that
+//                                              hit a player, .met other players met in a place (each once a day, by each)
 //   me      the same for this player alone: here, <place> (moves made at it), opened (packs), refused, max.coins (most at once),
-//           casino.<table> (rounds)
+//           casino.<table> (rounds), social.<kind>
 //   cards   { '<mode>.<card>': { n, w, en, ew, ex, dn, dmg, team, taken, heal, alive } }: fights and wins; of those
 //           where the chance was known and even, how many, how many won and how many were to be expected; and, of the
 //           `dn` fights looked at blow by blow, its damage, its whole squad's, what it took, healed and shielded, and
@@ -50,6 +53,7 @@ import { T } from '../js/data/tuning.js';
 import { merchantAt } from '../js/game/merchant.js';
 import { wingOf } from '../js/game/museum.js';
 import { masteryLevel } from '../js/game/fishing.js';
+import { cleanSocial } from '../js/game/social.js';
 
 /** The Market's moves. */
 const MARKET = ['tradeList', 'tradeCancel', 'tradeBuy', 'tradeBid', 'bazaarSell', 'bazaarBuy', 'bazaarOrder', 'bazaarCancel'];
@@ -344,6 +348,11 @@ export function recorder() {
         },
         /** A move that was refused. */
         refused() { add(all, 'refused'); add(me, 'refused'); },
+        /** What the player did with the others, as their page counted it (`raw`), `ms` after their last request: only as much
+         *  as could be done in that time (js/game/social.js cleanSocial). */
+        social(raw, ms) {
+            for (const [k, n] of Object.entries(cleanSocial(raw, ms))) { add(all, `social.${k}`, n); add(me, `social.${k}`, n); }
+        },
         /** How long the request took, and the first move in it. */
         took(ms, first) {
             add(all, 'move.n');
