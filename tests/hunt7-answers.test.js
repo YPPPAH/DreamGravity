@@ -13,6 +13,7 @@ import { autoAction } from '../js/game/ai.js';
 import { folkBoard, folkJobs, questDone } from '../js/game/folk.js';
 import { COUNTS, progressOf, bingoCard } from '../js/game/bingo.js';
 import { weekKey } from '../js/game/deep.js';
+import { poolOf, packCoins, mysteryPack, pricedFor } from '../js/game/merchant.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { bonusKinds, drawBonus, partFrom } from '../js/game/bonus.js';
 import { PICK_IDS, pickPrice } from '../js/game/pickaxes.js';
@@ -162,4 +163,36 @@ test('H2: a save from before counts on from where its quest and bingo square wer
     const kept = structuredClone(idle);
     kept.counters.fought = 12;
     assert.equal(validate(kept).counters.fought, 12, 'a count of its own is kept');
+});
+
+test('H4: the Peddler\'s mystery pack costs 225 coins, under what it is worth on average (none gives back less than it takes)', () => {
+    const o = poolOf('peddler').find((x) => x.id === 'mystery');
+    assert.deepEqual(o.give, { coins: 225 });
+    // (each pack as likely as 10,000 ÷ its coins: worth on average the packs' harmonic mean)
+    const prices = Object.keys(T.packs).map(packCoins).filter(Boolean);
+    const worth = prices.length / prices.reduce((a, p) => a + 1 / p, 0);
+    assert.ok(worth >= o.give.coins && worth < 240, `worth ${worth.toFixed(1)}`);
+    let sum = 0;
+    for (let i = 0; i < 20000; i++) sum += packCoins(mysteryPack(4, i));
+    assert.ok(sum / 20000 > o.give.coins, `drawn: ${(sum / 20000).toFixed(1)}`);
+});
+
+test('H5: the Golden Scales take 25% off rounded down, so every trade asks less: 2 fish or packs asked, 1', () => {
+    const held = newSave(1, NOW);
+    held.cards.gs = { id: 'golden_scales', n: 1 };
+    let same = 0, all = 0;
+    for (const kind of Object.keys(T.merchants.kinds)) for (const o of poolOf(kind)) {
+        all++;
+        const g = pricedFor(held, o).give;
+        assert.equal(pricedFor(held, o).cut, 25, o.id);
+        const less = Object.keys(o.give).some((k) => (k === 'coins' ? g.coins < o.give.coins : g[k][1] < o.give[k][1]));
+        const ones = Object.keys(o.give).every((k) => (k === 'coins' ? o.give.coins <= 10 : o.give[k][1] === 1));
+        if (!less) { same++; assert.ok(ones, `${kind} ${o.id}: ${JSON.stringify(o.give)} asks ${JSON.stringify(g)}`); }
+        for (const k of Object.keys(o.give)) {
+            const n = k === 'coins' ? o.give.coins : o.give[k][1], m = k === 'coins' ? g.coins : g[k][1];
+            assert.equal(m, k === 'coins' ? Math.max(10, Math.floor((n * 0.75) / 10) * 10) : Math.max(1, Math.floor(n * 0.75)), `${o.id} ${k}`);
+        }
+    }
+    // (only those asking one of each thing ask as much: one cannot be less. 19 of 62 did, rounded to the nearest)
+    assert.ok(all > 50 && same < 12, `${same} of ${all} trades ask as much`);
 });

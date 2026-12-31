@@ -41,7 +41,9 @@ export const merchants = {
         pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 150, mining_advanced: 600 },        // (the fishing and mining packs: mine, 2026-12-30)
         // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
         swap: 2, swapOf: { starter: 1, mutated: 1, materials: 3 }, swapLimit: 2,
-        mystery: { coins: 300, limit: 1 },          // each pack as likely as 10,000 ÷ its coins here
+        // (each pack as likely as 10,000 ÷ its coins here, so worth about 230 on average: 225, under it, the owner's pick
+        // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26)
+        mystery: { coins: 225, limit: 1 },
         mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: 'epic', n: 3 } } },          // (a trade's id: letters and _ only, js/game/save.js)
     },
     fishmonger: {
@@ -72,7 +74,8 @@ export const merchants = {
         mid: { mutated_epic: { give: { coins: 3000, mat: ['rare', 2] }, get: { pack: 'mutated_epic' } } },
     },
     // What the merchants' treasure gives its holder, for good (one is enough, as T.fishing.treasureBonus): every merchant
-    // trade takes `merchantPct` % less of each thing it asks (coins to tens, the rest rounded, at least one).
+    // trade takes `merchantPct` % less of each thing it asks, rounded down (coins to tens, at least ten; the rest at least
+    // one: 2 fish asked, 1). Rounded to the nearest till bug hunt 7, so a trade asking 1 or 2 asked as much (the owner, 2026-12-31).
     treasureBonus: {
         golden_scales: { merchantPct: 25 },
     },

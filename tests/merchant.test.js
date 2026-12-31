@@ -379,11 +379,14 @@ test('B31: the Golden Scales, a treasure the Curio Dealer seldom brings, for 150
     const card = Object.values(r.save.cards).find((c) => c.id === 'golden_scales');
     assert.ok(card && card.n >= 1 && typeof card.by === 'string', JSON.stringify(card));
     assert.equal(Object.keys(r.save.stacks).filter((id) => CARDS[id].rarity === 'epic').length, 0, 'the fish and the finds were given');
-    // held: what every trade asks, 25% less (coins to tens, the rest rounded, at least one); not held: as it is
+    // held: what every trade asks, 25% less, rounded down (coins to tens, at least ten; the rest at least one: bug hunt
+    // 7, 2026-12-31); not held: as it is
     const held = r.save;
     const cut = (x) => pricedFor(held, x).give;
-    assert.deepEqual(cut({ id: 'a', give: { coins: 300, mat: ['rare', 1] }, get: {} }), { coins: 230, mat: ['rare', 1] });
-    assert.deepEqual(cut({ id: 'b', give: { fish: ['epic', 150], mat: ['epic', 250] }, get: {} }), { fish: ['epic', 113], mat: ['epic', 188] });
+    assert.deepEqual(cut({ id: 'a', give: { coins: 300, mat: ['rare', 1] }, get: {} }), { coins: 220, mat: ['rare', 1] });
+    assert.deepEqual(cut({ id: 'b', give: { fish: ['epic', 150], mat: ['epic', 250] }, get: {} }), { fish: ['epic', 112], mat: ['epic', 187] });
+    assert.deepEqual(cut({ id: 'f', give: { fish: ['rare', 2] }, get: {} }), { fish: ['rare', 1] }, '2 asked: 1');
+    assert.deepEqual(cut({ id: 'g', give: { coins: 50 }, get: {} }), { coins: 30 });
     assert.deepEqual(cut({ id: 'c', give: { packs: ['starter', 1], mat: ['uncommon', 4] }, get: {} }), { packs: ['starter', 1], mat: ['uncommon', 3] });
     assert.equal(pricedFor(held, { id: 'd', give: { coins: 300 }, get: {} }).cut, 25);
     const plain = { id: 'e', give: { coins: 300 }, get: {} };
