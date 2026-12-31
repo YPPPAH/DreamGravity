@@ -33,7 +33,7 @@ function nextPick(save) {
  * an ingot's (T.mining.smelt), the latest of the rows of what it is smelted from (copper and tin for bronze; the lower
  * floors' coal and flux, Anthracite and Fluorite, have none and do not count); Infinity, never, for anything else the
  * mine gives (the deep floors' Adamantite and Sunstone, and Orichalcum Ore, so its ingot too: past the rows); the first
- * row's for what it does not give (a Wood Log, of the woods).
+ * row's for what it does not give (a Log, of the woods).
  */
 export function partFrom(id) {
     const row = B().ores.find(([, x]) => x === id);

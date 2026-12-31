@@ -47,7 +47,7 @@ test('H1: each thing a pickaxe takes may be a gift from the player level of its 
     assert.equal(partFrom('platinum_ingot'), row('platinum_ore'));
     assert.equal(partFrom('mithril_ingot'), row('mithril_ore'));
     for (const id of ['obsidian_shard', 'quartz', 'mithril_ore']) assert.equal(partFrom(id), row(id));
-    assert.equal(partFrom('wood_log'), T.bonus.ores[0][0], 'a Wood Log, of the woods: with the first row');
+    assert.equal(partFrom('wood_log'), T.bonus.ores[0][0], 'a Log, of the woods: with the first row');
     for (const id of ['adamantite', 'sunstone', 'orichalcum_ingot']) assert.equal(partFrom(id), Infinity, `${id}: the deep floors', never`);
     // every thing a pickaxe takes has its level worked out
     for (const id of PICK_IDS) for (const x of Object.keys(pickPrice(id)?.needs || {})) assert.ok(partFrom(x) >= T.bonus.ores[0][0], x);
