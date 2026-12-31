@@ -121,6 +121,11 @@ export const mining = {
     // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
     // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
     treasureIn: 1000000,
+    // A pack in the rock (js/game/mine.js rockPack): any rock broken, of any kind, on any floor (by a swing, dynamite or
+    // anything else that breaks it), gives the player whose hit broke it a `pack` besides its finds, one rock in `oneIn`, on
+    // dice of its own; from Mining level `advancedFrom` on, `advancedPct` of a hundred of those are the `advanced` pack
+    // instead. (The 1 in 700 the owner's pick, 2026-12-31: "1 rock in 700"; the one in ten Advanced from Mining 30 mine.)
+    rockPack: { oneIn: 700, pack: 'mining', advanced: 'mining_advanced', advancedFrom: 30, advancedPct: 10 },
     // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus)
     treasureBonus: {
         mountain_heart: { fortunePct: 20 },

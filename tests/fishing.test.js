@@ -52,7 +52,10 @@ test('a cast hooks what the pool says, as often as it says; the auto rod gets ra
     };
     const hand = tally(false);
     const pct = (n) => n / 200;
-    assert.ok(Math.abs(pct(hand.fish) - 85) < 1.5 && Math.abs(pct(hand.junk) - 9) < 1 && Math.abs(pct(hand.charm) - 3) < .6 && Math.abs(pct(hand.creature) - 2.5) < .6 && pct(hand.pack) < 1.2, JSON.stringify(hand));
+    // (the weights out of all of them: since 2026-12-31 the Fishing Pack's 2.5 with the Starter Pack's 0.5, about 1 cast in 34 a pack)
+    const want = Object.fromEntries(poolOdds(false, 1));
+    assert.ok(Math.abs(want.fish - (85 * 100) / 102.5) < 1e-9 && Math.abs(want.pack - (3 * 100) / 102.5) < 1e-9, JSON.stringify(want));
+    assert.ok(Math.abs(pct(hand.fish) - want.fish) < 1.5 && Math.abs(pct(hand.junk) - want.junk) < 1 && Math.abs(pct(hand.charm) - want.charm) < .6 && Math.abs(pct(hand.creature) - want.creature) < .6 && Math.abs(pct(hand.pack) - want.pack) < .6, JSON.stringify(hand));
     const auto = tally(true);
     assert.ok(auto.charm < hand.charm * .75 && auto.rare < hand.rare * .75, `${JSON.stringify(auto)} / ${JSON.stringify(hand)}`);
     const master = tally(false, 50);
@@ -376,12 +379,14 @@ test('a treasure: one cast in T.fishing.treasureIn, the same casts whatever the 
     } finally { T.fishing.treasureIn = was; }
 });
 
-test('packs from the Lake: the Starter Pack always, the Materials Pack from mastery 5, the Beginner from 10, the Advanced from 25, the Epic from 40; now and then mutated', () => {
-    assert.deepEqual(packsAt(1).map(([id]) => id), ['starter']);
-    assert.deepEqual(packsAt(5).map(([id]) => id), ['starter', 'materials']);
-    assert.deepEqual(packsAt(10).map(([id]) => id), ['starter', 'materials', 'beginner']);
-    assert.deepEqual(packsAt(25).map(([id]) => id), ['starter', 'materials', 'beginner', 'advanced']);
-    assert.deepEqual(packsAt(40).map(([id]) => id), ['starter', 'materials', 'beginner', 'advanced', 'epic']);
+test('packs from the Lake: the Starter Pack and the Fishing Pack always, the Materials Pack from mastery 5, the Beginner from 10, the Advanced from 25, the Advanced Fishing Pack from 30, the Epic from 40; now and then mutated', () => {
+    assert.deepEqual(packsAt(1).map(([id]) => id), ['starter', 'fishing']);
+    assert.deepEqual(packsAt(5).map(([id]) => id), ['starter', 'fishing', 'materials']);
+    assert.deepEqual(packsAt(10).map(([id]) => id), ['starter', 'fishing', 'materials', 'beginner']);
+    assert.deepEqual(packsAt(25).map(([id]) => id), ['starter', 'fishing', 'materials', 'beginner', 'advanced']);
+    assert.deepEqual(packsAt(29).map(([id]) => id), ['starter', 'fishing', 'materials', 'beginner', 'advanced']);
+    assert.deepEqual(packsAt(30).map(([id]) => id), ['starter', 'fishing', 'materials', 'beginner', 'advanced', 'fishing_advanced']);
+    assert.deepEqual(packsAt(40).map(([id]) => id), ['starter', 'fishing', 'materials', 'beginner', 'advanced', 'fishing_advanced', 'epic']);
     const hooked = (level) => {
         const got = {};
         for (let no = 0; no < 60000; no++) { const c = rollCatch(7, no, level); if (c.kind === 'pack') got[c.pack] = (got[c.pack] || 0) + 1; }
@@ -390,8 +395,8 @@ test('packs from the Lake: the Starter Pack always, the Materials Pack from mast
     // (a pack hooked may be its Mutated Pack: T.fishing.packMutatedPct in a hundred; the Materials Pack never)
     const plainOf = (id) => T.packs[id].of || id;
     const h1 = hooked(1);
-    assert.deepEqual([...new Set(Object.keys(h1).map(plainOf))], ['starter']);
-    assert.deepEqual([...new Set(Object.keys(hooked(30)).map(plainOf))].sort(), ['advanced', 'beginner', 'materials', 'starter']);
+    assert.deepEqual([...new Set(Object.keys(h1).map(plainOf))].sort(), ['fishing', 'starter']);
+    assert.deepEqual([...new Set(Object.keys(hooked(30)).map(plainOf))].sort(), ['advanced', 'beginner', 'fishing', 'fishing_advanced', 'materials', 'starter']);
     const h40 = hooked(40);
     assert.ok(h40.epic > 0 && !('mutated_materials' in h40), `the Epic Pack from mastery 40 (${JSON.stringify(h40)})`);
     const share = h1.mutated / (h1.mutated + h1.starter);

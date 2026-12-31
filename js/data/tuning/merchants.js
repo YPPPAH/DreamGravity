@@ -38,11 +38,16 @@ export const merchants = {
     },
     peddler: {
         // (the materials packs: about 120% of what they hold, at the Market's worth; 150 and 600 until 0.48.26)
-        pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 150, mining_advanced: 600 },        // (the fishing and mining packs: mine, 2026-12-30)
-        // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
-        swap: 2, swapOf: { starter: 1, mutated: 1, materials: 3 }, swapLimit: 2,
+        // (the fishing packs: mine, 2026-12-30. The mining packs: 2500 and 3700, the owner's pick of 2026-12-31, "Raise its
+        // price": about what their ores are worth at the Market, 2,580 and 3,760; 150 and 600 till then, mine)
+        pct: 80, limit: 3, mutatedTimes: 6, mutatedLimit: 1, coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 2500, mining_advanced: 3700 },
+        // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26). (The Mining Pack one
+        // for one since its price rose, 2026-12-31: two of them, 5,000 coins here, for an Advanced one of 3,700 gave back less
+        // than they took; mine)
+        swap: 2, swapOf: { starter: 1, mutated: 1, materials: 3, mining: 1 }, swapLimit: 2,
         // (each pack as likely as 10,000 ÷ its coins here, so worth about 230 on average: 225, under it, the owner's pick
-        // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26)
+        // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26.
+        // About 265 since the mining packs' prices rose, the same day: they come up far less often)
         mystery: { coins: 225, limit: 1 },
         mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: 'epic', n: 3 } } },          // (a trade's id: letters and _ only, js/game/save.js)
     },

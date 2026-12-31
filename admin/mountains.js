@@ -122,6 +122,18 @@ export function mineMapPart(c) {
     <div class="key under">${MAP_KEY.filter(([n]) => n !== 'Way down' || f < lastFloor()).map(([n, colour, cls]) => `<span class="${cls || ''}" style="--c:${colour || '#c86ad8'}">${n}</span>`).join('')}</div>`;
 }
 
+/** The packs found in rocks besides their finds (js/game/mine.js rockPack; mine.pack.<pack> and mine.rocks, counted since
+ *  2026-12-31): how many of each, and one rock broken in how many gave one (the owner's pick: 1 in 700). */
+function rockPacks(c) {
+    const R = T.mining.rockPack;
+    if (!R || !c.b.sums) return '';
+    const got = keyed(c.b, 'mine.pack.'), rocks = one(c.b, 'mine.rocks'), all = Object.values(got).reduce((a, v) => a + v, 0);
+    if (!rocks) return '';
+    return `<p class="quiet">Packs found in rocks besides their finds (1 rock in ${num(R.oneIn)}; from Mining level ${R.advancedFrom}, ${R.advancedPct}% of them the Advanced one): ${all
+        ? `${[R.pack, R.advanced].filter((id) => got[id]).map((id) => `${packPic(id)} ${num(got[id])} <small>${esc(T.packs[id].name)}</small>`).join(' · ')}, 1 in ${num(Math.round(rocks / all))} of the ${num(rocks)} rocks broken`
+        : `none yet, of ${num(rocks)} rocks broken`} (counted since 31 December 2026).</p>`;
+}
+
 export function minersPart(c) {
     const list = (c.b.players || []).map((p, i) => ({ name: c.p[i]?.name || p.name, xp: p.mine || 0, cells: p.mineCells || 0, w: p.mineWork || {} }))
         .filter((x) => x.xp || x.cells || x.w.filled || x.w.scrapped).sort((a, b) => b.xp - a.xp);
@@ -129,7 +141,7 @@ export function minersPart(c) {
     // the leaderboard's prizes paid (since 0.48.56): by tab and place
     const won = c.b.sums ? keyed(c.b, 'mine.prize.') : {}, TAB = { blocks: 'Most blocks broken', level: 'Mining level' };
     const prizes = Object.keys(TAB).map((t) => [t, [1, 2, 3].map((k) => won[`${t}.${k}`] || 0)]).filter(([, v]) => v.some(Boolean));
-    return `${prizes.length ? `<p class="quiet">Leaderboard prizes paid: ${prizes.map(([t, v]) => `${TAB[t]} ${v.map((n, i) => `#${i + 1} ${num(n)}`).join(', ')}`).join(' · ')}</p>` : ''}<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Pickaxe</th><th>Rocks broken</th><th>Swings</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Crystal veins</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
+    return `${prizes.length ? `<p class="quiet">Leaderboard prizes paid: ${prizes.map(([t, v]) => `${TAB[t]} ${v.map((n, i) => `#${i + 1} ${num(n)}`).join(', ')}`).join(' · ')}</p>` : ''}${rockPacks(c)}<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Pickaxe</th><th>Rocks broken</th><th>Swings</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Crystal veins</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
         `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${esc((T.pickaxes.tiers[x.w.pick] || T.pickaxes.tiers[PICK_IDS[0]]).name)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${num(x.w.veins || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 

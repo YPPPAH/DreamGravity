@@ -474,9 +474,28 @@ export const miningTrackBetween = (from, to) => Object.entries(M().track || {}).
 
 /**
  * What one player finds in a cell: { cards: [id], coins, packs: { pack: n } }. Each player rolls their own, by their
- * save's seed, the day, the cell and its floor (so the same claim always gives the same).
+ * save's seed, the day, the cell and its floor (so the same claim always gives the same). With it, a rock's pack now and
+ * then (rockPack), by the player's Mining level `level` as the rock broke.
  */
-export const rollFinds = (seed, day, cell, kind, floor = 1) => rollLoot(makeRng(floor > 1 ? hashSeed(seed, 'mine', day, cell, floor) : hashSeed(seed, 'mine', day, cell)), M().loot[kind]);
+export function rollFinds(seed, day, cell, kind, floor = 1, level = 1) {
+    const r = rollLoot(makeRng(floor > 1 ? hashSeed(seed, 'mine', day, cell, floor) : hashSeed(seed, 'mine', day, cell)), M().loot[kind]);
+    const pack = isRock(kind) && kind !== 'gate' ? rockPack(seed, day, cell, floor, level) : null;
+    if (pack) r.packs[pack] = (r.packs[pack] || 0) + 1;
+    return r;
+}
+/**
+ * The pack a rock broken holds for this save besides its finds (T.mining.rockPack), or null: one rock in `oneIn`, of any
+ * kind, on any floor; from Mining level `advancedFrom` on, `advancedPct` of a hundred of them the Advanced one. On dice of
+ * its own (the save's seed, the day, the cell and the floor, as the treasures': js/game/minetreasure.js), so the rock's
+ * finds roll as they did; the page tells it at the break and the server's move gives the same.
+ */
+export function rockPack(seed, day, cell, floor = 1, level = 1) {
+    const R = M().rockPack;
+    if (!R || !(R.oneIn > 0) || !T.packs[R.pack]) return null;
+    const rng = makeRng(floor > 1 ? hashSeed(seed, 'mine-pack', day, cell, floor) : hashSeed(seed, 'mine-pack', day, cell));
+    if (rng.next() * R.oneIn >= 1) return null;
+    return level >= R.advancedFrom && T.packs[R.advanced] && rng.next() * 100 < R.advancedPct ? R.advanced : R.pack;
+}
 /** A list of loot ([id, in how many of a hundred, how many]: T.mining.loot's) rolled: { cards: [id], coins, packs }. */
 /** One of T.mining.soil, by weight (dirt's find: `soil` in a loot list). */
 function soilPick(rng) {

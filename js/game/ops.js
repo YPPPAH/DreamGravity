@@ -2498,8 +2498,9 @@ function run(s, op, ctx) {
                 got.push(cell);
                 if (!broke) continue;                                       // (a hit on it, not the one that broke it: nothing)
                 if (kind === 'gate') continue;                              // (the way down: a ladder, nothing to break, nothing in it)
-                // (and the Geode Charm's Geode, after Fortune: js/game/relics.js)
-                const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at), s.seed, day, cell, at, fortune), s, day, cell, at, ctx.now, charm);
+                // (and the Geode Charm's Geode, after Fortune: js/game/relics.js; a rock's pack now and then, by the Mining
+                // level before this move's XP, as the page told it at the break: js/game/mine.js rockPack)
+                const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at, was), s.seed, day, cell, at, fortune), s, day, cell, at, ctx.now, charm);
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
                 const cards = mintIds(s, r.cards, null, at > 1 ? ['mine', day, cell, at] : ['mine', day, cell], ctx.now);

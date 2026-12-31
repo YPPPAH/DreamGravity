@@ -763,8 +763,9 @@ export function createMine({ ui, store, world, lobby }) {
         shown.add(cell);
         foretold.add(cell);
         // (the treasures held: the Heart of the Mountain's Fortune, its cards once more now and then; the Dragon Fossil's XP)
-        // (and the Lucky Brew's, one roll; the Geode Charm's Geode: js/game/mineitems.js, js/game/relics.js)
-        const r = withCharm(withFortune(rollFinds(save.seed, day, cell, lay.kinds[cell], floor), save.seed, day, cell, floor, fortuneAt(save, now())), save, day, cell, floor, now());
+        // (and the Lucky Brew's, one roll; the Geode Charm's Geode: js/game/mineitems.js, js/game/relics.js; a rock's pack
+        // now and then, by the Mining level: js/game/mine.js rockPack)
+        const r = withCharm(withFortune(rollFinds(save.seed, day, cell, lay.kinds[cell], floor, miningInfo(save.mining?.xp || 0).level), save.seed, day, cell, floor, fortuneAt(save, now())), save, day, cell, floor, now());
         // (a treasure, a chest's Swift Boots, js/game/boots.js, and a deep floor's relic, js/game/relics.js: their numbers
         // come with the server's answer)
         const dug = [rollTreasure(save.seed, day, cell, floor), rollBoots(save.seed, day, cell, lay.kinds[cell], floor), rollRelic(save.seed, day, cell, lay.kinds[cell], floor)].filter(Boolean);

@@ -22,6 +22,8 @@
 //                                              folk.task.done.<task> the same for the quests by task; folk.xp the player XP they paid;
 //             folk.asked.<card>, folk.askedn.<card>   the requests drawn for a thing and how many of it they asked, in all;
 //             folk.pay.c.<card>, folk.pay.p.<pack>   what the requests done paid for the things given (out.folkGive.<card>)
+//             fish.pack.<hand|auto|otter>.<pack>   packs hooked (a cast by hand, the auto rod, the otters' basket);
+//             mine.rocks, mine.pack.<pack>     rocks broken, and a rock's pack besides its finds (js/game/mine.js rockPack)
 //             shake.n.<scene>.<kind>           shakes (a tree, bush or rock), shake.tier.<kind>.<tier> what fell (`none`: nothing),
 //                                              shake.got.<card> each thing that fell
 //             pk.n.<pack>                      packs opened, by the pack whose cards came out (one that turned up: the one above);
@@ -184,6 +186,16 @@ export function recorder() {
             const how = t === 'fishAuto' ? 'auto' : 'hand';
             if (r.rarity) add(all, `fish.${r.caught ? 'land' : 'lost'}.${how}.${water}.${r.rarity}`);
             if (r.caught && r.kind) add(all, `fish.kind.${r.kind}`);
+            if (r.caught && r.kind === 'pack' && typeof r.pack === 'string') add(all, `fish.pack.${how}.${r.pack}`);
+        }
+        // (the otters' basket: their catches, packs too)
+        if (t === 'otterBasket') for (const [id, k] of Object.entries(r.packs && typeof r.packs === 'object' ? r.packs : {})) add(all, `fish.pack.otter.${id}`, n(k));
+        // the mine: rocks this player broke (each a find), and a rock's pack besides its finds (js/game/mine.js rockPack: the
+        // mining packs, which no rock's loot holds)
+        if (t === 'mineHit' && Array.isArray(r.finds)) {
+            const RP = T.mining.rockPack, rock = RP ? [RP.pack, RP.advanced] : [];
+            add(all, 'mine.rocks', r.finds.length);
+            for (const f of r.finds) for (const [id, k] of Object.entries(f?.packs || {})) if (rock.includes(id)) add(all, `mine.pack.${id}`, n(k));
         }
         const fxp = n(after.fishing?.xp) - n(before.fishing?.xp);
         if (fxp > 0) { add(all, 'fish.xp', fxp); add(all, 'fish.level', masteryLevel(after.fishing.xp) - masteryLevel(before.fishing.xp)); }

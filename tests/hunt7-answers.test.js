@@ -170,10 +170,11 @@ test('H2: a save from before counts on from where its quest and bingo square wer
 test('H4: the Peddler\'s mystery pack costs 225 coins, under what it is worth on average (none gives back less than it takes)', () => {
     const o = poolOf('peddler').find((x) => x.id === 'mystery');
     assert.deepEqual(o.give, { coins: 225 });
-    // (each pack as likely as 10,000 ÷ its coins: worth on average the packs' harmonic mean)
+    // (each pack as likely as 10,000 ÷ its coins: worth on average the packs' harmonic mean; about 233 when it was set, 265
+    // since the mining packs' prices rose to 2,500 and 3,700 on 2026-12-31)
     const prices = Object.keys(T.packs).map(packCoins).filter(Boolean);
     const worth = prices.length / prices.reduce((a, p) => a + 1 / p, 0);
-    assert.ok(worth >= o.give.coins && worth < 240, `worth ${worth.toFixed(1)}`);
+    assert.ok(worth >= o.give.coins && worth < 270, `worth ${worth.toFixed(1)}`);
     let sum = 0;
     for (let i = 0; i < 20000; i++) sum += packCoins(mysteryPack(4, i));
     assert.ok(sum / 20000 > o.give.coins, `drawn: ${(sum / 20000).toFixed(1)}`);

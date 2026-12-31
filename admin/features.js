@@ -92,7 +92,26 @@ const fishPart = (c) => {
         { k: 'auto', n: 'Auto rod', show: (r) => num(r.auto) }] })}
     ${auto ? `<p class="quiet">The auto rod landed ${num(auto)} (it always lands).</p>` : ''}
     ${total(kinds) ? `<p class="sub">What was caught</p>${barList(kinds, (k) => ({ card: 'Fish and finds', pack: 'Packs', part: 'Rod parts', roe: 'Roe', otter: 'Otters' }[k] || words(k)))}` : ''}
+    ${packsHooked(b, hand + auto)}
     ${total(baits) ? `<p class="sub">Bait used</p>${barList(baits, (k) => `${icon(`bait-${k}`)} ${esc(words(k))}`)}` : ''}`;
+};
+
+/** The packs hooked (fish.pack.<hand|auto|otter>.<pack>, counted since 2026-12-31): by pack, how each came, and one catch
+ *  in how many landed by hand and by the auto rod it was (the Fishing Pack: about 1 in 40 by hand, the owner's pick of
+ *  2026-12-31; the auto rod hooks packs half as often). */
+const packsHooked = (b, landed) => {
+    const by = {};
+    for (const [k, v] of Object.entries(N.keyed(b, 'fish.pack.'))) {
+        const i = k.indexOf('.'), how = k.slice(0, i), row = (by[k.slice(i + 1)] ||= { id: k.slice(i + 1), hand: 0, auto: 0, otter: 0 });
+        if (how in row) row[how] += v;
+    }
+    const list = Object.values(by).map((r) => ({ ...r, n: r.hand + r.auto + r.otter }));
+    if (!list.length) return '';
+    return `<p class="sub">Packs hooked</p>${grid('fishpacks', { by: 'n', list, cols: [
+        { k: 'name', n: 'Pack', by: (r) => named(r.id), show: (r) => `<span class="lab">${packPic(r.id)}<span>${esc(named(r.id))}</span></span>` },
+        { k: 'hand', n: 'By hand', show: (r) => num(r.hand) }, { k: 'auto', n: 'Auto rod', show: (r) => num(r.auto) }, { k: 'otter', n: 'Otters', show: (r) => num(r.otter) },
+        { k: 'in', n: 'One catch in', by: (r) => (r.hand + r.auto ? landed / (r.hand + r.auto) : null), show: (r) => (r.hand + r.auto && landed ? num(Math.round(landed / (r.hand + r.auto))) : '–') }] })}
+    <p class="quiet">One catch in: of the catches landed by hand and by the auto rod (the otters' not counted). Counted since 31 December 2026, when the Fishing Packs came into the catches.</p>`;
 };
 
 // ---- the River's work places: how often each is used, and what it gave

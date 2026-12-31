@@ -18,12 +18,17 @@ export const fishing = {
     // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
     fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
     creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-    // Packs a cast can hook: each from a fishing level level on, with its weight in the pool.
+    // Packs a cast can hook: each from a fishing level level on, with its weight in the pool (in the order of their
+    // levels: the wiki shows them so). (The fishing packs, js/data/tuning/boardpacks.js: the Fishing Pack about one catch
+    // in 40, the owner's pick of 2026-12-31, "1 in 40 catches"; the Advanced one from fishing level 30, about a tenth as
+    // often: mine)
     packs: {
         starter: { mastery: 1, weight: 0.5 },
+        fishing: { mastery: 1, weight: 2.5 },
         materials: { mastery: 5, weight: 0.4 },
         beginner: { mastery: 10, weight: 0.3 },
         advanced: { mastery: 25, weight: 0.2 },
+        fishing_advanced: { mastery: 30, weight: 0.28 },
         epic: { mastery: 40, weight: 0.1 },
     },
     // A pack hooked may come up mutated instead (its Mutated Pack: T.packs `of`), in so many of a hundred.

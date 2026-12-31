@@ -599,6 +599,14 @@ function walkPacks() {
     // the Mountains: a chest in the mine's rock; an order filled (from a Mining level on)
     if (T.mining) {
         for (const [kind, list] of Object.entries(T.mining.loot)) if (kind !== 'gate') for (const [id, pct] of list) if (id.startsWith('pack:')) add(id.slice(5), { at: 'mine', place: 'Mine', pct, per: 'rock', note: ROCK[kind] || kind });
+        // (any rock broken, besides its finds: js/game/mine.js rockPack; the Advanced one from a Mining level, in a share of them)
+        const RP = T.mining.rockPack;
+        if (RP?.oneIn > 0) {
+            const any = 100 / RP.oneIn, adv = (any * RP.advancedPct) / 100;
+            add(RP.pack, { at: 'mine', place: 'Mine', pct: any, per: 'rock', note: `Any rock, below Mining level ${RP.advancedFrom}` });
+            add(RP.pack, { at: 'mine', place: 'Mine', pct: any - adv, per: 'rock', note: `Any rock, Mining level ${RP.advancedFrom}+` });
+            add(RP.advanced, { at: 'mine', place: 'Mine', pct: adv, per: 'rock', note: `Any rock, Mining level ${RP.advancedFrom}+` });
+        }
         // (the order's gift when it is a pack: the first of them below a Mining level, then one by its weight)
         const O = T.mining.orders, all = sum(Object.values(O.pack || {})), pack = giftPct('pack', giftTop());
         Object.entries(O.pack || {}).forEach(([id, w], i) => {

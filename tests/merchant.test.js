@@ -105,8 +105,9 @@ test('the trades are made from what the game has: every one gives something ther
     }
     const ids = (kind) => poolOf(kind).map((o) => o.id);
     // every pack is sold (each with a price), and swapped for one of its next tier: a Starter (plain or mutated) one for
-    // one, three Materials Packs, two of the others (B31, 2026-12-28: three of each before)
-    const SWAPS = { starter: 1, beginner: 2, advanced: 2, mutated: 1, mutated_beginner: 2, mutated_advanced: 2, materials: 3, fishing: 2, mining: 2 };
+    // one, three Materials Packs, two of the others (B31, 2026-12-28: three of each before); a Mining Pack one for one since
+    // its price rose to 2,500 (2026-12-31: two of them for an Advanced one of 3,700 gave back less than they took)
+    const SWAPS = { starter: 1, beginner: 2, advanced: 2, mutated: 1, mutated_beginner: 2, mutated_advanced: 2, materials: 3, fishing: 2, mining: 1 };
     for (const [id, p] of Object.entries(T.packs)) {
         // (the Lucky Pack is given by Luck levels only: js/data/tuning/luck.js)
         assert.equal(ids('peddler').includes(`buy:${id}`), !p.contains && p.given !== 'luck', `the Peddler sells the ${p.name}${p.contains ? ': no, it is a rare trade' : p.given === 'luck' ? ': no, Luck levels give it' : ''}`);

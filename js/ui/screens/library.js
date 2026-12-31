@@ -452,6 +452,14 @@ function miningTab() {
             h('ul', { class: 'facts' },
                 fact('In any rock you break, on any floor · besides its finds'),
                 ...MINE_TREASURES.map((id) => fact(CARDS[id].name, big(treasureBonusText(id)))))),
+        // a pack in any rock broken, besides its finds (js/game/mine.js rockPack): the Advanced one from a Mining level, one in
+        // so many of them (as the fishing tab's packs: each with the level it comes from)
+        M.rockPack ? part('Packs',
+            h('div', { class: 'wiki-odds', data: { mine: 'pack' } }, tag('uncommon', `${packName(M.rockPack.pack)} ${pctText(100 / M.rockPack.oneIn)}`)),
+            h('ul', { class: 'facts' },
+                fact('In any rock you break, on any floor · besides its finds'),
+                fact(h('span', { class: 'wiki-packpair' }, packImg(M.rockPack.pack, 'wiki-fishpack'), 'always'),
+                    h('span', { class: 'wiki-packpair' }, packImg(M.rockPack.advanced, 'wiki-fishpack'), `from ${M.rockPack.advancedFrom}`), big(`1 in ${Math.round(100 / M.rockPack.advancedPct)}`)))) : null,
         part('Mining level',
             h('ul', { class: 'facts' },
                 fact('XP for every rock you break'),
