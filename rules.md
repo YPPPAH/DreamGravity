@@ -69,3 +69,7 @@ The owner's stats page shows these rules too (Settings > Rules). After changing 
 ## Rule 16
 
 **2026-12-31**: Balance all activities to give about the same amount of resources (coins and the rest) for the time played: PvE (Cave and Forest), fishing and mining alike.
+
+## Rule 17
+
+**2026-12-31**: A single rarity has only one border, whatever the card. Materials are the exception: they keep their own borders.

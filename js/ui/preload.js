@@ -5,6 +5,7 @@ import { CARDS, CARD_IDS } from '../data/cards.js';
 import { OUTPOST } from '../data/outpost.js';
 import { WORLDMAP } from '../data/worldmap.js';
 import { SCENES, sceneArt } from './scenes.js';
+import { frameOf } from './card.js';
 
 const ICONS = ['arrow', 'arrow-strong', 'arrow-weak', 'coin', 'dmg', 'hp', 'xp', 'pxp', 'pack', 'gear', 'elder', 'star', 'kind-creature', 'kind-equipment', 'kind-blessing',
     'st-boost', 'st-burn', 'st-regen', 'st-shield', 'st-stun', 'st-taunt', 'st-weaken'];
@@ -18,7 +19,7 @@ export function preloadImages() {
         // (not the outlines of cards not found yet, assets/sil: small, only in the index's grids, and with them over
         // 1,400 pictures were more than the browser would take after a few quick reloads, 2026-12-13)
         ...CARD_IDS.map((id) => `assets/art/${id}.png`),
-        ...[...new Set(CARD_IDS.map((id) => CARDS[id].rarity))].map((r) => `assets/frame/${r}.png`),
+        ...[...new Set(CARD_IDS.map((id) => frameOf(CARDS[id])))].map((name) => `assets/frame/${name}.png`),        // (the frames the cards wear: js/ui/card.js)
         ...Object.keys(T.packs).map((id) => `assets/pack/${id}.png`),
         ...ICONS.map((name) => `assets/icon/${name}.png`),
         ...[...T.elements, 'any'].flatMap((el) => [`assets/icon/el-${el}.png`, `assets/icon/el-${el}-lg.png`]),

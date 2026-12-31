@@ -39,12 +39,17 @@ function bonusLine(id) {
 const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', water: 'From the Lake', river: 'From the River', jeweler: 'Made at the Jeweler', smelter: 'Made at the Smelter', mine: 'From the deep mine' };
 export const materialText = (def) => (def.id === 'geode' || def.id === 'small_geode' ? 'Open in the Mountains' : def.wild ? FROM[def.source] : 'For crafting');
 
-/** The frame of a card: a material of a higher tier wears the Material frame with a rim of its tier's metal. */
-// (the pickaxes of the top rarities wear frames of their own, assets/frame/gear-<rarity>.png: tools/art/frames.py GEAR, the
-// owner's picks, 2026-12-26; the creature cards of those rarities keep theirs; the relics wear them too: the owner, 2026-12-31)
-const GEAR_FRAMES = new Set(['heroic', 'elite', 'legendary']);
-const frameOf = (def) => (((def.kind === 'gear' && def.id.startsWith('gear-pick_')) || isRelic(def.id)) && GEAR_FRAMES.has(def.rarity) ? `gear-${def.rarity}`
-    : def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}` : def.rarity);
+/**
+ * The frame of a card (its name in assets/frame/): one for each rarity, whatever the card is (the owner's rule 17,
+ * 2026-12-31: "a single rarity has only one border"), materials aside: a material of a higher tier wears the Material frame
+ * with a rim of its tier's metal (the rule's exception, the owner's).
+ */
+// (the top rarities wear the frames drawn for the pickaxes, assets/frame/gear-<rarity>.png: tools/art/frames.py GEAR, the
+// owner's picks of 2026-12-26; first the pickaxes', then the relics' too, then every card's of those rarities: the fish,
+// 2026-12-31. The frames heroic/elite/legendary.png are no longer worn)
+const TOP_FRAMES = new Set(['heroic', 'elite', 'legendary']);
+export const frameOf = (def) => (def.kind === 'material' && def.wild && def.rarity !== 'junk' ? `material-${def.rarity}`
+    : TOP_FRAMES.has(def.rarity) ? `gear-${def.rarity}` : def.rarity);
 
 /** The picture of an edition's rosette: 'Winter 2026' -> 'edition-winter-2026'. */
 export const editionIcon = (edition) => `edition-${edition.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;

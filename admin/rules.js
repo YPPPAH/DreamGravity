@@ -17,4 +17,5 @@ export const RULES = [
     {"n":14,"given":"2026-12-30","changed":[],"removed":null,"text":"Never delete player data. Changing it from one format to another is fine, as long as nothing in it is lost."},
     {"n":15,"given":"2026-12-30","changed":[],"removed":null,"text":"Every feature of the game is tracked on the admin panel, in a useful way."},
     {"n":16,"given":"2026-12-31","changed":[],"removed":null,"text":"Balance all activities to give about the same amount of resources (coins and the rest) for the time played: PvE (Cave and Forest), fishing and mining alike."},
+    {"n":17,"given":"2026-12-31","changed":[],"removed":null,"text":"A single rarity has only one border, whatever the card. Materials are the exception: they keep their own borders."},
 ];

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
+import { frameOf } from '../js/ui/card.js';
 import { setFeature, setLiveOff } from '../js/data/features.js';
 import { mineLayout, hpOf, isRock, sides, canHit, reachedFloor, cleanMining, miningInfo, miningXpFor, mineKey, cellXY, UNIT, hardOf, hardCut, ROCK_KINDS, DEEP_KINDS, lastFloor } from '../js/game/mine.js';
 import { hitTimes } from '../js/game/minework.js';
@@ -315,13 +316,28 @@ test('hardness on the server: a Wooden Pickaxe on hard rock counts nothing and s
     assert.deepEqual(r.result.done, [[hard, 2 * pickUnits('copper') / 2]]);
 });
 
+test('one frame for each rarity, whatever the card (the owner\'s rule 17, 2026-12-31), materials aside (its exception)', () => {
+    const byRarity = {};
+    for (const def of Object.values(CARDS)) {
+        if (def.kind === 'material') continue;
+        (byRarity[def.rarity] ||= new Set()).add(frameOf(def));
+    }
+    for (const [rarity, frames] of Object.entries(byRarity)) assert.equal(frames.size, 1, `${rarity}: ${[...frames]}`);
+    for (const r of ['heroic', 'elite']) assert.deepEqual([...byRarity[r]], [`gear-${r}`], `the ${r} cards wear the frame drawn for the pickaxes`);
+    const fish = Object.values(CARDS).find((d) => d.kind === 'fish' && d.rarity === 'heroic');
+    assert.equal(frameOf(fish), 'gear-heroic', 'a Heroic fish too');
+    for (const def of Object.values(CARDS).filter((d) => d.kind === 'material' && d.wild && ['uncommon', 'rare', 'epic'].includes(d.rarity))) {
+        assert.equal(frameOf(def), `material-${def.rarity}`, def.id);
+    }
+    for (const name of new Set(Object.values(CARDS).map(frameOf))) assert.ok(readFileSync(new URL(`../assets/frame/${name}.png`, import.meta.url)).length > 100, name);
+});
+
 test('the Heroic, Elite and Legendary pickaxes wear frames of their own (the owner\'s picks, 2026-12-26), 72 x 94 like the rest', () => {
     const size = (file) => { const b = readFileSync(new URL(`../assets/frame/${file}`, import.meta.url)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
     for (const r of ['heroic', 'elite', 'legendary']) assert.deepEqual(size(`gear-${r}.png`), [72, 94], `gear-${r}.png`);
     const top = Object.entries(T.pickaxes.tiers).filter(([, p]) => ['heroic', 'elite', 'legendary'].includes(p.rarity));
     assert.deepEqual(top.map(([id]) => id).sort(), ['adamantite', 'orichalcum'], 'the two of the deeper floors');
-    const card = readFileSync(new URL('../js/ui/card.js', import.meta.url), 'utf8');
-    assert.match(card, /\(\(def\.kind === 'gear' && def\.id\.startsWith\('gear-pick_'\)\) \|\| isRelic\(def\.id\)\) && GEAR_FRAMES\.has\(def\.rarity\) \? `gear-\$\{def\.rarity\}`/, 'a pickaxe card of those rarities takes gear-<rarity>.png, and so does a relic (the owner, 2026-12-31)');
+    for (const [id] of top) assert.equal(frameOf({ id: `gear-pick_${id}`, kind: 'gear', rarity: T.pickaxes.tiers[id].rarity }), `gear-${T.pickaxes.tiers[id].rarity}`, `the ${id} pickaxe card wears gear-<rarity>.png`);
     for (const id of ['adamantite', 'orichalcum']) {
         for (const f of [`art/gear-pick_${id}.png`, `mine/pick-${id}.png`, `mine/pickaxe-${id}.png`]) {
             assert.ok(readFileSync(new URL(`../assets/${f}`, import.meta.url)).length > 100, f);
