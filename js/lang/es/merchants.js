@@ -77,6 +77,10 @@ export default {
     'You get: {what}. Tap a card to give one more of it, − for one less.': 'Recibes: {what}. Toca una carta para dar una más de ella, − para una menos.',
     'your last': 'tus últimas',
     'Trade {n} of {n2}': 'Cambiar {n} de {n2}',
+    // (the pick made as the server would make it, to change by hand after)
+    'Auto pick': 'Autoselección',
+    'Picks the cheapest fish': 'Elige los peces más baratos',
+    'Picks the ones you have most of': 'Elige los que más tienes',
 
     // ---- the rules (js/game/ops.js merchantTrade)
     'The merchant has moved on.': 'El mercader se fue.',

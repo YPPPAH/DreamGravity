@@ -247,6 +247,12 @@ export function cardsToGive(save, offer, chosen = null, times = 1) {
     return out;
 }
 
+/** What of one kind ('fish' or 'mat') a trade made `times` times would take when the player picks nothing ({ id: n }),
+ *  or null when the save has too few: the server's own pick (cardsToGive), shown by the pick sheet's Auto pick. */
+export function autoPick(save, offer, kind, times = 1) {
+    return offer.give[kind] ? cardsToGive(save, { ...offer, give: { [kind]: offer.give[kind] } }, null, times) : null;
+}
+
 /** The card id an offer gives (its `card`, or for `mat` one of that tier from `seed` (the move's dice: diceSeed in ops.js) and how many it traded), or null. `k`: the k-th of several trades made at once (0 the first). */
 export function cardGot(save, offer, k = 0, seed = save.seed) {
     if (offer.get.card) return CARDS[offer.get.card] ? offer.get.card : null;
