@@ -22,6 +22,8 @@ import { readSearch, marketMatch, nameWords, plainWords, marketKind, MARKET_KIND
 import { teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { cardEl } from '../card.js';
+import { isGiantRelic, resting, tradeableAt } from '../../game/giantrelics.js';
+import { relicRestNote, relicRestText, restUntil, dayOf } from '../swaps.js';
 import { rulesText, statChips, qualityBars } from './cards.js';
 import { h, button, icon, num, duration, fill, setText } from '../dom.js';
 import { tr, t, said } from '../../lang/index.js';
@@ -253,8 +255,11 @@ export function marketScreen(ui) {
                             : button('Buy', () => buy(ui, l), { cls: 'btn--go mk-btn', disabled: !ok || s.coins < l.price })));
             }
             const open = () => (e.bazaar ? openBazaar(ui, e.card.id, 'sell') : sell(ui, e.all));
-            return h('div', { class: 'mk-item' }, h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: full || !ok ? null : open }), pile(e.count, `${e.count} of them`)),
-                tag(false, coins(e.value), e.bazaar ? null : qualityBars(e.card), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok })));
+            // (a Giant's relic that came by a trade lately rests: the day it can go on it, Sell greyed: js/game/giantrelics.js)
+            const rests = !e.bazaar && resting(e.card, now());
+            return h('div', { class: `mk-item ${rests ? 'is-resting' : ''}`.trim(), title: rests ? restUntil(e.card) : null },
+                h('div', { class: 'mk-cardwrap' }, cardEl(e.card, { size: 'tile', onClick: full || !ok || rests ? null : open, badge: rests ? dayOf(tradeableAt(e.card)) : null }), pile(e.count, `${e.count} of them`)),
+                tag(false, coins(e.value), e.bazaar ? null : qualityBars(e.card), button('Sell', open, { cls: 'mk-btn', disabled: (full && !e.bazaar) || !ok || rests, title: rests ? restUntil(e.card) : null })));
         };
         put(results, head,
             !list.length ? h('p', { class: 'plain mk-wait' }, all.length ? 'Nothing matches. Try fewer words or filters.' : tab === 'buy' ? 'Nothing up for sale here yet.' : 'No cards to sell.')
@@ -337,7 +342,9 @@ async function once(fn) {
 function buy(ui, l) {
     const def = CARDS[l.card.id];
     return once(async () => {
-        if (!(await ui.confirm(`Buy ${def.name} #${l.card.n} for ${num(l.price)} coins?`, `Buy for ${num(l.price)}`))) return;
+        // (a Giant's relic: it rests once bought, js/game/giantrelics.js; said before)
+        const ask = `Buy ${def.name} #${l.card.n} for ${num(l.price)} coins?`;
+        if (!(await ui.confirm(isGiantRelic(def.id) ? [ask, ' ', relicRestText(1)] : ask, `Buy for ${num(l.price)}`))) return;
         await ui.ask({ type: 'tradeBuy', id: l.id });
         fresh(ui);
     });
@@ -356,6 +363,7 @@ function bidSheet(ui, l) {
         h('h2', { class: 'head' }, `Bid on ${def.name} #${l.card.n}`),
         h('p', { class: 'plain' }, l.bid ? ['Top bid now: ', coins(l.bid), ` (${num(l.bids)} bid${l.bids > 1 ? 's' : ''})`] : ['Starting bid: ', coins(l.price)]),
         h('p', { class: 'soft' }, `Ends in ${left(l.ends)}. Your coins are held while your bid leads; if someone bids more, they come back.`),
+        relicRestNote(isGiantRelic(def.id) ? 1 : 0),
         h('label', { class: 'mk-price-line' }, icon('coin', 'Coins'), box),
         h('div', { class: 'row mk-quicks' }, pick(least), pick(Math.ceil(least * 1.25)), pick(Math.ceil(least * 1.5)), pick(least * 2)),
         h('div', { class: 'row' }, button('Cancel', () => close()), button('Bid', async () => {
@@ -409,6 +417,7 @@ function openListing(ui, first) {
                 h('div', { class: 'mk-stats' },
                     stat('Value', coins(valueOf(l.card))),
                     ...avgStats(look.data?.prices?.[def.id])),
+                l.mine ? null : relicRestNote(isGiantRelic(def.id) ? 1 : 0),
                 h('div', { class: 'row' }, act),
                 same.length > 1 ? h('h3', { class: 'mk-h' }, `${def.name} up now · ${num(same.length)}`) : null,
                 same.length > 1 ? h('div', { class: 'mk-list' }, h('table', { class: 'mk-table' },
@@ -522,7 +531,7 @@ function sell(ui, uids) {
             part('market',
                 offers,
                 modes,
-                h('div', { class: 'mk-form' }, fields, note, h('div', { class: 'row' }, goB))),
+                h('div', { class: 'mk-form' }, fields, note, relicRestNote(isGiantRelic(def.id) ? 1 : 0), h('div', { class: 'row' }, goB))),
             h('div', { class: 'row' }, button('Cancel', () => close())))),
     { cls: 'sheet--wide', onClose: () => { if (sheetRedraw === drawOffers) sheetRedraw = null; } });
 }

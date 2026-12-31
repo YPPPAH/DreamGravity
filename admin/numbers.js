@@ -8,6 +8,7 @@ import { masteryLevel } from '../js/game/fishing.js';
 import { miningInfo } from '../js/game/mine.js';
 import { stageInfo } from '../js/game/stages.js';
 import { returnOf } from '../js/game/casino.js';
+import { isGiantRelic } from '../js/game/giantrelics.js';
 
 export const DAY = 86400000;
 export const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -375,6 +376,12 @@ export function sideThings(side) {
     const stacks = Object.entries(side?.stacks && typeof side.stacks === 'object' ? side.stacks : {}).filter(([, n]) => Number.isFinite(n) && n > 0);
     return [...cards.map((card) => ({ id: card.id, n: 1, card })), ...stacks.map(([id, n]) => ({ id, n, card: { id } }))];
 }
+/** The Giant's relics that changed hands in the span: in trades (swaps and gifts, live or by the post box) and sold at the
+ *  Auction House. Each then rests T.giantRelics.tradeDays before it can go again (js/game/giantrelics.js). */
+export const relicMoves = (body) => ({
+    traded: sum((body.swaps || []).flatMap((o) => [...sideThings(o.give), ...sideThings(o.took)]).filter((t) => isGiantRelic(t.id)).map((t) => t.n)),
+    sold: (body.sold || []).filter((l) => isGiantRelic(l.card?.id)).length,
+});
 /** A side's worth in coins: each card's (worthOf), each fish or material's set sum times how many. */
 export const sideWorth = (side) => sum(sideThings(side).map((t) => (worthOf(t.card) || 0) * t.n));
 /** The trades of the span, newest first (as the server sends them): each with `gave` and `got`, the worth of what its

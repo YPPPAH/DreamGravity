@@ -189,10 +189,13 @@ const tradeGlance = (c) => {
     if (!c.b.swaps) return empty(NO_SWAPS);
     const l = N.trades(c.b), gifts = l.filter((t) => t.kind === 'gift'), ends = c.b.swapEnds || {}, e = (k) => ends[k] || 0;
     const folk = new Set(l.flatMap((t) => [t.from, t.to]).filter((i) => i != null));
+    const relics = N.relicMoves(c.b);
     return tiles([
         [null, 'Swaps', num(l.length - gifts.length), per(c.b)], [null, 'Gifts', num(gifts.length), `${num(gifts.filter((t) => t.heart).length)} with a heart`],
         [null, 'Things that moved', num(sum(l.map((t) => t.n))), 'cards, fish and materials'], [null, 'Worth that moved', brief(sum(l.map((t) => t.gave + t.got))), 'coins, both ways'],
         [null, 'Players who traded', num(folk.size), `of ${many(c.p.length, 'player')}`], [null, 'Not taken', num(e('declined') + e('expired') + e('cancelled')), `${num(e('declined'))} turned down, ${num(e('expired'))} too late, ${num(e('cancelled'))} taken back`],
+        // (each rests a while before it can go again: js/game/giantrelics.js, the owner's pick of 2026-12-31)
+        [null, 'Giant relics passed on', num(relics.traded + relics.sold), `${num(relics.traded)} traded, ${num(relics.sold)} sold; then ${T.giantRelics.tradeDays} days before they can go again`],
     ]);
 };
 const tradesPerDay = (c) => {

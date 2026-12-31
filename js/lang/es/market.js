@@ -291,4 +291,13 @@ export default {
     'To': 'Para',
     '{player} gives': '{player} da',
     'Being taken': 'En curso',
+
+    // ---- a Giant's relic that changed hands rests a while (js/game/giantrelics.js): the rules' word, the warning before
+    // one goes (the owner's words: "This relic can't be traded again for 7 days."), and when it can go again
+    'This relic can be traded again in {n} days.': 'Esta reliquia podrá intercambiarse de nuevo en {n} días.',
+    'This relic can be traded again in {n} hours.': 'Esta reliquia podrá intercambiarse de nuevo en {n} horas.',
+    'This relic can be traded again in an hour.': 'Esta reliquia podrá intercambiarse de nuevo en una hora.',
+    "This relic can't be traded again for {n} days.": 'Esta reliquia no podrá intercambiarse de nuevo durante {n} días.',
+    "These relics can't be traded again for {n} days.": 'Estas reliquias no podrán intercambiarse de nuevo durante {n} días.',
+    'Can be traded again on {day}.': 'Podrá intercambiarse de nuevo el {day}.',
 };

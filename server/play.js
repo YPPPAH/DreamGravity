@@ -1422,7 +1422,7 @@ async function swapStep(op, { user, save, db, now, ctx, rev }) {
         if (!swapEmpty(ask)) {
             const theirs = await market(() => db.swapHeld(friend.user));
             if (!theirs) throw new Error('That friend cannot get offers now.');
-            const shelf = swapShelf(theirs, new Set(teamUids(theirs)));
+            const shelf = swapShelf(theirs, new Set(teamUids(theirs)), now);
             const byUid = new Map(shelf.cards.map((c) => [uidOf(c), c]));
             const cards = ask.cards.map((uid) => byUid.get(uid));
             if (cards.some((c) => !c)) throw new Error(`${friend.name} cannot give one of those now.`);
@@ -1469,7 +1469,7 @@ async function swapLook(raw, { user, verified, db, now }) {
         const friend = typeof raw.to === 'string' ? friends.find((f) => f.to === raw.to) : null;
         if (friend) {
             const theirs = await quiet(() => db.swapHeld(friend.user));
-            if (theirs) out.theirs = { to: friend.to, ...swapShelf(theirs, new Set(teamUids(theirs))) };
+            if (theirs) out.theirs = { to: friend.to, ...swapShelf(theirs, new Set(teamUids(theirs)), now) };
         }
     }
     return { result: out };
