@@ -1722,19 +1722,15 @@ async function walk(name) {
         await shot('forest');
         // a fight: walking back and forth in the nearest tall grass, a creature jumps out ("!") and is fought there, without a menu
         const woodsBefore = await dg("({ coins: __dg.store.save.coins, fights: __dg.store.save.counters.forest })");
-        const met = await grassFight(page);
-        check(met.fight, `walking in the tall grass, a creature should jump out and be fought on the map (${JSON.stringify(met.row)})`);
-        check(met.alert, 'a "!" should show over the player when something jumps out');
-        check(await page.evaluate(() => { const g = document.querySelector('.actor--me .actor-grass'); return !!g && !g.hidden; }), 'standing in the grass, its blades should be over the player\'s feet only (a strip)');
-        check(await page.locator('.placewrap').isHidden(), 'the fight should play in the world, with no menu');
-        check(await page.locator('.fighter').count() === 2 && await page.locator('.fighter-hp').count() === 2, 'two fighters, each with its health bar');
-        { const barCoins = await page.evaluate(() => Number((document.querySelector('header.top .purse-btn').title.match(/Coins: ([\d,]+)/) || [])[1]?.replace(/,/g, '')));
-          check(barCoins === woodsBefore.coins, `while the fight plays, the top bar should still show the coins from before it (${barCoins}, ${woodsBefore.coins})`); }
-        // (noted by the page itself, the moment the bubble comes: how many fighters still stand there)
+        // (noted by the page itself, watched from before the fight, as a short fight may be decided before the test looks: the
+        // top bar's coins the moment the fighters come; how many fighters still stand when the bubble comes; when the coins
+        // float up under the top bar, the bubble's moment, not the fight's start)
         await page.evaluate(() => {
-            window.__standing = null;
-            window.__floatAt = null; window.__spentInFight = null;            // (when the coins float up under the top bar: the bubble's moment, not the fight's start)
+            window.__barAtFight = null; window.__standing = null;
+            window.__floatAt = null; window.__spentInFight = null; window.__xpFloat = false;
+            const bar = () => Number((document.querySelector('header.top .purse-btn').title.match(/Coins: ([\d,]+)/) || [])[1]?.replace(/,/g, ''));
             const o = new MutationObserver(() => {
+                if (window.__barAtFight === null) { if (!document.querySelector('.fighter')) return; window.__barAtFight = bar(); }
                 const up = document.querySelector('header.top .purse-float:not(.purse-float--spent)');
                 if (document.querySelector('header.top .purse-float--spent')) window.__spentInFight = document.querySelector('header.top .purse-float--spent').textContent;
                 if (window.__floatAt === null && up) {
@@ -1746,6 +1742,14 @@ async function walk(name) {
             });
             o.observe(document.body, { childList: true, subtree: true });
         });
+        const met = await grassFight(page);
+        check(met.fight, `walking in the tall grass, a creature should jump out and be fought on the map (${JSON.stringify(met.row)})`);
+        check(met.alert, 'a "!" should show over the player when something jumps out');
+        check(await page.evaluate(() => { const g = document.querySelector('.actor--me .actor-grass'); return !!g && !g.hidden; }), 'standing in the grass, its blades should be over the player\'s feet only (a strip)');
+        check(await page.locator('.placewrap').isHidden(), 'the fight should play in the world, with no menu');
+        check(await page.locator('.fighter').count() === 2 && await page.locator('.fighter-hp').count() === 2, 'two fighters, each with its health bar');
+        { const barCoins = await page.evaluate(() => window.__barAtFight);
+          check(barCoins === woodsBefore.coins, `while the fight plays, the top bar should still show the coins from before it (${barCoins}, ${woodsBefore.coins})`); }
         await shot('forest-fight');
         await page.waitForSelector('.loot-bubble:not(.loot-bubble--alert)', { timeout: 15000 }).catch(() => check(false, 'what the fight gave should float up'));
         const fought = await page.evaluate(() => ({ coins: window.__dg.store.save.coins, fights: window.__dg.store.save.counters.forest, bubble: document.querySelector('.loot-bubble:not(.loot-bubble--alert)')?.innerText.replace(/\s+/g, ' ').trim(), lost: document.querySelector('.loot-bubble:not(.loot-bubble--alert)')?.classList.contains('is-lost'), fighters: document.querySelectorAll('.fighter').length, wild: document.querySelectorAll('.wild:not(.wild--big):not([data-wild="giant"])').length }));

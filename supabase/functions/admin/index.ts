@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"2f9ba3b75852c3f61118115304606ec6bfa1828ed9e094ea755097c33ac28d25","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"c91fb8c9f5b9b012cdb6827a038616c9280b4dc5a35cff28b3a0fa86fc0dc9d7","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -125,12 +125,17 @@ var fishing = {
   // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
   fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
   creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-  // Packs a cast can hook: each from a fishing level level on, with its weight in the pool.
+  // Packs a cast can hook: each from a fishing level level on, with its weight in the pool (in the order of their
+  // levels: the wiki shows them so). (The fishing packs, js/data/tuning/boardpacks.js: the Fishing Pack about one catch
+  // in 40, the owner's pick of 2026-12-31, "1 in 40 catches"; the Advanced one from fishing level 30, about a tenth as
+  // often: mine)
   packs: {
     starter: { mastery: 1, weight: 0.5 },
+    fishing: { mastery: 1, weight: 2.5 },
     materials: { mastery: 5, weight: 0.4 },
     beginner: { mastery: 10, weight: 0.3 },
     advanced: { mastery: 25, weight: 0.2 },
+    fishing_advanced: { mastery: 30, weight: 0.28 },
     epic: { mastery: 40, weight: 0.1 }
   },
   // A pack hooked may come up mutated instead (its Mutated Pack: T.packs `of`), in so many of a hundred.
@@ -479,18 +484,22 @@ var merchants = {
   },
   peddler: {
     // (the materials packs: about 120% of what they hold, at the Market's worth; 150 and 600 until 0.48.26)
+    // (the fishing packs: mine, 2026-12-30. The mining packs: 2500 and 3700, the owner's pick of 2026-12-31, "Raise its
+    // price": about what their ores are worth at the Market, 2,580 and 3,760; 150 and 600 till then, mine)
     pct: 80,
     limit: 3,
     mutatedTimes: 6,
     mutatedLimit: 1,
-    coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 150, mining_advanced: 600 },
-    // (the fishing and mining packs: mine, 2026-12-30)
-    // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
+    coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 2500, mining_advanced: 3700 },
+    // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26). (The Mining Pack one
+    // for one since its price rose, 2026-12-31: two of them, 5,000 coins here, for an Advanced one of 3,700 gave back less
+    // than they took; mine)
     swap: 2,
-    swapOf: { starter: 1, mutated: 1, materials: 3 },
+    swapOf: { starter: 1, mutated: 1, materials: 3, mining: 1 },
     swapLimit: 2,
     // (each pack as likely as 10,000 ÷ its coins here, so worth about 230 on average: 225, under it, the owner's pick
-    // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26)
+    // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26.
+    // About 265 since the mining packs' prices rose, the same day: they come up far less often)
     mystery: { coins: 225, limit: 1 },
     mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: "epic", n: 3 } } }
     // (a trade's id: letters and _ only, js/game/save.js)
@@ -1067,6 +1076,11 @@ var mining = {
   // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
   // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
   treasureIn: 1e6,
+  // A pack in the rock (js/game/mine.js rockPack): any rock broken, of any kind, on any floor (by a swing, dynamite or
+  // anything else that breaks it), gives the player whose hit broke it a `pack` besides its finds, one rock in `oneIn`, on
+  // dice of its own; from Mining level `advancedFrom` on, `advancedPct` of a hundred of those are the `advanced` pack
+  // instead. (The 1 in 700 the owner's pick, 2026-12-31: "1 rock in 700"; the one in ten Advanced from Mining 30 mine.)
+  rockPack: { oneIn: 700, pack: "mining", advanced: "mining_advanced", advancedFrom: 30, advancedPct: 10 },
   // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus)
   treasureBonus: {
     mountain_heart: { fortunePct: 20 },

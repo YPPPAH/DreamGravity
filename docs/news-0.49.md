@@ -10,8 +10,13 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.58, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.61, for step 1 (the big ones first):
 
+- 0.48.61: packs while fishing and mining: a Fishing Pack on about 1 catch in 40 (the Advanced one now and then from
+  fishing level 30), a Mining Pack in 1 rock in 700 (one in ten the Advanced one from Mining 30). The Mining Packs cost
+  what they hold: 2,500 and 3,700 at the Pack Peddler (one swaps for one Advanced). 0.48.60: every leaderboard may pay a
+  fishing or mining pack (a quarter of the days); relics wear the pickaxes’ frames. 0.48.59: the chest’s Items tab opens
+  again.
 - 0.48.57: townsfolk ask for what a player holds most of (likely, not sure), from 1 up to 15% of the pile (at most
   50), and pay in the things of their kind the player holds least of, worth the same, plus packs worth about half (a
   pack of what the player misses, now and then a random one), in place of coins; kept for the day. Giant relics that

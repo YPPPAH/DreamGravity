@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"56508116fd66f3025a1c8288f26fa983552a214482cd855c7fad45c67fa7b6a6","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"92883607ebca7ccb8dc63e1d4cc20ff0acce9a0fa093a6ca4fe953482d19d6e1","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -125,12 +125,17 @@ var fishing = {
   // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
   fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
   creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
-  // Packs a cast can hook: each from a fishing level level on, with its weight in the pool.
+  // Packs a cast can hook: each from a fishing level level on, with its weight in the pool (in the order of their
+  // levels: the wiki shows them so). (The fishing packs, js/data/tuning/boardpacks.js: the Fishing Pack about one catch
+  // in 40, the owner's pick of 2026-12-31, "1 in 40 catches"; the Advanced one from fishing level 30, about a tenth as
+  // often: mine)
   packs: {
     starter: { mastery: 1, weight: 0.5 },
+    fishing: { mastery: 1, weight: 2.5 },
     materials: { mastery: 5, weight: 0.4 },
     beginner: { mastery: 10, weight: 0.3 },
     advanced: { mastery: 25, weight: 0.2 },
+    fishing_advanced: { mastery: 30, weight: 0.28 },
     epic: { mastery: 40, weight: 0.1 }
   },
   // A pack hooked may come up mutated instead (its Mutated Pack: T.packs `of`), in so many of a hundred.
@@ -479,18 +484,22 @@ var merchants = {
   },
   peddler: {
     // (the materials packs: about 120% of what they hold, at the Market's worth; 150 and 600 until 0.48.26)
+    // (the fishing packs: mine, 2026-12-30. The mining packs: 2500 and 3700, the owner's pick of 2026-12-31, "Raise its
+    // price": about what their ores are worth at the Market, 2,580 and 3,760; 150 and 600 till then, mine)
     pct: 80,
     limit: 3,
     mutatedTimes: 6,
     mutatedLimit: 1,
-    coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 150, mining_advanced: 600 },
-    // (the fishing and mining packs: mine, 2026-12-30)
-    // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26)
+    coins: { materials: 50, materials_advanced: 220, materials_epic: 700, fishing: 150, fishing_advanced: 700, mining: 2500, mining_advanced: 3700 },
+    // `swap` of a pack for one of its next tier, or `swapOf` its own (3 for every pack until 0.48.26). (The Mining Pack one
+    // for one since its price rose, 2026-12-31: two of them, 5,000 coins here, for an Advanced one of 3,700 gave back less
+    // than they took; mine)
     swap: 2,
-    swapOf: { starter: 1, mutated: 1, materials: 3 },
+    swapOf: { starter: 1, mutated: 1, materials: 3, mining: 1 },
     swapLimit: 2,
     // (each pack as likely as 10,000 ÷ its coins here, so worth about 230 on average: 225, under it, the owner's pick
-    // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26)
+    // of 2026-12-31, bug hunt 7. It was 300 till then: worth 331 before the material packs were made cheaper in 0.48.26.
+    // About 265 since the mining packs' prices rose, the same day: they come up far less often)
     mystery: { coins: 225, limit: 1 },
     mid: { epic_bundle: { give: { coins: 1800 }, get: { pack: "epic", n: 3 } } }
     // (a trade's id: letters and _ only, js/game/save.js)
@@ -1067,6 +1076,11 @@ var mining = {
   // cards once more in `fortunePct` of a hundred (one more of each card it drops; coins and packs as they are); the
   // Dragon Fossil `mineXpPct` % more Mining XP. (The owner's design and numbers, 2026-12-25.)
   treasureIn: 1e6,
+  // A pack in the rock (js/game/mine.js rockPack): any rock broken, of any kind, on any floor (by a swing, dynamite or
+  // anything else that breaks it), gives the player whose hit broke it a `pack` besides its finds, one rock in `oneIn`, on
+  // dice of its own; from Mining level `advancedFrom` on, `advancedPct` of a hundred of those are the `advanced` pack
+  // instead. (The 1 in 700 the owner's pick, 2026-12-31: "1 rock in 700"; the one in ten Advanced from Mining 30 mine.)
+  rockPack: { oneIn: 700, pack: "mining", advanced: "mining_advanced", advancedFrom: 30, advancedPct: 10 },
   // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus)
   treasureBonus: {
     mountain_heart: { fortunePct: 20 },
@@ -2370,7 +2384,7 @@ function setLiveOff(ids) {
 }
 
 // js/data/version.js
-var VERSION = "0.48.60";
+var VERSION = "0.48.61";
 
 // js/game/cardrows.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -8289,7 +8303,19 @@ function miningInfo(xp) {
   return { level, into: max ? 0 : left, need: max ? 0 : miningXpFor(level), max };
 }
 var miningTrackBetween = (from, to) => Object.entries(M2().track || {}).map(([lv, r]) => ({ level: Number(lv), ...r })).filter((r) => r.level > from && r.level <= to).sort((a, b) => a.level - b.level);
-var rollFinds = (seed, day, cell, kind, floor = 1) => rollLoot(makeRng(floor > 1 ? hashSeed(seed, "mine", day, cell, floor) : hashSeed(seed, "mine", day, cell)), M2().loot[kind]);
+function rollFinds(seed, day, cell, kind, floor = 1, level = 1) {
+  const r = rollLoot(makeRng(floor > 1 ? hashSeed(seed, "mine", day, cell, floor) : hashSeed(seed, "mine", day, cell)), M2().loot[kind]);
+  const pack = isRock(kind) && kind !== "gate" ? rockPack(seed, day, cell, floor, level) : null;
+  if (pack) r.packs[pack] = (r.packs[pack] || 0) + 1;
+  return r;
+}
+function rockPack(seed, day, cell, floor = 1, level = 1) {
+  const R4 = M2().rockPack;
+  if (!R4 || !(R4.oneIn > 0) || !T.packs[R4.pack]) return null;
+  const rng = makeRng(floor > 1 ? hashSeed(seed, "mine-pack", day, cell, floor) : hashSeed(seed, "mine-pack", day, cell));
+  if (rng.next() * R4.oneIn >= 1) return null;
+  return level >= R4.advancedFrom && T.packs[R4.advanced] && rng.next() * 100 < R4.advancedPct ? R4.advanced : R4.pack;
+}
 function soilPick(rng) {
   const ids = Object.keys(M2().soil);
   return ids[rng.weighted(ids.map((id) => M2().soil[id]))];
@@ -13871,7 +13897,7 @@ function run2(s, op, ctx) {
         got.push(cell);
         if (!broke) continue;
         if (kind === "gate") continue;
-        const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at2), s.seed, day, cell, at2, fortune), s, day, cell, at2, ctx.now, charm);
+        const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at2, was), s.seed, day, cell, at2, fortune), s, day, cell, at2, ctx.now, charm);
         s.coins += r.coins;
         for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
         const cards2 = mintIds(s, r.cards, null, at2 > 1 ? ["mine", day, cell, at2] : ["mine", day, cell], ctx.now);
@@ -14941,6 +14967,13 @@ function recorder() {
       const how = t === "fishAuto" ? "auto" : "hand";
       if (r.rarity) add(all, `fish.${r.caught ? "land" : "lost"}.${how}.${water2}.${r.rarity}`);
       if (r.caught && r.kind) add(all, `fish.kind.${r.kind}`);
+      if (r.caught && r.kind === "pack" && typeof r.pack === "string") add(all, `fish.pack.${how}.${r.pack}`);
+    }
+    if (t === "otterBasket") for (const [id, k] of Object.entries(r.packs && typeof r.packs === "object" ? r.packs : {})) add(all, `fish.pack.otter.${id}`, n(k));
+    if (t === "mineHit" && Array.isArray(r.finds)) {
+      const RP = T.mining.rockPack, rock = RP ? [RP.pack, RP.advanced] : [];
+      add(all, "mine.rocks", r.finds.length);
+      for (const f of r.finds) for (const [id, k] of Object.entries(f?.packs || {})) if (rock.includes(id)) add(all, `mine.pack.${id}`, n(k));
     }
     const fxp = n(after2.fishing?.xp) - n(before2.fishing?.xp);
     if (fxp > 0) {
