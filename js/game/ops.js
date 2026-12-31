@@ -2755,7 +2755,7 @@ function run(s, op, ctx) {
         }
         // ---- night life's own (js/game/nightlife.js): each a player's own, so many a night; what it gives is the move's
         // dice (the server's: DICE in server/play.js)
-        // A moonleaf walked into in the Forest: a Moonleaf, or Rare Petals.
+        // A moonleaf walked into in the Forest: a Moonleaf, Nightshade or Rare Petals.
         case 'leafPick': {
             if (!nightLife(ctx.now)) throw new Error('Moonleaf glows at night only.');
             sceneCheck(s, 'forest');

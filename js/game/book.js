@@ -32,8 +32,9 @@ export const rowKey = (tab, rarity) => (tab ? `${tab}:${rarity}` : rarity);
 export const familyKey = (f) => `family:${f}`;
 /** What a row gives: { packs }, or undefined (an event row). */
 export const rowReward = (tab, rarity) => T.book.rows[tab || '']?.[rarity];
-/** The Stardust a family's page gives. */
-export const familyDust = (f) => T.book.families[f] || 0;
+/** The Stardust a family's page gives: its own, and T.book.perEpic more for each Epic creature on it. A page paid
+ * before the Epic ones paid more (2026-12-31) is not paid again: what was paid is kept by its key only. */
+export const familyDust = (f) => (T.book.families[f] > 0 ? T.book.families[f] + (T.book.perEpic || 0) * familyIds(f).filter((id) => CARDS[id].rarity === 'epic').length : 0);
 
 /** How many times a creature was found on a tab (Normal: at all; Golden: as a golden card). */
 export const foundOn = (s, id, tab) => (tab ? s.index?.[id]?.[tab] : s.index?.[id]?.n) || 0;

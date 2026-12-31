@@ -53,7 +53,7 @@ async function world(users) {
 
 test('the deep items: made at the tool shed of a deep find and one thing from outside the mine (a sink), held as counts', () => {
     const mined = new Set([...MINE_FINDS, ...Object.keys(T.mining.smelt)]);
-    const deep = new Set(['moonstone', 'adamantite', 'sunstone', 'void_crystal', 'cobalt_ingot', 'platinum_ingot', 'orichalcum_ingot', 'starmetal_ingot']);
+    const deep = new Set(['moonstone', 'adamantite', 'sunstone', 'void_crystal', 'cobalt_ingot', 'platinum_ingot', 'orichalcum_ingot', 'starmetal_ingot', 'starmetal_ore']);
     assert.deepEqual(DEEP_ITEMS.toSorted(), [...USE_KINDS, 'drill', 'charge'].toSorted(), 'each used or thrown');
     for (const id of DEEP_ITEMS) {
         const k = K[id];
@@ -233,6 +233,8 @@ test('the Blasting Charge: a blast of radius 3.2 (37 cells, dynamite\'s 21), up 
     assert.equal(blastSize('dynamite'), 21);
     assert.equal(blastSize('charge'), 37);
     assert.ok(BLAST_KINDS.includes('charge'));
+    // made of the sixth floor's ore itself, not an ingot of it (the owner, 2026-12-31)
+    assert.deepEqual(K.charge.needs, { starmetal_ore: 1, coal: 3, vine: 4 });
     const lay = mineLayout(DAY, 6);
     const reach = reachedFloor(lay, new Map());
     const near = lay.kinds.map((_, i) => i).filter((i) => canHit(lay, new Map(), i, reach));

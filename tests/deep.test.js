@@ -33,6 +33,8 @@ test('a stage\'s monsters are all of the week\'s family, the same each time, str
     assert.deepEqual(one.map((u) => u.cardId), deepEnemies(w, 1).map((u) => u.cardId));
     assert.ok(one.every((u) => FAMILY_OF[u.cardId] === weekFamily(w)));
     assert.ok(deepInfo(2).mult > deepInfo(1).mult);
+    // stage 1 as strong as Trail stage 10, each next one 2 Trail stages more (the owner, 2026-12-31: it was 4)
+    assert.deepEqual([1, 2, 3, 11].map((n) => deepInfo(n).as), [10, 12, 14, 30]);
     const boss = deepEnemies(w, T.deep.bossEvery);
     assert.ok(!boss[0] && boss[1].elder && !boss[2]);
     assert.equal(deepDust(1), T.deep.dust);

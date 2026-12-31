@@ -83,7 +83,7 @@ test('moonleaf: a few a night, the same spots for everybody, each picked once by
     for (const l of spots) assert.ok(MOONLEAF_SPOTS.forest.some((p) => p[0] === l.at[0] && p[1] === l.at[1]));
     assert.notDeepEqual(leafSpots(nightKey(NEXT)), spots, 'elsewhere the next night');
     let s = ready();
-    const held = (save) => (save.stacks.moonleaf || 0) + (save.stacks.rare_petals || 0);
+    const held = (save) => Object.keys(L.moonleaf.finds).reduce((a, id) => a + (save.stacks[id] || 0), 0);
     for (const l of spots) {
         const r = op(s, { type: 'leafPick', spot: l.spot }, NIGHT);
         assert.equal(r.result.cards.length, 1);
