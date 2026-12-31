@@ -43,7 +43,7 @@
 //   http://localhost:8124/?townhall    the town hall standing, as if a project had built it, with town buildings and bingo
 //                                        switched on (as the owner does on the stats page): its door on the Plaza leads into
 //                                        its room, the town's projects posted on the board there (to give to them:
-//                                        /?level=15&townhall&goods). Taken down or switched off on the stats page here, it
+//                                        /?level=15&townhall&goods). Locked or switched off on the stats page here, it
 //                                        stays so till an address asks again
 //   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
 //   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20, night life:
@@ -327,7 +327,9 @@ const LEVEL = `
         }
         if (ask.has('townhall')) {
             // (the stand-in's town_built and switches, as server/memory-db.js keeps them; read again at the next answer)
-            cloud.db.townBuilt = { ...cloud.db.townBuilt, townhall: cloud.db.townBuilt?.townhall || { week: '', at: Date.now() } };
+            // (built the week it is, as by its project: a building that is locked, never taken down, on the stats page)
+            const { weekKey } = await import('./js/game/deep.js');
+            cloud.db.townBuilt = { ...cloud.db.townBuilt, townhall: cloud.db.townBuilt?.townhall || { week: weekKey(Date.now()), at: Date.now() } };
             cloud.db.switches = { ...cloud.db.switches, buildings: { off: false, at: Date.now() }, bingo: { off: false, at: Date.now() } };
             const { forgetBuilt, forgetSwitches } = await import('./server/play.js');
             forgetBuilt();

@@ -160,18 +160,34 @@ export const SWITCHES = [
         ['forgeupgrade', 'Upgrades at the Forge', [], (op) => op.type === 'upgrade' && upgradeAt(op) === 'forge', true],
     ]),
 ];
+// ---- a town building locked by the owner (the stats page's Town buildings, admin/town.js; the owner, 2026-12-31: "if a
+// building is built by ending the project its take down should change for a lock instead"): it still stands, with every
+// gift to it kept, but nobody goes in or uses it till it is unlocked. Kept as a row of the `switches` table under the
+// building's id (off: locked), and told with the switches, so it works as one: its place says "temporarily
+// unavailable", a player inside is sent out, its moves are refused. Only a building its project finished is locked
+// (server/admin.js adminTown); one the owner built for a test is taken down instead. Each town project has its lock
+// here (js/data/tuning/town.js `projects`; a test checks it), never a switch of the Switches part.
+export const LOCKS = [
+    // (the town hall: its door, and the board inside it, where the projects are given while it stands; its bingo goes on
+    // being counted and paid, as a switched-off place's prizes are)
+    { id: 'townhall', name: 'The Town hall', covers: [], ops: (op) => op.type === 'townGive' && featureOn('buildings') },
+    { id: 'clocktower', name: 'The Clock tower', covers: [], ops: () => false },
+    { id: 'garden', name: 'The Flower garden', covers: [], ops: () => false },
+];
+
 /** The switches that start off (`start: 'off'`, a feature whose SQL is to be run first): off until the owner switches them on
  * on the stats page (a row of the `switches` table with off false), when the server lists what is off (server/play.js). */
 /** The switches' row that holds the next update's time the owner set (off while set; never a switch of the game):
  *  server/admin.js adminSwitches, server/play.js. */
 export const NEXT_UPDATE = 'nextupdate';
 export const STARTS_OFF = SWITCHES.filter((w) => w.start === 'off').map((w) => w.id);
-const LIVE = new Set(STARTS_OFF);        // the switches off now (those that start off, till the server says otherwise)
+const LIVE = new Set(STARTS_OFF);        // the switches off now, and the buildings locked (those that start off, till the server says otherwise)
 let READ = false;                        // (whether the server said yet which are off: a page before its first answer does not know)
 /** Whether the switches off were told yet (by the server's answer on a page; on the server, by its own read). */
 export const switchesRead = () => READ;
+const ALL = [...SWITCHES, ...LOCKS];
 const COVERED = new Map(SWITCHES.flatMap((w) => w.covers.map((id) => [id, w])));
-const BY_ID = new Map(SWITCHES.map((w) => [w.id, w]));
+const BY_ID = new Map(ALL.map((w) => [w.id, w]));
 /** The switch that shuts `w` now: its place's (a bench's parent) first, then its own; or null. */
 const shutBy = (w) => (w.parent && LIVE.has(w.parent) ? BY_ID.get(w.parent) : LIVE.has(w.id) ? w : null);
 
@@ -182,13 +198,13 @@ export function liveOff(id) {
 /** The switch a scene or place (or a switch, by its id) is shut by now, or null. */
 export const offSwitch = (id) => (BY_ID.has(id) ? shutBy(BY_ID.get(id)) : COVERED.has(id) ? shutBy(COVERED.get(id)) : null);
 /** The switch, off now, that a move belongs to, or null. */
-export const offFor = (op, save = null) => (LIVE.size ? SWITCHES.find((w) => LIVE.has(w.id) && w.ops(op, save)) || null : null);
+export const offFor = (op, save = null) => (LIVE.size ? ALL.find((w) => LIVE.has(w.id) && w.ops(op, save)) || null : null);
 /** What a player is told of a switch that is off. */
 export const offWords = (w) => `${w.name} ${w.are ? 'are' : 'is'} temporarily unavailable.`;
-/** The switches off now, as the server said (ids it does not know are left out). @returns whether that changed anything */
+/** The switches off now, and the buildings locked, as the server said (ids it does not know are left out). @returns whether that changed anything */
 export function setLiveOff(ids) {
     READ = true;
-    const next = new Set((Array.isArray(ids) ? ids : []).filter((id) => SWITCHES.some((w) => w.id === id)));
+    const next = new Set((Array.isArray(ids) ? ids : []).filter((id) => BY_ID.has(id)));
     if (next.size === LIVE.size && [...next].every((id) => LIVE.has(id))) return false;
     LIVE.clear();
     for (const id of next) LIVE.add(id);

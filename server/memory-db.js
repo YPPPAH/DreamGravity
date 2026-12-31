@@ -568,8 +568,12 @@ export function memoryDb(store) {
             if (!(db.owners || []).includes(user)) return null;
             db.townBuilt ||= {};
             if (id && built) db.townBuilt[id] ||= { week: '', at: now };
-            // (taken down, its project starts again from nothing: what was given to it is cleared, as town_built_admin)
-            if (id && !built) { delete db.townBuilt[id]; if (db.town) delete db.town[id]; }
+            // (taken down: only one built here, as town_built_admin. Its project starts again from nothing: what was given to it
+            // is kept on record, no longer counted (townOld: [{ week, gone, gifts }], as town_gives_old))
+            if (id && !built && db.townBuilt[id]?.week === '') {
+                delete db.townBuilt[id];
+                if (db.town?.[id]) { (db.townOld ||= []).push({ week: id, gone: now, gifts: db.town[id] }); delete db.town[id]; }
+            }
             if (id) store.set(db);
             return Object.entries(db.townBuilt).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bid, b]) => ({ id: bid, week: b.week, at: b.at }));
         },

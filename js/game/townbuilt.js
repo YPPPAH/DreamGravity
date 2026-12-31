@@ -6,7 +6,9 @@
 // town hall stands, the projects are given at the board inside it instead, several at once (js/game/town.js townPosted). A building
 // built stands in town with its finished picture (js/data/townbuilt.js, tools/art/townbuilt.py) and opens what it holds
 // (the town hall: its room, with the board of the town's projects and the week's bingo, js/game/bingo.js). A project reaching its last mark is built whatever the switch: the switch
-// only says whether the buildings show.
+// only says whether the buildings show. A building its project finished stands for good: the owner can lock it on the
+// stats page (js/data/features.js LOCKS: it stands, every gift to it kept, but nobody goes in or uses it), never take it
+// down; one the owner built there for a test is taken down again, what was given to its project kept on record.
 //
 // A new building needs only: its project in js/data/tuning/town.js `projects` (with `from`), its lot pictures
 // (tools/art/townlot.py), its place in town (tools/art/townbuilt.py, which writes js/data/townbuilt.js), and its rules
