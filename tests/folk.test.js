@@ -278,3 +278,24 @@ test('one moving or a gift picked up sends nobody else off: their spot is their 
         assert.deepEqual(folkSpot('pip', map, t, far.slice(2)), alone, `${map}: nor a gift gone`);
     }
 });
+
+test('H10: a townsperson\'s window moves the view up over it, the scale as it is (rule 6), and back once it shuts', () => {
+    const folk = readFileSync(new URL('../js/ui/folk.js', import.meta.url), 'utf8');
+    const world = readFileSync(new URL('../js/ui/world.js', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../css/folk.css', import.meta.url), 'utf8');
+    // open: the window's room at the view's bottom, all of it if need be (least 0), again as it changes size
+    assert.match(folk, /setBottom\?\.\(b\.height \? Math\.min\(v\.height, v\.bottom - b\.top \+ ROOM_GAP\) : 0, 0\)/);
+    assert.match(folk, /world\(\)\.setPanel\(el, hush\);\s*unfit\(\);\s*panel = el;\s*fitRoom\(\);\s*if \(typeof ResizeObserver === 'function'\) \{ roomWatch = new ResizeObserver\(fitRoom\)/);
+    // shut (its X, walked away, another window in its place, another map): the view as it was
+    assert.match(folk, /function unfit\(\) \{[\s\S]*?if \(panel\) world\(\)\?\.setBottom\?\.\(0\);/);
+    assert.match(folk, /function hush\(\) \{[\s\S]*?unfit\(\);[\s\S]*?\}/);
+    assert.match(folk, /!panel\?\.isConnected \|\|/);
+    // the room moves the view only: the scale comes from the view's own height, never from it
+    const setBottom = world.slice(world.indexOf('setBottom(px, least = 0.5)'), world.indexOf('aim(point)'));
+    assert.ok(setBottom.length > 100);
+    assert.doesNotMatch(setBottom, /\bk = /);
+    assert.match(world, /const viewHigh = \(\) => Math\.max\(view\.clientHeight - bottomRoom, view\.clientHeight \* bottomLeast, \(fh \+ 8\) \* k\) \/ k;/);
+    assert.match(world, /const fit = Math\.min\(vw \/ seeW, \(vh - \(focusBox \? 0 : PLATE_PX\)\) \/ seeH\);/, 'the scale: from the view, not the room under a bar');
+    // a phone held sideways: the window in one row, short enough to leave the hero room above it
+    assert.match(css, /@media \(max-height: 520px\) and \(min-width: 560px\) \{\s*\.tailor\.folk \{ display: grid;/);
+});

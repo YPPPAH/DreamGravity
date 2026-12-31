@@ -841,10 +841,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     let panelEl = null;                  // what stands under the world (the fight's panel), or null
     let panelClose = null;               // (its X: the shop's own close, which forgets what it showed)
     let bottomRoom = 0;                  // screen pixels at the view's bottom under a bar (the mine's tools: setBottom), or 0
+    let bottomLeast = 0.5;               // (the share of the view kept above that bar at the least: setBottom)
     let aimAt = null;                    // a point the view is held on in place of the hero, at the same scale (a swing at the Giant: the fight whole), till the hero moves: { at, from }
     // (less a bar's room at the bottom: the view may go that much further down, so what is at the world's bottom edge
-    // stands above the bar; never more than half the view)
-    const viewHigh = () => Math.max(view.clientHeight - bottomRoom, view.clientHeight / 2) / k;
+    // stands above the bar; never more than half the view, or `bottomLeast` of it; and room for the hero all the same)
+    const viewHigh = () => Math.max(view.clientHeight - bottomRoom, view.clientHeight * bottomLeast, (fh + 8) * k) / k;
     // (rounded to a whole pixel, but never past the world's far edge: no strip of the page under or beside it)
     const edge = (v, view, size) => (view < size ? Math.min(Math.round(v), Math.floor(size - view)) : Math.round(v));
     /** The view's top, in art pixels, with the hero standing at height y (`vh`: the view's height). */
@@ -2307,11 +2308,15 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
         },
         /** Screen pixels at the view's bottom with a bar over them (the mine's tools at the bottom in the middle): the camera
          *  goes that much further down, so what is at the world's bottom edge (the hero coming in) stands above the bar,
-         *  not behind it; past the edge, the place's own tile. 0: none (every other place). */
-        setBottom(px) {
+         *  not behind it; past the edge, the place's own tile. 0: none (every other place). `least`: the share of the view
+         *  kept above it at the least (a townsperson's window, js/ui/folk.js: 0, the hero above it however tall it is).
+         *  The scale stays as it is (rule 6): only the view moves. */
+        setBottom(px, least = 0.5) {
             const v = Math.max(0, Math.round(Number(px) || 0));
-            if (v === bottomRoom) return;
+            const l = v ? Math.min(0.5, Math.max(0, Number(least) || 0)) : 0.5;
+            if (v === bottomRoom && l === bottomLeast) return;
             bottomRoom = v;
+            bottomLeast = l;
             view.style.setProperty('--room-bottom', `${v}px`);          // (the joystick stands above that bar)
             camera();
             placeNotes();                       // (the view from each place's spot changed with it)
