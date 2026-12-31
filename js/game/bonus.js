@@ -2,7 +2,9 @@
 // the Mountains' board (js/game/minework.js). One of a few kinds, drawn among those that help the player now (the owner,
 // 2026-12-30: "give more varied rewards not so fixed things ... giving for example some copper needed to progress early
 // on"): some of what their next pickaxe takes, ores of their player level, a geode, Stardust, or a pack. The kinds, how
-// likely each is and how much: T.bonus (my numbers).
+// likely each is and how much: T.bonus (my numbers). The pickaxe's things go by the player level too, as the ores do
+// (the owner, 2026-12-31, bug hunt 7: till then a player with the Gold Pickaxe could be given Mithril Ore at level 20):
+// only those whose ore is open to it (partFrom), the kind left out while none is.
 //
 // A gift is { packs?: { id: n }, cards?: { id: n }, dust?: n }: one kind each. Drawn from its own `rng` (the caller's:
 // a job's or an order's seed), so it is the same on every page and the server, and the other draws stay as they were.
@@ -26,11 +28,31 @@ function nextPick(save) {
     return next && pickPrice(next) ? next : null;
 }
 
-/** The kinds of gift open to a player, each [kind, weight] (`level`: the player level the ores and geodes are of). */
+/**
+ * The player level from which a thing a pickaxe takes may be a gift: the row of `ores` of the ore it is of. Its own row;
+ * an ingot's (T.mining.smelt), the latest of the rows of what it is smelted from (copper and tin for bronze; the lower
+ * floors' coal and flux, Anthracite and Fluorite, have none and do not count); Infinity, never, for anything else the
+ * mine gives (the deep floors' Adamantite and Sunstone, and Orichalcum Ore, so its ingot too: past the rows); the first
+ * row's for what it does not give (a Log, of the woods).
+ */
+export function partFrom(id) {
+    const row = B().ores.find(([, x]) => x === id);
+    if (row) return row[0];
+    const smelt = T.mining?.smelt?.[id];
+    if (smelt) { const of = Object.keys(smelt).map(partFrom).filter(Number.isFinite); return of.length ? Math.max(...of) : Infinity; }
+    const mined = Object.values(T.mining?.loot || {}).some((list) => list.some(([x]) => x === id));
+    return mined ? Infinity : Math.min(...B().ores.map(([lv]) => lv));
+}
+
+/** What of the next pickaxe a gift may be at a player level: [[card, how many it takes]], those open to it (partFrom). */
+const pickParts = (save, level) => { const next = nextPick(save); return next ? Object.entries(pickPrice(next).needs).filter(([id]) => partFrom(id) <= level) : []; };
+
+/** The kinds of gift open to a player, each [kind, weight] (`level`: the player level the ores, geodes and the pickaxe's
+ *  things are of). */
 export function bonusKinds(save, { level = playerLevel(save) } = {}) {
     const w = B().weights, out = [['pack', w.pack]];
     if (isOpen(save, 'mountains')) {
-        if (nextPick(save)) out.push(['pick', w.pick]);
+        if (pickParts(save, level).length) out.push(['pick', w.pick]);
         if (rowsAt(B().ores, level).length) out.push(['ore', w.ore]);
         if (rowsAt(B().geodes, level).length) out.push(['geode', w.geode]);
     }
@@ -39,9 +61,10 @@ export function bonusKinds(save, { level = playerLevel(save) } = {}) {
 }
 
 /**
- * A gift drawn for a player: `pack` the pack it gives when it is a pack, `level` the player level its ores and geodes are
- * of (the townsfolk's: their board's, kept for the day). Some of the next pickaxe's things: one it takes, a third of it
- * (rounded up: one copper ingot of the copper pickaxe's three), one the player is short of first.
+ * A gift drawn for a player: `pack` the pack it gives when it is a pack, `level` the player level its ores, geodes and
+ * pickaxe's things are of (the townsfolk's: their board's, kept for the day). Some of the next pickaxe's things: one it
+ * takes whose ore is open at that level, a third of it (rounded up: one copper ingot of the copper pickaxe's three), one
+ * the player is short of first.
  */
 export function drawBonus(save, rng, { pack, level = playerLevel(save) }) {
     const kinds = bonusKinds(save, { level });
@@ -49,7 +72,7 @@ export function drawBonus(save, rng, { pack, level = playerLevel(save) }) {
     for (const [k, w] of kinds) { if (r < w) { kind = k; break; } r -= w; }
     const between = ([, id, lo, hi]) => ({ cards: { [id]: lo + rng.int(hi - lo + 1) } });
     if (kind === 'pick') {
-        const needs = Object.entries(pickPrice(nextPick(save)).needs);
+        const needs = pickParts(save, level);
         const short = needs.filter(([id, n]) => heldOf(save, id) < n);
         const [id, n] = (short.length ? short : needs)[rng.int((short.length ? short : needs).length)];
         return { cards: { [id]: Math.max(1, Math.ceil(n / B().pickShare)) } };

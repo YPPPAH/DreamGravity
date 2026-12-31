@@ -5,7 +5,10 @@
 // board (js/game/bonus.js). The owner, 2026-12-30: "give more varied rewards not so fixed things and on the mountains
 // order board too, giving for example some copper needed to progress early on". The kinds open to a player, and how
 // likely each is (`weights`, of their sum):
-//   pick      one thing the player's next pickaxe takes (one they are short of first), 1 / `pickShare` of it, rounded up
+//   pick      one thing the player's next pickaxe takes (one they are short of first), 1 / `pickShare` of it, rounded up,
+//             of those whose ore's row of `ores` is open at the player level (js/game/bonus.js partFrom: an ingot goes by
+//             its ore, a Log by the first row; the deep floors' Adamantite, Sunstone and Orichalcum never). The
+//             owner, 2026-12-31 (bug hunt 7): till then by the pickaxe alone, Mithril Ore at player level 20
 //   ore       ores by the player level: one of the `recent` newest rows of `ores` open to it ([player level from, card,
 //             least, most]); the owner, 2026-12-30, after a townsperson paid Cobalt Ore: "calculated with the player
 //             levels" (till 0.48.54 by the Mining level, from 1). The Mountains open at level 16

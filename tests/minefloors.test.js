@@ -202,11 +202,12 @@ test('each floor its own shared rock: its own key in the database, kept as long 
     assert.deepEqual(keyOf(`${DAY}v703`), { day: DAY, floor: 3 });
     assert.deepEqual(keyOf(`${DAY}v706`), { day: DAY, floor: 6 });
     assert.equal(keyOf(`${DAY}v707`), null, 'no such floor');
-    assert.deepEqual([gotKey(DAY), gotKey(DAY, 2)], [DAY, `${DAY}/2`]);
-    // a save's mining: the cells taken of each floor, the floors climbed down to by day; what is not sound dropped
+    assert.deepEqual([gotKey(DAY), gotKey(DAY, 2)], [mineKey(DAY), mineKey(DAY, 2)], 'kept by the layout (bug hunt 7)');
+    // a save's mining: the cells taken of each floor, the floors climbed down to by day; what is not sound dropped. (Kept by
+    // the day, as till bug hunt 7: the layout's now)
     const m = cleanMining({ ...newMining(), got: { [DAY]: [3, 99999], [`${DAY}/2`]: [5, SIZE + 10, 99999], [`${DAY}/7`]: [1], [`${DAY}/1`]: [2], nonsense: [1] },
         down: { [DAY]: 2, '2027-03-09': 2, '2027-03-08': 2, '2027-03-11': 7, '2027-03-12': 1, x: 2 } });
-    assert.deepEqual(m.got, { [DAY]: [3], [`${DAY}/2`]: [5, SIZE + 10] });
+    assert.deepEqual(m.got, { [mineKey(DAY)]: [3], [mineKey(DAY, 2)]: [5, SIZE + 10] });
     assert.deepEqual(m.down, { [DAY]: 2, '2027-03-09': 2 }, 'kept for the last days only');
     assert.ok(wentDown(m, DAY, 1) && wentDown(m, DAY, 2) && !wentDown(m, '2027-03-11', 2));
 });
@@ -340,7 +341,7 @@ test('the server: floor 2 is its own shared rock, twice as hard; its finds and X
     assert.equal(a.result.finds.length, 1);
     assert.deepEqual([a.result.finds[0].floor, a.result.finds[0].cell], [2, cell]);
     assert.equal(a.result.xp, 2 * T.mining.xp.stone, 'twice a stone\'s XP');
-    assert.ok(w.get().saves.ana.data.mining.got[`${DAY}/2`].includes(cell));
+    assert.ok(w.get().saves.ana.data.mining.got[gotKey(DAY, 2)].includes(cell));
     // ben, who gave all but one of its hits: nothing (the last hitter gets the rewards)
     const xpBen = w.get().saves.ben.data.mining.xp;
     const b2 = await res('ben', { type: 'mineHit', hits: [], day: DAY, floor: 2 }, NOW + 63e3);

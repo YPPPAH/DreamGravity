@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { MINE } from '../js/data/mine.js';
 import { setFeature } from '../js/data/features.js';
-import { COLS, ROWS, SIZE, UNIT, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, rollFinds, cleanHits, cleanMining, newMining, hitsAllowed, atAfter, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
+import { COLS, ROWS, SIZE, UNIT, mineLayout, isRock, hpOf, canHit, floorAt, seenAt, sides, miningInfo, rollFinds, cleanHits, cleanMining, newMining, gotKey, hitsAllowed, atAfter, depthOf, cellXY, ORE_KINDS } from '../js/game/mine.js';
 import { newSave } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
@@ -128,7 +128,7 @@ test('the move: hits counted, a claim gives finds once, and only to a player at 
     const other = lay.kinds.findIndex((k, i) => k === 'copper' && i !== cell);
     const helped = applyOp(s, { type: 'mineHit', done: [], claims: [[DAY, other, hpOf('copper') - 1, false]] }, ctx());
     assert.deepEqual([helped.result.finds.length, helped.result.xp], [0, 0]);
-    assert.ok(helped.save.mining.got[DAY].includes(other));
+    assert.ok(helped.save.mining.got[gotKey(DAY)].includes(other));
     assert.equal(helped.save.mining.cells, s.mining.cells);
 });
 
@@ -165,7 +165,7 @@ test('the server: two players dig a cell together, the one whose hit breaks it g
     const a2 = (await send('ana', [{ type: 'mineHit', hits: [] }], NOW + 6000)).body.results[0];
     assert.equal(a2.result.finds.length, 0);
     assert.equal(value.saves.ana.data.mining.xp, xpBefore);
-    assert.ok(value.saves.ana.data.mining.got[DAY].includes(cell), 'her claim on it is spent');
+    assert.ok(value.saves.ana.data.mining.got[gotKey(DAY)].includes(cell), 'her claim on it is spent');
     // a cell not beside floor: nothing is hit, nothing paid
     const far = lay.kinds.findIndex((k, i) => isRock(k) && !seenAt(lay, new Map([[cell, hp]]), i));
     const c = (await send('ana', [{ type: 'mineHit', hits: [[far, 3]] }], NOW + 9000)).body.results[0];

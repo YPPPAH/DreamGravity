@@ -29,6 +29,8 @@ export const MATS_OF = Object.fromEntries(['junk', 'uncommon', 'rare', 'epic'].m
 
 /** Coins rounded to tens. */
 const tens = (n) => Math.max(10, Math.round(n / 10) * 10);
+/** Coins rounded down to tens, at least ten. */
+const tensDown = (n) => Math.max(10, Math.floor(n / 10) * 10);
 
 /** What a pack costs at the Pack Peddler, or null when it sells none of it. */
 export function packCoins(id) {
@@ -97,15 +99,15 @@ export function poolOf(kind) {
 
 /**
  * An offer as a save pays for it: with the merchants' treasure held (T.merchants.treasureBonus, `merchantPct`: the
- * Golden Scales) each thing it asks cut by that % (coins to tens, the rest rounded, at least one) and `cut` the %;
- * the offer as it is without.
+ * Golden Scales) each thing it asks cut by that %, rounded down (coins to tens, at least ten; the rest at least one: 2
+ * asked, 1), and `cut` the %; the offer as it is without. (Rounded to the nearest till bug hunt 7: 2 asked stayed 2.)
  */
 export function pricedFor(save, offer) {
     const pct = offer ? Math.min(90, treasurePct(save, 'merchantPct')) : 0;
     if (!pct) return offer;
     const g = offer.give, give = { ...g };
-    const less = (n) => Math.max(1, Math.round((n * (100 - pct)) / 100));
-    if (g.coins) give.coins = tens((g.coins * (100 - pct)) / 100);
+    const less = (n) => Math.max(1, Math.floor((n * (100 - pct)) / 100));
+    if (g.coins) give.coins = tensDown((g.coins * (100 - pct)) / 100);
     for (const k of ['fish', 'mat', 'packs']) if (g[k]) give[k] = [g[k][0], less(g[k][1])];
     return { ...offer, give, cut: pct };
 }

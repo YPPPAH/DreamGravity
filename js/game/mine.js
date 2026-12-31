@@ -395,7 +395,7 @@ export const gateOpen = (lay, hits, reached = reachedFloor(lay, hits)) => lay.ga
 // (`kit`: the supplies held, by kind; `orders`: the day's order board (js/game/minework.js boardOf); `filled`: orders
 // filled, `scrapped`: coins from the scrap cart, `smelted` and `put`: things made at the smelter, things put down in the mine;
 // `veins`: crystal veins broken at night; `down`: the deepest floor this player climbed down to, by day: { day: floor })
-// (`got`: the cells taken, by mine: the day for the first floor, 'day/floor' for one below: gotKey)
+// (`got`: the cells taken, by mine: under each floor's layout key, mineKey: gotKey)
 // (`pick`: the best pickaxe held, the one used: js/game/pickaxes.js; `tonic`, `brew`, `bell`: the deep floors' items
 // running, once used: js/game/mineitems.js)
 // (`log`: the cards found in the mine, how many of each: the Mine log; `today`: { d, cells, xp }, the blocks broken and
@@ -430,13 +430,27 @@ export function keyOf(key) {
     for (let f = 1; f <= lastFloor(); f++) if (key === mineKey(day, f)) return { day, floor: f };
     return null;
 }
-/** Where a save keeps the cells of a day's floor it has taken (`got`): the day itself for the first floor. */
-export const gotKey = (day, floor = 1) => (floor > 1 ? `${day}/${floor}` : day);
-/** A `got` key back to its day and floor, or null. */
-export function readGotKey(k) {
+/** Where a save keeps the cells of a day's floor it has taken (`got`): under its layout's key, as the database keeps the
+ *  floor ('2026-12-25v7', '2026-12-25v702'). Till bug hunt 7 by the day alone ('2026-12-25', '2026-12-25/2'): on the day a
+ *  new layout came out, the cells a player took that morning under the old one gave nothing when broken again in the new
+ *  rock (the owner, 2026-12-31: they give once more). A layout's cell is still never given twice. */
+export const gotKey = (day, floor = 1) => mineKey(day, floor);
+/** A `got` key as kept till bug hunt 7 ('day', 'day/floor') back to its day and floor, or null. */
+function dayKeyOf(k) {
     const m = typeof k === 'string' && /^(\d{4}-\d{2}-\d{2})(?:\/(\d{1,2}))?$/.exec(k);
     const floor = m ? (m[2] ? Number(m[2]) : 1) : 0;
     return m && isFloor(floor) && (floor > 1 || !m[2]) ? { day: m[1], floor } : null;
+}
+/** A save's `got` as kept till bug hunt 7, by the day, put under the keys of the layout it was taken in, `v` (one number
+ *  for every floor then: '2026-12-25v5', '2026-12-25v502'), nothing in it lost (js/game/save.js, 24 -> 25: 0.48.17's). */
+export function gotOfLayout(got, v) {
+    const out = {};
+    for (const [k, cells] of Object.entries(got && typeof got === 'object' && !Array.isArray(got) ? got : {})) {
+        const m = /^(\d{4}-\d{2}-\d{2})(?:\/(\d{1,2}))?$/.exec(k);
+        const key = m ? `${m[1]}v${v}${m[2] ? m[2].padStart(2, '0') : ''}` : k;
+        out[key] = Array.isArray(out[key]) && Array.isArray(cells) ? [...new Set([...out[key], ...cells])] : cells;
+    }
+    return out;
 }
 /** Whether a player may dig a day's floor: the first, always; one below, once they climbed down to it that day. */
 export const wentDown = (m, day, floor) => floor === 1 || (Number.isInteger(m?.down?.[day]) && m.down[day] >= floor);
@@ -545,11 +559,16 @@ export function cleanHits(list, most = HIT_SWINGS, floor = 1) {
 export function cleanMining(m) {
     const o = m && typeof m === 'object' && !Array.isArray(m) ? m : {};
     const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
-    const got = {};
+    // (`got`, under each floor's layout key: one of another layout, a day dug before the one now came out, kept as it is
+    // till its day goes (js/game/ops.js mineHit keeps the last keepDays); one kept by the day, as till bug hunt 7, is of
+    // the layout now: js/game/save.js puts a save's from before this layout under its own)
+    const got = {}, most = Math.max(...Array.from({ length: lastFloor() }, (_, f) => geoOf(f + 1).size));
     for (const [k, cells] of Object.entries(o.got && typeof o.got === 'object' ? o.got : {})) {
-        const at = readGotKey(k);
-        const size = at && geoOf(at.floor).size;
-        if (at && Array.isArray(cells)) got[k] = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < size).slice(0, size);
+        const was = dayKeyOf(k), key = was ? mineKey(was.day, was.floor) : k, at = keyOf(key);
+        if (!Array.isArray(cells) || !(at || /^\d{4}-\d{2}-\d{2}v\d{1,4}$/.test(key))) continue;
+        const size = at ? geoOf(at.floor).size : most;
+        const list = cells.filter((c) => Number.isInteger(c) && c >= 0 && c < size);
+        got[key] = (got[key] ? [...new Set([...got[key], ...list])] : list).slice(0, size);
     }
     const down = {};
     for (const [day, f] of Object.entries(o.down && typeof o.down === 'object' && !Array.isArray(o.down) ? o.down : {})) {
