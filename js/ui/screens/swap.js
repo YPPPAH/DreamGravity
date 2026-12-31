@@ -2,16 +2,21 @@
 // other's side by side, Ready and Trade under them, and this player's cards to lay down below (tap one; a fish or
 // material comes one more each tap, with - + All under it once laid down; tap a laid-down card to take it back). What
 // the other lays down comes over the lobby's channel as they do it. Any change un-readies both; once both are ready,
-// both press Trade. Shutting the window ends the trade for both.
+// both press Trade. Shutting the window ends the trade for both. A Giant's relic that came by a trade lately rests a
+// while (js/game/giantrelics.js): shown after the others, greyed, the day it can go on it; one laid down on either side,
+// a line over the buttons says it will rest too.
 import { T } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
 import { uidOf } from '../../game/cards.js';
 import { swapShelf } from '../../game/trade.js';
+import { resting, tradeableAt } from '../../game/giantrelics.js';
+import { awayUids } from '../../game/expeditions.js';
 import { isReady, pressed, bothReady, canChange, senderOf, sideEmpty } from '../../game/livetrade.js';
 import { teamUids } from '../../game/ops.js';
 import { h, button, icon, num } from '../dom.js';
 import { cardEl } from '../card.js';
-import { sideRow, sampleCard } from '../swaps.js';
+import { sideRow, sampleCard, giantRelicsIn, relicRestNote, restUntil, dayOf } from '../swaps.js';
+import { now } from '../platform.js';
 
 let q = '';                                  // (the search, kept while the page is open)
 
@@ -26,7 +31,12 @@ export function swapScreen(ui) {
 
     // ---- what this player lays down: as the trade has it, whole from the save
     const st = () => trade?.state;
-    const shelf = () => swapShelf(ui.store.save, new Set(teamUids(ui.store.save)));
+    const shelf = () => swapShelf(ui.store.save, new Set(teamUids(ui.store.save)), now());
+    // (the Giant's relics resting after a trade, that could go else: in no team, not away, not locked)
+    const restingCards = () => {
+        const s = ui.store.save, teams = new Set(teamUids(s)), away = new Set(awayUids(s)), t = now();
+        return Object.values(s.cards || {}).filter((c) => CARDS[c.id] && resting(c, t) && !c.lock && !teams.has(uidOf(c)) && !away.has(uidOf(c)));
+    };
     const laid = () => ({ cards: (st()?.mine.cards || []).map(uidOf), stacks: { ...(st()?.mine.stacks || {}) } });
     const put = (side) => trade.offer(side.cards.map((u) => ui.store.save.cards[u]).filter(Boolean), side.stacks);
     const add = (what) => {
@@ -91,6 +101,7 @@ export function swapScreen(ui) {
                 side('me', sideRow(mine, { tap: canChange(s) ? takeBack : null, extra: steps, empty: h('span', { class: 'sw-hint' }, 'Tap your cards below') })),
                 side('them', sideRow(s.theirs, { look: true, empty: sideEmpty(s.mine) ? h('span', { class: 'sw-hint' }, 'Nothing yet')
                     : h('span', { class: 'sw-hint' }, icon('heart', ''), ' Nothing: a gift') }))),
+            ...[relicRestNote(giantRelicsIn([...s.mine.cards, ...s.theirs.cards]), 'relic-rest tr-rest')].filter(Boolean),     // (replaceChildren: no null)
             h('div', { class: 'tr-acts' },
                 h('p', { class: 'tr-line' }, h('span', { class: 'tr-state' }, state),
                     // (the trades a day this player may make the offer of: theirs to make when they asked, or give alone)
@@ -114,9 +125,12 @@ export function swapScreen(ui) {
         const open = canChange(s);
         const tile = (card, what, n) => h('div', { class: 'sw-card' }, cardEl(card, { size: 'tile', onClick: open ? () => add(what) : null }),
             n > 1 ? h('span', { class: 'mk-stack sw-n', title: `${num(n)} of them` }, `x${num(n)}`) : null);
+        // (a relic resting: no tap, the day it can go on its badge)
+        const rest = restingCards().filter((c) => named(c.id)).sort((a, b) => tradeableAt(a) - tradeableAt(b));
+        const still = (card) => h('div', { class: 'sw-card is-resting', title: restUntil(card) }, cardEl(card, { size: 'tile', badge: dayOf(tradeableAt(card)) }));
         grid.classList.toggle('is-shut', !open);
-        grid.replaceChildren(cards.length || stacks.length
-            ? h('div', { class: 'sw-cards sw-cards--pick' }, ...cards.map((c) => tile(c, { uid: uidOf(c) }, 1)), ...stacks.map(([id, n]) => tile(sampleCard(id), { id }, n)))
+        grid.replaceChildren(cards.length || stacks.length || rest.length
+            ? h('div', { class: 'sw-cards sw-cards--pick' }, ...cards.map((c) => tile(c, { uid: uidOf(c) }, 1)), ...stacks.map(([id, n]) => tile(sampleCard(id), { id }, n)), ...rest.map(still))
             : h('p', { class: 'plain sw-note' }, words.length ? 'Nothing matches.' : 'Nothing that can go.'));
     }
 

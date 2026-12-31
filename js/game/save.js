@@ -348,6 +348,9 @@ export function validate(save) {
         // `by`: on a treasure, who fished it up
         if (kind === 'treasure' && typeof card.by === 'string' && card.by.trim()) card.by = card.by.trim().slice(0, 40);
         else delete card.by;
+        // `traded`: on a Giant's relic, when it came from another player (it rests a while before it can go again:
+        // js/game/giantrelics.js tradeableAt); none: found by the player, or held from before it
+        if (!(kind === 'treasure' && CARDS[card.id].source === 'giant' && Number.isSafeInteger(card.traded) && card.traded > 0)) delete card.traded;
         // `g`: on a fish, what it weighed (grams)
         if (kind === 'fish' && Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6) { /* kept */ } else delete card.g;
         if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);

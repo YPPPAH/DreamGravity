@@ -21,6 +21,9 @@ import { FAMILIES, FAMILY_OF } from '../../data/families.js';
 import { CREST_PLATES } from '../../game/sheet.js';
 import { packImg } from './packs.js';
 import { dustIcon } from './magic.js';
+import { resting } from '../../game/giantrelics.js';
+import { restUntil } from '../swaps.js';
+import { now } from '../platform.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -406,6 +409,8 @@ export function openCard(ui, uid) {
                         stack ? h('span', { class: 'worth-held' }, ` · ${num(stack)} held`) : null),
                     heaviest ? h('p', { class: 'plain' }, `Your heaviest: ${kgText(heaviest)}`) : null,
                     ...rulesText(def, card),
+                    // (a Giant's relic that came by a trade lately: when it can go again, js/game/giantrelics.js)
+                    resting(card, now()) ? h('p', { class: 'plain soft lock-note' }, restUntil(card)) : null,
                     artVote(ui, def, draw),
                     h('div', { class: 'row' },
                         button('Close', () => close(), { cls: 'btn--go' }))));

@@ -26,6 +26,7 @@ const AWAY = 44;                     // (the window shuts once the hero is this 
 const SIDE = 15;                      // how far beside a townsperson the hero stands to talk (world px)
 const WALK_OUT_MS = 9000;            // (one who goes with the hour is seen walking out this long at most)
 const MOOD_EVERY = 24000, MOOD_FOR = 5000;
+const ROOM_GAP = 6;                  // (screen px between the window's top and the hero's band above it)
 
 const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 
@@ -33,6 +34,7 @@ const coins = (n) => [icon('coin', 'Coins'), ` ${num(n)}`];
 export function createFolk({ ui, world, gifts = () => [] }) {
     let map = null, timer = 0, came = 0;
     let talking = null, talkAt = null, watch = 0;
+    let panel = null, roomWatch = null;  // (the window open, and what watches its size)
     const shown = new Set();             // who is drawn on this map
     const leaving = new Map();           // who walks out: key -> until when
     const arriving = new Set();          // who just came in by the way in (their spot next beat)
@@ -72,10 +74,29 @@ export function createFolk({ ui, world, gifts = () => [] }) {
     }
 
     // ------------------------------------------------------------ talking to one
+    // While their window is open the view moves up, so the hero and the one spoken to stand above it, not behind it (in
+    // landscape on a phone it covered almost the whole screen): the window's room at the view's bottom (world.setBottom,
+    // as the mine's tools bar; the scale stays, rule 6), again as it changes size, and the view as it was once it shuts
+    // (the owner's pick, 2026-12-31).
+    function fitRoom() {
+        const w = world();
+        if (!w?.el || !panel?.isConnected) return;
+        const v = w.el.getBoundingClientRect(), b = panel.getBoundingClientRect();
+        w.setBottom?.(b.height ? Math.min(v.height, v.bottom - b.top + ROOM_GAP) : 0, 0);
+    }
+    function unfit() {
+        roomWatch?.disconnect();
+        roomWatch = null;
+        removeEventListener('resize', fitRoom);
+        if (panel) world()?.setBottom?.(0);
+        panel = null;
+    }
     function hush() {
         clearInterval(watch);
         watch = 0;
-        if (talking) world()?.setPanel(null);
+        // (shut: unless another window took its place meanwhile, which stays)
+        if (talking && (!panel || panel.isConnected)) world()?.setPanel(null);
+        unfit();
         talking = null;
         talkAt = null;
     }
@@ -121,10 +142,15 @@ export function createFolk({ ui, world, gifts = () => [] }) {
                     open(id, 'Oh, wonderful! Thank you!');
                 }, { cls: ready ? 'btn--go' : '', disabled: !ready })) : null);
         world().setPanel(el, hush);
+        unfit();
+        panel = el;
+        fitRoom();
+        if (typeof ResizeObserver === 'function') { roomWatch = new ResizeObserver(fitRoom); roomWatch.observe(el); }
+        addEventListener('resize', fitRoom);
         clearInterval(watch);
         watch = setInterval(() => {
             const me = world()?.hero;
-            if (!me || !talkAt || Math.hypot(me.x - talkAt[0], me.y - talkAt[1]) > AWAY) hush();
+            if (!me || !talkAt || !panel?.isConnected || Math.hypot(me.x - talkAt[0], me.y - talkAt[1]) > AWAY) hush();
         }, 200);
     }
 

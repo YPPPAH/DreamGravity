@@ -15,6 +15,9 @@
 //   put on by js/game/event.js withTreasures); the Fist a swing more a day at the Giant (js/game/giant.js swingsOf);
 //   the Crown twice the coins and Stardust of the Giant's letter (giantPay) and a small gold crown over the holder's head
 //   on every map (js/game/profile.js profileOf `crown`).
+// - Traded: one that came from another player (a live trade or the post box: js/game/ops.js swapAccept, marketGot; the
+//   Market: tradeBuy, marketGot) keeps when (`traded`, arrived), and cannot change hands again for T.giantRelics.tradeDays
+//   (tradeableAt: js/game/trade.js cantSell, swapShelf), so that its bonus is not passed round the same day.
 import { T } from '../data/tuning.js';
 import { CARDS, CARD_IDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
@@ -25,6 +28,23 @@ const R = () => T.giantRelics;
 export const GIANT_RELICS = CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && CARDS[id].source === 'giant');
 /** The Giant's Crown: the one drawn over its holder's head. */
 export const CROWN = 'giants_crown';
+/** Whether a card (by its id) is one of the Giant's relics. */
+export const isGiantRelic = (id) => GIANT_RELICS.includes(id);
+
+/** How long a Giant's relic that changed hands is held before it can change hands again (ms). */
+export const tradeRestMs = () => Math.max(0, R().tradeDays || 0) * 86400000;
+/** When a card can change hands again (ms): a Giant's relic that came by a trade, its `traded` and tradeRestMs; 0 for
+ *  any other card, and for a relic the player found itself (no `traded`). */
+export function tradeableAt(card) {
+    return isGiantRelic(card?.id) && Number.isSafeInteger(card.traded) && card.traded > 0 ? card.traded + tradeRestMs() : 0;
+}
+/** Whether a card cannot change hands at `now`: a Giant's relic that came by a trade less than tradeRestMs ago. */
+export const resting = (card, now) => tradeableAt(card) > now;
+/** A card as it comes from another player, at `now`: a Giant's relic keeps when (`traded`; a copy, the card given is
+ *  left as it is), any other card as it is. */
+export function arrived(card, now) {
+    return card && isGiantRelic(card.id) && Number.isSafeInteger(now) && now > 0 ? { ...card, traded: now } : card;
+}
 
 // (whether a save's cards hold a relic, by id: asked at every fight and every step's look, so worked out once for each
 // save's cards, which a move never changes in place: js/game/ops.js applyOp works on a copy)

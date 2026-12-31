@@ -141,5 +141,7 @@ export default {
     'Felled: a relic for the top hitter': 'Derribado: una reliquia para quien más daño hizo',
     'For the others, from': 'Para los demás, desde',
     'of its health': 'de su vida',
+    // (one that changed hands rests before it can again: "Intercambiada: puede volver a intercambiarse tras 7 días")
+    'Traded: it can be traded again after': 'Intercambiada: puede volver a intercambiarse tras',
     '{name} #{n}: it is in the chest.': '{name} #{n}: está en el cofre.',
 };
