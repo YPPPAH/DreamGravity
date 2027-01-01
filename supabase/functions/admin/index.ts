@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d2d26cd942f0d0653e1f42974f2bfddb9472662b543c0c9491c5acad1370ee2a","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"c0d919d2fc4e8af7c24c1655c23013de593d0acbedb14b0a6efdacc9db987178","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1156,9 +1156,10 @@ var mining = {
   // dice of its own; from Mining level `advancedFrom` on, `advancedPct` of a hundred of those are the `advanced` pack
   // instead. (The 1 in 700 the owner's pick, 2026-12-31: "1 rock in 700"; the one in ten Advanced from Mining 30 mine.)
   rockPack: { oneIn: 700, pack: "mining", advanced: "mining_advanced", advancedFrom: 30, advancedPct: 10 },
-  // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus)
+  // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus; the Heart's
+  // Fortune 50 since R16-7, the owner's, 2027-01-01: on top of the Fortune Stone, js/data/tuning/fortune.js)
   treasureBonus: {
-    mountain_heart: { fortunePct: 20 },
+    mountain_heart: { fortunePct: 50 },
     dragon_fossil: { mineXpPct: 20 }
   },
   // Finds of a cell broken after the day ended are still given for `keepDays` mines.
@@ -1770,6 +1771,23 @@ var relics = {
   }
 };
 
+// js/data/tuning/fortune.js
+var fortune = {
+  shardIn: 250,
+  steps: [
+    { needs: { fortune_shard: 5, iron_ingot: 5 }, coins: 5e3, times: 1.6 },
+    // make it: +1, floor 2
+    { needs: { fortune_shard: 10, silver_ingot: 5 }, coins: 15e3, times: 3.7 },
+    // +2, floor 3
+    { needs: { fortune_shard: 15, cobalt_ingot: 5 }, coins: 4e4, times: 9.4 },
+    // +3, floor 4
+    { needs: { fortune_shard: 25, platinum_ingot: 5 }, coins: 8e4, times: 11.7 },
+    // +4, floor 5
+    { needs: { fortune_shard: 35, orichalcum_ingot: 5 }, coins: 15e4, times: 28.6 }
+    // +5, floor 6
+  ]
+};
+
 // js/data/tuning/giantrelics.js
 var giantRelics = {
   top: 2,
@@ -2091,6 +2109,8 @@ var T = {
   // (the Swift Boots: a treasure card from the mine's chests, js/data/tuning/boots.js)
   relics,
   // (the deep floors' relics: treasure cards from their chests, js/data/tuning/relics.js)
+  fortune,
+  // (the Fortune Stone and its shards: js/data/tuning/fortune.js)
   merchants,
   casino,
   clothes,
@@ -4266,6 +4286,9 @@ var LIST = [
   { ...deep2("gem", "epic")("sunstone", "Sunstone"), floor: 5 },
   { ...deep2("metal", "epic")("starmetal_ore", "Starmetal Ore"), floor: 6 },
   { ...deep2("gem", "epic")("void_crystal", "Void Crystal"), floor: 6 },
+  // the Fortune Shard: in 1 rock of the mine in 250 but dirt and chests, on any floor (T.fortune.shardIn; js/game/fortune.js),
+  // what the tool shed makes the Fortune Stone of (the owner's R16-7, 2027-01-01; its rarity mine; picture: tools/art/fortune.py)
+  deep2("gem", "rare")("fortune_shard", "Fortune Shard"),
   // a Mining level's reward (T.mining.track), cracked at the geode cutter as the Geode is: in no rock, pack or merchant
   deep2("stone", "uncommon")("small_geode", "Small Geode"),
   made("gem", "epic")("jewel_crown", "Jewelled Crown"),
@@ -4307,6 +4330,10 @@ var LIST = [
   { ...treasure("guild_seal", "Guild Seal", 12e3, "chest", "metal"), rarity: "heroic" },
   { ...treasure("void_lens", "Void Lens", 12e3, "chest", "magic"), rarity: "heroic" },
   { ...treasure("geode_charm", "Geode Charm", 12e3, "chest", "gem"), rarity: "heroic" },
+  // the Fortune Stone (T.fortune; js/game/fortune.js): an Epic relic made at the tool shed of Fortune Shards, ingots and
+  // coins, raised there up to +5 (its card's `u`); while held, a rock's cards come more times over on the deep floors
+  // (the owner's R16-7, 2027-01-01; worth as the Epic relics, mine; picture: tools/art/fortune.py)
+  { ...treasure("fortune_stone", "Fortune Stone", 5e3, "shed", "magic"), rarity: "epic" },
   // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
   // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that
   // fill the tiers it holds up to five an element. Pictures drafted with tools/art/draft.mjs, and by hand.
@@ -5037,7 +5064,7 @@ var SWITCHES = [
   { id: "nightshop", name: "The Night market", covers: ["nightshop"], ops: (op) => op.type === "nightBuy" },
   { id: "forge", name: "The Forge", covers: ["forge"], ops: (op) => op.type === "craft" || op.type === "upgrade" && upgradeAt(op) === "forge" },
   { id: "trips", name: "Expeditions", covers: ["trips"], ops: (op) => op.type === "startExpedition" },
-  { id: "mine", name: "The mine (Mountains)", covers: ["mine", "smelter", "toolshed", "orders", "cart", "geodes"], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
+  { id: "mine", name: "The mine (Mountains)", covers: ["mine", "smelter", "toolshed", "orders", "cart", "geodes"], ops: (op) => /^mine|^(smelt|kitMake|pickMake|stoneMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
   { id: "merchants", name: "Travelling merchants", covers: [], ops: (op) => op.type === "merchantTrade" },
   { id: "folk", name: "Townsfolk", covers: [], ops: (op) => op.type === "folkGive" || op.type === "folkClaim" },
   // (off: nobody walks about, no jobs: js/ui/folk.js)
@@ -5133,6 +5160,8 @@ var SWITCHES = [
     ["minetoolshed", "The tool shed", ["toolshed"], (op) => op.type === "kitMake"],
     ["minepicks", "Pickaxes at the tool shed", [], (op) => op.type === "pickMake", true],
     // (their rack in the shed's window, hidden while off: the pickaxes held still dig)
+    ["minestone", "The Fortune Stone at the tool shed", [], (op) => op.type === "stoneMake"],
+    // (its rack hidden while off: a Stone held still works, js/game/fortune.js)
     ["mineorders", "The order board", ["orders"], (op) => /^order(Fill|Reroll)$/.test(op.type)],
     ["minecart", "The cart", ["cart"], (op) => op.type === "scrapSell"],
     ["minegeodes", "The geode cutter", ["geodes"], (op) => op.type === "openGeode"]

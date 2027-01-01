@@ -10,8 +10,12 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.67, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.68, for step 1 (the big ones first):
 
+- 0.48.68: the Fortune Stone (Epic relic, made and raised at the Mountains' tool shed from Fortune Shards, found in 1
+  rock in 250 on any floor, plus ingots and coins): while held, the deeper floors' rocks give their finds many times
+  over (+1: floor 2 x1.6; +2: floor 3 x3.7; +3: floor 4 x9.4; +4: floor 5 x11.7; +5: floor 6 x28.6), so a deeper floor
+  pays about what the one above does (rule 16). The Heart of the Mountain's Fortune is 50% (was 20%).
 - 0.48.67: townsfolk quests pay player XP by the task: 1% of a level for a task done in one go (upgrade, craft,
   open packs...), 2% for one of a few minutes (fish, Forest and Cave fights, shaking); it was 5% for any. Each
   fishing level reached gives 4% of a player level (was 1%), as its levels take 4 times the XP since 0.48.64.
