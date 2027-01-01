@@ -126,7 +126,7 @@ export default {
     // one dug up by somebody, told to everybody: the chat's news and the treasure's notice (js/ui/chat.js, js/ui/bossnote.js;
     // 'dug up' alone is the chat's "You dug up", said to the player)
     'news::dug up': 'desenterró',
-    // (the Golden Scales, traded for at the Curio Dealer: "Pau consiguió Balanza Dorada #1")
+    // (the Golden Balance, traded for at the Curio Dealer: "Pau consiguió Balanza Dorada #1")
     'news::traded for': 'consiguió',
     '{player} dug up {card} #{n}': '{player} desenterró {card} #{n}',
     // the chest's Items: the pickaxe in use, the Swift Boots (their card's line: js/ui/card.js; their switch, on the pair worn)
@@ -134,7 +134,7 @@ export default {
     '{name}: in use': '{name}: en uso',
     'Swift Boots': 'Botas Veloces',
     // (the travelling merchants' treasure: js/data/tuning/merchants.js; its card's lines, js/ui/card.js and js/ui/screens/cards.js)
-    'Golden Scales': 'Balanza Dorada',
+    'Golden Balance': 'Balanza Dorada',
     'Merchants {n}% cheaper': 'Mercaderes {n}% más baratos',
     "every travelling merchant's trade asks {n}% less": 'cada cambio de los mercaderes ambulantes pide un {n}% menos',
     'A treasure the Curio Dealer trades, now and then.': 'Un tesoro que el Anticuario cambia de vez en cuando.',

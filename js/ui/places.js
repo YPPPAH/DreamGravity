@@ -58,7 +58,7 @@ import { jewelInfo } from './jeweler.js';
 import { museumInfo } from './museum.js';
 import { townScreen, townInfo } from './town.js';
 import { presentScreen } from './screens/present.js';
-import { presentReady, presentShownOpen } from '../game/present.js';
+import { presentReady } from '../game/present.js';
 import { bingoScreen, bingoInfo } from './bingo.js';
 import { catapultScreen, catapultInfo } from './hollow.js';
 import { featureOn } from '../data/features.js';
@@ -246,11 +246,11 @@ export function worldInfo(save, { verified = true } = {}) {
             : { status: `Busy: ${timeLeft(damNext(save) - now())}`, plate: { text: timeLeft(damNext(save) - now()) } },
         // (a present waiting under the tree: the alert mark bobs over it, as over the mailbox with a new letter)
         advent: adventDay(dateKey()) ? (waiting ? { status: waiting === 1 ? '1 present' : `${waiting} presents`, plate: { mark: 'alert' } } : { status: 'All opened' }) : { status: 'Closed' },
-        // the big present in front of the tree (js/game/present.js): the alert mark on Christmas Day until it is opened;
-        // drawn open once opened, or once its day has gone by (`sprite`: js/ui/world.js update)
-        present: { ...(presentReady(save, dateKey()) ? { status: 'Open it', plate: { mark: 'alert' } }
-            : { status: presentShownOpen(save, dateKey()) ? 'Opened' : `Opens on ${T.present.day} December` }),
-            sprite: presentShownOpen(save, dateKey()) ? 'present-open' : 'present' },
+        // the big present in front of the tree (js/game/present.js): there only while it can be claimed, from the 25th to
+        // the 31st of December till this player opens it, the alert mark over it (`gone`: js/ui/world.js update). The
+        // owner, 2027-01-01: "remove the big present when it cant be claimed" (till then drawn closed before its days and
+        // open after them, or once opened)
+        present: presentReady(save, dateKey()) ? { status: 'Open it', plate: { mark: 'alert' } } : { status: 'Opened', gone: true },
     };
     Object.assign(info, casinoInfo(save, verified), casinoUpInfo(save));     // (the casino, and what stands inside it, on both floors)
     for (const id of Object.keys(info)) if (!isOpen(save, id)) info[id] = shut(id);

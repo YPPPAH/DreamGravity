@@ -7,20 +7,22 @@ import { T } from '../js/data/tuning.js';
 import { PLAZA } from '../js/data/plaza.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
-import { presentDay, presentPacks, presentReady, presentShownOpen } from '../js/game/present.js';
+import { presentDay, presentPacks, presentReady } from '../js/game/present.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
 
 const at = (date) => Date.parse(`${date}T12:00:00Z`);
 const open = (save, date) => applyOp(save, { type: 'openPresent' }, { now: at(date), dateKey: date, seed: () => 1 });
 
-test('the present opens on Christmas Day and the day after, once a year, and holds every pack, five of each', () => {
+test('the present opens from Christmas Day to the 31st, once a year, and holds every pack, five of each', () => {
     const s = newSave(3, at('2026-12-20'));
     const before = { ...s.packs };
     assert.throws(() => open(s, '2026-12-24'), /opens on 25 December/);
-    assert.throws(() => open(s, '2026-12-27'), /opens on 25 December/);
+    assert.throws(() => open(s, '2027-01-01'), /opens on 25 December/);
     assert.throws(() => open(s, '2027-01-05'), /opens on 25 December/);
-    // (the 26th too, for those who could not come on the day: the owner's word, 2026-12-25; just once)
+    // (the 26th too, for those who could not come on the day: the owner's word, 2026-12-25; up to the 31st since 0.49.0,
+    // "last day to claim tree presents is the 31 dec"; just once)
+    assert.equal(open(s, '2026-12-31').save.present, 2026, 'the 31st: the last day');
     const late = open(s, '2026-12-26');
     assert.equal(late.save.present, 2026);
     assert.equal(late.save.packs.epic, (before.epic || 0) + 5);
@@ -39,21 +41,19 @@ test('the present opens on Christmas Day and the day after, once a year, and hol
     assert.equal(again.save.packs.epic, (before.epic || 0) + 10);
 });
 
-test('the present at a level-one player too, and its mark and picture by the date', () => {
+test('the present at a level-one player too, and on the Plaza only while it can be claimed', () => {
     const s = newSave(4, at('2026-12-20'));
     assert.equal(presentReady(s, '2026-12-25'), true, 'level one: no level asked');
-    assert.equal(presentReady(s, '2026-12-24'), false);
-    assert.equal(presentShownOpen(s, '2026-12-24'), false, 'shut before the day');
+    assert.equal(presentReady(s, '2026-12-24'), false, 'not before the day (the Plaza: not there)');
     assert.equal(presentReady(s, '2026-12-26'), true, 'the day after too');
-    assert.equal(presentShownOpen(s, '2026-12-26'), false, 'still shut the day after, till opened');
-    assert.equal(presentReady(s, '2026-12-27'), false);
-    assert.equal(presentShownOpen(s, '2026-12-27'), true, 'open after its days, opened or not');
-    assert.equal(presentShownOpen(s, '2027-01-10'), true, 'January: the Christmas just gone');
+    assert.equal(presentReady(s, '2026-12-31'), true, 'up to the 31st');
+    assert.equal(presentReady(s, '2027-01-01'), false, 'not after its days');
     const done = open(s, '2026-12-25').save;
-    assert.equal(presentReady(done, '2026-12-25'), false);
-    assert.equal(presentShownOpen(done, '2026-12-25'), true, 'open once opened');
+    assert.equal(presentReady(done, '2026-12-25'), false, 'not once opened');
+    // (the Plaza's place: there while claimable, else gone, the owner's "remove the big present when it cant be claimed")
     assert.deepEqual(presentDay('2026-12-26'), { year: 2026, day: true, after: false });
-    assert.deepEqual(presentDay('2026-12-27'), { year: 2026, day: false, after: true });
+    assert.deepEqual(presentDay('2026-12-31'), { year: 2026, day: true, after: false });
+    assert.deepEqual(presentDay('2027-01-01'), { year: 2026, day: false, after: true });
     assert.deepEqual(presentDay('2027-01-10'), { year: 2026, day: false, after: true });
     assert.deepEqual(presentDay('2026-11-30'), { year: 2026, day: false, after: false });
     assert.deepEqual(presentPacks().map(([, n]) => n), Object.keys(T.packs).map(() => 5));

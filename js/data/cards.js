@@ -842,8 +842,10 @@ const LIST = [
     { ...treasure('quake_drum', 'Quake Drum', 5000, 'giant', 'wood'), rarity: 'epic' },
     { ...treasure('giant_fist', "Giant's Fist", 5000, 'giant', 'stone'), rarity: 'epic' },
     { ...treasure('giants_crown', "Giant's Crown", 20000, 'giant', 'metal'), rarity: 'elite' },
-    // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare)
-    treasure('golden_scales', 'Golden Scales', 1000000, 'merchant', 'metal'),
+    // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare).
+    // Named the Golden Balance since 0.49.0 (the Golden Scales till then: the owner, 2027-01-01, "the name of the treasure
+    // does not match much with the image", and picked the name: its picture is a merchant's balance, as the Spanish had it)
+    treasure('golden_scales', 'Golden Balance', 1000000, 'merchant', 'metal'),
     // the deep floors' relics (js/data/tuning/relics.js; js/game/relics.js): treasures of the chests of floors 3 to 6,
     // two a floor, held like the Swift Boots, of the rarity the owner gave each (worth: mine)
     { ...treasure('prospectors_pan', "Prospector's Pan", 5000, 'chest', 'metal'), rarity: 'epic' },

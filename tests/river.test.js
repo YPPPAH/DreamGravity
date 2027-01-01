@@ -364,11 +364,14 @@ test('the old fisher\'s board: three orders a day of River fish, the same each t
         }
     }
     assert.ok(Math.abs(catches / n - R.board.catchPct / 100) < 0.05, `catch orders: ${catches} of ${n}`);
-    // the numbers (mine): a bring order 6 of a common, 4 of a basic at the River's level, twice that at 50; 5x their price;
-    // fishing XP 2x what catching them gives. A catch order 3 of a common, at any level; 15x the price, 6x the XP.
+    // the numbers (mine): a bring order 30 of a common, 20 of a basic at the River's level, twice that at 50 (6 and 4 till
+    // 0.49.0: the owner's "increase the quantity"); their price; fishing XP 0.4x what catching them gives: the coins and
+    // XP of the 6 and 4 at 5x and 2x, as before ("not to inflate more the economy"). A catch order 3 of a common, at any
+    // level; 15x the price, 6x the XP.
     const b = fisherOrderAt('bring:dace,chub', R.mastery);
-    assert.deepEqual([b.needs, b.coins, b.xp], [{ dace: 6, chub: 4 }, (6 * 10 + 4 * 22) * 5, (6 * 10 + 4 * 15) * 2]);
-    assert.deepEqual(fisherOrderAt('bring:dace,chub', 50).needs, { dace: 12, chub: 8 });
+    assert.deepEqual([b.needs, b.coins, b.xp], [{ dace: 30, chub: 20 }, (6 * 10 + 4 * 22) * 5, (6 * 10 + 4 * 15) * 2]);
+    assert.deepEqual(fisherOrderAt('bring:dace,chub', 50).needs, { dace: 60, chub: 40 });
+    assert.deepEqual(fisherOrderAt('bring:chub,brown_trout', 50).coins, fisherOrderAt('bring:chub,brown_trout', 50).needs.chub * 22 + fisherOrderAt('bring:chub,brown_trout', 50).needs.brown_trout * 50);
     const c = fisherOrderAt('catch:gudgeon', 50);
     assert.deepEqual([c.needs, c.coins, c.xp], [{ gudgeon: 3 }, 3 * 12 * 15, 3 * 10 * 6]);
     for (const key of ['bring:dace', 'catch:dace,chub', 'bring:chub,dace', 'catch:minnow', 'catch:steelhead', 'pick:dace', 'bring:dace,dace']) assert.equal(fisherOrderAt(key, 30), null, key);
@@ -393,10 +396,10 @@ test('a bring order is given from the bag at once: its fish, for coins, fishing 
     const s = fisher();
     s.river.board = board(['bring:dace,chub', 'catch:gudgeon', 'bring:bleak,nase']);
     const [o] = fisherOrders(s, DAY);
-    assert.throws(() => at(s, { type: 'hutGive', slot: 0 }), /wants 6 Dace and 4 Chub/);
+    assert.throws(() => at(s, { type: 'hutGive', slot: 0 }), /wants 30 Dace and 20 Chub/);
     assert.throws(() => at(s, { type: 'hutTake', slot: 0 }), /from your bag/);
-    give(s, 'dace', 7);
-    give(s, 'chub', 4);
+    give(s, 'dace', 31);
+    give(s, 'chub', 20);
     const coins = s.coins, xp = s.fishing.xp, pxp = s.player.xp, pay = orderPlayerXp(s);
     const r = at(s, { type: 'hutGive', slot: 0, id: o.key });
     assert.deepEqual([count(s, 'dace'), count(s, 'chub')], [1, 0]);
@@ -473,7 +476,7 @@ test('the board\'s moves on the server: their slot and order key go through; the
     d.player = { xp: playerXpFor(Math.max(unlockLevel('lake'), 15)) };
     d.fishing = { ...d.fishing, xp: xpTo(R.mastery) };
     d.river = { ...d.river, board: board(['catch:gudgeon', 'bring:dace,chub', 'bring:bleak,nase']) };
-    d.stacks = { ...d.stacks, dace: 6, chub: 4 };
+    d.stacks = { ...d.stacks, dace: 30, chub: 20 };
     store.set(v);
     const one = async (op) => { const r = (await send([op])).body.results[0]; assert.ok(!r.error, `${op.type}: ${r.error}`); return r.result; };
     await one({ type: 'hutTake', slot: 0, id: 'catch:gudgeon' });

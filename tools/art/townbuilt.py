@@ -4,7 +4,9 @@ rope and the board: the building alone on the paving, its shadow on the stones t
 the upper left); in winter with snow on it. The lot itself keeps running each week's project.
 
 Where each stands (the town hall on the lot's own plot, the top row's middle, where it was built (the owner's pick,
-2026-12-25); the clock tower in the Plaza's left side lot, the garden below it), what it closes of the ground (nobody
+2026-12-25); the clock tower and the garden in the Plaza's bottom corners, by the wall: the owner, 2027-01-01, "the clock
+tower and the garden have to be relocated to a less important places (as they are fillers)", the corners their pick;
+till then in the left side lot, the garden below the clock tower), what it closes of the ground (nobody
 walks through it, nor behind it where it would be drawn over them), what it covers (no gift is laid there:
 js/game/event.js giftAt), and where the town hall is used from: all in js/data/townbuilt.js, which the page adds to the
 Plaza while the building stands (js/ui/townbuilt.js). The town hall standing on the lot's plot, the lot is gone: its
@@ -66,12 +68,13 @@ def with_shadow(img, foot_y, depth=4, k=92):
 
 # Where each building stands: the middle of its foot on the Plaza (x, y: the bottom of its picture's building), and
 # for one that is used (the town hall: its door), the spot in front of it and the room it leads into (`to`). `on_lot`:
-# on the lot's plot, where its last stage stood (the lot's place is gone while it stands). The others in the Plaza's
-# left side lot, clear of the lamps, the planted firs and the shops.
+# on the lot's plot, where its last stage stood (the lot's place is gone while it stands). The others, fillers, in the
+# Plaza's bottom corners by the wall, the least walked (the owner's pick, 2027-01-01; till then the left side lot, at
+# (116, 152) and (116, 300)): the clock tower left of the Library, the garden right of the Magic shop, clear of the lamps.
 BUILT = {
     'townhall': {'scene': 'plaza', 'on_lot': True, 'name': 'Town hall', 'use': 'townhall', 'to': 'townhall'},
-    'clocktower': {'scene': 'plaza', 'foot': (116, 152), 'name': 'Clock tower'},
-    'garden': {'scene': 'plaza', 'foot': (116, 300), 'name': 'Flower garden'},
+    'clocktower': {'scene': 'plaza', 'foot': (100, 380), 'name': 'Clock tower'},
+    'garden': {'scene': 'plaza', 'foot': (576, 380), 'name': 'Flower garden'},
 }
 BACK = 34                             # how far behind its front nobody walks (as the lot's: tools/art/plaza.py FEET 'town')
 

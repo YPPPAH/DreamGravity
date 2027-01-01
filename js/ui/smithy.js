@@ -101,12 +101,13 @@ export function createSmithy({ ui, store, world, onChange }) {
                 data: { uid }, onclick: () => { if ((many || uid !== on) && !busy) onPick(uid); } }, cardEl(c));
         }));
         overNext(el);                                               // (a padlock not under the next card's frame)
-        // (one row that scrolls sideways: a mouse's wheel turns it)
-        el.addEventListener('wheel', (e) => { if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+        // (rows that scroll up and down, as the panel does: one row sliding sideways till 0.49.0 took the mouse's wheel
+        // from the panel, the owner, 2027-01-01: "the grindstone inventory part has horizontal scroll so it does not allow
+        // vertical scroll")
         if (!many) {
             requestAnimationFrame(() => {                            // (the picked one in sight; the panel itself stays put)
                 const on_ = el.querySelector('.is-on');
-                if (on_) el.scrollLeft = on_.offsetLeft - el.offsetLeft - (el.clientWidth - on_.offsetWidth) / 2;
+                if (on_) el.scrollTop = on_.offsetTop - el.offsetTop - (el.clientHeight - on_.offsetHeight) / 2;
             });
         }
         return el;

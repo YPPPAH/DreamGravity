@@ -1,7 +1,7 @@
-// The big present in front of the Plaza's Christmas tree (the owner's ask, 2026-12-25): it opens on Christmas Day and
-// the day after (T.present: the game's date, UTC, as the advent's doors), once a year (opened on the 25th, not again on
-// the 26th), and holds T.present.each of every pack the game has. The save keeps the year of the last one opened
-// (`present`).
+// The big present in front of the Plaza's Christmas tree (the owner's ask, 2026-12-25): it opens from Christmas Day to
+// the 31st (T.present: the game's date, UTC, as the advent's doors; the 25th and the 26th till 0.49.0), once a year
+// (opened on the 25th, not again on the 26th), and holds T.present.each of every pack the game has; on the Plaza only
+// while it can be claimed (js/ui/places.js). The save keeps the year of the last one opened (`present`).
 import { T } from '../data/tuning.js';
 
 /**
@@ -30,10 +30,4 @@ export const presentOpened = (save, year) => save.present === year;
 export function presentReady(save, dateKey) {
     const d = presentDay(dateKey);
     return !!d && d.day && !presentOpened(save, d.year);
-}
-
-/** Whether the present shows open on the map: opened by this save, or its day gone by. */
-export function presentShownOpen(save, dateKey) {
-    const d = presentDay(dateKey);
-    return !!d && (d.after || presentOpened(save, d.year));
 }

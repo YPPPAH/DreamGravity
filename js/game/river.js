@@ -183,7 +183,7 @@ export function fisherOrderAt(key, level) {
     const grow = k.type === 'bring' ? 1 + Math.max(0, level - R().mastery) * B().grow : 1;
     const needs = Object.fromEntries(k.ids.map((id) => [id, Math.max(1, Math.round(o.n[CARDS[id].rarity] * grow))]));
     const sum = (f) => Object.entries(needs).reduce((a, [id, n]) => a + f(CARDS[id]) * n, 0);
-    return { key, type: k.type, needs, coins: Math.round((sum((c) => c.price) * o.times) / 5) * 5, xp: sum((c) => T.fishing.xp[c.rarity]) * o.xp };
+    return { key, type: k.type, needs, coins: Math.round((sum((c) => c.price) * o.times) / 5) * 5, xp: Math.round(sum((c) => T.fishing.xp[c.rarity]) * o.xp) };
 }
 /** An order drawn for a slot, from the save's seed, the day, the slot and how many draws: its key (no fish of `not`, the
  *  board's orders drawn before it, or on a reroll all of them, when there are others to ask for). */

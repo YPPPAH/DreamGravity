@@ -8,6 +8,8 @@ export default {
     'Cards': 'Cartas',
     'Items': 'Objetos',
     // the Items tab
+    'Nothing here matches this search.': 'Nada de aquí coincide con esta búsqueda.',
+    'Nothing here.': 'Aquí no hay nada.',
     'Treasures': 'Tesoros',
     'Relics': 'Reliquias',
     'Boosts': 'Impulsos',

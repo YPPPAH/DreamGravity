@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ee203d5c5202786e1738e40281b48f325273def15624adb8dfa54daca72eae42","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/fortune.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"e1d14b6363c3ee8ccff7606dd861893d53198e29a9d540e4535f233b26e84f7c","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/fortune.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -66,12 +66,17 @@ var river = {
   // fish's price in coins (to fives), fishing XP `xp` x what catching them gives, the player's XP (T.player.orderPct)
   // and now and then a pack (`pack`: in how many of a hundred). A reroll draws another: the first of a day free, then
   // `reroll` coins. (No Fill all: the owner's word.)
+  // A bring order asks 5 times the fish it did till 0.49.0 (6 / 4 / 2), for the same coins and XP (its `times` 5 and `xp`
+  // 2 then): the owner, 2027-01-01, "the fisher's hut maybe asks for too little fish (common to uncomon are asked 2-4
+  // thats very little when you have 800 of each uncommon like me", and then "increase the quantity, you do this quests
+  // to get some xp and rewards as extra not to inflate more the economy" (the 5 times mine). So it pays the fish's price,
+  // its XP and the pack now and then the extra. The catch orders as they were: they ask for fishing, not for the bag.
   board: {
     count: 3,
     catchPct: 40,
     reroll: 200,
     grow: 0.05,
-    bring: { kinds: [["common", "basic"], ["basic", "uncommon"]], n: { common: 6, basic: 4, uncommon: 2 }, times: 5, xp: 2 },
+    bring: { kinds: [["common", "basic"], ["basic", "uncommon"]], n: { common: 30, basic: 20, uncommon: 10 }, times: 1, xp: 0.4 },
     catch: { kinds: [["common", "basic", "uncommon"]], n: { common: 3, basic: 2, uncommon: 1 }, times: 15, xp: 6 },
     pack: { advanced: 20, mutated_advanced: 5 }
   },
@@ -514,7 +519,7 @@ var advent = {
   days: 24,
   packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 }
 };
-var present = { month: 12, day: 25, days: 2, each: 5 };
+var present = { month: 12, day: 25, days: 7, each: 5 };
 
 // js/data/tuning/forage.js
 var forage = {
@@ -4551,8 +4556,10 @@ var LIST = [
   { ...treasure("quake_drum", "Quake Drum", 5e3, "giant", "wood"), rarity: "epic" },
   { ...treasure("giant_fist", "Giant's Fist", 5e3, "giant", "stone"), rarity: "epic" },
   { ...treasure("giants_crown", "Giant's Crown", 2e4, "giant", "metal"), rarity: "elite" },
-  // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare)
-  treasure("golden_scales", "Golden Scales", 1e6, "merchant", "metal"),
+  // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare).
+  // Named the Golden Balance since 0.49.0 (the Golden Scales till then: the owner, 2027-01-01, "the name of the treasure
+  // does not match much with the image", and picked the name: its picture is a merchant's balance, as the Spanish had it)
+  treasure("golden_scales", "Golden Balance", 1e6, "merchant", "metal"),
   // the deep floors' relics (js/data/tuning/relics.js; js/game/relics.js): treasures of the chests of floors 3 to 6,
   // two a floor, held like the Swift Boots, of the rarity the owner gave each (worth: mine)
   { ...treasure("prospectors_pan", "Prospector's Pan", 5e3, "chest", "metal"), rarity: "epic" },
@@ -6640,8 +6647,8 @@ var GIFT_SPOTS = {
 // js/data/townbuilt.js
 var TOWN_BUILT = {
   townhall: { "scene": "plaza", "name": "Town hall", "sprite": "built-townhall", "at": [284, 2], "size": [119, 99], "base": 96, "block": [284, 62, 398, 96], "cover": [284, 2, 402, 100], "place": "townhall", "spot": [341, 110], "face": "up", "label": [341, 8], "to": "townhall", "takes": "town" },
-  clocktower: { "scene": "plaza", "name": "Clock tower", "sprite": "built-clocktower", "at": [101, 78], "size": [35, 79], "base": 152, "block": [101, 118, 131, 152], "cover": [101, 78, 135, 156] },
-  garden: { "scene": "plaza", "name": "Flower garden", "sprite": "built-garden", "at": [94, 248], "size": [53, 57], "base": 300, "block": [94, 266, 141, 300], "cover": [94, 248, 146, 304] }
+  clocktower: { "scene": "plaza", "name": "Clock tower", "sprite": "built-clocktower", "at": [85, 306], "size": [35, 79], "base": 380, "block": [85, 346, 115, 380], "cover": [85, 306, 119, 384] },
+  garden: { "scene": "plaza", "name": "Flower garden", "sprite": "built-garden", "at": [554, 328], "size": [53, 57], "base": 380, "block": [554, 346, 601, 380], "cover": [554, 328, 606, 384] }
 };
 
 // js/game/townbuilt.js
@@ -7131,7 +7138,7 @@ function fisherOrderAt(key, level) {
   const grow = k.type === "bring" ? 1 + Math.max(0, level - R3().mastery) * B().grow : 1;
   const needs2 = Object.fromEntries(k.ids.map((id) => [id, Math.max(1, Math.round(o.n[CARDS[id].rarity] * grow))]));
   const sum = (f) => Object.entries(needs2).reduce((a, [id, n]) => a + f(CARDS[id]) * n, 0);
-  return { key, type: k.type, needs: needs2, coins: Math.round(sum((c) => c.price) * o.times / 5) * 5, xp: sum((c) => T.fishing.xp[c.rarity]) * o.xp };
+  return { key, type: k.type, needs: needs2, coins: Math.round(sum((c) => c.price) * o.times / 5) * 5, xp: Math.round(sum((c) => T.fishing.xp[c.rarity]) * o.xp) };
 }
 function drawFisherOrder(seed, day, slot, roll, not) {
   const rng = makeRng(hashSeed(seed, "fisher", day, slot, roll));
@@ -12413,7 +12420,7 @@ function run2(s, op, ctx) {
       s.packs[pack] = (s.packs[pack] || 0) + 1;
       return { pack, day };
     }
-    // The big present in front of the Christmas tree (js/game/present.js): Christmas Day or the day after, once a year,
+    // The big present in front of the Christmas tree (js/game/present.js): Christmas Day to the 31st, once a year,
     // for every level: every pack the game has, T.present.each of each, to the chest.
     case "openPresent": {
       const d = presentDay(ctx.dateKey);

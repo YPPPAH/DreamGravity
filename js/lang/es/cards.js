@@ -132,6 +132,9 @@ export default {
     'Newest': 'Recientes',
     'All': 'Todo',
     'No cards match these filters.': 'Ninguna carta coincide con estos filtros.',
+    // the chest's search (its Cards and Items tabs)
+    'Search your chest': 'Buscar en tu cofre',
+    'No cards match this search.': 'Ninguna carta coincide con esta búsqueda.',
     'Trees': 'Árboles',
     'Bushes': 'Arbustos',
     'Families': 'Familias',

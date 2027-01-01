@@ -305,6 +305,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     function placeAt(x, y) {
         let best = null;
         for (const p of Object.values(places)) {
+            if (p.gone) continue;                          // (a place not there now: the Christmas present out of its days)
             const px = Math.floor(x - p.at[0]);
             const py = Math.floor(y - p.at[1]);
             if (px < -SLACK || py < -SLACK || px >= p.size[0] + SLACK || py >= p.size[1] + SLACK) continue;
@@ -1027,7 +1028,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
     const boxGap = (p) => Math.hypot(Math.max(p.at[0] - hero.x, 0, hero.x - (p.at[0] + p.size[0])), Math.max(p.at[1] - hero.y, 0, hero.y - p.base));
     function nearby() {
         let found = null;
-        for (const p of Object.values(places)) if (Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NEAR || (p.around && boxGap(p) <= NEAR)) found = p.id;
+        for (const p of Object.values(places)) if (!p.gone && (Math.hypot(p.spot[0] - hero.x, p.spot[1] - hero.y) <= NEAR || (p.around && boxGap(p) <= NEAR))) found = p.id;
         if (found === near) return;
         near = found;
         for (const p of Object.values(places)) {
@@ -1166,7 +1167,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
 
     function visit(id) {
         const p = places[id];
-        if (!p || !active) return;
+        if (!p || !active || p.gone) return;
         if (!inRing(...p.spot)) { onFenced(id); return; }            // (a fight is on, and the place is outside its ring)
         const hurry = goal === id && hero.moving;          // tapped again on the way there: run
         const spot = spotFor(p);
@@ -2165,6 +2166,12 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                     p.btn.setAttribute('aria-label', text ? inLang('{place}. {state}', { place: p.name, state: text }) : tr(p.name));
                 }
                 if ((now.own || '') !== (p.btn.dataset.own || '')) p.btn.dataset.own = now.own || '';   // (a tick on the player's own thing: css/clothes.css)
+                // (a place that is not there now, `gone`: the Christmas present while it cannot be claimed, js/ui/places.js)
+                if (!!now.gone !== !!p.gone) {
+                    p.gone = !!now.gone;
+                    p.btn.hidden = p.gone;
+                    p.label.hidden = p.gone;
+                }
                 // (a picture that follows the save: the Christmas present, drawn open once opened: js/ui/places.js)
                 if (now.sprite && now.sprite !== p.sprite) {
                     p.sprite = now.sprite;

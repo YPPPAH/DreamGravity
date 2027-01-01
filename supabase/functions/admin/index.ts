@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4cc0c8d4afce452232031a82aebf0e806d96f7436a1476ddc0d47ad3581f6bd3","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"d062265a15e008410115388311304ae832fb69b29265b97f94eef9526efc6026","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -66,12 +66,17 @@ var river = {
   // fish's price in coins (to fives), fishing XP `xp` x what catching them gives, the player's XP (T.player.orderPct)
   // and now and then a pack (`pack`: in how many of a hundred). A reroll draws another: the first of a day free, then
   // `reroll` coins. (No Fill all: the owner's word.)
+  // A bring order asks 5 times the fish it did till 0.49.0 (6 / 4 / 2), for the same coins and XP (its `times` 5 and `xp`
+  // 2 then): the owner, 2027-01-01, "the fisher's hut maybe asks for too little fish (common to uncomon are asked 2-4
+  // thats very little when you have 800 of each uncommon like me", and then "increase the quantity, you do this quests
+  // to get some xp and rewards as extra not to inflate more the economy" (the 5 times mine). So it pays the fish's price,
+  // its XP and the pack now and then the extra. The catch orders as they were: they ask for fishing, not for the bag.
   board: {
     count: 3,
     catchPct: 40,
     reroll: 200,
     grow: 0.05,
-    bring: { kinds: [["common", "basic"], ["basic", "uncommon"]], n: { common: 6, basic: 4, uncommon: 2 }, times: 5, xp: 2 },
+    bring: { kinds: [["common", "basic"], ["basic", "uncommon"]], n: { common: 30, basic: 20, uncommon: 10 }, times: 1, xp: 0.4 },
     catch: { kinds: [["common", "basic", "uncommon"]], n: { common: 3, basic: 2, uncommon: 1 }, times: 15, xp: 6 },
     pack: { advanced: 20, mutated_advanced: 5 }
   },
@@ -514,7 +519,7 @@ var advent = {
   days: 24,
   packs: { starter: 12.5, beginner: 12.5, advanced: 12.5, epic: 12.5, mutated: 12.5, mutated_beginner: 12.5, mutated_advanced: 12.5, mutated_epic: 12.5 }
 };
-var present = { month: 12, day: 25, days: 2, each: 5 };
+var present = { month: 12, day: 25, days: 7, each: 5 };
 
 // js/data/tuning/forage.js
 var forage = {
@@ -4326,8 +4331,10 @@ var LIST = [
   { ...treasure("quake_drum", "Quake Drum", 5e3, "giant", "wood"), rarity: "epic" },
   { ...treasure("giant_fist", "Giant's Fist", 5e3, "giant", "stone"), rarity: "epic" },
   { ...treasure("giants_crown", "Giant's Crown", 2e4, "giant", "metal"), rarity: "elite" },
-  // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare)
-  treasure("golden_scales", "Golden Scales", 1e6, "merchant", "metal"),
+  // the travelling merchants' treasure: the Curio Dealer trades it now and then (js/data/tuning/merchants.js curio.rare).
+  // Named the Golden Balance since 0.49.0 (the Golden Scales till then: the owner, 2027-01-01, "the name of the treasure
+  // does not match much with the image", and picked the name: its picture is a merchant's balance, as the Spanish had it)
+  treasure("golden_scales", "Golden Balance", 1e6, "merchant", "metal"),
   // the deep floors' relics (js/data/tuning/relics.js; js/game/relics.js): treasures of the chests of floors 3 to 6,
   // two a floor, held like the Swift Boots, of the rarity the owner gave each (worth: mine)
   { ...treasure("prospectors_pan", "Prospector's Pan", 5e3, "chest", "metal"), rarity: "epic" },

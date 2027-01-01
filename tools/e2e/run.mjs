@@ -2685,7 +2685,7 @@ async function cloudWalk() {
     // (the loading screen held over the game, saying why: nothing to press under it; the owner, 2026-12-30)
     await page.locator('.loading--hold').getByText(/being updated: this page and the server are on different versions/).waitFor();
     check(await page.locator('.loading--hold .loading-say').innerText().then((t) => /being updated/i.test(t)), 'the loading screen should be held over the game while the versions differ, saying so');
-    await shot('versions-held');
+    await shoot(page, 'server-00-versions-held');
     check((await serverSave()).packs.starter === 2 && Object.keys(await serverCards()).length === 0, 'and nothing more should reach the server: the pack stays unopened there');
     await page.evaluate(() => { window.__dgOldServer = false; });
     check(await dg('__dg.store.sync()') === true && await page.locator('.net').isHidden(), 'once the versions agree the mark should go');

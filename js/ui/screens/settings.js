@@ -55,30 +55,41 @@ function controlsPanel(ui) {
 }
 
 /**
+ * A row of the settings' panel, as Controls has its keys: the name on the left with a small line under it (what it
+ * does, when it needs saying: `says`, a text or an element drawn again in place), the choices on the right. The
+ * owner's ask, 2027-01-01: "instead of sections create a full section where its like: Language and at the right the
+ * options like the controls part" (the line under the name: their pick).
+ */
+function settingRow(name, choices, says = null, data = {}) {
+    const lines = [].concat(says).filter(Boolean).map((x) => (typeof x === 'string' ? h('span', { class: 'set-says' }, x) : x));
+    return h('div', { class: 'set-row', data },
+        h('span', { class: 'set-label' }, name),
+        h('div', { class: 'set-opts' }, choices),
+        ...lines);                                      // (under both, the width of the row: on a phone the buttons take the right)
+}
+
+/**
  * The language: each in its own name, the one in use lit. A choice is kept on this device, and the page is loaded
  * again in it (going on where the player stood). None while the owner has Languages switched off (js/data/features.js).
  */
-function languagePanel(ui) {
+function languageRow(ui) {
     if (!langOn()) return null;
     const pick = (lang) => {
         if (!chooseLang(lang)) return;
         ui.store.sync().catch(() => {}).finally(() => location.reload());
     };
-    return h('div', { class: 'panel' },
-        h('h2', { class: 'head' }, 'Language'),
-        h('div', { class: 'row row--wrap' }, Object.entries(LANGS).map(([lang, name]) => h('button', {
-            type: 'button', class: `btn ${LANG === lang ? 'btn--go is-on' : ''}`.trim(), lang, translate: 'no', 'aria-pressed': String(LANG === lang), onClick: () => pick(lang),
-        }, name))));
+    return settingRow('Language', Object.entries(LANGS).map(([lang, name]) => h('button', {
+        type: 'button', class: `btn ${LANG === lang ? 'btn--go is-on' : ''}`.trim(), lang, translate: 'no', 'aria-pressed': String(LANG === lang), onClick: () => pick(lang),
+    }, name)), null, { setting: 'language' });
 }
 
-/** The small lines under the hero while fishing ("Space to start fishing"): on or off, on this device (js/ui/hints.js). */
 /**
  * How a press on the screen walks the hero (js/ui/moving.js): Tap (as it always was), Drag (a stick wherever the press
  * begins) or Joystick (one in the corner). Kept on this device; the keys always work.
  */
-function movingPanel() {
-    const row = h('div', { class: 'row row--wrap' });      // (Tocar, Arrastrar, Joystick are wider than a phone in Spanish)
-    const says = h('p', { class: 'plain' });
+function movingRow() {
+    const row = h('div', { class: 'set-opts-in' });      // (Tocar, Arrastrar, Joystick are wider than a phone in Spanish: they wrap)
+    const says = h('span', { class: 'set-says' });
     const SAYS = {
         tap: 'Tap where to go, or hold and drag toward it.',
         drag: 'Press anywhere and drag the way to go: the further, the faster.',
@@ -91,21 +102,16 @@ function movingPanel() {
         setText(says, SAYS[m]);
     };
     draw();
-    return h('div', { class: 'panel', data: { panel: 'moving' } },
-        h('h2', { class: 'head' }, 'Moving'),
-        row,
-        says);
+    return settingRow('Moving', row, says, { panel: 'moving', setting: 'moving' });
 }
 
-function hintsPanel() {
-    const row = h('div', { class: 'row row--wrap' });
+/** The small lines under the hero while fishing ("Space to start fishing"): on or off, on this device (js/ui/hints.js). */
+function hintsRow() {
+    const row = h('div', { class: 'set-opts-in' });
     const draw = () => row.replaceChildren(...[[true, 'On'], [false, 'Off']].map(([on, label]) =>
         button(label, () => { setHints(on); draw(); }, { cls: hintsOn() === on ? 'btn--go is-on' : '' })));
     draw();
-    return h('div', { class: 'panel' },
-        h('h2', { class: 'head' }, 'Key hints'),
-        h('p', { class: 'plain' }, 'Small lines while fishing, like "Space to start fishing".'),
-        row);
+    return settingRow('Key hints', row, 'Small lines while fishing, like "Space to start fishing".', { setting: 'hints' });
 }
 
 export function settingsScreen(ui) {
@@ -153,7 +159,7 @@ export function settingsScreen(ui) {
 
     // ---- how many other players are about (the name is not here: it is chosen once, when the game asks for it,
     // js/ui/main.js askName)
-    const crowd = h('p', { class: 'plain lobby-note', role: 'status' });
+    const crowd = h('span', { class: 'set-says lobby-note', role: 'status' });
     const tellCrowd = () => {
         const { state, why, others } = ui.lobby;
         crowd.dataset.state = state;
@@ -175,24 +181,15 @@ export function settingsScreen(ui) {
         /** The other players came, went, or the link to them changed. */
         onLobby: tellCrowd,
         el: h('section', { class: 'screen settings' },
-            languagePanel(ui),
-            movingPanel(),
-            h('div', { class: 'panel' },
-                h('h2', { class: 'head' }, 'Battle speed'),
-                h('div', { class: 'row row--wrap' }, speed(1, 'Normal'), speed(2, 'Fast'))),
-            h('div', { class: 'panel' },
-                h('h2', { class: 'head' }, 'Shake finds'),
-                h('div', { class: 'row row--wrap' }, finds('card', 'Card'), finds('line', 'Line'), finds('chat', 'Chat'))),
-            h('div', { class: 'panel' },
-                h('h2', { class: 'head' }, 'Chat'),
-                h('p', { class: 'plain' }, 'Talk and drops together, or apart under two tabs.'),
-                h('div', { class: 'row' }, chatTabs('one', 'One tab'), chatTabs('two', 'People + Drops')),
-                crowd),
-            h('div', { class: 'panel' },
-                h('h2', { class: 'head' }, 'Treasure fire'),
-                h('p', { class: 'plain' }, 'A gold fire round you for an hour after you find a treasure.'),
-                h('div', { class: 'row row--wrap' }, aura('on', 'On'), aura('off', 'Off'))),
-            hintsPanel(),
+            // (every choice in one panel, a row each: its name on the left, its choices on the right)
+            h('div', { class: 'panel set-panel' },
+                languageRow(ui),
+                movingRow(),
+                settingRow('Battle speed', [speed(1, 'Normal'), speed(2, 'Fast')], null, { setting: 'speed' }),
+                settingRow('Shake finds', [finds('card', 'Card'), finds('line', 'Line'), finds('chat', 'Chat')], null, { setting: 'finds' }),
+                settingRow('Chat', [chatTabs('one', 'One tab'), chatTabs('two', 'People + Drops')], ['Talk and drops together, or apart under two tabs.', crowd], { setting: 'chat' }),
+                settingRow('Treasure fire', [aura('on', 'On'), aura('off', 'Off')], 'A gold fire round you for an hour after you find a treasure.', { setting: 'aura' }),
+                hintsRow()),
             controlsPanel(ui),
             account,
             h('div', { class: 'panel' },

@@ -25,6 +25,9 @@ export const CHANGELOG = [
             'Fishing levels take 4 times the XP (nobody loses one) and each gives 4 times the player XP.',
             'The Forest pays more for each win, and the loading screen shows the place you go to.',
             'Settings, Moving: walk by tapping, by dragging, or with a joystick.',
+            'Settings in one list, each with its choices on the right, and a search bar in the chest for cards and items.',
+            'The old fisher asks for more fish, for the same pay, and the Golden Scales are now the Golden Balance.',
+            "The clock tower and the flower garden moved to the Plaza's bottom corners; next Christmas the big present waits till 31 December.",
         ],
     },
     {

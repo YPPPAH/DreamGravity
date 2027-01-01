@@ -11,7 +11,8 @@ import { squadUids, squadLinks, teamUids } from '../../game/ops.js';
 import { awayUids } from '../../game/expeditions.js';
 import { starsOf } from '../../game/magic.js';
 import { h, button, icon, pix, num, fill, setText } from '../dom.js';
-import { t } from '../../lang/index.js';
+import { t, tr } from '../../lang/index.js';
+import { plainWords } from '../../game/marketsearch.js';
 import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch, overNext, stonePick } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
@@ -201,7 +202,25 @@ export const forgeBookScreen = (ui) => ({ el: h('section', { class: 'screen card
 /** The cards that share a squad card's slot, as cardEl wants them. */
 const slotCards = (save, link) => (link ? { creature: save.cards[link.creature] || null, equipment: save.cards[link.equipment] || null, blessing: save.cards[link.blessing] || null } : null);
 
-/** The cards the player owns, with filters and sorting. The chest shows it. */
+// The chest's search, over its Cards and Items tabs alike, kept while the page is open (the owner's ask, 2027-01-01:
+// "a search bar on the chest"). A word matches a name in English or as shown, in any case and without accents.
+const chestFind = { q: '' };
+/** Whether a name is one the chest's search finds: every word typed is in it. */
+export function chestMatch() {
+    const words = plainWords(chestFind.q).split(/\s+/).filter(Boolean);
+    if (!words.length) return () => true;
+    return (name) => { const text = plainWords(`${name} ${tr(name)}`); return words.every((w) => text.includes(w)); };
+}
+/** Whether the chest's search has something typed in it. */
+export const chestSearching = () => !!chestFind.q.trim();
+/** The chest's search box: typing in it draws the tab's list again (`draw`), the box left as it is. */
+export function chestSearch(draw) {
+    const box = h('input', { type: 'search', class: 'chest-search', value: chestFind.q, placeholder: 'Search', 'aria-label': 'Search your chest', autocomplete: 'off', spellcheck: 'false' });
+    box.addEventListener('input', () => { chestFind.q = box.value; draw(); });
+    return box;
+}
+
+/** The cards the player owns, with filters and sorting, and the search over them. The chest shows it. */
 export function mineView(ui) {
     const s = ui.store.save;
     const links = squadLinks(s);
@@ -216,17 +235,28 @@ export function mineView(ui) {
     if (!Object.values(s.cards).some((c) => !LOOSE.has(CARDS[c.id].kind))) {
         return h('div', { class: 'panel' }, h('p', { class: 'plain' }, 'You have no cards yet. Packs hold creatures: your first one is a gift, and the shop sells more.'));
     }
+    // (the cards drawn again as the search is typed in: the box and the chips stay as they are)
+    const cards = h('div', { class: 'chest-list' });
+    const draw = () => {
+        const match = chestMatch();
+        const found = list.filter((c) => match(CARDS[c.id].name));
+        cards.replaceChildren(...[
+            found.length ? null : h('p', { class: 'plain' }, chestSearching() ? 'No cards match this search.' : 'No cards match these filters.'),
+            overNext(h('div', { class: 'grid' }, found.slice(0, view.shown).map((card) => {
+                const link = links[uidOf(card)];
+                return cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: link ? 'Squad' : away.has(uidOf(card)) ? 'Away' : null, links: slotCards(s, link) });
+            }))),
+            found.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${found.length - view.shown} left)`, () => { view.shown += 60; draw(); })) : null,
+        ].filter(Boolean));
+    };
+    draw();
     return h('div', null,
         h('div', { class: 'filters' },
+            chestSearch(() => { view.shown = 60; draw(); }),
             chips(elementChips(), view.element, set('element')),
             chips(kindChips, view.kind, set('kind')),
             chips(INVENTORY_SORTS.map((id) => [id, SORTS[id][0]]), view.sort, set('sort'))),
-        list.length ? null : h('p', { class: 'plain' }, 'No cards match these filters.'),
-        overNext(h('div', { class: 'grid' }, list.slice(0, view.shown).map((card) => {
-            const link = links[uidOf(card)];
-            return cardEl(card, { onClick: () => openCard(ui, uidOf(card)), badge: link ? 'Squad' : away.has(uidOf(card)) ? 'Away' : null, links: slotCards(s, link) });
-        }))),
-        list.length > view.shown ? h('div', { class: 'row row--center' }, button(`Show more (${list.length - view.shown} left)`, () => { view.shown += 60; ui.refresh(); })) : null);
+        cards);
 }
 
 /** The designs in `all`, a row per element. With `mutation`, as that variation: found is then "found as a golden card". */

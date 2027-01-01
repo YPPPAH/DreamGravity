@@ -4,7 +4,7 @@
 // A new player's next thing to do has a green note: the Chest first ("Open your first pack here"), then the Cave,
 // the Farm and the expeditions' signpost: each till it has been opened.
 // A place not open yet says nothing: the Forge's note comes at level 7.
-// The Christmas present's note is there while it can be claimed (25 and 26 December, till this save opened it), used or not.
+// The Christmas present's note is there while it can be claimed (25 to 31 December, till this save opened it), used or not.
 import { isOpen, playerLevel } from '../game/player.js';
 import { featureOn } from '../data/features.js';
 import { T } from '../data/tuning.js';

@@ -92,7 +92,8 @@ test('the Town project and the Catapult have notes; the Christmas present has on
         s.present = 2026;
         assert.equal(present('2026-12-26'), undefined, 'claimed: gone');
         delete s.present;
-        assert.equal(present('2026-12-27'), undefined, 'its two days gone by: gone');
+        assert.ok(present('2026-12-31'), 'the 31st: still claimable (the owner, 2027-01-01)');
+        assert.equal(present('2027-01-01'), undefined, 'its days gone by: gone');
         assert.equal(present(''), undefined, 'no date given: none');
     } finally {
         setLiveOff(STARTS_OFF);

@@ -52,7 +52,8 @@ export const advent = {
 };
 
 // The big present in front of the Plaza's Christmas tree (the owner's ask, 2026-12-25; js/game/present.js): it opens
-// from `day` of `month` for `days` days (the 25th and the 26th: the owner's word, 2026-12-25, so everybody has time;
-// the game's date, UTC, as the advent's doors), once a year, for every player whatever their level. It holds `each`
-// of every pack the game has (T.packs: a pack added later is in it too).
-export const present = { month: 12, day: 25, days: 2, each: 5 };
+// from `day` of `month` for `days` days (the 25th to the 31st: the owner, 2027-01-01, "last day to claim tree presents is
+// the 31 dec"; the 25th and the 26th till then, their word of 2026-12-25; the game's date, UTC, as the advent's doors),
+// once a year, for every player whatever their level; not there on the Plaza while it cannot be claimed (js/ui/places.js).
+// It holds `each` of every pack the game has (T.packs: a pack added later is in it too).
+export const present = { month: 12, day: 25, days: 7, each: 5 };

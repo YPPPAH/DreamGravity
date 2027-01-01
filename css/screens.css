@@ -321,7 +321,28 @@ button.unit { cursor: default; }
 }
 
 /* ---------------------------------------------------------------- settings */
-.lobby-note { margin-top: 12px; }
+/* every choice in one panel, a row each as Controls has its keys: the name on the left (a small line under it), the
+   choices on the right; on a phone the choices wrap, still to the right */
+.set-panel { display: grid; gap: 0; padding: 4px 14px; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 0; }
+.set-row + .set-row { border-top: 2px solid var(--line); }
+.set-label { min-width: 0; font-family: var(--pixel); font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: var(--text); }
+.set-says { grid-column: 1 / -1; font: 500 13px/1.3 var(--read); color: var(--soft); }
+.set-opts, .set-opts-in { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.set-opts-in { display: contents; }
+.set-opts .btn { min-height: 38px; padding: 6px 12px 10px; font-size: 14px; }
+@media (max-width: 560px) {
+    .set-row { gap: 6px 10px; }
+    .set-label { font-size: 13px; letter-spacing: 0; }
+    .set-says { font-size: 12px; }
+    .set-opts .btn { min-height: 36px; padding: 6px 9px 10px; font-size: 13px; }
+}
+.lobby-note { margin-top: 2px; }
+
+/* ---------------------------------------------------------------- the chest's search (its Cards and Items tabs) */
+.chest-search { width: 100%; max-width: 360px; height: 38px; padding: 0 12px; border: 0; background: var(--bg); color: var(--text); font: 600 15px/1 var(--read); box-shadow: inset 0 0 0 2px var(--line); }
+.chest-search:focus { outline: none; box-shadow: inset 0 0 0 2px var(--gold); }
+.chest-search::placeholder { color: var(--soft); }
 
 /* The advent calendar. Its menu is not a wooden shop sign like the others: the whole sheet is the
    calendar, a winter night with snow falling, in a red and gold frame with snow lying on its head.

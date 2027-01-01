@@ -37,6 +37,9 @@ export default {
     'Fishing levels take 4 times the XP (nobody loses one) and each gives 4 times the player XP.': 'Los niveles de pesca piden 4 veces la XP (nadie pierde ninguno) y cada uno da 4 veces la XP de jugador.',
     'The Forest pays more for each win, and the loading screen shows the place you go to.': 'El Bosque paga más por cada victoria, y la pantalla de carga muestra el sitio al que vas.',
     'Settings, Moving: walk by tapping, by dragging, or with a joystick.': 'Ajustes, Moverse: anda tocando, arrastrando o con un joystick.',
+    'Settings in one list, each with its choices on the right, and a search bar in the chest for cards and items.': 'Los ajustes en una sola lista, cada uno con sus opciones a la derecha, y un buscador en el cofre para cartas y objetos.',
+    'The old fisher asks for more fish, for the same pay, and the Golden Scales are now the Golden Balance.': 'El viejo pescador pide más peces por la misma paga.',
+    "The clock tower and the flower garden moved to the Plaza's bottom corners; next Christmas the big present waits till 31 December.": 'La torre del reloj y el jardín de flores se mudan a las esquinas de abajo de la Plaza; la próxima Navidad el gran regalo espera hasta el 31 de diciembre.',
     // ---- 0.48.0 (its things' names are the places' own: js/lang/es/core.js, map.js)
     'The Mountains, the Giant and more': 'Las Montañas, el Gigante y más',
     'A new mine every day, dug together': 'Una mina nueva cada día, cavada entre todos',

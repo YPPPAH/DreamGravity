@@ -12,7 +12,7 @@ import { h, button, num, icon, duration, setText } from '../dom.js';
 import { tr, t as say } from '../../lang/index.js';
 import { cardEl, gearEl, overNext } from '../card.js';
 import { itemLines } from './event.js';
-import { mineView, openCard, chips } from './cards.js';
+import { mineView, openCard, chips, chestSearch, chestMatch, chestSearching } from './cards.js';
 import { squadScreen } from './squad.js';
 import { openPacks, packImg, packName } from './packs.js';
 import { pickCard } from './mountains.js';
@@ -257,12 +257,21 @@ function itemsView(ui) {
     const set = (key) => (v) => { itemsShown[key] = v; ui.refresh(); };
     const count = (k) => all.filter((x) => k === 'all' || x.kind === k).reduce((a, x) => a + x.n, 0);
     const label = (k, name) => [name, h('span', { class: 'chip-n' }, num(count(k)))];
-    // one grid, every card in it the same size: five across where there is room
+    // one grid, every card in it the same size: five across where there is room; drawn again as the search is typed in
+    // (the chest's search, the Cards tab's too: js/ui/screens/cards.js chestSearch)
+    const list = h('div', { class: 'chest-list' });
+    const draw = () => {
+        const match = chestMatch(), found = shown.filter((x) => match(x.name));
+        list.replaceChildren(found.length ? overNext(h('div', { class: 'held' }, found.map((x) => x.el)))
+            : h('p', { class: 'plain' }, chestSearching() ? 'Nothing here matches this search.' : 'Nothing here.'));
+    };
+    draw();
     return h('div', { class: 'items' },
         h('div', { class: 'filters' },
+            chestSearch(draw),
             chips([['all', label('all', 'All')], ...kinds.map(([k, name]) => [k, label(k, name)])], itemsShown.kind, set('kind')),
             chips(ITEM_SORTS, itemsShown.sort, set('sort'))),
-        overNext(h('div', { class: 'held' }, shown.map((x) => x.el))));
+        list);
 }
 
 export function chestScreen(ui) {

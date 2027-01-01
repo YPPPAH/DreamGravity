@@ -25,6 +25,9 @@
 //                                        down floor by floor, or straight to the fourth (to try floor 6:
 //                                        /?level=40&mining=50&pick=obsidian&gate=6)
 //   http://localhost:8124/?pick=obsidian the pickaxe held (js/data/tuning/pickaxes.js tiers)
+//   http://localhost:8124/?shards        200 Fortune Shards and 10 of every ingot the Fortune Stone's steps ask for, to make
+//                                        it at the tool shed and raise it to +5 (?shards=50: 50; the coins: ?coins=300000;
+//                                        the tool shed: /?level=40&mining=50&pick=orichalcum&shards&coins=300000)
 //   http://localhost:8124/?instamine     instamine: every rock of every floor gives way at one swing (a rock two or more
 //                                        harder than the pickaxe still not: with pick=orichalcum all of them; the finds,
 //                                        XP a hit and dynamite as ever). Held while the address has it. To walk the
@@ -44,7 +47,8 @@
 //                                        switched on (as the owner does on the stats page): its door on the Plaza leads into
 //                                        its room, the town's projects posted on the board there (to give to them:
 //                                        /?level=15&townhall&goods). Locked or switched off on the stats page here, it
-//                                        stays so till an address asks again
+//                                        stays so till an address asks again (?townhall=all: the clock tower and the flower garden
+//                                        standing too)
 //   http://localhost:8124/?maps        the treasure map: one piece short of a map, a bottle every 15 seconds, each with a piece
 //   http://localhost:8124/?night       night all the time (the maps dark, the night market open from level 20, night life:
 //                                        the Forest's night creatures, the night fish, fireflies over the Plaza);
@@ -145,7 +149,7 @@ const LEVEL = `
     const purse = Number(ask.get('coins'));
     const luckAt = Number(ask.get('luck'));
     const miningAt = Number(ask.get('mining'));
-    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('pick') || ask.has('giantdown') || ask.has('giantup') || ask.has('giantnext') || ask.has('mail') || ask.has('goods') || ask.has('market') || ask.has('otters') || ask.has('townhall') || (ask.has('maps') && ask.get('maps') !== 'on')) {
+    if (want > 0 || mastery > 0 || purse > 0 || luckAt > 0 || miningAt > 0 || ask.has('gate') || ask.has('pick') || ask.has('giantdown') || ask.has('giantup') || ask.has('giantnext') || ask.has('mail') || ask.has('goods') || ask.has('shards') || ask.has('market') || ask.has('otters') || ask.has('townhall') || (ask.has('maps') && ask.get('maps') !== 'on')) {
         const { playerXpFor } = await import('./js/game/player.js');
         while (!window.__dg?.store?.save) await new Promise((r) => setTimeout(r, 200));
         await window.__dg.store.sync();                 // (what the page still has queued goes first)
@@ -238,6 +242,15 @@ const LEVEL = `
             save.coins = Math.max(save.coins, 20000);
             if (save.casino) save.casino.chips = Math.max(save.casino.chips, 1000);        // (the casino's chips)
         }
+        if (ask.has('shards')) {
+            // the Fortune Stone's makings, to try it (the owner, 2027-01-01: "i cant test the fortune shards": one rock in 250
+            // on the first floor, and ?goods gave 3): the shards, and 10 of every other thing its steps ask for (5 each)
+            const { T } = await import('./js/data/tuning.js');
+            const n = Math.max(1, Math.floor(Number(ask.get('shards'))) || 200);
+            save.stacks = save.stacks || {};
+            save.stacks.fortune_shard = (save.stacks.fortune_shard || 0) + n;
+            for (const step of T.fortune.steps) for (const id of Object.keys(step.needs)) if (id !== 'fortune_shard') save.stacks[id] = Math.max(save.stacks[id] || 0, 10);
+        }
         if (ask.has('market')) {
             // made-up players at the Market: cards to buy now and auctions (some bid on) at the Auction House, sell
             // offers and buy orders at the Bazaar, and what cards sold for lately (the averages)
@@ -329,7 +342,9 @@ const LEVEL = `
             // (the stand-in's town_built and switches, as server/memory-db.js keeps them; read again at the next answer)
             // (built the week it is, as by its project: a building that is locked, never taken down, on the stats page)
             const { weekKey } = await import('./js/game/deep.js');
-            cloud.db.townBuilt = { ...cloud.db.townBuilt, townhall: cloud.db.townBuilt?.townhall || { week: weekKey(Date.now()), at: Date.now() } };
+            // (?townhall=all: the clock tower and the flower garden standing too)
+            const { TOWN_BUILT } = await import('./js/data/townbuilt.js');
+            for (const id of ask.get('townhall') === 'all' ? Object.keys(TOWN_BUILT) : ['townhall']) cloud.db.townBuilt = { ...cloud.db.townBuilt, [id]: cloud.db.townBuilt?.[id] || { week: weekKey(Date.now()), at: Date.now() } };
             cloud.db.switches = { ...cloud.db.switches, buildings: { off: false, at: Date.now() }, bingo: { off: false, at: Date.now() } };
             const { forgetBuilt, forgetSwitches } = await import('./server/play.js');
             forgetBuilt();
@@ -345,7 +360,7 @@ const LEVEL = `
         localStorage.setItem('dreamgravity.fakecloud', JSON.stringify(cloud));
         await window.__dg.store.sync();
         const cardsAdded = ask.has('goods') && !save.cards;     // (cards put in their rows behind the page's back: it is told only of changes, so it starts again)
-        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('pick'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('giantnext'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('market'); ask.delete('otters'); ask.delete('townhall');          // (?treasure, ?regrow, ?merchant, ?otterfast, ?spots and ?instamine stay: they hold while the address has them)
+        ask.delete('lang'); ask.delete('level'); ask.delete('mastery'); ask.delete('mining'); ask.delete('gate'); ask.delete('pick'); ask.delete('giantdown'); ask.delete('giantup'); ask.delete('giantnext'); ask.delete('coins'); ask.delete('mail'); ask.delete('goods'); ask.delete('shards'); ask.delete('market'); ask.delete('otters'); ask.delete('townhall');          // (?treasure, ?regrow, ?merchant, ?otterfast, ?spots and ?instamine stay: they hold while the address has them)
         history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
         if (cardsAdded) location.reload();
     }

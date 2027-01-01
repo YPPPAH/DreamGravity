@@ -54,9 +54,14 @@ export const river = {
     // fish's price in coins (to fives), fishing XP `xp` x what catching them gives, the player's XP (T.player.orderPct)
     // and now and then a pack (`pack`: in how many of a hundred). A reroll draws another: the first of a day free, then
     // `reroll` coins. (No Fill all: the owner's word.)
+    // A bring order asks 5 times the fish it did till 0.49.0 (6 / 4 / 2), for the same coins and XP (its `times` 5 and `xp`
+    // 2 then): the owner, 2027-01-01, "the fisher's hut maybe asks for too little fish (common to uncomon are asked 2-4
+    // thats very little when you have 800 of each uncommon like me", and then "increase the quantity, you do this quests
+    // to get some xp and rewards as extra not to inflate more the economy" (the 5 times mine). So it pays the fish's price,
+    // its XP and the pack now and then the extra. The catch orders as they were: they ask for fishing, not for the bag.
     board: {
         count: 3, catchPct: 40, reroll: 200, grow: 0.05,
-        bring: { kinds: [['common', 'basic'], ['basic', 'uncommon']], n: { common: 6, basic: 4, uncommon: 2 }, times: 5, xp: 2 },
+        bring: { kinds: [['common', 'basic'], ['basic', 'uncommon']], n: { common: 30, basic: 20, uncommon: 10 }, times: 1, xp: 0.4 },
         catch: { kinds: [['common', 'basic', 'uncommon']], n: { common: 3, basic: 2, uncommon: 1 }, times: 15, xp: 6 },
         pack: { advanced: 20, mutated_advanced: 5 },
     },

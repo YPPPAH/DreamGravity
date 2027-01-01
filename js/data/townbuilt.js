@@ -10,6 +10,6 @@
 // Written by tools/art/townbuilt.py, which also draws the pictures: change it there.
 export const TOWN_BUILT = {
     townhall: {"scene": "plaza", "name": "Town hall", "sprite": "built-townhall", "at": [284, 2], "size": [119, 99], "base": 96, "block": [284, 62, 398, 96], "cover": [284, 2, 402, 100], "place": "townhall", "spot": [341, 110], "face": "up", "label": [341, 8], "to": "townhall", "takes": "town"},
-    clocktower: {"scene": "plaza", "name": "Clock tower", "sprite": "built-clocktower", "at": [101, 78], "size": [35, 79], "base": 152, "block": [101, 118, 131, 152], "cover": [101, 78, 135, 156]},
-    garden: {"scene": "plaza", "name": "Flower garden", "sprite": "built-garden", "at": [94, 248], "size": [53, 57], "base": 300, "block": [94, 266, 141, 300], "cover": [94, 248, 146, 304]},
+    clocktower: {"scene": "plaza", "name": "Clock tower", "sprite": "built-clocktower", "at": [85, 306], "size": [35, 79], "base": 380, "block": [85, 346, 115, 380], "cover": [85, 306, 119, 384]},
+    garden: {"scene": "plaza", "name": "Flower garden", "sprite": "built-garden", "at": [554, 328], "size": [53, 57], "base": 380, "block": [554, 346, 601, 380], "cover": [554, 328, 606, 384]},
 };
