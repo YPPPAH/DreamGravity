@@ -17,7 +17,7 @@ import { dustIcon } from './magic.js';
 import { packImg, packName } from './packs.js';
 import { eventAt } from '../../game/event.js';
 import { oddsOf } from '../../game/expeditions.js';
-import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fishOf, RUN_CREATURES, nightFish } from '../../game/fishing.js';
+import { poolOdds, fishOdds, needleOf, FISH_IDS, TREASURE_IDS, masteryXpFor, fishOf, RUN_CREATURES, nightFish, BUILT_IDS } from '../../game/fishing.js';
 import { nightPool } from '../../game/forest.js';
 import { POOLS, TREASURES_OF, TIERS, pctText, respawnFor, tierName } from '../../game/forage.js';
 import { now, dateKey } from '../platform.js';
@@ -241,6 +241,7 @@ function fishingTab() {
                     h('td', null, `${Math.floor(r.autoMs / 60000)}:${String((r.autoMs / 1000) % 60).padStart(2, '0')}`))))),
             h('ul', { class: 'facts' },
                 fact('The best rod owned is used'),
+                fact(`${BUILT_IDS.map((id) => F.rods[id].name).join(', ')}:`, big('built at the River\'s mill'), '· never sold'),
                 fact(icon('rod', ''), 'By itself, while you stay at the rod: rarer', big(`x${F.auto.rarePct / 100}`), 'fishing XP', big(`x${F.auto.xpPct / 100}`)))),
         part('Bait',
             h('table', { class: 'wiki-table wiki-table--tight' },
@@ -304,11 +305,22 @@ function riverTab() {
                 h('tbody', null,
                     h('tr', null, h('td', null, 'A fishing spot creature (', RUN_CREATURES.map((id) => CARDS[id].name).join(', '), ')'), h('td', null, `1 in ${num(R.run.creatureIn)}`)),
                     h('tr', null, h('td', null, 'An otter'), h('td', null, `1 in ${num(R.run.otterIn)}`)),
-                    h('tr', null, h('td', null, `A rod part (${Object.values(R.parts).join(', ')})`), h('td', null, `1 in ${num(R.run.partIn)}`)),
+                    // (a rod's parts only while it is the next to build: js/game/fishing.js partsWanted)
+                    ...BUILT_IDS.map((id) => h('tr', null, h('td', null, t('Parts of the {rod} ({list})', { rod: F.rods[id].name, list: F.rods[id].parts.map((k) => R.parts[k]).join(', ') })),
+                        h('td', null, `1 in ${num(F.rods[id].partIn || R.run.partIn)}`))),
                     h('tr', null, h('td', null, `${R.run.roeN} ${roe.name}`), h('td', null, `1 in ${num(R.run.roeIn)}`)))),
             h('ul', { class: 'facts' },
                 fact(icon('bait-roe', ''), roe.name, ': bait, rare fish', big(`x${roe.rare}`), '· fish', big(`x${roe.big}`), 'heavier'),
-                leap ? fact(leap.name, ': the four parts and', icon('coin', 'Coins'), big(num(leap.price)), 'at the mill · better than the Golden Rod, fishing spots', big(`x${leap.runWide}`), 'as wide for you') : null)),
+                leap ? fact(leap.name, ': the four parts and', icon('coin', 'Coins'), big(num(leap.price)), 'at the mill · better than the Golden Rod, fishing spots', big(`x${leap.runWide}`), 'as wide for you') : null,
+                // (the rods made of the one before: that rod used up, its parts, its fish and cards, its coins)
+                ...BUILT_IDS.filter((id) => F.rods[id].from).map((id) => {
+                    const r = F.rods[id];
+                    // (each card's name its own text: translated alone)
+                    const cards = Object.entries(r.needs || {}).flatMap(([x, n]) => [', ', big(num(n)), ' ', CARDS[x].name]);
+                    return fact(tag(r.rarity, r.name), t(': the {from}, its {n} parts,', { from: F.rods[r.from].name, n: r.parts.length }), big(num(r.fish[1])), t('{rarity} fish of the Lake or River', { rarity: RARITY[r.fish[0]].name }),
+                        ...cards, ' ·', icon('coin', 'Coins'), big(num(r.price)), '· fishing level', big(num(r.mastery)), '· rare fish', big(`x${r.rare}`), '· zone', big(`+${r.zone}%`));
+                }),
+                fact('A rod\'s parts come only once the rod before it is built'))),
         part('Otters',
             h('table', { class: 'wiki-table wiki-table--tight' },
                 h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Found'), h('th', null, 'A catch'), h('th', null, 'Basket'))),

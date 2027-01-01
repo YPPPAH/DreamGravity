@@ -18,6 +18,8 @@ export default {
     'Carbon Rod': 'Caña de Carbono',
     'Golden Rod': 'Caña Dorada',
     'Leaping Salmon Rod': 'Caña del Salmón',
+    'Stormcaller Rod': 'Caña de Tormenta',
+    'Leviathan Rod': 'Caña Leviatán',
     'Worms': 'Lombrices',
     'Sweetcorn': 'Maíz Dulce',
     'Shrimp': 'Camarones',
@@ -101,7 +103,7 @@ export default {
     'What it weighed': 'Lo que pesó',
     'All {rarity} fish!': '¡Todos los peces de rareza {rarity}!',
     'All {rarity} River fish!': '¡Todos los peces del Río de rareza {rarity}!',
-    'All four rod parts! The mill can build the Leaping Salmon Rod.': '¡Las cuatro piezas de caña! El molino puede construir la Caña del Salmón.',
+    'All the rod parts for the {rod}! Take them to the mill.': '¡Todas las piezas de la {rod}! Llévalas al molino.',
     'Give your otter a rod at the mill, and it will fish for you.': 'Dale una caña a tu nutria en el molino y pescará para ti.',
 
     // ---- the fishing shop (js/ui/screens/fishing.js)
@@ -115,6 +117,7 @@ export default {
     'Auto {time}': 'Auto {time}',
     'Workshop': 'Taller',
     'Built at the mill': 'Se hace en el molino',
+    'Made into the {rod}': 'Convertida en la {rod}',
     'Owned': 'Tuya',
     '{name} +{n}': '{name} +{n}',
     '{name}!': '¡{name}!',

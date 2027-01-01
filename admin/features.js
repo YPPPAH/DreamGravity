@@ -116,15 +116,25 @@ const packsHooked = (b, landed) => {
 
 // ---- the River's work places: how often each is used, and what it gave
 const RIVER_NAMES = { otters: 'Otters sent to work', basket: 'Otter baskets emptied', hut: 'Old fisher\'s orders', dam: 'Beaver dam', shed: 'Drying shed', campfire: 'Campfire', bottle: 'Bottles opened', dig: 'Digging (map)',
-    rod: 'Leaping rods built', otterrod: 'Otter rods bought', shedup: 'Shed upgrades', campfireup: 'Campfire upgrades' };
+    rod: 'Rods built (workshop)', otterrod: 'Otter rods bought', shedup: 'Shed upgrades', campfireup: 'Campfire upgrades' };
+/** A rod part's picture and name, with the rod it goes into. */
+const partName = (k) => {
+    const rod = Object.values(T.fishing.rods).find((r) => r.parts?.includes(k));
+    return `<span class="lab"><img class="ic" src="assets/art/gear-${esc(k)}.png" alt=""><span>${esc(T.fishing.river.parts[k] || words(k))}${rod ? ` <small>${esc(rod.name)}</small>` : ''}</span></span>`;
+};
+const rodName = (id) => `<span class="lab"><img class="ic" src="assets/art/gear-${esc(id)}.png" alt=""><span>${T.fishing.rods[id] ? `${esc(T.fishing.rods[id].name)} ${tier(T.fishing.rods[id].rarity)}` : esc(words(id))}</span></span>`;
 const riverPart = (c) => {
     const b = c.b, uses = N.keyed(b, 'river.n.'), got = N.keyed(b, 'river.got.'), coins = N.keyed(b, 'river.coins.'), dishes = N.keyed(b, 'river.dish.');
-    if (!total(uses)) return empty(FROM);
+    const parts = N.keyed(b, 'river.part.'), rods = N.keyed(b, 'river.rod.');
+    if (!total(uses) && !total(parts)) return empty(FROM);
     const list = Object.keys(uses).map((k) => ({ k, n: uses[k], got: got[k] || 0, coins: coins[k] || 0 }));
-    return `${grid('riverplaces', { by: 'n', list, cols: [{ k: 'k', n: 'Place', show: (r) => esc(RIVER_NAMES[r.k] || words(r.k)) }, { k: 'n', n: 'Times used', show: (r) => num(r.n) },
-        { k: 'got', n: 'Things got', show: (r) => (r.got ? num(r.got) : '–') }, { k: 'coins', n: 'Coins paid', show: (r) => (r.coins ? num(r.coins) : '–') }] })}
+    return `${list.length ? grid('riverplaces', { by: 'n', list, cols: [{ k: 'k', n: 'Place', show: (r) => esc(RIVER_NAMES[r.k] || words(r.k)) }, { k: 'n', n: 'Times used', show: (r) => num(r.n) },
+        { k: 'got', n: 'Things got', show: (r) => (r.got ? num(r.got) : '–') }, { k: 'coins', n: 'Coins paid', show: (r) => (r.coins ? num(r.coins) : '–') }] }) : ''}
     <p class="quiet">Things got: cards, packs, dishes, bait and map pieces.</p>
-    ${total(dishes) ? `<p class="sub">Cooked at the campfire</p>${countGrid('riverdishes', dishes, 'Dish')}` : ''}`;
+    ${total(dishes) ? `<p class="sub">Cooked at the campfire</p>${countGrid('riverdishes', dishes, 'Dish')}` : ''}
+    <div class="two"><div><p class="sub">Rod parts found in the fish run</p>${total(parts) ? countGrid('riverparts', parts, 'Part', partName) : '<p class="quiet">None found in these days.</p>'}</div>
+    <div><p class="sub">Rods built at the workshop</p>${total(rods) ? countGrid('riverrods', rods, 'Rod', rodName) : '<p class="quiet">None built in these days.</p>'}</div></div>
+    <p class="quiet">A part comes only for the next rod to build (the Leaping Salmon Rod's four, one run cast in ${num(T.fishing.river.run.partIn)}; ${Object.values(T.fishing.rods).filter((r) => r.from).map((r) => `the ${esc(r.name)}'s ${r.parts.length} once its ${esc(T.fishing.rods[r.from].name)} is built, one in ${num(r.partIn || T.fishing.river.run.partIn)}`).join('; ')}). Parts by part and rods by rod: counted since the Stormcaller and Leviathan rods came (January 2027).</p>`;
 };
 
 // ---- the Museum: gifts by wing, visitors served, firsts, what it paid

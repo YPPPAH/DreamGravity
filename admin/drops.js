@@ -10,7 +10,7 @@ import { CARDS } from '../js/data/cards.js';
 import { makeRng, hashSeed } from '../js/game/rng.js';
 import { openPack, packOdds } from '../js/game/packs.js';
 import { grassWild, ringLevels, fallingPct, bossById, bossLoot, nightPack, nightPackOdds, dayPackOf } from '../js/game/forest.js';
-import { rollCatch } from '../js/game/fishing.js';
+import { rollCatch, ROD_IDS } from '../js/game/fishing.js';
 import { rollShake, crackGeode, geodeCutOf } from '../js/game/forage.js';
 import { giftOf } from '../js/game/pets.js';
 import { rollSmelt } from '../js/game/smithy.js';
@@ -45,19 +45,26 @@ export function labelOf(key) {
     if (kind === 'otter') return { label: `An otter (${id})`, rarity: id };
     if (kind === 'bait') return { label: `Bait: ${T.fishing.bait?.[id]?.name || id}` };
     if (kind === 'xp') return { label: { player: 'Player XP', fishing: 'Fishing XP', luck: 'Luck XP' }[id] || `${id} XP` };
+    if (kind === 'part' && id) return { label: `Rod part: ${T.fishing.river.parts[id] || id}`, rarity: 'rare', item: id };          // (item: its picture, assets/art/gear-<part>.png)
     const words = { coins: 'Coins', chips: 'Casino chips', part: 'A rod part', roe: 'Golden Roe', piece: 'A map piece', nothing: 'Nothing', level: 'Level', dust: 'Stardust' };
     return { label: words[kind] || key };
 }
 
 // ---- the sources, by group. `opts`: the choices that change it ({ name: [[value, words], ...] }), the first the one shown first.
-const fishOpts = { level: [[1, 'Fishing level 1'], [10, '10'], [25, '25'], [40, '40'], [T.fishing.maxLevel, `${T.fishing.maxLevel}`]], how: [['hand', 'Cast by hand'], ['rod', 'The rod by itself']] };
-const fishRoll = (water) => ({ base, i, o }) => {
-    const c = rollCatch(base, i, Number(o.level), o.how === 'rod', 1, 1, { water });
+// (the rod in hand: each makes the rarer fish likelier, x its `rare`; the built ones are made at the mill's workshop)
+const rodOpts = Object.entries(T.fishing.rods).map(([id, r]) => [id, `${r.name} (rare x${r.rare})`]);
+const fishOpts = { level: [[1, 'Fishing level 1'], [10, '10'], [25, '25'], [40, '40'], [T.fishing.maxLevel, `${T.fishing.maxLevel}`]], how: [['hand', 'Cast by hand'], ['rod', 'The rod by itself']], rod: rodOpts };
+const catchKeys = (c) => {
     if (c.kind === 'card') return [[cardKey(c.id), 1]];
     if (c.kind === 'pack') return [[`pack:${c.pack}`, 1]];
     if (c.kind === 'otter') return [[`otter:${c.rarity}`, 1]];
+    if (c.kind === 'part') return [[`part:${c.part}`, 1]];
     return [[c.kind, c.n || 1]];
 };
+const fishRoll = (water) => ({ base, i, o }) => catchKeys(rollCatch(base, i, Number(o.level), o.how === 'rod', T.fishing.rods[o.rod]?.rare || 1, 1, { water }));
+// the River's fish run, cast in by hand: its own finds first (a rod part only of the next rod to build, by the rod in hand)
+const runOpts = { rod: rodOpts.filter(([id]) => ROD_IDS.indexOf(id) >= ROD_IDS.indexOf('golden')), level: [[T.fishing.river.mastery, `Fishing level ${T.fishing.river.mastery}`], [45, '45'], [T.fishing.maxLevel, `${T.fishing.maxLevel}`]] };
+const runRoll = ({ base, i, o }) => catchKeys(rollCatch(base, i, Number(o.level), false, T.fishing.rods[o.rod]?.rare || 1, 1, { water: 'river', run: true, rod: o.rod, parts: {} }));
 const treasureLine = (what, inN) => `A treasure: 1 in ${inN.toLocaleString('en-US')} ${what} (before anything else is rolled).`;
 
 export const SOURCES = [
@@ -116,10 +123,13 @@ export const SOURCES = [
     },
     // fishing
     { group: 'Fishing', id: 'fish.lake', name: 'The Lake', tries: 50000, per: 'catch', opts: fishOpts, roll: fishRoll('lake'),
-        note: 'With the plain rod and no bait (a better rod and bait make the rarer fish more likely). Fish of a rarity are each as likely.',
+        note: `No bait (bait makes the rarer fish likelier still: x its rare). Fish of a rarity are each as likely. The rarer fish's weights (Uncommon up) are ${Object.entries(T.fishing.fish).map(([r, w]) => `${r} ${w}`).join(', ')}: 15% lower since January 2027 (rule 16).`,
         rare: () => [treasureLine('catches', T.fishing.treasureIn)] },
     { group: 'Fishing', id: 'fish.river', name: 'The River', tries: 50000, per: 'catch', opts: fishOpts, roll: fishRoll('river'),
-        note: 'Outside the fish run, with the plain rod and no bait.', rare: () => [treasureLine('catches', T.fishing.treasureIn)] },
+        note: 'Outside the fish run, no bait.', rare: () => [treasureLine('catches', T.fishing.treasureIn)] },
+    { group: 'Fishing', id: 'river.run', name: 'The River\'s fish run', tries: 60000, per: 'cast in it', opts: runOpts, roll: runRoll,
+        note: `A cast by hand on the fish run, no bait, no part held yet. A rod part comes only for the next rod to build with the rod in hand: ${Object.values(T.fishing.rods).filter((r) => r.built).map((r) => `the ${r.name}'s (${r.parts.map((k) => T.fishing.river.parts[k]).join(', ')}) one cast in ${(r.partIn || T.fishing.river.run.partIn).toLocaleString('en-US')}`).join('; ')}; none with the ${T.fishing.rods[ROD_IDS[ROD_IDS.length - 1]].name}.`,
+        rare: () => [treasureLine('catches', T.fishing.treasureIn)] },
     { group: 'Fishing', id: 'river.bottle', name: 'A message in a bottle', tries: 20000, per: 'bottle',
         roll: ({ base, i }) => { const b = bottleOf(base, i); return b.pack ? [[`pack:${b.pack}`, 1]] : b.piece ? [['piece', 1]] : b.bait ? [[`bait:${b.bait[0]}`, b.bait[1]]] : [['coins', b.coins]]; } },
     { group: 'Fishing', id: 'river.chest', name: 'A buried chest (River)', tries: 20000, per: 'chest',

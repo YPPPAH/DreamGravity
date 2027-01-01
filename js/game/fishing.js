@@ -72,6 +72,17 @@ export const autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 
 export const dishOn = (save, id, now) => Boolean(save?.boosts?.[id] && save.boosts[id].until > now);
 /** The rods in order, the plainest first. */
 export const ROD_IDS = Object.keys(T.fishing.rods);
+/** The rods built at the mill's rod workshop (not sold), in order: the Leaping Salmon Rod, then each made of the one before. */
+export const BUILT_IDS = ROD_IDS.filter((id) => T.fishing.rods[id].built);
+/** The next rod to build for one with `rod` in hand: the first built rod above it (null: none left). */
+export const nextBuilt = (rod) => BUILT_IDS.find((id) => ROD_IDS.indexOf(id) > ROD_IDS.indexOf(T.fishing.rods[rod] ? rod : 'wooden')) || null;
+/** The rod parts the fish run gives one with `rod` in hand: the next rod's to build (the Storm parts only with the Leaping
+ *  Salmon Rod in hand, the Abyss parts only with the Stormcaller Rod: nobody gathers parts for a rod they cannot build yet),
+ *  and one cast in its run in how many a part comes. */
+export function partsWanted(rod) {
+    const next = nextBuilt(rod);
+    return next ? { rod: next, parts: T.fishing.rods[next].parts || [], partIn: T.fishing.rods[next].partIn || F().river.run.partIn } : { rod: null, parts: [], partIn: 0 };
+}
 
 // ------------------------------------------------------------------ the River's fish run
 /** Where the fish run is at `now`: { at: [x, y], r, i (its spot), until } (every player sees the same). */
@@ -289,10 +300,13 @@ export function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, 
         const r = makeRng(hashSeed(seed, 'run', no));
         if (RUN_CREATURES.length && r.next() * R.creatureIn < 1) return { kind: 'card', id: r.pick(RUN_CREATURES), rarity: 'superior', run: true };
         if (r.next() * R.otterIn < 1) return { kind: 'otter', ...rollOtter(r), run: true };
-        if (r.next() * R.partIn < 1) {
-            // (a part not needed: the Leaping Salmon Rod built, or that part held already: the cast lands its plain catch)
-            const part = r.pick(Object.keys(F().river.parts));
-            if (rod !== 'leaping' && !(parts?.[part] > 0)) return { kind: 'part', part, rarity: 'rare', run: true };
+        // a part of the next rod to build (js/data/tuning/fishing.js rods), at its own chance (none left to build: none)
+        // (its draw made all the same: the cast's other draws are those of any other rod)
+        const want = partsWanted(rod), roll = r.next();
+        if (want.parts.length && roll * want.partIn < 1) {
+            // (that part held already: the cast lands its plain catch)
+            const part = r.pick(want.parts);
+            if (!(parts?.[part] > 0)) return { kind: 'part', part, rarity: 'rare', run: true };
         }
         if (r.next() * R.roeIn < 1) return { kind: 'roe', n: R.roeN, rarity: 'rare', run: true };
     }

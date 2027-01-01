@@ -15,8 +15,10 @@ import { river } from './river.js';
 export const fishing = {
     // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
     pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
-    // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
-    fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
+    // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine.
+    // 2027-01-01, rule 16, the owner's "R16-8 build": every rarer fish, Uncommon up, 15% less often for everybody (x0.85 of
+    // 14, 6, 2, 0.4, 0.08): fishing by hand pays about 6% less)
+    fish: { common: 50, basic: 28, uncommon: 11.9, rare: 5.1, superior: 1.7, epic: 0.34, heroic: 0.068 },
     creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
     // Packs a cast can hook: each from a fishing level level on, with its weight in the pool (in the order of their
     // levels: the wiki shows them so). (The fishing packs, js/data/tuning/boardpacks.js: the Fishing Pack about one catch
@@ -72,7 +74,21 @@ export const fishing = {
         // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
         // coins. A little better than the Golden Rod (zone 14, rare x2.25: the owner's pick, 2026-12-30), and for its owner
         // the fish run counts `runWide` times as wide.)
-        leaping: { name: 'Leaping Salmon Rod', rarity: 'epic', mastery: 30, price: 50000, zone: 14, rare: 2.25, autoMs: 2 * 60 * 1000, built: true, runWide: 2 },
+        // A rod built (`built`) is made at the mill's rod workshop of: the rod before it (`from`, used up: the one in hand),
+        // one of each of its `parts` (the fish run gives them, one cast in its run there in `partIn`, T.fishing.river.run's
+        // when it says none, and only the parts of the next rod to build: js/game/fishing.js partsWanted), `fish` ([rarity,
+        // how many]: any fish of it, the Lake's or the River's), the cards of `needs` and `price` coins; from fishing level
+        // `mastery`. Never sold.
+        leaping: { name: 'Leaping Salmon Rod', rarity: 'epic', mastery: 30, price: 50000, zone: 14, rare: 2.25, autoMs: 2 * 60 * 1000, built: true, runWide: 2,
+            parts: ['blank', 'reel', 'line', 'leapure'] },
+        // (2027-01-01, rule 16, the owner's "R16-8 build": two rods beyond the Leaping Salmon Rod for rarer catches, made of
+        // parts and rare things, not bought, at a big price; their numbers as the owner approved them. `partIn` mine: the
+        // Storm parts one run cast in 500, the Abyss parts one in 800 (the Leaping's 300), so each rod's parts take longer
+        // than the last's; `runWide` kept at the Leaping's, mine too.)
+        stormcaller: { name: 'Stormcaller Rod', rarity: 'heroic', mastery: 45, price: 150000, zone: 16, rare: 2.6, autoMs: 2 * 60 * 1000, built: true, runWide: 2,
+            from: 'leaping', parts: ['storm_blank', 'thunder_reel', 'lightning_line'], partIn: 500, fish: ['heroic', 2], needs: { sapphire: 3 } },
+        leviathan: { name: 'Leviathan Rod', rarity: 'elite', mastery: 50, price: 400000, zone: 18, rare: 3, autoMs: 2 * 60 * 1000, built: true, runWide: 2,
+            from: 'stormcaller', parts: ['abyss_blank', 'deep_reel', 'kraken_line'], partIn: 800, fish: ['heroic', 5], needs: { ruby: 2, sapphire: 2, emerald: 2, amethyst: 2 } },
     },
     // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
     // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many

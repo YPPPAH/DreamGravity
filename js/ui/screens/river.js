@@ -1,15 +1,15 @@
 // The River's menus (fishing itself is on the bank: js/ui/waterfish.js). The mill is the River's fishing
-// shop (js/ui/screens/fishing.js); the rod workshop beside the chest, where the fish run's four rod parts
-// become the Leaping Salmon Rod. The otters' house (and its basket beside it): the fisher otters held, the one
+// shop (js/ui/screens/fishing.js); the rod workshop beside the chest, where the fish run's rod parts become the
+// Leaping Salmon Rod, and it the Stormcaller Rod, and that the Leviathan Rod. The otters' house (and its basket beside it): the fisher otters held, the one
 // at work, its rod and its basket. Then the old fisher's hut (his board of the day's orders), the campfire (dishes) and
 // the drying shed (wood on racks, into better wood).
 // (The beaver dam has no menu: a tap there helps the beavers: js/ui/riverthings.js.)
 // The rules: js/game/river.js.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS } from '../../data/cards.js';
-import { masteryLevel, ROD_IDS } from '../../game/fishing.js';
+import { masteryLevel, ROD_IDS, BUILT_IDS, nextBuilt } from '../../game/fishing.js';
 import { orderPlayerXp } from '../../game/levelups.js';
-import { workingOtter, basketOf, fisherOrders, fisherReady, fisherRerollCost, catchNeed, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows, shedFrom } from '../../game/river.js';
+import { workingOtter, basketOf, fisherOrders, fisherReady, fisherRerollCost, catchNeed, cookState, cookCan, cookKnows, shedUse, shedCan, shedKnows, shedFrom, rodBuild } from '../../game/river.js';
 import { now, dateKey } from '../platform.js';
 import { designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, setText } from '../dom.js';
@@ -92,29 +92,61 @@ function otters(ui) {
 }
 
 const shopSt = { pick: null, n: 1, just: null };      // (the work window's state, kept while the game is open)
-/** The rod workshop, right of the chest: the work window (js/ui/work.js) with one thing to make. In: the four rod
- *  parts (held/1); the bench, the blank in its vise (tools/art/rodbench.py); out: the Leaping Salmon Rod. Build, with
- *  the coins it takes on it; once owned, In use. */
+/** A rod of the workshop as a card: what it does (as the fishing shop shows a built rod), a note under it (held/needed). */
+const builtCard = (id, count = '') => { const r = T.fishing.rods[id]; return gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Fishing spot x${r.runWide}`], count }); };
+/** Why a rod cannot be built now, in a few words (the Build button's tooltip), or ''. */
+function buildWhy(b) {
+    if (!b || b.ok) return '';
+    if (b.why === 'owned') return '';
+    if (b.why === 'level') return say('Opens at fishing level {n}', { n: b.level.need });
+    if (b.why === 'from') return say('Made of the {rod}: build that first', { rod: T.fishing.rods[b.from.id].name });
+    if (b.why === 'parts') return say('Rod parts come from fishing spots');
+    if (b.why === 'fish') return say('{n} {rarity} fish needed', { n: b.fish.need, rarity: RARITY[b.fish.rarity].name });
+    if (b.why === 'needs') return say('More {name} needed', { name: b.short.join(', ') });
+    return say('You need {n} more coins.', { n: num(b.coins.need - b.coins.have) });
+}
+/** The rod workshop, right of the chest: the work window (js/ui/work.js) with the rods built there (js/data/tuning/
+ *  fishing.js rods, `built`: the Leaping Salmon Rod, then the Stormcaller and Leviathan Rods, each of the one before).
+ *  In: the rod it is made of (used up), its rod parts (held/1), its fish (any of a rarity, one card standing for them
+ *  all, as the campfire's), its other cards (held/needed); the bench, the blank in its vise (tools/art/rodbench.py);
+ *  out: the rod. Build, with the coins it takes on it; once owned, In use (or Built: made into the next one). Below, the
+ *  rods to pick, the ones whose fishing level is not reached locked. The next rod to build is picked first. */
 export function workshopScreen(ui) {
-    const rod = T.fishing.rods.leaping;
-    const parts = () => Object.entries(R().parts);
-    const owned = (s) => s.fishing.rod === 'leaping';
-    const has = (s, k) => s.river.parts[k] || 0;
+    const built = () => BUILT_IDS;
+    if (!shopSt.pick) shopSt.pick = nextBuilt(ui.store.save.fishing.rod) || BUILT_IDS[BUILT_IDS.length - 1];
     const w = workScreen(ui, {
         st: shopSt, cls: 'river-rodshop',
-        ids: () => ['leaping'],
-        ins: (s) => parts().map(([k, name]) => {
-            const n = owned(s) ? 1 : has(s, k);
-            const slot = workSlot(n > 0, gearEl({ id: k, name, rarity: 'rare', lines: ['Rod part'], count: `${num(n)}/1` }));
-            slot.dataset.part = k;
-            return slot;
-        }),
-        can: (s) => (!owned(s) && parts().every(([k]) => has(s, k) > 0) && s.coins >= rod.price ? 1 : 0),
-        card: () => gearEl({ id: 'leaping', name: rod.name, rarity: rod.rarity, lines: [`Rare x${rod.rare} · zone +${rod.zone}%`, `Fishing spot x${rod.runWide}`] }),
-        work: (s, id, hot) => h('div', { class: `work-pic rod-bench ${hot ? 'is-hot' : owned(s) ? 'is-done' : ''}`.trim(), role: 'img', 'aria-label': 'The rod bench' }),
-        // (the coins it takes are on the button)
-        verb: (s) => (owned(s) ? 'In use' : ['Build', h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(rod.price))]),
-        go: () => ui.act({ type: 'buildRod' }),
+        ids: built,
+        ins: (s, id) => {
+            const b = rodBuild(s, id);
+            const all = b.owned;               // (built already: all of it went in)
+            const out = [];
+            if (b.from) out.push(workSlot(all || b.from.ok, builtCard(b.from.id, `${all || b.from.ok ? 1 : 0}/1`)));
+            for (const p of b.parts) {
+                const n = all ? 1 : Math.min(1, p.have);
+                const slot = workSlot(n > 0, gearEl({ id: p.k, name: p.name, rarity: 'rare', lines: ['Rod part'], count: `${num(n)}/1` }));
+                slot.dataset.part = p.k;
+                out.push(slot);
+            }
+            if (b.fish) {
+                const f = b.fish, have = all ? f.need : f.have;
+                out.push(workSlot(have >= f.need, gearEl({ id: 'anyfish', name: 'Any fish', rarity: f.rarity, lines: [say('Any {rarity}', { rarity: RARITY[f.rarity].name }, 'fish'), 'Lake or River'], count: `${num(have)}/${num(f.need)}` })));
+            }
+            for (const x of b.needs) out.push(workSlot(all || x.ok, workThing(s, x.id, `${num(all ? x.need : x.have)}/${num(x.need)}`)));
+            return out;
+        },
+        can: (s, id) => (rodBuild(s, id).ok ? 1 : 0),
+        card: (s, id) => builtCard(id),
+        pickCard: (s, id) => {
+            const c = builtCard(id);
+            const need = T.fishing.rods[id].mastery || 1;
+            return masteryLevel(s.fishing.xp) >= need ? c : h('span', { class: 'work-locked' }, c, lockTag('fishing', need));
+        },
+        work: (s, id, hot) => h('div', { class: `work-pic rod-bench ${hot ? 'is-hot' : rodBuild(s, id).owned ? 'is-done' : ''}`.trim(), role: 'img', 'aria-label': 'The rod bench' }),
+        // (the coins it takes are on the button; built and made into the next one since: Built)
+        verb: (s, id) => (rodBuild(s, id).owned ? (s.fishing.rod === id ? 'In use' : say('Built', null, 'rod')) : ['Build', h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(T.fishing.rods[id].price))]),
+        why: (s, id) => buildWhy(rodBuild(s, id)),
+        go: (id) => ui.act({ type: 'buildRod', rod: id }),
         ms: 900,
     });
     return { el: w.el, inPlace: true, onSync: () => { if (!w.el.classList.contains('is-working')) w.redraw(); } };

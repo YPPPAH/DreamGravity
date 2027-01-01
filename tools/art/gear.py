@@ -8,6 +8,7 @@ winter event's four goods drawn as cards too.
     rods   Wooden (common), Bamboo (uncommon), Carbon (rare), Golden (superior)
     event  Hot Cocoa (basic), Fury, Lucky Charm, Study Lamp (uncommon); the Gift Compass (event, a relic)
     mine   Support, Lantern, Rail, Dynamite: the mine's supplies (mine_gear.py)
+    river  the River's rods and baits (river_gear.py); the Stormcaller and Leviathan rods and their parts (river_rods.py)
 
 The colours follow the rods at the pier's end (lake.py, RODS) and the bait icons (icons.py, bait-*).
 Drawn like the equipment cards (items.py): Sprites shaded from the upper left and outlined, on a backdrop.
@@ -1066,7 +1067,8 @@ def main():
     import mine_gear                                # (and the mine's)
     import minedeepkit                              # (and the deep floors' items)
     import pickaxes                                 # (and the tool shed's pickaxes)
-    every = {**CARDS, **river_gear.CARDS, **mine_gear.CARDS, **minedeepkit.CARDS, **pickaxes.CARDS}         # (the Swift Boots: a card, relics.py)
+    import river_rods                               # (and the rods built beyond the Leaping Salmon Rod, with their parts)
+    every = {**CARDS, **river_gear.CARDS, **river_rods.CARDS, **mine_gear.CARDS, **minedeepkit.CARDS, **pickaxes.CARDS}   # (the Swift Boots: a card, relics.py)
     for cid, fn in every.items():
         img = fn()
         if (img.w, img.h) != (48, 36) or not img.opaque():

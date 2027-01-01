@@ -11,7 +11,7 @@
 // The rules: js/game/fishing.js, js/game/river.js.
 import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
-import { masteryInfo, needleOf, rodOf, baitOf, kgText, runAt, inRun, dishOn, nightFish } from '../game/fishing.js';
+import { masteryInfo, needleOf, rodOf, baitOf, kgText, runAt, inRun, dishOn, nightFish, partsWanted } from '../game/fishing.js';
 import { nightLife } from '../game/night.js';
 import { h, icon, pix, num, setText } from './dom.js';
 import { tr } from '../lang/index.js';
@@ -475,8 +475,10 @@ export function createFishing({ ui, store, world, water, onFish = () => {} }) {
                 r.set.coins ? h('span', null, icon('coin', 'Coins'), ` +${num(r.set.coins)}`) : null,
             ].filter(Boolean), { ms: 6000 }), r.levelUp ? 6200 : 900);
         }
-        if (r.part && store.save.river && store.save.fishing.rod !== 'leaping' && Object.keys(T_.parts).every((k) => store.save.river.parts[k] > 0)) {
-            setTimeout(() => ui.toast('All four rod parts! The mill can build the Leaping Salmon Rod.'), 1500);
+        // (the last part of the next rod to build: its workshop at the mill)
+        const want = partsWanted(store.save.fishing.rod);
+        if (r.part && store.save.river && want.rod && want.parts.every((k) => store.save.river.parts[k] > 0)) {
+            setTimeout(() => ui.toast(`All the rod parts for the ${T.fishing.rods[want.rod].name}! Take them to the mill.`), 1500);
         }
         if (r.otter?.kept) setTimeout(() => ui.toast('Give your otter a rod at the mill, and it will fish for you.'), 1500);
         refresh();

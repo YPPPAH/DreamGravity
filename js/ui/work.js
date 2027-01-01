@@ -36,6 +36,7 @@ const arrow = () => h('i', { class: 'work-arrow', 'aria-hidden': 'true' });
  *   card(s, id)      the card that comes out (on the right, and small below to pick it)
  *   work(s, id, hot) the big picture in the middle (hot: its moment, while making)
  *   verb(s, id)      the button's words (a string or an array of nodes)
+ *   why(s, id)       why it cannot be made now, in a few words: the shut button's tooltip ('' or none: no tooltip)
  *   go(id, n)        makes it: a promise of the server's answer, or the answer (null: refused, the toast said why)
  *   before(s)        something over the row (the campfire's pans, the shed's racks), or null
  *   after(s, id)     something under the button (a line, a result), or null
@@ -99,7 +100,7 @@ export function workScreen(ui, w) {
                     h('b', { class: 'work-count' }, `x${n}`),
                     button('+', () => step(1), { cls: 'work-step', disabled: n >= Math.max(can, 1) }),
                     button(`Most (${num(can)})`, () => { st.n = Math.max(can, 1); draw(); }, { disabled: can <= 1 || n === can })) : null,
-                button(verb, go, { cls: 'btn--go btn--big', disabled: !can || busy })),
+                button(verb, go, { cls: 'btn--go btn--big', disabled: !can || busy, title: (!can && w.why?.(s, id)) || null })),
             w.after?.(s, id) || null,
             ...(ids.length > 1 ? (w.rows ? w.rows(s) : [ids]).map((row) => h('div', { class: 'work-picks' }, row.map((pid) => h('button', {
                 class: `work-pick ${pid === id ? 'is-on' : ''} ${canOf(pid) > 0 ? 'is-ok' : ''}`.trim(), type: 'button', 'aria-pressed': String(pid === id),

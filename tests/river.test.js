@@ -8,8 +8,8 @@ import { evenQuality, isStack, heldOf } from '../js/game/cards.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
-import { masteryXpFor, masteryLevel, runAt, inRun, rollCatch, fishOf, autoMsOf } from '../js/game/fishing.js';
-import { basketOf, bottleNext, digSpotOf, fisherOrders, fisherOrderAt, fisherBoard, damNext, cookState, cookCan } from '../js/game/river.js';
+import { masteryXpFor, masteryLevel, runAt, inRun, rollCatch, fishOf, autoMsOf, rodOf } from '../js/game/fishing.js';
+import { basketOf, bottleNext, digSpotOf, fisherOrders, fisherOrderAt, fisherBoard, damNext, cookState, cookCan, rodBuild } from '../js/game/river.js';
 import { orderPlayerXp } from '../js/game/levelups.js';
 import { play } from '../server/play.js';
 import { memoryDb } from '../server/memory-db.js';
@@ -110,48 +110,182 @@ test('the run\'s own draws: creatures, otters, rod parts, Golden Roe, about as o
     }
 });
 
-test('no rod part it does not need: none once the Leaping Salmon Rod is built, none of a part held (the plain catch lands)', () => {
-    const parts = Object.keys(R.parts);
+test('no rod part it does not need: only the next rod\'s to build, none of a part held (the plain catch lands), none after the last rod', () => {
+    const rods = T.fishing.rods;
+    const leap = rods.leaping.parts;
+    assert.deepEqual(Object.keys(R.parts).sort(), [...leap, ...rods.stormcaller.parts, ...rods.leviathan.parts].sort(), 'every part is some rod\'s');
     let hits = 0;
     for (let no = 0; no < 60000; no++) {
         const c = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true });
+        // (the Leviathan Rod built: no rod left to build, no part ever; the cast lands something usable)
+        const last = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, rod: 'leviathan' });
+        assert.ok(last.kind !== 'part' && (last.kind === 'pack' || last.kind === 'roe' || last.kind === 'otter' || CARDS[last.id]), `cast ${no} lands something usable`);
         if (c.kind !== 'part') continue;
         hits++;
-        const owned = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, rod: 'leaping' });
-        assert.ok(owned.kind !== 'part' && (owned.kind === 'pack' || owned.kind === 'roe' || CARDS[owned.id]), `cast ${no} lands something usable`);
+        assert.ok(leap.includes(c.part), `with no built rod, the Leaping Salmon Rod's parts only (${c.part})`);
+        assert.deepEqual(rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, rod: 'golden' }), c, 'the Golden Rod in hand: the same');
         const held = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, parts: { [c.part]: 1 } });
         assert.notEqual(held.kind, 'part', `cast ${no}: ${c.part} held already`);
-        const other = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, parts: Object.fromEntries(parts.filter((k) => k !== c.part).map((k) => [k, 1])) });
+        const other = rollCatch(9, no, 40, false, 1, 1, { water: 'river', run: true, parts: Object.fromEntries(leap.filter((k) => k !== c.part).map((k) => [k, 1])) });
         assert.deepEqual(other, c, 'the missing part still comes');
     }
     assert.ok(hits > 50, `parts drawn ${hits}`);
+    // the Leaping Salmon Rod in hand: the Stormcaller Rod's parts only, one cast in its partIn; the Stormcaller Rod in
+    // hand: the Leviathan Rod's, one in theirs (the other draws of a cast stay those of any rod)
+    for (const [rod, next] of [['leaping', 'stormcaller'], ['stormcaller', 'leviathan']]) {
+        const got = {};
+        let n = 0;
+        const N = 120000;
+        for (let no = 0; no < N; no++) {
+            const c = rollCatch(9, no, 50, false, 1, 1, { water: 'river', run: true, rod });
+            if (c.kind !== 'part') continue;
+            n++;
+            got[c.part] = (got[c.part] || 0) + 1;
+            assert.ok(rods[next].parts.includes(c.part), `${rod} in hand: the ${next}'s parts only (${c.part})`);
+        }
+        const want = N / rods[next].partIn;
+        assert.ok(n > want * 0.8 && n < want * 1.25, `${rod}: ${n} parts in ${N} run casts, about ${want}`);
+        assert.deepEqual(Object.keys(got).sort(), [...rods[next].parts].sort(), 'each of them comes');
+        assert.ok(rods[next].partIn > (rods[rods[next].from].partIn || R.run.partIn), 'each rod\'s parts rarer than the last\'s');
+    }
     // and a cast at the River goes by the save's rod
     const s = fisher(35);
     let no = 0;
     while (rollCatch(s.seed, no, masteryLevel(s.fishing.xp), false, 1, 1, { water: 'river', run: true }).kind !== 'part') no++;
-    const cast = (rod) => {
+    const cast = (rod, n = no) => {
         const f = fisher(35);
-        f.fishing.casts = no;
+        f.fishing.casts = n;
         if (rod) f.fishing.rod = rod;
         at(f, { type: 'fishCast', water: 'river', at: runAt(NOW).at });
         return f.fishing.pending.catch;
     };
-    assert.equal(cast(null).kind, 'part');
-    assert.notEqual(cast('leaping').kind, 'part');
+    assert.ok(leap.includes(cast(null).part));
+    assert.notEqual(cast('leviathan').kind, 'part');
+    let storm = 0;
+    while (rollCatch(s.seed, storm, masteryLevel(s.fishing.xp), false, T.fishing.rods.leaping.rare, 1, { water: 'river', run: true, rod: 'leaping' }).kind !== 'part') storm++;
+    assert.ok(T.fishing.rods.stormcaller.parts.includes(cast('leaping', storm).part), 'the Leaping Salmon Rod in hand: a Storm part');
 });
+
+/** A fisher at a fishing level with what a rod of the workshop takes (`id`), the rod before it in hand. */
+function builder(id, level = T.fishing.rods[id].mastery) {
+    const s = fisher(level);
+    const rod = T.fishing.rods[id];
+    if (rod.from) s.fishing.rod = rod.from;
+    for (const k of rod.parts) s.river.parts[k] = 1;
+    if (rod.fish) give(s, fishOf('river').find((x) => CARDS[x].rarity === rod.fish[0]), rod.fish[1]);
+    for (const [x, n] of Object.entries(rod.needs || {})) give(s, x, n);
+    return s;
+}
 
 test('the Leaping Salmon Rod: not sold, built of the four parts at the mill', () => {
     const s = fisher();
     assert.throws(() => at(s, { type: 'buyRod', rod: 'leaping' }));
     assert.throws(() => at(s, { type: 'buildRod' }), /Still missing/);
-    for (const k of Object.keys(R.parts)) s.river.parts[k] = 1;
+    for (const k of T.fishing.rods.leaping.parts) s.river.parts[k] = 1;
+    s.river.parts.storm_blank = 1;                              // (a part of another rod: not used up)
     const coins = s.coins;
     at(s, { type: 'buildRod' });
     assert.equal(s.fishing.rod, 'leaping');
     assert.equal(s.coins, coins - T.fishing.rods.leaping.price);
-    assert.deepEqual(s.river.parts, {});
+    assert.deepEqual(s.river.parts, { storm_blank: 1 });
     assert.throws(() => at(s, { type: 'buildRod' }), /You have/);
+    assert.throws(() => at(s, { type: 'buildRod', rod: 'leaping' }), /You have/);
     assert.throws(() => at(s, { type: 'buyBait', bait: 'roe', n: 1 }), 'Golden Roe is not sold');
+});
+
+test('the Stormcaller and Leviathan Rods: their numbers as approved, never sold, Heroic and Elite', () => {
+    const { leaping, stormcaller, leviathan } = T.fishing.rods;
+    assert.deepEqual([leaping.rare, leaping.zone, leaping.price], [2.25, 14, 50000], 'the Leaping Salmon Rod stays as it is');
+    assert.deepEqual([stormcaller.rarity, stormcaller.rare, stormcaller.zone, stormcaller.mastery, stormcaller.autoMs, stormcaller.price, stormcaller.from],
+        ['heroic', 2.6, 16, 45, 2 * 60 * 1000, 150000, 'leaping']);
+    assert.deepEqual([stormcaller.parts.map((k) => R.parts[k]), stormcaller.fish, stormcaller.needs], [['Storm Blank', 'Thunder Reel', 'Lightning Line'], ['heroic', 2], { sapphire: 3 }]);
+    assert.deepEqual([leviathan.rarity, leviathan.rare, leviathan.zone, leviathan.mastery, leviathan.autoMs, leviathan.price, leviathan.from],
+        ['elite', 3, 18, 50, 2 * 60 * 1000, 400000, 'stormcaller']);
+    assert.deepEqual([leviathan.parts.map((k) => R.parts[k]), leviathan.fish, leviathan.needs], [['Abyss Blank', 'Deep Reel', 'Kraken Line'], ['heroic', 5], { ruby: 2, sapphire: 2, emerald: 2, amethyst: 2 }]);
+    for (const id of ['stormcaller', 'leviathan']) {
+        assert.ok(T.fishing.rods[id].built, `${id}: built, not sold`);
+        assert.throws(() => at(fisher(50), { type: 'buyRod', rod: id }), /not sold/);
+        assert.equal(T.fishing.rods[id].runWide, leaping.runWide, 'the fish run as wide as with the Leaping Salmon Rod');
+    }
+    // each rod better than the one it is made of, and the otters never get one
+    const ids = ['golden', 'leaping', 'stormcaller', 'leviathan'];
+    for (let k = 1; k < ids.length; k++) assert.ok(T.fishing.rods[ids[k]].rare > T.fishing.rods[ids[k - 1]].rare && T.fishing.rods[ids[k]].zone > T.fishing.rods[ids[k - 1]].zone, ids[k]);
+    const o = fisher(50);
+    o.river.otters.push({ no: 1, rarity: 'common', skin: 'brown' });
+    assert.throws(() => at(o, { type: 'buyOtterRod', rod: 'stormcaller' }), /no such rod/);
+});
+
+test('the Stormcaller Rod: made at the workshop of the Leaping Salmon Rod (used up), its three parts, 2 Heroic fish, 3 Sapphires, 150,000 coins', () => {
+    const rod = T.fishing.rods.stormcaller;
+    // all of it there: built; the rod in hand is the new one, the old one and all it took are gone, nothing else
+    const s = builder('stormcaller');
+    const heroic = fishOf('river').find((x) => CARDS[x].rarity === 'heroic');
+    give(s, heroic, 1);                                          // (one fish more than it takes: kept)
+    give(s, 'ruby', 4);                                          // (another gem: kept)
+    s.river.parts.abyss_blank = 1;
+    const before = structuredClone(s);
+    const r = at(s, { type: 'buildRod', rod: 'stormcaller' });
+    assert.deepEqual([r.rod, r.from, r.coins], ['stormcaller', 'leaping', rod.price]);
+    assert.equal(s.fishing.rod, 'stormcaller', 'the new rod in hand');
+    assert.equal(s.coins, before.coins - rod.price);
+    assert.deepEqual(s.river.parts, { abyss_blank: 1 }, 'its three parts used, another rod\'s kept');
+    assert.deepEqual([heldOf(s, heroic), heldOf(s, 'sapphire'), heldOf(s, 'ruby')], [1, 0, 4]);
+    // nothing else in the save changed (rule 14): the rest as it was
+    const rest = (x) => { const f = { ...x.fishing }, r = { ...x.river }, st = { ...x.stacks }; delete f.rod; delete r.parts; delete st[heroic]; delete st.sapphire; return { f, r, st, cards: x.cards, packs: x.packs, items: x.items, index: x.index }; };
+    assert.deepEqual(rest(s), rest(before));
+    assert.throws(() => at(s, { type: 'buildRod', rod: 'stormcaller' }), /You have/);
+    assert.throws(() => at(s, { type: 'buildRod', rod: 'leaping' }), /better/, 'the Leaping Salmon Rod went into it: not built again');
+    // what it needs, each said
+    assert.throws(() => at(builder('stormcaller', 44), { type: 'buildRod', rod: 'stormcaller' }), /fishing level 45/);
+    const noRod = builder('stormcaller');
+    noRod.fishing.rod = 'golden';
+    assert.throws(() => at(noRod, { type: 'buildRod', rod: 'stormcaller' }), /made of the Leaping Salmon Rod/);
+    const noPart = builder('stormcaller');
+    delete noPart.river.parts.thunder_reel;
+    assert.throws(() => at(noPart, { type: 'buildRod', rod: 'stormcaller' }), /Still missing: Thunder Reel/);
+    const oneFish = builder('stormcaller');
+    oneFish.stacks[heroic] = 1;
+    assert.throws(() => at(oneFish, { type: 'buildRod', rod: 'stormcaller' }), /2 Heroic fish/);
+    // (any Heroic fish: the Lake's count too, the ones held most of first)
+    const mixed = builder('stormcaller');
+    const lakeHeroic = fishOf('lake').filter((x) => CARDS[x].rarity === 'heroic');
+    delete mixed.stacks[heroic];
+    give(mixed, lakeHeroic[0], 1);
+    give(mixed, lakeHeroic[1], 3);
+    at(mixed, { type: 'buildRod', rod: 'stormcaller' });
+    assert.deepEqual([heldOf(mixed, lakeHeroic[0]), heldOf(mixed, lakeHeroic[1])], [1, 1]);
+    const gems = builder('stormcaller');
+    gems.stacks.sapphire = 2;
+    assert.throws(() => at(gems, { type: 'buildRod', rod: 'stormcaller' }), /3 Sapphire/);
+    const poor = builder('stormcaller');
+    poor.coins = rod.price - 1;
+    assert.throws(() => at(poor, { type: 'buildRod', rod: 'stormcaller' }), /1 more coins/);
+    assert.throws(() => at(fisher(50), { type: 'buildRod', rod: 'golden' }), /no such rod/);
+    assert.throws(() => at(fisher(50), { type: 'buildRod', rod: 'toString' }), /not allowed|no such rod/);
+    assert.throws(() => at(fisher(50), { type: 'buildRod', rod: 7 }), /not allowed|no such rod/);
+});
+
+test('the Leviathan Rod: made of the Stormcaller Rod, its three parts, 5 Heroic fish, 2 of each mine gem, 400,000 coins', () => {
+    const rod = T.fishing.rods.leviathan;
+    const s = builder('leviathan');
+    assert.equal(rodBuild(s, 'leviathan').ok, true);
+    const r = at(s, { type: 'buildRod', rod: 'leviathan' });
+    assert.deepEqual([r.rod, r.from, s.fishing.rod], ['leviathan', 'stormcaller', 'leviathan']);
+    assert.deepEqual([s.river.parts, ['ruby', 'sapphire', 'emerald', 'amethyst'].map((x) => heldOf(s, x))], [{}, [0, 0, 0, 0]]);
+    assert.equal(s.coins, 1_000_000 - rod.price);
+    assert.equal(fishOf('river').filter((x) => CARDS[x].rarity === 'heroic').reduce((a, x) => a + heldOf(s, x), 0), 0);
+    assert.throws(() => at(builder('leviathan', 49), { type: 'buildRod', rod: 'leviathan' }), /fishing level 50/);
+    const leap = builder('leviathan');
+    leap.fishing.rod = 'leaping';
+    assert.throws(() => at(leap, { type: 'buildRod', rod: 'leviathan' }), /made of the Stormcaller Rod/);
+    const gem = builder('leviathan');
+    delete gem.stacks.emerald;
+    assert.equal(rodBuild(gem, 'leviathan').why, 'needs');
+    assert.throws(() => at(gem, { type: 'buildRod', rod: 'leviathan' }), /2 Emerald/);
+    // the rods in the save are kept by their names (the best one in hand): a save with it cleaned keeps it
+    assert.equal(validate(structuredClone(s)).fishing.rod, 'leviathan');
+    // and the rod works: rarer fish x3, the zone +18
+    assert.deepEqual([rodOf(s).rare, rodOf(s).zone, autoMsOf(s, NOW)], [3, 18, 2 * 60 * 1000]);
 });
 
 test('a fisher otter: given a rod, it fills its basket while the player is away, and stops when it is full', () => {

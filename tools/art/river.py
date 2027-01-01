@@ -1051,7 +1051,7 @@ def rod_side(kind='wooden'):
     paint(im, set(pts), shaft)
     paint(im, {(x - 1, y) for x, y in pts[:5]}, blend(shaft, '#000000', .3) if kind != 'golden' else '#b07a10')   # (thicker at the butt)
     paint(im, {(hx - 1, hy + 1), (hx, hy + 1)}, grip)                    # the grip, below the hands
-    marks = {'bamboo': '#5a6a2a', 'golden': '#fff8c0', 'leaping': '#c8a040'}
+    marks = {'bamboo': '#5a6a2a', 'golden': '#fff8c0', 'leaping': '#c8a040', 'stormcaller': '#8ae8ff', 'leviathan': '#e0b040'}
     if kind in marks:
         for i in (len(pts) // 3, len(pts) * 2 // 3):
             im.put(*pts[i], marks[kind])
@@ -1086,7 +1086,7 @@ def rod_end(kind, size, hands, tip, up):
     paint(im, {(x - 1, y) for x, y in pts[:5]}, blend(shaft, '#000000', .3) if kind != 'golden' else '#b07a10')
     g = 1 if up else -1                                                  # (the grip: below the hands seen from behind, above them from before)
     paint(im, {(hx, hy + g), (hx - 1, hy + g)}, grip)
-    marks = {'bamboo': '#5a6a2a', 'golden': '#fff8c0', 'leaping': '#c8a040'}
+    marks = {'bamboo': '#5a6a2a', 'golden': '#fff8c0', 'leaping': '#c8a040', 'stormcaller': '#8ae8ff', 'leviathan': '#e0b040'}
     if kind in marks:
         for i in (len(pts) // 3, len(pts) * 2 // 3):
             im.put(*pts[i], marks[kind])

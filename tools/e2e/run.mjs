@@ -2008,7 +2008,7 @@ async function walk(name) {
         await page.waitForFunction(() => window.__dg.store.save.fishing.bait.worms === 1 && window.__dg.store.save.fishing.use === 'worms', null, { timeout: 4000 }).catch(() => check(false, 'bought bait should be held and chosen'));
         await page.locator('.fishshop .seg-b', { hasText: 'Rods' }).click();
         const rods = await page.evaluate(() => [...document.querySelectorAll('.fishshop .shop-cell')].map((r) => `${r.dataset.rod}:${r.querySelector('.shop-tag')?.textContent || 'buy'}:${!!r.querySelector('.card .card-frame')}`));
-        check(rods.join() === 'wooden:In use:true,bamboo:LV 10:true,carbon:LV 25:true,golden:LV 40:true,leaping:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
+        check(rods.join() === 'wooden:In use:true,bamboo:LV 10:true,carbon:LV 25:true,golden:LV 40:true,leaping:Built at the mill:true,stormcaller:Built at the mill:true,leviathan:Built at the mill:true', `the rods, cards: the wooden one in use, the others shut by mastery (${rods})`);
         check(await page.locator('.fishshop .xp-bar').count() === 0, 'the rods should not show the mastery bar');
         await shot('lake-rods');
         await page.locator('.fishshop .seg-b', { hasText: 'Sell fish' }).click();

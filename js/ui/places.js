@@ -47,7 +47,7 @@ import { boardOrders } from '../game/minework.js';
 import { hutScreen, campfireScreen, otterHouseScreen, workshopScreen, shedScreen } from './screens/river.js';
 import { basketOf, damNext, fisherOrders, fisherReady } from '../game/river.js';
 import { riverUpStatus } from './riverups.js';
-import { masteryLevel, FISH_IDS, fishOf } from '../game/fishing.js';
+import { masteryLevel, FISH_IDS, fishOf, partsWanted } from '../game/fishing.js';
 import { eventAt } from '../game/event.js';
 import { buddyOf } from '../game/forest.js';
 import { awayUids } from '../game/expeditions.js';
@@ -226,8 +226,8 @@ export function worldInfo(save, { verified = true } = {}) {
         fishboard: { status: 'Top fishers' },
         // the River
         mill: { status: 'Bait, rods, fish sold' },
-        // (the rod built: its parts are used up then, and no more come)
-        workshop: { status: save.fishing.rod === 'leaping' ? 'Rod built' : Object.keys(T.fishing.river.parts).filter((k) => save.river?.parts?.[k] > 0).length + '/4 rod parts' },
+        // (the parts of the next rod to build held, of how many; once the last rod is built, no more parts come)
+        workshop: { status: (() => { const want = partsWanted(save.fishing.rod); return want.rod ? `${want.parts.filter((k) => save.river?.parts?.[k] > 0).length}/${want.parts.length} rod parts` : 'Rod built'; })() },
         otters: save.river?.otters?.length ? { status: `${num(save.river.otters.length)} otter${save.river.otters.length === 1 ? '' : 's'}` } : { status: 'No otters yet' },
         riverlog: { status: found(save, fishOf('river')) },
         basket: (() => { const b = save.river ? basketOf(save, now()) : { n: 0 }; return b.full ? { status: 'Full', plate: { mark: 'alert' } } : { status: b.n ? `${num(b.n)} in it` : 'Empty' }; })(),

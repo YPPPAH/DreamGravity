@@ -577,7 +577,9 @@ def land(snow):
 # kind: (the rod, its grip, its tip)
 RODS = {'wooden': ('#8a5a30', '#d9b77a', '#e0483a'), 'bamboo': ('#9a9a3a', '#5a6a2a', '#e0483a'),
         'carbon': ('#1c1f2c', '#c03030', '#7ff0e0'), 'golden': ('#e0a820', '#fff1a0', '#ffffff'),
-        'leaping': ('#3a2a1e', '#c8d0dc', '#ff9ab0')}          # (built at the River's mill: ironwood with a silver reel)
+        'leaping': ('#3a2a1e', '#c8d0dc', '#ff9ab0'),          # (built at the River's mill: ironwood with a silver reel)
+        'stormcaller': ('#3e5a94', '#3a2a2a', '#8ae8ff'),      # (and made of it: storm-blue steel, a dark leather grip, its tip aglow)
+        'leviathan': ('#d8dcec', '#1e3a4e', '#3ae0d0')}        # (and of that: pearl, a grip of sharkskin, the deep's teal light)
 
 
 def rod_frame(i, snow=False, kind='wooden', bare=False):
