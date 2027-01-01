@@ -323,8 +323,10 @@ button.unit { cursor: default; }
 /* ---------------------------------------------------------------- settings */
 /* every choice in one panel, a row each as Controls has its keys: the name on the left (a small line under it), the
    choices on the right; on a phone the choices wrap, still to the right */
-.set-panel { display: grid; gap: 0; padding: 4px 14px; }
-.set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 0; }
+/* every row as tall as the tallest (the owner, 2027-01-01: "try giving the same heigth space to all the rows"), what is
+   in it in the middle of it */
+.set-panel { display: grid; grid-auto-rows: 1fr; gap: 0; padding: 4px 14px; }
+.set-row { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; align-items: center; align-content: center; gap: 4px 14px; padding: 10px 0; }   /* (a name never narrower than its longest word: the choices wrap first) */
 .set-row + .set-row { border-top: 2px solid var(--line); }
 .set-label { min-width: 0; font-family: var(--pixel); font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: var(--text); }
 .set-says { grid-column: 1 / -1; font: 500 13px/1.3 var(--read); color: var(--soft); }
