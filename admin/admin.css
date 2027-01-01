@@ -318,3 +318,10 @@ dialog h5,.via-head{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--s
 .ft-thing small,.ft-ore small{font-size:12px;color:var(--soft)}
 .ft-thing .ft-coins{color:var(--gold)}
 .ft-ores{margin-top:8px}
+/* part 70's tables: the words wrap, so that every trade and its pay fit a phone too (the owner, 2027-01-01) */
+.ftg th,.ftg td{white-space:normal;vertical-align:middle}.ftg th:nth-child(2),.ftg td:nth-child(2){text-align:left}
+.ftg .lab{display:flex;align-items:center;gap:8px}.ftg .lab small{display:block}.ftg td .lab .art{width:44px;height:33px;flex:none}
+.ft-pays{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;font-size:13px;color:var(--soft)}.ft-pays b{color:var(--text)}
+.ft-pk{display:inline-flex;align-items:center;gap:2px}.ft-pk small{font-size:11px}
+.ft-pays .ic{height:14px;width:auto;vertical-align:-2px}.ft-pk .pk{width:16px;height:21px}
+@media(max-width:640px){.ftg td:first-child{min-width:64px}.ftg .lab>.ic{display:none}.ftg td .lab .art{width:32px;height:24px}.ftg .lab{gap:6px}.ft-thing{min-width:50px}}

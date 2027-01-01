@@ -14,13 +14,15 @@
 /* their window: who they are, what they want (the order board's way: the thing, held/needed, the pay, Deliver) */
 .tailor.folk .folk-name { margin-bottom: 2px; }
 .tailor.folk .folk-name b { color: #ffd24a; }
-.folk-job { display: grid; justify-items: center; gap: 10px; margin: 12px auto 4px; padding: 12px 10px 14px; max-width: 360px; background: #f6e6c4; box-shadow: 0 0 0 2px #6a4a2a; color: #4a2a16; }
-.folk-job.is-ok { box-shadow: 0 0 0 2px #6a4a2a, 0 0 0 4px #ffd24a; }
+/* (on the window's own blue, no box of its own: the owner, 2027-01-01, "remove the white window inside the blue one") */
+.folk-job { display: grid; justify-items: center; gap: 10px; margin: 12px auto 4px; max-width: 360px; }
+.tailor.folk .folk-pay { color: #fff1c8; }
 .folk-needs { width: 120px; }
+.folk-job > .folk-needs { justify-self: center; }          /* (in the middle on a phone too: css/river.css stretches the cook rows there) */
 .folk-needs .cook-need { opacity: .65; }
 .folk-needs .cook-need.is-ok { opacity: 1; }
 .folk-task { display: flex; align-items: center; gap: 10px; }
-.folk-task-pic { width: 96px; height: 72px; image-rendering: pixelated; box-shadow: 0 0 0 2px #6a4a2a; }
+.folk-task-pic { width: 96px; height: 72px; image-rendering: pixelated; box-shadow: 0 0 0 2px #0d0f1f; }
 .folk-task span { display: grid; gap: 2px; }
 .folk-task b { font-family: var(--pixel); font-size: 13px; }
 .folk-task i { font-style: normal; font-weight: 700; }
@@ -33,7 +35,7 @@
     .tailor.folk { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; width: min(100% - 28px, 760px); padding: 8px 46px 8px 10px; }
     .tailor.folk > .panel-x { position: absolute; top: 8px; right: 8px; float: none; margin: 0; }
     .tailor.folk .smith-top { margin: 0; }
-    .tailor.folk .folk-job { grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 8px 14px; margin: 0; padding: 8px 12px 10px; }
+    .tailor.folk .folk-job { grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 8px 14px; margin: 0; }
     .tailor.folk .folk-job > :first-child { grid-row: 1 / 3; }
     .tailor.folk .folk-pay { flex-direction: column; align-items: flex-start; gap: 4px; }
     .tailor.folk .folk-job > .btn { align-self: start; }
