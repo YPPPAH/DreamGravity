@@ -111,7 +111,9 @@ export const fishing = {
         prizes: [{}, {}, {}],      // (a pack drawn for each place: js/data/tuning/prizes.js)
     },
     xpOther: 10,
-    xpBase: 50, xpStep: 25, maxLevel: 50,
+    // (B35, the owner's word of 2027-01-01: each level takes 4 times the XP it did (50 + 25 a level), so levels 1 to 50
+    // take about 15 hours of fishing, not 4; every save's fishing XP was multiplied by 4 with it (save v26), levels kept)
+    xpBase: 200, xpStep: 100, maxLevel: 50,
     river,
     rarePerLevel: 1, zonePerLevel: 0.3,
     track: {

@@ -20,7 +20,7 @@ import { cleanLend } from './lend.js';
 // It goes up whenever a save can hold something that the code before could not read: a new shape, and
 // also a new card or pack. That is what makes a page and a server of different versions notice each
 // other (js/ui/cloud.js) instead of one handing the other a game it cannot show.
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 // From this version on a golden or rainbow card is numbered in a count of its own (countOf in
 // js/game/cards.js). In a save from before, such a card still holds a number of its design's plain count.
 export const OWN_COUNTS = 7;
@@ -218,6 +218,9 @@ const MIGRATIONS = {
     // taken, kept by the day till then, go under the key of the layout they were taken in, 0.48.17's (v5: js/game/mine.js
     // gotKey), so the day's rock of the new layout gives them once more (bug hunt 7)
     24: (s) => ({ ...s, v: 25, player: { ...(s.player || { xp: 0 }), kept: keptOf(s) }, ...(s.mining?.got ? { mining: { ...s.mining, got: gotOfLayout(s.mining.got, 5) } } : {}) }),
+    // 25 -> 26: each fishing level takes 4 times the XP (B35, 2027-01-01: T.fishing xpBase / xpStep x4): the fishing XP
+    // held, and the day's for the fishing board, are multiplied by 4 with it, so every level and every bar stay where they were
+    25: (s) => ({ ...s, v: 26, ...(s.fishing ? { fishing: { ...s.fishing, xp: (s.fishing.xp || 0) * 4, ...(s.fishing.today ? { today: { ...s.fishing.today, xp: (s.fishing.today.xp || 0) * 4 } } : {}) } } : {}) }),
     // 22 -> 23: fish and materials are held as counts, not one card each: those held join their counts
     // (in validate, which does it for any such card still there), a fish's weight its kind's heaviest
     22: (s) => ({ ...s, v: 23, stacks: {} }),

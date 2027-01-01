@@ -132,7 +132,7 @@ test('every Mining XP pays the track: a rock broken, an order filled, a shooting
         let st = null;
         for (let t = starTurn(night); !st && t < starTurn(night) + 500; t++) { const x = starAt(t); if (x && x.from >= night) st = x; }
         s = miner(9, 3, 1);
-        s.fishing.xp = 20000;                // (the River open, for a star over it)
+        s.fishing.xp = 80000;                // (fishing level 39: the River open, for a star over it)
         const star = applyOp(s, { type: 'starCatch', star: st.turn }, ctx(st.from + 5));
         assert.equal(star.result.kind, 'mining');
         assert.equal(star.result.levelUp, 3);

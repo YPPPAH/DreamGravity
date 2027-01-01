@@ -141,6 +141,28 @@ test('the rod by itself: its first catch a whole wait after it is turned on; not
     assert.equal(old.fishing.lastAuto, NOW + 4 * W);
 });
 
+test('B35: a fishing level takes 4 times the XP of before (50 + 25 a level), and a save from before keeps its level and bar', () => {
+    for (const L of [1, 2, 10, 30, 49]) assert.equal(masteryXpFor(L), 4 * (50 + 25 * (L - 1)));
+    let total = 0;
+    for (let L = 1; L < 50; L++) total += masteryXpFor(L);
+    assert.equal(total, 4 * 31850, 'levels 1 to 50: 127,400 XP');
+    // (the old curve, to compare what a save from before showed)
+    const oldInfo = (xp) => { let level = 1, left = xp; while (level < 50 && left >= 50 + 25 * (level - 1)) { left -= 50 + 25 * (level - 1); level++; } return { level, into: left }; };
+    const s = newSave(7, NOW);
+    for (const xp of [0, 49, 50, 1234, 17000, 31849, 31850, 40000]) {
+        const up = migrate(JSON.stringify({ ...structuredClone(s), v: 25, fishing: { ...s.fishing, xp, today: { d: '2027-01-01', g: 0, bestFish: null, fish: 3, xp: 120 } } }));
+        assert.equal(up.v, SAVE_VERSION);
+        assert.equal(up.fishing.xp, xp * 4);
+        assert.equal(up.fishing.today.xp, 480, 'the day\'s XP for the board too');
+        const was = oldInfo(xp), now = masteryInfo(up.fishing.xp);
+        assert.equal(now.level, was.level, `level at ${xp} XP`);
+        if (!now.max) assert.equal(now.into, was.into * 4, 'the bar as full as before');
+        assert.equal(migrate(JSON.stringify(up)).fishing.xp, xp * 4, 'once only');
+    }
+    const none = migrate(JSON.stringify({ ...structuredClone(s), v: 25, fishing: { ...s.fishing, xp: 10, today: null } }));
+    assert.equal(none.fishing.today, null);
+});
+
 test('mastery: levels up to 50 from catch XP; the track gives its rewards once, on the way up', () => {
     assert.deepEqual(masteryInfo(0), { level: 1, into: 0, need: masteryXpFor(1), max: false });
     let total = 0;

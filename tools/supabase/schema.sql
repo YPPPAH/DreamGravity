@@ -399,6 +399,18 @@ alter table public.fish_board add column if not exists e_xp bigint not null defa
 alter table public.fish_board enable row level security;
 revoke all on public.fish_board from anon, authenticated;
 grant select, insert, update, delete on public.fish_board to service_role;
+-- (0.48.64, once) Each fishing level takes 4 times the XP (B35) and every save's fishing XP is multiplied by 4 as it
+-- loads (save v26): the board's XP, the day's and of all time, is multiplied by 4 the same way, so the Level tab keeps
+-- its order and levels before players come back. once_done notes it, so that running this file again multiplies nothing twice.
+create table if not exists public.once_done (
+    what text primary key,
+    at   timestamptz not null default now()
+);
+alter table public.once_done enable row level security;
+revoke all on public.once_done from anon, authenticated;
+grant select, insert, update, delete on public.once_done to service_role;
+with m as (insert into public.once_done (what) values ('fish_xp_x4') on conflict do nothing returning what)
+update public.fish_board set xp = xp * 4, e_xp = e_xp * 4 where exists (select 1 from m);
 
 -- Who was first on each tab when a day began (decided by that day's first look), for their prize.
 create table if not exists public.fish_prize_days (day text primary key check (day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
@@ -1264,7 +1276,7 @@ begin
         'live', (select min(day) from public.stats_days));
     out := out || jsonb_build_object(
         'players', (select coalesce(jsonb_agg(jsonb_build_object('user', s.user_id, 'seed', s.data->'seed', 'profile', s.data->'profile', 'created', s.data->'createdAt',
-                'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'today', s.data#>'{fishing,today}', 'mine', s.data#>'{mining,xp}', 'mineCells', s.data#>'{mining,cells}', 'mineWork', (s.data#>'{mining}') - 'got' - 'found' - 'orders' - 'at',
+                'coins', s.data->'coins', 'xp', s.data#>'{player,xp}', 'cleared', s.data#>'{progress,cleared}', 'fish', s.data#>'{fishing,xp}', 'v', s.data->'v', 'today', s.data#>'{fishing,today}', 'mine', s.data#>'{mining,xp}', 'mineCells', s.data#>'{mining,cells}', 'mineWork', (s.data#>'{mining}') - 'got' - 'found' - 'orders' - 'at',
                 'counters', s.data->'counters', 'stacks', s.data->'stacks', 'squad', s.data->'squad', 'hat', s.data->'hat', 'closet', s.data->'closet',
                 'index', (select coalesce(jsonb_object_agg(i.key, i.value->'n'), '{}'::jsonb) from jsonb_each(s.data->'index') i),
                 'heavy', (select jsonb_build_array(i.key, i.value->'g') from jsonb_each(s.data->'index') i where (i.value->>'g') is not null order by (i.value->>'g')::numeric desc, i.key limit 1),

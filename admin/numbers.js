@@ -75,7 +75,8 @@ export function worthOf(card) { try { return coinsOf({ q: {}, xp: 0, ...card });
 export function people(body) {
     return body.players.map((p, i) => ({
         i, name: p.name, me: p.me, level: playerLevelInfo(p.xp || 0).level, stage: p.cleared || 0, coins: p.coins || 0,
-        fishing: masteryLevel(p.fish || 0), mining: miningInfo(p.mine || 0).level, mined: p.mineCells || 0, cards: p.cards || 0, packs: p.counters?.pack || 0, worth: (p.worth || 0) + (p.stackWorth || 0), cardWorth: p.worth || 0, stackWorth: p.stackWorth || 0, worthBy: p.worthBy || null, dearest: p.dearest || [],
+        fishing: masteryLevel((p.fish || 0) * (p.v != null && p.v < 26 ? 4 : 1)),          // (a save from before v26 holds a quarter of the XP: js/game/save.js)
+        mining: miningInfo(p.mine || 0).level, mined: p.mineCells || 0, cards: p.cards || 0, packs: p.counters?.pack || 0, worth: (p.worth || 0) + (p.stackWorth || 0), cardWorth: p.worth || 0, stackWorth: p.stackWorth || 0, worthBy: p.worthBy || null, dearest: p.dearest || [],
         fights: (p.counters?.battle || 0) + (p.counters?.farm || 0) + (p.counters?.forest || 0),
         trips: p.counters?.expedition || 0, crafts: p.counters?.craft || 0, shakes: p.counters?.shake || 0,
         caught: sum(Object.entries(p.index || {}).filter(([id]) => CARDS[id]?.kind === 'fish').map(([, n]) => n || 0)),

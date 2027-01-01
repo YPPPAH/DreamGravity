@@ -31,7 +31,7 @@ const L = T.night.life;
 function ready(seed = 7, level = 40) {
     const s = newSave(seed, 0);
     s.player = { xp: playerXpFor(level) };
-    s.fishing.xp = 20000;                // (fishing level 39: the River open)
+    s.fishing.xp = 80000;                // (fishing level 39: the River open)
     return s;
 }
 /** The first shooting star from `now` on over `scene` (or anywhere), at night. */
