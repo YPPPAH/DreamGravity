@@ -1,5 +1,9 @@
 # What's new 0.49: saved for the push
 
+**Done 2027-01-01:** this entry went into `js/data/changelog.js` as 0.49.0 (with four more pictures: the Fortune
+Stone, the townsfolk, the Town hall, the two rods and Heroic fish; 0.43.0 dropped), its Spanish into `js/lang/es/news.js`.
+Kept for the list of what changed since 0.48.40.
+
 The owner, 2026-12-30: "dont do 49", then "save the thing and when we push on friday we put this on 49 with the
 changes". So the deeper floors went into the game as 0.48.40 with no What's new entry of their own, and this entry
 waits here. On the push day (Friday 2027-01-01):

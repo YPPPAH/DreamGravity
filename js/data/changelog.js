@@ -8,6 +8,26 @@
 // the version in js/data/version.js, its last number aside.
 export const CHANGELOG = [
     {
+        v: '0.49.0', date: '2027-01-01', title: 'The deeper floors, the townsfolk and more',
+        shows: [
+            { pic: 'floors', name: 'Four deeper floors', at: 'The mine', lines: ['Floors 3 to 6, at Mining 20, 30, 40 and 50', 'Harder rock, new ores, gems and orders'] },
+            { pic: 'pickaxes', name: 'Two new pickaxes', at: 'Tool shed', lines: ['Adamantite at Mining 40, Orichalcum at 50', 'Each one digs all of its floor\u2019s rock'] },
+            { pic: 'mineitems', name: 'Eight new mine items', at: 'Tool shed', lines: ['Flare, Rope Ladder, Drill, Warp Stone and more', 'A Blasting Charge for rock too hard for dynamite'] },
+            { pic: 'deeprelics', name: 'Relics in deep chests', at: 'Floors 3 to 6', lines: ['Two to find on each floor, kept for good', 'Double finds, a map to the way down and more'] },
+            { pic: 'stone', name: 'The Fortune Stone', at: 'Tool shed', open: 'mountains', lines: ['Made of Fortune Shards found in the rock', 'Held, deep rocks give their finds many times'] },
+            { pic: 'folk', name: 'The townsfolk', at: 'All over town', lines: ['Ten people who walk about by the hour', 'A ! or ? over one: a job for you, paid well'] },
+            { pic: 'townhall', name: 'The Town hall', at: 'Plaza', open: 'town', lines: ['Walk in: up to three projects on its board', 'Its bingo board moved inside'] },
+            { pic: 'rods', name: 'Two rods, Heroic fish', at: 'River', lines: ['Stormcaller and Leviathan Rods, made at the mill', 'Five Heroic fish in the Lake, five in the River'] },
+        ],
+        notes: [
+            'Also new: treasures twice as strong (fight ones half again), dynamite by rock hardness, the way down anywhere below.',
+            'Fishing and Mining Packs, now and then from a catch or a rock, from the leaderboards and at the Pack Peddler.',
+            'Fishing levels take 4 times the XP (nobody loses one) and each gives 4 times the player XP.',
+            'The Forest pays more for each win, and the loading screen shows the place you go to.',
+            'Settings, Moving: walk by tapping, by dragging, or with a joystick.',
+        ],
+    },
+    {
         v: '0.48.0', date: '2026-12-26', title: 'The Mountains, the Giant and more',
         shows: [
             { pic: 'mountains', name: 'The Mountains', at: 'World map', open: 'mountains', lines: ['A new mine every day, dug together', 'Pickaxes, a smelter and a Mining level'] },
@@ -60,16 +80,6 @@ export const CHANGELOG = [
             'Street lamps in the Plaza, reading lamps on the boards, a blinking casino sign and Christmas lights in winter.',
             'Badges in groups, with Every Lake fish and Every River fish. Your profile shows your treasures as cards.',
             'The bell tells you when expeditions are back and what happened at the Market. The mailbox has filters.',
-        ],
-    },
-    {
-        v: '0.43.0', date: '2026-12-11', title: 'Fish and materials in piles',
-        notes: [
-            'Fish and materials are now simple piles: you hold 12 pebbles, not 12 numbered pebble cards.',
-            'Catching, shaking and opening material packs answer faster.',
-            'The fish log shows your heaviest catch of every fish. The day\'s leaderboard still counts each catch\'s weight.',
-            'At the Bazaar you sell an amount: pick how many, not which ones.',
-            'Nothing to do: what you hold turns into piles by itself the next time you play.',
         ],
     },
 ];
