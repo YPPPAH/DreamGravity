@@ -159,8 +159,13 @@ test('floor 2: its rock takes twice the hits, is one harder and gives twice the 
     const sum = (n, kinds) => kinds.reduce((x, k) => x + (n[k] || 0), 0);
     const ratio = sum(b, ALL_ORES) / sum(a, ORE_KINDS);
     assert.ok(ratio >= 1.8 && ratio <= 3.2, `ore x${ratio.toFixed(2)}`);
-    for (const k of ORE_KINDS) assert.ok((b[k] || 0) >= 1.4 * a[k], `${k}: ${b[k]} below, ${a[k]} on the first floor`);
-    for (const k of ['copper', 'tin']) assert.ok(b[k] >= 1.6 * a[k], `${k}: for the bigger orders (${b[k]} vs ${a[k]})`);
+    // (copper and tin aside: the first floor's own since 2027-01-01, the owner's "increasing the starting materials and
+    // reducing the high ones" there: it has about as much as the second, and a third of the obsidian and gems it had)
+    for (const k of ORE_KINDS.filter((x) => x !== 'copper' && x !== 'tin')) assert.ok((b[k] || 0) >= 1.4 * a[k], `${k}: ${b[k]} below, ${a[k]} on the first floor`);
+    for (const k of ['copper', 'tin']) {
+        assert.ok(b[k] >= 0.6 * a[k], `${k}: still plenty below (${b[k]} vs ${a[k]})`);
+        assert.ok(a[k] >= 3 * a.obsidian && a[k] >= 5 * a.gem && a[k] >= 0.8 * a.iron, `${k}: the first floor's own (${a[k]}; obsidian ${a.obsidian}, gems ${a.gem}, iron ${a.iron})`);
+    }
     for (const k of DEEP_KINDS) assert.equal(a[k] || 0, 0, `${k}: below only`);
     for (const k of SECOND_KINDS) assert.ok(b[k] > 12 * 20, `${k}: ${b[k]} in 12 days`);
     for (const k of DEEP_KINDS.filter((x) => !SECOND_KINDS.includes(x))) assert.equal(b[k] || 0, 0, `${k}: further down only`);

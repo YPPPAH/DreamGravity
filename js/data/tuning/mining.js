@@ -102,10 +102,17 @@ export const mining = {
     caverns: [14, 20],
     pockets: { count: 150, size: [3, 9], keep: 0.15, from: 0.07 },
     finds: { geode: 10, fossil: 10 }, findsFrom: 0.2,
+    // (the owner, 2027-01-01: "in the mine first floor increasing the starting materials and reducing the high ones, for
+    // example tin and copper are a bit low and obsidian and gems are kinda useless in floor 1": copper and tin in every
+    // band, the far one too, obsidian and gems a third as many (they take an Iron Pickaxe, Mining 10, as floor 2 opens),
+    // coal as it was. Over 60 days, cells a day: copper 48 -> 102, tin 54 -> 103, iron 116 -> 92, gold 62 -> 58, quartz
+    // 78 -> 66, obsidian 53 -> 16, gems 37 -> 12, coal 43; as many ore cells in all. The weights mine. Before:
+    // { coal: 6, copper: 4, tin: 4 }, { coal: 2, copper: 3, tin: 3, iron: 5, gold: 1, quartz: 2 },
+    // { iron: 3, gold: 3, quartz: 3, obsidian: 3, gem: 2 }.)
     ores: [
-        { to: 0.3, kinds: { coal: 6, copper: 4, tin: 4 } },
-        { to: 0.6, kinds: { coal: 2, copper: 3, tin: 3, iron: 5, gold: 1, quartz: 2 } },
-        { to: 1.01, kinds: { iron: 3, gold: 3, quartz: 3, obsidian: 3, gem: 2 } },
+        { to: 0.3, kinds: { coal: 6.5, copper: 6, tin: 6 } },
+        { to: 0.6, kinds: { coal: 3, copper: 5, tin: 5, iron: 5, gold: 1, quartz: 2 } },
+        { to: 1.01, kinds: { copper: 2.5, tin: 2.5, iron: 3, gold: 3, quartz: 3, obsidian: 1, gem: 0.7 } },
     ],
     // Crystal veins at night (js/game/mine.js veinsOf; night: T.night, with night life on): `count` plain rocks of the
     // day's mine glow (stone or hard rock, none beside another, none nearer the way in than `from`), the same for

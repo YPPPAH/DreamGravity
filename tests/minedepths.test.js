@@ -133,10 +133,13 @@ test('each floor its own shared rock: its key in the database, back again from i
 
 // (the first floor's layout and the second's as they were before the floors further down came, 2026-12-26, and before the
 // way down's room, 2026-12-30: worked out from the code of before the room, with the way down counted as the rock it was
-// and its new place and room left out. The room moved the way down where a room fits; nothing else changed)
+// and its new place and room left out. The room moved the way down where a room fits; nothing else changed. The first
+// floor's with its ores as "ore" since 2027-01-01, when the owner asked for more copper and tin there and fewer obsidian
+// and gems: which ore a pocket holds changed, nothing else (these the same worked out with the ores of before))
+const ORE_CELLS = new Set(['coal', 'copper', 'tin', 'iron', 'gold', 'quartz', 'obsidian', 'gem']);
 const BEFORE = {
-    '1/2026-12-20': '9a167cdca971204a', '1/2026-12-24': '84ada340969bf2d8', '1/2026-12-26': '2692aa51a8100219', '1/2026-12-27': '889c251d866db7d7',
-    '1/2026-12-31': 'c9e85987d2b40171', '1/2027-01-05': '746bc37b66257b55', '1/2027-02-14': 'e92c729c10b013b1', '1/2027-06-01': 'efb7c95aa5404184',
+    '1/2026-12-20': '82ceef249fbcd787', '1/2026-12-24': 'ffad9d73434f0ce8', '1/2026-12-26': '078e3a969c86c2d4', '1/2026-12-27': '5f0ce3cf7540c5b2',
+    '1/2026-12-31': '5335d7e57456d0da', '1/2027-01-05': '097069c292358a15', '1/2027-02-14': 'e8ed7dda892d5534', '1/2027-06-01': 'b5dd39c456c25176',
     '2/2026-12-20': '60004e86a371184d', '2/2026-12-24': '8d418ce354ca4b0e', '2/2026-12-26': '09a0d6ac94ebea5f', '2/2026-12-27': '245c699c967153ad',
     '2/2026-12-31': 'c9de8e531e70a3a9', '2/2027-01-05': 'f01c40d6d22b07cc', '2/2027-02-14': '47b95294475f08b2', '2/2027-06-01': '845c1fe944084dc8',
 };
@@ -149,7 +152,7 @@ test('each floor as it was but for its way down: its place, where its room fits,
         const kinds = [...lay.kinds];
         kinds[lay.gate] = lay.gateLook;
         for (const i of [...lay.room, lay.gate]) kinds[i] = '-';
-        assert.equal(createHash('sha256').update(kinds.join(',')).digest('hex').slice(0, 16), want, key);
+        assert.equal(createHash('sha256').update(kinds.map((k) => (f === 1 && ORE_CELLS.has(k) ? 'ore' : k)).join(',')).digest('hex').slice(0, 16), want, key);
     }
 });
 
