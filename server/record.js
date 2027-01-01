@@ -23,6 +23,7 @@
 //             folk.asked.<card>, folk.askedn.<card>   the requests drawn for a thing and how many of it they asked, in all;
 //             folk.pay.c.<card>, folk.pay.p.<pack>   what the requests done paid for the things given (out.folkGive.<card>)
 //             fish.pack.<hand|auto|otter>.<pack>   packs hooked (a cast by hand, the auto rod, the otters' basket);
+//             river.part.<part>, river.rod.<rod>   rod parts landed in the fish run, and rods built of them at the mill;
 //             mine.rocks, mine.pack.<pack>     rocks broken, and a rock's pack besides its finds (js/game/mine.js rockPack)
 //             shake.n.<scene>.<kind>           shakes (a tree, bush or rock), shake.tier.<kind>.<tier> what fell (`none`: nothing),
 //                                              shake.got.<card> each thing that fell
@@ -187,6 +188,8 @@ export function recorder() {
             if (r.rarity) add(all, `fish.${r.caught ? 'land' : 'lost'}.${how}.${water}.${r.rarity}`);
             if (r.caught && r.kind) add(all, `fish.kind.${r.kind}`);
             if (r.caught && r.kind === 'pack' && typeof r.pack === 'string') add(all, `fish.pack.${how}.${r.pack}`);
+            // (a rod part of the fish run, by part: the mill's workshop builds the rods of them)
+            if (r.caught && r.kind === 'part' && typeof r.part === 'string') add(all, `river.part.${r.part}`);
         }
         // (the otters' basket: their catches, packs too)
         if (t === 'otterBasket') for (const [id, k] of Object.entries(r.packs && typeof r.packs === 'object' ? r.packs : {})) add(all, `fish.pack.otter.${id}`, n(k));
@@ -209,6 +212,7 @@ export function recorder() {
             if (after.coins > before.coins) add(all, `river.coins.${RIVER[t]}`, after.coins - before.coins);
         }
         if (t === 'cook' && r.dish) add(all, `river.dish.${r.dish}`, n(r.n) || 1);
+        if (t === 'buildRod' && typeof r.rod === 'string') add(all, `river.rod.${r.rod}`);          // (the rods built at the workshop, by rod)
         // the Museum
         if (t === 'museumGive' && r.find) { add(all, 'museum.give'); add(all, `museum.wing.${wingOf(r.find) || 'other'}`); }
         if (t === 'museumWish' && r.find) add(all, 'museum.wish');

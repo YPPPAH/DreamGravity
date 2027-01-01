@@ -4,11 +4,11 @@
 // every fish there is as a card, a row for each rarity, the ones not caught yet as outlines.
 import { T, RARITY } from '../../data/tuning.js';
 import { CARDS, CARD_IDS } from '../../data/cards.js';
-import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, everStats, kgText, fishOf, setKey, setOf } from '../../game/fishing.js';
+import { masteryInfo, masteryLevel, FISH_IDS, TREASURE_IDS, rodOf, baitOf, baitOpen, ROD_IDS, perksOf, dayStats, everStats, kgText, fishOf, setKey, setOf, nextBuilt } from '../../game/fishing.js';
 import { dateKey, now } from '../platform.js';
 import { cardEl, designEl, gearEl } from '../card.js';
 import { h, button, icon, pix, num, duration, setText } from '../dom.js';
-import { tr } from '../../lang/index.js';
+import { tr, t as say } from '../../lang/index.js';
 import { prizeFor, nextDayKey } from '../../game/prizes.js';
 import { packImg, packName } from './packs.js';
 import { lockTag } from '../locks.js';
@@ -65,10 +65,12 @@ export function fishShopScreen(ui) {
         const owned = ROD_IDS.indexOf(id) <= ROD_IDS.indexOf(rodOf(s).id);
         const using = rodOf(s).id === id;
         const shut = level < r.mastery;
+        // (a rod of the mill's workshop: built there, not sold; once made into the next one, Built)
         if (r.built && !using) {
-            return h('div', { data: { rod: id }, class: 'shop-cell is-shut' }, item(
+            return h('div', { data: { rod: id }, class: `shop-cell ${owned ? '' : 'is-shut'}`.trim() }, item(
                 gearEl({ id, name: r.name, rarity: r.rarity, lines: [`Rare x${r.rare} · zone +${r.zone}%`, `Fishing spot x${r.runWide}`] }),
-                base === 'mill' ? button('Workshop', () => ui.pointAt('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
+                owned ? h('span', { class: 'shop-tag shop-tag--soft', title: `Made into the ${T.fishing.rods[nextBuilt(id)]?.name}` }, say('Built', null, 'rod'))
+                    : base === 'mill' ? button('Workshop', () => ui.pointAt('workshop'), { cls: 'btn--go' }) : h('span', { class: 'shop-tag shop-tag--shut' }, 'Built at the mill')));
         }
         return h('div', { data: { rod: id }, class: `shop-cell ${using ? 'is-on' : ''} ${shut && !owned ? 'is-shut' : ''}`.trim() }, item(
             rodEl(id),

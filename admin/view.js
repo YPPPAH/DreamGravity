@@ -33,7 +33,7 @@ export const icon = (name) => `<img class="ic" src="assets/icon/${name}.png" alt
 export const art = (id) => (CARDS[id] ? `<img class="art" src="assets/art/${id}.png" alt="" loading="lazy">` : '<i class="art"></i>');
 export const packPic = (id) => `<img class="pk" src="assets/pack/${id}.png" alt="">`;
 
-export const TIER = { common: '#c9ced8', basic: '#e6cf80', uncommon: '#8ae89a', rare: '#86c0ff', superior: '#ffb066', epic: '#e0a8ff', event: '#9fe8ff', treasure: '#ffd24a' };
+export const TIER = { common: '#c9ced8', basic: '#e6cf80', uncommon: '#8ae89a', rare: '#86c0ff', superior: '#ffb066', epic: '#e0a8ff', heroic: '#ff9a8a', elite: '#e6ecf8', event: '#9fe8ff', treasure: '#ffd24a' };
 export const tierName = (r) => r[0].toUpperCase() + r.slice(1);
 export const tier = (r) => `<small class="tier"><i class="sw" style="background:${TIER[r] || '#b4b9d8'}"></i>${tierName(r)}</small>`;
 

@@ -18,9 +18,16 @@ export const river = {
     // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
     // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: fishing XP x`xpPct`%,
     // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
-    // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
+    // a run creature, an otter (a worker: `otters`), a rod part (one of the next rod's to build, any: its `partIn`, or this
+    // one's), Golden Roe (`roeN` of it).
     run: { moveMs: 10 * 60 * 1000, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
-    parts: { blank: 'Ironwood Blank', reel: 'Silver Reel', line: 'Silk Line', leapure: 'Leaping Lure' },
+    // Every rod part, by its name (which rod takes which: T.fishing.rods[...].parts). The Leaping Salmon Rod's four; the
+    // Stormcaller Rod's three and the Leviathan Rod's three (2027-01-01, the owner's "R16-8 build").
+    parts: {
+        blank: 'Ironwood Blank', reel: 'Silver Reel', line: 'Silk Line', leapure: 'Leaping Lure',
+        storm_blank: 'Storm Blank', thunder_reel: 'Thunder Reel', lightning_line: 'Lightning Line',
+        abyss_blank: 'Abyss Blank', deep_reel: 'Deep Reel', kraken_line: 'Kraken Line',
+    },
     // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
     // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
     // nothing of the run, no fishing XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.

@@ -9,6 +9,7 @@
 //                   one of them). A `with` or `gives` thing is one of { card, n } { fish: rarity, water, n } (any fish of it)
 //                   { mat: tier, n } (any found material of it) { pack, n } { item, n } { meal, n } { bait, n } { coins }
 //                   { dust } { xp } { flakes, currency } { up, of } (a place's upgrade) { gear, elements } (an upgrade try)
+//                   { rod } (a fishing rod: T.fishing.rods) { part } (a rod part of the fish run: T.fishing.river.parts)
 //                   { charm, gear } { kit } (a tool shed supply) { reroll: rarity } { star: every } { mystery } { finds: n }
 //                   { gift } (a job's gift: js/game/bonus.js; what gives each card lists them) { least: [card ids] } (some of
 //                   those, the ones the player holds least of: a townsperson's request) (`more`: at least that; `each`: a piece)
@@ -214,6 +215,14 @@ function walkUses() {
         for (const id of fishIds(c.fish[0], 'river')) add(id, { at: 'campfire', place: 'Campfire', n: c.fish[1], with: others(c.needs), gives: [{ item: dish, n: 1 }], note: `any ${rarityName(c.fish[0])} River fish${note ? `, ${note}` : ''}` });
     }
     ups(RV.cookUps, 'campfire', 'Campfire');
+    // the rod workshop at the mill: a rod made of the one before (used up), its parts, any fish of a rarity and its cards
+    for (const [rod, r] of Object.entries(T.fishing.rods)) {
+        if (!r.built || (!r.fish && !r.needs)) continue;
+        const rest = [...(r.from ? [{ rod: r.from, n: 1 }] : []), ...(r.parts || []).map((part) => ({ part, n: 1 })), { coins: r.price }];
+        const note = `fishing level ${r.mastery}`;
+        for (const [id, n] of Object.entries(r.needs || {})) add(id, { at: 'workshop', place: 'Rod workshop', n, with: [...(r.fish ? [{ fish: r.fish[0], n: r.fish[1] }] : []), ...others(r.needs, id), ...rest], gives: [{ rod, n: 1 }], note });
+        if (r.fish) for (const id of fishIds(r.fish[0])) add(id, { at: 'workshop', place: 'Rod workshop', n: r.fish[1], with: [...others(r.needs), ...rest], gives: [{ rod, n: 1 }], note: `any ${rarityName(r.fish[0])} fish, ${note}` });
+    }
     // pet food, at the pet shop's table (fish of a rarity from any water)
     for (const [meal, f] of Object.entries(T.pets.food)) {
         for (const [id, n] of Object.entries(f.needs)) add(id, { at: 'petfood', place: 'Pet shop', n, with: [{ fish: f.fish[0], n: f.fish[1] }, ...others(f.needs, id)], gives: [{ meal, n: f.makes }] });

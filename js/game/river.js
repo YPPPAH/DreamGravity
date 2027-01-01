@@ -6,7 +6,7 @@ import { T } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { heldOf } from './cards.js';
 import { hashSeed, makeRng } from './rng.js';
-import { rollCatch, rodOf, fishOf, masteryLevel } from './fishing.js';
+import { rollCatch, rodOf, fishOf, masteryLevel, ROD_IDS, FISH_IDS } from './fishing.js';
 import { RIVER_SPOTS } from '../data/river-spots.js';
 
 const R = () => T.fishing.river;
@@ -46,6 +46,45 @@ export function cleanRiver(r) {
         panUp: Math.min(whole(o.panUp), R().cookUps.length),
         pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3),
     };
+}
+
+// ------------------------------------------------------------------ the rod workshop
+/**
+ * How building a rod of the mill's workshop (T.fishing.rods[id], `built`) stands for a save: `owned` (that rod or a better
+ * one in hand: built already), `from` (the rod it is made of, used up: whether it is the one in hand), the fishing
+ * `level` it needs, its `parts` (held/1 each), `fish` (any fish of a rarity, the Lake's or the River's), the other cards of
+ * `needs`, the `coins`; `ok` when all of it is there, `use` the fish and cards it would take (the fish held most of first,
+ * as the campfire takes them), `why` the first thing missing (null when ok). Null for a rod not built there.
+ */
+export function rodBuild(save, id) {
+    const rod = Object.hasOwn(T.fishing.rods, id) ? T.fishing.rods[id] : null;
+    if (!rod?.built) return null;
+    const inHand = rodOf(save).id;
+    const owned = ROD_IDS.indexOf(inHand) >= ROD_IDS.indexOf(id);
+    const level = { need: rod.mastery || 1, ok: masteryLevel(save.fishing?.xp || 0) >= (rod.mastery || 1) };
+    const from = rod.from ? { id: rod.from, ok: inHand === rod.from } : null;
+    const held = save.river?.parts || {};
+    const parts = (rod.parts || []).map((k) => ({ k, name: R().parts[k], have: held[k] > 0 ? held[k] : 0, ok: held[k] > 0 }));
+    const use = {};
+    let fish = null;
+    if (rod.fish) {
+        const [rarity, need] = rod.fish;
+        const kinds = FISH_IDS.filter((x) => CARDS[x].rarity === rarity && heldOf(save, x) > 0).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
+        let left = need, have = 0;
+        for (const x of kinds) {
+            have += heldOf(save, x);
+            const k = Math.min(left, heldOf(save, x));
+            if (k > 0) { use[x] = k; left -= k; }
+        }
+        fish = { rarity, need, have, ok: have >= need };
+    }
+    const needs = Object.entries(rod.needs || {}).map(([x, need]) => ({ id: x, need, have: heldOf(save, x), ok: heldOf(save, x) >= need }));
+    for (const x of needs) use[x.id] = (use[x.id] || 0) + x.need;
+    const coins = { need: rod.price, have: save.coins || 0, ok: (save.coins || 0) >= rod.price };
+    const missing = parts.filter((x) => !x.ok).map((x) => x.name);
+    const short = needs.filter((x) => !x.ok).map((x) => CARDS[x.id].name);
+    const why = owned ? 'owned' : !level.ok ? 'level' : from && !from.ok ? 'from' : missing.length ? 'parts' : fish && !fish.ok ? 'fish' : short.length ? 'needs' : !coins.ok ? 'coins' : null;
+    return { id, rod, owned, level, from, parts, fish, needs, coins, missing, short, ok: !why, why, use };
 }
 
 // ------------------------------------------------------------------ the fisher otters

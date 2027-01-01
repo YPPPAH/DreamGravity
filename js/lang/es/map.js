@@ -122,7 +122,7 @@ export default {
     'Fishing level {n}': 'Nivel de pesca {n}',
     'Bait, rods, fish sold': 'Cebos, cañas, venta de peces',
     'Top fishers': 'Mejores pescadores',
-    '{n}/4 rod parts': '{n}/4 piezas de caña',
+    '{n}/{n2} rod parts': '{n}/{n2} piezas de caña',
     'Rod built': 'Caña construida',
     '{n} otter': '{n} nutria',
     '{n} otters': '{n} nutrias',

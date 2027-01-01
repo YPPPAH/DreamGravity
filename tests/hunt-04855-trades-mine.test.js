@@ -93,6 +93,9 @@ test('water-6: the rod workshop\'s plate says the rod is built once it is (its p
     assert.match(worldInfo(s).workshop.status, /^1\/4 rod parts$/);
     s.river.parts = {};
     s.fishing.rod = 'leaping';
+    // (since R16-8, 2027-01-01: the Leaping Salmon Rod built, the plate counts the next rod's parts; built once the last is)
+    assert.equal(worldInfo(s).workshop.status, '0/3 rod parts');
+    s.fishing.rod = 'leviathan';
     assert.equal(worldInfo(s).workshop.status, 'Rod built');
     useLang('es', es.default, es.fix);
     try { assert.equal(t('Rod built'), 'Caña construida'); } finally { useLang('en'); }

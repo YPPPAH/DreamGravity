@@ -3,7 +3,7 @@
 //   ctx.now      the wall clock in milliseconds
 //   ctx.dateKey  today's date as text (for the Daily Hunt)
 // A wrong move throws an Error whose message can be shown to the player.
-import { T } from '../data/tuning.js';
+import { T, RARITY } from '../data/tuning.js';
 import { CARDS } from '../data/cards.js';
 import { hashSeed, makeRng } from './rng.js';
 import { emptySquad, PLACE_ID, keepLetters, PRIZES_KEPT, CLAIMS_KEPT } from './save.js';
@@ -49,7 +49,7 @@ import { priceOk, askOk, qtyOk, hoursOk, cantList, cantSell, isBazaar, swapIn, s
 import { nightKey, marketOffer, marketLeft, nightLife } from './night.js';
 import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, starsLeft, starCaught, starXp } from './nightlife.js';
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
-import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, fisherBoard, fisherOrders, fisherReady, fisherRerollCost, fisherRerolled, fisherCaught, catchNeed, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext } from './river.js';
+import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, fisherBoard, fisherOrders, fisherReady, fisherRerollCost, fisherRerolled, fisherCaught, catchNeed, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext, rodBuild } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
 import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, ordersDay, rerollCost, rerolled, scrapPrice } from './minework.js';
@@ -1253,18 +1253,27 @@ function run(s, op, ctx) {
             return { rows: rows.length, coins };
         }
         // ---- the River (js/game/river.js)
-        // The Leaping Salmon Rod: built at the mill from one of each rod part and its price in coins.
+        // A rod of the mill's workshop (T.fishing.rods, `built`; `rod`, the Leaping Salmon Rod when it says none: a page from
+        // before there were more): one of each of its parts, the rod it is made of (used up: it was the one in hand, the new
+        // one is now), its fish and cards, and its price in coins (js/game/river.js rodBuild).
         case 'buildRod': {
             if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-            const rod = T.fishing.rods.leaping;
-            if (s.fishing.rod === 'leaping') throw new Error(`You have the ${rod.name}.`);
-            const missing = Object.keys(T.fishing.river.parts).filter((k) => !(s.river.parts[k] > 0));
-            if (missing.length) throw new Error(`Still missing: ${missing.map((k) => T.fishing.river.parts[k]).join(', ')} (fishing spots give them).`);
-            if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
+            const id = op.rod ?? 'leaping';
+            const b = typeof id === 'string' ? rodBuild(s, id) : null;
+            if (!b) throw new Error('There is no such rod.');
+            const rod = b.rod;
+            if (b.why === 'owned') throw new Error(rodOf(s).id === id ? `You have the ${rod.name}.` : `You have a better rod than the ${rod.name}.`);
+            if (b.why === 'level') throw new Error(`${rod.name}: fishing level ${rod.mastery} first.`);
+            if (b.why === 'from') throw new Error(`The ${rod.name} is made of the ${T.fishing.rods[rod.from].name}: build that first.`);
+            if (b.why === 'parts') throw new Error(`Still missing: ${b.missing.join(', ')} (fishing spots give them).`);
+            if (b.why === 'fish') throw new Error(`You need ${b.fish.need} ${RARITY[b.fish.rarity].name} fish for that.`);
+            if (b.why === 'needs') { const x = b.needs.find((y) => !y.ok); throw new Error(`You need ${x.need} ${CARDS[x.id].name} for that.`); }
+            if (b.why === 'coins') throw new Error(`You need ${rod.price - s.coins} more coins.`);
             s.coins -= rod.price;
-            for (const k of Object.keys(T.fishing.river.parts)) if (--s.river.parts[k] <= 0) delete s.river.parts[k];
-            s.fishing.rod = 'leaping';
-            return { rod: 'leaping', coins: rod.price };
+            for (const { k } of b.parts) if (--s.river.parts[k] <= 0) delete s.river.parts[k];
+            takeUse(s, b.use);
+            s.fishing.rod = id;
+            return { rod: id, coins: rod.price, ...(rod.from ? { from: rod.from } : {}), used: b.use };
         }
         // The otters' rod (one for whichever otter works): a rod of the shop, at its price, a better one than theirs.
         case 'buyOtterRod': {

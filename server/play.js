@@ -178,7 +178,7 @@ const MOVES = {
     casinoRoulette: ['bets'], casinoDrink: ['drink'], casinoDeal: ['bet'], casinoHit: [], casinoStand: [], casinoHiLo: ['bet', 'guess', 'take'],
     casinoDice: ['bet', 'on'], casinoDuel: ['bet', 'uid', 'lend'],
     // the River (js/game/river.js)
-    buildRod: [],
+    buildRod: ['rod'],                 // (which rod of the mill's workshop: none, the Leaping Salmon Rod)
     buyOtterRod: ['rod'],
     otterWork: ['no'],
     otterStop: [],

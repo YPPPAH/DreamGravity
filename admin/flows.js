@@ -19,6 +19,7 @@ const PICS = {
     event: 'plaza/eventshop', 'track.fishing': 'icon/fxp', 'track.player': 'icon/pxp', 'track.mining': 'icon/mxp', 'geode.small': 'art/small_geode', start: 'icon/star', shop: 'world/cottage', cave: 'world/cave',
     daily: 'cave/sign', advent: 'icon/gift-0', 'log.lake': 'map/lake', 'log.river': 'map/river', book: 'plaza/library', giant: 'map/giant',
     boards: 'boards/medal-1', deep: 'cave/deepmat', luck: 'icon/luck', wheel: 'plaza/casino', gift: 'icon/gift-0',
+    workshop: 'river/workshop',
     mine: 'mountains/entrance', vein: 'mine/vein-0', smelter: 'mountains/smelter', toolshed: 'mountains/toolshed', orders: 'mountains/orderboard', cart: 'mountains/scrapcart',
 };
 // (the places of a kind: a merchant's cart, a town project's lot when built, a town mark's medal, a townsperson's "!")
@@ -44,6 +45,8 @@ function thing(x, words = false) {
     if (x.mat) { const name = `any ${rarityName(x.mat)} find`; return named(`<span class="any q" style="--t:${color(x.mat)}" title="${esc(name)}">?</span>`, name); }
     if (x.up) return named(img(`riverwork/${UP_PICS[x.of]}-${x.up + 1}`, 'th', `Upgrade ${x.up}`), `Upgrade ${x.up}`);
     if (x.kit) return named(img(`mine/kit-${x.kit}`, 'th', KIT_NAMES[x.kit]), KIT_NAMES[x.kit]);
+    if (x.rod) return named(img(`art/gear-${x.rod}`, 'th', T.fishing.rods[x.rod].name), T.fishing.rods[x.rod].name);
+    if (x.part) return named(img(`art/gear-${x.part}`, 'th', T.fishing.river.parts[x.part]), T.fishing.river.parts[x.part]);
     if (x.mystery) return named(`${icon('pack', 'A mystery pack')}?`, 'a mystery pack');
     if (x.gift) return named(icon('gift-0', 'A gift (what gives each card lists them)'), 'a gift');
     // (a townsperson's request: some of their other things, those held least; the first few drawn, the rest counted)
