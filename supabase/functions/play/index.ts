@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"ac6311dd02d7772140ac0ab5c41a4dcddf73452a294fd87d4e8d31389b0b3a9b","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"0954fc69367eae3a3a7b0cc76f125c471f44b458c07fbb2556a78af56cf856fe","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -21,9 +21,23 @@ var river = {
   // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
   // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: fishing XP x`xpPct`%,
   // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
-  // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
+  // a run creature, an otter (a worker: `otters`), a rod part (one of the next rod's to build, any: its `partIn`, or this
+  // one's), Golden Roe (`roeN` of it).
   run: { moveMs: 10 * 60 * 1e3, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
-  parts: { blank: "Ironwood Blank", reel: "Silver Reel", line: "Silk Line", leapure: "Leaping Lure" },
+  // Every rod part, by its name (which rod takes which: T.fishing.rods[...].parts). The Leaping Salmon Rod's four; the
+  // Stormcaller Rod's three and the Leviathan Rod's three (2027-01-01, the owner's "R16-8 build").
+  parts: {
+    blank: "Ironwood Blank",
+    reel: "Silver Reel",
+    line: "Silk Line",
+    leapure: "Leaping Lure",
+    storm_blank: "Storm Blank",
+    thunder_reel: "Thunder Reel",
+    lightning_line: "Lightning Line",
+    abyss_blank: "Abyss Blank",
+    deep_reel: "Deep Reel",
+    kraken_line: "Kraken Line"
+  },
   // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
   // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
   // nothing of the run, no fishing XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
@@ -122,8 +136,10 @@ var dishes = {
 var fishing = {
   // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
   pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
-  // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
-  fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
+  // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine.
+  // 2027-01-01, rule 16, the owner's "R16-8 build": every rarer fish, Uncommon up, 15% less often for everybody (x0.85 of
+  // 14, 6, 2, 0.4, 0.08): fishing by hand pays about 6% less)
+  fish: { common: 50, basic: 28, uncommon: 11.9, rare: 5.1, superior: 1.7, epic: 0.34, heroic: 0.068 },
   creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
   // Packs a cast can hook: each from a fishing level level on, with its weight in the pool (in the order of their
   // levels: the wiki shows them so). (The fishing packs, js/data/tuning/boardpacks.js: the Fishing Pack about one catch
@@ -189,7 +205,59 @@ var fishing = {
     // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
     // coins. A little better than the Golden Rod (zone 14, rare x2.25: the owner's pick, 2026-12-30), and for its owner
     // the fish run counts `runWide` times as wide.)
-    leaping: { name: "Leaping Salmon Rod", rarity: "epic", mastery: 30, price: 5e4, zone: 14, rare: 2.25, autoMs: 2 * 60 * 1e3, built: true, runWide: 2 }
+    // A rod built (`built`) is made at the mill's rod workshop of: the rod before it (`from`, used up: the one in hand),
+    // one of each of its `parts` (the fish run gives them, one cast in its run there in `partIn`, T.fishing.river.run's
+    // when it says none, and only the parts of the next rod to build: js/game/fishing.js partsWanted), `fish` ([rarity,
+    // how many]: any fish of it, the Lake's or the River's), the cards of `needs` and `price` coins; from fishing level
+    // `mastery`. Never sold.
+    leaping: {
+      name: "Leaping Salmon Rod",
+      rarity: "epic",
+      mastery: 30,
+      price: 5e4,
+      zone: 14,
+      rare: 2.25,
+      autoMs: 2 * 60 * 1e3,
+      built: true,
+      runWide: 2,
+      parts: ["blank", "reel", "line", "leapure"]
+    },
+    // (2027-01-01, rule 16, the owner's "R16-8 build": two rods beyond the Leaping Salmon Rod for rarer catches, made of
+    // parts and rare things, not bought, at a big price; their numbers as the owner approved them. `partIn` mine: the
+    // Storm parts one run cast in 500, the Abyss parts one in 800 (the Leaping's 300), so each rod's parts take longer
+    // than the last's; `runWide` kept at the Leaping's, mine too.)
+    stormcaller: {
+      name: "Stormcaller Rod",
+      rarity: "heroic",
+      mastery: 45,
+      price: 15e4,
+      zone: 16,
+      rare: 2.6,
+      autoMs: 2 * 60 * 1e3,
+      built: true,
+      runWide: 2,
+      from: "leaping",
+      parts: ["storm_blank", "thunder_reel", "lightning_line"],
+      partIn: 500,
+      fish: ["heroic", 2],
+      needs: { sapphire: 3 }
+    },
+    leviathan: {
+      name: "Leviathan Rod",
+      rarity: "elite",
+      mastery: 50,
+      price: 4e5,
+      zone: 18,
+      rare: 3,
+      autoMs: 2 * 60 * 1e3,
+      built: true,
+      runWide: 2,
+      from: "stormcaller",
+      parts: ["abyss_blank", "deep_reel", "kraken_line"],
+      partIn: 800,
+      fish: ["heroic", 5],
+      needs: { ruby: 2, sapphire: 2, emerald: 2, amethyst: 2 }
+    }
   },
   // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
   // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many
@@ -2391,7 +2459,7 @@ function setLiveOff(ids) {
 }
 
 // js/data/version.js
-var VERSION = "0.48.64";
+var VERSION = "0.48.65";
 
 // js/game/cardrows.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -6710,6 +6778,12 @@ var rodOf = (save) => {
 var autoMsOf = (save, now = 0) => Math.round(rodOf(save).autoMs * (100 - (dishOn(save, "smoked_fish", now) ? T.items.smoked_fish.autoPct : 0) - treasurePct(save, "autoPct", now || void 0)) / 100);
 var dishOn = (save, id, now) => Boolean(save?.boosts?.[id] && save.boosts[id].until > now);
 var ROD_IDS = Object.keys(T.fishing.rods);
+var BUILT_IDS = ROD_IDS.filter((id) => T.fishing.rods[id].built);
+var nextBuilt = (rod) => BUILT_IDS.find((id) => ROD_IDS.indexOf(id) > ROD_IDS.indexOf(T.fishing.rods[rod] ? rod : "wooden")) || null;
+function partsWanted(rod) {
+  const next = nextBuilt(rod);
+  return next ? { rod: next, parts: T.fishing.rods[next].parts || [], partIn: T.fishing.rods[next].partIn || F2().river.run.partIn } : { rod: null, parts: [], partIn: 0 };
+}
 function runAt(now) {
   const R4 = F2().river.run;
   const turn = Math.floor(now / R4.moveMs);
@@ -6828,9 +6902,10 @@ function rollCatch(seed, no, level = 1, auto = false, more = 1, big = 1, { water
     const r = makeRng(hashSeed(seed, "run", no));
     if (RUN_CREATURES.length && r.next() * R4.creatureIn < 1) return { kind: "card", id: r.pick(RUN_CREATURES), rarity: "superior", run: true };
     if (r.next() * R4.otterIn < 1) return { kind: "otter", ...rollOtter(r), run: true };
-    if (r.next() * R4.partIn < 1) {
-      const part = r.pick(Object.keys(F2().river.parts));
-      if (rod !== "leaping" && !(parts?.[part] > 0)) return { kind: "part", part, rarity: "rare", run: true };
+    const want = partsWanted(rod), roll = r.next();
+    if (want.parts.length && roll * want.partIn < 1) {
+      const part = r.pick(want.parts);
+      if (!(parts?.[part] > 0)) return { kind: "part", part, rarity: "rare", run: true };
     }
     if (r.next() * R4.roeIn < 1) return { kind: "roe", n: R4.roeN, rarity: "rare", run: true };
   }
@@ -6908,6 +6983,39 @@ function cleanRiver(r) {
     panUp: Math.min(whole5(o.panUp), R3().cookUps.length),
     pans: (Array.isArray(o.pans) ? o.pans : []).filter((x) => x && R3().cook[x.dish]).map((x) => ({ dish: x.dish })).slice(0, 3)
   };
+}
+function rodBuild(save, id) {
+  const rod = Object.hasOwn(T.fishing.rods, id) ? T.fishing.rods[id] : null;
+  if (!rod?.built) return null;
+  const inHand = rodOf(save).id;
+  const owned = ROD_IDS.indexOf(inHand) >= ROD_IDS.indexOf(id);
+  const level = { need: rod.mastery || 1, ok: masteryLevel(save.fishing?.xp || 0) >= (rod.mastery || 1) };
+  const from = rod.from ? { id: rod.from, ok: inHand === rod.from } : null;
+  const held = save.river?.parts || {};
+  const parts = (rod.parts || []).map((k) => ({ k, name: R3().parts[k], have: held[k] > 0 ? held[k] : 0, ok: held[k] > 0 }));
+  const use = {};
+  let fish2 = null;
+  if (rod.fish) {
+    const [rarity, need3] = rod.fish;
+    const kinds = FISH_IDS.filter((x) => CARDS[x].rarity === rarity && heldOf(save, x) > 0).sort((p, q) => heldOf(save, q) - heldOf(save, p) || (p < q ? -1 : 1));
+    let left = need3, have = 0;
+    for (const x of kinds) {
+      have += heldOf(save, x);
+      const k = Math.min(left, heldOf(save, x));
+      if (k > 0) {
+        use[x] = k;
+        left -= k;
+      }
+    }
+    fish2 = { rarity, need: need3, have, ok: have >= need3 };
+  }
+  const needs2 = Object.entries(rod.needs || {}).map(([x, need3]) => ({ id: x, need: need3, have: heldOf(save, x), ok: heldOf(save, x) >= need3 }));
+  for (const x of needs2) use[x.id] = (use[x.id] || 0) + x.need;
+  const coins = { need: rod.price, have: save.coins || 0, ok: (save.coins || 0) >= rod.price };
+  const missing = parts.filter((x) => !x.ok).map((x) => x.name);
+  const short = needs2.filter((x) => !x.ok).map((x) => CARDS[x.id].name);
+  const why = owned ? "owned" : !level.ok ? "level" : from && !from.ok ? "from" : missing.length ? "parts" : fish2 && !fish2.ok ? "fish" : short.length ? "needs" : !coins.ok ? "coins" : null;
+  return { id, rod, owned, level, from, parts, fish: fish2, needs: needs2, coins, missing, short, ok: !why, why, use };
 }
 function otterPace(rarity, rod) {
   const o = R3().otters[rarity];
@@ -12661,18 +12769,30 @@ function run2(s, op, ctx) {
       return { rows: rows.length, coins };
     }
     // ---- the River (js/game/river.js)
-    // The Leaping Salmon Rod: built at the mill from one of each rod part and its price in coins.
+    // A rod of the mill's workshop (T.fishing.rods, `built`; `rod`, the Leaping Salmon Rod when it says none: a page from
+    // before there were more): one of each of its parts, the rod it is made of (used up: it was the one in hand, the new
+    // one is now), its fish and cards, and its price in coins (js/game/river.js rodBuild).
     case "buildRod": {
       if (!riverOpen(s)) throw new Error(`The River opens at fishing level ${T.fishing.river.mastery}.`);
-      const rod = T.fishing.rods.leaping;
-      if (s.fishing.rod === "leaping") throw new Error(`You have the ${rod.name}.`);
-      const missing = Object.keys(T.fishing.river.parts).filter((k) => !(s.river.parts[k] > 0));
-      if (missing.length) throw new Error(`Still missing: ${missing.map((k) => T.fishing.river.parts[k]).join(", ")} (fishing spots give them).`);
-      if (s.coins < rod.price) throw new Error(`You need ${rod.price - s.coins} more coins.`);
+      const id = op.rod ?? "leaping";
+      const b = typeof id === "string" ? rodBuild(s, id) : null;
+      if (!b) throw new Error("There is no such rod.");
+      const rod = b.rod;
+      if (b.why === "owned") throw new Error(rodOf(s).id === id ? `You have the ${rod.name}.` : `You have a better rod than the ${rod.name}.`);
+      if (b.why === "level") throw new Error(`${rod.name}: fishing level ${rod.mastery} first.`);
+      if (b.why === "from") throw new Error(`The ${rod.name} is made of the ${T.fishing.rods[rod.from].name}: build that first.`);
+      if (b.why === "parts") throw new Error(`Still missing: ${b.missing.join(", ")} (fishing spots give them).`);
+      if (b.why === "fish") throw new Error(`You need ${b.fish.need} ${RARITY[b.fish.rarity].name} fish for that.`);
+      if (b.why === "needs") {
+        const x = b.needs.find((y) => !y.ok);
+        throw new Error(`You need ${x.need} ${CARDS[x.id].name} for that.`);
+      }
+      if (b.why === "coins") throw new Error(`You need ${rod.price - s.coins} more coins.`);
       s.coins -= rod.price;
-      for (const k of Object.keys(T.fishing.river.parts)) if (--s.river.parts[k] <= 0) delete s.river.parts[k];
-      s.fishing.rod = "leaping";
-      return { rod: "leaping", coins: rod.price };
+      for (const { k } of b.parts) if (--s.river.parts[k] <= 0) delete s.river.parts[k];
+      takeUse(s, b.use);
+      s.fishing.rod = id;
+      return { rod: id, coins: rod.price, ...rod.from ? { from: rod.from } : {}, used: b.use };
     }
     // The otters' rod (one for whichever otter works): a rod of the shop, at its price, a better one than theirs.
     case "buyOtterRod": {
@@ -14988,6 +15108,7 @@ function recorder() {
       if (r.rarity) add(all, `fish.${r.caught ? "land" : "lost"}.${how}.${water2}.${r.rarity}`);
       if (r.caught && r.kind) add(all, `fish.kind.${r.kind}`);
       if (r.caught && r.kind === "pack" && typeof r.pack === "string") add(all, `fish.pack.${how}.${r.pack}`);
+      if (r.caught && r.kind === "part" && typeof r.part === "string") add(all, `river.part.${r.part}`);
     }
     if (t === "otterBasket") for (const [id, k] of Object.entries(r.packs && typeof r.packs === "object" ? r.packs : {})) add(all, `fish.pack.otter.${id}`, n(k));
     if (t === "mineHit" && Array.isArray(r.finds)) {
@@ -15009,6 +15130,7 @@ function recorder() {
       if (after2.coins > before2.coins) add(all, `river.coins.${RIVER[t]}`, after2.coins - before2.coins);
     }
     if (t === "cook" && r.dish) add(all, `river.dish.${r.dish}`, n(r.n) || 1);
+    if (t === "buildRod" && typeof r.rod === "string") add(all, `river.rod.${r.rod}`);
     if (t === "museumGive" && r.find) {
       add(all, "museum.give");
       add(all, `museum.wing.${wingOf(r.find) || "other"}`);
@@ -15387,7 +15509,8 @@ var MOVES = {
   casinoDice: ["bet", "on"],
   casinoDuel: ["bet", "uid", "lend"],
   // the River (js/game/river.js)
-  buildRod: [],
+  buildRod: ["rod"],
+  // (which rod of the mill's workshop: none, the Leaping Salmon Rod)
   buyOtterRod: ["rod"],
   otterWork: ["no"],
   otterStop: [],

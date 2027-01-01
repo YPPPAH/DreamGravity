@@ -10,7 +10,12 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.64, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.65, for step 1 (the big ones first):
+
+- 0.48.65: two rods above the Leaping Salmon Rod, made at the River's mill, never sold: the Stormcaller Rod (Heroic,
+  fishing 45: the Leaping rod, its 3 parts from the fish run, 2 Heroic fish, 3 Sapphires, 150,000 coins; rarer fish x2.6,
+  zone +16%) and the Leviathan Rod (Elite, fishing 50: the Stormcaller, its 3 parts, 5 Heroic fish, 2 of each mine gem,
+  400,000 coins; x3, zone +18%). The rarer fish (Uncommon up) come 15% less often for everybody (rule 16).
 
 - 0.48.64: each fishing level takes 4 times the XP (B35): levels 1 to 50 take about 15 hours of fishing, not 4. Nobody
   loses a level: every player's fishing XP is multiplied by 4 with it, so levels and bars stay where they were.

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"4c2efc7b4a313201f5007b74dae22ee1558beeefa1d043fa954b6285499cb6cd","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"d8a02a4d119bdc9fa164333a5ba7505fa8b293045df55240a36d0ea7074df5c9","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -21,9 +21,23 @@ var river = {
   // The fish run: a shoal everybody sees at the same place, moving every `moveMs` to another of the River's
   // run spots (js/data/river.js `runs`). A cast by hand within `r` art pixels of it: fishing XP x`xpPct`%,
   // and its own finds, each one cast in so many, looked at in this order before the cast's own catch:
-  // a run creature, an otter (a worker: `otters`), a rod part (one of `parts`, any), Golden Roe (`roeN` of it).
+  // a run creature, an otter (a worker: `otters`), a rod part (one of the next rod's to build, any: its `partIn`, or this
+  // one's), Golden Roe (`roeN` of it).
   run: { moveMs: 10 * 60 * 1e3, r: 30, xpPct: 150, creatureIn: 1500, otterIn: 500, partIn: 300, roeIn: 100, roeN: 3 },
-  parts: { blank: "Ironwood Blank", reel: "Silver Reel", line: "Silk Line", leapure: "Leaping Lure" },
+  // Every rod part, by its name (which rod takes which: T.fishing.rods[...].parts). The Leaping Salmon Rod's four; the
+  // Stormcaller Rod's three and the Leviathan Rod's three (2027-01-01, the owner's "R16-8 build").
+  parts: {
+    blank: "Ironwood Blank",
+    reel: "Silver Reel",
+    line: "Silk Line",
+    leapure: "Leaping Lure",
+    storm_blank: "Storm Blank",
+    thunder_reel: "Thunder Reel",
+    lightning_line: "Lightning Line",
+    abyss_blank: "Abyss Blank",
+    deep_reel: "Deep Reel",
+    kraken_line: "Kraken Line"
+  },
   // Fisher otters: one works at a time (`slots`), fishing the River with a rod bought for it at the mill (a rod's
   // price), offline too: a catch every `slow` times its rod's autoMs, as the rod by itself catches (no treasure,
   // nothing of the run, no fishing XP), into a basket by the mill that holds `basket`; full, it waits to be emptied.
@@ -122,8 +136,10 @@ var dishes = {
 var fishing = {
   // (`pack` in the pool: the weights of the packs open at the player's mastery, added up)
   pool: { fish: 85, junk: 9, charm: 3, creature: 2.5 },
-  // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine)
-  fish: { common: 50, basic: 28, uncommon: 14, rare: 6, superior: 2, epic: 0.4, heroic: 0.08 },
+  // (Heroic, the rarity above Epic, 2026-12-30: one fifth as likely as an Epic one; the numbers for it below mine.
+  // 2027-01-01, rule 16, the owner's "R16-8 build": every rarer fish, Uncommon up, 15% less often for everybody (x0.85 of
+  // 14, 6, 2, 0.4, 0.08): fishing by hand pays about 6% less)
+  fish: { common: 50, basic: 28, uncommon: 11.9, rare: 5.1, superior: 1.7, epic: 0.34, heroic: 0.068 },
   creature: { common: 50, basic: 30, uncommon: 15, rare: 5 },
   // Packs a cast can hook: each from a fishing level level on, with its weight in the pool (in the order of their
   // levels: the wiki shows them so). (The fishing packs, js/data/tuning/boardpacks.js: the Fishing Pack about one catch
@@ -189,7 +205,59 @@ var fishing = {
     // (never sold: built at the River's mill from the four parts the fish run gives, T.fishing.river.parts, and `price`
     // coins. A little better than the Golden Rod (zone 14, rare x2.25: the owner's pick, 2026-12-30), and for its owner
     // the fish run counts `runWide` times as wide.)
-    leaping: { name: "Leaping Salmon Rod", rarity: "epic", mastery: 30, price: 5e4, zone: 14, rare: 2.25, autoMs: 2 * 60 * 1e3, built: true, runWide: 2 }
+    // A rod built (`built`) is made at the mill's rod workshop of: the rod before it (`from`, used up: the one in hand),
+    // one of each of its `parts` (the fish run gives them, one cast in its run there in `partIn`, T.fishing.river.run's
+    // when it says none, and only the parts of the next rod to build: js/game/fishing.js partsWanted), `fish` ([rarity,
+    // how many]: any fish of it, the Lake's or the River's), the cards of `needs` and `price` coins; from fishing level
+    // `mastery`. Never sold.
+    leaping: {
+      name: "Leaping Salmon Rod",
+      rarity: "epic",
+      mastery: 30,
+      price: 5e4,
+      zone: 14,
+      rare: 2.25,
+      autoMs: 2 * 60 * 1e3,
+      built: true,
+      runWide: 2,
+      parts: ["blank", "reel", "line", "leapure"]
+    },
+    // (2027-01-01, rule 16, the owner's "R16-8 build": two rods beyond the Leaping Salmon Rod for rarer catches, made of
+    // parts and rare things, not bought, at a big price; their numbers as the owner approved them. `partIn` mine: the
+    // Storm parts one run cast in 500, the Abyss parts one in 800 (the Leaping's 300), so each rod's parts take longer
+    // than the last's; `runWide` kept at the Leaping's, mine too.)
+    stormcaller: {
+      name: "Stormcaller Rod",
+      rarity: "heroic",
+      mastery: 45,
+      price: 15e4,
+      zone: 16,
+      rare: 2.6,
+      autoMs: 2 * 60 * 1e3,
+      built: true,
+      runWide: 2,
+      from: "leaping",
+      parts: ["storm_blank", "thunder_reel", "lightning_line"],
+      partIn: 500,
+      fish: ["heroic", 2],
+      needs: { sapphire: 3 }
+    },
+    leviathan: {
+      name: "Leviathan Rod",
+      rarity: "elite",
+      mastery: 50,
+      price: 4e5,
+      zone: 18,
+      rare: 3,
+      autoMs: 2 * 60 * 1e3,
+      built: true,
+      runWide: 2,
+      from: "stormcaller",
+      parts: ["abyss_blank", "deep_reel", "kraken_line"],
+      partIn: 800,
+      fish: ["heroic", 5],
+      needs: { ruby: 2, sapphire: 2, emerald: 2, amethyst: 2 }
+    }
   },
   // Bait, bought at the fishing shop: one is used up by each cast by hand while it is chosen; rarer fish x`rare`.
   // `mastery`: sold only from that fishing level level on. `big`: the fish's weight is weighed that many
