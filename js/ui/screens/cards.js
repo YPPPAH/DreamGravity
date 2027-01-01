@@ -24,6 +24,7 @@ import { dustIcon } from './magic.js';
 import { resting } from '../../game/giantrelics.js';
 import { restUntil } from '../swaps.js';
 import { now } from '../platform.js';
+import { STONE, SHARD, stoneLevelOf, stoneMax, stoneTimes } from '../../game/fortune.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -295,6 +296,16 @@ const editionLine = (def) => (def.edition ? h('p', { class: 'plain soft detail-e
 /** Where a deep material is dug up (its card's `floor`: the second's own have none), as its page says. */
 const DUG_ON = { 2: 'Dug up on the mine\'s second floor', 3: 'Dug up on the mine\'s third floor', 4: 'Dug up on the mine\'s fourth floor',
     5: 'Dug up on the mine\'s fifth floor', 6: 'Dug up on the mine\'s sixth floor' };
+/** The Fortune Stone's page (js/game/fortune.js): where it is made, and each step's floor and finds, a chip each, the
+ *  card's own step lit. */
+function stoneRules(card) {
+    const level = card ? stoneLevelOf(card) : 0;
+    return [h('p', { class: 'plain' }, t('A relic made at the Mountains\' tool shed, and raised there up to +{n}.', { n: stoneMax() })),
+        h('p', { class: 'plain' }, t('While you hold it, the rocks you break give their cards more times over, the deeper the floor:')),
+        h('div', { class: 'statchips stone-steps' }, T.fortune.steps.map((_, k) => h('span', { class: `statchip ${k + 1 === level ? 'is-on' : ''}`.trim() },
+            h('b', null, `+${k + 1}`), ` ${t('Floor {n}', { n: k + 2 })} `, h('strong', null, `x${stoneTimes(k + 1, k + 2)}`)))),
+        h('p', { class: 'plain soft' }, t('Floor 1 as it is, and dirt, chests, coins, packs and Mining XP. On a floor past its last step: that step\'s.'))];
+}
 export function rulesText(def, card = null) {
     return [editionLine(def), ...rulesOf(def, card)];
 }
@@ -311,6 +322,10 @@ function rulesOf(def, card) {
         return [h('p', { class: 'plain' }, `Given by Mining levels. The geode cutter in the Mountains opens it for ${num(c.coins)} coins:`),
             h('p', { class: 'plain' }, `${g.gem}% an Epic gem · ${g.uncommon}% it breaks into an Uncommon stone · ${g.junk}% a common one.`)];
     }
+    // (the Fortune Shard: in every floor's rock, what the tool shed makes the Fortune Stone of: js/game/fortune.js)
+    // (words as the lines round it: this function's own `t` is a creature's text, further down)
+    if (def.id === SHARD) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${`Found in 1 rock in ${T.fortune.shardIn} of the mine, on every floor (not dirt or chests)`}.`),
+        h('p', { class: 'plain' }, `The tool shed makes the ${CARDS[STONE].name} of it, and raises it.`)];
     if (def.made) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${{ smelter: 'Made at the Mountains\' smelter', mine: DUG_ON[def.floor || 2] }[def.source] || 'Made at the Plaza\'s Jeweler'}.`)];
     if (def.kind === 'material' && def.wild) {
         const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake', river: 'Fished up at the River' }[def.source];
@@ -318,6 +333,7 @@ function rulesOf(def, card) {
     }
     if (def.kind === 'material') return [h('p', { class: 'plain' }, 'A crafting material. The Forge makes things of it.')];
     if (def.kind === 'fish') return [h('p', { class: 'plain' }, `A fish from the ${def.water === 'river' ? 'River' : 'Lake'}. It sells for ${def.price} coins.`)];
+    if (def.id === STONE) return stoneRules(card);
     if (def.kind === 'treasure') {
         const b = treasureBonuses()[def.id] || {};
         const gives = b.coinPct ? `${b.coinPct}% more coins from fights and the Farm` : b.xpPct ? `${b.xpPct}% more XP from fights and the Farm`

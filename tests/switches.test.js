@@ -75,7 +75,7 @@ test('a place\'s benches: each shut by itself, the rest of the place open; the p
         { type: 'buildRod' }, { type: 'otterWork' }, { type: 'buyOtterRod' }, { type: 'hutGive' }, { type: 'cook' }, { type: 'cookTake' }, { type: 'panAdd' },
         { type: 'damTap' }, { type: 'dry' }, { type: 'shedTake' }, { type: 'rackAdd' }, { type: 'museumGive' }, { type: 'museumWish' }, { type: 'craft' }, { type: 'upgrade', uid: 'u' },
         // (the Mountains)
-        { type: 'mineHit' }, { type: 'minePut' }, { type: 'smelt' }, { type: 'kitMake' }, { type: 'pickMake' }, { type: 'orderFill' }, { type: 'orderReroll' }, { type: 'scrapSell' }, { type: 'openGeode' },
+        { type: 'mineHit' }, { type: 'minePut' }, { type: 'smelt' }, { type: 'kitMake' }, { type: 'pickMake' }, { type: 'stoneMake' }, { type: 'orderFill' }, { type: 'orderReroll' }, { type: 'scrapSell' }, { type: 'openGeode' },
         { type: 'mineDown', floor: 2 }, { type: 'mineHit', floor: 2 }, { type: 'minePut', floor: 2 },
     ];
     for (const w of benches) {

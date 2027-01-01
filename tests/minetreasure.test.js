@@ -17,6 +17,7 @@ import { boardOf, boardOrders } from '../js/game/minework.js';
 import { newSave, validate } from '../js/game/save.js';
 import { applyOp } from '../js/game/ops.js';
 import { playerXpFor, unlockLevel } from '../js/game/player.js';
+import { SHARD, withShard } from '../js/game/fortune.js';
 import { profileOf } from '../js/game/profile.js';
 import { packCard } from '../js/game/cardrows.js';
 import { play } from '../server/play.js';
@@ -50,8 +51,8 @@ test('two treasures of the mine: a gem and a stone, one rock in a million, what 
     assert.deepEqual(MINE_TREASURES.map((id) => [CARDS[id].name, CARDS[id].kind, CARDS[id].rarity, CARDS[id].source, CARDS[id].type]),
         [['Heart of the Mountain', 'treasure', 'treasure', 'mine', 'gem'], ['Dragon Fossil', 'treasure', 'treasure', 'mine', 'stone']]);
     assert.equal(T.mining.treasureIn, 1000000, 'as rare as the Lake\'s');
-    // (twice the owner's 10 since 2026-12-26: every treasure's buff)
-    assert.deepEqual(treasureBonuses().mountain_heart, { fortunePct: 20 });
+    // (twice the owner's 10 since 2026-12-26: every treasure's buff; the Heart's Fortune 50 since R16-7, 2027-01-01)
+    assert.deepEqual(treasureBonuses().mountain_heart, { fortunePct: 50 });
     assert.deepEqual(treasureBonuses().dragon_fossil, { mineXpPct: 20 });
     for (const id of MINE_TREASURES) {
         const png = readFileSync(`assets/art/${id}.png`);
@@ -59,7 +60,7 @@ test('two treasures of the mine: a gem and a stone, one rock in a million, what 
     }
     // held: what treasurePct reads, one of each enough (more of the same add nothing)
     const s = saveWith(1, ['mountain_heart', 'mountain_heart', 'dragon_fossil']);
-    assert.deepEqual([treasurePct(s, 'fortunePct', NOW), treasurePct(s, 'mineXpPct', NOW)], [20, 20]);
+    assert.deepEqual([treasurePct(s, 'fortunePct', NOW), treasurePct(s, 'mineXpPct', NOW)], [50, 20]);
     assert.deepEqual([treasurePct(saveWith(1), 'fortunePct', NOW), treasurePct(saveWith(1), 'mineXpPct', NOW)], [0, 0]);
 });
 
@@ -220,9 +221,10 @@ test('Fortune: holding the Heart of the Mountain, a rock gives its cards once mo
         for (const f of out.result.finds) {
             const base = rollFinds(21, DAY, f.cell, f.kind).cards;
             const ids = idsOf(out.save, f.cards);
-            assert.deepEqual(ids, withFortune(rollFinds(21, DAY, f.cell, f.kind), 21, DAY, f.cell, 1, held.length ? HEART : 0).cards, 'as the page foretells it');
+            // (and a Fortune Shard now and then, after Fortune, on dice of its own: js/game/fortune.js)
+            assert.deepEqual(ids, withShard(withFortune(rollFinds(21, DAY, f.cell, f.kind), 21, DAY, f.cell, 1, held.length ? HEART : 0), 21, DAY, f.cell, f.kind, 1).cards, 'as the page foretells it');
             if (base.length) withCards++;
-            if (base.length && ids.length === 2 * base.length) doubled++;
+            if (base.length && ids.filter((id) => id !== SHARD).length === 2 * base.length) doubled++;
         }
         if (held.length) assert.ok(Math.abs(doubled / withCards - HEART / 100) < 0.04, `${doubled} of ${withCards}`);
         else assert.equal(doubled, 0);

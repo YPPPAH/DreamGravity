@@ -357,6 +357,8 @@ export function validate(save) {
         // `g`: on a fish, what it weighed (grams)
         if (kind === 'fish' && Number.isInteger(card.g) && card.g > 0 && card.g <= 1e6) { /* kept */ } else delete card.g;
         if ((kind === 'equipment' || kind === 'blessing') && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.upgrade.max);
+        // (the Fortune Stone's level, +1 to its top: its steps at the tool shed, js/game/fortune.js; one made is +1)
+        else if (card.id === 'fortune_stone' && Number.isInteger(card.u) && card.u > 0) card.u = Math.min(card.u, T.fortune.steps.length);
         else delete card.u;
         if (uid !== uidOf(card)) fail(`card ${uid} is mislabelled`);
         // `lock`: the player keeps it (not fed, sold nor used at the Forge)

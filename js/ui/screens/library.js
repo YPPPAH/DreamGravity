@@ -26,6 +26,7 @@ import { featureOn } from '../../data/features.js';
 import { miningInfo, ROCK_KINDS, hardOf, floorMore } from '../../game/mine.js';
 import { KIT_KINDS, KIT_NAMES } from '../../game/minework.js';
 import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
+import { STONE, SHARD, stoneTimes } from '../../game/fortune.js';
 import { BOOTS, bootsIn } from '../../game/boots.js';
 import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
@@ -504,6 +505,18 @@ function miningTab() {
                     return h('tr', null, h('td', null, p.name), h('td', null, num(p.level)), h('td', null, `${p.power} ${p.power === 1 ? 'hit' : 'hits'}`), h('td', null, num(p.hardness)),
                         h('td', null, price ? `${T.pickaxes.tiers[pickBefore(id)].name}, ${needsWords(price.needs)}, ${num(price.coins)} coins` : 'Everybody has it'));
                 })))),
+        // the Fortune Stone (js/game/fortune.js): its shards, in any rock but dirt and chests; made, then raised a step at a
+        // time, each step a floor deeper and more finds there (as the pickaxes' table: each step's floor, finds and cost)
+        T.fortune ? part(`The tool shed: the ${CARDS[STONE].name}`,
+            h('ul', { class: 'facts' },
+                fact(CARDS[SHARD].name, big(`1 in ${num(T.fortune.shardIn)}`), 'rocks · any floor · not dirt or chests'),
+                fact('Made of them, then raised', big(`up to +${T.fortune.steps.length}`), '· held, a rock\'s cards come more times over'),
+                fact('Floor 1', big('x1'), '· not dirt, chests, coins, packs or XP'),
+                fact(CARDS.mountain_heart.name, big(treasureBonusText('mountain_heart')), '· on top of the Stone\'s')),
+            h('table', { class: 'wiki-table wiki-table--tight' },
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Floor'), h('th', null, 'Finds'), h('th', null, 'Of'))),
+                h('tbody', null, T.fortune.steps.map((st, k) => h('tr', null, h('td', null, `+${k + 1}`), h('td', null, num(k + 2)), h('td', null, `x${stoneTimes(k + 1, k + 2)}`),
+                    h('td', null, `${needsWords(st.needs)}, ${num(st.coins)} coins`)))))) : null,
         part('The order board and the cart',
             h('ul', { class: 'facts' },
                 fact(big(t('{n} orders', { n: M.orders.count }, 'mine')), 'a day, sized by your Mining level · one free reroll a day, then', big(`${num(M.orders.reroll)} coins`)),

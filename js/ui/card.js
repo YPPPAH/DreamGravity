@@ -7,6 +7,7 @@ import { h, append, pix, icon, num } from './dom.js';
 import { t, tr } from '../lang/index.js';
 import { abilityFace, passiveFace, blessingFace, blessingFaceAt, blessingRangeFace } from '../game/describe.js';
 import { treasureBonuses } from '../game/event.js';
+import { STONE, stoneLevelOf, stoneFloor, stoneTimes, stoneMax } from '../game/fortune.js';
 
 const KIND_NAME = { creature: 'Creature', equipment: 'Equipment', blessing: 'Blessing', material: 'Material', fish: 'Fish', treasure: 'Treasure' };
 
@@ -28,16 +29,23 @@ export function treasureBonusText(id) {
                                 // (the merchants' treasure: js/game/merchant.js pricedFor)
                                 : b.merchantPct ? `Merchants ${b.merchantPct}% cheaper` : '';
 }
+/** What the Fortune Stone gives, short (js/game/fortune.js): a card's, at its level, the deepest floor it reaches and its
+ *  finds there ('Floor 3 finds x3.7'); the design's, up to its top step. */
+export const stoneText = (card = null) => {
+    const level = card ? stoneLevelOf(card) : 0, f = stoneFloor(level || stoneMax());
+    return level ? t('Floor {n} finds x{n2}', { n: f, n2: stoneTimes(level, f) }) : t('Deep finds up to x{n}', { n: stoneTimes(stoneMax(), f) });
+};
 /** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
- *  smaller, as a skill's. */
-function bonusLine(id) {
-    const text = treasureBonusText(id);
+ *  smaller, as a skill's. (`card`: the Stone's, by its level.) */
+function bonusLine(id, card = null) {
+    const text = id === STONE ? stoneText(card) : treasureBonusText(id);
     return h('div', { class: `card-line card-line--soft ${text.length > 24 ? 'card-line--skill' : ''}`.trim() }, text);
 }
 
 /** Where a material found in the world comes from (js/game/forage.js), in a word or two; the Geode says what to do with it. */
 const FROM = { rock: 'From stones', tree: 'From trees', bush: 'From bushes', water: 'From the Lake', river: 'From the River', jeweler: 'Made at the Jeweler', smelter: 'Made at the Smelter', mine: 'From the deep mine' };
-export const materialText = (def) => (def.id === 'geode' || def.id === 'small_geode' ? 'Open in the Mountains' : def.wild ? FROM[def.source] : 'For crafting');
+// (the Fortune Shard lies in every floor's rock, not the deep ones' only: js/game/fortune.js)
+export const materialText = (def) => (def.id === 'geode' || def.id === 'small_geode' ? 'Open in the Mountains' : def.id === 'fortune_shard' ? 'From the mine' : def.wild ? FROM[def.source] : 'For crafting');
 
 /**
  * The frame of a card (its name in assets/frame/): one for each rarity, whatever the card is (the owner's rule 17,
@@ -143,8 +151,9 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         // (a material is one of many alike: it has no level and no number either. An equipment or blessing
         // has no level: its upgrades at the Forge, +1 and on, when it has some)
         h('span', { class: 'card-meta' },
-            plain ? null : def.kind === 'creature' ? h('span', null, `LV ${level}`) : upgradeOf(card) ? h('span', { class: 'card-up' }, `+${upgradeOf(card)}`) : null,
-            plain && !numbered ? null : h('span', null, `#${card.n}`)),
+            plain ? (def.id === STONE ? h('span', { class: 'card-up' }, `+${stoneLevelOf(card)}`) : null) : def.kind === 'creature' ? h('span', null, `LV ${level}`) : upgradeOf(card) ? h('span', { class: 'card-up' }, `+${upgradeOf(card)}`) : null,
+            // (the Fortune Stone's level where an item's upgrades are; one still to make has no number yet: the tool shed's)
+            (plain && !numbered) || !(card.n > 0) ? null : h('span', null, `#${card.n}`)),
     );
     const body = h('div', { class: 'card-body' });
     if (def.kind === 'creature') {
@@ -165,7 +174,7 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
         );
     } else if (def.kind === 'treasure') {
         // (and who found it, for good: js/game/ops.js keeps their name on the card)
-        append(body, [h('div', { class: 'card-line' }, isRelic(def.id) ? 'Relic' : 'Treasure'), bonusLine(def.id),
+        append(body, [h('div', { class: 'card-line' }, isRelic(def.id) ? 'Relic' : 'Treasure'), bonusLine(def.id, card),
             card.by ? h('div', { class: 'card-line card-line--soft card-line--by', title: t('Found by {player}', { player: card.by }) }, t('Found by {player}', { player: card.by })) : null]);
     } else if (def.kind === 'fish') {
         body.append(h('div', { class: 'card-line' }, def.water === 'river' ? 'River fish' : 'Lake fish'), h('div', { class: 'card-line card-line--soft' }, icon('coin', 'Coins'), ` ${num(def.price)}`));
@@ -211,7 +220,8 @@ export function cardEl(card, { size = 'tile', onClick = null, badge = null, cls 
     if (mutation) tint(el, mutation.id, !perfect);
     // (what a screen reader says of it: "Ember Fox, Common creature, value 412, level 5, number 17", in the player's language)
     const said = plain ? (def.kind === 'fish' ? t('{name}, a fish, sells for {n} coins', { name: def.name, n: def.price })
-        : def.kind === 'treasure' ? t(isRelic(def.id) ? '{name}, a relic, worth {n} coins, number {n2}' : '{name}, a treasure, worth {n} coins, number {n2}', { name: def.name, n: def.price, n2: card.n }) : t('{name}, a crafting material', { name: def.name }))
+        : def.id === STONE ? t('{name} +{n}, a relic: {what}', { name: def.name, n: stoneLevelOf(card), what: stoneText(card) })
+            : def.kind === 'treasure' ? t(isRelic(def.id) ? '{name}, a relic, worth {n} coins, number {n2}' : '{name}, a treasure, worth {n} coins, number {n2}', { name: def.name, n: def.price, n2: card.n }) : t('{name}, a crafting material', { name: def.name }))
         : [t('{name}, {rarity} {kind}', { name: mutation ? t('{mutation} {name}', { mutation: mutation.name, name: def.name }) : def.name, rarity: RARITY[def.rarity].name, kind: KIND_NAME[def.kind].toLowerCase() }),
             t('value {n}', { n: value }),
             def.kind === 'creature' ? (card.st > 0 ? t(card.st === 1 ? 'level {n}, {n2} star' : 'level {n}, {n2} stars', { n: level, n2: card.st }) : t('level {n}', { n: level })) : `+${upgradeOf(card)}`,

@@ -16,7 +16,8 @@ import { memoryDb } from '../server/memory-db.js';
 const NOW = 1_800_000_000_000;
 
 test('a treasure held gives its bonus for good; more of the same add nothing', () => {
-    assert.deepEqual(Object.keys(treasureBonuses()).sort(), CARD_IDS.filter((id) => CARDS[id].kind === 'treasure').sort(), 'each treasure gives something (the mine\'s: T.mining.treasureBonus)');
+    // (the Fortune Stone's is by its level and the floor, not a bonus of these: js/game/fortune.js, tests/fortune.test.js)
+    assert.deepEqual(Object.keys(treasureBonuses()).sort(), CARD_IDS.filter((id) => CARDS[id].kind === 'treasure' && id !== 'fortune_stone').sort(), 'each treasure gives something (the mine\'s: T.mining.treasureBonus)');
     const s = newSave(3, NOW);
     assert.deepEqual(['coinPct', 'xpPct', 'rarePct'].map((k) => treasurePct(s, k)), [0, 0, 0]);
     s.cards['sunken_crown#1'] = { id: 'sunken_crown', n: 1, q: {}, xp: 0 };

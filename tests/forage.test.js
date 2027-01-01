@@ -359,5 +359,6 @@ test('every treasure is of a type too (what it is), though its badge is a crown 
         golden_scales: 'metal',                              // (the merchants': js/data/tuning/merchants.js)
         // (the deep floors' chests' relics: js/game/relics.js)
         prospectors_pan: 'metal', miners_helmet: 'metal', titan_gloves: 'metal', diamond_tip: 'gem', deep_map: 'magic', guild_seal: 'metal', void_lens: 'magic', geode_charm: 'gem',
+        fortune_stone: 'magic',                              // (made at the tool shed: js/game/fortune.js)
     });
 });

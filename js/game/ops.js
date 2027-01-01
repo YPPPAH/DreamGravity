@@ -51,13 +51,13 @@ import { nightRec, leavesOut, leafFind, mothsOut, mothsLeft, mothDust, starAt, s
 import { riverOpen, rollCatch, masteryLevel, catchXp, trackBetween, catchCards, rodOf, baitOf, baitOpen, ROD_IDS, countToday, fishGrams, fishOf, caughtOf, keepCaught, countCaught, waterOf, setKey, setOf, inRun, xpTimes, autoMsOf, dishOn } from './fishing.js';
 import { workingOtter, basketOf, basketCatches, bottleNext, bottleOf, NOTES, digSpotOf, chestOf, fisherBoard, fisherOrders, fisherReady, fisherRerollCost, fisherRerolled, fisherCaught, catchNeed, damNext, damFind, cookState, shedUse, shedKnows, shedFrom, cookKnows, panNext, rackNext, rodBuild } from './river.js';
 import { featureOn, offFor, offWords } from '../data/features.js';
-import { mineLayout, isRock, miningInfo, rollFinds, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
+import { mineLayout, isRock, miningInfo, cleanHits, atAfter, veinsOf, rollVein, isFloor, wentDown, gotKey, xpOf, floorTune } from './mine.js';
 import { smeltPrice, kitPrice, KIT_NAMES, THING_CODE, boardOf, boardOrders, ordersDay, rerollCost, rerolled, scrapPrice } from './minework.js';
 import { giveBonus } from './bonus.js';
 import { pickPrice, pickWhy } from './pickaxes.js';
-import { claimTreasures, withFortune, rockXp, fossilXp } from './minetreasure.js';
+import { claimTreasures, rockXp, fossilXp } from './minetreasure.js';
 import { BLAST_KINDS, USE_KINDS, fortuneAt, useItem } from './mineitems.js';
-import { withCharm } from './relics.js';
+import { STONE, heldStone, stoneLevel, stoneNext, stoneWhy, rockFinds } from './fortune.js';
 import { logFinds, countBlock, gainMiningXp } from './minelog.js';
 import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
@@ -358,6 +358,8 @@ function countsOf(save, op, now) {
     if (op.type === 'openGeode') { const g = geodeNext(save, op); return g && heldOf(save, g.cut.id) ? [countOf(g.got.id)] : []; }
     // (a treasure in a rock this player broke: js/game/minetreasure.js)
     if (op.type === 'mineHit') return claimTreasures(save, op).map((t) => countOf(t.id));
+    // (the Fortune Stone, made by a player who holds none: js/game/fortune.js; raised, it keeps its number)
+    if (op.type === 'stoneMake') return heldStone(save) ? [] : [countOf(STONE)];
     // (a relic the Giant dropped as it fell: js/game/giantrelics.js; numbered by the server before it makes the move)
     if (op.type === 'giantPrize') { const id = prizeRelic(save, op); return id ? [countOf(id)] : []; }
     return [];
@@ -2494,6 +2496,8 @@ function run(s, op, ctx) {
             // (Fortune: the Heart's, the Prospector's Pan's and the Lucky Brew's, one roll: js/game/mineitems.js fortuneAt)
             const fortune = claimed ? fortuneAt(s, ctx.now) : 0, fossil = claimed ? treasurePct(s, 'mineXpPct', ctx.now) : 0;
             const charm = claimed ? treasurePct(s, 'geodePct', ctx.now) : 0;      // (before the chests: as the page rolled them)
+            // (the Fortune Stone held, its level: a rock's cards more times over on the deep floors, js/game/fortune.js)
+            const stone = claimed ? stoneLevel(s) : 0;
             const dug = claimed ? claimTreasures(s, op).map((t, k) => ({ ...t, cards: mintTreasure(s, t, Array.isArray(op.serials) ? [op.serials[k]] : null, ctx.now) })) : [];
             logFinds(s, dug.map((t) => t.id));                     // (the Mine log: js/game/minelog.js)
             for (const c of Array.isArray(op.claims) ? op.claims : []) {
@@ -2508,8 +2512,10 @@ function run(s, op, ctx) {
                 if (!broke) continue;                                       // (a hit on it, not the one that broke it: nothing)
                 if (kind === 'gate') continue;                              // (the way down: a ladder, nothing to break, nothing in it)
                 // (and the Geode Charm's Geode, after Fortune: js/game/relics.js; a rock's pack now and then, by the Mining
-                // level before this move's XP, as the page told it at the break: js/game/mine.js rockPack)
-                const r = withCharm(withFortune(rollFinds(s.seed, day, cell, kind, at, was), s.seed, day, cell, at, fortune), s, day, cell, at, ctx.now, charm);
+                // level before this move's XP, as the page told it at the break: js/game/mine.js rockPack; the Fortune
+                // Stone's more cards before Fortune, and a Fortune Shard now and then after it all: js/game/fortune.js)
+                const r = rockFinds(s, day, cell, kind, at, { level: was, stone, fortune, charm, now: ctx.now });
+                if (r.stone) s.mining.stoneAdded = (s.mining.stoneAdded || 0) + r.stone;
                 s.coins += r.coins;
                 for (const [pack, k] of Object.entries(r.packs)) s.packs[pack] = (s.packs[pack] || 0) + k;
                 const cards = mintIds(s, r.cards, null, at > 1 ? ['mine', day, cell, at] : ['mine', day, cell], ctx.now);
@@ -2533,7 +2539,8 @@ function run(s, op, ctx) {
                     xp += fossilXp(T.mining.veins.xp, fossil, s.seed, 'vein', day, cell);
                 }
                 const found = dug.filter((t) => t.day === day && t.cell === cell && t.floor === at).flatMap((t) => t.cards);
-                finds.push({ day, cell, kind, ...(at > 1 ? { floor: at } : {}), cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}), ...(found.length ? { treasures: found } : {}) });
+                finds.push({ day, cell, kind, ...(at > 1 ? { floor: at } : {}), cards: [...cards, ...glow], coins, packs, ...(vein ? { glow } : {}), ...(found.length ? { treasures: found } : {}),
+                    ...(r.stone ? { stone: r.stone } : {}), ...(r.shard ? { shard: true } : {}) });     // (the Stone's cards and a shard: the stats page's)
             }
             // (only the last mines' cells are kept, every floor of them: an older one's finds can no longer be claimed)
             const days = [...new Set(Object.keys(s.mining.got).map((k) => k.slice(0, 10)))].sort().reverse().slice(0, T.mining.keepDays);
@@ -2584,6 +2591,26 @@ function run(s, op, ctx) {
             s.coins -= price.coins;
             s.mining.pick = op.pick;
             return { pick: op.pick, coins: price.coins };
+        }
+        // The Fortune Stone (js/game/fortune.js) made at the tool shed, +1, by a player who holds none (numbered, `serials`:
+        // the server's), or the best one held raised a step, of the step's cards and coins. `to`: its level now.
+        case 'stoneMake': {
+            sceneCheck(s, 'mountains');
+            const why = stoneWhy(s);
+            if (why) throw new Error(why);
+            const had = heldStone(s), next = stoneNext(s);
+            for (const [id, n] of Object.entries(next.needs)) takeStack(s, id, n);
+            s.coins -= next.coins;
+            if (had) {
+                had.u = next.to;
+                return { to: next.to, coins: next.coins, uid: uidOf(had) };
+            }
+            const giver = serialGiver(s.serials, op.serials || null);
+            const made = mint(STONE, makeRng(hashSeed(s.seed, 'fortune-stone')), giver.next(countOf(STONE)), ctx.now);
+            made.u = next.to;
+            s.serials = giver.counters;
+            const cards = addCards(s, [made], ctx.now);
+            return { to: next.to, coins: next.coins, uid: cards[0]?.uid ?? uidOf(made), cards };
         }
         // Supplies put down in today's mine, on the cells the server took (`put`: server/play.js minePutDo), on its floor `floor`.
         case 'minePut': {

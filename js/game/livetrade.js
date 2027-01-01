@@ -75,6 +75,8 @@ export function cleanCard(raw) {
     }
     const u = int(raw.u, 1, T.upgrade.max);
     if (u && (kind === 'equipment' || kind === 'blessing')) out.u = u;
+    // (the Fortune Stone's level, +1 to +5: js/game/fortune.js; else its mark is not the server's and the trade is refused)
+    else if (raw.id === 'fortune_stone' && int(raw.u, 1, T.fortune.steps.length)) out.u = raw.u;
     const st = int(raw.st, 1, 1000);
     if (st && kind === 'creature') out.st = st;
     if (kind === 'treasure' && typeof raw.by === 'string' && raw.by.trim()) out.by = raw.by.trim().slice(0, 40);

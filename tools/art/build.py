@@ -26,7 +26,7 @@ from px import Img, hx, sheet  # noqa: E402
 # that tools/art/preview.py can show one card while another file is being worked on.
 CARD_FILES = ('creatures_fire', 'creatures_water', 'creatures_earth', 'creatures_air', 'items', 'items_fire', 'items_water', 'items_earth', 'items_air', 'fish', 'fish_epic', 'treasures', 'materials',
               'river_fish', 'river_fish_big', 'river_finds', 'jewels', 'smelted', 'deepmine', 'deepfinds', 'relics', 'deeprelics', 'giantrelics',
-              'fish_heroic', 'river_fish_heroic')
+              'fish_heroic', 'river_fish_heroic', 'fortune')
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ASSETS = os.path.join(ROOT, 'assets')
@@ -173,6 +173,8 @@ ORDER = [
     'golden_scales',
     # the deep floors' relics: from the chests of floors 3 to 6 (deeprelics.py)
     'prospectors_pan', 'miners_helmet', 'titan_gloves', 'diamond_tip', 'deep_map', 'guild_seal', 'void_lens', 'geode_charm',
+    # the Fortune Stone, made at the tool shed, and its shard, found in 1 rock in 250 on any floor (fortune.py)
+    'fortune_stone', 'fortune_shard',
 ]
 
 
@@ -450,8 +452,8 @@ def main():
 
     # ---- the outpost: its pictures, the creatures cut out for its training ring, and js/data/outpost.js
     import fish, fish_epic, treasures, materials, river_fish, river_fish_big, river_finds, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics
-    import fish_heroic, river_fish_heroic
-    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics, fish_heroic, river_fish_heroic))
+    import fish_heroic, river_fish_heroic, fortune
+    creatures = [c for c in order if not any(c in m.CARDS for m in (items, fish, fish_epic, treasures, materials, river_fish, river_fish_big, jewels, smelted, deepmine, deepfinds, relics, deeprelics, giantrelics, fish_heroic, river_fish_heroic, fortune))
                  and c not in river_finds.IDS]     # (fish do not spar in the ring)
     outpost = world.build(ROOT, SHEETS, {c: arts[c] for c in creatures}, {c: subjects[c] for c in creatures})
     giantrelics.save_crown(ROOT)                       # the Giant's Crown over a holder's head on the maps (js/ui/world.js)

@@ -165,6 +165,7 @@ const MOVES = {
     mineUse: ['kind', 'day', 'floor'],                  // (an item of the deep floors used where the player is: js/game/mineitems.js)
     minePut: ['kind', 'cells', 'day', 'floor'], mineDown: ['floor', 'day'], smelt: ['item', 'n'], kitMake: ['kind', 'n'], orderFill: ['slot', 'id'], orderReroll: ['slot', 'id'], scrapSell: ['id', 'n'],
     pickMake: ['pick'],                 // (a pickaxe made at the tool shed: js/game/pickaxes.js)
+    stoneMake: [],                      // (the Fortune Stone made, or raised a step, at the tool shed: js/game/fortune.js)
     // night life's own (js/game/nightlife.js): moonleaf in the Forest, moths by the lamps, shooting stars
     leafPick: ['spot'], mothCatch: ['scene', 'lamp'], starCatch: ['star'],
     openGeode: ['uid', 'id'],
@@ -201,7 +202,7 @@ const MOVES = {
     lendSet: ['uid'], lendTake: ['to'],
 };
 const MINTS = ['openPack', 'claimExpedition', 'craft', 'forestFight', 'forestGrass', 'forestClaim', 'eventBuy', 'nightBuy', 'fishReel', 'fishAuto', 'payOwed', 'shake', 'openGeode', 'merchantTrade',
-    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry', 'starCatch'];
+    'otterBasket', 'riverDig', 'hutGive', 'damTap', 'shedTake', 'dry', 'starCatch', 'stoneMake'];
 // (moves whose dice the server throws: the save's seed is known to its page, so without this a page could tell what a
 // pack, a craft, a buy, a trade, a pat, a shake or a night life find would give before making it, and wait for a good one;
 // or which of the Forest's tall grass to walk in, for the creature that jumps out and the fight it is)

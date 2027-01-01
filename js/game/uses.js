@@ -44,6 +44,7 @@ import { MINE_TREASURES } from './minetreasure.js';
 import { FOLK, person, askTop, askKind } from './folk.js';
 import { BOOTS, bootsIn } from './boots.js';
 import { RELICS, relicIn } from './relics.js';
+import { SHARD, STONE } from './fortune.js';
 import { pickOdds, relicChance } from './giantrelics.js';
 import { bonusKinds, partFrom, rowsAt } from './bonus.js';
 import { PICK_IDS, pickBefore, pickPrice } from './pickaxes.js';
@@ -303,6 +304,10 @@ function walkUses() {
         const MI = T.mining;
         for (const [made, needs] of Object.entries(MI.smelt)) for (const [id, n] of Object.entries(needs)) add(id, { at: 'smelter', place: 'Smelter', n, with: others(needs, id), gives: [{ card: made, n: 1 }] });
         for (const [kit, k] of Object.entries(MI.kit)) for (const [id, n] of Object.entries(k.needs)) add(id, { at: 'toolshed', place: 'Tool shed', n, with: others(k.needs, id), gives: [{ kit, n: k.makes }] });
+        // (the Fortune Stone's steps: made, +1, then raised a step at a time, js/game/fortune.js)
+        (T.fortune?.steps || []).forEach((st, k) => {
+            for (const [id, n] of Object.entries(st.needs)) add(id, { at: 'toolshed', place: 'Tool shed', n, with: [...others(st.needs, id), { coins: st.coins }], gives: [{ card: STONE, n: 1 }], note: k ? `${CARDS[STONE].name} +${k} to +${k + 1}` : `${CARDS[STONE].name} made, +1` });
+        });
         for (const o of MI.orders.list) {
             const at = orderAt(o.id, o.from);
             for (const [id, n] of Object.entries(at.needs)) add(id, { at: 'orders', place: o.name, n, with: others(at.needs, id), gives: [{ coins: at.coins }, { xp: at.xp }, { gift: true }], note: `Mining level ${o.from}+, more as it grows` });
@@ -337,6 +342,13 @@ function walkDrops() {
         for (const kind of Object.keys(T.mining.hp)) if (bootsIn(kind) > 0) add(BOOTS, { at: 'mine', place: 'Mine', pct: bootsIn(kind), per: 'rock', note: ROCK[kind] || kind });
         // (the deep floors' relics: in a chest of their floor, one of its two, js/game/relics.js)
         for (const id of RELICS) { const f = T.relics.list[id].floor; add(id, { at: 'mine', place: 'Mine', pct: relicIn(f) / RELICS.filter((x) => T.relics.list[x].floor === f).length, per: 'rock', note: `Chest, floor ${f}` }); }
+        // (the Fortune Shard: in a rock but dirt and chests, on any floor, besides its finds; the Fortune Stone made of it at
+        // the tool shed: js/game/fortune.js)
+        if (T.fortune) {
+            add(SHARD, { at: 'mine', place: 'Mine', pct: 100 / T.fortune.shardIn, per: 'rock', note: 'Any rock but dirt and chests, besides its finds' });
+            const first = T.fortune.steps[0];
+            add(STONE, { at: 'toolshed', place: 'Tool shed', from: [...others(first.needs), { coins: first.coins }], note: `+1, then raised there up to +${T.fortune.steps.length}` });
+        }
     }
     // a townsperson's request, for their other things: paid in those the player holds least of (js/game/folk.js askOf)
     for (const who of FOLK) for (const id of person(who).asks || []) add(id, { at: `folk.${who}`, place: `${person(who).name}, ${person(who).job.toLowerCase()}`, note: 'for their other things, when held least' });

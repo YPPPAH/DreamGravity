@@ -122,6 +122,7 @@
 .statchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .statchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg); box-shadow: 0 0 0 2px var(--line); white-space: nowrap; }
 .statchip strong { font-family: var(--pixel); font-size: 16px; color: var(--text); }
+.stone-steps .statchip.is-on { box-shadow: 0 0 0 2px #ffd24a; }          /* (the Fortune Stone's own step, on its page: js/ui/screens/cards.js) */
 .statchip .ico { height: 21px; vertical-align: 0; }
 .statchip-word { font-family: var(--read); font-weight: 700; font-size: 14px; text-transform: uppercase; color: var(--gold); }
 .statchip.is-max { box-shadow: 0 0 0 2px var(--gold); }

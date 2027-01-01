@@ -810,6 +810,9 @@ const LIST = [
     { ...deep('gem', 'epic')('sunstone', 'Sunstone'), floor: 5 },
     { ...deep('metal', 'epic')('starmetal_ore', 'Starmetal Ore'), floor: 6 },
     { ...deep('gem', 'epic')('void_crystal', 'Void Crystal'), floor: 6 },
+    // the Fortune Shard: in 1 rock of the mine in 250 but dirt and chests, on any floor (T.fortune.shardIn; js/game/fortune.js),
+    // what the tool shed makes the Fortune Stone of (the owner's R16-7, 2027-01-01; its rarity mine; picture: tools/art/fortune.py)
+    deep('gem', 'rare')('fortune_shard', 'Fortune Shard'),
     // a Mining level's reward (T.mining.track), cracked at the geode cutter as the Geode is: in no rock, pack or merchant
     deep('stone', 'uncommon')('small_geode', 'Small Geode'),
     made('gem', 'epic')('jewel_crown', 'Jewelled Crown'),
@@ -851,6 +854,10 @@ const LIST = [
     { ...treasure('guild_seal', 'Guild Seal', 12000, 'chest', 'metal'), rarity: 'heroic' },
     { ...treasure('void_lens', 'Void Lens', 12000, 'chest', 'magic'), rarity: 'heroic' },
     { ...treasure('geode_charm', 'Geode Charm', 12000, 'chest', 'gem'), rarity: 'heroic' },
+    // the Fortune Stone (T.fortune; js/game/fortune.js): an Epic relic made at the tool shed of Fortune Shards, ingots and
+    // coins, raised there up to +5 (its card's `u`); while held, a rock's cards come more times over on the deep floors
+    // (the owner's R16-7, 2027-01-01; worth as the Epic relics, mine; picture: tools/art/fortune.py)
+    { ...treasure('fortune_stone', 'Fortune Stone', 5000, 'shed', 'magic'), rarity: 'epic' },
 
     // ---------------------------------------------------------------- the Epic Pack (0.37.0): five Epic creatures of every
     // element, beasts of myth (the tiers after Superior are fantasy, not real animals), and the creatures that

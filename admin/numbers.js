@@ -253,7 +253,7 @@ export function packs(body) {
 
 // ---- cards and stacks made and used up
 const HOW = { folkGive: 'given to townsfolk', feed: 'fed to others', craft: 'crafted', upgrade: 'upgrades', cook: 'cooked', sellFish: 'sold', merchantTrade: 'given to merchants', hutGive: 'given to the hut', damTap: 'used on the dam',
-    hutTake: 'given to the hut', openGeode: 'opened', fishCast: 'used as bait', useItem: 'used', buildRod: 'built into rods', shedPut: 'put in the shed', dry: 'dried in the shed', rackAdd: 'shed upgrades', panAdd: 'campfire upgrades' };
+    hutTake: 'given to the hut', openGeode: 'opened', fishCast: 'used as bait', useItem: 'used', buildRod: 'built into rods', shedPut: 'put in the shed', dry: 'dried in the shed', rackAdd: 'shed upgrades', panAdd: 'campfire upgrades', stoneMake: 'made into the Fortune Stone' };
 /** A move's name as words: 'openPack' -> 'open pack'. */
 export const words = (move) => move.replace(/([A-Z])/g, (c) => ` ${c.toLowerCase()}`);
 /** The most made and the most used up in the span: { made: [{ id, n }], gone: [{ id, n, how }] }. `stacks`: fish and materials, or cards. */
