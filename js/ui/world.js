@@ -1934,9 +1934,11 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
      * where they stand, [{ id, cardId, maxHp, x, y, turned, big }] (id as in the events). Health bars and
      * numbers rise over them; a creature that falls fades, and with `escape` the last one of side 1 left
      * standing runs off instead. `onEnd`: told the moment it is decided (what it gave can show at once).
+     * A unit may start below its whole health (`hp`: the Giant, as far as the players have worn it down);
+     * `onHit(id, hp)`: told each time a unit's health changes, as it shows (the Giant's bar falls with it).
      * @returns a promise kept when it is over and cleared away
      */
-    function playFight({ units, events, escape = false, onEnd = null }) {
+    function playFight({ units, events, escape = false, onEnd = null, onHit = null }) {
         const stage = h('div', { class: 'fight-life', 'aria-hidden': 'true' });
         things.append(stage);
         const by = new Map();
@@ -1946,7 +1948,9 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
             const el = thing('span', `fighter ${u.side === 1 ? 'fighter--foe' : ''} ${u.turned ? 'is-turned' : ''} ${u.big ? 'fighter--big' : ''} ${u.frozen ? 'wild--frozen' : ''}`.replace(/\s+/g, ' ').trim(), [u.x - w / 2, u.y - ht], [w, ht], u.y + 1);
             el.append(pix(`assets/mini/${u.cardId}.png`, ''), h('span', { class: 'fighter-hp' }, fill));
             stage.append(el);
-            by.set(u.id, { ...u, el, fill, hp: u.maxHp });
+            const hp = Number.isFinite(u.hp) ? Math.max(0, Math.min(u.maxHp, u.hp)) : u.maxHp;
+            if (hp < u.maxHp) fill.style.width = `${Math.round(hp * 100 / u.maxHp)}%`;
+            by.set(u.id, { ...u, el, fill, hp });
         }
         const pop = (u, text, cls, dy = 0) => {
             const n = h('span', { class: `fight-num ${cls}` }, text);
@@ -1968,6 +1972,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 } else if (e.t === 'damage' && u) {
                     u.hp = e.hp;
                     u.fill.style.width = `${Math.max(0, Math.round(e.hp * 100 / u.maxHp))}%`;
+                    onHit?.(e.unit, e.hp);
                     if (e.lost > 0 || e.amount > 0) pop(u, `-${e.lost ?? e.amount}`, e.strong ? 'is-strong' : e.weak ? 'is-weak' : '');
                     u.el.classList.remove('is-hit');
                     void u.el.offsetWidth;
@@ -1975,6 +1980,7 @@ export function createWorld({ scene: S = O, onVisit, onFenced = () => {}, onGo =
                 } else if (e.t === 'heal' && u) {
                     u.hp = e.hp;
                     u.fill.style.width = `${Math.max(0, Math.round(e.hp * 100 / u.maxHp))}%`;
+                    onHit?.(e.unit, e.hp);
                     if (e.amount > 0) pop(u, `+${e.amount}`, 'is-heal');
                 } else if (e.t === 'trigger' && u && e.name) {
                     // (a passive at work, a Giant's relic's above all: its name over the creature for a moment, a little above

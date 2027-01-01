@@ -67,6 +67,11 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     let mapMark = null;                  // the world map's mark, while it is open
     let ticking = 0;                     // redraws the "+25%" every second while it runs
     let firing = false;                  // the catapult is throwing (its picture: the arm up)
+    // while a swing plays, the bar as far as it has got ({ hp, dealt }): the health before the swing, then down with each
+    // hit of the fight, then the boulder's as it lands; the server's total (and "Giant felled") only at the end. (Till
+    // 0.49.0 the bar fell at the tap, before the fight: the owner, 2027-01-01, "the giant gets its hit when you click then
+    // the fight feels useless".)
+    let playing = null;
 
     const on = () => featureOn('giant') && isOpen(store.save, 'hollow');
     /** The player is where the Giant stands. */
@@ -74,7 +79,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     const inHollow = () => giantScene() === 'hollow' && scene() === 'hollow';
     const today = () => new Date(now()).toISOString().slice(0, 10);
     const swings = () => swingsLeft(store.save, today());
-    const pct = () => (seen ? Math.max(0, Math.round((1 - seen.dealt / seen.hp) * 1000) / 10) : 100);
+    const pct = () => { const b = playing || seen; return b ? Math.max(0, Math.round((1 - b.dealt / b.hp) * 1000) / 10) : 100; };
     /** Felled: when the next comes (ms; a server from before says `ends`). */
     const nextAt = () => seen?.next ?? seen?.ends;
     /** What the server said still holds: not a felled Giant whose next one has come since. */
@@ -101,7 +106,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         const w = world();
         if (!on() || !fresh()) { w.setWords([]); return; }
         const [x, y] = giantAt();
-        if (seen.fell) { w.setWords([{ key: 'giant', at: [x, y - 40], head: 'Giant felled', text: `next in ${until(nextAt() - now())}`, cls: 'world-words--giant is-down' }]); return; }
+        if (seen.fell && !playing) { w.setWords([{ key: 'giant', at: [x, y - 40], head: 'Giant felled', text: `next in ${until(nextAt() - now())}`, cls: 'world-words--giant is-down' }]); return; }
         const list = [{ key: 'giant', at: [x, y + 6], head: '', text: `${pct()}%`, pct: pct(), cls: 'world-words--giant' }];
         const left = togetherLeft();
         if (left > 0) list.push({ key: 'giant-together', at: [x, y + 17], head: `+${T.giant.together.pct}%`, text: `${Math.ceil(left / 1000)}s`, pct: (left * 100) / T.giant.together.ms, cls: 'world-words--together' });
@@ -194,18 +199,20 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
             seen = { ...seen, dealt: res.total, hp: res.hp, mine: res.mine, fell: res.fell, ...(res.fell ? { next: now() + T.giant.rest } : {}) };      // (felled: the server's word on when the next comes, at the next look)
             lobby.giant(res.fell);
             if (w !== world() || !here()) return;
+            playing = { hp: res.hp, dealt: Math.max(0, res.hp - res.left) };
             draw();
             await play(w, res);
-            // the catapult built: its boulder after the fight, at the Giant standing again
+            // the catapult built: its boulder after the fight, at the Giant standing again; the bar takes it as it lands
             if (res.boulder > 0 && inHollow() && w === world()) {
                 busy = false;
                 firing = true;
                 draw();
-                try { await fire(w, res.boulder); } finally { firing = false; }
+                try { await fire(w, res.boulder, () => { playing = null; words(); }); } finally { firing = false; }
             }
         } finally {
             busy = false;
             firing = false;
+            playing = null;
             ui.releaseFloats?.();
             if (w === world()) draw();
         }
@@ -226,7 +233,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
     }
 
     /** The catapult throws: its arm up, a boulder flying over to the Giant's middle, its number off it; the arm down again. */
-    async function fire(w, n) {
+    async function fire(w, n, landed = null) {
         const c = SCENES.hollow.places.catapult;
         const [gx, gy] = giantAt();
         const to = [gx, gy - Math.round(GIANT_SIZE[1] * 0.55)];
@@ -252,6 +259,7 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         // the thud: its number rising off the Giant, the Giant shaken
         const thud = h('span', { class: 'hollow-thud', 'aria-hidden': 'true' }, icon('dmg', ''), `-${num(n)}`);
         const gone = w.pin(to, thud);
+        landed?.();
         w.el.querySelector('[data-wild="giant"]')?.classList.add('is-thud');
         setTimeout(() => w.el.querySelector('[data-wild="giant"]')?.classList.remove('is-thud'), 500);
         await new Promise((r) => setTimeout(r, 420));
@@ -267,11 +275,12 @@ export function createGiant({ ui, world, lobby, scene, redraw, inbox }) {
         const [x, y] = giantAt();
         const units = [
             ...res.sides[0].map((u, i) => (u ? { id: i, side: 0, cardId: u.cardId, maxHp: u.maxHp, x: x + SQUAD_AT[i][0], y: y + SQUAD_AT[i][1], turned: false } : null)).filter(Boolean),
-            { id: 3, side: 1, cardId: GIANT_ID, maxHp: res.left, x, y, turned: true },
+            // (the Giant as worn down so far: its fight bar and the one under it fall together, hit by hit)
+            { id: 3, side: 1, cardId: GIANT_ID, maxHp: res.hp, hp: res.left, x, y, turned: true },
         ];
         w.holdBuddy(true);
         try {
-            await w.playFight({ units, events: fight.events });
+            await w.playFight({ units, events: fight.events, onHit: (id, hp) => { if (id !== 3 || !playing) return; playing = { ...playing, dealt: Math.max(0, res.hp - hp) }; words(); } });
         } finally {
             w.holdBuddy(false);
         }
