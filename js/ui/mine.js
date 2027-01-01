@@ -31,14 +31,15 @@
 //   Dragon Fossil's XP are told at the break too (the save's own dice, as the server's).
 import { MINE } from '../data/mine.js';
 import { T } from '../data/tuning.js';
-import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, rollFinds, cellXY as xyOf, sides as sidesOf, round8 as roundOf, depthOf, ALL_ORES, FIND_KINDS, veinsOf, veinNight,
+import { CELL, mineLayout, isRock, hpAt, canHit, floorAt, seenAt, reachedFloor, cellXY as xyOf, sides as sidesOf, round8 as roundOf, depthOf, ALL_ORES, FIND_KINDS, veinsOf, veinNight,
     geoOf, floorScene, floorTune, gotKey, xpOf, wentDown, miningInfo, hardAt, hitsToSend } from '../game/mine.js';
 import { litAt, canPut, CODE_THING, KIT_KINDS, KIT_NAMES, kitOf, tooHardFor } from '../game/minework.js';
 import { pickOf, swingHits, swingCut, pickFor } from '../game/pickaxes.js';
 import { PUT_KINDS, BLAST_KINDS, USE_KINDS, FLARE_CELL, FLARE_OPEN, WARP_HERE, bellOn, runs, fortuneAt } from '../game/mineitems.js';
-import { rollRelic, withCharm } from '../game/relics.js';
+import { rollRelic } from '../game/relics.js';
+import { rockFinds, stoneLevel } from '../game/fortune.js';
 import { rollBoots } from '../game/boots.js';
-import { rollTreasure, withFortune, rockXp } from '../game/minetreasure.js';
+import { rollTreasure, rockXp } from '../game/minetreasure.js';
 import { treasurePct } from '../game/event.js';
 import { gotCard, isRelic } from '../game/cards.js';
 import { miningLevelParts, miningLevelToast } from './levelup.js';
@@ -764,8 +765,9 @@ export function createMine({ ui, store, world, lobby }) {
         foretold.add(cell);
         // (the treasures held: the Heart of the Mountain's Fortune, its cards once more now and then; the Dragon Fossil's XP)
         // (and the Lucky Brew's, one roll; the Geode Charm's Geode: js/game/mineitems.js, js/game/relics.js; a rock's pack
-        // now and then, by the Mining level: js/game/mine.js rockPack)
-        const r = withCharm(withFortune(rollFinds(save.seed, day, cell, lay.kinds[cell], floor, miningInfo(save.mining?.xp || 0).level), save.seed, day, cell, floor, fortuneAt(save, now())), save, day, cell, floor, now());
+        // now and then, by the Mining level: js/game/mine.js rockPack; the Fortune Stone's more cards, a Fortune Shard now
+        // and then: js/game/fortune.js, as the server's move gives them)
+        const r = rockFinds(save, day, cell, lay.kinds[cell], floor, { level: miningInfo(save.mining?.xp || 0).level, stone: stoneLevel(save), fortune: fortuneAt(save, now()), now: now() });
         // (a treasure, a chest's Swift Boots, js/game/boots.js, and a deep floor's relic, js/game/relics.js: their numbers
         // come with the server's answer)
         const dug = [rollTreasure(save.seed, day, cell, floor), rollBoots(save.seed, day, cell, lay.kinds[cell], floor), rollRelic(save.seed, day, cell, lay.kinds[cell], floor)].filter(Boolean);

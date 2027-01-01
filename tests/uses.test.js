@@ -184,9 +184,9 @@ test('the Mountains: the smelter, the mine\'s rock, the crystal veins, the tool 
     assert.ok(use('copper_ore', 'orders').some((r) => r.place === 'Tinker'));
     assert.ok(use('copper_ore', 'cart')[0].gives[0].coins > 0);
     assert.deepEqual(drop('copper_ore', 'mine').map((r) => [r.note, Math.round(r.pct)]), [['Copper', 100]]);
-    // ingots: made at the smelter; an iron one goes into supports and rails at the tool shed
+    // ingots: made at the smelter; an iron one goes into supports and rails at the tool shed, and the Fortune Stone's first step
     assert.deepEqual(drop('iron_ingot', 'smelter')[0].from.map((x) => x.card).sort(), ['coal', 'iron_ore']);
-    assert.deepEqual(use('iron_ingot', 'toolshed').map((r) => r.gives[0].kit).sort(), ['rail', 'support']);
+    assert.deepEqual(use('iron_ingot', 'toolshed').map((r) => r.gives[0].kit || r.gives[0].card).sort(), ['fortune_stone', 'rail', 'support']);
     // quartz: a crystal vein's, always; amethyst a tenth of them; a gem one of the gems of a gem rock
     assert.equal(Math.round(drop('quartz', 'vein')[0].pct), 100);
     assert.equal(Math.round(drop('amethyst', 'vein')[0].pct), 10);

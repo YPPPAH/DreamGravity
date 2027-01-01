@@ -24,6 +24,9 @@
 //             folk.pay.c.<card>, folk.pay.p.<pack>   what the requests done paid for the things given (out.folkGive.<card>)
 //             fish.pack.<hand|auto|otter>.<pack>   packs hooked (a cast by hand, the auto rod, the otters' basket);
 //             mine.rocks, mine.pack.<pack>     rocks broken, and a rock's pack besides its finds (js/game/mine.js rockPack)
+//             mine.shard, mine.stone.<floor>, mine.stone.added.<floor>   Fortune Shards found; rocks whose cards the Fortune
+//                                              Stone made more, and the cards it added, by floor; stone.make.<level> the
+//                                              Stones made (1) and raised (2 to 5) at the tool shed (js/game/fortune.js)
 //             shake.n.<scene>.<kind>           shakes (a tree, bush or rock), shake.tier.<kind>.<tier> what fell (`none`: nothing),
 //                                              shake.got.<card> each thing that fell
 //             pk.n.<pack>                      packs opened, by the pack whose cards came out (one that turned up: the one above);
@@ -66,7 +69,7 @@ const TRADE = new Set([...MARKET, 'marketGot', 'swapOffer', 'swapAccept', 'swapC
 export const PLACE = {
     startBattle: 'cave', farm: 'cave', forestFight: 'forest', forestClaim: 'forest', startExpedition: 'expeditions',
     fishCast: 'water', fishAutoOn: 'water', riverBottle: 'water', riverDig: 'water', otterWork: 'water', otterBasket: 'water', cook: 'water', damTap: 'water', hutGive: 'water', hutTake: 'water', hutReroll: 'water',
-    mineHit: 'mine', minePut: 'mine', mineDown: 'mine', smelt: 'mine', kitMake: 'mine', orderFill: 'mine', orderReroll: 'mine', scrapSell: 'mine',
+    mineHit: 'mine', minePut: 'mine', mineDown: 'mine', smelt: 'mine', kitMake: 'mine', stoneMake: 'mine', orderFill: 'mine', orderReroll: 'mine', scrapSell: 'mine',
     folkGive: 'folk', folkClaim: 'folk', giantHit: 'giant', giantBuild: 'giant', forestGrass: 'forest',
     museumGive: 'museum', museumWish: 'museum', magicStar: 'magic', magicDust: 'magic',
     smithReroll: 'smith', smithSmelt: 'smith', jewelPolish: 'smith', jewelMake: 'smith',
@@ -196,7 +199,13 @@ export function recorder() {
             const RP = T.mining.rockPack, rock = RP ? [RP.pack, RP.advanced] : [];
             add(all, 'mine.rocks', r.finds.length);
             for (const f of r.finds) for (const [id, k] of Object.entries(f?.packs || {})) if (rock.includes(id)) add(all, `mine.pack.${id}`, n(k));
+            // (the Fortune Stone's and its shards: js/game/fortune.js)
+            for (const f of r.finds) {
+                if (f?.shard) add(all, 'mine.shard');
+                if (n(f?.stone) > 0) { const at = Number.isInteger(f.floor) ? f.floor : 1; add(all, `mine.stone.${at}`); add(all, `mine.stone.added.${at}`, n(f.stone)); }
+            }
         }
+        if (t === 'stoneMake' && Number.isInteger(r.to)) add(all, `stone.make.${r.to}`);
         const fxp = n(after.fishing?.xp) - n(before.fishing?.xp);
         if (fxp > 0) { add(all, 'fish.xp', fxp); add(all, 'fish.level', masteryLevel(after.fishing.xp) - masteryLevel(before.fishing.xp)); }
         // the River's work places: each use, what it gave (cards, packs, dishes, bait, map pieces) and the coins it paid

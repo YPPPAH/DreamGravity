@@ -9,6 +9,7 @@ import { smeltPrice, kitPrice, affordable, kitOf, SUPPLIES, KIT_NAMES, boardOrde
 import { DEEP_ITEMS } from '../../game/mineitems.js';
 import { orderPlayerXp } from '../../game/levelups.js';
 import { PICK_IDS, pickOf, pickPrice, pickBefore, pickHeld, pickLevelOk, pickWhy } from '../../game/pickaxes.js';
+import { STONE, heldStone, stoneNext, stoneWhy, stoneMax, stoneFloor, stoneTimes } from '../../game/fortune.js';
 import { GEODES, geodeCutOf } from '../../game/forage.js';
 import { dateKey, now } from '../platform.js';
 import { designEl, cardEl, gearEl } from '../card.js';
@@ -115,8 +116,40 @@ function pickVerb(s, id) {
     return [t('Make', null, 'shed'), h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(pickPrice(id).coins))];
 }
 
-/** A card of the shed's: a supply (x held) or a pickaxe (x1: the one in use). */
-const shedCard = (s, id) => (isPick(id) ? pickCard(id, pickOf(s).id === id ? 'x1' : '') : kitCard(s, id, kitOf(s)[id] ? `x${num(kitOf(s)[id])}` : ''));
+/** The Fortune Stone (js/game/fortune.js) as the shed shows it: the one held (its card: +level, number), or the one
+ *  to make, +1 (no number yet). `next`: as it will be after its next step. */
+function stoneCard(s, next = false) {
+    const held = heldStone(s), to = stoneNext(s)?.to;
+    const card = held ? (next && to ? { ...held, u: to } : held) : { id: STONE, n: 0, q: {}, xp: 0, u: 1 };
+    return cardEl(card, { cls: next && to ? 'up-next' : '' });
+}
+/** What the Stone's next step takes, as cards: the Stone held (1/1: it goes up, it is not used up), then the step's
+ *  cards (held/needed). Its coins are on the button. At the top: the Stone alone. */
+function stoneIns(s) {
+    const held = heldStone(s), next = stoneNext(s);
+    return [...(held ? [workSlot(true, h('div', { class: 'stone-held' }, cardEl(held)))] : []), ...(next ? workNeeds(s, next.needs) : [])];
+}
+/** The button's words for the Stone: Make with its coins, Upgrade to +n with its coins (as the Forge's), or its top. */
+function stoneVerb(s) {
+    const next = stoneNext(s);
+    if (!next) return `+${stoneMax()}`;
+    const price = h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(next.coins));
+    return next.to === 1 ? [t('Make', null, 'shed'), price] : [price, ` ${t('Upgrade to +{n}', { n: next.to })}`];
+}
+/** Under the button: what the next step gives (a Stone at the top: that it is at its highest). */
+function stoneAfter(s) {
+    const next = stoneNext(s);
+    if (!next) return h('p', { class: 'up-max' }, t('At its highest: +{n}', { n: stoneMax() }));
+    const f = stoneFloor(next.to);
+    return h('p', { class: 'stone-next' }, t('+{n}: floor {n2} finds x{n3}', { n: next.to, n2: f, n3: stoneTimes(next.to, f) }));
+}
+const isStone = (id) => id === STONE;
+
+/** A card of the shed's: a supply (x held), a pickaxe (x1: the one in use), the Fortune Stone. */
+const shedCard = (s, id) => (isStone(id) ? stoneCard(s, true) : isPick(id) ? pickCard(id, pickOf(s).id === id ? 'x1' : '') : kitCard(s, id, kitOf(s)[id] ? `x${num(kitOf(s)[id])}` : ''));
+/** The Stone's rack: shown once a Fortune Shard was found (or a Stone is held), as the deep items are once their find is
+ *  known; hidden while its switch is off. */
+const stoneShown = (s) => !offFor({ type: 'stoneMake' }) && (known(s, 'fortune_shard') || !!heldStone(s));
 
 const shedSt = { pick: null, n: 1, just: null };
 /** The deep floors' items the shed shows (js/game/mineitems.js), on a rack of their own under the supplies: those whose
@@ -125,19 +158,21 @@ const deepItems = (s) => DEEP_ITEMS.filter((k) => known(s, Object.keys(M().kit[k
 /** The tool shed: the smelter's window in the shed's wood (the bench in the middle, a lantern lighting it). Its supplies
  *  are put down in the mine (its bar at the bottom), gone when the mine is new. Under the supplies' rack, the pickaxes'
  *  (js/game/pickaxes.js): each made from the one before, the one held marked x1, those of a Mining level not reached
- *  padlocked. */
+ *  padlocked. Under them, the Fortune Stone's (js/game/fortune.js): made, then raised a step at a time. */
 export function toolshedScreen(ui) {
     return workScreen(ui, {
         st: shedSt, cls: 'mtn-shed', none: '',
-        verb: (s, id) => (isPick(id) ? pickVerb(s, id) : t('Make', null, 'shed')),     // ('Make' alone: other places' own words)
-        most: (id) => (isPick(id) ? 1 : M().kitMost),
-        ids: (s) => [...SUPPLIES, ...deepItems(s), ...(offFor({ type: 'pickMake' }) ? [] : PICKS)],         // (the pickaxes' switch off: their rack hidden)
-        rows: (s) => [SUPPLIES, ...(deepItems(s).length ? [deepItems(s)] : []), ...(offFor({ type: 'pickMake' }) ? [] : [PICKS])],
-        ins: (s, id, n) => (isPick(id) ? pickIns(s, id) : workNeeds(s, kitPrice(id, n).needs)),
-        can: (s, id) => (isPick(id) ? (pickWhy(s, id) ? 0 : 1) : affordableN(s, (n) => kitPrice(id, n), M().kitMost)),
-        go: async (id, n) => { await wait(600); return ui.act(isPick(id) ? { type: 'pickMake', pick: id } : { type: 'kitMake', kind: id, n }); },
+        verb: (s, id) => (isStone(id) ? stoneVerb(s) : isPick(id) ? pickVerb(s, id) : t('Make', null, 'shed')),     // ('Make' alone: other places' own words)
+        most: (id) => (isPick(id) || isStone(id) ? 1 : M().kitMost),
+        ids: (s) => [...SUPPLIES, ...deepItems(s), ...(offFor({ type: 'pickMake' }) ? [] : PICKS), ...(stoneShown(s) ? [STONE] : [])],         // (the pickaxes' switch off: their rack hidden)
+        rows: (s) => [SUPPLIES, ...(deepItems(s).length ? [deepItems(s)] : []), ...(offFor({ type: 'pickMake' }) ? [] : [PICKS]), ...(stoneShown(s) ? [[STONE]] : [])],
+        ins: (s, id, n) => (isStone(id) ? stoneIns(s) : isPick(id) ? pickIns(s, id) : workNeeds(s, kitPrice(id, n).needs)),
+        can: (s, id) => (isStone(id) ? (stoneWhy(s) ? 0 : 1) : isPick(id) ? (pickWhy(s, id) ? 0 : 1) : affordableN(s, (n) => kitPrice(id, n), M().kitMost)),
+        // (the Stone made is a numbered card: the server's move, js/game/ops.js stoneMake)
+        go: async (id, n) => { await wait(600); return isStone(id) ? ui.ask({ type: 'stoneMake' }) : ui.act(isPick(id) ? { type: 'pickMake', pick: id } : { type: 'kitMake', kind: id, n }); },
         card: shedCard,
-        pickCard: (s, id) => (!isPick(id) || pickLevelOk(s, id) ? shedCard(s, id) : h('span', { class: 'work-locked' }, shedCard(s, id), lockTag('mining', T.pickaxes.tiers[id].level))),
+        after: (s, id) => (isStone(id) ? stoneAfter(s) : null),
+        pickCard: (s, id) => (isStone(id) ? stoneCard(s) : !isPick(id) || pickLevelOk(s, id) ? shedCard(s, id) : h('span', { class: 'work-locked' }, shedCard(s, id), lockTag('mining', T.pickaxes.tiers[id].level))),
         work: (s, id, hot) => h('div', { class: `work-pic smelt-fire shed-bench ${hot ? 'is-hot' : ''}`.trim(), role: 'img', 'aria-label': 'The workbench' }),
     });
 }

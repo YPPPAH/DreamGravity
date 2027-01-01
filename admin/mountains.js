@@ -7,6 +7,7 @@ import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo, UNIT } from '../js/game/mine.js';
 import { PICK_IDS, pickBefore, pickPrice, swingsFor } from '../js/game/pickaxes.js';
+import { STONE, SHARD, stoneTimes } from '../js/game/fortune.js';
 import { art, empty, esc, few, num, packPic, shortDay, switcher, giftsText } from './view.js';
 import { gifts, keyed, one } from './numbers.js';
 
@@ -134,6 +135,21 @@ function rockPacks(c) {
         : `none yet, of ${num(rocks)} rocks broken`} (counted since 31 December 2026).</p>`;
 }
 
+/** The Fortune Stone's and its shards' (js/game/fortune.js; counted since R16-7, server/record.js): the shards found and
+ *  one rock in how many gave one, the Stones made (+1) and raised (to +2 to +5), and the cards the Stone added to the
+ *  finds, by floor (and on how many rocks). */
+function stoneCounts(c) {
+    const F = T.fortune;
+    if (!F || !c.b.sums) return '';
+    const shards = one(c.b, 'mine.shard'), rocks = one(c.b, 'mine.rocks'), made = keyed(c.b, 'stone.make.'), on = keyed(c.b, 'mine.stone.'), added = keyed(c.b, 'mine.stone.added.');
+    const floors = Object.keys(added).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b), more = floors.reduce((a, f) => a + added[f], 0);
+    const steps = F.steps.map((_, k) => made[k + 1] || 0);
+    if (!shards && !steps.some(Boolean) && !more) return `<p class="quiet">${esc(CARDS[SHARD].name)}s (1 rock in ${num(F.shardIn)}, not dirt or chests): none found yet${rocks ? `, of ${num(rocks)} rocks broken` : ''}. No ${esc(CARDS[STONE].name)} made yet.</p>`;
+    return `<p class="quiet">${art(SHARD)} ${esc(CARDS[SHARD].name)}s found: <b>${num(shards)}</b>${shards && rocks ? ` (1 in ${num(Math.round(rocks / shards))} of the ${num(rocks)} rocks broken; ${num(F.shardIn)} for the stone and ore rocks alone)` : ''}
+    · ${art(STONE)} ${esc(CARDS[STONE].name)}s made: <b>${num(steps[0])}</b>, raised ${steps.slice(1).map((n, k) => `to +${k + 2} ${num(n)}`).join(', ')}
+    · cards the Stone added: <b>${num(more)}</b>${floors.length ? ` (${floors.map((f) => `floor ${f} ${num(added[f])} on ${num(on[f] || 0)} rocks`).join(', ')})` : ''}. Counted since the Stone came (R16-7).</p>`;
+}
+
 export function minersPart(c) {
     const list = (c.b.players || []).map((p, i) => ({ name: c.p[i]?.name || p.name, xp: p.mine || 0, cells: p.mineCells || 0, w: p.mineWork || {} }))
         .filter((x) => x.xp || x.cells || x.w.filled || x.w.scrapped).sort((a, b) => b.xp - a.xp);
@@ -141,8 +157,8 @@ export function minersPart(c) {
     // the leaderboard's prizes paid (since 0.48.56): by tab and place
     const won = c.b.sums ? keyed(c.b, 'mine.prize.') : {}, TAB = { blocks: 'Most blocks broken', level: 'Mining level' };
     const prizes = Object.keys(TAB).map((t) => [t, [1, 2, 3].map((k) => won[`${t}.${k}`] || 0)]).filter(([, v]) => v.some(Boolean));
-    return `${prizes.length ? `<p class="quiet">Leaderboard prizes paid: ${prizes.map(([t, v]) => `${TAB[t]} ${v.map((n, i) => `#${i + 1} ${num(n)}`).join(', ')}`).join(' · ')}</p>` : ''}${rockPacks(c)}<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Pickaxe</th><th>Rocks broken</th><th>Swings</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Crystal veins</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
-        `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${esc((T.pickaxes.tiers[x.w.pick] || T.pickaxes.tiers[PICK_IDS[0]]).name)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${num(x.w.veins || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
+    return `${prizes.length ? `<p class="quiet">Leaderboard prizes paid: ${prizes.map(([t, v]) => `${TAB[t]} ${v.map((n, i) => `#${i + 1} ${num(n)}`).join(', ')}`).join(' · ')}</p>` : ''}${rockPacks(c)}${stoneCounts(c)}<div class="scroll"><table><thead><tr><th>Player</th><th>Mining level</th><th>Pickaxe</th><th>Rocks broken</th><th>Swings</th><th>Orders filled</th><th>Coins from the cart</th><th>Smelted</th><th>Things put down</th><th>Crystal veins</th><th>Fortune Shards found</th><th>Cards the Stone added</th><th>Supplies held</th></tr></thead><tbody>${list.map((x) =>
+        `<tr><td>${esc(x.name)}</td><td>${num(miningInfo(x.xp).level)}</td><td>${esc((T.pickaxes.tiers[x.w.pick] || T.pickaxes.tiers[PICK_IDS[0]]).name)}</td><td>${num(x.cells)}</td><td>${num(x.w.hits || 0)}</td><td>${num(x.w.filled || 0)}</td><td>${num(x.w.scrapped || 0)}</td><td>${num(x.w.smelted || 0)}</td><td>${num(x.w.put || 0)}</td><td>${num(x.w.veins || 0)}</td><td>${num(x.w.log?.[SHARD] || 0)}</td><td>${num(x.w.stoneAdded || 0)}</td><td>${KIT_KINDS.filter((k) => x.w.kit?.[k]).map((k) => `${num(x.w.kit[k])} ${KIT_NAMES[k]}`).join(', ') || '–'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 const LEVELS = [1, 10, 25, 50];
@@ -177,7 +193,15 @@ export function recipesPart() {
     <div><p class="sub">The smelter</p><table><thead><tr><th>Makes</th><th>Of</th></tr></thead><tbody>${Object.entries(T.mining.smelt).map(([id, needs]) =>
         `<tr><td><span class="lab">${art(id)}${name(id)}</span></td><td>${needsText(needs)}</td></tr>`).join('')}</tbody></table></div>
     <div><p class="sub">The tool shed (put down in the day's mine, for everybody; at most ${num(T.mining.thingsMost)} a day)</p><table><thead><tr><th>Makes</th><th>Of</th><th>Does</th></tr></thead><tbody>${KIT_KINDS.map((kind) =>
-        `<tr><td><span class="lab"><img class="art" src="assets/mine/kit-${kind}.png" alt="">${k[kind].makes > 1 ? `${k[kind].makes} ` : ''}${KIT_NAMES[kind]}</span></td><td>${needsText(k[kind].needs)}</td><td>${does[kind]}</td></tr>`).join('')}</tbody></table></div></div>`;
+        `<tr><td><span class="lab"><img class="art" src="assets/mine/kit-${kind}.png" alt="">${k[kind].makes > 1 ? `${k[kind].makes} ` : ''}${KIT_NAMES[kind]}</span></td><td>${needsText(k[kind].needs)}</td><td>${does[kind]}</td></tr>`).join('')}</tbody></table></div></div>${stoneSteps()}`;
+}
+/** The Fortune Stone's steps at the tool shed (js/data/tuning/fortune.js): each one's floor, the finds there, what it takes. */
+function stoneSteps() {
+    const F = T.fortune;
+    if (!F) return '';
+    return `<p class="sub">The tool shed: the ${esc(CARDS[STONE].name)} (made by a player who holds none, +1, then raised a step at a time; held, a rock's cards, but dirt's and the chests', come x these on its floors: floor 1 x1, a floor past its last step by that step's; coins, packs and Mining XP as they are. The Heart of the Mountain's Fortune, ${T.mining.treasureBonus.mountain_heart.fortunePct}%, on top)</p>
+    <table><thead><tr><th>Step</th><th>Floor</th><th>Finds</th><th>Takes</th><th>Coins</th></tr></thead><tbody>${F.steps.map((st, k) =>
+        `<tr><td><span class="lab">${art(STONE)}+${k + 1}</span></td><td>${num(k + 2)}</td><td>x${stoneTimes(k + 1, k + 2)}</td><td>${needsText(st.needs)}</td><td>${num(st.coins)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 export function picksPart() {

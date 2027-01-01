@@ -39,6 +39,7 @@ import { boardPacks } from './tuning/boardpacks.js';
 import { playerTrack } from './tuning/level.js';
 import { boots } from './tuning/boots.js';
 import { relics } from './tuning/relics.js';
+import { fortune } from './tuning/fortune.js';
 import { giantRelics } from './tuning/giantrelics.js';
 import { folk } from './tuning/folk.js';
 import { bonus } from './tuning/bonus.js';
@@ -193,6 +194,7 @@ export const T = {
     pickaxes,
     boots,                  // (the Swift Boots: a treasure card from the mine's chests, js/data/tuning/boots.js)
     relics,                 // (the deep floors' relics: treasure cards from their chests, js/data/tuning/relics.js)
+    fortune,                // (the Fortune Stone and its shards: js/data/tuning/fortune.js)
     merchants,
     casino,
     clothes,

@@ -126,9 +126,10 @@ export const mining = {
     // dice of its own; from Mining level `advancedFrom` on, `advancedPct` of a hundred of those are the `advanced` pack
     // instead. (The 1 in 700 the owner's pick, 2026-12-31: "1 rock in 700"; the one in ten Advanced from Mining 30 mine.)
     rockPack: { oneIn: 700, pack: 'mining', advanced: 'mining_advanced', advancedFrom: 30, advancedPct: 10 },
-    // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus)
+    // (twice the owner's 10 since 2026-12-26: every treasure's buff, js/data/tuning/fishing.js treasureBonus; the Heart's
+    // Fortune 50 since R16-7, the owner's, 2027-01-01: on top of the Fortune Stone, js/data/tuning/fortune.js)
     treasureBonus: {
-        mountain_heart: { fortunePct: 20 },
+        mountain_heart: { fortunePct: 50 },
         dragon_fossil: { mineXpPct: 20 },
     },
     // Finds of a cell broken after the day ended are still given for `keepDays` mines.

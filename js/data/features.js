@@ -58,7 +58,7 @@ export const SWITCHES = [
     { id: 'nightshop', name: 'The Night market', covers: ['nightshop'], ops: (op) => op.type === 'nightBuy' },
     { id: 'forge', name: 'The Forge', covers: ['forge'], ops: (op) => op.type === 'craft' || (op.type === 'upgrade' && upgradeAt(op) === 'forge') },
     { id: 'trips', name: 'Expeditions', covers: ['trips'], ops: (op) => op.type === 'startExpedition' },
-    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|pickMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
+    { id: 'mine', name: 'The mine (Mountains)', covers: ['mine', 'smelter', 'toolshed', 'orders', 'cart', 'geodes'], ops: (op) => /^mine|^(smelt|kitMake|pickMake|stoneMake|orderFill|orderReroll|scrapSell|openGeode)$/.test(op.type) },
     { id: 'merchants', name: 'Travelling merchants', covers: [], ops: (op) => op.type === 'merchantTrade' },
     { id: 'folk', name: 'Townsfolk', covers: [], ops: (op) => op.type === 'folkGive' || op.type === 'folkClaim' },        // (off: nobody walks about, no jobs: js/ui/folk.js)
     { id: 'town', name: 'Town projects', covers: ['town', 'town2', 'town3'], ops: (op) => op.type === 'townGive' },        // (the Plaza's lot, or the posters on the board in the town hall: js/game/town.js; marks reached are still paid)
@@ -150,6 +150,7 @@ export const SWITCHES = [
         ['minesmelter', 'The smelter', ['smelter'], (op) => op.type === 'smelt'],
         ['minetoolshed', 'The tool shed', ['toolshed'], (op) => op.type === 'kitMake'],
         ['minepicks', 'Pickaxes at the tool shed', [], (op) => op.type === 'pickMake', true],      // (their rack in the shed's window, hidden while off: the pickaxes held still dig)
+        ['minestone', 'The Fortune Stone at the tool shed', [], (op) => op.type === 'stoneMake'],     // (its rack hidden while off: a Stone held still works, js/game/fortune.js)
         ['mineorders', 'The order board', ['orders'], (op) => /^order(Fill|Reroll)$/.test(op.type)],
         ['minecart', 'The cart', ['cart'], (op) => op.type === 'scrapSell'],
         ['minegeodes', 'The geode cutter', ['geodes'], (op) => op.type === 'openGeode'],

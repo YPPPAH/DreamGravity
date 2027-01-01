@@ -10,6 +10,7 @@ export const FILES = [
     'js/data/mine.js', 'js/data/mine-deep.js', 'js/data/mountains.js', 'js/data/tuning/boots.js', 'js/data/tuning/mining.js',
     'js/data/tuning/pickaxes.js', 'js/game/boots.js', 'js/game/mine.js', 'js/game/minework.js', 'js/game/pickaxes.js',
     'js/ui/boots.js', 'js/ui/mine.js', 'js/ui/screens/mountains.js', 'js/ui/xpfloat.js', 'js/ui/xps.js', 'js/game/minetreasure.js',
+    'js/game/fortune.js', 'js/data/tuning/fortune.js',
     'js/game/minelog.js', 'js/ui/screens/minelog.js', 'js/ui/screens/mininglevel.js', 'js/ui/levelup.js',
     'js/game/mineitems.js', 'js/game/relics.js', 'js/data/tuning/relics.js',          // (the deep floors' items and relics)
 ];
@@ -490,4 +491,29 @@ export default {
     'At midnight UTC everyone starts again from 0': 'A medianoche UTC todos empiezan de nuevo desde 0',
     'Dig in the mine today to be on it': 'Cava en la mina hoy para aparecer',
     'Dig in the mine to be on it': 'Cava en la mina para aparecer',
+    // the Fortune Stone and its shards (R16-7, 2027-01-01: js/game/fortune.js; its rack at the tool shed, its card, its page,
+    // the Library's Mining tab). A step of the Stone: un nivel (+1 to +5, as the Forge's mejoras)
+    'Fortune Shard': 'Fragmento de Fortuna',                    // (short enough for a card's name bar: 'de la Fortuna' was cut)
+    'Fortune Stone': 'Piedra de la Fortuna',
+    'The Fortune Stone at the tool shed': 'La Piedra de la Fortuna en el cobertizo',
+    'From the mine': 'De la mina',                                  // (a card's line: short)
+    'Floor {n} finds x{n2}': 'Piso {n}: hallazgos x{n2}',
+    'Deep finds up to x{n}': 'Hallazgos hasta x{n}',
+    '{name} +{n}, a relic: {what}': '{name} +{n}, una reliquia: {what}',
+    "A relic made at the Mountains' tool shed, and raised there up to +{n}.": 'Una reliquia hecha en el cobertizo de las Montañas, que allí se mejora hasta +{n}.',
+    'While you hold it, the rocks you break give their cards more times over, the deeper the floor:': 'Mientras la tengas, las rocas que rompas dan sus cartas más veces, cuanto más hondo sea el piso:',
+    "Floor 1 as it is, and dirt, chests, coins, packs and Mining XP. On a floor past its last step: that step's.": 'El piso 1 queda igual, y también la tierra, los cofres, las monedas, los sobres y la XP de minería. En un piso más hondo que su último nivel: el de ese nivel.',
+    'Found in 1 rock in {n} of the mine, on every floor (not dirt or chests)': 'Se halla en 1 roca de cada {n} de la mina, en todos los pisos (ni en tierra ni en cofres)',
+    'The tool shed makes the {name} of it, and raises it.': 'Con ellos el cobertizo hace la {name}, y la mejora.',
+    'The {name} is at +{n} already.': 'La {name} ya está a +{n}.',
+    '+{n}: floor {n2} finds x{n3}': '+{n}: piso {n2}, hallazgos x{n3}',
+    'The tool shed: the {name}': 'El cobertizo: la {name}',
+    'rocks · any floor · not dirt or chests': 'rocas · cualquier piso · ni tierra ni cofres',
+    'Made of them, then raised': 'Se hace con ellos y se mejora',
+    'up to +{n}': 'hasta +{n}',
+    "· held, a rock's cards come more times over": '· si la tienes, las cartas de una roca salen más veces',
+    'Floor 1': 'Piso 1',
+    '· not dirt, chests, coins, packs or XP': '· ni tierra, cofres, monedas, sobres ni XP',
+    'Floor': 'Piso',
+    "· on top of the Stone's": '· además de la Piedra',
 };

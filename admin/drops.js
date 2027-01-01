@@ -23,6 +23,7 @@ import { bottleOf, chestOf, damFind } from '../js/game/river.js';
 import { rollFinds, rollVein, ROCK_KINDS } from '../js/game/mine.js';
 import { BOOTS, bootsIn, rollBoots } from '../js/game/boots.js';
 import { MINE_TREASURES } from '../js/game/minetreasure.js';
+import { STONE, SHARD, shardOn, stoneTimes } from '../js/game/fortune.js';
 import { leafFind, mothDust, starXp } from '../js/game/nightlife.js';
 import { playerXpFor } from '../js/game/player.js';
 import { masteryXpFor } from '../js/game/fishing.js';
@@ -137,11 +138,15 @@ export const SOURCES = [
     // the mine at the Mountains
     { group: 'Mining', id: 'mine.rock', name: 'A rock of the mine, broken', tries: 20000, per: 'rock broken', opts: { kind: ROCK_KINDS.filter((k) => k !== 'gate').map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)} (${T.mining.hp[k]} hits)`]) },
         note: `Only the player whose hit breaks it gets this, and its Mining XP: ${ROCK_KINDS.map((k) => `${k} ${T.mining.xp[k]}`).join(', ')}. A floor down: XP x${T.mining.deeper.xp}, its rock x${T.mining.deeper.hp} the hits and +${T.mining.deeper.hard} hardness (the Mountains tab: the swings each pickaxe takes); anthracite, silver, fluorite and mithril lie below only, and the gate is the first floor's way down.${ROCK_KINDS.filter((k) => bootsIn(k) > 0).map((k) => ` A ${k}, on every floor: the ${CARDS[BOOTS].name} too, in ${bootsIn(k)} of a hundred (a treasure card, numbered: one pair worn, the spare ones to trade).`).join('')}`,
-        roll: ({ base, i, o }) => { const r = rollFinds(base, 'drops', i, o.kind), boots = rollBoots(base, 'drops', i, o.kind); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n]), ...(boots ? [[cardKey(boots), 1]] : [])]; },
+        // (and the Fortune Shard, 1 rock in T.fortune.shardIn but dirt and chests, on dice of its own: js/game/fortune.js)
+        roll: ({ base, i, o }) => { const r = rollFinds(base, 'drops', i, o.kind), boots = rollBoots(base, 'drops', i, o.kind), shard = shardOn(base, 'drops', i, o.kind, 1); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n]), ...(boots ? [[cardKey(boots), 1]] : []), ...(shard ? [[cardKey(SHARD), 1]] : [])]; },
         // (the mine's treasures: js/game/minetreasure.js)
         rare: () => [`A treasure: 1 in ${T.mining.treasureIn.toLocaleString('en-US')} rocks broken, any kind, on any floor, besides its finds (on dice of its own): ${MINE_TREASURES.map((id) => CARDS[id].name).join(' or ')}, each as likely.`,
             // (a rock's pack: js/game/mine.js rockPack, in the rolls above at Mining level 1)
-            ...(T.mining.rockPack ? [`A pack: 1 in ${T.mining.rockPack.oneIn.toLocaleString('en-US')} rocks broken, any kind, on any floor, besides its finds (on dice of its own): the ${T.packs[T.mining.rockPack.pack].name}; from Mining level ${T.mining.rockPack.advancedFrom}, ${T.mining.rockPack.advancedPct} of a hundred of them the ${T.packs[T.mining.rockPack.advanced].name} instead.`] : [])] },
+            ...(T.mining.rockPack ? [`A pack: 1 in ${T.mining.rockPack.oneIn.toLocaleString('en-US')} rocks broken, any kind, on any floor, besides its finds (on dice of its own): the ${T.packs[T.mining.rockPack.pack].name}; from Mining level ${T.mining.rockPack.advancedFrom}, ${T.mining.rockPack.advancedPct} of a hundred of them the ${T.packs[T.mining.rockPack.advanced].name} instead.`] : []),
+            // (what a held Fortune Stone and the Heart do to the cards above: js/game/fortune.js, js/game/minetreasure.js)
+            ...(T.fortune ? [`The ${CARDS[STONE].name} held (made at the tool shed, +1 to +${T.fortune.steps.length}): the cards above (not dirt's or a chest's) x${T.fortune.steps.map((_, k) => `${stoneTimes(k + 1, k + 2)} on floor ${k + 2}`).join(', x')} (each step reaching a floor deeper; a floor past its last step: that step's; floor 1 x1; a part of a copy, on dice of its own). Coins, packs, the shard and Mining XP as they are.`] : []),
+            `The ${CARDS.mountain_heart.name} held: in ${T.mining.treasureBonus.mountain_heart.fortunePct} of a hundred rocks broken its cards come twice (after the Stone's), on dice of its own.`] },
     { group: 'Mining', id: 'mine.vein', name: 'A crystal vein, broken at night', tries: 20000, per: 'vein broken',
         note: `${T.mining.veins.count} rocks glow in the mine each night. Only the hit that breaks one gets this, besides the rock's own finds. Mining XP: ${T.mining.veins.xp} more.`,
         roll: ({ base, i }) => { const r = rollVein(base, 'drops', i); return [...r.cards.map((id) => [cardKey(id), 1]), ...(r.coins ? [['coins', r.coins]] : []), ...Object.entries(r.packs).map(([p, n]) => [`pack:${p}`, n])]; } },

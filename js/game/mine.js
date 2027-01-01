@@ -402,6 +402,7 @@ export const gateOpen = (lay, hits, reached = reachedFloor(lay, hits)) => lay.ga
 // the Mining XP got on the day d, for the leaderboard: js/game/minelog.js)
 // (`boardDay`, `won`: the leaderboard's prizes, as the fishing and casino ones: the day they were last looked for, and the
 // ones paid, 'day/tab'; since 0.48.56)
+// (`stoneAdded`: the cards the Fortune Stone added to the finds, for good, once it added some: js/game/fortune.js)
 export const newMining = () => ({ xp: 0, at: 0, got: {}, cells: 0, hits: 0, found: {}, kit: {}, orders: null, filled: 0, scrapped: 0, smelted: 0, put: 0, veins: 0, down: {}, pick: 'wooden', log: {}, today: null, boardDay: '', won: [] });
 
 /** How many hits the server takes from a player at `now`: as many swings as fit since their last, and a few more. */
@@ -625,5 +626,7 @@ export function cleanMining(m) {
         boardDay: typeof o.boardDay === 'string' ? o.boardDay.slice(0, 10) : '',          // (the day the leaderboard's prizes were last looked for)
         won: (Array.isArray(o.won) ? o.won : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(-200),     // (the prizes paid: 'day/tab')
         ...(until(o.tonic) ? { tonic: o.tonic } : {}), ...(until(o.brew) ? { brew: o.brew } : {}), ...(bell ? { bell } : {}),
+        // (the cards the Fortune Stone added to this player's finds, for good: the stats page's. Kept once there are some)
+        ...(whole(o.stoneAdded) ? { stoneAdded: o.stoneAdded } : {}),
     };
 }
