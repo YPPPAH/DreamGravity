@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d062265a15e008410115388311304ae832fb69b29265b97f94eef9526efc6026","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"76d80ec371d596bec7bdfd93df14c221932161f6e7566afb94d10e8fb0a02e06","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1657,12 +1657,14 @@ var giant = {
   together: { ms: 60 * 1e3, pct: 25 },
   // The catapult the players build together at the Giant, a new one for each Giant (while one is down, none is built):
   // everybody gives into the same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every
-  // row full), every swing at that Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
-  // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
+  // row full), every swing at that Giant, anybody's, fires it once: a boulder takes `boulderPct` % of the Giant's whole health
+  // more off it after the squad's fight (no more than it has left; 1 at least), counted as the swinger's. (300 health till
+  // 0.49.0: the owner, 2027-01-01, "the catapult should do % damage 300 feels useless"; the 1% their pick: 1,575 of a
+  // 157,500 Giant, a mid squad's swing. Over a week the boulders do about half the work, and the next Giants come bigger.) `stages`: the share (%) of its worth given at which its picture grows
   // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
   catapult: {
     rows: [{ id: "wood_log", need: 50 }, { id: "cobblestone", need: 30 }, { id: "vine", need: 8 }, { id: "hardwood", need: 2 }],
-    boulder: 300,
+    boulderPct: 1,
     stages: [34, 67],
     most: 500
   }

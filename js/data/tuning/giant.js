@@ -54,12 +54,14 @@ export const giant = {
     together: { ms: 60 * 1000, pct: 25 },
     // The catapult the players build together at the Giant, a new one for each Giant (while one is down, none is built):
     // everybody gives into the same counts, each row up to what it asks (tools/supabase/schema.sql giant_parts). Built (every
-    // row full), every swing at that Giant, anybody's, fires it once: a boulder takes `boulder` more health off it after the squad's fight (no
-    // more than it has left), counted as the swinger's. `stages`: the share (%) of its worth given at which its picture grows
+    // row full), every swing at that Giant, anybody's, fires it once: a boulder takes `boulderPct` % of the Giant's whole health
+    // more off it after the squad's fight (no more than it has left; 1 at least), counted as the swinger's. (300 health till
+    // 0.49.0: the owner, 2027-01-01, "the catapult should do % damage 300 feels useless"; the 1% their pick: 1,575 of a
+    // 157,500 Giant, a mid squad's swing. Over a week the boulders do about half the work, and the next Giants come bigger.) `stages`: the share (%) of its worth given at which its picture grows
     // (a build site, the frame, the arm; built: whole and loaded). `most`: pieces of one row given in one go at most.
     catapult: {
         rows: [{ id: 'wood_log', need: 50 }, { id: 'cobblestone', need: 30 }, { id: 'vine', need: 8 }, { id: 'hardwood', need: 2 }],
-        boulder: 300,
+        boulderPct: 1,
         stages: [34, 67],
         most: 500,
     },

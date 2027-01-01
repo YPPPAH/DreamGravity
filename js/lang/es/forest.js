@@ -102,7 +102,7 @@ export default {
     'You have {n}': 'Tienes {n}',
     'Give': 'Dar',
     'Built': 'Construida',
-    'Built: every swing at this Giant throws a boulder': 'Construida: cada golpe a este Gigante lanza un peñasco',
+    'Built: every swing at this Giant throws a boulder that takes {n}% of its health': 'Construida: cada golpe a este Gigante lanza un peñasco que le quita el {n}% de su salud',
     'The Giant is down. The next one gets a catapult of its own: build it when it comes.': 'El Gigante cayó. El próximo tendrá su propia catapulta: constrúyela cuando llegue.',
     'every swing': 'cada golpe',
     'Builders': 'Constructores',

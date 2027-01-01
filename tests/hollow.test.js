@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { T } from '../js/data/tuning.js';
 import { CARDS } from '../js/data/cards.js';
 import { setFeature, setLiveOff, featureOn, STARTS_OFF, SWITCHES } from '../js/data/features.js';
-import { catapultRows, catapultState, catapultGives, togetherWith, withTogether, boulderOf, giantFight } from '../js/game/giant.js';
+import { catapultRows, catapultState, catapultGives, togetherWith, withTogether, boulderOf, boulderMost, giantFight } from '../js/game/giant.js';
 import { applyOp, giantSquad } from '../js/game/ops.js';
 import { newSave } from '../js/game/save.js';
 import { heldOf } from '../js/game/cards.js';
@@ -135,10 +135,14 @@ test('swings together: within the window of another player\'s last swing, never 
     assert.equal(withTogether(u).dmg, Math.round(100 * (100 + T.giant.together.pct) / 100));
     assert.equal(withTogether(null), null);
     assert.equal(T.giant.together.pct, 25);
-    // the boulder: no more than the Giant has left after the squad
-    assert.equal(boulderOf(10000, 1000), T.giant.catapult.boulder);
-    assert.equal(boulderOf(1100, 1000), 100);
-    assert.equal(boulderOf(1000, 1000), 0);
+    // the boulder: 1% of the Giant's whole health (a flat 300 till 0.49.0: the owner's "% damage"), no more than it has
+    // left after the squad
+    assert.equal(T.giant.catapult.boulderPct, 1);
+    assert.equal(boulderMost(157500), 1575);
+    assert.equal(boulderMost(50), 1, 'one at least');
+    assert.equal(boulderOf(100000, 1000, 157500), 1575);
+    assert.equal(boulderOf(1100, 1000, 157500), 100);
+    assert.equal(boulderOf(1000, 1000, 157500), 0);
 });
 
 test('the move: giving to the catapult; off with the switch, closed below the Forest\'s level; only what the server took leaves the save', (t) => {
@@ -162,11 +166,11 @@ test('the move: giving to the catapult; off with the switch, closed below the Fo
     // a swing the server says came together, with a boulder: the page plays the same fight, harder
     const hit = { week: WEEK, left: 50000, used: 10, total: 10, hp: 50000, fell: false };
     const plain = applyOp(s, { type: 'giantHit', hit, luck: [0.5] }, ctxAt(MON + 5)).result;
-    const with_ = applyOp(s, { type: 'giantHit', hit: { ...hit, together: true, friend: 'Ben', boulder: 300 }, luck: [0.5] }, ctxAt(MON + 5)).result;
-    assert.deepEqual([plain.together, plain.boulder, with_.together, with_.friend, with_.boulder], [false, 0, true, 'Ben', 300]);
+    const with_ = applyOp(s, { type: 'giantHit', hit: { ...hit, together: true, friend: 'Ben', boulder: 500 }, luck: [0.5] }, ctxAt(MON + 5)).result;
+    assert.deepEqual([plain.together, plain.boulder, with_.together, with_.friend, with_.boulder], [false, 0, true, 'Ben', 500]);
     assert.deepEqual(with_.sides[0].map((u) => u && u.dmg), plain.sides[0].map((u) => u && withTogether(u).dmg), 'its squad hits harder');
     const big = applyOp(s, { type: 'giantHit', hit: { ...hit, boulder: 99999 }, luck: [0.5] }, ctxAt(MON + 5)).result;
-    assert.equal(big.boulder, T.giant.catapult.boulder, 'never a bigger boulder than the catapult throws');
+    assert.equal(big.boulder, boulderMost(hit.hp), 'never a bigger boulder than the catapult throws: its share of the Giant');
 });
 
 test('the server: the Hollow off, the Giant is as before (no catapult, no swings together); the catapult cannot be given to', async (t) => {
@@ -231,14 +235,15 @@ test('the server: the Hollow on, everybody builds one catapult; built, every swi
     // built: the next swing (anybody's) throws a boulder after the fight, counted as theirs
     const before = w.data().giant[WEEK].dealt;
     const bo = (await w.swing('ben', MON + 6 * T.giant.together.ms)).results[0].result;
-    assert.equal(bo.boulder, T.giant.catapult.boulder);
+    assert.equal(bo.boulder, Math.min(boulderMost(bo.hp), bo.left - giantFight({ seed: bo.seed, squad: bo.sides[0], left: bo.left }).dealt), '1% of the Giant, or what the fight left');
     assert.equal(w.data().giant[WEEK].dealt - before, bo.dealt, 'the fight and the boulder, counted together');
     const fight = giantFight({ seed: bo.seed, squad: bo.sides[0], left: bo.left });
     assert.equal(bo.dealt, fight.dealt + bo.boulder, 'the page plays the same fight; the boulder on top');
 });
 
 test('the server: a boulder that empties the bar fells the Giant; the next Giant, a new catapult to be built', async (t) => {
-    on(t, { numbers: { least: 600, start: 0 } });
+    // (its boulder half the Giant's health here, 300 of 600 as the flat boulder was till 0.49.0: 1% would take 6 a swing)
+    on(t, { numbers: { least: 600, start: 0, catapult: { ...T.giant.catapult, boulderPct: 50 } } });
     const rows = ROWS();
     const w = world();
     const stock = Object.fromEntries(rows.map((r) => [r.id, r.need]));

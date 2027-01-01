@@ -59,7 +59,7 @@ import { claimTreasures, rockXp, fossilXp } from './minetreasure.js';
 import { BLAST_KINDS, USE_KINDS, fortuneAt, useItem } from './mineitems.js';
 import { STONE, heldStone, stoneLevel, stoneNext, stoneWhy, rockFinds } from './fortune.js';
 import { logFinds, countBlock, gainMiningXp } from './minelog.js';
-import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, WEEK as GIANT_WEEK } from './giant.js';
+import { giantFight, giantOf, swingsLeft, shareOf, giantLoot, boulderMost, WEEK as GIANT_WEEK } from './giant.js';
 import { BADGES } from './sheet.js';
 import { lendOf, isHandle, helperOk, helperUnit, helperFights, HELPER_SLOT } from './lend.js';
 import { catapultGives, withTogether } from './giant.js';
@@ -1733,7 +1733,7 @@ function run(s, op, ctx) {
             // (in Giant's Hollow the server may add: `together`, the swing came close after another player's (`friend`: their
             // name), its squad hitting harder; `boulder`, the built catapult's boulder after the fight, counted in `used`)
             const together = h.together === true;
-            const boulder = Number.isSafeInteger(h.boulder) && h.boulder > 0 ? Math.min(h.boulder, T.giant.catapult.boulder) : 0;
+            const boulder = Number.isSafeInteger(h.boulder) && h.boulder > 0 ? Math.min(h.boulder, boulderMost(h.hp)) : 0;      // (its share of the Giant's health at most)
             const g = giantOf(s);
             const day = ctx.dateKey;
             const f = giantFight({ seed: giantSeed(s, op, h.week, day), squad: giantSquad(s, ctx.now, together), left: h.left });

@@ -92,8 +92,8 @@ export function catapultScreen(ui) {
         h('div', { class: 'cat-side' },
             h('div', { class: 'cat-meter', style: { '--p': pct / 100 }, title: `${pct}% built` },
                 h('span', { class: 'cat-meter-fill' }), h('b', { class: 'cat-meter-pct' }, built ? 'Built' : `${pct}%`)),
-            h('div', { class: `cat-boulder ${built ? 'is-on' : ''}`.trim(), title: 'Built: every swing at this Giant throws a boulder' },
-                pix('assets/hollow/boulder.png', 'Boulder', 'cat-rock'), h('b', null, `-${num(T.giant.catapult.boulder)}`), h('i', null, 'every swing'))));
+            h('div', { class: `cat-boulder ${built ? 'is-on' : ''}`.trim(), title: `Built: every swing at this Giant throws a boulder that takes ${T.giant.catapult.boulderPct}% of its health` },
+                pix('assets/hollow/boulder.png', 'Boulder', 'cat-rock'), h('b', null, `-${T.giant.catapult.boulderPct}%`), h('i', null, 'every swing'))));     // (of the Giant's whole health: a flat 300 till 0.49.0)
     // who built it: names carved in a stone, the most pieces first
     const builders = h('div', { class: 'cat-builders' },
         h('b', { class: 'cat-builders-head' }, 'Builders'),

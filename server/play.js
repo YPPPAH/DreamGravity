@@ -733,7 +733,7 @@ async function playMoves({ user, verified = false, ops, db, now, seed, base = nu
                     const hollow = featureOn('hollow');
                     const friend = hollow ? togetherWith(g.by, user, now) : null;
                     const f = giantFight({ seed: giantSeed(save, op, week, ctx.dateKey), squad: giantSquad(save, now, !!friend), left });
-                    const boulder = hollow && catapultState(g.parts).built ? boulderOf(left, f.dealt) : 0;
+                    const boulder = hollow && catapultState(g.parts).built ? boulderOf(left, f.dealt, g.hp) : 0;
                     const r = await giantCall(() => db.giantHit(user, week, profileOf(save).name, f.dealt + boulder, g.hp, now, oldestWeek(week, g.prev)));
                     giantCache.delete(giantKey(db));
                     op.hit = { week, left, used: r.used, total: r.dealt, hp: r.hp, fell: r.fell, ...(friend ? { together: true, friend: friend.name } : {}), ...(boulder ? { boulder } : {}) };

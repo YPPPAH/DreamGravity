@@ -216,7 +216,11 @@ export function catapultGives(items) {
 }
 
 /** The boulder a built catapult throws after a swing that took `dealt` of the `left` the Giant had: no more than is left. */
-export const boulderOf = (left, dealt) => Math.max(0, Math.min(G().catapult.boulder, Math.round(left - dealt)));
+/** The most a boulder takes off a Giant of whole health `hp`: T.giant.catapult.boulderPct of it, 1 at least. */
+export const boulderMost = (hp) => Math.max(1, Math.round((Math.max(0, Number(hp) || 0) * G().catapult.boulderPct) / 100));
+/** The boulder of a swing at a Giant of whole health `hp`, `left` of it before the fight that took `dealt`: its share of the
+ *  Giant's health, no more than is left after the fight. */
+export const boulderOf = (left, dealt, hp) => Math.max(0, Math.min(boulderMost(hp), Math.round(left - dealt)));
 
 /**
  * The swing this one comes together with: the latest of another player's last swings (`by`: [{ user, name, at }], `at` in
