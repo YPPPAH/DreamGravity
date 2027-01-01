@@ -25,7 +25,7 @@ import { dustIcon } from './magic.js';
 import { resting } from '../../game/giantrelics.js';
 import { restUntil } from '../swaps.js';
 import { now } from '../platform.js';
-import { STONE, SHARD, stoneLevelOf, stoneMax, stoneTimes, stonePicks, shardInOf } from '../../game/fortune.js';
+import { STONE, SHARD, stoneLevelOf, stoneMax, stoneTimes, shardInOf } from '../../game/fortune.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -329,14 +329,13 @@ const DUG_ON = { 2: 'Dug up on the mine\'s second floor', 3: 'Dug up on the mine
 /** The Fortune Stone's page (js/game/fortune.js): where it is made, and each step's floor and finds, a chip each, the
  *  card's own step lit. */
 function stoneRules(card) {
-    const level = card ? stoneLevelOf(card) : 0, pick = stonePick(), own = stonePicks().includes(pick);
+    const level = card ? stoneLevelOf(card) : 0, pick = stonePick();
+    // (the chips by the pickaxe held, R16-9; no lines under them since 0.49.0: the owner, 2027-01-01, removed the
+    // pickaxe's "it breaks rock faster, so the Stone adds less" and the "Floor 1 as it is, and dirt, chests..." one)
     return [h('p', { class: 'plain' }, t('A relic made at the Mountains\' tool shed, and raised there up to +{n}.', { n: stoneMax() })),
         h('p', { class: 'plain' }, t('While you hold it, the rocks you break give their cards more times over, the deeper the floor:')),
         h('div', { class: 'statchips stone-steps' }, T.fortune.steps.map((_, k) => h('span', { class: `statchip ${k + 1 === level ? 'is-on' : ''}`.trim() },
-            h('b', null, `+${k + 1}`), ` ${t('Floor {n}', { n: k + 2 })} `, h('strong', null, `x${stoneTimes(k + 1, k + 2, pick)}`)))),
-        // (the Adamantite and Orichalcum Pickaxes break rock so fast that the Stone adds less with them: R16-9)
-        own ? h('p', { class: 'plain soft' }, t('With your {name}: it breaks rock faster, so the Stone adds less.', { name: T.pickaxes.tiers[pick].name })) : null,
-        h('p', { class: 'plain soft' }, t('Floor 1 as it is, and dirt, chests, coins, packs and Mining XP. On a floor past its last step: that step\'s.'))].filter(Boolean);
+            h('b', null, `+${k + 1}`), ` ${t('Floor {n}', { n: k + 2 })} `, h('strong', null, `x${stoneTimes(k + 1, k + 2, pick)}`))))];
 }
 export function rulesText(def, card = null) {
     return [editionLine(def), ...rulesOf(def, card)];

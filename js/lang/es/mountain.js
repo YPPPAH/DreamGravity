@@ -502,10 +502,8 @@ export default {
     '{name} +{n}, a relic: {what}': '{name} +{n}, una reliquia: {what}',
     "A relic made at the Mountains' tool shed, and raised there up to +{n}.": 'Una reliquia hecha en el cobertizo de las Montañas, que allí se mejora hasta +{n}.',
     'While you hold it, the rocks you break give their cards more times over, the deeper the floor:': 'Mientras la tengas, las rocas que rompas dan sus cartas más veces, cuanto más hondo sea el piso:',
-    "Floor 1 as it is, and dirt, chests, coins, packs and Mining XP. On a floor past its last step: that step's.": 'El piso 1 queda igual, y también la tierra, los cofres, las monedas, los sobres y la XP de minería. En un piso más hondo que su último nivel: el de ese nivel.',
     "Found in 1 rock in {n} on the mine's floor 1, likelier each floor down: 1 in {n2} on floor {n3} (not dirt or chests)": 'Se halla en 1 roca de cada {n} en el piso 1 de la mina, y más a menudo en cada piso más hondo: 1 de cada {n2} en el piso {n3} (ni en tierra ni en cofres)',
     // (the Stone by the pickaxe dug with: R16-9, 2027-01-01; the shards likelier each floor down: R16-10)
-    'With your {name}: it breaks rock faster, so the Stone adds less.': 'Con tu {name}: rompe la roca más rápido, así que la Piedra añade menos.',
     'The tool shed makes the {name} of it, and raises it.': 'Con ellos el cobertizo hace la {name}, y la mejora.',
     'The {name} is at +{n} already.': 'La {name} ya está a +{n}.',
     '+{n}: floor {n2} finds x{n3}': '+{n}: piso {n2}, hallazgos x{n3}',
