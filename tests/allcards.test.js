@@ -92,3 +92,13 @@ test('the clothes beside the cards: every piece once, where it comes from, who h
     assert.ok(clothGallery({ b, ui: { only: 'none', q: '' } }).includes('data-cloth="beret"') && !clothGallery({ b, ui: { only: 'none', q: '' } }).includes('data-cloth="straw"'));
     assert.deepEqual([...clothGallery({ b, ui: { q: 'earned' } }).matchAll(/data-cloth="(\w+)"/g)].map((m) => m[1]).sort(), ['candlecrown', 'captain', 'crown', 'galaxy', 'knight', 'miner']);
 });
+
+test('the relics have a tab of their own, not the Treasures tab (the owner, 2027-01-01: "on A31 remove the relics from the treasures tab")', async () => {
+    const { isRelic } = await import('../js/game/cards.js');
+    const on = (show) => [...gallery(ctx({ show })).matchAll(/data-info="(\w+)"/g)].map((m) => m[1]);
+    const relics = CARD_IDS.filter(isRelic);
+    assert.ok(relics.includes('fortune_stone') && relics.length >= 10, relics.join());
+    assert.deepEqual(on('relic').sort(), relics.slice().sort());
+    assert.ok(on('treasure').length > 0 && on('treasure').every((id) => CARDS[id].rarity === 'treasure'));
+    assert.match(infoBox(ctx(), 'fortune_stone'), /Relic/);
+});

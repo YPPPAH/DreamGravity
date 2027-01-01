@@ -20,6 +20,7 @@ import { heldOf } from './cards.js';
 import { isRock, rollFinds } from './mine.js';
 import { withFortune } from './minetreasure.js';
 import { withCharm } from './relics.js';
+import { pickOf } from './pickaxes.js';
 
 const F = () => T.fortune;
 /** The cards' ids. */
@@ -46,11 +47,18 @@ export const stoneLevel = (save) => { const c = heldStone(save); return c ? ston
 /** The deepest floor a Stone of a level reaches (the floors past it keep its deepest step's). */
 export const stoneFloor = (level) => level + 1;
 /** How many times over a rock's cards come on a floor with a Stone of a level (0: none): x1 on the first floor and
- *  without one; on floor f the step of floor f, or the Stone's last when f is past it. */
-export function stoneTimes(level, floor) {
+ *  without one; on floor f the step of floor f, or the Stone's last when f is past it; by the pickaxe dug with (`pick`:
+ *  its id) when T.fortune.byPick has its own (the owner's R16-9: the harder the rock for the pickaxe, the more). */
+export function stoneTimes(level, floor, pick = null) {
     const k = Math.min(level, floor - 1);
-    return k >= 1 ? F().steps[k - 1].times : 1;
+    if (k < 1) return 1;
+    const own = typeof pick === 'string' && Object.hasOwn(F().byPick || {}, pick) ? F().byPick[pick][k - 1] : undefined;
+    return Number.isFinite(own) ? own : F().steps[k - 1].times;
 }
+/** The pickaxes with numbers of their own (T.fortune.byPick), in the pickaxes' order. */
+export const stonePicks = () => Object.keys(F().byPick || {});
+/** In how many rocks of a floor a Fortune Shard lies (T.fortune.shardIn: a floor past the list, its last). */
+export const shardInOf = (floor) => { const list = [].concat(F().shardIn); return list[Math.min(Math.max(1, floor), list.length) - 1]; };
 
 /** What the Stone's next step takes: { to, needs, coins } (to 1: made), or null at its top. */
 export function stoneNext(save) {
@@ -73,10 +81,11 @@ export function stoneWhy(save) {
  *  loot's: js/game/mine.js rollFinds). */
 const dice = (what, seed, day, cell, floor = 1) => makeRng(floor > 1 ? hashSeed(seed, what, day, cell, floor) : hashSeed(seed, what, day, cell));
 /** Whether a rock broken holds a Fortune Shard for this save: one in T.fortune.shardIn of those it lies in. */
-export const shardOn = (seed, day, cell, kind, floor = 1) => stoneRock(kind) && F().shardIn > 0 && !!CARDS[SHARD] && dice('mine-shard', seed, day, cell, floor).next() * F().shardIn < 1;
-/** A rock's finds with the Stone's (`level`: the one held, 0 none): its cards stoneTimes over; `stone`: how many it added. */
-export function withStone(r, seed, day, cell, kind, floor, level) {
-    const times = stoneRock(kind) ? stoneTimes(level, floor) : 1;
+export const shardOn = (seed, day, cell, kind, floor = 1) => stoneRock(kind) && shardInOf(floor) > 0 && !!CARDS[SHARD] && dice('mine-shard', seed, day, cell, floor).next() * shardInOf(floor) < 1;
+/** A rock's finds with the Stone's (`level`: the one held, 0 none; `pick`: the pickaxe dug with): its cards stoneTimes
+ *  over; `stone`: how many it added. */
+export function withStone(r, seed, day, cell, kind, floor, level, pick = null) {
+    const times = stoneRock(kind) ? stoneTimes(level, floor, pick) : 1;
     if (!(times > 1) || !r.cards.length) return r;
     const whole = Math.floor(times), part = times - whole, rng = dice('mine-stone', seed, day, cell, floor);
     const cards = r.cards.flatMap((id) => Array(whole + (rng.next() < part ? 1 : 0)).fill(id));
@@ -92,6 +101,6 @@ export const withShard = (r, seed, day, cell, kind, floor) => (shardOn(seed, day
  */
 export function rockFinds(save, day, cell, kind, floor, o) {
     const seed = save.seed;
-    const stoned = withStone(rollFinds(seed, day, cell, kind, floor, o.level), seed, day, cell, kind, floor, o.stone || 0);
+    const stoned = withStone(rollFinds(seed, day, cell, kind, floor, o.level), seed, day, cell, kind, floor, o.stone || 0, pickOf(save).id);
     return withShard(withCharm(withFortune(stoned, seed, day, cell, floor, o.fortune || 0), save, day, cell, floor, o.now, o.charm), seed, day, cell, kind, floor);
 }

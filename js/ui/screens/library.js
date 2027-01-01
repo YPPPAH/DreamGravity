@@ -26,7 +26,7 @@ import { featureOn } from '../../data/features.js';
 import { miningInfo, ROCK_KINDS, hardOf, floorMore } from '../../game/mine.js';
 import { KIT_KINDS, KIT_NAMES } from '../../game/minework.js';
 import { PICK_IDS, pickBefore, pickPrice } from '../../game/pickaxes.js';
-import { STONE, SHARD, stoneTimes } from '../../game/fortune.js';
+import { STONE, SHARD, stoneTimes, stonePicks, shardInOf } from '../../game/fortune.js';
 import { BOOTS, bootsIn } from '../../game/boots.js';
 import { MINE_TREASURES } from '../../game/minetreasure.js';
 import { kitSays } from './mountains.js';
@@ -509,13 +509,15 @@ function miningTab() {
         // time, each step a floor deeper and more finds there (as the pickaxes' table: each step's floor, finds and cost)
         T.fortune ? part(`The tool shed: the ${CARDS[STONE].name}`,
             h('ul', { class: 'facts' },
-                fact(CARDS[SHARD].name, big(`1 in ${num(T.fortune.shardIn)}`), 'rocks · any floor · not dirt or chests'),
+                fact(CARDS[SHARD].name, big(`1 in ${num(shardInOf(1))}`), `rocks on floor 1 · 1 in ${num(shardInOf(9))} on floor ${[].concat(T.fortune.shardIn).length} · not dirt or chests`),
                 fact('Made of them, then raised', big(`up to +${T.fortune.steps.length}`), '· held, a rock\'s cards come more times over'),
                 fact('Floor 1', big('x1'), '· not dirt, chests, coins, packs or XP'),
                 fact(CARDS.mountain_heart.name, big(treasureBonusText('mountain_heart')), '· on top of the Stone\'s')),
             h('table', { class: 'wiki-table wiki-table--tight' },
-                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Floor'), h('th', null, 'Finds'), h('th', null, 'Of'))),
+                // (the finds by the pickaxe dug with, a column each for those with their own: R16-9)
+                h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Floor'), h('th', null, 'Finds'), ...stonePicks().map((id) => h('th', null, T.pickaxes.tiers[id].name)), h('th', null, 'Of'))),
                 h('tbody', null, T.fortune.steps.map((st, k) => h('tr', null, h('td', null, `+${k + 1}`), h('td', null, num(k + 2)), h('td', null, `x${stoneTimes(k + 1, k + 2)}`),
+                    ...stonePicks().map((id) => h('td', null, `x${stoneTimes(k + 1, k + 2, id)}`)),
                     h('td', null, `${needsWords(st.needs)}, ${num(st.coins)} coins`)))))) : null,
         part('The order board and the cart',
             h('ul', { class: 'facts' },

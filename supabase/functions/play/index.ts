@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"13bd59e110159bbbef9bf485dedc323e8843affc7cb733d36e7e94d900edefd3","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/fortune.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
+// sources: {"sha256":"17d1c1feec88fe384e12bb65d4f406d3fe63ced1ab51521c9c82ccb7ef1e101f","files":["js/data/cards.js","js/data/families.js","js/data/features.js","js/data/firefly-spots.js","js/data/gift-spots.js","js/data/looks.js","js/data/merchant-spots.js","js/data/mine-deep.js","js/data/mine.js","js/data/museum.js","js/data/night-spots.js","js/data/pets.js","js/data/river-spots.js","js/data/shake-spots.js","js/data/statuses.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/data/version.js","js/game/advent.js","js/game/ai.js","js/game/battle.js","js/game/bingo.js","js/game/bonus.js","js/game/book.js","js/game/boots.js","js/game/cardrows.js","js/game/cards.js","js/game/casino.js","js/game/deep.js","js/game/effects.js","js/game/event.js","js/game/expeditions.js","js/game/feedback.js","js/game/fightstats.js","js/game/fishing.js","js/game/folk.js","js/game/forage.js","js/game/forest.js","js/game/fortune.js","js/game/giant.js","js/game/giantrelics.js","js/game/idle.js","js/game/jeweler.js","js/game/lend.js","js/game/levelups.js","js/game/luck.js","js/game/magic.js","js/game/merchant.js","js/game/mine.js","js/game/mineitems.js","js/game/minelog.js","js/game/minetreasure.js","js/game/minework.js","js/game/museum.js","js/game/night.js","js/game/nightlife.js","js/game/ops.js","js/game/packs.js","js/game/pets.js","js/game/pickaxes.js","js/game/player.js","js/game/polls.js","js/game/present.js","js/game/prizes.js","js/game/profile.js","js/game/relics.js","js/game/rewards.js","js/game/river.js","js/game/rng.js","js/game/save.js","js/game/season.js","js/game/sheet.js","js/game/shop.js","js/game/smithy.js","js/game/social.js","js/game/stages.js","js/game/stock.js","js/game/town.js","js/game/townbuilt.js","js/game/trade.js","server/auth.js","server/edge.js","server/lend.js","server/play.js","server/record.js"]}
 // server/edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1773,7 +1773,15 @@ var relics = {
 
 // js/data/tuning/fortune.js
 var fortune = {
-  shardIn: 250,
+  shardIn: [250, 150, 90, 50, 30, 12],
+  // floors 1 to 6
+  // (measured, the sighted miner at the scrap cart, 2027-01-01: Mining 40, Adamantite, floors 2 / 3 / 4 / 5 44.8k /
+  // 44.4k / 44.8k / 38.1k; Mining 50, Orichalcum, floors 2 to 6 45.9k / 48.3k / 47.5k / 48.8k / 51.4k; an Adamantite
+  // Pickaxe on floor 6 with the steps' x28.6: 28.6k)
+  byPick: {
+    adamantite: [1.6, 3.3, 6.8, 8.5, 28.6],
+    orichalcum: [1.2, 3, 6, 6.1, 18.5]
+  },
   steps: [
     { needs: { fortune_shard: 5, iron_ingot: 5 }, coins: 5e3, times: 1.6 },
     // make it: +1, floor 2
@@ -1781,9 +1789,9 @@ var fortune = {
     // +2, floor 3
     { needs: { fortune_shard: 15, cobalt_ingot: 5 }, coins: 4e4, times: 9.4 },
     // +3, floor 4
-    { needs: { fortune_shard: 25, platinum_ingot: 5 }, coins: 8e4, times: 11.7 },
+    { needs: { fortune_shard: 50, platinum_ingot: 5 }, coins: 8e4, times: 11.7 },
     // +4, floor 5
-    { needs: { fortune_shard: 35, orichalcum_ingot: 5 }, coins: 15e4, times: 28.6 }
+    { needs: { fortune_shard: 80, orichalcum_ingot: 5 }, coins: 15e4, times: 28.6 }
     // +5, floor 6
   ]
 };
@@ -2483,7 +2491,7 @@ function setLiveOff(ids) {
 }
 
 // js/data/version.js
-var VERSION = "0.48.68";
+var VERSION = "0.48.69";
 
 // js/game/cardrows.js
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -11576,10 +11584,16 @@ var stoneLevel = (save) => {
   const c = heldStone(save);
   return c ? stoneLevelOf(c) : 0;
 };
-function stoneTimes(level, floor) {
+function stoneTimes(level, floor, pick = null) {
   const k = Math.min(level, floor - 1);
-  return k >= 1 ? F4().steps[k - 1].times : 1;
+  if (k < 1) return 1;
+  const own = typeof pick === "string" && Object.hasOwn(F4().byPick || {}, pick) ? F4().byPick[pick][k - 1] : void 0;
+  return Number.isFinite(own) ? own : F4().steps[k - 1].times;
 }
+var shardInOf = (floor) => {
+  const list = [].concat(F4().shardIn);
+  return list[Math.min(Math.max(1, floor), list.length) - 1];
+};
 function stoneNext(save) {
   const level = stoneLevel(save);
   if (level >= stoneMax()) return null;
@@ -11595,9 +11609,9 @@ function stoneWhy(save) {
   return "";
 }
 var dice = (what, seed, day, cell, floor = 1) => makeRng(floor > 1 ? hashSeed(seed, what, day, cell, floor) : hashSeed(seed, what, day, cell));
-var shardOn = (seed, day, cell, kind, floor = 1) => stoneRock(kind) && F4().shardIn > 0 && !!CARDS[SHARD] && dice("mine-shard", seed, day, cell, floor).next() * F4().shardIn < 1;
-function withStone(r, seed, day, cell, kind, floor, level) {
-  const times = stoneRock(kind) ? stoneTimes(level, floor) : 1;
+var shardOn = (seed, day, cell, kind, floor = 1) => stoneRock(kind) && shardInOf(floor) > 0 && !!CARDS[SHARD] && dice("mine-shard", seed, day, cell, floor).next() * shardInOf(floor) < 1;
+function withStone(r, seed, day, cell, kind, floor, level, pick = null) {
+  const times = stoneRock(kind) ? stoneTimes(level, floor, pick) : 1;
   if (!(times > 1) || !r.cards.length) return r;
   const whole5 = Math.floor(times), part = times - whole5, rng = dice("mine-stone", seed, day, cell, floor);
   const cards2 = r.cards.flatMap((id) => Array(whole5 + (rng.next() < part ? 1 : 0)).fill(id));
@@ -11606,7 +11620,7 @@ function withStone(r, seed, day, cell, kind, floor, level) {
 var withShard = (r, seed, day, cell, kind, floor) => shardOn(seed, day, cell, kind, floor) ? { ...r, cards: [...r.cards, SHARD], shard: true } : r;
 function rockFinds(save, day, cell, kind, floor, o) {
   const seed = save.seed;
-  const stoned = withStone(rollFinds(seed, day, cell, kind, floor, o.level), seed, day, cell, kind, floor, o.stone || 0);
+  const stoned = withStone(rollFinds(seed, day, cell, kind, floor, o.level), seed, day, cell, kind, floor, o.stone || 0, pickOf(save).id);
   return withShard(withCharm(withFortune(stoned, seed, day, cell, floor, o.fortune || 0), save, day, cell, floor, o.now, o.charm), seed, day, cell, kind, floor);
 }
 

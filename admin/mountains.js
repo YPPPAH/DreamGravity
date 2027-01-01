@@ -7,7 +7,7 @@ import { mineLayout, isRock, cellXY, depthOf, ALL_ORES, FIND_KINDS, keyOf, geoOf
 import { orderAt, scrapPrice, blastSize, KIT_KINDS, KIT_NAMES } from '../js/game/minework.js';
 import { miningInfo, UNIT } from '../js/game/mine.js';
 import { PICK_IDS, pickBefore, pickPrice, swingsFor } from '../js/game/pickaxes.js';
-import { STONE, SHARD, stoneTimes } from '../js/game/fortune.js';
+import { STONE, SHARD, stoneTimes, stonePicks, shardInOf } from '../js/game/fortune.js';
 import { art, empty, esc, few, num, packPic, shortDay, switcher, giftsText } from './view.js';
 import { gifts, keyed, one } from './numbers.js';
 
@@ -144,8 +144,8 @@ function stoneCounts(c) {
     const shards = one(c.b, 'mine.shard'), rocks = one(c.b, 'mine.rocks'), made = keyed(c.b, 'stone.make.'), on = keyed(c.b, 'mine.stone.'), added = keyed(c.b, 'mine.stone.added.');
     const floors = Object.keys(added).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b), more = floors.reduce((a, f) => a + added[f], 0);
     const steps = F.steps.map((_, k) => made[k + 1] || 0);
-    if (!shards && !steps.some(Boolean) && !more) return `<p class="quiet">${esc(CARDS[SHARD].name)}s (1 rock in ${num(F.shardIn)}, not dirt or chests): none found yet${rocks ? `, of ${num(rocks)} rocks broken` : ''}. No ${esc(CARDS[STONE].name)} made yet.</p>`;
-    return `<p class="quiet">${art(SHARD)} ${esc(CARDS[SHARD].name)}s found: <b>${num(shards)}</b>${shards && rocks ? ` (1 in ${num(Math.round(rocks / shards))} of the ${num(rocks)} rocks broken; ${num(F.shardIn)} for the stone and ore rocks alone)` : ''}
+    if (!shards && !steps.some(Boolean) && !more) return `<p class="quiet">${esc(CARDS[SHARD].name)}s (1 rock in ${[].concat(F.shardIn).map(num).join(' / ')} on floors 1 to ${[].concat(F.shardIn).length}, not dirt or chests): none found yet${rocks ? `, of ${num(rocks)} rocks broken` : ''}. No ${esc(CARDS[STONE].name)} made yet.</p>`;
+    return `<p class="quiet">${art(SHARD)} ${esc(CARDS[SHARD].name)}s found: <b>${num(shards)}</b>${shards && rocks ? ` (1 in ${num(Math.round(rocks / shards))} of the ${num(rocks)} rocks broken; for the stone and ore rocks alone ${[].concat(F.shardIn).map(num).join(' / ')} on floors 1 to ${[].concat(F.shardIn).length})` : ''}
     · ${art(STONE)} ${esc(CARDS[STONE].name)}s made: <b>${num(steps[0])}</b>, raised ${steps.slice(1).map((n, k) => `to +${k + 2} ${num(n)}`).join(', ')}
     · cards the Stone added: <b>${num(more)}</b>${floors.length ? ` (${floors.map((f) => `floor ${f} ${num(added[f])} on ${num(on[f] || 0)} rocks`).join(', ')})` : ''}. Counted since the Stone came (R16-7).</p>`;
 }
@@ -199,9 +199,9 @@ export function recipesPart() {
 function stoneSteps() {
     const F = T.fortune;
     if (!F) return '';
-    return `<p class="sub">The tool shed: the ${esc(CARDS[STONE].name)} (made by a player who holds none, +1, then raised a step at a time; held, a rock's cards, but dirt's and the chests', come x these on its floors: floor 1 x1, a floor past its last step by that step's; coins, packs and Mining XP as they are. The Heart of the Mountain's Fortune, ${T.mining.treasureBonus.mountain_heart.fortunePct}%, on top)</p>
-    <table><thead><tr><th>Step</th><th>Floor</th><th>Finds</th><th>Takes</th><th>Coins</th></tr></thead><tbody>${F.steps.map((st, k) =>
-        `<tr><td><span class="lab">${art(STONE)}+${k + 1}</span></td><td>${num(k + 2)}</td><td>x${stoneTimes(k + 1, k + 2)}</td><td>${needsText(st.needs)}</td><td>${num(st.coins)}</td></tr>`).join('')}</tbody></table>`;
+    return `<p class="sub">The tool shed: the ${esc(CARDS[STONE].name)} (made by a player who holds none, +1, then raised a step at a time; held, a rock's cards, but dirt's and the chests', come x these on its floors, by the pickaxe dug with (R16-9: ${stonePicks().map((id) => esc(T.pickaxes.tiers[id].name)).join(' and ')} their own, the others "Finds"): floor 1 x1, a floor past its last step by that step's; coins, packs and Mining XP as they are. The Heart of the Mountain's Fortune, ${T.mining.treasureBonus.mountain_heart.fortunePct}%, on top)</p>
+    <table><thead><tr><th>Step</th><th>Floor</th><th>Finds</th>${stonePicks().map((id) => `<th>${esc(T.pickaxes.tiers[id].name)}</th>`).join('')}<th>Takes</th><th>Coins</th></tr></thead><tbody>${F.steps.map((st, k) =>
+        `<tr><td><span class="lab">${art(STONE)}+${k + 1}</span></td><td>${num(k + 2)}</td><td>x${stoneTimes(k + 1, k + 2)}</td>${stonePicks().map((id) => `<td>x${stoneTimes(k + 1, k + 2, id)}</td>`).join('')}<td>${needsText(st.needs)}</td><td>${num(st.coins)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 export function picksPart() {

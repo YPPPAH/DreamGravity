@@ -4,7 +4,7 @@
 import { T, RARITY } from '../js/data/tuning.js';
 import { CARDS, CARD_IDS } from '../js/data/cards.js';
 import { cardText } from '../js/game/describe.js';
-import { evenQuality, isStack, maxLevelOf, statsOf, totalXpFor, coinsOf } from '../js/game/cards.js';
+import { evenQuality, isStack, isRelic, maxLevelOf, statsOf, totalXpFor, coinsOf } from '../js/game/cards.js';
 import { waterOf, kgText } from '../js/game/fishing.js';
 import { treasureBonuses } from '../js/game/event.js';
 import { dropsOf } from '../js/game/uses.js';
@@ -14,7 +14,10 @@ import { fairRead } from './fair.js';
 import { clothGallery } from './clothes.js';
 import { power } from './numbers.js';
 
-export const SORTS = [['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings'], ['material', 'Materials'], ['fish', 'Fish'], ['treasure', 'Treasures'], ['clothes', 'Clothes']];
+export const SORTS = [['creature', 'Creatures'], ['equipment', 'Equipment'], ['blessing', 'Blessings'], ['material', 'Materials'], ['fish', 'Fish'], ['treasure', 'Treasures'], ['relic', 'Relics'], ['clothes', 'Clothes']];
+/** A card's tab: its kind, but a relic (a treasure card of another rarity: js/game/cards.js isRelic) on Relics, not
+ *  Treasures (the owner, 2027-01-01: "on A31 remove the relics from the treasures tab"; relics are not treasures). */
+const sortOf = (id) => (isRelic(id) ? 'relic' : CARDS[id].kind);
 const first = (x) => x.replace(/^./, (c) => c.toUpperCase());
 const rarityName = (d) => (d.kind === 'material' && d.rarity === 'junk' ? 'Common' : RARITY[d.rarity].name);
 
@@ -48,14 +51,14 @@ export { packChance } from '../js/game/uses.js';
 
 // ---------------------------------------------------------------- the gallery
 const pips = (x, stats) => `<span class="pips"><span class="pip">${brief(x.n)}</span>${stats ? `<span class="pip gold">${brief(x.gold)}</span><span class="pip rainbow">${brief(x.rainbow)}</span>` : ''}</span>`;
-const group = { creature: 'element', equipment: 'element', blessing: 'element', material: 'source', fish: 'water', treasure: 'source' };
-const groupOf = (d) => ({ element: d.element, source: d.source || 'made', water: d.kind === 'fish' ? waterOf(d.id) : '' }[group[d.kind]]);
-const groupName = (d) => { const g = groupOf(d); return (group[d.kind] === 'element' && T.elementNames[g]) || { rock: 'Stones', tree: 'Trees', bush: 'Bushes', water: 'Lake', river: 'River', lake: 'Lake', made: 'Other' }[g] || first(g); };
+const group = { creature: 'element', equipment: 'element', blessing: 'element', material: 'source', fish: 'water', treasure: 'source', relic: 'source' };
+const groupOf = (d) => ({ element: d.element, source: d.source || 'made', water: d.kind === 'fish' ? waterOf(d.id) : '' }[group[sortOf(d.id)]]);
+const groupName = (d) => { const g = groupOf(d); return (group[sortOf(d.id)] === 'element' && T.elementNames[g]) || { rock: 'Stones', tree: 'Trees', bush: 'Bushes', water: 'Lake', river: 'River', lake: 'Lake', made: 'Other' }[g] || first(g); };
 /** c.ui: show (the kind), only ('all', 'none': nobody has it), q (the words looked for). */
 export function gallery(c) {
     const kind = c.ui.show || 'creature', q = (c.ui.q || '').trim().toLowerCase(), t = tally(c.b);
     if (kind === 'clothes') return `<div class="sorts">${switcher('Which cards', 'show', SORTS, kind)}</div>${clothGallery(c)}`;          // (admin/clothes.js)
-    const all = CARD_IDS.filter((id) => CARDS[id].kind === kind), has = all.filter((id) => t[id].n > 0).length;
+    const all = CARD_IDS.filter((id) => sortOf(id) === kind), has = all.filter((id) => t[id].n > 0).length;
     const stats = ['creature', 'equipment', 'blessing'].includes(kind);
     const voted = (id) => { const v = votesOf(c.b, id); return v.up + v.down > 0; };
     const list = all.filter((id) => (c.ui.only !== 'none' || !t[id].n) && (c.ui.only !== 'voted' || voted(id)) && (!q || `${CARDS[id].name} ${rarityName(CARDS[id])} ${groupName(CARDS[id])}`.toLowerCase().includes(q)));
@@ -92,7 +95,7 @@ export function infoBox(c, id) {
         hornPct: `more damage for the squad's first ${T.giantRelics.hornTurns} turns (Battle cry)`, giantPayPct: 'more coins and Stardust from the Giant\'s letter, and a crown over the head',
         endure: 'Endure: the first creature of the squad knocked out lives through it, once a fight, at 1 health,', quake: 'Quake: a foe at random skips its first turn, every fight,', swings: 'A 4th swing at the Giant a day' };
     const PLAIN = new Set(['endure', 'quake', 'swings']);
-    return `<div class="boxhead big">${art(id)}<div><h3>${esc(d.name)}</h3><p>${tier(d.rarity).replace(tierName(d.rarity), rarityName(d))}${first(d.kind)}${d.wild ? ` · ${T.materialTypes[d.type]}` : d.kind === 'treasure' || d.kind === 'fish' ? '' : ` · ${T.elementNames[d.element]}`}${d.edition ? ` · ${esc(d.edition)}` : ''}</p></div></div>
+    return `<div class="boxhead big">${art(id)}<div><h3>${esc(d.name)}</h3><p>${tier(d.rarity).replace(tierName(d.rarity), rarityName(d))}${first(sortOf(id))}${d.wild ? ` · ${T.materialTypes[d.type]}` : d.kind === 'treasure' || d.kind === 'fish' ? '' : ` · ${T.elementNames[d.element]}`}${d.edition ? ` · ${esc(d.edition)}` : ''}</p></div></div>
     ${d.kind === 'creature' ? `<div class="says"><p><b>${esc(text.ability.name)}</b> <small>every ${text.ability.cost} turns</small><br>${esc(text.ability.text)}</p>${text.passive ? `<p><b>${esc(text.passive.name)}</b> <small>always</small><br>${esc(text.passive.text)}</p>` : ''}</div>` : text ? `<div class="says"><p>${esc(text.text)}</p></div>` : bonus ? `<div class="says"><p>${PLAIN.has(bonus[0]) ? '' : `${bonus[1]}% `}${BONUS[bonus[0]] || ''} while held</p></div>` : ''}
     ${stats ? `<h4>Stats</h4><table class="stats"><thead><tr><th></th><th>${top ? 'Level 1' : 'New'}</th><th>${top ? `Level ${top}` : `+${T.upgrade.max}`}</th><th>Rainbow, ${top ? `level ${top}` : `+${T.upgrade.max}`}</th></tr></thead><tbody>${Object.keys(d.base).map((k) => `<tr><td>${NAMES[k] || first(k)}</td>${[[{}], [best], [{ ...best, m: 'rainbow' }]].map(([more]) => `<td>${num(make(id, 0, more)[k])} to ${num(make(id, 100, more)[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
     <h4>In the game now</h4>${dl([['Held by players', num(x.n)], ...(stats ? [['Golden', num(x.gold)], ['Rainbow', num(x.rainbow)]] : []), ['Players who have it', `${num(x.owners)} of ${num(players)}`], ['Players who ever had it', `${num(x.found)} of ${num(players)}`],

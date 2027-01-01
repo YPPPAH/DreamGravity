@@ -29,11 +29,16 @@ export function treasureBonusText(id) {
                                 // (the merchants' treasure: js/game/merchant.js pricedFor)
                                 : b.merchantPct ? `Merchants ${b.merchantPct}% cheaper` : '';
 }
+/** The pickaxe the player digs with (its id, or null), for the Fortune Stone's numbers, which go by it (the owner's R16-9,
+ *  js/data/tuning/fortune.js byPick): set by the page (js/ui/main.js), as a card is drawn without its save. */
+let digPick = () => null;
+export const stonePickFrom = (f) => { digPick = f; };
+export const stonePick = () => digPick();
 /** What the Fortune Stone gives, short (js/game/fortune.js): a card's, at its level, the deepest floor it reaches and its
- *  finds there ('Floor 3 finds x3.7'); the design's, up to its top step. */
+ *  finds there ('Floor 3 finds x3.7'); the design's, up to its top step; both for the pickaxe dug with. */
 export const stoneText = (card = null) => {
-    const level = card ? stoneLevelOf(card) : 0, f = stoneFloor(level || stoneMax());
-    return level ? t('Floor {n} finds x{n2}', { n: f, n2: stoneTimes(level, f) }) : t('Deep finds up to x{n}', { n: stoneTimes(stoneMax(), f) });
+    const level = card ? stoneLevelOf(card) : 0, f = stoneFloor(level || stoneMax()), pick = stonePick();
+    return level ? t('Floor {n} finds x{n2}', { n: f, n2: stoneTimes(level, f, pick) }) : t('Deep finds up to x{n}', { n: stoneTimes(stoneMax(), f, pick) });
 };
 /** A treasure's line on its card, what it gives: a long one (the Heart of the Mountain's Fortune) on two lines, a little
  *  smaller, as a skill's. (`card`: the Stone's, by its level.) */

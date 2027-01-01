@@ -10,8 +10,14 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.68, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.69, for step 1 (the big ones first):
 
+- 0.48.69: the Fortune Stone by the pickaxe (R16-9): with the Adamantite Pickaxe x1.6 / x3.3 / x6.8 / x8.5 / x28.6 and
+  the Orichalcum Pickaxe x1.2 / x3.0 / x6.0 / x6.1 / x18.5 on floors 2 to 6 (they break rock so fast that the Stone's
+  own numbers paid far more than fishing), the others as before; its card shows the numbers for the pickaxe held.
+  Fortune Shards likelier each floor down (R16-10): 1 rock in 250 / 150 / 90 / 50 / 30 / 12 on floors 1 to 6, so the
+  Stone is raised on the floor you mine; +4 and +5 take 50 and 80 shards (were 25 and 35). The stats page's All cards
+  has a Relics tab: the relics are off the Treasures tab.
 - 0.48.68: the Fortune Stone (Epic relic, made and raised at the Mountains' tool shed from Fortune Shards, found in 1
   rock in 250 on any floor, plus ingots and coins): while held, the deeper floors' rocks give their finds many times
   over (+1: floor 2 x1.6; +2: floor 3 x3.7; +3: floor 4 x9.4; +4: floor 5 x11.7; +5: floor 6 x28.6), so a deeper floor

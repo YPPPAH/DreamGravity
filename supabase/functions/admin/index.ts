@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"c0d919d2fc4e8af7c24c1655c23013de593d0acbedb14b0a6efdacc9db987178","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"4cc0c8d4afce452232031a82aebf0e806d96f7436a1476ddc0d47ad3581f6bd3","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/fortune.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1773,7 +1773,15 @@ var relics = {
 
 // js/data/tuning/fortune.js
 var fortune = {
-  shardIn: 250,
+  shardIn: [250, 150, 90, 50, 30, 12],
+  // floors 1 to 6
+  // (measured, the sighted miner at the scrap cart, 2027-01-01: Mining 40, Adamantite, floors 2 / 3 / 4 / 5 44.8k /
+  // 44.4k / 44.8k / 38.1k; Mining 50, Orichalcum, floors 2 to 6 45.9k / 48.3k / 47.5k / 48.8k / 51.4k; an Adamantite
+  // Pickaxe on floor 6 with the steps' x28.6: 28.6k)
+  byPick: {
+    adamantite: [1.6, 3.3, 6.8, 8.5, 28.6],
+    orichalcum: [1.2, 3, 6, 6.1, 18.5]
+  },
   steps: [
     { needs: { fortune_shard: 5, iron_ingot: 5 }, coins: 5e3, times: 1.6 },
     // make it: +1, floor 2
@@ -1781,9 +1789,9 @@ var fortune = {
     // +2, floor 3
     { needs: { fortune_shard: 15, cobalt_ingot: 5 }, coins: 4e4, times: 9.4 },
     // +3, floor 4
-    { needs: { fortune_shard: 25, platinum_ingot: 5 }, coins: 8e4, times: 11.7 },
+    { needs: { fortune_shard: 50, platinum_ingot: 5 }, coins: 8e4, times: 11.7 },
     // +4, floor 5
-    { needs: { fortune_shard: 35, orichalcum_ingot: 5 }, coins: 15e4, times: 28.6 }
+    { needs: { fortune_shard: 80, orichalcum_ingot: 5 }, coins: 15e4, times: 28.6 }
     // +5, floor 6
   ]
 };

@@ -141,7 +141,7 @@ function stoneAfter(s) {
     const next = stoneNext(s);
     if (!next) return h('p', { class: 'up-max' }, t('At its highest: +{n}', { n: stoneMax() }));
     const f = stoneFloor(next.to);
-    return h('p', { class: 'stone-next' }, t('+{n}: floor {n2} finds x{n3}', { n: next.to, n2: f, n3: stoneTimes(next.to, f) }));
+    return h('p', { class: 'stone-next' }, t('+{n}: floor {n2} finds x{n3}', { n: next.to, n2: f, n3: stoneTimes(next.to, f, pickOf(s).id) }));
 }
 const isStone = (id) => id === STONE;
 

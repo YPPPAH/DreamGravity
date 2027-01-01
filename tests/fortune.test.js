@@ -10,7 +10,7 @@ import { CARDS } from '../js/data/cards.js';
 import { setFeature, offFor } from '../js/data/features.js';
 import { mineLayout, hpAt, isRock, sides, mineKey, canHit, rollFinds, newMining, miningXpFor, xpOf } from '../js/game/mine.js';
 import { swingsFor } from '../js/game/pickaxes.js';
-import { SHARD, STONE, stoneMax, stoneRock, stoneLevelOf, heldStone, stoneLevel, stoneFloor, stoneTimes, stoneNext, stoneWhy, shardOn, withStone, rockFinds } from '../js/game/fortune.js';
+import { SHARD, STONE, stoneMax, stoneRock, stoneLevelOf, heldStone, stoneLevel, stoneFloor, stoneTimes, stoneNext, stoneWhy, shardOn, withStone, rockFinds, stonePicks, shardInOf } from '../js/game/fortune.js';
 import { withFortune } from '../js/game/minetreasure.js';
 import { treasureBonuses, treasurePct } from '../js/game/event.js';
 import { isRelic } from '../js/game/cards.js';
@@ -64,19 +64,21 @@ test('the two cards: the Fortune Shard a Rare gem of the mine (made: no pack, no
         readFileSync(`assets/sil/${id}.png`);
     }
     // where each comes from and goes (a card's page, the Library's index)
-    assert.deepEqual(dropsOf(SHARD).map((d) => [d.at, d.pct, d.per]), [['mine', 100 / 250, 'rock']]);
+    assert.deepEqual(dropsOf(SHARD).map((d) => [d.at, d.pct, d.per, d.note]), [250, 150, 90, 50, 30, 12].map((n, k) => ['mine', 100 / n, 'rock', `Floor ${k + 1}`]), 'a line a floor (R16-10)');
     assert.deepEqual(dropsOf(STONE).map((d) => [d.at, d.from]), [['toolshed', [{ card: SHARD, n: 5 }, { card: 'iron_ingot', n: 5 }, { coins: 5000 }]]]);
     assert.equal(usesOf(SHARD).filter((u) => u.at === 'toolshed').length, 5, 'each step');
 });
 
 test('the owner\'s steps: make +1 then +2 to +5, each its shards, 5 ingots and coins, a floor deeper and its finds', () => {
-    assert.equal(T.fortune.shardIn, 250);
+    // (the shards likelier each floor down, R16-10; +4 and +5 50 and 80 shards since, "maybe the highest tiers of the
+    // fortune stone need more shards to be fair": the owner, 2027-01-01)
+    assert.deepEqual(T.fortune.shardIn, [250, 150, 90, 50, 30, 12]);
     assert.deepEqual(T.fortune.steps.map((st) => [st.needs, st.coins, st.times]), [
         [{ fortune_shard: 5, iron_ingot: 5 }, 5000, 1.6],
         [{ fortune_shard: 10, silver_ingot: 5 }, 15000, 3.7],
         [{ fortune_shard: 15, cobalt_ingot: 5 }, 40000, 9.4],
-        [{ fortune_shard: 25, platinum_ingot: 5 }, 80000, 11.7],
-        [{ fortune_shard: 35, orichalcum_ingot: 5 }, 150000, 28.6]]);
+        [{ fortune_shard: 50, platinum_ingot: 5 }, 80000, 11.7],
+        [{ fortune_shard: 80, orichalcum_ingot: 5 }, 150000, 28.6]]);
     for (const st of T.fortune.steps) for (const id of Object.keys(st.needs)) assert.ok(CARDS[id], id);
     assert.equal(stoneMax(), 5);
     assert.deepEqual([1, 2, 3, 4, 5].map(stoneFloor), [2, 3, 4, 5, 6]);
@@ -111,14 +113,34 @@ test('the Stone\'s finds by floor: x1 on floor 1 and without one; on a floor its
     for (const kind of ['dirt', 'chest', 'bigchest']) assert.equal(withStone(r, 5, DAY, 3, kind, 4, 5), r, kind);
 });
 
-test('the Fortune Shard: 1 rock in 250 of those it lies in, on every floor, on dice of its own; never dirt, chests or the way down', () => {
+test('the Stone by the pickaxe dug with (R16-9, the owner\'s "the harder the stone"): the Adamantite and Orichalcum Pickaxes their own', () => {
+    const at = (pick) => [1, 2, 3, 4, 5].map((level) => stoneTimes(level, level + 1, pick));
+    for (const pick of [null, 'stone', 'iron', 'gold', 'obsidian', 'nope']) assert.deepEqual(at(pick), [1.6, 3.7, 9.4, 11.7, 28.6], String(pick));
+    assert.deepEqual(at('adamantite'), [1.6, 3.3, 6.8, 8.5, 28.6]);
+    assert.deepEqual(at('orichalcum'), [1.2, 3.0, 6.0, 6.1, 18.5]);
+    assert.deepEqual(stonePicks(), ['adamantite', 'orichalcum']);
+    for (const id of stonePicks()) assert.ok(T.pickaxes.tiers[id], id);
+    assert.equal(stoneTimes(5, 1, 'orichalcum'), 1, 'floor 1 as it is');
+    assert.equal(stoneTimes(2, 6, 'orichalcum'), 3.0, 'past its deepest step, that step\'s');
+    // a rock broken goes by the save's pickaxe, the page's and the server's alike (rockFinds reads it)
+    const lay = mineLayout(DAY, 5), rocks = rocksOf(lay).filter(([, k]) => stoneRock(k)).slice(0, 400);
+    const count = (pick) => rocks.reduce((a, [cell, kind]) => {
+        const s = saveAt(3); s.mining = { ...(s.mining || {}), pick };
+        return a + (rockFinds(s, DAY, cell, kind, 5, { level: 50, stone: 5, now: NOW }).stone || 0);
+    }, 0);
+    const iron = count('iron'), adam = count('adamantite'), ori = count('orichalcum');
+    assert.ok(iron > adam && adam > ori && ori > 0, `${iron} ${adam} ${ori}`);
+});
+
+test('the Fortune Shard: 1 rock in 250 of those it lies in on floor 1, likelier each floor down (R16-10), on dice of its own; never dirt, chests or the way down', () => {
     assert.deepEqual(['stone', 'hard', 'coal', 'iron', 'gem', 'geode', 'fossil', 'crystal'].map(stoneRock), Array(8).fill(true));
     assert.deepEqual(['dirt', 'chest', 'bigchest', 'gate', 'wall', 'empty'].map(stoneRock), Array(6).fill(false));
-    for (const floor of [1, 2, 6]) {
+    for (const [floor, oneIn] of [[1, 250], [2, 150], [3, 90], [4, 50], [5, 30], [6, 12], [7, 12]]) {
         let on = 0;
         const n = 100000;
         for (let k = 0; k < n; k++) if (shardOn(k % 13, DAY, k, 'stone', floor)) on++;
-        assert.ok(Math.abs(on / n - 1 / 250) < 0.0008, `floor ${floor}: ${on} of ${n}`);
+        assert.ok(Math.abs(on / n - 1 / oneIn) < 0.15 / oneIn + 0.0003, `floor ${floor}: ${on} of ${n}`);
+        assert.equal(shardInOf(floor), oneIn);
     }
     for (let k = 0; k < 20000; k++) for (const kind of ['dirt', 'chest', 'bigchest', 'gate']) assert.equal(shardOn(1, DAY, k, kind, 1), false);
     // the Stone and Fortune do not make it more: one shard at most a rock
@@ -147,15 +169,15 @@ test('made at the tool shed by one who holds none (+1, a numbered card), raised 
     assert.deepEqual(stoneNext(s), { to: 1, needs: { fortune_shard: 5, iron_ingot: 5 }, coins: 5000 });
     assert.equal(stoneWhy(s), 'It takes 5 more Fortune Shard and 5 more Iron Ingot.');
     assert.throws(() => applyOp(s, { type: 'stoneMake' }, ctx()), /5 more Fortune Shard/);
-    s.stacks = { fortune_shard: 90, iron_ingot: 5, silver_ingot: 5, cobalt_ingot: 5, platinum_ingot: 5, orichalcum_ingot: 6 };
+    s.stacks = { fortune_shard: 165, iron_ingot: 5, silver_ingot: 5, cobalt_ingot: 5, platinum_ingot: 5, orichalcum_ingot: 6 };
     assert.deepEqual(mintPlan(s, { type: 'stoneMake' }, NOW).length, 1, 'a number for the one made');
     let r = applyOp(s, { type: 'stoneMake', serials: [7] }, ctx());
     s = r.save;
     const stone = heldStone(s);
     assert.deepEqual([stone.id, stone.n, stone.u, r.result.to, r.result.coins], [STONE, 7, 1, 1, 5000]);
-    assert.deepEqual([s.coins, s.stacks.fortune_shard, s.stacks.iron_ingot], [295000, 85, undefined]);
+    assert.deepEqual([s.coins, s.stacks.fortune_shard, s.stacks.iron_ingot], [295000, 160, undefined]);
     assert.deepEqual(mintPlan(s, { type: 'stoneMake' }, NOW), [], 'raised: no number');
-    for (const [to, ingot, shards, coins] of [[2, 'silver_ingot', 10, 15000], [3, 'cobalt_ingot', 15, 40000], [4, 'platinum_ingot', 25, 80000], [5, 'orichalcum_ingot', 35, 150000]]) {
+    for (const [to, ingot, shards, coins] of [[2, 'silver_ingot', 10, 15000], [3, 'cobalt_ingot', 15, 40000], [4, 'platinum_ingot', 50, 80000], [5, 'orichalcum_ingot', 80, 150000]]) {
         const before = { coins: s.coins, shards: s.stacks.fortune_shard || 0 };
         r = applyOp(s, { type: 'stoneMake' }, ctx());
         s = r.save;
@@ -204,7 +226,7 @@ test('the move: each rock\'s finds as the page foretells them (rockFinds), the S
     for (const [floor, level] of [[1, 5], [2, 1], [3, 3], [4, 3], [6, 5]]) {
         const without = breakAll(saveAt(21, floor), floor);
         const out = breakAll(saveAt(21, floor, level), floor);
-        const times = stoneTimes(level, floor);
+        const times = stoneTimes(level, floor, 'orichalcum');       // (saveAt's pickaxe: R16-9)
         let base = 0, more = 0;
         out.result.finds.forEach((f, k) => {
             const w = without.result.finds[k];
@@ -277,7 +299,7 @@ test('the server: a rock on floor 3 with a Stone at +2 gives what the page foret
     const r = h.results[0];
     assert.ok(!r.error, r.error);
     const f = r.result.finds[0];
-    const page = rockFinds({ seed: 61, cards: {} }, DAY, cell, kind, 3, { level: 50, stone: 2, fortune: 0, now: NOW });
+    const page = rockFinds({ seed: 61, cards: {}, mining: { pick: 'orichalcum' } }, DAY, cell, kind, 3, { level: 50, stone: 2, fortune: 0, now: NOW });
     assert.deepEqual(idsOf(h.save, f.cards), page.cards);
     assert.ok(page.stone > 0 || rollFinds(61, DAY, cell, kind, 3, 50).cards.length * 2.7 >= page.cards.length);
     assert.equal(f.stone || 0, page.stone || 0);
@@ -315,12 +337,12 @@ test('the stats page: shards found, Stones made and raised, the cards the Stone 
     const b = { sums: all, did: [], days: 1, live: '2026-12-01', today: '2026-12-31', now: NOW, daily: [], made: [], players: [{ name: 'Ana', mine: 500, mineCells: 3, mineWork: { log: { fortune_shard: 3 }, stoneAdded: 41 } }] };
     const miners = minersPart({ b, p: [{ name: 'Ana' }], ui: {} });
     assert.ok(!/undefined|NaN|\[object|Infinity/.test(miners));
-    assert.match(text(miners), /Fortune Shards found: 1 \(1 in 4 of the 4 rocks broken; 250 for the stone and ore rocks alone\)/);
+    assert.match(text(miners), /Fortune Shards found: 1 \(1 in 4 of the 4 rocks broken; for the stone and ore rocks alone 250 \/ 150 \/ 90 \/ 50 \/ 30 \/ 12 on floors 1 to 6\)/);
     assert.match(text(miners), /Fortune Stones made: 1 , raised to \+2 1, to \+3 0/);
     assert.match(text(miners), /cards the Stone added: 7 \(floor 3 7 on 2 rocks\)/);
     assert.match(text(miners), /Ana .* 3 41 /, 'each player\'s shards and the Stone\'s cards');
     const recipes = text(recipesPart());
-    assert.match(recipes, /\+4 5 x11\.7 25 Fortune Shard 5 Platinum Ingot 80,000/);
+    assert.match(recipes, /\+4 5 x11\.7 x8\.5 x6\.1 50 Fortune Shard 5 Platinum Ingot 80,000/);
     assert.match(recipes, /Fortune, 50%, on top/);
     // the drop table: the shard in the rolls, the Stone's and the Heart's lines
     const src = SOURCES.find((x) => x.id === 'mine.rock');

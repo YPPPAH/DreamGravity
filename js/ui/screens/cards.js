@@ -12,7 +12,7 @@ import { awayUids } from '../../game/expeditions.js';
 import { starsOf } from '../../game/magic.js';
 import { h, button, icon, pix, num, fill, setText } from '../dom.js';
 import { t } from '../../lang/index.js';
-import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch, overNext } from '../card.js';
+import { cardEl, designEl, socket, bonusText, editionIcon, pickCard, matchTag, markMatch, overNext, stonePick } from '../card.js';
 import { elementWheel } from '../elements.js';
 import { pips } from './forge.js';
 import { POOLS, TREASURES_OF, TIERS, tierName } from '../../game/forage.js';
@@ -24,7 +24,7 @@ import { dustIcon } from './magic.js';
 import { resting } from '../../game/giantrelics.js';
 import { restUntil } from '../swaps.js';
 import { now } from '../platform.js';
-import { STONE, SHARD, stoneLevelOf, stoneMax, stoneTimes } from '../../game/fortune.js';
+import { STONE, SHARD, stoneLevelOf, stoneMax, stoneTimes, stonePicks, shardInOf } from '../../game/fortune.js';
 
 const view = { element: 'all', kind: 'all', sort: 'value', shown: 60 };
 const SORTS = {
@@ -299,12 +299,14 @@ const DUG_ON = { 2: 'Dug up on the mine\'s second floor', 3: 'Dug up on the mine
 /** The Fortune Stone's page (js/game/fortune.js): where it is made, and each step's floor and finds, a chip each, the
  *  card's own step lit. */
 function stoneRules(card) {
-    const level = card ? stoneLevelOf(card) : 0;
+    const level = card ? stoneLevelOf(card) : 0, pick = stonePick(), own = stonePicks().includes(pick);
     return [h('p', { class: 'plain' }, t('A relic made at the Mountains\' tool shed, and raised there up to +{n}.', { n: stoneMax() })),
         h('p', { class: 'plain' }, t('While you hold it, the rocks you break give their cards more times over, the deeper the floor:')),
         h('div', { class: 'statchips stone-steps' }, T.fortune.steps.map((_, k) => h('span', { class: `statchip ${k + 1 === level ? 'is-on' : ''}`.trim() },
-            h('b', null, `+${k + 1}`), ` ${t('Floor {n}', { n: k + 2 })} `, h('strong', null, `x${stoneTimes(k + 1, k + 2)}`)))),
-        h('p', { class: 'plain soft' }, t('Floor 1 as it is, and dirt, chests, coins, packs and Mining XP. On a floor past its last step: that step\'s.'))];
+            h('b', null, `+${k + 1}`), ` ${t('Floor {n}', { n: k + 2 })} `, h('strong', null, `x${stoneTimes(k + 1, k + 2, pick)}`)))),
+        // (the Adamantite and Orichalcum Pickaxes break rock so fast that the Stone adds less with them: R16-9)
+        own ? h('p', { class: 'plain soft' }, t('With your {name}: it breaks rock faster, so the Stone adds less.', { name: T.pickaxes.tiers[pick].name })) : null,
+        h('p', { class: 'plain soft' }, t('Floor 1 as it is, and dirt, chests, coins, packs and Mining XP. On a floor past its last step: that step\'s.'))].filter(Boolean);
 }
 export function rulesText(def, card = null) {
     return [editionLine(def), ...rulesOf(def, card)];
@@ -324,8 +326,9 @@ function rulesOf(def, card) {
     }
     // (the Fortune Shard: in every floor's rock, what the tool shed makes the Fortune Stone of: js/game/fortune.js)
     // (words as the lines round it: this function's own `t` is a creature's text, further down)
-    if (def.id === SHARD) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${`Found in 1 rock in ${T.fortune.shardIn} of the mine, on every floor (not dirt or chests)`}.`),
-        h('p', { class: 'plain' }, `The tool shed makes the ${CARDS[STONE].name} of it, and raises it.`)];
+    if (def.id === SHARD) { const deep = [].concat(T.fortune.shardIn).length;
+        return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${`Found in 1 rock in ${shardInOf(1)} on the mine's floor 1, likelier each floor down: 1 in ${shardInOf(deep)} on floor ${deep} (not dirt or chests)`}.`),
+        h('p', { class: 'plain' }, `The tool shed makes the ${CARDS[STONE].name} of it, and raises it.`)]; }
     if (def.made) return [h('p', { class: 'plain' }, icon(`type-${def.type}`, ''), ` ${T.materialTypes[def.type]}. ${{ smelter: 'Made at the Mountains\' smelter', mine: DUG_ON[def.floor || 2] }[def.source] || 'Made at the Plaza\'s Jeweler'}.`)];
     if (def.kind === 'material' && def.wild) {
         const where = { rock: 'Shaken out of stones', tree: 'Shaken out of trees', bush: 'Shaken out of bushes', water: 'Fished up at the Lake', river: 'Fished up at the River' }[def.source];

@@ -44,7 +44,7 @@ import { MINE_TREASURES } from './minetreasure.js';
 import { FOLK, person, askTop, askKind } from './folk.js';
 import { BOOTS, bootsIn } from './boots.js';
 import { RELICS, relicIn } from './relics.js';
-import { SHARD, STONE } from './fortune.js';
+import { SHARD, STONE, shardInOf } from './fortune.js';
 import { pickOdds, relicChance } from './giantrelics.js';
 import { bonusKinds, partFrom, rowsAt } from './bonus.js';
 import { PICK_IDS, pickBefore, pickPrice } from './pickaxes.js';
@@ -342,10 +342,10 @@ function walkDrops() {
         for (const kind of Object.keys(T.mining.hp)) if (bootsIn(kind) > 0) add(BOOTS, { at: 'mine', place: 'Mine', pct: bootsIn(kind), per: 'rock', note: ROCK[kind] || kind });
         // (the deep floors' relics: in a chest of their floor, one of its two, js/game/relics.js)
         for (const id of RELICS) { const f = T.relics.list[id].floor; add(id, { at: 'mine', place: 'Mine', pct: relicIn(f) / RELICS.filter((x) => T.relics.list[x].floor === f).length, per: 'rock', note: `Chest, floor ${f}` }); }
-        // (the Fortune Shard: in a rock but dirt and chests, on any floor, besides its finds; the Fortune Stone made of it at
-        // the tool shed: js/game/fortune.js)
+        // (the Fortune Shard: in a rock but dirt and chests, besides its finds, likelier each floor down (R16-10), a line a
+        // floor as the relics'; the Fortune Stone made of it at the tool shed: js/game/fortune.js)
         if (T.fortune) {
-            add(SHARD, { at: 'mine', place: 'Mine', pct: 100 / T.fortune.shardIn, per: 'rock', note: 'Any rock but dirt and chests, besides its finds' });
+            for (let f = 1; f <= [].concat(T.fortune.shardIn).length; f++) add(SHARD, { at: 'mine', place: 'Mine', pct: 100 / shardInOf(f), per: 'rock', note: `Floor ${f}` });
             const first = T.fortune.steps[0];
             add(STONE, { at: 'toolshed', place: 'Tool shed', from: [...others(first.needs), { coins: first.coins }], note: `+1, then raised there up to +${T.fortune.steps.length}` });
         }

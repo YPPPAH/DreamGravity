@@ -10,6 +10,8 @@ import { isPerfect, gotCard, isStack } from '../game/cards.js';
 import { CARDS } from '../data/cards.js';
 import { clothName } from '../data/looks.js';
 import { packImg } from './screens/packs.js';
+import { stonePickFrom } from './card.js';
+import { pickOf } from '../game/pickaxes.js';
 import { openCard } from './screens/cards.js';
 import { stageInfo } from '../game/stages.js';
 import { profileOf, cleanName } from '../game/profile.js';
@@ -208,6 +210,7 @@ function start(save, backend, waiting = [], lost = 0) {
     document.addEventListener('dragstart', (e) => e.preventDefault());
     keepStorage();
     const store = createStore(save, backend, waiting);
+    stonePickFrom(() => pickOf(store.save).id);       // (the Fortune Stone's numbers on its card, by the pickaxe dug with: R16-9)
     // the money in the top bar: the coins (in the casino the chips held instead; the coins again at its cashier), a ">"
     // before them that opens every currency, and those the player ticked there (js/ui/purse.js)
     const purse = createPurse({ act: (op) => ui.act(op), level: () => xps.at('pxp'), luck: () => luckBtn });
