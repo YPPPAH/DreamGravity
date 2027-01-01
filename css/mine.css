@@ -302,4 +302,4 @@
 .toast-loot .loot-art { height: 20px; width: auto; box-shadow: 0 0 0 1px #0d0f1f; image-rendering: pixelated; }
 .toast-loot .loot-pack { height: 26px; width: auto; margin: -4px 0; image-rendering: pixelated; }
 /* the Fortune Stone's rack (js/ui/screens/mountains.js stoneAfter): what its next step gives, under the button */
-.mtn-shed .stone-next, .mtn-shed .up-max { margin: 6px 0 0; text-align: center; color: #ffd9a0; font-family: var(--read); font-size: 15px; text-shadow: 2px 2px 0 #24150c; }
+.mtn-shed .up-max { margin: 6px 0 0; text-align: center; color: #ffd9a0; font-family: var(--read); font-size: 15px; text-shadow: 2px 2px 0 #24150c; }

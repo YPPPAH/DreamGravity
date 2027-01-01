@@ -9,7 +9,7 @@ import { smeltPrice, kitPrice, affordable, kitOf, SUPPLIES, KIT_NAMES, boardOrde
 import { DEEP_ITEMS } from '../../game/mineitems.js';
 import { orderPlayerXp } from '../../game/levelups.js';
 import { PICK_IDS, pickOf, pickPrice, pickBefore, pickHeld, pickLevelOk, pickWhy } from '../../game/pickaxes.js';
-import { STONE, heldStone, stoneNext, stoneWhy, stoneMax, stoneFloor, stoneTimes } from '../../game/fortune.js';
+import { STONE, heldStone, stoneNext, stoneWhy, stoneMax } from '../../game/fortune.js';
 import { GEODES, geodeCutOf } from '../../game/forage.js';
 import { dateKey, now } from '../platform.js';
 import { designEl, cardEl, gearEl } from '../card.js';
@@ -136,12 +136,10 @@ function stoneVerb(s) {
     const price = h('span', { class: 'cook-price' }, icon('coin', 'Coins'), num(next.coins));
     return next.to === 1 ? [t('Make', null, 'shed'), price] : [price, ` ${t('Upgrade to +{n}', { n: next.to })}`];
 }
-/** Under the button: what the next step gives (a Stone at the top: that it is at its highest). */
+/** Under the button: a Stone at the top, that it is at its highest; else nothing (what the next step gives was said there
+ *  till 0.49.0, "+3: floor 4 finds x6": the owner, 2027-01-01, removed it; its card's chips say each step's). */
 function stoneAfter(s) {
-    const next = stoneNext(s);
-    if (!next) return h('p', { class: 'up-max' }, t('At its highest: +{n}', { n: stoneMax() }));
-    const f = stoneFloor(next.to);
-    return h('p', { class: 'stone-next' }, t('+{n}: floor {n2} finds x{n3}', { n: next.to, n2: f, n3: stoneTimes(next.to, f, pickOf(s).id) }));
+    return stoneNext(s) ? null : h('p', { class: 'up-max' }, t('At its highest: +{n}', { n: stoneMax() }));
 }
 const isStone = (id) => id === STONE;
 

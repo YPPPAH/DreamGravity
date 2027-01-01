@@ -2942,7 +2942,7 @@ async function lobbyWalk() {
     await ben.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
     await ben.click('Settings');
     await ben.page.waitForSelector('.placepanel[data-place="settings"]');
-    check(/1 other player/.test(await ben.page.locator('.lobby-note').innerText()), 'Settings should say how many other players are here');
+    check(await ben.page.locator('.lobby-note').count() === 0 && !(await ben.page.getByText('in the outpost right now').count()), 'Settings should not say how many other players are here (the owner, 2027-01-01)');
     check(await ben.page.getByLabel('Your name').count() === 0 && !(await ben.page.getByText('Your name').count()), 'Settings should have nothing of the name');
     check(!(await ben.page.getByText('Change look').count()), 'Settings should have no way to the wardrobe (the clothes shop\'s mirror has)');
     // the wardrobe (the clothes shop's mirror's, opened here at once): tried on there only, the player's look once saved

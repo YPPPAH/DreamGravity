@@ -157,17 +157,9 @@ export function settingsScreen(ui) {
             : [h('p', { class: 'plain' }, `Signed in as ${me.email}. Your game is saved on the server after every move.`),
                 h('div', { class: 'row' }, button('Sign out', signOut))]);
 
-    // ---- how many other players are about (the name is not here: it is chosen once, when the game asks for it,
-    // js/ui/main.js askName)
-    const crowd = h('span', { class: 'set-says lobby-note', role: 'status' });
-    const tellCrowd = () => {
-        const { state, why, others } = ui.lobby;
-        crowd.dataset.state = state;
-        if (state === 'on') setText(crowd, !others ? 'Nobody else is in the outpost right now.' : others === 1 ? '1 other player is in the outpost right now.' : `${others} other players are in the outpost right now.`);
-        else if (state === 'joining') setText(crowd, 'Looking for the other players...');
-        else setText(crowd, `The other players cannot be seen right now.${why ? ` (${why})` : ''}`);
-    };
-    tellCrowd();
+    // (no line of how many other players are about under Chat since 0.49.0: the owner, 2027-01-01, "remove the \"Nobody
+    // else is in the outpost right now.\" line in settings". The name is not here either: it is chosen once, when the game
+    // asks for it, js/ui/main.js askName)
 
     const speed = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'speed', value }), { cls: (s.settings.speed === 2 ? 2 : 1) === value ? 'btn--go is-on' : '' });
     // what a shake shows of its find: the card itself (a tap closes it), or a line with its name
@@ -178,8 +170,6 @@ export function settingsScreen(ui) {
     const chatTabs = (value, label) => button(label, () => ui.act({ type: 'setting', key: 'chat', value }), { cls: (s.settings.chat === 'two' ? 'two' : 'one') === value ? 'btn--go is-on' : '' });
 
     return {
-        /** The other players came, went, or the link to them changed. */
-        onLobby: tellCrowd,
         el: h('section', { class: 'screen settings' },
             // (every choice in one panel, a row each: its name on the left, its choices on the right)
             h('div', { class: 'panel set-panel' },
@@ -187,7 +177,7 @@ export function settingsScreen(ui) {
                 movingRow(),
                 settingRow('Battle speed', [speed(1, 'Normal'), speed(2, 'Fast')], null, { setting: 'speed' }),
                 settingRow('Shake finds', [finds('card', 'Card'), finds('line', 'Line'), finds('chat', 'Chat')], null, { setting: 'finds' }),
-                settingRow('Chat', [chatTabs('one', 'One tab'), chatTabs('two', 'People + Drops')], ['Talk and drops together, or apart under two tabs.', crowd], { setting: 'chat' }),
+                settingRow('Chat', [chatTabs('one', 'One tab'), chatTabs('two', 'People + Drops')], 'Talk and drops together, or apart under two tabs.', { setting: 'chat' }),
                 settingRow('Treasure fire', [aura('on', 'On'), aura('off', 'Off')], 'A gold fire round you for an hour after you find a treasure.', { setting: 'aura' }),
                 hintsRow()),
             controlsPanel(ui),

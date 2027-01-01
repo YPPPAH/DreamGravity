@@ -506,7 +506,6 @@ export default {
     // (the Stone by the pickaxe dug with: R16-9, 2027-01-01; the shards likelier each floor down: R16-10)
     'The tool shed makes the {name} of it, and raises it.': 'Con ellos el cobertizo hace la {name}, y la mejora.',
     'The {name} is at +{n} already.': 'La {name} ya está a +{n}.',
-    '+{n}: floor {n2} finds x{n3}': '+{n}: piso {n2}, hallazgos x{n3}',
     'The tool shed: the {name}': 'El cobertizo: la {name}',
     'rocks on floor 1 · 1 in {n} on floor {n2} · not dirt or chests': 'rocas del piso 1 · 1 de cada {n} en el piso {n2} · ni tierra ni cofres',
     'Made of them, then raised': 'Se hace con ellos y se mejora',
