@@ -35,7 +35,10 @@
 //             and the gift as likely as that share. No coins (till 0.48.56: the things' worth in coins, and `count` was
 //             the whole range)
 //   quest     each task's goal (a day's, smaller than the bingo's week); pay: `coins` + `coinsPerLevel` x the player's
-//             level, `xpPct` % of their level, and the pack of the day
+//             level, `xpPct` % of their level by the task (the owner, 2027-01-01, of Upgrade cards x1 paying 700 coins,
+//             21,868 XP and 4 Gold Nuggets at level 40: "maybe too much no?"; then "yea" to 1% for a task of one go
+//             and 2% for one of a few minutes: till 0.48.66 every task 5%, more than a whole Mining level's 4%), and a
+//             gift
 //   (my numbers, 2026-12-30 and 2026-12-31: the owner picked the kinds of pay, not how much)
 export const folk = {
     asks: 3,
@@ -57,7 +60,7 @@ export const folk = {
         goals: { fish: 6, forest: 3, shake: 5, cave: 5, trips: 1, geode: 1, bottle: 1, dam: 1, packs: 2, upgrade: 1, craft: 1, dust: 3, museum: 1, merchant: 1, dry: 1 },
         coins: 100,
         coinsPerLevel: 15,
-        xpPct: 5,
+        xpPct: { fish: 2, forest: 2, shake: 2, cave: 2, trips: 1, geode: 1, bottle: 1, dam: 1, packs: 1, upgrade: 1, craft: 1, dust: 1, museum: 1, merchant: 1, dry: 1 },
     },
     people: {
         rosa: {

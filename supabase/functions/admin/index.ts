@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Built by tools/build-server.mjs from server/admin-edge.js. Do not edit: change the sources and build again.
-// sources: {"sha256":"d8a02a4d119bdc9fa164333a5ba7505fa8b293045df55240a36d0ea7074df5c9","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
+// sources: {"sha256":"d2d26cd942f0d0653e1f42974f2bfddb9472662b543c0c9491c5acad1370ee2a","files":["js/data/cards.js","js/data/features.js","js/data/looks.js","js/data/pets.js","js/data/townbuilt.js","js/data/tuning.js","js/data/tuning/bingo.js","js/data/tuning/boardpacks.js","js/data/tuning/bonus.js","js/data/tuning/book.js","js/data/tuning/boots.js","js/data/tuning/casino.js","js/data/tuning/clothes.js","js/data/tuning/deep.js","js/data/tuning/event.js","js/data/tuning/fishing.js","js/data/tuning/folk.js","js/data/tuning/forage.js","js/data/tuning/forest.js","js/data/tuning/forge.js","js/data/tuning/giant.js","js/data/tuning/giantrelics.js","js/data/tuning/jeweler.js","js/data/tuning/lend.js","js/data/tuning/level.js","js/data/tuning/luck.js","js/data/tuning/magic.js","js/data/tuning/market.js","js/data/tuning/merchants.js","js/data/tuning/mining.js","js/data/tuning/museum.js","js/data/tuning/night.js","js/data/tuning/pets.js","js/data/tuning/pickaxes.js","js/data/tuning/prizes.js","js/data/tuning/relics.js","js/data/tuning/river.js","js/data/tuning/shop.js","js/data/tuning/smithy.js","js/data/tuning/swap.js","js/data/tuning/town.js","js/game/cardrows.js","js/game/cards.js","js/game/feedback.js","js/game/giantrelics.js","js/game/pets.js","js/game/player.js","js/game/polls.js","js/game/profile.js","js/game/rng.js","js/game/townbuilt.js","server/admin-edge.js","server/admin.js","server/auth.js"]}
 // server/admin-edge.js
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1811,7 +1811,7 @@ var folk = {
     goals: { fish: 6, forest: 3, shake: 5, cave: 5, trips: 1, geode: 1, bottle: 1, dam: 1, packs: 2, upgrade: 1, craft: 1, dust: 3, museum: 1, merchant: 1, dry: 1 },
     coins: 100,
     coinsPerLevel: 15,
-    xpPct: 5
+    xpPct: { fish: 2, forest: 2, shake: 2, cave: 2, trips: 1, geode: 1, bottle: 1, dam: 1, packs: 1, upgrade: 1, craft: 1, dust: 1, museum: 1, merchant: 1, dry: 1 }
   },
   people: {
     rosa: {
@@ -2221,8 +2221,10 @@ var T = {
     // Player XP for the other levels and for orders (B37, 0.48.28: the owner's ask; the numbers mine): every level of
     // fishing, Mining or Luck reached gives `levelUps` % of what the player's own level takes; every order filled
     // (the mine's board, the fisher's board at the River) `orderPct` % (js/game/levelups.js). (Fishing's levels are
-    // few and quick: an hour of it about as much as an hour of mining, a third to half of the Forest's.)
-    levelUps: { fishing: 1, mining: 4, luck: 3 },
+    // few and quick: an hour of it about as much as an hour of mining, a third to half of the Forest's.) Fishing's
+    // 4 since 0.48.67 (1 till then): its levels take 4 times the XP since 0.48.64 (B35), so an hour of fishing pays
+    // the player XP it did (the owner, 2027-01-01, "yea"; rule 16).
+    levelUps: { fishing: 4, mining: 4, luck: 3 },
     orderPct: 4,
     // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
     track: playerTrack

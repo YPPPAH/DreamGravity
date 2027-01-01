@@ -44,9 +44,10 @@ function pays(who) {
     return `<span class="ft-pays"><b>Pays:</b> their other things · ${packs.join('')} <small>(1 in ${F().ask.randomOneIn}: a Pack Peddler pack)</small> · ${icon('pxp')} up to ${F().ask.xpPct}% of a level · a gift</span>`;
 }
 /** What a quest pays (js/game/folk.js folkJobs): coins by the player level, player XP a share of a level, and a gift. */
-const questPays = () => `<b>Pays:</b> ${icon('coin')} ${num(F().quest.coins)} + ${num(F().quest.coinsPerLevel)} a level · ${icon('pxp')} ${F().quest.xpPct}% of a level · a gift`;
+const questXp = (task) => F().quest.xpPct[task] ?? 1;
+const questPays = (task) => `<b>Pays:</b> ${icon('coin')} ${num(F().quest.coins)} + ${num(F().quest.coinsPerLevel)} a level · ${icon('pxp')} ${questXp(task)}% of a level · a gift`;
 /** A quest's pay at a player level, in words. */
-const questAt = (level) => `level ${level}: ${num(Math.max(5, Math.round((F().quest.coins + F().quest.coinsPerLevel * level) / 5) * 5))} coins and ${num(Math.round((playerXpForNext(level) * F().quest.xpPct) / 100))} XP`;
+const questAt = (level) => `level ${level}: ${num(Math.max(5, Math.round((F().quest.coins + F().quest.coinsPerLevel * level) / 5) * 5))} coins, and ${[...new Set(Object.values(F().quest.xpPct))].sort((a, b) => a - b).map((p) => `${num(Math.round((playerXpForNext(level) * p) / 100))} XP (${p}%)`).join(' or ')}`;
 const KIND = { pick: 'Some of the next pickaxe\'s things', ore: 'Ores', geode: 'A geode', dust: 'Stardust', pack: 'A pack' };
 const KIND_WHEN = { pick: 'Mountains open, a pickaxe still to make, one of its things open at the player level', ore: 'Mountains open (level 16)', geode: 'Mountains open (level 16)', dust: 'Magic tower open (level 9)', pack: 'always' };
 
@@ -72,9 +73,9 @@ export const folkTradesPart = () => {
     <p class="sub">Quests: do a task, get paid</p>
     ${grid('folquests', { by: 'name', list: questRows, first: 99, cls: 'ftg', cols: [
         { k: 'name', n: 'Person', show: (r) => `<span class="lab"><img class="ic" src="assets/folk/mark-quest.png" alt=""><span>${esc(r.name)} <small>${esc(r.job)}</small></span></span>` },
-        { k: 'title', n: 'Task, and pay', show: (r) => `<span class="lab">${r.pic ? `<img class="art" src="${esc(r.pic)}" alt="">` : ''}<span>${esc(r.title)}</span></span><span class="ft-pays">${questPays()}</span>` },
+        { k: 'title', n: 'Task, and pay', show: (r) => `<span class="lab">${r.pic ? `<img class="art" src="${esc(r.pic)}" alt="">` : ''}<span>${esc(r.title)}</span></span><span class="ft-pays">${questPays(r.task)}</span>` },
         { k: 'goal', n: 'How many', show: (r) => num(r.goal) }] })}
-    <p class="quiet">Pay for a quest: ${num(F().quest.coins)} coins + ${num(F().quest.coinsPerLevel)} a player level, ${F().quest.xpPct}% of the player's level in player XP, and a gift (below). At ${[20, 40, 60].map(questAt).join('; at ')}. ${esc(T.bingo.tasks.cave.name)} counts a fight of the Cave, the Deep or the Daily Hunt as it ends, won or lost (given up: lost), not as it begins (the owner, 2026-12-31); the bingo's square too.</p>
+    <p class="quiet">Pay for a quest: ${num(F().quest.coins)} coins + ${num(F().quest.coinsPerLevel)} a player level, a share of the player's level in player XP by the task (${[...new Set(Object.values(F().quest.xpPct))].sort((a, b) => a - b).map((p) => `${p}%: ${Object.keys(F().quest.xpPct).filter((t) => F().quest.xpPct[t] === p).map((t) => esc(T.bingo.tasks[t]?.name || t)).join(', ')}`).join('; ')}; till 0.48.66 5% each), and a gift (below). At ${[20, 40, 60].map(questAt).join('; at ')}. ${esc(T.bingo.tasks.cave.name)} counts a fight of the Cave, the Deep or the Daily Hunt as it ends, won or lost (given up: lost), not as it begins (the owner, 2026-12-31); the bingo's square too.</p>
     <p class="sub">The gift each one pays besides, in % (the Mountains' orders pay one too)</p>
     ${rows(Object.entries(w).map(([k, v]) => ({ lab: `<span>${KIND[k]} <small>${KIND_WHEN[k]}</small></span>`, v: Math.round((v / sum) * 100) })), 'min(300px, 45vw)')}
     <p class="quiet">The share of each when all are open to the player; a kind not open yet is left out and the others share its part. A pack: the player's pack of the day (an order's: its own; ${Object.values(T.folk.people).filter((p) => p.packs).map((p) => `${esc(p.name)}'s: ${p.packs.map(([lv, id]) => `${esc(T.packs[id]?.name || id)} from level ${lv}`).join(', then ')}`).join('; ')}). Stardust: ${num(B().dust[0])} + ${B().dust[1]} a player level. The pickaxe's things: a third of one thing it takes, rounded up, one the player is short of first, of those whose ore the player level has opened (below; none: the kind is left out). Each gift is drawn as the player's day begins (an order's, as it is drawn) and kept for the day.</p>

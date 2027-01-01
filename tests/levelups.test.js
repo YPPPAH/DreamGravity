@@ -19,7 +19,7 @@ const DAY = new Date(NOW).toISOString().slice(0, 10);
 const ctx = { now: NOW, dateKey: DAY };
 
 test('the numbers: a share of what the player\'s own level takes', () => {
-    assert.deepEqual([T.player.levelUps, T.player.orderPct], [{ fishing: 1, mining: 4, luck: 3 }, 4]);
+    assert.deepEqual([T.player.levelUps, T.player.orderPct], [{ fishing: 4, mining: 4, luck: 3 }, 4]);
     const s = newSave(1, NOW);
     s.player.xp = playerXpFor(20);
     assert.equal(playerShare(s, 4), Math.round(playerXpForNext(20) * 0.04));
@@ -37,7 +37,7 @@ test('each level of fishing, Mining and Luck reached pays the player; nothing wh
     assert.equal(miningInfo(s.mining.xp).level, 2);
     const share = (pct) => playerShare(before, pct);
     const got = earnLevelUps(before, s);
-    assert.deepEqual(got, { xp: 2 * share(1) + share(4) + share(3), fishing: 2, mining: 1, luck: 1 });
+    assert.deepEqual(got, { xp: 2 * share(T.player.levelUps.fishing) + share(4) + share(3), fishing: 2, mining: 1, luck: 1 });
     assert.equal(s.player.xp, before.player.xp + got.xp);
     // nothing reached (or a game started over, its levels lower): nothing paid, nothing changed
     const same = structuredClone(s);

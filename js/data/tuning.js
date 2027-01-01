@@ -292,8 +292,10 @@ export const T = {
         // Player XP for the other levels and for orders (B37, 0.48.28: the owner's ask; the numbers mine): every level of
         // fishing, Mining or Luck reached gives `levelUps` % of what the player's own level takes; every order filled
         // (the mine's board, the fisher's board at the River) `orderPct` % (js/game/levelups.js). (Fishing's levels are
-        // few and quick: an hour of it about as much as an hour of mining, a third to half of the Forest's.)
-        levelUps: { fishing: 1, mining: 4, luck: 3 },
+        // few and quick: an hour of it about as much as an hour of mining, a third to half of the Forest's.) Fishing's
+        // 4 since 0.48.67 (1 till then): its levels take 4 times the XP since 0.48.64 (B35), so an hour of fishing pays
+        // the player XP it did (the owner, 2027-01-01, "yea"; rule 16).
+        levelUps: { fishing: 4, mining: 4, luck: 3 },
         orderPct: 4,
         // `track`: what reaching a level after 20 gives, once (js/data/tuning/level.js)
         track: playerTrack,

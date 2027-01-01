@@ -10,8 +10,11 @@ waits here. On the push day (Friday 2027-01-01):
 3. Put the Spanish below at the top of `js/lang/es/news.js`.
 4. Set `js/data/version.js` to `0.49.0`, then stamp-page and build-server as usual.
 
-What changed between 0.48.40 and 0.48.66, for step 1 (the big ones first):
+What changed between 0.48.40 and 0.48.67, for step 1 (the big ones first):
 
+- 0.48.67: townsfolk quests pay player XP by the task: 1% of a level for a task done in one go (upgrade, craft,
+  open packs...), 2% for one of a few minutes (fish, Forest and Cave fights, shaking); it was 5% for any. Each
+  fishing level reached gives 4% of a player level (was 1%), as its levels take 4 times the XP since 0.48.64.
 - 0.48.65: two rods above the Leaping Salmon Rod, made at the River's mill, never sold: the Stormcaller Rod (Heroic,
   fishing 45: the Leaping rod, its 3 parts from the fish run, 2 Heroic fish, 3 Sapphires, 150,000 coins; rarer fish x2.6,
   zone +16%) and the Leviathan Rod (Elite, fishing 50: the Stormcaller, its 3 parts, 5 Heroic fish, 2 of each mine gem,

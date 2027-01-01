@@ -247,7 +247,7 @@ export function folkJobs(save, day) {
     for (const who of questers) {
         const tasks = person(who).quests.filter((t) => canDo(at, t, river));
         const task = tasks[rng.int(tasks.length)];
-        out[who] = { who, kind: 'quest', task, n: F().quest.goals[task], coins: round5(F().quest.coins + F().quest.coinsPerLevel * level), gift: b.gifts?.[who] || giftOf(who), xp: xpOf(F().quest.xpPct) };
+        out[who] = { who, kind: 'quest', task, n: F().quest.goals[task], coins: round5(F().quest.coins + F().quest.coinsPerLevel * level), gift: b.gifts?.[who] || giftOf(who), xp: xpOf(F().quest.xpPct[task] ?? 1) };
     }
     return out;
 }

@@ -501,3 +501,22 @@ test('a request pays its XP and gift in proportion to it: a few stones little XP
         assert.equal(folkJobs({ ...s, folk: kept }, '2027-01-04')[none[0]].gift, null);
     }
 });
+
+test('a quest pays player XP by its task: 1% of a level for one go, 2% for a few minutes (the owner, 2027-01-01)', () => {
+    const Q = T.folk.quest;
+    // (every task a quest giver has takes a share; the ones of a few minutes 2%, the others 1%)
+    for (const t of FOLK.flatMap((id) => person(id).quests || [])) assert.ok([1, 2].includes(Q.xpPct[t]), t);
+    assert.deepEqual(Object.keys(Q.xpPct).filter((t) => Q.xpPct[t] === 2).sort(), ['cave', 'fish', 'forest', 'shake']);
+    const need = playerXpFor(41) - playerXpFor(40);
+    let seen = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+        const s = newSave(seed, paris(10));
+        s.player.xp = playerXpFor(40);
+        for (const j of Object.values(folkJobs(s, '2027-01-04')).filter((x) => x.kind === 'quest')) {
+            assert.equal(j.xp, Math.round((need * Q.xpPct[j.task]) / 100), j.task);
+            if (j.task === 'upgrade') assert.equal(j.xp, 4374, 'Upgrade cards at level 40: 1% of the level, not 21,868');
+            seen++;
+        }
+    }
+    assert.ok(seen > 20);
+});
